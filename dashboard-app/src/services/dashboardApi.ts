@@ -1,0 +1,287 @@
+import { DashboardStats, RecentActivity } from '../types/dashboard'
+import { FormSubmission } from '../types/form'
+import { ensureValidToken, getUser, clearAuth, redirectTo } from '@japhub/shared'
+
+// Função auxiliar para garantir que o baseURL sempre termine com /api
+const getApiBaseURL = (): string => {
+  const envURL = import.meta.env.VITE_API_BASE_URL;
+  
+  if (envURL) {
+    // Se a variável de ambiente existe, garantir que termine com /api
+    return envURL.endsWith('/api') 
+      ? envURL 
+      : `${envURL.replace(/\/$/, '')}/api`;
+  }
+  
+  // Fallback padrão com /api
+  return 'http://localhost:3001/api';
+};
+
+const API_BASE_URL = getApiBaseURL();
+
+// Tipos para tratamento de erros
+interface ApiError {
+  message: string;
+  status?: number;
+  type?: string;
+  userMessage?: string;
+}
+
+interface ApiResponse<T> {
+  success: boolean;
+  data?: T;
+  message?: string;
+  error?: ApiError;
+}
+
+class DashboardApiService {
+  private readonly baseURL: string;
+  private readonly timeout: number = 10000; // 10 segundos
+
+  constructor() {
+    this.baseURL = API_BASE_URL;
+  }
+
+  /**
+   * Retorna headers com autenticação se token estiver disponível
+   * Agora com auto-refresh de token
+   */
+  private async getHeaders(): Promise<HeadersInit> {
+    try {
+      const token = await ensureValidToken()
+      
+      const headers = {
+        'Content-Type': 'application/json',
+        ...(token && { 'Authorization': `Bearer ${token}` })
+      };
+      
+      return headers;
+    } catch (error) {
+      console.error('❌ [dashboardApi] Erro ao obter headers:', error);
+      return {
+        'Content-Type': 'application/json'
+      };
+    }
+  }
+
+  /**
+   * Cria AbortController com timeout
+   */
+  private createAbortController(): AbortController {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), this.timeout);
+    return controller;
+  }
+
+  /**
+   * Trata erros de forma padronizada
+   */
+  private handleError(error: any, context: string): never {
+    console.error(`❌ [dashboardApi] Erro em ${context}:`, error);
+
+    // Erro de timeout
+    if (error.name === 'AbortError') {
+      throw new Error('A operação demorou muito para responder. Tente novamente.');
+    }
+
+    // Erro de rede
+    if (error instanceof TypeError && error.message.includes('fetch')) {
+      throw new Error('Erro de conexão. Verifique sua internet e tente novamente.');
+    }
+
+    // Erro HTTP
+    if (error.status || error.statusCode) {
+      const status = error.status || error.statusCode;
+      switch (status) {
+        case 401:
+          try {
+            clearAuth()
+          } finally {
+            if (typeof window !== 'undefined') {
+              redirectTo.login()
+            }
+          }
+          throw new Error('Sessão expirada. Faça login novamente.');
+        case 403:
+          throw new Error('Você não tem permissão para realizar esta ação.');
+        case 404:
+          throw new Error('Recurso não encontrado.');
+        case 422:
+          throw new Error('Dados inválidos. Verifique as informações e tente novamente.');
+        case 500:
+          throw new Error('Erro interno do servidor. Tente novamente em alguns minutos.');
+        default:
+          throw new Error(`Erro HTTP ${status}: ${error.message || 'Erro desconhecido'}`);
+      }
+    }
+
+    // Erro genérico
+    throw new Error(error.message || 'Ocorreu um erro inesperado. Tente novamente.');
+  }
+
+  /**
+   * Executa requisição com tratamento de erros padronizado
+   */
+  private async makeRequest<T>(
+    endpoint: string, 
+    options: RequestInit = {}
+  ): Promise<T> {
+    const controller = this.createAbortController();
+    
+    try {
+      const response = await fetch(`${this.baseURL}${endpoint}`, {
+        ...options,
+        signal: controller.signal,
+        headers: {
+          ...await this.getHeaders(),
+          ...options.headers
+        }
+      });
+
+      // Verificar se a resposta é ok
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        const error = new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+        (error as any).status = response.status;
+        (error as any).response = errorData;
+        throw error;
+      }
+
+      const result: ApiResponse<T> = await response.json();
+      
+      // Verificar se a resposta da API indica sucesso
+      if (!result.success) {
+        const error = new Error(result.error?.message || result.message || 'Erro na resposta da API');
+        (error as any).status = result.error?.status || 500;
+        throw error;
+      }
+
+      return result.data as T;
+    } catch (error) {
+      this.handleError(error, `requisição para ${endpoint}`);
+    }
+  }
+
+  /**
+   * Busca estatísticas do dashboard
+   */
+  async getStats(): Promise<DashboardStats> {
+    return this.makeRequest<DashboardStats>('/dashboard/stats');
+  }
+
+  /**
+   * Busca atividades recentes
+   */
+  async getRecentActivity(): Promise<RecentActivity[]> {
+    return this.makeRequest<RecentActivity[]>('/dashboard/activity');
+  }
+
+  /**
+   * Busca ações rápidas disponíveis
+   */
+  async getQuickActions(): Promise<any[]> {
+    return this.makeRequest<any[]>('/dashboard/quick-actions');
+  }
+
+  /**
+   * Busca lista de formulários
+   */
+  async getForms(): Promise<any[]> {
+    return this.makeRequest<any[]>('/forms');
+  }
+
+  /**
+   * Busca respostas de um formulário específico
+   * Nota: Enviamos o userId para que o backend calcule o indicador de não lidas por usuário
+   */
+  async getFormResponses(formId: string, userId?: string): Promise<FormSubmission[]> {
+    const resolvedUserId = userId ?? getUser()?.id
+    const params = new URLSearchParams({ formId });
+    if (resolvedUserId) {
+      params.append('userId', resolvedUserId);
+    }
+
+    const endpoint = `/submissions?${params.toString()}`;
+    return this.makeRequest<FormSubmission[]>(endpoint);
+  }
+
+  /**
+   * Atualiza dados de uma submissão
+   */
+  async updateSubmission(submissionId: string, data: Record<string, any>): Promise<void> {
+    return this.makeRequest<void>(`/submissions/${submissionId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data)
+    });
+  }
+
+  /**
+   * Aprova ou rejeita uma submissão
+   */
+  async approveSubmission(submissionId: string, approved: boolean, comments?: string, approverId?: string): Promise<void> {
+    const endpoint = approved 
+      ? `/submissions/${submissionId}/approve`
+      : `/submissions/${submissionId}/reject`;
+    
+    const body = JSON.stringify({ 
+      comments,
+      approverId: approverId || 'admin_001' // Em produção, pegar do auth context
+    });
+    
+    return this.makeRequest<void>(endpoint, {
+      method: 'POST',
+      body
+    });
+  }
+
+  /**
+   * Marca uma submissão como lida
+   * Nota: Enviamos o userId para registrar a visualização por usuário
+   */
+  async markSubmissionAsRead(submissionId: string, userId?: string): Promise<void> {
+    try {
+      const resolvedUserId = userId ?? getUser()?.id
+      if (!resolvedUserId) {
+        console.warn('⚠️ markSubmissionAsRead chamado sem userId disponível');
+        return;
+      }
+
+      return await this.makeRequest<void>(`/submissions/${submissionId}/mark-read`, {
+        method: 'POST',
+        body: JSON.stringify({ userId: resolvedUserId })
+      });
+    } catch (error) {
+      console.error('Erro ao marcar submissão como lida:', error);
+      // Não fazer throw para não bloquear a navegação
+    }
+  }
+
+  /**
+   * Busca contador de submissões não lidas
+   * Nota: O userId não é necessário como parâmetro, pois o backend obtém do token de autenticação
+   */
+  async getUnreadCount(userId: string): Promise<number> {
+    try {
+      // O backend obtém o userId do token de autenticação, então não precisamos enviá-lo na query
+      // O backend retorna { success: true, data: { unreadCount, total } }
+      const result = await this.makeRequest<{ unreadCount: number; total: number }>('/submissions/unread-count');
+      return result.unreadCount || 0;
+    } catch (error) {
+      console.error('Erro ao buscar contador de não lidas:', error);
+      return 0;
+    }
+  }
+
+  /**
+   * Marca todas as submissões como lidas
+   * Nota: O userId não é necessário como parâmetro, pois o backend obtém do token de autenticação
+   */
+  async markAllAsRead(userId: string): Promise<void> {
+    // O backend obtém o userId do token de autenticação, então não precisamos enviá-lo no body
+    return this.makeRequest<void>('/submissions/mark-all-read', {
+      method: 'POST'
+    });
+  }
+}
+
+export const dashboardApi = new DashboardApiService()

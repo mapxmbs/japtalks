@@ -1,0 +1,899 @@
+import { Router, Request, Response } from 'express';
+import multer from 'multer';
+import { authenticateToken, requireRole } from '../middleware/auth';
+import { logger } from '../utils/logger';
+import { CostCenterService } from '../services/japfinance/costCenterService';
+import { ExpenseItemService } from '../services/japfinance/expenseItemService';
+import { ExpenseUnitService } from '../services/japfinance/expenseUnitService';
+import { FileService } from '../services/fileService';
+import { prisma } from '../lib/prisma';
+import { z } from 'zod';
+
+interface AuthenticatedRequest extends Request {
+  user?: {
+    id: string;
+    email: string;
+    role: string;
+  };
+}
+
+const router = Router();
+
+// Configurar multer para armazenar em memória
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB
+  },
+  fileFilter: (_req, file, cb) => {
+    const allowedMimes = [
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
+      'application/vnd.ms-excel', // .xls
+    ];
+    if (allowedMimes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Apenas arquivos Excel (.xlsx, .xls) são permitidos'));
+    }
+  },
+});
+
+// Middleware para capturar erros do multer
+const handleMulterError = (err: any, _req: any, res: Response, next: any) => {
+  if (err) {
+    res.status(400).json({
+      success: false,
+      message: err.message || 'Erro ao processar arquivo',
+    });
+    return;
+  }
+  next();
+};
+
+router.use(authenticateToken);
+
+// GET /api/cost-centers/departments
+router.get('/departments', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const moduleName = (req.query['moduleName'] as 'japfinance' | 'jappay') || 'japfinance';
+
+    const departments = await CostCenterService.listDepartments(userId, moduleName);
+
+    return res.json({
+      success: true,
+      data: departments,
+    });
+  } catch (error) {
+    logger.error('Erro ao listar departamentos:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno ao listar departamentos',
+    });
+  }
+});
+
+// GET /api/cost-centers/departments/:id
+router.get('/departments/:id', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user?.id;
+    const moduleName = (req.query['moduleName'] as 'japfinance' | 'jappay') || 'japfinance';
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID do departamento é obrigatório',
+      });
+    }
+
+    const department = await CostCenterService.getDepartmentById(id, userId, moduleName);
+
+    if (!department) {
+      return res.status(404).json({
+        success: false,
+        message: 'Departamento não encontrado',
+      });
+    }
+
+    return res.json({
+      success: true,
+      data: department,
+    });
+  } catch (error: any) {
+    logger.error('Erro ao buscar departamento:', error);
+    const message = error?.message ?? 'Erro interno ao buscar departamento';
+    return res.status(message.includes('permissão') ? 403 : 500).json({
+      success: false,
+      message,
+    });
+  }
+});
+
+// POST /api/cost-centers/departments
+router.post('/departments', requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const schema = z.object({
+      name: z.string().min(1, 'Nome do departamento é obrigatório'),
+      description: z.string().optional(),
+      managerId: z.string().uuid().optional(),
+      isActive: z.boolean().optional(),
+    });
+
+    const parseResult = schema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos',
+        errors: parseResult.error.errors,
+      });
+    }
+
+    const department = await CostCenterService.createDepartment(parseResult.data);
+
+    return res.status(201).json({
+      success: true,
+      message: 'Departamento criado com sucesso',
+      data: department,
+    });
+  } catch (error: any) {
+    logger.error('Erro ao criar departamento:', error);
+    const message = error?.message ?? 'Erro interno ao criar departamento';
+    return res.status(message.includes('já existe') ? 409 : 500).json({
+      success: false,
+      message,
+    });
+  }
+});
+
+// PUT /api/cost-centers/departments/:id
+router.put('/departments/:id', requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const schema = z.object({
+      name: z.string().min(1).optional(),
+      description: z.string().optional(),
+      managerId: z.string().uuid().optional().nullable(),
+      isActive: z.boolean().optional(),
+    });
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID do departamento é obrigatório',
+      });
+    }
+
+    const parseResult = schema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos',
+        errors: parseResult.error.errors,
+      });
+    }
+
+    const department = await CostCenterService.updateDepartment(id, parseResult.data);
+
+    return res.json({
+      success: true,
+      message: 'Departamento atualizado com sucesso',
+      data: department,
+    });
+  } catch (error: any) {
+    logger.error('Erro ao atualizar departamento:', error);
+    const message = error?.message ?? 'Erro interno ao atualizar departamento';
+    const statusCode = message.includes('não encontrado')
+      ? 404
+      : message.includes('já existe')
+        ? 409
+        : 500;
+    return res.status(statusCode).json({
+      success: false,
+      message,
+    });
+  }
+});
+
+// GET /api/cost-centers/cost-centers
+router.get('/cost-centers', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const departmentId = req.query['departmentId'] as string | undefined;
+    const budgetYear = req.query['budgetYear'] ? Number(req.query['budgetYear']) : undefined;
+
+    const costCenters = await CostCenterService.listCostCenters(departmentId, budgetYear);
+
+    return res.json({
+      success: true,
+      data: costCenters,
+    });
+  } catch (error) {
+    logger.error('Erro ao listar centros de custo:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno ao listar centros de custo',
+    });
+  }
+});
+
+// GET /api/cost-centers/cost-centers/:id
+router.get('/cost-centers/:id', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID do centro de custo é obrigatório',
+      });
+    }
+
+    const costCenter = await CostCenterService.getCostCenterById(id);
+
+    if (!costCenter) {
+      return res.status(404).json({
+        success: false,
+        message: 'Centro de custo não encontrado',
+      });
+    }
+
+    return res.json({
+      success: true,
+      data: costCenter,
+    });
+  } catch (error) {
+    logger.error('Erro ao buscar centro de custo:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno ao buscar centro de custo',
+    });
+  }
+});
+
+// GET /api/cost-centers/cost-centers/code/:code
+router.get('/cost-centers/code/:code', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { code } = req.params;
+    const budgetYear = req.query['budgetYear'] ? Number(req.query['budgetYear']) : undefined;
+
+    if (!code) {
+      return res.status(400).json({
+        success: false,
+        message: 'Código do centro de custo é obrigatório',
+      });
+    }
+
+    const costCenter = await CostCenterService.getCostCenterByCode(code, budgetYear);
+
+    if (!costCenter) {
+      return res.status(404).json({
+        success: false,
+        message: 'Centro de custo não encontrado',
+      });
+    }
+
+    return res.json({
+      success: true,
+      data: costCenter,
+    });
+  } catch (error) {
+    logger.error('Erro ao buscar centro de custo por código:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno ao buscar centro de custo',
+    });
+  }
+});
+
+// POST /api/cost-centers/cost-centers
+router.post('/cost-centers', requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const schema = z.object({
+      code: z.string().min(1, 'Código do centro de custo é obrigatório'),
+      description: z.string().optional(),
+      departmentId: z.string().uuid('ID do departamento inválido'),
+      budgetYear: z.number().int().min(2000).max(2100),
+      budgetTotal: z.number().nonnegative('Orçamento total deve ser positivo'),
+      tolerancePercentage: z.number().min(0).max(1).optional(),
+      priority: z.number().int().optional(),
+    });
+
+    const parseResult = schema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos',
+        errors: parseResult.error.errors,
+      });
+    }
+
+    const costCenter = await CostCenterService.createCostCenter(parseResult.data);
+
+    return res.status(201).json({
+      success: true,
+      message: 'Centro de custo criado com sucesso',
+      data: costCenter,
+    });
+  } catch (error: any) {
+    logger.error('Erro ao criar centro de custo:', error);
+    const message = error?.message ?? 'Erro interno ao criar centro de custo';
+    return res.status(message.includes('já existe') ? 409 : 500).json({
+      success: false,
+      message,
+    });
+  }
+});
+
+// PUT /api/cost-centers/cost-centers/:id
+router.put('/cost-centers/:id', requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const schema = z.object({
+      code: z.string().min(1).optional(),
+      description: z.string().optional(),
+      departmentId: z.string().uuid().optional(),
+      budgetYear: z.number().int().min(2000).max(2100).optional(),
+      budgetTotal: z.number().nonnegative().optional(),
+      tolerancePercentage: z.number().min(0).max(1).optional().nullable(),
+      priority: z.number().int().optional(),
+    });
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID do centro de custo é obrigatório',
+      });
+    }
+
+    const parseResult = schema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos',
+        errors: parseResult.error.errors,
+      });
+    }
+
+    const costCenter = await CostCenterService.updateCostCenter(id, parseResult.data);
+
+    return res.json({
+      success: true,
+      message: 'Centro de custo atualizado com sucesso',
+      data: costCenter,
+    });
+  } catch (error: any) {
+    logger.error('Erro ao atualizar centro de custo:', error);
+    const message = error?.message ?? 'Erro interno ao atualizar centro de custo';
+    const statusCode = message.includes('não encontrado')
+      ? 404
+      : message.includes('já existe')
+        ? 409
+        : 500;
+    return res.status(statusCode).json({
+      success: false,
+      message,
+    });
+  }
+});
+
+// DELETE /api/cost-centers/cost-centers/:id
+router.delete('/cost-centers/:id', requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID do centro de custo é obrigatório',
+      });
+    }
+
+    const result = await CostCenterService.deleteCostCenter(id);
+
+    return res.json({
+      success: true,
+      message: result.message,
+    });
+  } catch (error: any) {
+    logger.error('Erro ao excluir centro de custo:', error);
+    const message = error?.message ?? 'Erro interno ao excluir centro de custo';
+    const statusCode = message.includes('não encontrado')
+      ? 404
+      : message.includes('não é possível excluir')
+        ? 400
+        : 500;
+    return res.status(statusCode).json({
+      success: false,
+      message,
+    });
+  }
+});
+
+// GET /api/cost-centers/balances/:costCenterId
+router.get('/balances/:costCenterId', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { costCenterId } = req.params;
+    const budgetYear = req.query['budgetYear'] ? Number(req.query['budgetYear']) : new Date().getFullYear();
+
+    if (!costCenterId) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID do centro de custo é obrigatório',
+      });
+    }
+
+    const balance = await CostCenterService.getCostCenterBalance(costCenterId, budgetYear);
+
+    if (!balance) {
+      return res.status(404).json({
+        success: false,
+        message: 'Saldo do centro de custo não encontrado',
+      });
+    }
+
+    return res.json({
+      success: true,
+      data: balance,
+    });
+  } catch (error) {
+    logger.error('Erro ao buscar saldo do centro de custo:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno ao buscar saldo do centro de custo',
+    });
+  }
+});
+
+// POST /api/cost-centers/validate-budget
+router.post('/validate-budget', requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const schema = z.object({
+      costCenterId: z.string(),
+      requestedAmount: z.number().positive(),
+      budgetYear: z.number().int().optional(),
+    });
+
+    const parseResult = schema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos para validação de orçamento',
+        errors: parseResult.error.errors,
+      });
+    }
+
+    const { costCenterId, requestedAmount, budgetYear } = parseResult.data;
+
+    const validation = await CostCenterService.validateBudget(costCenterId, requestedAmount, budgetYear);
+
+    return res.json({
+      success: true,
+      data: validation,
+    });
+  } catch (error: any) {
+    logger.error('Erro ao validar orçamento:', error);
+    const message = error?.message ?? 'Erro interno ao validar orçamento';
+    return res.status(message.includes('não encontrado') ? 404 : 500).json({
+      success: false,
+      message,
+    });
+  }
+});
+
+// POST /api/cost-centers/upload-spreadsheet
+router.post(
+  '/upload-spreadsheet',
+  upload.single('file'),
+  handleMulterError,
+  requireRole(['admin']),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({
+          success: false,
+          message: 'Nenhum arquivo enviado',
+        });
+      }
+
+      const budgetYear = req.body.budgetYear
+        ? Number(req.body.budgetYear)
+        : new Date().getFullYear();
+
+      if (isNaN(budgetYear) || budgetYear < 2000 || budgetYear > 2100) {
+        return res.status(400).json({
+          success: false,
+          message: 'Ano do orçamento inválido',
+        });
+      }
+
+      const result = await CostCenterService.processSpreadsheetByDepartment(
+        req.file.buffer,
+        req.file.originalname,
+        budgetYear,
+      );
+
+      logger.info('Upload de planilha processado', {
+        userId: req.user?.id,
+        filename: req.file.originalname,
+        budgetYear,
+        result,
+      });
+
+      return res.json({
+        success: true,
+        message: 'Planilha processada com sucesso',
+        data: result,
+      });
+    } catch (error: any) {
+      logger.error('Erro ao processar upload de planilha:', error);
+      const message = error?.message ?? 'Erro interno ao processar planilha';
+      return res.status(400).json({
+        success: false,
+        message,
+      });
+    }
+  },
+);
+
+// POST /api/cost-centers/:costCenterId/spreadsheet - Upload de planilha de itens
+router.post(
+  '/cost-centers/:costCenterId/spreadsheet',
+  upload.single('file'),
+  handleMulterError,
+  requireRole(['admin']),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { costCenterId } = req.params;
+      const userId = req.user?.id;
+
+      if (!req.file) {
+        return res.status(400).json({
+          success: false,
+          message: 'Nenhum arquivo enviado',
+        });
+      }
+
+      if (!costCenterId) {
+        return res.status(400).json({
+          success: false,
+          message: 'ID do centro de custo é obrigatório',
+        });
+      }
+
+      // Verificar se centro de custo existe
+      const costCenter = await prisma.costCenter.findUnique({
+        where: { id: costCenterId },
+        include: { department: true },
+      });
+
+      if (!costCenter) {
+        return res.status(404).json({
+          success: false,
+          message: 'Centro de custo não encontrado',
+        });
+      }
+
+      // Processar planilha
+      const processResult = await ExpenseItemService.processSpreadsheet(
+        req.file.buffer,
+        costCenterId,
+      );
+
+      // Salvar arquivo
+      const fileRecord = await FileService.uploadFile(req.file, userId || '');
+
+      // Salvar itens no banco de dados
+      const saveResult = await ExpenseItemService.saveItemsFromSpreadsheet(
+        processResult.items,
+        costCenterId,
+        costCenter.departmentId,
+      );
+
+      // Atualizar centro de custo com referência ao arquivo
+      await prisma.costCenter.update({
+        where: { id: costCenterId },
+        data: {
+          itemsSpreadsheetFileId: fileRecord.id,
+          itemsData: {
+            totalItems: processResult.processedItems,
+            lastUpdated: new Date().toISOString(),
+            errors: processResult.errors,
+          } as any,
+        },
+      });
+
+      logger.info('Planilha de itens processada', {
+        userId,
+        costCenterId,
+        filename: req.file.originalname,
+        processedItems: processResult.processedItems,
+        savedItems: saveResult.created,
+      });
+
+      return res.json({
+        success: true,
+        message: 'Planilha de itens processada com sucesso',
+        data: {
+          file: fileRecord,
+          processing: processResult,
+          saving: saveResult,
+        },
+      });
+    } catch (error: any) {
+      logger.error('Erro ao processar planilha de itens:', error);
+      const message = error?.message ?? 'Erro interno ao processar planilha de itens';
+      return res.status(400).json({
+        success: false,
+        message,
+      });
+    }
+  },
+);
+
+// ===== EXPENSE ITEMS ROUTES =====
+
+// GET /api/cost-centers/expense-items
+router.get('/expense-items', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const costCenterId = req.query['costCenterId'] as string | undefined;
+    const departmentId = req.query['departmentId'] as string | undefined;
+    const search = req.query['search'] as string | undefined;
+    const limit = req.query['limit'] ? Number(req.query['limit']) : 50;
+
+    const filters: {
+      costCenterId?: string;
+      departmentId?: string;
+      search?: string;
+      limit?: number;
+    } = { limit };
+
+    if (costCenterId !== undefined) {
+      filters.costCenterId = costCenterId;
+    }
+    if (departmentId !== undefined) {
+      filters.departmentId = departmentId;
+    }
+    if (search !== undefined) {
+      filters.search = search;
+    }
+
+    const items = await ExpenseItemService.listItems(filters);
+
+    return res.json({
+      success: true,
+      data: items,
+    });
+  } catch (error: any) {
+    logger.error('Erro ao listar itens de despesa:', error);
+    return res.status(500).json({
+      success: false,
+      message: error?.message ?? 'Erro interno ao listar itens de despesa',
+    });
+  }
+});
+
+// ===== EXPENSE UNITS ROUTES =====
+
+// GET /api/cost-centers/expense-units
+router.get('/expense-units', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const isActive = req.query['isActive'] !== undefined ? req.query['isActive'] === 'true' : undefined;
+    const search = req.query['search'] as string | undefined;
+
+    const filters: {
+      isActive?: boolean;
+      search?: string;
+    } = {};
+
+    if (isActive !== undefined) {
+      filters.isActive = isActive;
+    }
+    if (search !== undefined) {
+      filters.search = search;
+    }
+
+    const units = await ExpenseUnitService.listUnits(filters);
+
+    return res.json({
+      success: true,
+      data: units,
+    });
+  } catch (error: any) {
+    logger.error('Erro ao listar unidades de despesa:', error);
+    return res.status(500).json({
+      success: false,
+      message: error?.message ?? 'Erro interno ao listar unidades de despesa',
+    });
+  }
+});
+
+// GET /api/cost-centers/expense-units/:id
+router.get('/expense-units/:id', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da unidade de despesa é obrigatório',
+      });
+    }
+
+    const unit = await ExpenseUnitService.getUnitById(id);
+
+    if (!unit) {
+      return res.status(404).json({
+        success: false,
+        message: 'Unidade de despesa não encontrada',
+      });
+    }
+
+    return res.json({
+      success: true,
+      data: unit,
+    });
+  } catch (error: any) {
+    logger.error('Erro ao buscar unidade de despesa:', error);
+    return res.status(500).json({
+      success: false,
+      message: error?.message ?? 'Erro interno ao buscar unidade de despesa',
+    });
+  }
+});
+
+// POST /api/cost-centers/expense-units
+router.post('/expense-units', requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const schema = z.object({
+      name: z.string().min(1, 'Nome da unidade é obrigatório'),
+      code: z.string().optional(),
+      description: z.string().optional(),
+      isActive: z.boolean().optional(),
+    });
+
+    const parseResult = schema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos',
+        errors: parseResult.error.errors,
+      });
+    }
+
+    const createData: {
+      name: string;
+      code?: string;
+      description?: string;
+      isActive?: boolean;
+    } = {
+      name: parseResult.data.name,
+    };
+
+    if (parseResult.data.code !== undefined) {
+      createData.code = parseResult.data.code;
+    }
+    if (parseResult.data.description !== undefined) {
+      createData.description = parseResult.data.description;
+    }
+    if (parseResult.data.isActive !== undefined) {
+      createData.isActive = parseResult.data.isActive;
+    }
+
+    const unit = await ExpenseUnitService.createUnit(createData);
+
+    return res.status(201).json({
+      success: true,
+      message: 'Unidade de despesa criada com sucesso',
+      data: unit,
+    });
+  } catch (error: any) {
+    logger.error('Erro ao criar unidade de despesa:', error);
+    const message = error?.message ?? 'Erro interno ao criar unidade de despesa';
+    return res.status(message.includes('já existe') ? 409 : 500).json({
+      success: false,
+      message,
+    });
+  }
+});
+
+// PUT /api/cost-centers/expense-units/:id
+router.put('/expense-units/:id', requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const schema = z.object({
+      name: z.string().min(1).optional(),
+      code: z.string().optional().nullable(),
+      description: z.string().optional().nullable(),
+      isActive: z.boolean().optional(),
+    });
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da unidade de despesa é obrigatório',
+      });
+    }
+
+    const parseResult = schema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos',
+        errors: parseResult.error.errors,
+      });
+    }
+
+    const updateData: {
+      name?: string;
+      code?: string;
+      description?: string;
+      isActive?: boolean;
+    } = {};
+
+    if (parseResult.data.name !== undefined) {
+      updateData.name = parseResult.data.name;
+    }
+    if (parseResult.data.code !== undefined && parseResult.data.code !== null) {
+      updateData.code = parseResult.data.code;
+    }
+    if (parseResult.data.description !== undefined && parseResult.data.description !== null) {
+      updateData.description = parseResult.data.description;
+    }
+    if (parseResult.data.isActive !== undefined) {
+      updateData.isActive = parseResult.data.isActive;
+    }
+
+    const unit = await ExpenseUnitService.updateUnit(id, updateData);
+
+    return res.json({
+      success: true,
+      message: 'Unidade de despesa atualizada com sucesso',
+      data: unit,
+    });
+  } catch (error: any) {
+    logger.error('Erro ao atualizar unidade de despesa:', error);
+    const message = error?.message ?? 'Erro interno ao atualizar unidade de despesa';
+    const statusCode = message.includes('não encontrada')
+      ? 404
+      : message.includes('já existe')
+        ? 409
+        : 500;
+    return res.status(statusCode).json({
+      success: false,
+      message,
+    });
+  }
+});
+
+// DELETE /api/cost-centers/expense-units/:id
+router.delete('/expense-units/:id', requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da unidade de despesa é obrigatório',
+      });
+    }
+
+    const result = await ExpenseUnitService.deleteUnit(id);
+
+    return res.json({
+      success: true,
+      message: result.message,
+      data: result.unit,
+    });
+  } catch (error: any) {
+    logger.error('Erro ao excluir unidade de despesa:', error);
+    const message = error?.message ?? 'Erro interno ao excluir unidade de despesa';
+    const statusCode = message.includes('não encontrada') ? 404 : 500;
+    return res.status(statusCode).json({
+      success: false,
+      message,
+    });
+  }
+});
+
+export default router;
+

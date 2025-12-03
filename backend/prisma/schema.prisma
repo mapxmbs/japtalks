@@ -1,0 +1,739 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // Pooler para queries (mais eficiente)
+  directUrl = env("DIRECT_URL") // Temporariamente usando pooler (DIRECT_URL não acessível)
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String
+  role         String   @default("user")
+  department   String?
+  isActive     Boolean  @default(true) @map("is_active")
+  googleId     String?  @map("google_id")
+  picture      String?
+  locale       String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relacionamentos
+  createdForms               Form[]                    @relation("FormCreator")
+  formSubmissions            FormSubmission[]          @relation("FormSubmitter")
+  approvedSubmissions        FormSubmission[]          @relation("FormApprover")
+  permissions                Permission[]
+  activityLogs               ActivityLog[]
+  uploadedFiles              File[]
+  notifications              Notification[]
+  formPermissions            FormPermission[]          @relation("UserFormPermissions")
+  appAccess                  AppAccess[]               @relation("UserAppAccess")
+  modulePermissions          ModulePermission[]        @relation("UserModulePermissions")
+  paymentRequests            PaymentRequest[]          @relation("PaymentRequester")
+  budgetChecks               PaymentBudgetCheck[]      @relation("BudgetChecker")
+  complianceReviews          PaymentComplianceReview[] @relation("ComplianceAnalyst")
+  paymentSchedules           PaymentSchedule[]         @relation("ScheduleResponsible")
+  statusChanges              PaymentStatusHistory[]    @relation("StatusChangedBy")
+  managedDepartments         Department[]              @relation("DepartmentManager")
+  departmentUsers            DepartmentUser[]          @relation("DepartmentUser")
+  governanceAudits           GovernanceAudit[]         @relation("GovernanceAuditUser")
+  budgetAlertsResolved       BudgetAlert[]             @relation("BudgetAlertResolver")
+  liquidityPoliciesCreated   LiquidityPolicy[]         @relation("LiquidityPolicyCreator")
+  liquidityPoliciesUpdated   LiquidityPolicy[]         @relation("LiquidityPolicyUpdater")
+  governanceRequestsCreated  GovernanceRequest[]       @relation("GovernanceRequestRequester")
+  governanceRequestsApproved GovernanceRequest[]       @relation("GovernanceRequestApprover")
+
+  @@map("users")
+}
+
+model Sector {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  color       String?  @default("#3B82F6") // Cor para identificação visual
+  icon        String? // Ícone para representação
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relacionamentos
+  forms Form[] @relation("FormSector")
+
+  @@map("sectors")
+}
+
+model Form {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  formSchema  Json     @map("form_schema")
+  isPublished Boolean  @default(false) @map("is_published")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdBy   String   @map("created_by")
+  sectorId    String?  @map("sector_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relacionamentos
+  creator         User               @relation("FormCreator", fields: [createdBy], references: [id])
+  sector          Sector?            @relation("FormSector", fields: [sectorId], references: [id])
+  submissions     FormSubmission[]
+  permissions     Permission[]
+  workflows       ApprovalWorkflow[]
+  formPermissions FormPermission[]   @relation("FormPermissions")
+
+  @@map("forms")
+}
+
+model FormSubmission {
+  id             String    @id @default(uuid())
+  formId         String    @map("form_id")
+  submittedBy    String    @map("submitted_by")
+  submissionData Json      @map("submission_data")
+  status         String    @default("pending")
+  isApproved     Boolean   @default(false) @map("is_approved")
+  approvedBy     String?   @map("approved_by")
+  approvedAt     DateTime? @map("approved_at")
+  comments       String?
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  // Relacionamentos
+  form      Form   @relation(fields: [formId], references: [id], onDelete: Cascade)
+  submitter User   @relation("FormSubmitter", fields: [submittedBy], references: [id])
+  approver  User?  @relation("FormApprover", fields: [approvedBy], references: [id])
+  files     File[]
+
+  @@map("form_submissions")
+}
+
+model Permission {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  formId     String   @map("form_id")
+  canView    Boolean  @default(false) @map("can_view")
+  canEdit    Boolean  @default(false) @map("can_edit")
+  canApprove Boolean  @default(false) @map("can_approve")
+  canDelete  Boolean  @default(false) @map("can_delete")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  // Relacionamentos
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  form Form @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  @@map("permissions")
+}
+
+model ActivityLog {
+  id           String   @id @default(uuid())
+  userId       String?  @map("user_id")
+  action       String
+  resourceType String   @map("resource_type")
+  resourceId   String?  @map("resource_id")
+  details      Json?
+  ipAddress    String?  @map("ip_address")
+  userAgent    String?  @map("user_agent")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  // Relacionamentos
+  user User? @relation(fields: [userId], references: [id])
+
+  @@map("activity_logs")
+}
+
+model SystemSetting {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       Json
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}
+
+model File {
+  id                String   @id @default(uuid())
+  filename          String
+  originalName      String   @map("original_name")
+  mimeType          String   @map("mime_type")
+  size              BigInt
+  path              String
+  uploadedBy        String   @map("uploaded_by")
+  formSubmissionId  String?  @map("form_submission_id")
+  paymentRequestId  String?  @map("payment_request_id")
+  paymentScheduleId String?  @map("payment_schedule_id")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  // Relacionamentos
+  uploader              User             @relation(fields: [uploadedBy], references: [id])
+  formSubmission        FormSubmission?  @relation(fields: [formSubmissionId], references: [id], onDelete: Cascade)
+  paymentRequest        PaymentRequest?  @relation("PaymentRequestFiles", fields: [paymentRequestId], references: [id], onDelete: Cascade)
+  paymentSchedule       PaymentSchedule? @relation("PaymentScheduleFiles", fields: [paymentScheduleId], references: [id], onDelete: Cascade)
+  costCenterItemsSpreadsheet CostCenter? @relation("CostCenterItemsSpreadsheet")
+
+  @@map("files")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  title     String
+  message   String
+  type      String   @default("info")
+  isRead    Boolean  @default(false) @map("is_read")
+  data      Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relacionamentos
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+model ApprovalWorkflow {
+  id        String   @id @default(uuid())
+  formId    String   @map("form_id")
+  name      String
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relacionamentos
+  form  Form           @relation(fields: [formId], references: [id], onDelete: Cascade)
+  steps ApprovalStep[]
+
+  @@map("approval_workflows")
+}
+
+model ApprovalStep {
+  id           String   @id @default(uuid())
+  workflowId   String   @map("workflow_id")
+  stepOrder    Int      @map("step_order")
+  approverRole String   @map("approver_role")
+  isRequired   Boolean  @default(true) @map("is_required")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  // Relacionamentos
+  workflow ApprovalWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@map("approval_steps")
+}
+
+// NOVO: Permissões de visualização de formulários
+model FormPermission {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  formId    String   @map("form_id")
+  canView   Boolean  @default(false) @map("can_view")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation("UserFormPermissions", fields: [userId], references: [id], onDelete: Cascade)
+  form Form @relation("FormPermissions", fields: [formId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, formId])
+  @@map("form_permissions")
+}
+
+// NOVO: Permissões de acesso aos apps
+model AppAccess {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  appName   String   @map("app_name")
+  hasAccess Boolean  @default(false) @map("has_access")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation("UserAppAccess", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, appName])
+  @@map("app_access")
+}
+
+// Permissões de módulos (JAPFinance/JAPPay)
+model ModulePermission {
+  id                    String   @id @default(uuid())
+  userId                String   @map("user_id")
+  moduleName            String   @map("module_name") // 'japfinance' ou 'jappay'
+  canAccess             Boolean  @default(false) @map("can_access") // Acesso ao módulo
+  canCreateRequests     Boolean  @default(false) @map("can_create_requests") // Criar solicitações de pagamento
+  canViewAllCostCenters Boolean  @default(false) @map("can_view_all_cost_centers") // Ver todos os centros (CFO/controller) ou apenas do próprio departamento
+  canViewAllRequests    Boolean  @default(false) @map("can_view_all_requests") // Ver todas as solicitações (não apenas as próprias)
+  canApprove            Boolean  @default(false) @map("can_approve") // Aprovar solicitações
+  canExecutePayments    Boolean  @default(false) @map("can_execute_payments") // Executar pagamentos
+  departmentIds         String[] @default([]) @map("department_ids") // IDs dos departamentos que o usuário pode gerenciar (se canViewAllCostCenters = false)
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  user User @relation("UserModulePermissions", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, moduleName])
+  @@index([userId])
+  @@index([moduleName])
+  @@map("module_permissions")
+}
+
+enum PaymentRequestType {
+  INTERNAL
+  SUPPLIER
+  BILLS
+}
+
+enum PaymentRequestStatus {
+  SUBMITTED
+  BUDGET_APPROVED
+  BUDGET_WARNING
+  BUDGET_REJECTED
+  COMPLIANCE_PENDING
+  COMPLIANCE_APPROVED
+  COMPLIANCE_REJECTED
+  AWAITING_SCHEDULING
+  SCHEDULED
+  PAID
+  CLOSED
+  CANCELED
+}
+
+enum PaymentBudgetStatus {
+  APPROVED
+  WARNING
+  REJECTED
+}
+
+enum PaymentComplianceStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PaymentScheduleStatus {
+  PENDING
+  SCHEDULED
+  PAID
+  CANCELED
+}
+
+enum PaymentMethod {
+  PIX
+  BOLETO
+  TED
+  TRANSFER
+  TEF
+}
+
+model PaymentRequest {
+  id                 String               @id @default(uuid())
+  requesterId        String               @map("requester_id")
+  requestType        PaymentRequestType   @map("request_type")
+  expenseType        String               @map("expense_type")
+  costCenter         String               @map("cost_center")
+  costCenterId       String?              @map("cost_center_id")
+  supplierName       String?              @map("supplier_name")
+  supplierCnpj       String?              @map("supplier_cnpj")
+  documentNumber     String?              @map("document_number")
+  grossAmount        Decimal              @map("gross_amount") @db.Decimal(14, 2)
+  netAmount          Decimal?             @map("net_amount") @db.Decimal(14, 2)
+  dueDate            DateTime             @map("due_date")
+  description        String?
+  status             PaymentRequestStatus @default(SUBMITTED)
+  priority           String?              @default("normal")
+  budgetRequired     Boolean              @default(true) @map("budget_required")
+  complianceNotes    String?              @map("compliance_notes")
+  cancellationReason String?              @map("cancellation_reason")
+  // Novos campos adicionados pela migration
+  departmentId       String?              @map("sector_id") // Será renomeado para department_id após aplicar a migration SQL
+  item               String?
+  itemId             String?              @map("item_id")
+  itemCode           String?              @map("item_code")
+  itemCategory       String?              @map("item_category")
+  itemCompany        String?              @map("item_company")
+  expenseUnitId      String?              @map("expense_unit_id")
+  paymentMethod      PaymentMethod?       @map("payment_method")
+  isUnaccountedExpense Boolean            @default(false) @map("is_unaccounted_expense")
+  createdAt          DateTime             @default(now()) @map("created_at")
+  updatedAt          DateTime             @updatedAt @map("updated_at")
+
+  requester          User                      @relation("PaymentRequester", fields: [requesterId], references: [id])
+  costCenterRef      CostCenter?               @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
+  department         Department?               @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  expenseItem        ExpenseItem?              @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  expenseUnit        ExpenseUnit?              @relation(fields: [expenseUnitId], references: [id], onDelete: SetNull)
+  budgetChecks       PaymentBudgetCheck[]
+  complianceReviews  PaymentComplianceReview[]
+  schedules          PaymentSchedule[]
+  attachments        File[]                    @relation("PaymentRequestFiles")
+  statusHistory      PaymentStatusHistory[]
+  budgetTransactions BudgetTransaction[]       @relation("BudgetTransactionRequest")
+  installments       PaymentInstallment[]
+
+  @@index([status])
+  @@index([requestType, status])
+  @@index([costCenterId])
+  @@index([costCenter])
+  @@index([requesterId, status])
+  @@index([requesterId, status, dueDate])
+  @@index([dueDate])
+  @@index([departmentId])
+  @@index([itemId])
+  @@index([expenseUnitId])
+  @@map("payment_requests")
+}
+
+// ===== EXPENSE ITEMS, UNITS AND INSTALLMENTS =====
+
+model ExpenseItem {
+  id           String      @id @default(uuid())
+  item         String
+  code         String
+  category     String
+  company      String
+  costCenterId String      @map("cost_center_id")
+  departmentId String?     @map("department_id")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+  costCenter   CostCenter  @relation(fields: [costCenterId], references: [id], onDelete: Cascade)
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  paymentRequests PaymentRequest[]
+  @@unique([costCenterId, code])
+  @@index([costCenterId])
+  @@index([departmentId])
+  @@index([item])
+  @@index([code])
+  @@map("expense_items")
+}
+
+model ExpenseUnit {
+  id           String      @id @default(uuid())
+  name         String      @unique
+  code         String?     @unique
+  description  String?
+  isActive     Boolean     @default(true) @map("is_active")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+  paymentRequests PaymentRequest[]
+  @@index([isActive])
+  @@map("expense_units")
+}
+
+model PaymentInstallment {
+  id                 String         @id @default(uuid())
+  paymentRequestId   String         @map("payment_request_id")
+  installmentNumber  Int            @map("installment_number")
+  amount             Decimal        @db.Decimal(14, 2)
+  dueDate            DateTime       @map("due_date")
+  isDownPayment      Boolean        @default(false) @map("is_down_payment")
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
+  paymentRequest     PaymentRequest @relation(fields: [paymentRequestId], references: [id], onDelete: Cascade)
+  @@unique([paymentRequestId, installmentNumber])
+  @@index([paymentRequestId])
+  @@index([dueDate])
+  @@map("payment_installments")
+}
+
+model PaymentBudgetCheck {
+  id                String              @id @default(uuid())
+  requestId         String              @map("request_id")
+  status            PaymentBudgetStatus @default(APPROVED)
+  availableBudget   Decimal             @map("available_budget") @db.Decimal(14, 2)
+  committedBudget   Decimal             @map("committed_budget") @db.Decimal(14, 2)
+  pendingBudget     Decimal             @map("pending_budget") @db.Decimal(14, 2)
+  requestedAmount   Decimal             @map("requested_amount") @db.Decimal(14, 2)
+  thresholdExceeded Boolean             @default(false) @map("threshold_exceeded")
+  notes             String?
+  checkedBy         String?             @map("checked_by")
+  checkedAt         DateTime            @default(now()) @map("checked_at")
+
+  request PaymentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  checker User?          @relation("BudgetChecker", fields: [checkedBy], references: [id])
+
+  @@index([requestId])
+  @@map("payment_budget_checks")
+}
+
+model PaymentComplianceReview {
+  id                String                  @id @default(uuid())
+  requestId         String                  @map("request_id")
+  analystId         String?                 @map("analyst_id")
+  status            PaymentComplianceStatus @default(PENDING)
+  notes             String?
+  invoiceValid      Boolean                 @default(false) @map("invoice_valid")
+  cnpjValid         Boolean                 @default(false) @map("cnpj_valid")
+  contractAttached  Boolean                 @default(false) @map("contract_attached")
+  documentsComplete Boolean                 @default(false) @map("documents_complete")
+  policyCompliant   Boolean                 @default(false) @map("policy_compliant")
+  bankDataVerified  Boolean                 @default(false) @map("bank_data_verified")
+  reviewedAt        DateTime?               @map("reviewed_at")
+
+  request PaymentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  analyst User?          @relation("ComplianceAnalyst", fields: [analystId], references: [id])
+
+  @@index([requestId])
+  @@index([status])
+  @@map("payment_compliance_reviews")
+}
+
+model PaymentSchedule {
+  id            String                @id @default(uuid())
+  requestId     String                @map("request_id")
+  paymentMethod PaymentMethod         @map("payment_method")
+  bankName      String?               @map("bank_name")
+  agency        String?
+  account       String?
+  pixKey        String?               @map("pix_key")
+  scheduledDate DateTime              @map("scheduled_date")
+  executedDate  DateTime?             @map("executed_date")
+  status        PaymentScheduleStatus @default(PENDING)
+  responsibleId String?               @map("responsible_id")
+  notes         String?
+  createdAt     DateTime              @default(now()) @map("created_at")
+  updatedAt     DateTime              @updatedAt @map("updated_at")
+
+  request     PaymentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  responsible User?          @relation("ScheduleResponsible", fields: [responsibleId], references: [id])
+  attachments File[]         @relation("PaymentScheduleFiles")
+
+  @@index([requestId])
+  @@index([status])
+  @@map("payment_schedules")
+}
+
+model PaymentStatusHistory {
+  id         String                @id @default(uuid())
+  requestId  String                @map("request_id")
+  fromStatus PaymentRequestStatus? @map("from_status")
+  toStatus   PaymentRequestStatus  @map("to_status")
+  changedBy  String?               @map("changed_by")
+  notes      String?
+  createdAt  DateTime              @default(now()) @map("created_at")
+
+  request PaymentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  user    User?          @relation("StatusChangedBy", fields: [changedBy], references: [id])
+
+  @@index([requestId])
+  @@map("payment_status_history")
+}
+
+// ===== DEPARTMENTS AND COST CENTERS =====
+
+model Department {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  managerId   String?  @map("manager_id")
+  isActive    Boolean  @default(true) @map("is_active")
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relacionamentos
+  manager        User?              @relation("DepartmentManager", fields: [managerId], references: [id])
+  users          DepartmentUser[]
+  costCenters    CostCenter[]
+  alerts         BudgetAlert[]
+  paymentRequests PaymentRequest[]
+  expenseItems   ExpenseItem[]
+
+  @@index([managerId])
+  @@map("departments")
+}
+
+model DepartmentUser {
+  id           String   @id @default(uuid())
+  departmentId String   @map("department_id")
+  userId       String   @map("user_id")
+  role         String // gestor, analista, viewer
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relacionamentos
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  user       User       @relation("DepartmentUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([departmentId, userId])
+  @@index([departmentId])
+  @@index([userId])
+  @@map("department_users")
+}
+
+model CostCenter {
+  id                  String   @id @default(uuid())
+  code                String   @unique
+  description         String?
+  departmentId        String   @map("department_id")
+  budgetYear          Int      @map("budget_year")
+  budgetTotal         Decimal  @map("budget_total") @db.Decimal(14, 2)
+  tolerancePercentage Decimal? @map("tolerance_percentage") @db.Decimal(5, 4)
+  priority            Int?     @default(1)
+  metadata            Json?
+  itemsSpreadsheetFileId String? @unique @map("items_spreadsheet_file_id")
+  itemsData              Json?   @map("items_data")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  // Relacionamentos
+  department         Department          @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  balances           CostCenterBalance[]
+  budgetTransactions BudgetTransaction[]
+  paymentRequests    PaymentRequest[]
+  alerts             BudgetAlert[]
+  expenseItems       ExpenseItem[]
+  itemsSpreadsheetFile File?             @relation("CostCenterItemsSpreadsheet", fields: [itemsSpreadsheetFileId], references: [id], onDelete: SetNull)
+
+  @@index([departmentId])
+  @@index([code])
+  @@index([budgetYear])
+  @@map("cost_centers")
+}
+
+model CostCenterBalance {
+  id              String   @id @default(uuid())
+  costCenterId    String   @map("cost_center_id")
+  budgetYear      Int      @map("budget_year")
+  budgetTotal     Decimal  @map("budget_total") @db.Decimal(14, 2)
+  budgetCommitted Decimal  @default(0) @map("budget_committed") @db.Decimal(14, 2)
+  budgetSpent     Decimal  @default(0) @map("budget_spent") @db.Decimal(14, 2)
+  budgetAvailable Decimal  @map("budget_available") @db.Decimal(14, 2)
+  updatedAt       DateTime @default(now()) @map("updated_at")
+
+  // Relacionamentos
+  costCenter CostCenter @relation(fields: [costCenterId], references: [id], onDelete: Cascade)
+
+  @@unique([costCenterId, budgetYear])
+  @@index([costCenterId])
+  @@index([budgetYear])
+  @@map("cost_center_balances")
+}
+
+model BudgetTransaction {
+  id              String   @id @default(uuid())
+  costCenterId    String   @map("cost_center_id")
+  requestId       String?  @map("request_id")
+  transactionType String   @map("transaction_type") // created, approved, canceled, adjustment, reinforcement
+  amount          Decimal  @db.Decimal(14, 2)
+  description     String?
+  metadata        Json?
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  // Relacionamentos
+  costCenter     CostCenter      @relation(fields: [costCenterId], references: [id], onDelete: Cascade)
+  paymentRequest PaymentRequest? @relation("BudgetTransactionRequest", fields: [requestId], references: [id], onDelete: SetNull)
+
+  @@index([costCenterId])
+  @@index([requestId])
+  @@index([transactionType])
+  @@index([createdAt])
+  @@map("budget_transactions")
+}
+
+// ===== GOVERNANCE AND AUDIT =====
+
+model GovernanceAudit {
+  id            String   @id @default(uuid())
+  userId        String   @map("user_id")
+  action        String // budget_update, tolerance_change, policy_update, upload, etc.
+  resourceType  String   @map("resource_type") // cost_center, department, policy, etc.
+  resourceId    String?  @map("resource_id")
+  before        Json? // Estado anterior
+  after         Json? // Estado posterior
+  justification String? // Justificativa da mudança
+  ipAddress     String?  @map("ip_address")
+  userAgent     String?  @map("user_agent")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  // Relacionamentos
+  user User @relation("GovernanceAuditUser", fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([resourceType, resourceId])
+  @@index([createdAt])
+  @@map("governance_audit")
+}
+
+model BudgetAlert {
+  id           String    @id @default(uuid())
+  costCenterId String?   @map("cost_center_id")
+  departmentId String?   @map("department_id")
+  alertType    String    @map("alert_type") // threshold_exceeded, low_balance, pending_warning, etc.
+  severity     String    @default("warning") // info, warning, critical
+  message      String
+  isResolved   Boolean   @default(false) @map("is_resolved")
+  resolvedBy   String?   @map("resolved_by")
+  resolvedAt   DateTime? @map("resolved_at")
+  metadata     Json?
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  // Relacionamentos
+  costCenter CostCenter? @relation(fields: [costCenterId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  resolver   User?       @relation("BudgetAlertResolver", fields: [resolvedBy], references: [id])
+
+  @@index([costCenterId])
+  @@index([departmentId])
+  @@index([alertType])
+  @@index([isResolved])
+  @@index([createdAt])
+  @@map("budget_alerts")
+}
+
+model LiquidityPolicy {
+  id                String   @id @default(uuid())
+  name              String   @unique
+  description       String?
+  minCashReserve    Decimal? @map("min_cash_reserve") @db.Decimal(14, 2)
+  maxPaymentDelay   Int?     @map("max_payment_delay") // dias
+  priorityRules     Json?    @map("priority_rules")
+  autoApprovalRules Json?    @map("auto_approval_rules")
+  isActive          Boolean  @default(true) @map("is_active")
+  createdBy         String   @map("created_by")
+  updatedBy         String?  @map("updated_by")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  // Relacionamentos
+  creator User  @relation("LiquidityPolicyCreator", fields: [createdBy], references: [id])
+  updater User? @relation("LiquidityPolicyUpdater", fields: [updatedBy], references: [id])
+
+  @@index([isActive])
+  @@map("liquidity_policies")
+}
+
+enum GovernanceRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model GovernanceRequest {
+  id              String                  @id @default(uuid())
+  requestType     String                  @map("request_type") // budget_adjustment, tolerance_change, policy_change, etc.
+  resourceType    String                  @map("resource_type")
+  resourceId      String?                 @map("resource_id")
+  requestedBy     String                  @map("requested_by")
+  requestedData   Json                    @map("requested_data")
+  justification   String?
+  status          GovernanceRequestStatus @default(PENDING)
+  approvedBy      String?                 @map("approved_by")
+  approvedAt      DateTime?               @map("approved_at")
+  rejectionReason String?                 @map("rejection_reason")
+  metadata        Json?
+  createdAt       DateTime                @default(now()) @map("created_at")
+  updatedAt       DateTime                @updatedAt @map("updated_at")
+
+  // Relacionamentos
+  requester User  @relation("GovernanceRequestRequester", fields: [requestedBy], references: [id])
+  approver  User? @relation("GovernanceRequestApprover", fields: [approvedBy], references: [id])
+
+  @@index([requestType])
+  @@index([status])
+  @@index([requestedBy])
+  @@index([createdAt])
+  @@map("governance_requests")
+}

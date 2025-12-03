@@ -1,0 +1,31 @@
+/// <reference types="vite/client" />
+
+interface ImportMetaEnv {
+  readonly VITE_API_BASE_URL: string
+  readonly VITE_GOOGLE_CLIENT_ID: string
+  readonly VITE_GOOGLE_REDIRECT_URI: string
+  readonly VITE_ENVIRONMENT: string
+  readonly VITE_BACKEND_SIMPLE: string
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv
+}
+
+// Declaração global para Google Identity Services
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id?: {
+          initialize: (config: any) => void
+          prompt: () => void
+          disableAutoSelect: () => void
+        }
+      }
+    }
+  }
+}
+
+export {}
+

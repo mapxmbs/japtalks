@@ -1,0 +1,335 @@
+import axios, { AxiosHeaders, AxiosInstance } from 'axios';
+import {
+  APP_CONFIG,
+  getAuthHeaders,
+  getToken,
+  redirectTo,
+  clearAuth,
+} from '@japhub/shared';
+import {
+  BudgetEvaluationPayload,
+  ComplianceReviewPayload,
+  CreatePaymentRequestPayload,
+  DashboardFilters,
+  DashboardMetrics,
+  ExecutePaymentPayload,
+  ListPaymentRequestsQuery,
+  ListPaymentRequestsResponse,
+  PaymentRequest,
+  SchedulePaymentPayload,
+  StatusTransitionPayload,
+  UpdatePaymentRequestPayload,
+} from './types';
+
+// Em desenvolvimento, usar URLs relativas para que o proxy do Vite funcione
+// Isso permite acesso tanto via localhost quanto via IP da rede
+const API_BASE_URL = APP_CONFIG.IS_DEVELOPMENT 
+  ? undefined // Sem baseURL em dev - usa URLs relativas
+  : (import.meta.env.VITE_API_BASE_URL ?? APP_CONFIG.API_BASE_URL);
+
+const api: AxiosInstance = axios.create({
+  ...(API_BASE_URL && { baseURL: API_BASE_URL }), // Só adiciona baseURL se definido
+  timeout: APP_CONFIG.API_TIMEOUT ?? 15000,
+});
+
+api.interceptors.request.use((config) => {
+  const token = getToken();
+  if (token) {
+    const headers =
+      config.headers instanceof AxiosHeaders ? config.headers : AxiosHeaders.from(config.headers ?? {});
+    headers.set('Authorization', `Bearer ${token}`);
+    config.headers = headers;
+  }
+  return config;
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      clearAuth();
+      redirectTo.login();
+    }
+    return Promise.reject(error);
+  },
+);
+
+const normalizeQuery = (query?: ListPaymentRequestsQuery) => {
+  if (!query) return undefined;
+  const params: Record<string, unknown> = {};
+
+  Object.entries(query).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === '') return;
+
+    if (Array.isArray(value)) {
+      params[key] = value;
+      return;
+    }
+
+    if (value instanceof Date) {
+      params[key] = value.toISOString();
+      return;
+    }
+
+    params[key] = value;
+  });
+
+  return params;
+};
+
+export const japFinanceApi = {
+  async listRequests(
+    query?: ListPaymentRequestsQuery,
+    signal?: AbortSignal
+  ): Promise<ListPaymentRequestsResponse> {
+    const { data } = await api.get<ListPaymentRequestsResponse>('/api/japfinance/requests', {
+      params: normalizeQuery(query),
+      signal, // Suporte a cancelamento de requisições
+    });
+    return data;
+  },
+
+  async getRequest(id: string): Promise<PaymentRequest> {
+    const { data } = await api.get<{ success: boolean; data: PaymentRequest }>(`/api/japfinance/requests/${id}`);
+    return data.data;
+  },
+
+  async createRequest(payload: CreatePaymentRequestPayload): Promise<PaymentRequest> {
+    const { data } = await api.post<{ success: boolean; data: PaymentRequest }>('/api/japfinance/requests', payload);
+    return data.data;
+  },
+
+  async recordBudgetEvaluation(requestId: string, payload: BudgetEvaluationPayload) {
+    const { data } = await api.post<{ success: boolean; data: PaymentRequest }>(
+      `/api/japfinance/requests/${requestId}/budget`,
+      payload,
+    );
+    return data.data;
+  },
+
+  async recordCompliance(requestId: string, payload: ComplianceReviewPayload) {
+    const { data } = await api.post<{ success: boolean; data: PaymentRequest }>(
+      `/api/japfinance/requests/${requestId}/compliance`,
+      payload,
+    );
+    return data.data;
+  },
+
+  async schedulePayment(requestId: string, payload: SchedulePaymentPayload) {
+    const { data } = await api.post<{ success: boolean; data: PaymentRequest }>(
+      `/api/japfinance/requests/${requestId}/schedule`,
+      payload,
+    );
+    return data.data;
+  },
+
+  async executePayment(scheduleId: string, payload: ExecutePaymentPayload) {
+    const { data } = await api.post<{ success: boolean; data: PaymentRequest }>(
+      `/api/japfinance/schedules/${scheduleId}/execute`,
+      payload,
+    );
+    return data.data;
+  },
+
+  async updateStatus(requestId: string, payload: StatusTransitionPayload) {
+    const { data } = await api.patch<{ success: boolean; data: PaymentRequest }>(
+      `/api/japfinance/requests/${requestId}/status`,
+      payload,
+    );
+    return data.data;
+  },
+
+  async getDashboardMetrics(filters?: DashboardFilters): Promise<DashboardMetrics> {
+    const { data } = await api.get<{ success: boolean; data: DashboardMetrics }>(
+      '/api/japfinance/dashboard/metrics',
+      {
+        params: normalizeQuery(filters as unknown as ListPaymentRequestsQuery),
+      },
+    );
+    return data.data;
+  },
+
+  async getPipelineData(startDate?: string, endDate?: string) {
+    const { data } = await api.get<{ success: boolean; data: any }>(
+      '/api/japfinance/dashboard/pipeline',
+      {
+        params: {
+          startDate,
+          endDate,
+        },
+      },
+    );
+    return data.data;
+  },
+
+  async getConsumptionData(costCenterId?: string, departmentId?: string, year?: number) {
+    const { data } = await api.get<{ success: boolean; data: any }>(
+      '/api/japfinance/dashboard/consumption',
+      {
+        params: {
+          costCenterId,
+          departmentId,
+          year,
+        },
+      },
+    );
+    return data.data;
+  },
+
+  async cancelRequest(id: string, reason: string) {
+    const { data } = await api.patch<{ success: boolean; data: PaymentRequest }>(
+      `/api/japfinance/requests/${id}/cancel`,
+      { reason }
+    );
+    return data.data;
+  },
+
+  async updateRequest(id: string, payload: UpdatePaymentRequestPayload) {
+    const { data } = await api.put<{ success: boolean; data: PaymentRequest }>(
+      `/api/japfinance/requests/${id}`,
+      payload
+    );
+    return data.data;
+  },
+
+  getAuthHeaders,
+};
+
+export const filesApi = {
+  async upload(file: File, options?: { paymentRequestId?: string; paymentScheduleId?: string }) {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (options?.paymentRequestId) formData.append('paymentRequestId', options.paymentRequestId);
+    if (options?.paymentScheduleId) formData.append('paymentScheduleId', options.paymentScheduleId);
+
+    const { data } = await api.post<{ success: boolean; data: any }>('/api/files/upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return data.data;
+  },
+
+  async getFile(id: string) {
+    const { data } = await api.get<{ success: boolean; data: any }>(`/api/files/${id}`);
+    return data.data;
+  },
+
+  async downloadFile(id: string) {
+    const response = await api.get(`/api/files/${id}/download`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  async deleteFile(id: string) {
+    const { data } = await api.delete<{ success: boolean }>(`/api/files/${id}`);
+    return data;
+  },
+
+  async getFilesByPaymentRequest(requestId: string) {
+    const { data } = await api.get<{ success: boolean; data: any[] }>(
+      `/api/files/payment-request/${requestId}`
+    );
+    return data.data;
+  },
+
+  async getFilesByPaymentSchedule(scheduleId: string) {
+    const { data } = await api.get<{ success: boolean; data: any[] }>(
+      `/api/files/payment-schedule/${scheduleId}`
+    );
+    return data.data;
+  },
+};
+
+export const costCentersApi = {
+  async listDepartments() {
+    const { data } = await api.get<{ success: boolean; data: any[] }>('/api/cost-centers/departments');
+    return data.data;
+  },
+
+  async getDepartment(id: string) {
+    const { data } = await api.get<{ success: boolean; data: any }>(`/api/cost-centers/departments/${id}`);
+    return data.data;
+  },
+
+  async listCostCenters(departmentId?: string, budgetYear?: number) {
+    const params: Record<string, unknown> = {};
+    if (departmentId) params.departmentId = departmentId;
+    if (budgetYear) params.budgetYear = budgetYear;
+
+    const { data } = await api.get<{ success: boolean; data: any[] }>('/api/cost-centers/cost-centers', {
+      params,
+    });
+    return data.data;
+  },
+
+  async getCostCenter(id: string) {
+    const { data } = await api.get<{ success: boolean; data: any }>(`/api/cost-centers/cost-centers/${id}`);
+    return data.data;
+  },
+
+  async getCostCenterByCode(code: string, budgetYear?: number) {
+    const params: Record<string, unknown> = {};
+    if (budgetYear) params.budgetYear = budgetYear;
+
+    const { data } = await api.get<{ success: boolean; data: any }>(`/api/cost-centers/cost-centers/code/${code}`, {
+      params,
+    });
+    return data.data;
+  },
+
+  async getCostCenterBalance(costCenterId: string, budgetYear?: number) {
+    const params: Record<string, unknown> = {};
+    if (budgetYear) params.budgetYear = budgetYear;
+
+    const { data } = await api.get<{ success: boolean; data: any }>(
+      `/api/cost-centers/balances/${costCenterId}`,
+      {
+        params,
+      },
+    );
+    return data.data;
+  },
+
+  async validateBudget(costCenterId: string, requestedAmount: number, budgetYear?: number) {
+    const { data } = await api.post<{ success: boolean; data: any }>('/api/cost-centers/validate-budget', {
+      costCenterId,
+      requestedAmount,
+      budgetYear,
+    });
+    return data.data;
+  },
+
+  async listExpenseItems(filters?: { costCenterId?: string; departmentId?: string; search?: string; limit?: number }) {
+    const params: Record<string, unknown> = {};
+    if (filters?.costCenterId) params.costCenterId = filters.costCenterId;
+    if (filters?.departmentId) params.departmentId = filters.departmentId;
+    if (filters?.search) params.search = filters.search;
+    if (filters?.limit) params.limit = filters.limit;
+
+    const { data } = await api.get<{ success: boolean; data: any[] }>('/api/cost-centers/expense-items', {
+      params,
+    });
+    return data.data;
+  },
+
+  async listExpenseUnits(filters?: { isActive?: boolean; search?: string }) {
+    const params: Record<string, unknown> = {};
+    if (filters?.isActive !== undefined) params.isActive = filters.isActive;
+    if (filters?.search) params.search = filters.search;
+
+    const { data } = await api.get<{ success: boolean; data: any[] }>('/api/cost-centers/expense-units', {
+      params,
+    });
+    return data.data;
+  },
+};
+
+export const sectorsApi = {
+  async listSectors() {
+    const { data } = await api.get<{ success: boolean; data: any[] }>('/api/sectors');
+    return data.data;
+  },
+};
+

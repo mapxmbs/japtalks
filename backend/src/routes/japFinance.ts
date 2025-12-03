@@ -1,0 +1,544 @@
+import { Router, Request, Response } from 'express';
+import { authenticateToken } from '../middleware/auth';
+import { requireModuleAccess, requireModulePermission, ModulePermissionRequest } from '../middleware/modulePermission';
+import { logger } from '../utils/logger';
+import {
+  CreatePaymentRequestSchema,
+  UpdatePaymentRequestSchema,
+  ListPaymentRequestsSchema,
+  BudgetEvaluationSchema,
+  ComplianceReviewSchema,
+  SchedulePaymentSchema,
+  ExecutePaymentSchema,
+  StatusTransitionSchema,
+  DashboardFiltersSchema
+} from '../validation/japFinanceSchemas';
+import { JAPFinanceService } from '../services/japfinance';
+
+
+const formatZodError = (error: any) => {
+  return error.issues?.map((issue: any) => ({
+    path: issue.path.join('.'),
+    message: issue.message
+  })) ?? [{ message: 'Payload inválido' }];
+};
+
+const router = Router();
+
+router.use(authenticateToken);
+
+// GET /api/japfinance/requests
+router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    const parseResult = ListPaymentRequestsSchema.safeParse(req.query);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Parâmetros inválidos',
+        errors: formatZodError(parseResult.error)
+      });
+    }
+
+    const userId = authReq.user?.id;
+    const canViewAllRequests = authReq.modulePermissions?.canViewAllRequests ?? false;
+
+    const result = await JAPFinanceService.listPaymentRequests(
+      parseResult.data,
+      userId,
+      canViewAllRequests
+    );
+
+    return res.json({
+      success: true,
+      data: result.data,
+      pagination: result.pagination
+    });
+  } catch (error) {
+    logger.error('Erro ao listar solicitações JAPFinance:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+    const errorStack = error instanceof Error ? error.stack : undefined;
+    logger.error('Detalhes do erro:', { errorMessage, errorStack });
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno ao listar solicitações',
+      error: process.env['NODE_ENV'] === 'development' ? errorMessage : undefined
+    });
+  }
+});
+
+// GET /api/japfinance/requests/:id
+router.get('/requests/:id', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da solicitação é obrigatório'
+      });
+    }
+
+    const request = await JAPFinanceService.getPaymentRequestById(id);
+
+    if (!request) {
+      return res.status(404).json({
+        success: false,
+        message: 'Solicitação não encontrada'
+      });
+    }
+
+    return res.json({
+      success: true,
+      data: request
+    });
+  } catch (error) {
+    logger.error('Erro ao buscar solicitação JAPFinance:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno ao buscar solicitação'
+    });
+  }
+});
+
+// PUT /api/japfinance/requests/:id
+router.put('/requests/:id', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    if (!authReq.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da solicitação é obrigatório'
+      });
+    }
+
+    const parseResult = UpdatePaymentRequestSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos para atualização da solicitação',
+        errors: formatZodError(parseResult.error)
+      });
+    }
+
+    const result = await JAPFinanceService.updatePaymentRequest(id, parseResult.data, authReq.user.id);
+
+    return res.json({
+      success: true,
+      data: result
+    });
+  } catch (error: any) {
+    logger.error('Erro ao atualizar solicitação:', error);
+    const message = error?.message ?? 'Erro interno ao atualizar solicitação';
+    return res.status(message.includes('não encontrada') || message.includes('não é possível') ? 400 : 500).json({
+      success: false,
+      message
+    });
+  }
+});
+
+// POST /api/japfinance/requests
+router.post('/requests', requireModulePermission('jappay', 'canCreateRequests'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    if (!authReq.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+
+    const parseResult = CreatePaymentRequestSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos para criação da solicitação',
+        errors: formatZodError(parseResult.error)
+      });
+    }
+
+    const request = await JAPFinanceService.createPaymentRequest(parseResult.data, authReq.user.id);
+
+    return res.status(201).json({
+      success: true,
+      data: request
+    });
+  } catch (error: any) {
+    logger.error('Erro ao criar solicitação JAPFinance:', error);
+    const message = error?.message?.includes('duplicada')
+      ? error.message
+      : 'Erro interno ao criar solicitação';
+
+    return res.status(500).json({
+      success: false,
+      message
+    });
+  }
+});
+
+// POST /api/japfinance/requests/:id/budget
+router.post('/requests/:id/budget', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    if (!authReq.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da solicitação é obrigatório'
+      });
+    }
+
+    const userId = authReq.user.id;
+
+    const parseResult = BudgetEvaluationSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos para validação orçamentária',
+        errors: formatZodError(parseResult.error)
+      });
+    }
+
+    const result = await JAPFinanceService.recordBudgetEvaluation(id, parseResult.data, userId);
+
+    return res.json({
+      success: true,
+      data: result.request,
+      budget: result.budget
+    });
+  } catch (error: any) {
+    logger.error('Erro ao registrar validação orçamentária:', error);
+    const message = error?.message ?? 'Erro interno ao registrar validação orçamentária';
+    return res.status(message.includes('não encontrada') ? 404 : 500).json({
+      success: false,
+      message
+    });
+  }
+});
+
+// POST /api/japfinance/requests/:id/compliance
+router.post('/requests/:id/compliance', requireModulePermission('jappay', 'canApprove'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    if (!authReq.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da solicitação é obrigatório'
+      });
+    }
+
+    const userId = authReq.user.id;
+
+    const parseResult = ComplianceReviewSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos para revisão de compliance',
+        errors: formatZodError(parseResult.error)
+      });
+    }
+
+    const result = await JAPFinanceService.recordComplianceReview(id, parseResult.data, userId);
+
+    return res.json({
+      success: true,
+      data: result.request,
+      review: result.review
+    });
+  } catch (error: any) {
+    logger.error('Erro ao registrar revisão de compliance:', error);
+    const message = error?.message ?? 'Erro interno ao registrar revisão de compliance';
+    return res.status(message.includes('não encontrada') ? 404 : 500).json({
+      success: false,
+      message
+    });
+  }
+});
+
+// POST /api/japfinance/requests/:id/schedule
+router.post('/requests/:id/schedule', requireModulePermission('jappay', 'canExecutePayments'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    if (!authReq.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da solicitação é obrigatório'
+      });
+    }
+
+    const userId = authReq.user.id;
+
+    const parseResult = SchedulePaymentSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos para programação de pagamento',
+        errors: formatZodError(parseResult.error)
+      });
+    }
+
+    const result = await JAPFinanceService.schedulePayment(id, parseResult.data, userId);
+
+    return res.json({
+      success: true,
+      data: result.request,
+      schedule: result.schedule
+    });
+  } catch (error: any) {
+    logger.error('Erro ao programar pagamento:', error);
+    const message = error?.message ?? 'Erro interno ao programar pagamento';
+    return res.status(message.includes('não encontrada') ? 404 : 500).json({
+      success: false,
+      message
+    });
+  }
+});
+
+// PATCH /api/japfinance/requests/:id/cancel
+router.patch('/requests/:id/cancel', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    if (!authReq.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+
+    const { id } = req.params;
+    const { reason } = req.body;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da solicitação é obrigatório'
+      });
+    }
+
+    if (!reason || reason.trim().length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Motivo do cancelamento é obrigatório'
+      });
+    }
+
+    const userId = authReq.user.id;
+    const result = await JAPFinanceService.cancelRequest(id, reason, userId);
+
+    return res.json({
+      success: true,
+      data: result
+    });
+  } catch (error: any) {
+    logger.error('Erro ao cancelar solicitação:', error);
+    const message = error?.message ?? 'Erro interno ao cancelar solicitação';
+    return res.status(message.includes('não encontrada') ? 404 : 500).json({
+      success: false,
+      message
+    });
+  }
+});
+
+// POST /api/japfinance/schedules/:scheduleId/execute
+router.post('/schedules/:scheduleId/execute', requireModulePermission('jappay', 'canExecutePayments'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    if (!authReq.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+
+    const { scheduleId } = req.params;
+
+    if (!scheduleId) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da programação é obrigatório'
+      });
+    }
+
+    const userId = authReq.user.id;
+
+    const parseResult = ExecutePaymentSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos para execução de pagamento',
+        errors: formatZodError(parseResult.error)
+      });
+    }
+
+    const result = await JAPFinanceService.executePayment(scheduleId, parseResult.data, userId);
+
+    return res.json({
+      success: true,
+      data: result.request,
+      schedule: result.schedule
+    });
+  } catch (error: any) {
+    logger.error('Erro ao executar pagamento:', error);
+    const message = error?.message ?? 'Erro interno ao executar pagamento';
+    return res.status(message.includes('não encontrada') ? 404 : 500).json({
+      success: false,
+      message
+    });
+  }
+});
+
+// PATCH /api/japfinance/requests/:id/status
+router.patch('/requests/:id/status', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    if (!authReq.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da solicitação é obrigatório'
+      });
+    }
+
+    const userId = authReq.user.id;
+
+    const parseResult = StatusTransitionSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos para atualização de status',
+        errors: formatZodError(parseResult.error)
+      });
+    }
+
+    const result = await JAPFinanceService.updateStatus(id, parseResult.data, userId);
+
+    return res.json({
+      success: true,
+      data: result
+    });
+  } catch (error: any) {
+    logger.error('Erro ao atualizar status da solicitação:', error);
+    const message = error?.message ?? 'Erro interno ao atualizar status';
+    return res.status(message.includes('não encontrada') ? 404 : 500).json({
+      success: false,
+      message
+    });
+  }
+});
+
+// GET /api/japfinance/dashboard/metrics
+router.get('/dashboard/metrics', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    // Parse com valores padrão se não fornecido
+    const parseResult = DashboardFiltersSchema.safeParse(req.query);
+    const filters = parseResult.success ? parseResult.data : {};
+
+    const userId = authReq.user?.id;
+    const canViewAllRequests = authReq.modulePermissions?.canViewAllRequests ?? false;
+
+    const metrics = await JAPFinanceService.getDashboardMetrics(filters, userId, canViewAllRequests);
+
+    return res.json({
+      success: true,
+      data: metrics
+    });
+  } catch (error: any) {
+    logger.error('Erro ao carregar métricas do JAPFinance:', error);
+    logger.error('Stack trace:', error?.stack);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno ao carregar métricas',
+      error: process.env['NODE_ENV'] === 'development' ? error?.message : undefined
+    });
+  }
+});
+
+// GET /api/japfinance/dashboard/pipeline
+router.get('/dashboard/pipeline', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
+  try {
+    const startDate = req.query['startDate'] ? new Date(req.query['startDate'] as string) : new Date(Date.now() - 90 * 24 * 60 * 60 * 1000); // Últimos 90 dias
+    const endDate = req.query['endDate'] ? new Date(req.query['endDate'] as string) : new Date();
+
+    const pipeline = await JAPFinanceService.getPipelineData(startDate, endDate);
+
+    return res.json({
+      success: true,
+      data: pipeline
+    });
+  } catch (error) {
+    logger.error('Erro ao carregar dados de pipeline:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno ao carregar dados de pipeline'
+    });
+  }
+});
+
+// GET /api/japfinance/dashboard/consumption
+router.get('/dashboard/consumption', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
+  try {
+    const costCenterId = req.query['costCenterId'] as string | undefined;
+    const departmentId = req.query['departmentId'] as string | undefined;
+    const year = req.query['year'] ? Number(req.query['year']) : new Date().getFullYear();
+
+    const consumption = await JAPFinanceService.getConsumptionData(costCenterId, departmentId, year);
+
+    return res.json({
+      success: true,
+      data: consumption
+    });
+  } catch (error) {
+    logger.error('Erro ao carregar dados de consumo:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno ao carregar dados de consumo'
+    });
+  }
+});
+
+export default router;
+

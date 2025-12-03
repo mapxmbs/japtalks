@@ -1,0 +1,182 @@
+import { prisma } from '../lib/prisma';
+import { logger } from '../utils/logger';
+import * as fs from 'fs';
+import * as path from 'path';
+import { v4 as uuidv4 } from 'uuid';
+
+const UPLOAD_PATH = process.env['UPLOAD_PATH'] || './uploads';
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const ALLOWED_MIME_TYPES = [
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
+  'application/vnd.ms-excel', // .xls
+  'application/msword', // .doc
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // .docx
+];
+
+// Garantir que o diretório de upload existe
+const ensureUploadDirectory = () => {
+  if (!fs.existsSync(UPLOAD_PATH)) {
+    fs.mkdirSync(UPLOAD_PATH, { recursive: true });
+    logger.info(`📁 Diretório de upload criado: ${UPLOAD_PATH}`);
+  }
+};
+
+ensureUploadDirectory();
+
+export interface FileUploadResult {
+  id: string;
+  filename: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  path: string;
+}
+
+export class FileService {
+  static async uploadFile(
+    file: Express.Multer.File,
+    uploadedBy: string,
+    options?: {
+      paymentRequestId?: string;
+      paymentScheduleId?: string;
+      formSubmissionId?: string;
+    }
+  ): Promise<FileUploadResult> {
+    try {
+      // Validar tamanho
+      if (file.size > MAX_FILE_SIZE) {
+        throw new Error(`Arquivo excede o tamanho máximo de ${MAX_FILE_SIZE / 1024 / 1024}MB`);
+      }
+
+      // Validar tipo
+      if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
+        throw new Error(`Tipo de arquivo não permitido: ${file.mimetype}`);
+      }
+
+      // Gerar nome único
+      const fileExtension = path.extname(file.originalname);
+      const uniqueFilename = `${uuidv4()}${fileExtension}`;
+      const filePath = path.join(UPLOAD_PATH, uniqueFilename);
+
+      // Salvar arquivo
+      fs.writeFileSync(filePath, file.buffer);
+
+      // Criar registro no banco
+      const fileRecord = await prisma.file.create({
+        data: {
+          filename: uniqueFilename,
+          originalName: file.originalname,
+          mimeType: file.mimetype,
+          size: BigInt(file.size),
+          path: filePath,
+          uploadedBy,
+          paymentRequestId: options?.paymentRequestId ?? null,
+          paymentScheduleId: options?.paymentScheduleId ?? null,
+          formSubmissionId: options?.formSubmissionId ?? null,
+        },
+      });
+
+      logger.info('📎 Arquivo enviado com sucesso', {
+        fileId: fileRecord.id,
+        originalName: file.originalname,
+        size: file.size,
+      });
+
+      return {
+        id: fileRecord.id,
+        filename: fileRecord.filename,
+        originalName: fileRecord.originalName,
+        mimeType: fileRecord.mimeType,
+        size: Number(fileRecord.size),
+        path: fileRecord.path,
+      };
+    } catch (error) {
+      logger.error('❌ Erro ao fazer upload de arquivo:', error);
+      throw error;
+    }
+  }
+
+  static async getFile(fileId: string) {
+    const file = await prisma.file.findUnique({
+      where: { id: fileId },
+      include: {
+        uploader: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
+    });
+
+    if (!file) {
+      throw new Error('Arquivo não encontrado');
+    }
+
+    return file;
+  }
+
+  static async getFileBuffer(fileId: string): Promise<Buffer> {
+    const file = await this.getFile(fileId);
+
+    if (!fs.existsSync(file.path)) {
+      throw new Error('Arquivo físico não encontrado');
+    }
+
+    return fs.readFileSync(file.path);
+  }
+
+  static async deleteFile(fileId: string): Promise<void> {
+    const file = await this.getFile(fileId);
+
+    // Deletar arquivo físico
+    if (fs.existsSync(file.path)) {
+      fs.unlinkSync(file.path);
+    }
+
+    // Deletar registro no banco
+    await prisma.file.delete({
+      where: { id: fileId },
+    });
+
+    logger.info('🗑️ Arquivo deletado', { fileId, filename: file.filename });
+  }
+
+  static async getFilesByPaymentRequest(paymentRequestId: string) {
+    return prisma.file.findMany({
+      where: { paymentRequestId },
+      include: {
+        uploader: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  static async getFilesByPaymentSchedule(paymentScheduleId: string) {
+    return prisma.file.findMany({
+      where: { paymentScheduleId },
+      include: {
+        uploader: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+}
+

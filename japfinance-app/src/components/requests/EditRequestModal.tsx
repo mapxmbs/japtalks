@@ -1,0 +1,350 @@
+import { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { AlertTriangle } from 'lucide-react';
+import { OverlayModal } from '../ui/OverlayModal';
+import { Button } from '../ui/Button';
+import { FileUpload, UploadedFile } from '../ui/FileUpload';
+import { CurrencyInput } from '../ui/CurrencyInput';
+import toast from 'react-hot-toast';
+import { japFinanceApi, costCentersApi } from '../../services/japFinanceApi';
+import { PaymentRequest, UpdatePaymentRequestPayload, PaymentRequestType } from '../../services/types';
+
+interface CostCenter {
+  id: string;
+  code: string;
+  description: string | null;
+  budgetTotal: number;
+  balances?: Array<{
+    budgetYear: number;
+    budgetTotal: number;
+    budgetCommitted: number;
+    budgetSpent: number;
+    budgetAvailable: number;
+  }>;
+}
+
+interface EditRequestModalProps {
+  request: PaymentRequest | null;
+  isOpen: boolean;
+  onClose: () => void;
+  onUpdated: () => void;
+}
+
+export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRequestModalProps) => {
+  const [costCenters, setCostCenters] = useState<CostCenter[]>([]);
+  const [isLoadingCostCenters, setIsLoadingCostCenters] = useState(false);
+  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    getValues,
+    setValue,
+    formState: { errors },
+  } = useForm<UpdatePaymentRequestPayload>({
+    defaultValues: {
+      expenseType: request?.expenseType || '',
+      costCenter: request?.costCenter || '',
+      amount: request?.amount ?? request?.grossAmount ?? 0,
+      dueDate: request?.dueDate ? new Date(request.dueDate).toISOString().substring(0, 10) : '',
+      supplierName: request?.supplierName || '',
+      supplierCnpj: request?.supplierCnpj || '',
+      documentNumber: request?.documentNumber || '',
+      description: request?.description || '',
+      budgetRequired: request?.budgetRequired ?? true,
+    },
+  });
+
+  const selectedRequestType = request?.requestType;
+  const selectedCostCenter = watch('costCenter');
+
+  // Função para aplicar máscara de CNPJ
+  const applyCnpjMask = (value: string): string => {
+    // Remove tudo que não é dígito
+    const digits = value.replace(/\D/g, '');
+    
+    // Limita a 14 dígitos
+    const limitedDigits = digits.slice(0, 14);
+    
+    // Aplica a máscara: 00.000.000/0000-00
+    if (limitedDigits.length <= 2) {
+      return limitedDigits;
+    } else if (limitedDigits.length <= 5) {
+      return `${limitedDigits.slice(0, 2)}.${limitedDigits.slice(2)}`;
+    } else if (limitedDigits.length <= 8) {
+      return `${limitedDigits.slice(0, 2)}.${limitedDigits.slice(2, 5)}.${limitedDigits.slice(5)}`;
+    } else if (limitedDigits.length <= 12) {
+      return `${limitedDigits.slice(0, 2)}.${limitedDigits.slice(2, 5)}.${limitedDigits.slice(5, 8)}/${limitedDigits.slice(8)}`;
+    } else {
+      return `${limitedDigits.slice(0, 2)}.${limitedDigits.slice(2, 5)}.${limitedDigits.slice(5, 8)}/${limitedDigits.slice(8, 12)}-${limitedDigits.slice(12, 14)}`;
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen && request) {
+      // Formatar CNPJ se existir
+      const formattedCnpj = request.supplierCnpj ? applyCnpjMask(request.supplierCnpj) : '';
+      
+      reset({
+        expenseType: request.expenseType || '',
+        costCenter: request.costCenter || '',
+        amount: request.amount ?? request.grossAmount ?? 0,
+        dueDate: request.dueDate ? new Date(request.dueDate).toISOString().substring(0, 10) : '',
+        supplierName: request.supplierName || '',
+        supplierCnpj: formattedCnpj,
+        documentNumber: request.documentNumber || '',
+        description: request.description || '',
+        budgetRequired: request.budgetRequired ?? true,
+      });
+      setUploadedFiles([]);
+    }
+  }, [isOpen, request, reset]);
+
+  useEffect(() => {
+    const fetchCostCenters = async () => {
+      try {
+        setIsLoadingCostCenters(true);
+        const departmentId = request?.departmentId ?? undefined;
+        const centers = await costCentersApi.listCostCenters(departmentId);
+        setCostCenters(centers);
+      } catch (error) {
+        console.error('Erro ao carregar centros de custo:', error);
+        toast.error('Erro ao carregar centros de custo');
+      } finally {
+        setIsLoadingCostCenters(false);
+      }
+    };
+
+    if (isOpen) {
+      fetchCostCenters();
+    }
+  }, [isOpen, request?.departmentId]);
+
+  const canEdit = request && 
+    request.status !== 'PAID' && 
+    request.status !== 'CLOSED' && 
+    request.status !== 'CANCELED' &&
+    !(request.complianceReviews?.[0]?.status === 'APPROVED');
+
+  const onSubmit = handleSubmit(async (payload) => {
+    if (!request || !canEdit) {
+      toast.error('Não é possível editar esta solicitação');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const prepared: UpdatePaymentRequestPayload = {
+        ...payload,
+        amount: payload.amount ? Number(payload.amount) : undefined,
+        dueDate: payload.dueDate ? new Date(payload.dueDate).toISOString() : undefined,
+        supplierCnpj: payload.supplierCnpj?.replace(/[^\d]/g, '') ?? undefined,
+        documentNumber: payload.documentNumber?.trim() || undefined,
+        attachmentIds: uploadedFiles.map((f) => f.id),
+        budgetRequired: true, // Sempre requer validação orçamentária
+      };
+
+      await japFinanceApi.updateRequest(request.id, prepared);
+      toast.success('Solicitação atualizada com sucesso!');
+      onUpdated();
+      onClose();
+    } catch (error: any) {
+      console.error(error);
+      toast.error(error?.response?.data?.message ?? 'Não foi possível atualizar a solicitação.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  });
+
+  const handleFilesUploaded = (files: UploadedFile[]) => {
+    setUploadedFiles(files);
+  };
+
+  if (!request) return null;
+
+  return (
+    <OverlayModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Editar Solicitação"
+      size="lg"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={isSubmitting}>
+            Cancelar
+          </Button>
+          <Button onClick={onSubmit} disabled={!canEdit || isSubmitting} isLoading={isSubmitting}>
+            Salvar alterações
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {!canEdit && (
+          <div className="rounded-xl border border-error-200 bg-error-50 p-4 flex items-start gap-3">
+            <AlertTriangle className="h-5 w-5 text-error-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-medium text-error-900">Não é possível editar esta solicitação</p>
+              <p className="text-sm text-error-700 mt-1">
+                {request.complianceReviews?.[0]?.status === 'APPROVED'
+                  ? 'Solicitações com compliance concluído não podem ser editadas.'
+                  : request.status === 'PAID' || request.status === 'CLOSED' || request.status === 'CANCELED'
+                  ? `Solicitações com status ${request.status} não podem ser editadas.`
+                  : 'Não é possível editar esta solicitação.'}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {canEdit && (
+          <form className="grid gap-4" onSubmit={onSubmit}>
+            <div className="grid gap-3 md:grid-cols-2">
+              <label className="flex flex-col gap-1 text-sm">
+                Tipo de despesa *
+                <input
+                  type="text"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  placeholder="Descrição resumida da despesa"
+                  {...register('expenseType', { required: true })}
+                />
+                {errors.expenseType && (
+                  <span className="text-xs text-error-600">{errors.expenseType.message}</span>
+                )}
+              </label>
+
+              <label className="flex flex-col gap-1 text-sm">
+                Centro de custo *
+                {isLoadingCostCenters ? (
+                  <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-japhub-gray-medium">
+                    Carregando centros de custo...
+                  </div>
+                ) : (
+                  <select
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    {...register('costCenter', { required: true })}
+                  >
+                    <option value="">Selecione um centro de custo</option>
+                    {costCenters.map((cc) => {
+                      const balance = cc.balances?.[0];
+                      const available = balance?.budgetAvailable ?? 0;
+                      const formattedAvailable = available.toLocaleString('pt-BR', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      });
+                      return (
+                        <option key={cc.id} value={cc.code}>
+                          {cc.code} - {cc.description || 'Sem descrição'} (Disponível: R$ {formattedAvailable})
+                        </option>
+                      );
+                    })}
+                  </select>
+                )}
+              </label>
+            </div>
+
+            {(selectedRequestType === 'SUPPLIER' || selectedRequestType === 'BILLS') && (
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="flex flex-col gap-1 text-sm">
+                  {selectedRequestType === 'SUPPLIER' ? 'Fornecedor *' : 'Empresa *'}
+                  <input
+                    type="text"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    placeholder={selectedRequestType === 'SUPPLIER' ? 'Razão social do fornecedor' : 'Razão social da empresa'}
+                    {...register('supplierName', { required: selectedRequestType === 'SUPPLIER' || selectedRequestType === 'BILLS' })}
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1 text-sm">
+                  CNPJ *
+                  <input
+                    type="text"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    placeholder="00.000.000/0000-00"
+                    maxLength={18}
+                    {...register('supplierCnpj', { 
+                      required: selectedRequestType === 'SUPPLIER' || selectedRequestType === 'BILLS',
+                      onChange: (e) => {
+                        const maskedValue = applyCnpjMask(e.target.value);
+                        e.target.value = maskedValue;
+                        setValue('supplierCnpj', maskedValue);
+                      }
+                    })}
+                  />
+                </label>
+              </div>
+            )}
+
+            <div className="grid gap-3 md:grid-cols-3">
+              <label className="flex flex-col gap-1 text-sm">
+                Valor (R$) *
+                <CurrencyInput
+                  value={watch('amount')}
+                  onChange={(value) => {
+                    const current = getValues();
+                    reset({
+                      ...current,
+                      amount: value ?? 0,
+                    });
+                  }}
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  placeholder="0,00"
+                  required
+                  min={0}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                Data limite *
+                <input
+                  type="date"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  {...register('dueDate', { required: true })}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                Número do documento
+                <input
+                  type="text"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  placeholder="NF, contrato, recibo..."
+                  {...register('documentNumber')}
+                />
+              </label>
+            </div>
+
+            <label className="flex flex-col gap-1 text-sm">
+              Descrição detalhada
+              <textarea
+                rows={4}
+                className="rounded-2xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                placeholder="Detalhe itens, contratos associados ou observações importantes para o fluxo."
+                {...register('description')}
+              />
+            </label>
+
+            <FileUpload
+              onFilesUploaded={handleFilesUploaded}
+              maxFiles={5}
+              maxSizeMB={10}
+              label="Adicionar novos anexos (opcional)"
+            />
+
+            {request.attachments && request.attachments.length > 0 && (
+              <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3">
+                <p className="text-sm font-medium text-japhub-black mb-2">
+                  Anexos existentes ({request.attachments.length})
+                </p>
+                <p className="text-xs text-japhub-gray-medium">
+                  Os anexos existentes serão mantidos. Use o campo acima para adicionar novos anexos.
+                </p>
+              </div>
+            )}
+          </form>
+        )}
+      </div>
+    </OverlayModal>
+  );
+};
+

@@ -1,0 +1,124 @@
+import { Form, FormSubmission } from '../types/form'
+import { ApiClient, ErrorHandler, ApiResponse } from '@japhub/shared'
+
+// Função auxiliar para garantir que o baseURL sempre termine com /api
+const getApiBaseURL = (): string => {
+  const envURL = import.meta.env.VITE_API_BASE_URL;
+  
+  if (envURL) {
+    // Se a variável de ambiente existe, garantir que termine com /api
+    return envURL.endsWith('/api') 
+      ? envURL 
+      : `${envURL.replace(/\/$/, '')}/api`;
+  }
+  
+  // Fallback padrão com /api
+  return 'http://localhost:3001/api';
+};
+
+const API_BASE_URL = getApiBaseURL()
+
+class FormApiService {
+  private apiClient: ApiClient
+  private errorHandler: ErrorHandler
+
+  constructor() {
+    this.apiClient = new ApiClient({
+      baseURL: API_BASE_URL,
+      timeout: 10000,
+      retries: 3,
+      retryDelay: 1000
+    })
+    
+    this.errorHandler = ErrorHandler.getInstance()
+  }
+
+  private getAuthHeaders() {
+    const token = localStorage.getItem('japhub_token')
+    return {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    }
+  }
+
+  async getPublicForms(): Promise<Form[]> {
+    try {
+      const response = await this.apiClient.get<Form[]>('/public/forms')
+      return response || []
+    } catch (error) {
+      const apiError = this.errorHandler.handle(error, '/public/forms')
+      console.error('Erro ao buscar formulários públicos:', apiError)
+      throw apiError
+    }
+  }
+
+  async getForm(id: string): Promise<Form> {
+    try {
+      const response = await this.apiClient.get<Form>(`/public/forms/${id}`)
+      if (!response) {
+        throw new Error('Formulário não encontrado')
+      }
+      return response
+    } catch (error) {
+      const apiError = this.errorHandler.handle(error, `/public/forms/${id}`)
+      console.error('Erro ao buscar formulário:', apiError)
+      throw apiError
+    }
+  }
+
+  async submitForm(submissionData: any): Promise<FormSubmission> {
+    try {
+      const response = await this.apiClient.post<FormSubmission>('/public/submissions', submissionData)
+      if (!response) {
+        throw new Error('Erro ao processar submissão')
+      }
+      return response
+    } catch (error) {
+      const apiError = this.errorHandler.handle(error, '/public/submissions')
+      console.error('Erro ao enviar formulário:', apiError)
+      throw apiError
+    }
+  }
+
+  async getSubmission(id: string): Promise<FormSubmission> {
+    try {
+      const response = await this.apiClient.get<FormSubmission>(`/public/submissions/${id}`, {
+        headers: this.getAuthHeaders()
+      })
+      if (!response) {
+        throw new Error('Submissão não encontrada')
+      }
+      return response
+    } catch (error) {
+      const apiError = this.errorHandler.handle(error, `/public/submissions/${id}`)
+      console.error('Erro ao buscar submissão:', apiError)
+      throw apiError
+    }
+  }
+
+  async getUserSubmissions(userId: string): Promise<FormSubmission[]> {
+    try {
+      const response = await this.apiClient.get<FormSubmission[]>(`/public/submissions/user/${userId}`, {
+        headers: this.getAuthHeaders()
+      })
+      return response || []
+    } catch (error) {
+      const apiError = this.errorHandler.handle(error, `/public/submissions/user/${userId}`)
+      console.error('Erro ao buscar submissões do usuário:', apiError)
+      throw apiError
+    }
+  }
+
+  async getSectors(): Promise<any[]> {
+    try {
+      const response = await this.apiClient.get<any[]>('/public/sectors')
+      return response || []
+    } catch (error) {
+      const apiError = this.errorHandler.handle(error, '/public/sectors')
+      console.error('Erro ao buscar setores:', apiError)
+      throw apiError
+    }
+  }
+}
+
+export const formApi = new FormApiService()

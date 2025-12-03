@@ -1,0 +1,308 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import compression from 'compression';
+import rateLimit from 'express-rate-limit';
+import dotenv from 'dotenv';
+import { logger } from './utils/logger';
+import { errorHandler } from './middleware/errorHandler';
+import { getAllowedOrigins, securityConfig } from './config/security';
+import { authRoutes } from './routes/auth';
+import { formRoutes } from './routes/forms';
+import { submissionRoutes } from './routes/submissions';
+import { usersRoutes } from './routes/users';
+import sectorRoutes from './routes/sectors';
+// import { adminRoutes } from './routes/admin';
+import publicRoutes from './routes/public';
+import dashboardRoutes from './routes/dashboard';
+import googleAuthRoutes from './routes/googleAuth';
+import approvalsRoutes from './routes/approvals';
+import auditRoutes from './routes/audit';
+import permissionsRoutes from './routes/permissions';
+import modulePermissionsRoutes from './routes/modulePermissions';
+import japFinanceRoutes from './routes/japFinance';
+import costCentersRoutes from './routes/costCenters';
+import filesRoutes from './routes/files';
+import governanceRoutes from './routes/governance';
+import { prisma } from './lib/prisma';
+
+// Carregar variáveis de ambiente
+dotenv.config();
+
+const app = express();
+const PORT = process.env['PORT'] || 3001;
+
+// Middleware de segurança
+app.use(helmet({
+  crossOriginOpenerPolicy: false, // Desabilitar COOP para Google OAuth
+  crossOriginEmbedderPolicy: false // Desabilitar COEP para Google OAuth
+}));
+
+// Configuração de CORS dinâmica baseada no ambiente
+app.use(cors({
+  origin: (origin, callback) => {
+    const allowedOrigins = getAllowedOrigins();
+    
+    // Permitir requisições sem origin (mobile apps, Postman, etc.)
+    if (!origin) {
+      callback(null, true);
+      return;
+    }
+    
+    // Permitir Google OAuth sempre
+    if (origin.includes('accounts.google.com') || origin.includes('www.googleapis.com')) {
+      callback(null, true);
+      return;
+    }
+    
+    if (allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      logger.warn(`⚠️ Origem bloqueada pelo CORS: ${origin}`);
+      callback(new Error('Origin not allowed by CORS'));
+    }
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  exposedHeaders: ['Authorization']
+}));
+
+// Middleware de compressão
+app.use(compression());
+
+// Rate limiting dinâmico baseado no ambiente
+const rateLimitConfig = process.env['NODE_ENV'] === 'production' 
+  ? securityConfig.rateLimit.production 
+  : securityConfig.rateLimit.development;
+
+const generalLimiter = rateLimit({
+  windowMs: rateLimitConfig.windowMs,
+  max: rateLimitConfig.max,
+  message: 'Muitas tentativas de acesso. Tente novamente em 15 minutos.'
+});
+
+// Rate limiting mais restritivo para APIs públicas
+const publicLimiter = rateLimit({
+  windowMs: rateLimitConfig.windowMs,
+  max: Math.floor(rateLimitConfig.max / 2), // Metade do limite geral para APIs públicas
+  message: 'Muitas tentativas de acesso às APIs públicas. Tente novamente em 15 minutos.'
+});
+
+// Aplicar rate limiting
+app.use('/api/', generalLimiter);
+app.use('/api/public/', publicLimiter);
+
+// Middleware para OPTIONS requests (CORS preflight)
+app.options('*', (req, res) => {
+  res.header('Access-Control-Allow-Origin', req.headers.origin || '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+  res.header('Access-Control-Allow-Credentials', 'true');
+  res.sendStatus(200);
+});
+
+// Middleware para parsing
+app.use(express.json({ 
+  limit: '10mb',
+  verify: (_req, res, buf) => {
+    // Verificar se o JSON é válido
+    try {
+      JSON.parse(buf.toString());
+    } catch (e) {
+      res.statusCode = 400;
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({
+        success: false,
+        message: 'JSON inválido'
+      }));
+      return;
+    }
+  }
+}));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Middleware de logging
+app.use((req, res, next) => {
+  const start = Date.now();
+  
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    const logData = {
+      method: req.method,
+      path: req.path,
+      ip: req.ip,
+      userAgent: req.get('User-Agent'),
+      statusCode: res.statusCode,
+      duration: `${duration}ms`
+    };
+    
+    if (res.statusCode >= 400) {
+      logger.error('Request completed with error:', logData);
+    } else {
+      logger.info('Request completed:', logData);
+    }
+  });
+  
+  next();
+});
+
+// Rotas da API principais
+app.use('/api/auth', authRoutes);
+app.use('/api/forms', formRoutes);
+app.use('/api/submissions', submissionRoutes);
+app.use('/api/users', usersRoutes);
+app.use('/api/sectors', sectorRoutes);
+
+// Rotas de autenticação Google
+app.use('/api/auth/google', googleAuthRoutes);
+
+// Rotas de aprovações
+app.use('/api/approvals', approvalsRoutes);
+
+// Rotas de audit log
+app.use('/api/audit', auditRoutes);
+
+// Rotas de permissões
+app.use('/api/permissions', permissionsRoutes);
+app.use('/api/module-permissions', modulePermissionsRoutes);
+
+// Novas rotas para as aplicações
+// app.use('/api/admin', adminRoutes);
+app.use('/api/public', publicRoutes); // App de Submissão
+app.use('/api/dashboard', dashboardRoutes); // Dashboard Administrativo
+app.use('/api/japfinance', japFinanceRoutes); // JAPFinance
+app.use('/api/cost-centers', costCentersRoutes); // Cost Centers
+app.use('/api/files', filesRoutes); // File Uploads
+app.use('/api/governance', governanceRoutes); // Governance & Audit
+
+// Rota de health check
+app.get('/api/health', (_req, res) => {
+  res.json({ 
+    status: 'OK', 
+    timestamp: new Date().toISOString(),
+    version: '1.0.0',
+    services: {
+      database: 'Connected',
+      apis: {
+        public: '/api/public',
+        dashboard: '/api/dashboard',
+        forms: '/api/forms',
+        submissions: '/api/submissions',
+        auth: '/api/auth',
+        japfinance: '/api/japfinance',
+        costCenters: '/api/cost-centers',
+        governance: '/api/governance'
+      }
+    }
+  });
+});
+
+// Rota raiz - ignorar requisições sem autenticação (favicon, etc.)
+app.get('/', (_req, res) => {
+  res.status(404).json({
+    success: false,
+    message: 'Rota não encontrada. Use /api/* para acessar os endpoints da API.',
+    availableEndpoints: {
+      health: '/api/health',
+      public: '/api/public/*',
+      dashboard: '/api/dashboard/*',
+      forms: '/api/forms/*',
+      submissions: '/api/submissions/*',
+      auth: '/api/auth/*',
+      japfinance: '/api/japfinance/*',
+      costCenters: '/api/cost-centers/*',
+      governance: '/api/governance/*'
+    }
+  });
+});
+
+// Rota de fallback para requisições não encontradas (antes do errorHandler)
+app.all('*', (req, res) => {
+  logger.warn('⚠️ [Backend] Rota não encontrada:', {
+    method: req.method,
+    path: req.path,
+    url: req.url,
+    originalUrl: req.originalUrl,
+    headers: {
+      authorization: req.headers.authorization ? 'Present' : 'Missing',
+      'content-type': req.headers['content-type'],
+      origin: req.headers.origin
+    }
+  });
+  
+  res.status(404).json({
+    success: false,
+    message: 'Rota não encontrada',
+    path: req.path,
+    method: req.method,
+    availableRoutes: [
+      '/api/health',
+      '/api/auth',
+      '/api/forms',
+      '/api/submissions',
+      '/api/dashboard',
+      '/api/public',
+      '/api/japfinance',
+      '/api/cost-centers',
+      '/api/governance'
+    ]
+  });
+});
+
+// Middleware de tratamento de erros
+app.use(errorHandler);
+
+// Endpoint para limpar rate limits (apenas desenvolvimento)
+if (process.env['NODE_ENV'] === 'development') {
+  app.post('/api/dev/clear-rate-limits', (_req, res) => {
+    // Limpar rate limits (implementar se necessário)
+    res.json({ 
+      success: true, 
+      message: 'Rate limits limpos com sucesso!' 
+    });
+  });
+}
+
+
+// Inicializar servidor
+async function startServer() {
+  try {
+    // Conectar com banco de dados (Supabase via Prisma)
+    await prisma.$connect();
+    logger.info('✅ Conectado ao Supabase via Prisma');
+    
+    // Iniciar servidor
+    const FRONTEND_URL = process.env['FRONTEND_URL'] || 'http://localhost:3000';
+    const API_URL = process.env['API_URL'] || `http://localhost:${PORT}`;
+    
+    app.listen(PORT, () => {
+      logger.info(`🚀 Servidor JAPHub rodando na porta ${PORT}`);
+      logger.info(`📱 Frontend: ${FRONTEND_URL}`);
+      logger.info(`🔧 Backend: ${API_URL}`);
+      logger.info(`📊 Health Check: ${API_URL}/api/health`);
+      logger.info(`🔐 Google Auth: ${API_URL}/api/auth/google/verify`);
+      logger.info(`🗄️ Banco: Supabase PostgreSQL conectado`);
+      logger.info(`🌍 Ambiente: ${process.env['NODE_ENV'] || 'development'}`);
+    });
+  } catch (error) {
+    logger.error('❌ Erro ao iniciar servidor:', error);
+    logger.error('💡 Verifique se o Supabase está configurado corretamente');
+    process.exit(1);
+  }
+}
+
+// Graceful shutdown
+process.on('SIGINT', async () => {
+  logger.info('🛑 Encerrando servidor...');
+  await prisma.$disconnect();
+  process.exit(0);
+});
+
+process.on('SIGTERM', async () => {
+  logger.info('🛑 Encerrando servidor...');
+  await prisma.$disconnect();
+  process.exit(0);
+});
+
+startServer();

@@ -1,0 +1,399 @@
+import express from 'express'
+import jwt from 'jsonwebtoken'
+import { OAuth2Client } from 'google-auth-library'
+import { prisma } from '../lib/prisma'
+import { logger } from '../utils/logger'
+
+const router = express.Router()
+
+// Configuração do Google OAuth
+const client = new OAuth2Client(process.env['GOOGLE_CLIENT_ID'])
+const isDevelopment = process.env['NODE_ENV'] === 'development'
+
+// Configurar cache de chaves públicas do Google
+client.on('tokens', (tokens) => {
+  logger.info('🔑 Tokens Google recebidos', { tokens })
+})
+
+// GET /api/auth/google/verify - Debug endpoint
+router.get('/verify', (_req, res) => {
+  res.json({
+    success: true,
+    message: 'Endpoint Google Auth funcionando',
+    method: 'GET',
+    timestamp: new Date().toISOString(),
+    clientId: process.env['GOOGLE_CLIENT_ID'] ? 'Configurado' : 'Não configurado'
+  })
+})
+
+// POST /api/auth/google/verify - Verificar token Google
+router.post('/verify', async (req, res) => {
+  try {
+    const { token } = req.body
+
+    if (!token) {
+      return res.status(400).json({
+        success: false,
+        message: 'Token não fornecido'
+      })
+    }
+
+    // Verificar configuração do Google
+    const googleClientId = process.env['GOOGLE_CLIENT_ID']
+    if (!googleClientId) {
+      logger.error('GOOGLE_CLIENT_ID não configurado')
+      return res.status(500).json({
+        success: false,
+        message: 'Configuração do Google OAuth não encontrada'
+      })
+    }
+
+    logger.info('Verificando token Google', {
+      tokenPreview: token.substring(0, 50),
+      clientId: googleClientId
+    })
+    
+    let payload
+    try {
+      // Verificar o token com o Google (aceita tokens do Firebase)
+      const ticket = await client.verifyIdToken({
+        idToken: token,
+        audience: [googleClientId, 'japhub-auth-85ea4'] // Incluir project ID do Firebase
+      })
+      
+      payload = ticket.getPayload()
+      logger.info('✅ Verificação do Google bem-sucedida', {
+        email: payload?.email,
+        name: payload?.name,
+        aud: payload?.aud
+      })
+    } catch (googleError) {
+      logger.error('❌ ERRO na verificação do Google', { error: googleError })
+      
+      // Tentar novamente com retry e diferentes audiences
+      logger.info('🔄 Tentando novamente com diferentes audiences...')
+      try {
+        await new Promise(resolve => setTimeout(resolve, 1000))
+        
+        // Tentar com apenas o client ID
+        const retryTicket = await client.verifyIdToken({
+          idToken: token,
+          audience: googleClientId
+        })
+        
+        payload = retryTicket.getPayload()
+        logger.info('✅ Verificação do Google bem-sucedida na segunda tentativa', {
+          email: payload?.email,
+          name: payload?.name,
+          aud: payload?.aud
+        })
+      } catch (retryError) {
+        logger.error('❌ Erro persistente na verificação do Google', { error: retryError })
+        
+        // Log detalhado para debug
+        logger.error('Detalhes do erro:', {
+          errorMessage: (retryError as Error).message,
+          tokenLength: token.length,
+          tokenStart: token.substring(0, 20),
+          tokenEnd: token.substring(token.length - 20)
+        })
+        
+        return res.status(400).json({
+          success: false,
+          message: 'Token Google inválido ou expirado',
+          error: isDevelopment ? (retryError as Error).message : undefined
+        })
+      }
+    }
+    
+    if (!payload) {
+      return res.status(400).json({
+        success: false,
+        message: 'Token inválido'
+      })
+    }
+
+    const { email, name, email_verified, given_name, family_name, sub, picture, locale } = payload
+    
+    // Verificar se o email está verificado
+    if (!email || !email_verified) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email não verificado'
+      })
+    }
+
+    // Verificar se o domínio é permitido
+    const allowedDomains = process.env['ALLOWED_DOMAINS']?.split(',') || ['japura.com.br']
+    const domain = email.split('@')[1]
+    
+    if (!allowedDomains.includes(domain || '')) {
+      logger.warn('Tentativa de login com domínio não autorizado', { email, domain })
+      return res.status(403).json({
+        success: false,
+        message: 'Domínio não autorizado'
+      })
+    }
+
+    // Criar nome completo a partir dos dados do Google
+    let fullName: string = name || ''
+    if (!fullName && (given_name || family_name)) {
+      fullName = `${given_name || ''} ${family_name || ''}`.trim()
+    }
+    if (!fullName && email && typeof email === 'string') {
+      const emailPrefix = email.split('@')[0]
+      fullName = emailPrefix || ''
+    }
+    // Fallback final se ainda não tiver nome
+    if (!fullName) {
+      fullName = 'Usuário Google'
+    }
+
+    // Buscar ou criar usuário no banco de dados
+    let user = await prisma.user.findUnique({
+      where: { email }
+    })
+
+    if (!user) {
+      // Criar novo usuário
+      user = await prisma.user.create({
+        data: {
+          email,
+          name: fullName,
+          passwordHash: 'google-oauth-user', // Senha temporária para usuários OAuth
+          role: 'user', // Role padrão
+          isActive: true,
+          department: null, // Pode ser preenchido posteriormente
+          googleId: sub || null, // ID único do Google
+          picture: picture || null, // Foto do perfil
+          locale: locale || null // Idioma preferido
+        }
+      })
+      logger.info('✅ Novo usuário criado via Google OAuth', {
+        email: user.email,
+        name: user.name,
+        googleId: user.googleId
+      })
+    } else {
+      // Atualizar dados do usuário existente
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          name: fullName,
+          googleId: sub || null,
+          picture: picture || null,
+          locale: locale || null,
+          isActive: true // Reativar se estava inativo
+        }
+      })
+      logger.info('✅ Usuário atualizado via Google OAuth', {
+        email: user.email,
+        name: user.name,
+        googleId: user.googleId
+      })
+    }
+
+    // Gerar JWT
+    const jwtSecret = process.env['JWT_SECRET'] || 'your-secret-key'
+    const jwtToken = jwt.sign(
+      { 
+        userId: user.id, 
+        email: user.email,
+        role: user.role 
+      },
+      jwtSecret,
+      { expiresIn: '8h' }
+    )
+
+    // Gerar refresh token
+    const refreshToken = jwt.sign(
+      { userId: user.id, type: 'refresh' },
+      jwtSecret,
+      { expiresIn: '7d' }
+    )
+
+    logger.info('✅ Login Google bem-sucedido', {
+      email: user.email,
+      name: user.name,
+      role: user.role
+    })
+
+    return res.json({
+      success: true,
+      data: {
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          department: user.department,
+          googleId: user.googleId,
+          picture: user.picture,
+          locale: user.locale,
+          isActive: user.isActive,
+          createdAt: user.createdAt,
+          updatedAt: user.updatedAt
+        },
+        token: jwtToken,
+        refreshToken
+      }
+    })
+  } catch (error) {
+    logger.error('Erro na verificação do token Google', { error })
+    
+    // Tratamento específico para erros do Google Auth
+    if (error instanceof Error) {
+      if (error.message.includes('No pem found for envelope')) {
+        return res.status(400).json({
+          success: false,
+          message: 'Token Google inválido ou expirado'
+        })
+      }
+      if (error.message.includes('Wrong number of segments')) {
+        return res.status(400).json({
+          success: false,
+          message: 'Formato de token inválido'
+        })
+      }
+    }
+    
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor',
+      error: isDevelopment ? (error as Error).message : undefined
+    })
+  }
+})
+
+// POST /api/auth/google/refresh - Renovar token
+router.post('/refresh', async (req, res) => {
+  try {
+    const { refreshToken } = req.body
+
+    if (!refreshToken) {
+      return res.status(400).json({
+        success: false,
+        message: 'Refresh token não fornecido'
+      })
+    }
+
+    const jwtSecret = process.env['JWT_SECRET'] || 'your-secret-key'
+    
+    try {
+      const decoded = jwt.verify(refreshToken, jwtSecret) as any
+      
+      if (decoded.type !== 'refresh') {
+        return res.status(400).json({
+          success: false,
+          message: 'Token inválido'
+        })
+      }
+
+      // Buscar usuário no banco de dados
+      const user = await prisma.user.findUnique({
+        where: { id: decoded.userId }
+      })
+
+      if (!user || !user.isActive) {
+        return res.status(404).json({
+          success: false,
+          message: 'Usuário não encontrado ou inativo'
+        })
+      }
+
+      // Gerar novo token
+      const newToken = jwt.sign(
+        { 
+          userId: user.id, 
+          email: user.email,
+          role: user.role 
+        },
+        jwtSecret,
+        { expiresIn: '8h' }
+      )
+
+      logger.info('✅ Token renovado com sucesso', { email: user.email })
+
+      return res.json({
+        success: true,
+        data: {
+          token: newToken
+        }
+      })
+    } catch (jwtError) {
+      logger.warn('❌ Refresh token inválido', { error: jwtError })
+      return res.status(401).json({
+        success: false,
+        message: 'Refresh token inválido'
+      })
+    }
+  } catch (error) {
+    logger.error('Erro ao renovar token', { error })
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    })
+  }
+})
+
+// GET /api/auth/google/me - Buscar usuário atual
+router.get('/me', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({
+        success: false,
+        message: 'Token não fornecido'
+      })
+    }
+
+    const token = authHeader.substring(7)
+    const jwtSecret = process.env['JWT_SECRET'] || 'your-secret-key'
+    
+    try {
+      const decoded = jwt.verify(token, jwtSecret) as any
+      
+      const user = await prisma.user.findUnique({
+        where: { id: decoded.userId }
+      })
+
+      if (!user || !user.isActive) {
+        return res.status(404).json({
+          success: false,
+          message: 'Usuário não encontrado ou inativo'
+        })
+      }
+
+      return res.json({
+        success: true,
+        data: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          department: user.department,
+          googleId: user.googleId,
+          picture: user.picture,
+          locale: user.locale,
+          isActive: user.isActive,
+          createdAt: user.createdAt,
+          updatedAt: user.updatedAt
+        }
+      })
+    } catch (jwtError) {
+      logger.warn('❌ Token JWT inválido', { error: jwtError })
+      return res.status(401).json({
+        success: false,
+        message: 'Token inválido'
+      })
+    }
+  } catch (error) {
+    logger.error('Erro ao buscar usuário atual', { error })
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    })
+  }
+})
+
+export default router

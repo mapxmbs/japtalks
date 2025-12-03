@@ -1,0 +1,303 @@
+import { z } from 'zod';
+
+const paymentRequestTypeEnum = z.enum(['INTERNAL', 'SUPPLIER', 'BILLS']);
+const paymentStatusEnum = z.enum([
+  'SUBMITTED',
+  'BUDGET_APPROVED',
+  'BUDGET_WARNING',
+  'BUDGET_REJECTED',
+  'COMPLIANCE_PENDING',
+  'COMPLIANCE_APPROVED',
+  'COMPLIANCE_REJECTED',
+  'AWAITING_SCHEDULING',
+  'SCHEDULED',
+  'PAID',
+  'CLOSED',
+  'CANCELED'
+]);
+const paymentMethodEnum = z.enum(['PIX', 'BOLETO', 'CARD', 'TED', 'TRANSFER', 'TEF']);
+const complianceStatusEnum = z.enum(['PENDING', 'APPROVED', 'REJECTED']);
+const scheduleStatusEnum = z.enum(['PENDING', 'SCHEDULED', 'PAID', 'CANCELED']);
+
+const InstallmentSchema = z.object({
+  installmentNumber: z.number().int().positive(),
+  amount: z.coerce.number().positive(),
+  dueDate: z.coerce.date(),
+  isDownPayment: z.boolean().optional().default(false),
+});
+
+export const CreatePaymentRequestSchema = z.object({
+  requestType: paymentRequestTypeEnum,
+  expenseType: z.string().min(3).max(150),
+  costCenter: z.string().min(2).max(50),
+  supplierName: z.string().max(150).optional(),
+  supplierCnpj: z
+    .string()
+    .refine((val) => {
+      if (!val) return true; // Opcional quando não fornecido
+      // Aceita CNPJ com ou sem formatação (apenas dígitos ou formatado)
+      const digitsOnly = val.replace(/[^\d]/g, '');
+      return digitsOnly.length === 14;
+    }, 'CNPJ deve ter 14 dígitos')
+    .optional(),
+  documentNumber: z.string().max(100).optional(),
+  amount: z.coerce.number().positive(),
+  dueDate: z.coerce.date(),
+  description: z.string().max(2000).optional(),
+  budgetRequired: z.boolean().optional(),
+  attachmentIds: z.array(z.string().uuid()).optional(),
+  // Novos campos
+  departmentId: z.string().uuid().optional(),
+  item: z.string().max(200).optional(),
+  itemId: z.string().uuid().optional(),
+  itemCode: z.string().max(50).optional(),
+  itemCategory: z.string().max(100).optional(),
+  itemCompany: z.string().max(150).optional(),
+  expenseUnitId: z.string().uuid().optional(),
+  paymentMethod: paymentMethodEnum.optional(),
+  isUnaccountedExpense: z.boolean().optional().default(false),
+  installments: z.array(InstallmentSchema).optional(),
+}).superRefine((data, ctx) => {
+  if (data.requestType === 'SUPPLIER' || data.requestType === 'BILLS') {
+    if (!data.supplierName) {
+      ctx.addIssue({
+        path: ['supplierName'],
+        code: z.ZodIssueCode.custom,
+        message: 'Nome do fornecedor/empresa é obrigatório para este tipo de pagamento.'
+      });
+    }
+
+    if (!data.supplierCnpj) {
+      ctx.addIssue({
+        path: ['supplierCnpj'],
+        code: z.ZodIssueCode.custom,
+        message: 'CNPJ é obrigatório para este tipo de pagamento.'
+      });
+    }
+
+    // Número NF obrigatório exceto se despesa não contabilizada
+    if (!data.documentNumber && !data.isUnaccountedExpense) {
+      ctx.addIssue({
+        path: ['documentNumber'],
+        code: z.ZodIssueCode.custom,
+        message: 'Número do documento é obrigatório para fornecedores.'
+      });
+    }
+  }
+
+  // Validar que soma das parcelas = valor total
+  if (data.installments && data.installments.length > 0) {
+    const totalInstallments = data.installments.reduce((sum, inst) => sum + Number(inst.amount), 0);
+    const totalAmount = Number(data.amount);
+    const tolerance = 0.01; // Tolerância para arredondamento
+
+    if (Math.abs(totalInstallments - totalAmount) > tolerance) {
+      ctx.addIssue({
+        path: ['installments'],
+        code: z.ZodIssueCode.custom,
+        message: `A soma das parcelas (${totalInstallments.toFixed(2)}) deve igualar o valor total (${totalAmount.toFixed(2)}).`
+      });
+    }
+
+    // Validar que as parcelas estão em ordem crescente de número e data
+    const sortedByNumber = [...data.installments].sort((a, b) => a.installmentNumber - b.installmentNumber);
+    for (let i = 0; i < sortedByNumber.length - 1; i++) {
+      const current = sortedByNumber[i];
+      const next = sortedByNumber[i + 1];
+      if (current && next && current.dueDate > next.dueDate) {
+        ctx.addIssue({
+          path: ['installments'],
+          code: z.ZodIssueCode.custom,
+          message: 'As datas de vencimento das parcelas devem estar em ordem crescente.'
+        });
+        break;
+      }
+    }
+  }
+
+  // Validar que descrição é obrigatória
+  if (!data.description || !data.description.trim()) {
+    ctx.addIssue({
+      path: ['description'],
+      code: z.ZodIssueCode.custom,
+      message: 'Descrição é obrigatória.'
+    });
+  }
+
+  // Validar que fornecedor é obrigatório (exceto para INTERNAL)
+  if (data.requestType !== 'INTERNAL' && (!data.supplierName || !data.supplierName.trim())) {
+    ctx.addIssue({
+      path: ['supplierName'],
+      code: z.ZodIssueCode.custom,
+      message: 'Fornecedor é obrigatório.'
+    });
+  }
+
+  // Validar que forma de pagamento é obrigatória
+  if (!data.paymentMethod) {
+    ctx.addIssue({
+      path: ['paymentMethod'],
+      code: z.ZodIssueCode.custom,
+      message: 'Forma de pagamento é obrigatória.'
+    });
+  }
+
+});
+
+export const UpdatePaymentRequestSchema = z.object({
+  expenseType: z.string().min(3).max(150).optional(),
+  costCenter: z.string().min(2).max(50).optional(),
+  supplierName: z.string().max(150).optional(),
+  supplierCnpj: z
+    .string()
+    .refine((val) => {
+      if (!val) return true; // Opcional quando não fornecido
+      // Aceita CNPJ com ou sem formatação (apenas dígitos ou formatado)
+      const digitsOnly = val.replace(/[^\d]/g, '');
+      return digitsOnly.length === 14;
+    }, 'CNPJ deve ter 14 dígitos')
+    .optional(),
+  documentNumber: z.string().max(100).optional(),
+  amount: z.coerce.number().positive().optional(),
+  dueDate: z.coerce.date().optional(),
+  description: z.string().max(2000).optional(),
+  status: paymentStatusEnum.optional(),
+  budgetRequired: z.boolean().optional(),
+  attachmentIds: z.array(z.string().uuid()).optional()
+});
+
+export const BudgetEvaluationSchema = z.object({
+  availableBudget: z.coerce.number().nonnegative(),
+  committedBudget: z.coerce.number().nonnegative(),
+  pendingBudget: z.coerce.number().nonnegative(),
+  requestedAmount: z.coerce.number().positive(),
+  notes: z.string().max(500).optional(),
+  thresholdPercentage: z.coerce.number().min(0.1).max(1).optional()
+});
+
+export const ComplianceReviewSchema = z.object({
+  status: complianceStatusEnum,
+  notes: z.string().max(500).optional(),
+  invoiceValid: z.boolean().optional(),
+  cnpjValid: z.boolean().optional(),
+  contractAttached: z.boolean().optional(),
+  documentsComplete: z.boolean().optional(),
+  policyCompliant: z.boolean().optional(),
+  bankDataVerified: z.boolean().optional()
+});
+
+export const SchedulePaymentSchema = z.object({
+  paymentMethod: paymentMethodEnum,
+  bankName: z.string().max(120).optional(),
+  agency: z.string().max(20).optional(),
+  account: z.string().max(30).optional(),
+  pixKey: z.string().max(120).optional(),
+  scheduledDate: z.coerce.date(),
+  notes: z.string().max(500).optional(),
+  status: scheduleStatusEnum.default('SCHEDULED'),
+  attachmentIds: z.array(z.string().uuid()).optional()
+}).superRefine((data, ctx) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  if (data.scheduledDate < today) {
+    ctx.addIssue({
+      path: ['scheduledDate'],
+      code: z.ZodIssueCode.custom,
+      message: 'Data programada não pode estar no passado.'
+    });
+  }
+
+  if (data.paymentMethod === 'PIX' && !data.pixKey) {
+    ctx.addIssue({
+      path: ['pixKey'],
+      code: z.ZodIssueCode.custom,
+      message: 'Chave PIX é obrigatória para pagamentos via PIX.'
+    });
+  }
+
+  if (['TED', 'TRANSFER', 'TEF'].includes(data.paymentMethod) && (!data.bankName || !data.account)) {
+    ctx.addIssue({
+      path: ['bankName'],
+      code: z.ZodIssueCode.custom,
+      message: 'Banco e conta são obrigatórios para transferências bancárias.'
+    });
+  }
+});
+
+export const ExecutePaymentSchema = z.object({
+  executedDate: z.coerce.date().optional(),
+  status: scheduleStatusEnum.default('PAID'),
+  notes: z.string().max(500).optional(),
+  attachmentIds: z.array(z.string().uuid()).optional()
+});
+
+export const StatusTransitionSchema = z.object({
+  status: paymentStatusEnum,
+  notes: z.string().max(500).optional()
+});
+
+export const ListPaymentRequestsSchema = z.object({
+  page: z.coerce.number().min(1).optional().default(1),
+  limit: z.coerce.number().min(1).max(100).optional().default(10),
+  status: z.union([paymentStatusEnum, z.array(paymentStatusEnum)]).optional(),
+  requestType: z.union([paymentRequestTypeEnum, z.array(paymentRequestTypeEnum)]).optional(),
+  search: z.string().max(200).optional(),
+  costCenter: z.string().max(50).optional(),
+  supplierName: z.string().max(150).optional(),
+  dueStart: z.coerce.date().optional(),
+  dueEnd: z.coerce.date().optional(),
+  createdStart: z.coerce.date().optional(),
+  createdEnd: z.coerce.date().optional(),
+  amountMin: z.coerce.number().nonnegative().optional(),
+  amountMax: z.coerce.number().nonnegative().optional()
+}).superRefine((data, ctx) => {
+  if (data.dueStart && data.dueEnd && data.dueStart > data.dueEnd) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Data de vencimento inicial não pode ser depois da data final.',
+      path: ['dueStart']
+    });
+  }
+  if (data.createdStart && data.createdEnd && data.createdStart > data.createdEnd) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Data de criação inicial não pode ser depois da data final.',
+      path: ['createdStart']
+    });
+  }
+  if (data.amountMin !== undefined && data.amountMax !== undefined && data.amountMin > data.amountMax) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Valor mínimo não pode ser maior que o valor máximo.',
+      path: ['amountMin']
+    });
+  }
+});
+
+export type CreatePaymentRequestInput = z.infer<typeof CreatePaymentRequestSchema>;
+export type UpdatePaymentRequestInput = z.infer<typeof UpdatePaymentRequestSchema>;
+export type BudgetEvaluationInput = z.infer<typeof BudgetEvaluationSchema>;
+export type ComplianceReviewInput = z.infer<typeof ComplianceReviewSchema>;
+export type SchedulePaymentInput = z.infer<typeof SchedulePaymentSchema>;
+export type ExecutePaymentInput = z.infer<typeof ExecutePaymentSchema>;
+export type StatusTransitionInput = z.infer<typeof StatusTransitionSchema>;
+export type ListPaymentRequestsInput = z.infer<typeof ListPaymentRequestsSchema>;
+
+export const DashboardFiltersSchema = z.object({
+  requestType: z.union([paymentRequestTypeEnum, z.array(paymentRequestTypeEnum)]).optional(),
+  status: z.union([paymentStatusEnum, z.array(paymentStatusEnum)]).optional(),
+  startDate: z.coerce.date().optional(),
+  endDate: z.coerce.date().optional()
+}).superRefine((data, ctx) => {
+  if (data.startDate && data.endDate && data.startDate > data.endDate) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Período inválido: data inicial maior que data final.',
+      path: ['startDate']
+    });
+  }
+});
+
+export type DashboardFiltersInput = z.infer<typeof DashboardFiltersSchema>;
+

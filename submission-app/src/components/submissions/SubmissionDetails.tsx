@@ -1,0 +1,413 @@
+/**
+ * Modal ou página de detalhes
+ * Dados completos da submissão
+ * Respostas formatadas do formulário
+ * Histórico de aprovação (se aplicável)
+ * Ações: reenviar, cancelar, download PDF
+ */
+
+import React, { useState } from 'react'
+import { 
+  X, 
+  Calendar, 
+  User, 
+  FileText, 
+  Download, 
+  RotateCcw, 
+  XCircle,
+  CheckCircle,
+  Clock,
+  MessageSquare,
+  ArrowLeft
+} from 'lucide-react'
+import { FormSubmission } from '../../types/form'
+import { SubmissionStatusWithInfo } from './SubmissionStatus'
+import { SubmissionResponses } from './SubmissionResponses'
+import { Button } from '../ui/Button'
+import { Card } from '../ui/Card'
+import { Modal } from '../ui/Modal'
+import { AnimatedWrapper } from '../ui/AnimatedWrapper'
+
+interface SubmissionDetailsProps {
+  submission: FormSubmission
+  isOpen: boolean
+  onClose: () => void
+  onResubmit?: (submission: FormSubmission) => void
+  onCancel?: (submission: FormSubmission) => void
+  onDownload?: (submission: FormSubmission) => void
+  formFields?: Array<{
+    id: string
+    type: string
+    label: string
+    required: boolean
+    helpText?: string
+    options?: string[]
+  }>
+  className?: string
+  variant?: 'modal' | 'page'
+}
+
+export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
+  submission,
+  isOpen,
+  onClose,
+  onResubmit,
+  onCancel,
+  onDownload,
+  formFields = [],
+  className = '',
+  variant = 'modal'
+}) => {
+  const [activeTab, setActiveTab] = useState<'details' | 'responses' | 'history'>('details')
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  }
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'approved':
+        return <CheckCircle className="w-5 h-5 text-green-500" />
+      case 'rejected':
+        return <XCircle className="w-5 h-5 text-red-500" />
+      case 'pending':
+        return <Clock className="w-5 h-5 text-yellow-500" />
+      default:
+        return <FileText className="w-5 h-5 text-gray-500" />
+    }
+  }
+
+  const renderHeader = () => (
+    <div className="space-y-4 mb-6">
+      {/* Título e status */}
+      <div className="flex items-start justify-between">
+        <div className="flex-1 min-w-0 pr-3">
+          <div className="flex items-center space-x-2 mb-2">
+            {getStatusIcon(submission.status)}
+            <h2 className="text-lg sm:text-xl font-semibold text-gray-900 leading-tight">
+              {submission.form?.title ?? `Formulário ${submission.formId}`}
+            </h2>
+          </div>
+          {submission.form?.description && (
+            <p className="text-gray-600 text-sm mb-3 line-clamp-2">
+              {submission.form?.description}
+            </p>
+          )}
+        </div>
+        <div className="flex-shrink-0">
+          <SubmissionStatusWithInfo
+            status={submission.status}
+            approvedBy={submission.approvedBy}
+            approvedAt={submission.approvedAt}
+            rejectedBy={submission.rejectedBy}
+            rejectedAt={submission.rejectedAt}
+            comments={submission.comments}
+            size="sm"
+          />
+        </div>
+      </div>
+
+      {/* Informações de data e usuário */}
+      <div className="space-y-2 text-sm text-gray-500">
+        <div className="flex items-center space-x-1">
+          <Calendar className="w-4 h-4 flex-shrink-0" />
+          <span>Enviado em {formatDate(submission.createdAt)}</span>
+        </div>
+        <div className="flex items-center space-x-1">
+          <User className="w-4 h-4 flex-shrink-0" />
+          <span>por {submission.submitter?.name ?? '—'}</span>
+        </div>
+      </div>
+    </div>
+  )
+
+  const renderTabs = () => (
+    <div className="border-b border-gray-200 mb-6">
+      <nav className="-mb-px flex space-x-2 sm:space-x-8 overflow-x-auto">
+        {[
+          { id: 'details', label: 'Detalhes', icon: FileText, shortLabel: 'Detalhes' },
+          { id: 'responses', label: 'Respostas', icon: MessageSquare, shortLabel: 'Respostas' },
+          { id: 'history', label: 'Histórico', icon: Clock, shortLabel: 'Histórico' }
+        ].map((tab) => {
+          const Icon = tab.icon
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`flex items-center space-x-1 sm:space-x-2 py-2 px-2 sm:px-1 border-b-2 font-medium text-sm whitespace-nowrap ${
+                activeTab === tab.id
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              <Icon className="w-4 h-4 flex-shrink-0" />
+              <span className="hidden sm:inline">{tab.label}</span>
+              <span className="sm:hidden">{tab.shortLabel}</span>
+            </button>
+          )
+        })}
+      </nav>
+    </div>
+  )
+
+  const renderDetailsTab = () => (
+    <div className="space-y-6">
+      {/* Informações básicas */}
+      <Card className="p-6">
+        <h3 className="text-lg font-medium text-gray-900 mb-4">Informações da Submissão</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium text-gray-500">ID da Submissão</label>
+              <p className="text-sm text-gray-900 font-mono">{submission.id}</p>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-500">Formulário</label>
+              <p className="text-sm text-gray-900">{submission.form?.title ?? `Formulário ${submission.formId}`}</p>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-500">Status</label>
+              <div className="mt-1">
+                <SubmissionStatusWithInfo
+                  status={submission.status}
+                  approvedBy={submission.approvedBy}
+                  approvedAt={submission.approvedAt}
+                  rejectedBy={submission.rejectedBy}
+                  rejectedAt={submission.rejectedAt}
+                  comments={submission.comments}
+                  size="sm"
+                />
+              </div>
+            </div>
+          </div>
+          
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium text-gray-500">Data de Envio</label>
+              <p className="text-sm text-gray-900">{formatDate(submission.createdAt)}</p>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-500">Última Atualização</label>
+              <p className="text-sm text-gray-900">{formatDate(submission.updatedAt)}</p>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-500">Submetido por</label>
+              <p className="text-sm text-gray-900">{submission.submitter?.name ?? '—'}</p>
+              <p className="text-xs text-gray-500">{submission.submitter?.email ?? '—'}</p>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* Aprovação/Rejeição */}
+      {(submission.status === 'approved' || submission.status === 'rejected') && (
+        <Card className="p-6">
+          <h3 className="text-lg font-medium text-gray-900 mb-4">
+            {submission.status === 'approved' ? 'Aprovação' : 'Rejeição'}
+          </h3>
+          <div className="space-y-4">
+            {submission.approvedBy && (
+              <div>
+                <label className="text-sm font-medium text-gray-500">
+                  {submission.status === 'approved' ? 'Aprovado por' : 'Rejeitado por'}
+                </label>
+                <p className="text-sm text-gray-900">{submission.approvedBy}</p>
+              </div>
+            )}
+            {(submission.approvedAt || submission.rejectedAt) && (
+              <div>
+                <label className="text-sm font-medium text-gray-500">Data</label>
+                <p className="text-sm text-gray-900">
+                  {formatDate(submission.approvedAt || submission.rejectedAt || '')}
+                </p>
+              </div>
+            )}
+            {submission.comments && (
+              <div>
+                <label className="text-sm font-medium text-gray-500">Comentários</label>
+                <p className="text-sm text-gray-900 mt-1 p-3 bg-gray-50 rounded-lg">
+                  {submission.comments}
+                </p>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+    </div>
+  )
+
+  const renderResponsesTab = () => (
+    <Card className="p-6">
+      <h3 className="text-lg font-medium text-gray-900 mb-4">Respostas do Formulário</h3>
+      <SubmissionResponses
+        responses={submission.submissionData}
+        formFields={formFields}
+        showValidation={false}
+      />
+    </Card>
+  )
+
+  const renderHistoryTab = () => (
+    <Card className="p-6">
+      <h3 className="text-lg font-medium text-gray-900 mb-4">Histórico de Alterações</h3>
+      <div className="space-y-4">
+        {/* Criação */}
+        <div className="flex items-start space-x-3">
+          <div className="flex-shrink-0">
+            <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+              <FileText className="w-4 h-4 text-blue-600" />
+            </div>
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-gray-900">Submissão criada</p>
+            <p className="text-sm text-gray-500">
+              por {submission.submitter?.name ?? '—'} em {formatDate(submission.createdAt)}
+            </p>
+          </div>
+        </div>
+
+        {/* Atualização */}
+        {submission.updatedAt !== submission.createdAt && (
+          <div className="flex items-start space-x-3">
+            <div className="flex-shrink-0">
+              <div className="w-8 h-8 bg-yellow-100 rounded-full flex items-center justify-center">
+                <Clock className="w-4 h-4 text-yellow-600" />
+              </div>
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-gray-900">Submissão atualizada</p>
+              <p className="text-sm text-gray-500">
+                em {formatDate(submission.updatedAt)}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Aprovação/Rejeição */}
+        {(submission.status === 'approved' || submission.status === 'rejected') && (
+          <div className="flex items-start space-x-3">
+            <div className="flex-shrink-0">
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                submission.status === 'approved' ? 'bg-green-100' : 'bg-red-100'
+              }`}>
+                {submission.status === 'approved' ? (
+                  <CheckCircle className="w-4 h-4 text-green-600" />
+                ) : (
+                  <XCircle className="w-4 h-4 text-red-600" />
+                )}
+              </div>
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-gray-900">
+                {submission.status === 'approved' ? 'Submissão aprovada' : 'Submissão rejeitada'}
+              </p>
+              <p className="text-sm text-gray-500">
+                {submission.approvedBy && `por ${submission.approvedBy} `}
+                em {formatDate(submission.approvedAt || submission.rejectedAt || '')}
+              </p>
+              {submission.comments && (
+                <p className="text-sm text-gray-700 mt-1 p-2 bg-gray-50 rounded">
+                  {submission.comments}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </Card>
+  )
+
+  const renderActions = () => (
+    <div className="space-y-3 pt-6 border-t border-gray-200">
+      <div className="flex flex-col sm:flex-row gap-3">
+        {submission.status === 'pending' && onResubmit && (
+          <Button
+            onClick={() => onResubmit(submission)}
+            className="flex items-center justify-center space-x-2 w-full sm:w-auto"
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>Reenviar Submissão</span>
+          </Button>
+        )}
+        
+        {submission.status === 'pending' && onCancel && (
+          <Button
+            variant="outline"
+            onClick={() => onCancel(submission)}
+            className="flex items-center justify-center space-x-2 w-full sm:w-auto text-red-600 hover:text-red-700 hover:border-red-300"
+          >
+            <XCircle className="w-4 h-4" />
+            <span>Cancelar Submissão</span>
+          </Button>
+        )}
+        
+        {onDownload && (
+          <Button
+            variant="outline"
+            onClick={() => onDownload(submission)}
+            className="flex items-center justify-center space-x-2 w-full sm:w-auto"
+          >
+            <Download className="w-4 h-4" />
+            <span>Download PDF</span>
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+
+  const renderContent = () => (
+    <div className={`space-y-6 ${className}`}>
+      {renderHeader()}
+      {renderTabs()}
+      
+      {activeTab === 'details' && renderDetailsTab()}
+      {activeTab === 'responses' && renderResponsesTab()}
+      {activeTab === 'history' && renderHistoryTab()}
+      
+      {renderActions()}
+    </div>
+  )
+
+  if (variant === 'page') {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="mb-6">
+            <Button
+              variant="outline"
+              onClick={onClose}
+              className="flex items-center space-x-2"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Voltar</span>
+            </Button>
+          </div>
+          <AnimatedWrapper type="fadeIn">
+            {renderContent()}
+          </AnimatedWrapper>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="xl"
+      className="max-h-[90vh] overflow-y-auto"
+    >
+      <AnimatedWrapper type="fadeIn">
+        {renderContent()}
+      </AnimatedWrapper>
+    </Modal>
+  )
+}
+
+export default SubmissionDetails

@@ -1,0 +1,38 @@
+{
+  "name": "@japhub/shared",
+  "version": "1.0.0",
+  "description": "Biblioteca compartilhada para o sistema JAPHub",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "lint": "eslint . --ext .ts,.tsx",
+    "type-check": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@tanstack/react-virtual": "^3.0.0",
+    "jspdf": "^2.5.0",
+    "jspdf-autotable": "^3.8.0",
+    "lucide-react": "^0.263.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.26",
+    "@types/react-dom": "^18.3.7",
+    "typescript": "^5.9.3"
+  },
+  "keywords": [
+    "japhub",
+    "shared",
+    "api",
+    "error-handling",
+    "react",
+    "table",
+    "inbox"
+  ],
+  "author": "JAPHub Team",
+  "license": "MIT"
+}

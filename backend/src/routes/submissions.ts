@@ -1,0 +1,1165 @@
+import { Router } from 'express';
+import { Request, Response } from 'express';
+import { prisma } from '../lib/prisma';
+import { authenticateToken, requirePermission, Permission } from '../middleware/auth';
+import { validateBody, validateParams, validateQuery } from '../middleware/validation';
+import { CreateSubmissionSchema, UpdateSubmissionSchema, ApproveSubmissionSchema, RejectSubmissionSchema } from '../validation/schemas';
+import { SubmissionValidator } from '../services/submissionValidator';
+import { z } from 'zod';
+import { logger } from '../utils/logger';
+
+const router = Router();
+
+// Schema para validação de parâmetros
+const ParamsSchema = z.object({
+  id: z.string().min(1, 'ID é obrigatório')
+});
+
+// Schema para validação de query parameters
+// Nota: O validateQuery espera um schema que valide diretamente req.query, não um objeto aninhado
+const QuerySchema = z.object({
+  formId: z.string().optional(),
+  page: z.string().optional(),
+  limit: z.string().optional(),
+  status: z.enum(['pending', 'approved', 'rejected']).optional(),
+  submittedBy: z.string().optional(),
+  userId: z.string().optional()
+});
+
+// GET /api/submissions
+router.get('/', validateQuery(QuerySchema), authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { formId, page = 1, limit = 10, status, submittedBy } = req.query;
+    const userId = (req as any).user.id;
+    const userRole = (req as any).user.role;
+    
+    const skip = (Number(page) - 1) * Number(limit);
+    const take = Number(limit);
+    
+    // Construir filtros
+    const where: any = {};
+    
+    if (formId) where.formId = formId;
+    if (status) where.status = status;
+    if (submittedBy) where.submittedBy = submittedBy;
+    
+    // Controle de acesso baseado em permissões configuradas
+    // Verificar se tem permissão para ver todas as submissões
+    const userPermissions = (req as any).user?.permissions || [];
+    const canViewAll = userPermissions.includes(Permission.VIEW_SUBMISSIONS);
+    
+    if (!canViewAll) {
+      // Usuários normais só veem suas próprias submissões
+      // Managers podem ver submissões dos formulários que criaram
+      const userForms = await prisma.form.findMany({
+        where: { createdBy: userId },
+        select: { id: true }
+      });
+      
+      const userFormIds = userForms.map((form: any) => form.id);
+      
+      if (userFormIds.length > 0) {
+        where.OR = [
+          { submittedBy: userId }, // Suas próprias submissões
+          { formId: { in: userFormIds } } // Submissões de formulários que criou
+        ];
+      } else {
+        // Usuários normais só veem suas próprias submissões
+        where.submittedBy = userId;
+      }
+    }
+    
+    // Buscar submissões com paginação
+    const [submissions, total, viewedSubmissions] = await Promise.all([
+      prisma.formSubmission.findMany({
+        where,
+        skip,
+        take,
+        include: {
+          form: {
+            select: {
+              id: true,
+              title: true,
+              description: true,
+              formSchema: true
+            }
+          },
+          submitter: {
+            select: {
+              id: true,
+              name: true,
+              email: true
+            }
+          },
+          approver: {
+            select: {
+              id: true,
+              name: true,
+              email: true
+            }
+          }
+        },
+        orderBy: {
+          createdAt: 'desc'
+        }
+      }),
+      prisma.formSubmission.count({ where }),
+      prisma.activityLog.findMany({
+        where: {
+          resourceType: 'submission',
+          userId,
+          action: 'view'
+        },
+        select: { resourceId: true }
+      })
+    ]);
+
+    const viewedIds = new Set(viewedSubmissions.map(view => view.resourceId));
+    
+    // Debug: Verificar se formSchema está sendo retornado
+    if (submissions.length > 0 && submissions[0]) {
+      const firstSub = submissions[0];
+      logger.info('🔍 [DEBUG] Primeira submissão:', {
+        id: firstSub.id,
+        formId: firstSub.formId,
+        hasForm: !!firstSub.form,
+        hasFormSchema: !!(firstSub.form as any)?.formSchema,
+        formSchemaType: typeof (firstSub.form as any)?.formSchema,
+        formSchemaKeys: (firstSub.form as any)?.formSchema ? Object.keys((firstSub.form as any).formSchema) : []
+      });
+    }
+    
+    logger.info('Submissões listadas', {
+      total,
+      page: Number(page),
+      limit: Number(limit),
+      userId,
+      userRole,
+      filters: { formId, status, submittedBy }
+    });
+    
+    // Serializar formSchema corretamente para o frontend
+    // Mapear createdAt para submittedAt para compatibilidade com o frontend
+    const submissionsWithSchema = submissions.map((sub: any) => {
+      const parsedSchema = sub.form?.formSchema
+        ? typeof sub.form.formSchema === 'string'
+          ? JSON.parse(sub.form.formSchema)
+          : sub.form.formSchema
+        : null;
+
+      return {
+        ...sub,
+        submittedAt: sub.createdAt, // Mapear createdAt para submittedAt
+        reviewedAt: sub.approvedAt, // Mapear approvedAt para reviewedAt
+        isNew: !viewedIds.has(sub.id),
+        form: sub.form
+          ? {
+              ...sub.form,
+              formSchema: parsedSchema,
+              approvalWorkflow: parsedSchema?.approvalWorkflow || null
+            }
+          : null
+      };
+    });
+    
+    res.json({
+      success: true,
+      data: submissionsWithSchema,
+      pagination: {
+        page: Number(page),
+        limit: Number(limit),
+        total: Number(total),
+        totalPages: Math.ceil(Number(total) / Number(limit))
+      }
+    });
+  } catch (error) {
+    logger.error('Erro ao listar submissões:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// GET /api/submissions/:id
+router.get('/:id', validateParams(ParamsSchema), authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    
+    if (!id) {
+      res.status(400).json({
+        success: false,
+        message: 'ID é obrigatório'
+      });
+      return;
+    }
+    const userId = (req as any).user.id;
+    const userRole = (req as any).user.role;
+    
+    const submission = await prisma.formSubmission.findUnique({
+      where: { id },
+      include: {
+        form: {
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            formSchema: true,
+            createdBy: true
+          }
+        },
+        submitter: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        },
+        approver: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      }
+    });
+    
+    if (!submission) {
+      res.status(404).json({
+        success: false,
+        message: 'Submissão não encontrada'
+      });
+      return;
+    }
+    
+    // Controle de acesso baseado em permissões configuradas e propriedade
+    const userPermissions = (req as any).user?.permissions || [];
+    const canViewAll = userPermissions.includes(Permission.VIEW_SUBMISSIONS);
+    
+    const canView = 
+      canViewAll || // Admin com permissão pode ver tudo
+      submission.submittedBy === userId || // Usuário pode ver suas próprias submissões
+      (submission as any).form?.createdBy === userId; // Criador do formulário pode ver submissões
+    
+    if (!canView) {
+      res.status(403).json({
+        success: false,
+        message: 'Você não tem permissão para visualizar esta submissão'
+      });
+      return;
+    }
+    
+    logger.info('Submissão visualizada', {
+      submissionId: id,
+      userId,
+      userRole,
+      submittedBy: submission.submittedBy,
+      formId: submission.formId
+    });
+    
+    // Mapear createdAt para submittedAt para compatibilidade com o frontend
+    const rawFormSchema = submission.form?.formSchema as any;
+    const parsedSchema = rawFormSchema
+      ? typeof rawFormSchema === 'string'
+        ? JSON.parse(rawFormSchema)
+        : rawFormSchema
+      : null;
+
+    const submissionWithMapping = {
+      ...submission,
+      submittedAt: submission.createdAt,
+      reviewedAt: submission.approvedAt,
+      form: submission.form
+        ? {
+            ...submission.form,
+            formSchema: parsedSchema,
+            approvalWorkflow: parsedSchema?.approvalWorkflow || null
+          }
+        : null
+    };
+    
+    res.json({
+      success: true,
+      data: submissionWithMapping
+    });
+  } catch (error) {
+    logger.error('Erro ao buscar submissão:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// POST /api/submissions
+router.post('/', authenticateToken, validateBody(CreateSubmissionSchema), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { formId, submissionData } = req.body;
+    const userId = (req as any).user.id;
+    
+    // Buscar formulário e verificar se existe e está ativo
+    const form = await prisma.form.findUnique({
+      where: { id: formId },
+      include: { creator: true }
+    });
+    
+    if (!form) {
+      res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado'
+      });
+    }
+    
+    if (!form?.isActive) {
+      res.status(400).json({
+        success: false,
+        message: 'Formulário não está ativo'
+      });
+      return;
+    }
+    
+    if (!form?.isPublished) {
+      res.status(400).json({
+        success: false,
+        message: 'Formulário não está publicado'
+      });
+      return;
+    }
+    
+    // Validar submissão contra o schema do formulário
+    const formSchema = form.formSchema as any;
+    const validationResult = SubmissionValidator.validateSubmission(
+      formSchema,
+      submissionData
+    );
+    
+    if (!validationResult.isValid) {
+      res.status(400).json({
+        success: false,
+        message: 'Dados da submissão inválidos',
+        errors: validationResult.errors
+      });
+    }
+    
+    // Verificar se usuário já submeteu este formulário (se não permitir múltiplas submissões)
+    if (!formSchema?.settings?.allowMultipleSubmissions) {
+      const existingSubmission = await prisma.formSubmission.findFirst({
+        where: {
+          formId,
+          submittedBy: userId
+        }
+      });
+      
+      if (existingSubmission) {
+        res.status(409).json({
+          success: false,
+          message: 'Você já submeteu este formulário'
+        });
+      }
+    }
+    
+    // Criar submissão no banco
+    const newSubmission = await prisma.formSubmission.create({
+      data: {
+        formId,
+        submittedBy: userId,
+        submissionData,
+        status: 'pending',
+        isApproved: false
+      },
+      include: {
+        form: {
+          select: {
+            id: true,
+            title: true,
+            description: true
+          }
+        },
+        submitter: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      }
+    });
+    
+    logger.info('Submissão criada', {
+      submissionId: newSubmission.id,
+      formId,
+      userId,
+      fieldsCount: Object.keys(submissionData).length
+    });
+    
+    res.status(201).json({
+      success: true,
+      data: newSubmission
+    });
+  } catch (error) {
+    logger.error('Erro ao criar submissão:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// PUT /api/submissions/:id
+router.put('/:id', validateParams(ParamsSchema), validateBody(UpdateSubmissionSchema), authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    
+    if (!id) {
+      res.status(400).json({
+        success: false,
+        message: 'ID é obrigatório'
+      });
+      return;
+    }
+    const updates = req.body;
+    const userId = (req as any).user.id;
+    const userRole = (req as any).user.role;
+    
+    logger.info('Atualizando submissão', {
+      submissionId: id,
+      userId,
+      userRole,
+      updates: JSON.stringify(updates, null, 2)
+    });
+    
+    // Buscar submissão e verificar permissões
+    const existingSubmission = await prisma.formSubmission.findUnique({
+      where: { id },
+      include: {
+        form: {
+          select: {
+            createdBy: true
+          }
+        }
+      }
+    });
+    
+    if (!existingSubmission) {
+      res.status(404).json({
+        success: false,
+        message: 'Submissão não encontrada'
+      });
+      return;
+    }
+    
+    // Verificar se usuário pode editar baseado em permissões configuradas e propriedade
+    const userPermissions = (req as any).user?.permissions || [];
+    const canEditAll = userPermissions.includes(Permission.EDIT_SUBMISSIONS);
+    
+    const canEdit = 
+      canEditAll || // Admin com permissão pode editar tudo
+      existingSubmission.submittedBy === userId || // Usuário pode editar suas próprias submissões
+      (existingSubmission as any).form?.createdBy === userId; // Criador do formulário pode editar submissões
+    
+    if (!canEdit) {
+      res.status(403).json({
+        success: false,
+        message: 'Você não tem permissão para editar esta submissão'
+      });
+      return;
+    }
+    
+    // Validar dados se for atualização de submissionData
+    if (updates.submissionData) {
+      // Buscar o formulário para validação
+      const form = await prisma.form.findUnique({
+        where: { id: existingSubmission.formId },
+        select: { formSchema: true }
+      });
+      
+      if (form) {
+        const formSchema = form.formSchema as any;
+        
+        // CORREÇÃO: Fazer merge dos dados existentes com os novos antes de validar
+        // Isso permite editar campos individuais sem precisar enviar todos os campos
+        const existingData = (existingSubmission.submissionData as any) || {};
+        const mergedData = { ...existingData, ...updates.submissionData };
+        
+        logger.info('Validando dados com merge', {
+          submissionId: id,
+          existingData: JSON.stringify(existingData, null, 2),
+          newData: JSON.stringify(updates.submissionData, null, 2),
+          mergedData: JSON.stringify(mergedData, null, 2)
+        });
+        
+        // 🔍 DEBUG: Log específico para colunas customizadas
+        Object.keys(updates.submissionData).forEach(key => {
+          if (key.startsWith('col_')) {
+            logger.info('🔍 [Backend] Processando coluna customizada:', {
+              key: key,
+              value: updates.submissionData[key],
+              valueType: typeof updates.submissionData[key],
+              isStringEmpty: updates.submissionData[key] === '',
+              isUndefined: updates.submissionData[key] === undefined,
+              isNull: updates.submissionData[key] === null
+            });
+          }
+        });
+        
+        // CORREÇÃO: Filtrar apenas campos do formulário para validação
+        // Colunas customizadas não devem ser validadas pelo SubmissionValidator
+        const formFields = formSchema.fields || [];
+        const formFieldIds = formFields.map((field: any) => field.id);
+        const dataToValidate = Object.keys(mergedData)
+          .filter(key => formFieldIds.includes(key))
+          .reduce((obj, key) => {
+            obj[key] = mergedData[key];
+            return obj;
+          }, {} as any);
+        
+        logger.info('Validando apenas campos do formulário', {
+          submissionId: id,
+          formFieldIds,
+          dataToValidate: JSON.stringify(dataToValidate, null, 2),
+          allData: JSON.stringify(mergedData, null, 2)
+        });
+        
+        const validationResult = SubmissionValidator.validateSubmission(
+          formSchema,
+          dataToValidate
+        );
+        
+        if (!validationResult.isValid) {
+          logger.warn('Validação falhou para submissão', {
+            submissionId: id,
+            errors: validationResult.errors
+          });
+          
+          res.status(400).json({
+            success: false,
+            message: 'Dados da submissão inválidos',
+            errors: validationResult.errors
+          });
+          return;
+        }
+        
+        // IMPORTANTE: Atualizar o updates.submissionData com os dados completos após merge
+        updates.submissionData = mergedData;
+      }
+    }
+    
+    // Atualizar submissão
+    logger.info('Executando update no Prisma', {
+      submissionId: id,
+      updateData: JSON.stringify(updates, null, 2)
+    });
+    
+    const updatedSubmission = await prisma.formSubmission.update({
+      where: { id },
+      data: updates,
+      include: {
+        form: {
+          select: {
+            id: true,
+            title: true,
+            description: true
+          }
+        },
+        submitter: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      }
+    });
+    
+    logger.info('Submissão atualizada com sucesso', {
+      submissionId: id,
+      updatedSubmission: JSON.stringify(updatedSubmission, null, 2)
+    });
+    
+    logger.info('Submissão atualizada', {
+      submissionId: id,
+      userId,
+      userRole,
+      updates: Object.keys(updates)
+    });
+    
+    res.json({
+      success: true,
+      data: updatedSubmission
+    });
+  } catch (error) {
+    logger.error('Erro ao atualizar submissão:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// POST /api/submissions/:id/approve
+router.post('/:id/approve', validateParams(ParamsSchema), authenticateToken, requirePermission(Permission.APPROVE_SUBMISSIONS), validateBody(ApproveSubmissionSchema), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    
+    if (!id) {
+      res.status(400).json({
+        success: false,
+        message: 'ID é obrigatório'
+      });
+      return;
+    }
+    const { comments } = req.body;
+    const userId = (req as any).user.id;
+    
+    // Buscar submissão
+    const existingSubmission = await prisma.formSubmission.findUnique({
+      where: { id },
+      include: {
+        form: {
+          select: {
+            createdBy: true,
+            title: true
+          }
+        }
+      }
+    });
+    
+    if (!existingSubmission) {
+      res.status(404).json({
+        success: false,
+        message: 'Submissão não encontrada'
+      });
+    }
+    
+    // Verificar se usuário pode aprovar (já verificado pelo middleware, mas verificar propriedade também)
+    const userPermissions = (req as any).user?.permissions || [];
+    const hasApprovePermission = userPermissions.includes(Permission.APPROVE_SUBMISSIONS);
+    
+    const canApprove = 
+      hasApprovePermission || // Tem permissão de aprovar
+      (existingSubmission as any).form?.createdBy === userId; // Criador do formulário pode aprovar
+    
+    if (!canApprove) {
+      res.status(403).json({
+        success: false,
+        message: 'Você não tem permissão para aprovar esta submissão'
+      });
+    }
+    
+    // Verificar se já foi aprovada/rejeitada
+    if (existingSubmission?.status !== 'pending') {
+      res.status(400).json({
+        success: false,
+        message: `Submissão já foi ${existingSubmission?.status === 'approved' ? 'aprovada' : 'rejeitada'}`
+      });
+    }
+    
+    // Aprovar submissão
+    const approvedSubmission = await prisma.formSubmission.update({
+      where: { id },
+      data: {
+        status: 'approved',
+        isApproved: true,
+        approvedBy: userId,
+        approvedAt: new Date(),
+        comments
+      },
+      include: {
+        form: {
+          select: {
+            id: true,
+            title: true,
+            description: true
+          }
+        },
+        submitter: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        },
+        approver: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      }
+    });
+    
+    logger.info('Submissão aprovada', {
+      submissionId: id,
+      formId: existingSubmission?.formId,
+      approverId: userId,
+      submitterId: existingSubmission?.submittedBy
+    });
+    
+    res.json({
+      success: true,
+      data: approvedSubmission,
+      message: 'Submissão aprovada com sucesso'
+    });
+  } catch (error) {
+    logger.error('Erro ao aprovar submissão:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// POST /api/submissions/:id/reject
+router.post('/:id/reject', validateParams(ParamsSchema), authenticateToken, requirePermission(Permission.REJECT_SUBMISSIONS), validateBody(RejectSubmissionSchema), async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    
+    if (!id) {
+      res.status(400).json({
+        success: false,
+        message: 'ID é obrigatório'
+      });
+      return;
+    }
+    const { comments } = req.body;
+    const userId = (req as any).user.id;
+    
+    // Buscar submissão
+    const existingSubmission = await prisma.formSubmission.findUnique({
+      where: { id },
+      include: {
+        form: {
+          select: {
+            createdBy: true,
+            title: true
+          }
+        }
+      }
+    });
+    
+    if (!existingSubmission) {
+      res.status(404).json({
+        success: false,
+        message: 'Submissão não encontrada'
+      });
+    }
+    
+    // Verificar se usuário pode rejeitar (já verificado pelo middleware, mas verificar propriedade também)
+    const userPermissions = (req as any).user?.permissions || [];
+    const hasRejectPermission = userPermissions.includes(Permission.REJECT_SUBMISSIONS);
+    
+    const canReject = 
+      hasRejectPermission || // Tem permissão de rejeitar
+      (existingSubmission as any).form?.createdBy === userId; // Criador do formulário pode rejeitar
+    
+    if (!canReject) {
+      res.status(403).json({
+        success: false,
+        message: 'Você não tem permissão para rejeitar esta submissão'
+      });
+    }
+    
+    // Verificar se já foi aprovada/rejeitada
+    if (existingSubmission?.status !== 'pending') {
+      res.status(400).json({
+        success: false,
+        message: `Submissão já foi ${existingSubmission?.status === 'approved' ? 'aprovada' : 'rejeitada'}`
+      });
+    }
+    
+    // Rejeitar submissão
+    const rejectedSubmission = await prisma.formSubmission.update({
+      where: { id },
+      data: {
+        status: 'rejected',
+        isApproved: false,
+        approvedBy: userId,
+        approvedAt: new Date(),
+        comments
+      },
+      include: {
+        form: {
+          select: {
+            id: true,
+            title: true,
+            description: true
+          }
+        },
+        submitter: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        },
+        approver: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      }
+    });
+    
+    logger.info('Submissão rejeitada', {
+      submissionId: id,
+      formId: existingSubmission?.formId,
+      approverId: userId,
+      submitterId: existingSubmission?.submittedBy,
+      comments
+    });
+    
+    res.json({
+      success: true,
+      data: rejectedSubmission,
+      message: 'Submissão rejeitada'
+    });
+  } catch (error) {
+    logger.error('Erro ao rejeitar submissão:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// DELETE /api/submissions/:id
+router.delete('/:id', validateParams(ParamsSchema), authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    
+    if (!id) {
+      res.status(400).json({
+        success: false,
+        message: 'ID é obrigatório'
+      });
+      return;
+    }
+    const userId = (req as any).user.id;
+    const userRole = (req as any).user.role;
+    
+    // Buscar submissão e verificar permissões
+    const existingSubmission = await prisma.formSubmission.findUnique({
+      where: { id },
+      include: {
+        form: {
+          select: {
+            createdBy: true,
+            title: true
+          }
+        }
+      }
+    });
+    
+    if (!existingSubmission) {
+      res.status(404).json({
+        success: false,
+        message: 'Submissão não encontrada'
+      });
+      return;
+    }
+    
+    // Verificar se usuário pode deletar baseado em permissões configuradas e propriedade
+    const userPermissions = (req as any).user?.permissions || [];
+    const canDeleteAll = userPermissions.includes(Permission.DELETE_SUBMISSIONS);
+    
+    const canDelete = 
+      canDeleteAll || // Admin com permissão pode deletar tudo
+      existingSubmission?.submittedBy === userId || // Usuário pode deletar suas próprias submissões
+      (existingSubmission as any).form?.createdBy === userId; // Criador do formulário pode deletar submissões
+    
+    if (!canDelete) {
+      res.status(403).json({
+        success: false,
+        message: 'Você não tem permissão para deletar esta submissão'
+      });
+      return;
+    }
+    
+    // Deletar submissão
+    await prisma.formSubmission.delete({
+      where: { id }
+    });
+    
+    logger.info('Submissão deletada', {
+      submissionId: id,
+      formId: existingSubmission?.formId,
+      userId,
+      userRole,
+      submittedBy: existingSubmission?.submittedBy
+    });
+    
+    res.json({
+      success: true,
+      message: 'Submissão deletada com sucesso'
+    });
+  } catch (error) {
+    logger.error('Erro ao deletar submissão:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// POST /api/submissions/:id/mark-read - Marcar submissão como lida
+router.post('/:id/mark-read', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const submissionId = req.params['id'];
+    const userId = (req as any).user?.id;
+    
+    if (!submissionId) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da submissão é obrigatório'
+      });
+    }
+    
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+    
+    // Verificar se submissão existe
+    const submission = await prisma.formSubmission.findUnique({
+      where: { id: submissionId }
+    });
+    
+    if (!submission) {
+      return res.status(404).json({
+        success: false,
+        message: 'Submissão não encontrada'
+      });
+    }
+    
+    // Verificar se já foi visualizada
+    const existingView = await prisma.activityLog.findFirst({
+      where: {
+        resourceType: 'submission',
+        resourceId: submissionId,
+        userId,
+        action: 'view'
+      }
+    });
+    
+    if (!existingView) {
+      // Criar log de visualização
+      const userIdString: string | null = userId ? String(userId) : null;
+      await prisma.activityLog.create({
+        data: {
+          userId: userIdString,
+          action: 'view',
+          resourceType: 'submission',
+          resourceId: submissionId,
+          details: {
+            formId: submission.formId
+          },
+          ipAddress: req.ip || null,
+          userAgent: req.get('User-Agent') || null
+        }
+      });
+      
+      logger.info('✅ Submissão marcada como lida:', {
+        submissionId,
+        userId
+      });
+    }
+    
+    return res.json({
+      success: true,
+      message: 'Submissão marcada como lida'
+    });
+  } catch (error) {
+    logger.error('Erro ao marcar submissão como lida:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// GET /api/submissions/unread-count - Contador de não lidas
+router.get('/unread-count', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user?.id;
+    
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+    
+    // Buscar todas as submissões
+    const allSubmissions = await prisma.formSubmission.findMany({
+      select: { id: true }
+    });
+    
+    // Buscar submissões visualizadas pelo usuário
+    const viewedSubmissions = await prisma.activityLog.findMany({
+      where: {
+        resourceType: 'submission',
+        userId,
+        action: 'view',
+        resourceId: { in: allSubmissions.map(s => s.id) }
+      },
+      select: { resourceId: true }
+    });
+    
+    const viewedIds = new Set(viewedSubmissions.map(v => v.resourceId));
+    const unreadCount = allSubmissions.filter(s => !viewedIds.has(s.id)).length;
+    
+    return res.json({
+      success: true,
+      data: {
+        unreadCount,
+        total: allSubmissions.length
+      }
+    });
+  } catch (error) {
+    logger.error('Erro ao contar submissões não lidas:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// POST /api/submissions/mark-all-read - Marcar todas como lidas
+router.post('/mark-all-read', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user?.id;
+    
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+    
+    // Buscar todas as submissões
+    const allSubmissions = await prisma.formSubmission.findMany({
+      select: { id: true, formId: true }
+    });
+    
+    // Buscar submissões já visualizadas
+    const viewedSubmissions = await prisma.activityLog.findMany({
+      where: {
+        resourceType: 'submission',
+        userId,
+        action: 'view',
+        resourceId: { in: allSubmissions.map(s => s.id) }
+      },
+      select: { resourceId: true }
+    });
+    
+    const viewedIds = new Set(viewedSubmissions.map(v => v.resourceId));
+    
+    // Marcar todas as não visualizadas
+    let markedCount = 0;
+    const userIdString: string | null = userId ? String(userId) : null;
+    for (const submission of allSubmissions) {
+      if (!viewedIds.has(submission.id)) {
+        await prisma.activityLog.create({
+          data: {
+            userId: userIdString,
+            action: 'view',
+            resourceType: 'submission',
+            resourceId: submission.id,
+            details: {
+              formId: submission.formId
+            },
+            ipAddress: req.ip || null,
+            userAgent: req.get('User-Agent') || null
+          }
+        });
+        markedCount++;
+      }
+    }
+    
+    logger.info('✅ Todas submissões marcadas como lidas:', {
+      userId,
+      markedCount,
+      total: allSubmissions.length
+    });
+    
+    return res.json({
+      success: true,
+      message: `${markedCount} submissão(ões) marcada(s) como lida(s)`
+    });
+  } catch (error) {
+    logger.error('Erro ao marcar todas como lidas:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// GET /api/submissions/:submissionId/history - Histórico de uma submissão
+router.get('/:submissionId/history', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const { submissionId } = req.params;
+    
+    if (!submissionId) {
+      return res.status(400).json({
+        success: false,
+        message: 'submissionId é obrigatório'
+      });
+    }
+    
+    // Buscar logs de atividade relacionados à submissão
+    const history = await prisma.activityLog.findMany({
+      where: {
+        resourceType: 'submission',
+        resourceId: submissionId
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    });
+    
+    // Mapear para formato esperado pelo frontend
+    const mappedHistory = history.map(log => ({
+      id: log.id,
+      submissionId: log.resourceId,
+      formId: (log.details as any)?.formId || null,
+      userId: log.userId || '',
+      userName: (log as any).user?.name || 'Sistema',
+      action: log.action,
+      entityType: 'submission' as const,
+      fieldChanged: (log.details as any)?.fieldChanged,
+      oldValue: (log.details as any)?.oldValue,
+      newValue: (log.details as any)?.newValue,
+      timestamp: log.createdAt.toISOString(),
+      metadata: log.details as any
+    }));
+    
+    return res.json({
+      success: true,
+      data: mappedHistory
+    });
+  } catch (error) {
+    logger.error('Erro ao buscar histórico de submissão:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+export { router as submissionRoutes };

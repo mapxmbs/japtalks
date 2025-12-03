@@ -1,0 +1,309 @@
+import { Router, Request, Response } from 'express'
+import { Prisma } from '@prisma/client'
+import { authenticateToken } from '../middleware/auth'
+import { prisma } from '../lib/prisma'
+import { hashPassword } from '../utils/passwordHash'
+
+const router = Router()
+
+interface AuthRequest extends Request {
+  user?: { id: string; email: string; role: string }
+}
+
+type AllowedRole = 'admin' | 'user'
+
+const ALLOWED_ROLES: AllowedRole[] = ['admin', 'user']
+
+const serializeUser = (user: any) => ({
+  id: user.id,
+  email: user.email,
+  name: user.name,
+  role: user.role as AllowedRole,
+  department: user.department ?? undefined,
+  isActive: user.isActive,
+  createdAt: user.createdAt instanceof Date ? user.createdAt.toISOString() : user.createdAt,
+  updatedAt: user.updatedAt instanceof Date ? user.updatedAt.toISOString() : user.updatedAt
+})
+
+// GET /api/users - Listar todos os usuários
+router.get('/', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    if (req.user?.role !== 'admin') {
+      res.status(403).json({
+        success: false,
+        message: 'Sem permissão para listar usuários'
+      })
+      return
+    }
+
+    const users = await prisma.user.findMany({
+      orderBy: {
+        createdAt: 'desc'
+      }
+    })
+
+    res.json({
+      success: true,
+      data: users.map(serializeUser)
+    })
+  } catch (error) {
+    console.error('Erro ao listar usuários:', error)
+    res.status(500).json({
+      success: false,
+      message: 'Erro ao listar usuários'
+    })
+  }
+})
+
+// GET /api/users/:id - Buscar usuário por ID
+router.get('/:id', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params as { id: string }
+
+    if (req.user?.role !== 'admin' && req.user?.id !== id) {
+      res.status(403).json({
+        success: false,
+        message: 'Sem permissão para visualizar este usuário'
+      })
+      return
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id }
+    })
+
+    if (!user) {
+      res.status(404).json({
+        success: false,
+        message: 'Usuário não encontrado'
+      })
+      return
+    }
+
+    res.json({
+      success: true,
+      data: serializeUser(user)
+    })
+  } catch (error) {
+    console.error('Erro ao buscar usuário:', error)
+    res.status(500).json({
+      success: false,
+      message: 'Erro ao buscar usuário'
+    })
+  }
+})
+
+// POST /api/users - Criar novo usuário
+router.post('/', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    if (req.user?.role !== 'admin') {
+      res.status(403).json({
+        success: false,
+        message: 'Sem permissão para criar usuários'
+      })
+      return
+    }
+
+    const { email, name, password, role, department } = req.body
+
+    if (!email || !name || !password) {
+      res.status(400).json({
+        success: false,
+        message: 'Email, nome e senha são obrigatórios'
+      })
+      return
+    }
+
+    if (role && !ALLOWED_ROLES.includes(role)) {
+      res.status(400).json({
+        success: false,
+        message: 'Função inválida'
+      })
+      return
+    }
+
+    const emailExists = await prisma.user.findUnique({
+      where: { email }
+    })
+
+    if (emailExists) {
+      res.status(409).json({
+        success: false,
+        message: 'Email já cadastrado'
+      })
+      return
+    }
+
+    const passwordHash = await hashPassword(password)
+
+    const newUser = await prisma.user.create({
+      data: {
+        email,
+        name,
+        passwordHash,
+        role: role && ALLOWED_ROLES.includes(role) ? role : 'user',
+        department: department || null,
+        isActive: true
+      }
+    })
+
+    res.status(201).json({
+      success: true,
+      message: 'Usuário criado com sucesso',
+      data: serializeUser(newUser)
+    })
+  } catch (error) {
+    console.error('Erro ao criar usuário:', error)
+    res.status(500).json({
+      success: false,
+      message: 'Erro ao criar usuário'
+    })
+  }
+})
+
+// PUT /api/users/:id - Atualizar usuário
+router.put('/:id', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params as { id: string }
+
+    if (req.user?.role !== 'admin') {
+      res.status(403).json({
+        success: false,
+        message: 'Sem permissão para atualizar usuários'
+      })
+      return
+    }
+
+    const { name, email, role, department, isActive, newPassword } = req.body
+
+    const existingUser = await prisma.user.findUnique({
+      where: { id }
+    })
+
+    if (!existingUser) {
+      res.status(404).json({
+        success: false,
+        message: 'Usuário não encontrado'
+      })
+      return
+    }
+
+    if (email !== undefined) {
+      if (!email) {
+        res.status(400).json({
+          success: false,
+          message: 'Email inválido'
+        })
+        return
+      }
+
+      const emailExists = await prisma.user.findFirst({
+        where: {
+          email,
+          NOT: { id }
+        }
+      })
+
+      if (emailExists) {
+        res.status(409).json({
+          success: false,
+          message: 'Email já cadastrado'
+        })
+        return
+      }
+    }
+
+    if (role && !ALLOWED_ROLES.includes(role)) {
+      res.status(400).json({
+        success: false,
+        message: 'Função inválida'
+      })
+      return
+    }
+
+    if (newPassword && newPassword.length < 6) {
+      res.status(400).json({
+        success: false,
+        message: 'Nova senha deve ter pelo menos 6 caracteres'
+      })
+      return
+    }
+
+    const updateData: any = {}
+
+    if (name !== undefined) updateData.name = name
+    if (email !== undefined) updateData.email = email
+    if (role !== undefined) updateData.role = role
+    if (department !== undefined) updateData.department = department || null
+    if (typeof isActive === 'boolean') updateData.isActive = isActive
+    if (newPassword) {
+      updateData.passwordHash = await hashPassword(newPassword)
+    }
+
+    const updatedUser = await prisma.user.update({
+      where: { id },
+      data: updateData
+    })
+
+    res.json({
+      success: true,
+      message: 'Usuário atualizado com sucesso',
+      data: serializeUser(updatedUser)
+    })
+  } catch (error) {
+    console.error('Erro ao atualizar usuário:', error)
+    res.status(500).json({
+      success: false,
+      message: 'Erro ao atualizar usuário'
+    })
+  }
+})
+
+// DELETE /api/users/:id - Deletar usuário
+router.delete('/:id', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params as { id: string }
+
+    if (req.user?.role !== 'admin') {
+      res.status(403).json({
+        success: false,
+        message: 'Sem permissão para deletar usuários'
+      })
+      return
+    }
+
+    if (req.user?.id === id) {
+      res.status(400).json({
+        success: false,
+        message: 'Não é possível deletar o próprio usuário'
+      })
+      return
+    }
+
+    await prisma.user.delete({
+      where: { id }
+    })
+
+    res.json({
+      success: true,
+      message: 'Usuário deletado com sucesso'
+    })
+  } catch (error) {
+    console.error('Erro ao deletar usuário:', error)
+
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+      res.status(409).json({
+        success: false,
+        message: 'Não é possível deletar o usuário porque existem registros relacionados'
+      })
+      return
+    }
+
+    res.status(500).json({
+      success: false,
+      message: 'Erro ao deletar usuário'
+    })
+  }
+})
+
+export { router as usersRoutes }

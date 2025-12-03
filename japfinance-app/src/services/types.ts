@@ -1,0 +1,302 @@
+export type PaymentRequestType = 'INTERNAL' | 'SUPPLIER' | 'BILLS';
+
+export type PaymentRequestStatus =
+  | 'SUBMITTED'
+  | 'BUDGET_APPROVED'
+  | 'BUDGET_WARNING'
+  | 'BUDGET_REJECTED'
+  | 'COMPLIANCE_PENDING'
+  | 'COMPLIANCE_APPROVED'
+  | 'COMPLIANCE_REJECTED'
+  | 'AWAITING_SCHEDULING'
+  | 'SCHEDULED'
+  | 'PAID'
+  | 'CLOSED'
+  | 'CANCELED';
+
+export type PaymentBudgetStatus = 'APPROVED' | 'WARNING' | 'REJECTED';
+
+export type PaymentComplianceStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export type PaymentScheduleStatus = 'PENDING' | 'SCHEDULED' | 'PAID' | 'CANCELED';
+
+export type PaymentMethod = 'PIX' | 'BOLETO' | 'CARD' | 'TED' | 'TRANSFER' | 'TEF';
+
+export interface FileAttachment {
+  id: string;
+  filename: string;
+  originalName: string;
+  path: string;
+  mimeType: string;
+  size: number;
+  createdAt: string;
+}
+
+export interface BudgetCheck {
+  id: string;
+  status: PaymentBudgetStatus;
+  availableBudget: number;
+  committedBudget: number;
+  pendingBudget: number;
+  requestedAmount: number;
+  thresholdExceeded: boolean;
+  notes?: string | null;
+  checkedAt: string;
+  checker?: {
+    id: string;
+    name: string;
+    email: string;
+  } | null;
+}
+
+export interface ComplianceReview {
+  id: string;
+  status: PaymentComplianceStatus;
+  notes?: string | null;
+  invoiceValid: boolean;
+  cnpjValid: boolean;
+  contractAttached: boolean;
+  documentsComplete: boolean;
+  policyCompliant: boolean;
+  bankDataVerified: boolean;
+  reviewedAt?: string | null;
+  analyst?: {
+    id: string;
+    name: string;
+    email: string;
+  } | null;
+}
+
+export interface PaymentSchedule {
+  id: string;
+  paymentMethod: PaymentMethod;
+  bankName?: string | null;
+  agency?: string | null;
+  account?: string | null;
+  pixKey?: string | null;
+  scheduledDate: string;
+  executedDate?: string | null;
+  status: PaymentScheduleStatus;
+  notes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  responsible?: {
+    id: string;
+    name: string;
+    email: string;
+  } | null;
+  attachments: FileAttachment[];
+}
+
+export interface StatusHistory {
+  id: string;
+  fromStatus?: PaymentRequestStatus | null;
+  toStatus: PaymentRequestStatus;
+  notes?: string | null;
+  createdAt: string;
+  user?: {
+    id: string;
+    name: string;
+    email: string;
+  } | null;
+}
+
+export interface PaymentRequest {
+  id: string;
+  requesterId: string;
+  requestType: PaymentRequestType;
+  expenseType: string;
+  costCenter: string;
+  supplierName?: string | null;
+  supplierCnpj?: string | null;
+  documentNumber?: string | null;
+  amount: number;
+  grossAmount: number; // Manter para compatibilidade
+  netAmount?: number | null; // Sempre null agora
+  dueDate: string;
+  description?: string | null;
+  status: PaymentRequestStatus;
+  priority?: string | null;
+  budgetRequired: boolean;
+  complianceNotes?: string | null;
+  cancellationReason?: string | null;
+  // Novos campos
+  departmentId?: string | null;
+  item?: string | null;
+  itemId?: string | null;
+  itemCode?: string | null;
+  itemCategory?: string | null;
+  itemCompany?: string | null;
+  expenseUnitId?: string | null;
+  paymentMethod?: PaymentMethod | null;
+  isUnaccountedExpense?: boolean;
+  createdAt: string;
+  updatedAt: string;
+  requester?: {
+    id: string;
+    name: string;
+    email: string;
+    department?: string | null;
+  } | null;
+  department?: {
+    id: string;
+    name: string;
+    description?: string | null;
+  } | null;
+  expenseItem?: {
+    id: string;
+    item: string;
+    code: string;
+    category: string;
+    company: string;
+  } | null;
+  expenseUnit?: {
+    id: string;
+    name: string;
+    code?: string | null;
+    description?: string | null;
+  } | null;
+  budgetChecks: BudgetCheck[];
+  complianceReviews: ComplianceReview[];
+  schedules: PaymentSchedule[];
+  installments?: PaymentInstallment[];
+  attachments: FileAttachment[];
+  statusHistory: StatusHistory[];
+}
+
+export interface ListPaymentRequestsResponse {
+  success: boolean;
+  data: PaymentRequest[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    pages: number;
+  };
+}
+
+export interface DashboardMetrics {
+  totalRequests: number;
+  totalsByType: { requestType: PaymentRequestType; count: number }[];
+  totalsByStatus: { status: PaymentRequestStatus; count: number }[];
+  overdueCount: number;
+  dueSoonCount: number;
+  amounts: {
+    gross: number;
+    net: number; // Usar grossAmount como net agora
+  };
+}
+
+export interface ListPaymentRequestsQuery {
+  page?: number;
+  limit?: number;
+  status?: PaymentRequestStatus | PaymentRequestStatus[];
+  requestType?: PaymentRequestType | PaymentRequestType[];
+  search?: string;
+  costCenter?: string;
+  supplierName?: string;
+  dueStart?: string;
+  dueEnd?: string;
+  createdStart?: string;
+  createdEnd?: string;
+  amountMin?: number;
+  amountMax?: number;
+}
+
+export interface PaymentInstallment {
+  installmentNumber: number;
+  amount: number;
+  dueDate: string;
+  isDownPayment?: boolean;
+}
+
+export interface CreatePaymentRequestPayload {
+  requestType: PaymentRequestType;
+  expenseType: string;
+  costCenter: string;
+  supplierName?: string;
+  supplierCnpj?: string;
+  documentNumber?: string;
+  amount: number;
+  dueDate: string;
+  description?: string;
+  budgetRequired?: boolean;
+  attachmentIds?: string[];
+  // Novos campos
+  departmentId?: string;
+  item?: string;
+  itemId?: string;
+  itemCode?: string;
+  itemCategory?: string;
+  itemCompany?: string;
+  expenseUnitId?: string;
+  paymentMethod?: PaymentMethod;
+  isUnaccountedExpense?: boolean;
+  installments?: PaymentInstallment[];
+}
+
+export interface BudgetEvaluationPayload {
+  availableBudget: number;
+  committedBudget: number;
+  pendingBudget: number;
+  requestedAmount: number;
+  notes?: string;
+  thresholdPercentage?: number;
+}
+
+export interface ComplianceReviewPayload {
+  status: PaymentComplianceStatus;
+  notes?: string;
+  invoiceValid?: boolean;
+  cnpjValid?: boolean;
+  contractAttached?: boolean;
+  documentsComplete?: boolean;
+  policyCompliant?: boolean;
+  bankDataVerified?: boolean;
+}
+
+export interface SchedulePaymentPayload {
+  paymentMethod: PaymentMethod;
+  bankName?: string;
+  agency?: string;
+  account?: string;
+  pixKey?: string;
+  scheduledDate: string;
+  notes?: string;
+  status?: PaymentScheduleStatus;
+  attachmentIds?: string[];
+}
+
+export interface ExecutePaymentPayload {
+  executedDate?: string;
+  status?: PaymentScheduleStatus;
+  notes?: string;
+  attachmentIds?: string[];
+}
+
+export interface UpdatePaymentRequestPayload {
+  expenseType?: string;
+  costCenter?: string;
+  supplierName?: string;
+  supplierCnpj?: string;
+  documentNumber?: string;
+  amount?: number;
+  dueDate?: string;
+  description?: string;
+  status?: PaymentRequestStatus;
+  budgetRequired?: boolean;
+  attachmentIds?: string[];
+}
+
+export interface StatusTransitionPayload {
+  status: PaymentRequestStatus;
+  notes?: string;
+}
+
+export interface DashboardFilters {
+  requestType?: PaymentRequestType | PaymentRequestType[];
+  status?: PaymentRequestStatus | PaymentRequestStatus[];
+  startDate?: string;
+  endDate?: string;
+}
+

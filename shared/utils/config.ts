@@ -1,0 +1,248 @@
+/**
+ * Configuração centralizada para todas as aplicações JAPHub
+ * Suporta tanto Vite (import.meta.env) quanto Create React App (process.env)
+ */
+
+/**
+ * Obtém variável de ambiente de forma compatível com Vite e CRA
+ */
+const getEnvVar = (viteKey: string, craKey: string, fallback: string): string => {
+  // Suporte para Vite (import.meta.env)
+  if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env[viteKey]) {
+    return import.meta.env[viteKey] as string;
+  }
+  
+  // Suporte para Create React App (process.env)
+  if (typeof process !== 'undefined' && process.env && process.env[craKey]) {
+    return process.env[craKey] as string;
+  }
+  
+  return fallback;
+};
+
+/**
+ * Configuração global da aplicação
+ */
+export const APP_CONFIG = {
+  // URLs dos serviços (localhost para desenvolvimento, será sobrescrito em produção)
+  API_BASE_URL: getEnvVar('VITE_API_BASE_URL', 'REACT_APP_API_BASE_URL', 'http://localhost:3001/api'),
+  AUTH_URL: getEnvVar('VITE_AUTH_URL', 'REACT_APP_AUTH_URL', 'http://localhost:5175'),
+  FRONTEND_URL: getEnvVar('VITE_FRONTEND_URL', 'REACT_APP_FRONTEND_URL', 'http://localhost:3000'),
+  DASHBOARD_URL: getEnvVar('VITE_DASHBOARD_URL', 'REACT_APP_DASHBOARD_URL', 'http://localhost:5173'),
+  SUBMISSION_URL: getEnvVar('VITE_SUBMISSION_URL', 'REACT_APP_SUBMISSION_URL', 'http://localhost:5174'),
+  JAPFINANCE_URL: getEnvVar('VITE_JAPFINANCE_URL', 'REACT_APP_JAPFINANCE_URL', 'http://localhost:5176'),
+  
+  // Ambiente
+  ENVIRONMENT: getEnvVar('VITE_ENVIRONMENT', 'REACT_APP_ENVIRONMENT', 'development'),
+  IS_PRODUCTION: getEnvVar('VITE_ENVIRONMENT', 'REACT_APP_ENVIRONMENT', 'development') === 'production',
+  IS_DEVELOPMENT: getEnvVar('VITE_ENVIRONMENT', 'REACT_APP_ENVIRONMENT', 'development') === 'development',
+  
+  // Configurações de API
+  API_TIMEOUT: 10000, // 10 segundos
+  API_RETRIES: 3,
+  
+  // Google OAuth
+  GOOGLE_CLIENT_ID: getEnvVar('VITE_GOOGLE_CLIENT_ID', 'REACT_APP_GOOGLE_CLIENT_ID', ''),
+};
+
+/**
+ * Helpers para redirecionamentos entre aplicações
+ * Centraliza toda a lógica de navegação entre apps
+ */
+export const redirectTo = {
+  /**
+   * Redireciona para a página de login
+   */
+  login: (): void => {
+    window.location.href = `${APP_CONFIG.AUTH_URL}/login`;
+  },
+
+  /**
+   * Redireciona para o seletor de aplicações
+   * @param from - Opcional: nome do app de origem
+   */
+  apps: (from?: string): void => {
+    const url = new URL(`${APP_CONFIG.AUTH_URL}/apps`);
+    if (from) {
+      url.searchParams.set('from', from);
+    }
+    window.location.href = url.toString();
+  },
+
+  /**
+   * Redireciona para o Frontend Administrativo
+   */
+  frontend: (): void => {
+    window.location.href = APP_CONFIG.FRONTEND_URL;
+  },
+
+  /**
+   * Redireciona para o Dashboard
+   */
+  dashboard: (): void => {
+    window.location.href = APP_CONFIG.DASHBOARD_URL;
+  },
+
+  /**
+   * Redireciona para o Submission App
+   */
+  submission: (): void => {
+    window.location.href = APP_CONFIG.SUBMISSION_URL;
+  },
+
+  /**
+   * Redireciona para o JAPFinance
+   */
+  japfinance: (): void => {
+    window.location.href = APP_CONFIG.JAPFINANCE_URL;
+  },
+};
+
+/**
+ * Helpers para construir URLs de API
+ */
+export const apiUrl = {
+  /**
+   * Constrói URL completa para endpoint da API
+   */
+  build: (endpoint: string): string => {
+    const baseUrl = APP_CONFIG.API_BASE_URL.replace(/\/$/, '');
+    const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    return `${baseUrl}${cleanEndpoint}`;
+  },
+
+  /**
+   * URLs de autenticação
+   */
+  auth: {
+    login: () => apiUrl.build('/auth/login'),
+    me: () => apiUrl.build('/auth/me'),
+    refresh: () => apiUrl.build('/auth/refresh'),
+    logout: () => apiUrl.build('/auth/logout'),
+    googleVerify: () => apiUrl.build('/auth/google/verify'),
+    googleMe: () => apiUrl.build('/auth/google/me'),
+    googleRefresh: () => apiUrl.build('/auth/google/refresh'),
+  },
+
+  /**
+   * URLs de permissões
+   */
+  permissions: {
+    userApps: (userId: string) => apiUrl.build(`/permissions/user/${userId}/apps`),
+    userForms: (userId: string) => apiUrl.build(`/permissions/user/${userId}/forms`),
+    userDetails: (userId: string) => apiUrl.build(`/permissions/user/${userId}/details`),
+    batch: () => apiUrl.build('/permissions/batch'),
+  },
+
+  /**
+   * URLs de formulários
+   */
+  forms: {
+    list: () => apiUrl.build('/forms'),
+    get: (id: string) => apiUrl.build(`/forms/${id}`),
+    create: () => apiUrl.build('/forms'),
+    update: (id: string) => apiUrl.build(`/forms/${id}`),
+    delete: (id: string) => apiUrl.build(`/forms/${id}`),
+    publish: (id: string) => apiUrl.build(`/forms/${id}/publish`),
+    unpublish: (id: string) => apiUrl.build(`/forms/${id}/unpublish`),
+    columns: {
+      list: (formId: string) => apiUrl.build(`/forms/${formId}/columns`),
+      get: (formId: string, columnId: string) => apiUrl.build(`/forms/${formId}/columns/${columnId}`),
+      create: (formId: string) => apiUrl.build(`/forms/${formId}/columns`),
+      update: (formId: string, columnId: string) => apiUrl.build(`/forms/${formId}/columns/${columnId}`),
+      delete: (formId: string, columnId: string) => apiUrl.build(`/forms/${formId}/columns/${columnId}`),
+      updateWidth: (formId: string, columnId: string) => apiUrl.build(`/forms/${formId}/columns/${columnId}/width`),
+    },
+  },
+
+  /**
+   * URLs de submissões
+   */
+  submissions: {
+    list: () => apiUrl.build('/submissions'),
+    get: (id: string) => apiUrl.build(`/submissions/${id}`),
+    create: () => apiUrl.build('/submissions'),
+    approve: (id: string) => apiUrl.build(`/submissions/${id}/approve`),
+    reject: (id: string) => apiUrl.build(`/submissions/${id}/reject`),
+  },
+
+  /**
+   * URLs de dashboard
+   */
+  dashboard: {
+    stats: () => apiUrl.build('/dashboard/stats'),
+    submissions: () => apiUrl.build('/dashboard/submissions'),
+    activity: () => apiUrl.build('/dashboard/activity'),
+  },
+
+  /**
+   * URLs de audit log
+   */
+  audit: {
+    log: () => apiUrl.build('/audit'),
+  },
+};
+
+/**
+ * Constantes de storage
+ */
+export const STORAGE_KEYS = {
+  TOKEN: 'japhub_token',
+  USER: 'japhub_user',
+  REFRESH_TOKEN: 'japhub_refresh_token',
+};
+
+/**
+ * Helper para logout seguro
+ */
+export const logout = async (): Promise<void> => {
+  const refreshToken = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+  
+  if (refreshToken) {
+    try {
+      const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
+      await fetch(apiUrl.auth.logout(), {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ refreshToken })
+      });
+    } catch (error) {
+      console.error('Erro ao fazer logout:', error);
+    }
+  }
+  
+  // Limpar localStorage
+  localStorage.removeItem(STORAGE_KEYS.TOKEN);
+  localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
+  localStorage.removeItem(STORAGE_KEYS.USER);
+  
+  // Redirecionar para login
+  redirectTo.login();
+};
+
+/**
+ * Log de configuração (apenas em desenvolvimento)
+ */
+if (APP_CONFIG.IS_DEVELOPMENT) {
+  console.log('🔧 JAPHub Configuration:', {
+    environment: APP_CONFIG.ENVIRONMENT,
+    apiBaseUrl: APP_CONFIG.API_BASE_URL,
+    authUrl: APP_CONFIG.AUTH_URL,
+    frontendUrl: APP_CONFIG.FRONTEND_URL,
+    dashboardUrl: APP_CONFIG.DASHBOARD_URL,
+    submissionUrl: APP_CONFIG.SUBMISSION_URL,
+    japfinanceUrl: APP_CONFIG.JAPFINANCE_URL,
+  });
+}
+
+// Log adicional para debug
+console.log('🔧 [APP_CONFIG] Configuração detalhada:', {
+  API_BASE_URL: APP_CONFIG.API_BASE_URL,
+  ENVIRONMENT: APP_CONFIG.ENVIRONMENT,
+  IS_DEVELOPMENT: APP_CONFIG.IS_DEVELOPMENT,
+  IS_PRODUCTION: APP_CONFIG.IS_PRODUCTION
+});
+

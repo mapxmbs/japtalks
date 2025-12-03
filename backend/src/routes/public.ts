@@ -1,0 +1,348 @@
+import express from 'express'
+import { prisma } from '../lib/prisma'
+import { logger } from '../utils/logger'
+
+const router = express.Router()
+
+// GET /api/public/forms - Listar formulários públicos
+router.get('/forms', async (req, res) => {
+  try {
+    const { page = 1, limit = 10, sector, search } = req.query
+    
+    const skip = (Number(page) - 1) * Number(limit)
+    const take = Number(limit)
+    
+    // Construir filtros
+    const where: any = {
+      isPublished: true,
+      isActive: true
+    }
+    
+    if (sector) {
+      where.sectorId = sector
+    }
+    
+    if (search) {
+      where.OR = [
+        { title: { contains: search as string, mode: 'insensitive' } },
+        { description: { contains: search as string, mode: 'insensitive' } }
+      ]
+    }
+    
+    // Buscar formulários com paginação
+    const [forms, total] = await Promise.all([
+      prisma.form.findMany({
+        where,
+        skip,
+        take,
+        include: {
+          creator: {
+            select: {
+              id: true,
+              name: true,
+              email: true
+            }
+          },
+          sector: {
+            select: {
+              id: true,
+              name: true,
+              color: true,
+              icon: true
+            }
+          }
+        },
+        orderBy: {
+          createdAt: 'desc'
+        }
+      }),
+      prisma.form.count({ where })
+    ])
+    
+    res.json({
+      success: true,
+      data: forms,
+      pagination: {
+        page: Number(page),
+        limit: Number(limit),
+        total: Number(total),
+        pages: Math.ceil(Number(total) / Number(limit))
+      }
+    })
+  } catch (error) {
+    logger.error('Erro ao buscar formulários públicos:', error)
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    })
+  }
+})
+
+// GET /api/public/forms/:id - Buscar formulário específico
+router.get('/forms/:id', async (req, res) => {
+  try {
+    const { id } = req.params
+    
+    const form = await prisma.form.findFirst({
+      where: {
+        id,
+        isPublished: true,
+        isActive: true
+      },
+      include: {
+        creator: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        },
+        sector: {
+          select: {
+            id: true,
+            name: true,
+            color: true,
+            icon: true
+          }
+        }
+      }
+    })
+
+    if (!form) {
+      return res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado'
+      })
+    }
+
+    return res.json({
+      success: true,
+      data: form
+    })
+  } catch (error) {
+    logger.error('Erro ao buscar formulário:', error)
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    })
+  }
+})
+
+// POST /api/public/submissions - Submeter formulário
+router.post('/submissions', async (req, res) => {
+  try {
+    const { formId, submissionData, submittedBy } = req.body
+
+    // Validação básica de entrada
+    if (!formId || !submissionData) {
+      return res.status(400).json({
+        success: false,
+        message: 'formId e submissionData são obrigatórios'
+      })
+    }
+
+    // Verificar se o formulário existe e está ativo
+    const form = await prisma.form.findFirst({
+      where: {
+        id: formId,
+        isPublished: true,
+        isActive: true
+      }
+    })
+
+    if (!form) {
+      return res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado ou não está disponível'
+      })
+    }
+
+    // Verificar se usuário já submeteu este formulário (se não permitir múltiplas submissões)
+    const formSchema = form.formSchema as any
+    if (!formSchema?.settings?.allowMultipleSubmissions && submittedBy && submittedBy !== 'anonymous') {
+      const existingSubmission = await prisma.formSubmission.findFirst({
+        where: {
+          formId,
+          submittedBy
+        }
+      })
+      
+      if (existingSubmission) {
+        return res.status(409).json({
+          success: false,
+          message: 'Você já submeteu este formulário'
+        })
+      }
+    }
+
+    // Criar submissão no banco
+    const submission = await prisma.formSubmission.create({
+      data: {
+        formId,
+        submittedBy: submittedBy || 'anonymous',
+        submissionData,
+        status: 'pending',
+        isApproved: false
+      },
+      include: {
+        form: {
+          select: {
+            id: true,
+            title: true,
+            description: true
+          }
+        },
+        submitter: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      }
+    })
+
+    return res.status(201).json({
+      success: true,
+      data: submission,
+      message: 'Formulário enviado com sucesso'
+    })
+  } catch (error) {
+    logger.error('Erro ao submeter formulário:', error)
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    })
+  }
+})
+
+// GET /api/public/submissions/:id - Buscar submissão específica
+router.get('/submissions/:id', async (req, res) => {
+  try {
+    const { id } = req.params
+    
+    const submission = await prisma.formSubmission.findUnique({
+      where: { id },
+      include: {
+        form: {
+          select: {
+            id: true,
+            title: true,
+            description: true
+          }
+        },
+        submitter: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      }
+    })
+
+    if (!submission) {
+      return res.status(404).json({
+        success: false,
+        message: 'Submissão não encontrada'
+      })
+    }
+
+    return res.json({
+      success: true,
+      data: submission
+    })
+  } catch (error) {
+    logger.error('Erro ao buscar submissão:', error)
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    })
+  }
+})
+
+// GET /api/public/submissions/user/:userId - Listar submissões do usuário
+router.get('/submissions/user/:userId', async (req, res) => {
+  try {
+    const { userId } = req.params
+    const { page = 1, limit = 10 } = req.query
+    
+    const skip = (Number(page) - 1) * Number(limit)
+    const take = Number(limit)
+    
+    const [submissions, total] = await Promise.all([
+      prisma.formSubmission.findMany({
+        where: { submittedBy: userId },
+        skip,
+        take,
+        include: {
+          form: {
+            select: {
+              id: true,
+              title: true,
+              description: true
+            }
+          },
+          submitter: {
+            select: {
+              id: true,
+              name: true,
+              email: true
+            }
+          }
+        },
+        orderBy: {
+          createdAt: 'desc'
+        }
+      }),
+      prisma.formSubmission.count({ where: { submittedBy: userId } })
+    ])
+
+    return res.json({
+      success: true,
+      data: submissions,
+      pagination: {
+        page: Number(page),
+        limit: Number(limit),
+        total,
+        pages: Math.ceil(total / Number(limit))
+      }
+    })
+  } catch (error) {
+    logger.error('Erro ao buscar submissões do usuário:', error)
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    })
+  }
+})
+
+// GET /api/public/sectors - Listar setores públicos
+router.get('/sectors', async (_req, res) => {
+  try {
+    const sectors = await prisma.sector.findMany({
+      where: { isActive: true },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        color: true,
+        icon: true
+      },
+      orderBy: { name: 'asc' }
+    })
+
+    return res.json({
+      success: true,
+      data: sectors
+    })
+  } catch (error) {
+    logger.error('Erro ao buscar setores:', error)
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    })
+  }
+})
+
+export default router

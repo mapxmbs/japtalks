@@ -1,0 +1,173 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Wallet, AlertTriangle, CalendarClock, CheckCircle2 } from 'lucide-react';
+import { Pie, PieChart, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+import { japFinanceApi } from '../../../services/japFinanceApi';
+import { DashboardMetrics } from '../../../services/types';
+import { MetricCard } from '../../../components/ui/MetricCard';
+import { formatCurrencyBRL, formatPercent } from '../../../utils/transformers';
+import { StatusBadge } from '../../../components/ui/StatusBadge';
+import { Button } from '../../../components/ui/Button';
+import toast from 'react-hot-toast';
+
+const PIE_COLORS = ['#3E3F40', '#059669', '#2563EB', '#DC2626'];
+
+export const JAPPayDashboardPage = () => {
+  const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchMetrics = async () => {
+      try {
+        setIsLoading(true);
+        const data = await japFinanceApi.getDashboardMetrics();
+        setMetrics(data);
+      } catch (error) {
+        console.error(error);
+        toast.error('Não foi possível carregar as métricas.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchMetrics();
+  }, []);
+
+  const requestStatusData = useMemo(() => metrics?.totalsByStatus ?? [], [metrics]);
+  const typeData = useMemo(() => metrics?.totalsByType ?? [], [metrics]);
+
+  if (isLoading || !metrics) {
+    return (
+      <div className="grid gap-4 md:grid-cols-2">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <div
+            key={index}
+            className="glass-card animate-pulse bg-white/60 p-6"
+            style={{
+              backgroundImage:
+                'linear-gradient(110deg, rgba(255,255,255,0) 0%, rgba(242, 238, 233, 0.7) 40%, rgba(255,255,255,0) 60%)',
+              backgroundSize: '200% 100%',
+            }}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  const approvedCount = requestStatusData
+    .filter((item) => item.status === 'PAID' || item.status === 'CLOSED')
+    .reduce((acc, curr) => acc + curr.count, 0);
+
+  return (
+    <div className="space-y-10 px-4 py-6">
+      <section className="grid gap-6 lg:grid-cols-4 md:grid-cols-2">
+        <MetricCard
+          title="Solicitações totais"
+          value={metrics.totalRequests.toString()}
+          caption="Fluxo completo desde a solicitação ao pagamento."
+          icon={Wallet}
+          variant="neutral"
+        />
+        <MetricCard
+          title="Valor bruto programado"
+          value={formatCurrencyBRL(metrics.amounts.gross)}
+          caption="Somatório das requisições em aprovação e pagamento."
+          icon={CalendarClock}
+          variant="info"
+        />
+        <MetricCard
+          title="Pagamentos concluídos"
+          value={approvedCount.toString()}
+          caption="Solicitações finalizadas com comprovante."
+          icon={CheckCircle2}
+          variant="success"
+          trend={{
+            value: formatPercent((approvedCount / Math.max(metrics.totalRequests, 1)) * 100),
+            tone: 'up',
+            description: 'Índice de conclusão do fluxo',
+          }}
+        />
+        <MetricCard
+          title="Alertas críticos"
+          value={`${metrics.overdueCount}`}
+          caption="Solicitações fora do SLA ou sem disponibilidade."
+          icon={AlertTriangle}
+          variant="danger"
+          trend={{
+            value: `${metrics.dueSoonCount} proximidades`,
+            tone: metrics.overdueCount > 0 ? 'down' : 'neutral',
+            description: 'Pagamentos com vencimento em 72h',
+          }}
+        />
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-2">
+        <div className="glass-card p-8">
+          <div className="flex flex-col items-center justify-center mb-6">
+            <h3 className="font-sans text-2xl font-semibold text-japhub-black text-center mb-2">Distribuição por tipo</h3>
+            <p className="text-sm text-japhub-gray-medium text-center mb-4">
+              Proporção entre pagamentos internos e fornecedores.
+            </p>
+            <Button variant="secondary" size="sm" onClick={() => toast.success('Exportação em andamento...')}>
+              Exportar visão
+            </Button>
+          </div>
+          <div className="h-64 flex items-center justify-center">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={typeData.map((item, index) => ({
+                    name: item.requestType === 'INTERNAL' ? 'Pagamentos Internos' : 'Contas e Fornecedores',
+                    value: item.count,
+                    color: PIE_COLORS[index % PIE_COLORS.length],
+                  }))}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={50}
+                  outerRadius={90}
+                  paddingAngle={4}
+                  dataKey="value"
+                  stroke="#F0EFEE"
+                  strokeWidth={2}
+                >
+                  {typeData.map((_, index) => (
+                    <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  formatter={(value: number) => [`${value} solicitações`, 'Total']}
+                  contentStyle={{
+                    borderRadius: '12px',
+                    border: '1px solid rgba(0,0,0,0.05)',
+                    background: 'rgba(255,255,255,0.95)',
+                    fontFamily: 'Inter, sans-serif',
+                  }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="glass-card p-8">
+          <div className="flex flex-col items-center justify-center mb-6">
+            <h3 className="font-sans text-2xl font-semibold text-japhub-black text-center">Status do fluxo</h3>
+            <p className="text-sm text-japhub-gray-medium text-center mt-2">Monitore a evolução de cada etapa da jornada de pagamento.</p>
+          </div>
+          <div className="mt-6 grid gap-4">
+            {requestStatusData.map((item) => (
+              <div
+                key={item.status}
+                className="flex items-center justify-between rounded-2xl border border-neutral-200 bg-white px-6 py-4 shadow-sm"
+              >
+                <div className="flex flex-col gap-1">
+                  <StatusBadge value={item.status} withDescription />
+                </div>
+                <span className="text-lg font-semibold text-japhub-black">{item.count}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+};
+

@@ -1,0 +1,232 @@
+import { Router, Request, Response } from 'express';
+import { authenticateToken, requireRole } from '../middleware/auth';
+import { logger } from '../utils/logger';
+import { ModulePermissionService } from '../services/modulePermissionService';
+import { z } from 'zod';
+
+interface AuthenticatedRequest extends Request {
+  user?: {
+    id: string;
+    email: string;
+    role: string;
+  };
+}
+
+const router = Router();
+
+// GET /api/module-permissions - Listar todas as permissões
+router.get('/', authenticateToken, requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const moduleName = req.query['moduleName'] as 'japfinance' | 'jappay' | undefined;
+
+    const permissions = await ModulePermissionService.listModulePermissions(moduleName);
+
+    return res.json({
+      success: true,
+      data: permissions,
+    });
+  } catch (error) {
+    logger.error('Erro ao listar permissões de módulo:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno ao listar permissões',
+    });
+  }
+});
+
+// GET /api/module-permissions/user/:userId - Obter permissões de um usuário
+router.get('/user/:userId', authenticateToken, requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { userId } = req.params;
+    const moduleName = req.query['moduleName'] as 'japfinance' | 'jappay' | undefined;
+
+    if (!userId) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID do usuário é obrigatório',
+      });
+    }
+
+    if (!moduleName) {
+      return res.status(400).json({
+        success: false,
+        message: 'Nome do módulo é obrigatório',
+      });
+    }
+
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, moduleName);
+
+    return res.json({
+      success: true,
+      data: permission || null, // Garantir que retorna null se não existir
+    });
+  } catch (error) {
+    logger.error('Erro ao buscar permissão de módulo:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno ao buscar permissão',
+    });
+  }
+});
+
+// POST /api/module-permissions - Criar ou atualizar permissão
+router.post('/', authenticateToken, requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const schema = z.object({
+      userId: z.string().uuid('ID do usuário inválido'),
+      moduleName: z.enum(['japfinance', 'jappay'], {
+        errorMap: () => ({ message: 'Nome do módulo deve ser "japfinance" ou "jappay"' }),
+      }),
+      canAccess: z.boolean().optional(),
+      canCreateRequests: z.boolean().optional(),
+      canViewAllCostCenters: z.boolean().optional(),
+      canApprove: z.boolean().optional(),
+      canExecutePayments: z.boolean().optional(),
+      departmentIds: z.array(z.string().uuid()).optional(),
+    });
+
+    const parseResult = schema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos',
+        errors: parseResult.error.errors,
+      });
+    }
+
+    const permission = await ModulePermissionService.upsertModulePermission({
+      userId: parseResult.data.userId,
+      moduleName: parseResult.data.moduleName,
+      canAccess: parseResult.data.canAccess ?? false,
+      canCreateRequests: parseResult.data.canCreateRequests ?? false,
+      canViewAllCostCenters: parseResult.data.canViewAllCostCenters ?? false,
+      canApprove: parseResult.data.canApprove ?? false,
+      canExecutePayments: parseResult.data.canExecutePayments ?? false,
+      departmentIds: parseResult.data.departmentIds ?? [],
+    });
+
+    return res.json({
+      success: true,
+      message: 'Permissão atualizada com sucesso',
+      data: permission,
+    });
+  } catch (error: any) {
+    logger.error('Erro ao criar/atualizar permissão de módulo:', error);
+    return res.status(500).json({
+      success: false,
+      message: error?.message ?? 'Erro interno ao salvar permissão',
+    });
+  }
+});
+
+// DELETE /api/module-permissions/user/:userId/module/:moduleName - Deletar permissão
+router.delete('/user/:userId/module/:moduleName', authenticateToken, requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { userId, moduleName } = req.params;
+
+    if (!userId || !moduleName) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID do usuário e nome do módulo são obrigatórios',
+      });
+    }
+
+    if (moduleName !== 'japfinance' && moduleName !== 'jappay') {
+      return res.status(400).json({
+        success: false,
+        message: 'Nome do módulo inválido',
+      });
+    }
+
+    await ModulePermissionService.deleteModulePermission(userId, moduleName as 'japfinance' | 'jappay');
+
+    return res.json({
+      success: true,
+      message: 'Permissão deletada com sucesso',
+    });
+  } catch (error: any) {
+    logger.error('Erro ao deletar permissão de módulo:', error);
+    return res.status(500).json({
+      success: false,
+      message: error?.message ?? 'Erro interno ao deletar permissão',
+    });
+  }
+});
+
+// GET /api/module-permissions/check/:moduleName - Verificar permissões do usuário atual
+// OTIMIZADO: Faz apenas 1-2 queries em vez de 7 sequenciais
+router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { moduleName } = req.params;
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado',
+      });
+    }
+
+    if (moduleName !== 'japfinance' && moduleName !== 'jappay') {
+      return res.status(400).json({
+        success: false,
+        message: 'Nome do módulo inválido',
+      });
+    }
+
+    logger.info('Verificando permissões de módulo', { userId, moduleName });
+    
+    // OTIMIZAÇÃO: Buscar permissão primeiro, depois departmentIds com os dados já em cache
+    const isAdmin = req.user?.role === 'admin';
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, moduleName as 'japfinance' | 'jappay');
+    
+    // Passar permission e role para evitar queries duplicadas
+    const departmentIds = await ModulePermissionService.getUserDepartmentIds(
+      userId, 
+      moduleName as 'japfinance' | 'jappay',
+      permission,
+      req.user?.role
+    );
+
+    // Calcular todas as permissões de uma vez (sem queries adicionais)
+    const canAccess = permission?.canAccess ?? isAdmin;
+    const canCreateRequests = permission?.canCreateRequests ?? false;
+    const canViewAllCostCenters = permission?.canViewAllCostCenters ?? isAdmin;
+    const canViewAllRequests = permission?.canViewAllRequests ?? (isAdmin || permission?.canApprove || permission?.canExecutePayments);
+    const canApprove = permission?.canApprove ?? isAdmin;
+    const canExecutePayments = permission?.canExecutePayments ?? isAdmin;
+
+    const responseData = {
+      canAccess,
+      canCreateRequests,
+      canViewAllCostCenters,
+      canViewAllRequests,
+      canApprove,
+      canExecutePayments,
+      departmentIds,
+    };
+
+    logger.info('Permissões retornadas', { userId, moduleName, ...responseData });
+
+    return res.json({
+      success: true,
+      data: responseData,
+    });
+  } catch (error: any) {
+    logger.error('Erro ao verificar permissões:', error);
+    logger.error('Stack trace:', error?.stack);
+    logger.error('Error details:', {
+      message: error?.message,
+      name: error?.name,
+      code: error?.code,
+    });
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno ao verificar permissões',
+      error: process.env['NODE_ENV'] === 'development' ? error?.message : undefined,
+    });
+  }
+});
+
+export default router;
+

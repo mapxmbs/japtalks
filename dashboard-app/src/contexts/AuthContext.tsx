@@ -1,0 +1,361 @@
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react'
+import { User, AuthContextType, UserRole } from '../types/auth'
+import { googleAuthService } from '../services/googleAuth'
+import axios from 'axios'
+import toast from 'react-hot-toast'
+import { APP_CONFIG, redirectTo, apiUrl } from '@japhub/shared'
+import { useDiagnostics } from '../hooks/useDiagnostics'
+import { isTokenExpired, getToken, getUser, clearAuth } from '@japhub/shared'
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined)
+
+interface AuthProviderProps {
+  children: ReactNode
+}
+
+export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
+  const [user, setUser] = useState<User | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  
+  // Sistema de diagnóstico
+  const { logApiCall, logError } = useDiagnostics('AuthContext')
+  
+  // Cache de permissões para evitar chamadas repetidas
+  const permissionsCacheRef = useRef<{ data: any; timestamp: number } | null>(null)
+  const CACHE_DURATION = 10 * 60 * 1000 // 10 minutos (aumentado)
+  
+  // Flag para prevenir múltiplas inicializações simultâneas
+  const isInitializingRef = useRef(false)
+  const initTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+
+  useEffect(() => {
+    // Debounce para evitar múltiplas execuções
+    if (initTimeoutRef.current) {
+      clearTimeout(initTimeoutRef.current);
+    }
+    
+    initTimeoutRef.current = setTimeout(async () => {
+      const initAuth = async () => {
+        // Prevenir múltiplas inicializações simultâneas
+        if (isInitializingRef.current) {
+          console.log('⏸️ [AuthContext] Inicialização já em andamento, ignorando...');
+          return;
+        }
+        
+        isInitializingRef.current = true;
+        console.log('🔐 [AuthContext] Iniciando autenticação...', {
+          timestamp: new Date().toISOString(),
+          isInitializing: isInitializingRef.current,
+          hasCache: !!permissionsCacheRef.current,
+          currentUrl: window.location.href,
+          currentSearch: window.location.search
+        });
+      
+      try {
+        setError(null)
+        
+        console.log('🚀 [AuthContext] INICIANDO PROCESSAMENTO DE AUTH');
+        console.log('🚀 [AuthContext] Timestamp:', new Date().toISOString());
+        
+        // Verificar se há parâmetros de autenticação na URL
+        console.log('🔍 [AuthContext] URL COMPLETA:', window.location.href);
+        console.log('🔍 [AuthContext] SEARCH PARAMS:', window.location.search);
+        console.log('🔍 [AuthContext] HASH:', window.location.hash);
+        console.log('🔍 [AuthContext] PATHNAME:', window.location.pathname);
+        
+        const urlParams = new URLSearchParams(window.location.search)
+        const authParam = urlParams.get('auth')
+        
+        console.log('🔍 [AuthContext] Verificando URL:', {
+          url: window.location.href,
+          search: window.location.search,
+          hasAuthParam: !!authParam,
+          authParamValue: authParam ? authParam.substring(0, 50) + '...' : 'null',
+          allParams: Array.from(urlParams.entries())
+        });
+        
+        if (authParam) {
+          console.log('🔑 [AuthContext] Parâmetros de auth encontrados na URL');
+          console.log('🔑 [AuthContext] authParam raw:', authParam);
+          console.log('🔑 [AuthContext] authParam decoded:', decodeURIComponent(authParam));
+          
+          // Decodificar parâmetros de autenticação
+          const authData = new URLSearchParams(decodeURIComponent(authParam))
+          console.log('🔑 [AuthContext] authData entries:', Array.from(authData.entries()));
+          
+          const urlToken = authData.get('token')
+          const urlUser = authData.get('user')
+          const urlRefreshToken = authData.get('refreshToken')
+          
+          console.log('🔑 [AuthContext] Dados decodificados:', {
+            hasToken: !!urlToken,
+            hasUser: !!urlUser,
+            hasRefreshToken: !!urlRefreshToken,
+            tokenPreview: urlToken ? `${urlToken.substring(0, 20)}...` : 'null',
+            userPreview: urlUser ? `${urlUser.substring(0, 50)}...` : 'null'
+          });
+          
+          // Logs detalhados para debugging
+          console.log('🔑 [AuthContext] urlToken length:', urlToken ? urlToken.length : 0);
+          console.log('🔑 [AuthContext] urlUser length:', urlUser ? urlUser.length : 0);
+          console.log('🔑 [AuthContext] urlToken starts with:', urlToken ? urlToken.substring(0, 10) : 'null');
+          console.log('🔑 [AuthContext] urlUser starts with:', urlUser ? urlUser.substring(0, 10) : 'null');
+          
+          if (urlToken && urlUser) {
+            // Salvar no localStorage local
+            localStorage.setItem('japhub_token', urlToken)
+            localStorage.setItem('japhub_user', urlUser)
+            
+            // Salvar refresh token se existir
+            if (urlRefreshToken) {
+              localStorage.setItem('japhub_refresh_token', urlRefreshToken)
+            }
+            
+            // Limpar URL (remover parâmetros)
+            window.history.replaceState({}, document.title, window.location.pathname)
+            console.log('✅ [AuthContext] Dados de auth salvos no localStorage');
+            
+            // Verificar se os dados foram salvos corretamente
+            console.log('🔍 [AuthContext] Verificando localStorage após salvar:');
+            console.log('🔍 [AuthContext] japhub_token:', localStorage.getItem('japhub_token') ? 'EXISTS' : 'NULL');
+            console.log('🔍 [AuthContext] japhub_user:', localStorage.getItem('japhub_user') ? 'EXISTS' : 'NULL');
+            console.log('🔍 [AuthContext] japhub_refresh_token:', localStorage.getItem('japhub_refresh_token') ? 'EXISTS' : 'NULL');
+          } else {
+            console.log('❌ [AuthContext] Token ou user ausentes nos parâmetros');
+          }
+        } else {
+          console.log('ℹ️ [AuthContext] Nenhum parâmetro de auth na URL');
+        }
+        
+        // Verificar localStorage antes da validação
+        console.log('🔍 [AuthContext] Verificando localStorage antes da validação:');
+        console.log('🔍 [AuthContext] getToken():', getToken() ? 'EXISTS' : 'NULL');
+        console.log('🔍 [AuthContext] getUser():', getUser() ? 'EXISTS' : 'NULL');
+        console.log('🔍 [AuthContext] getToken() raw:', getToken());
+        console.log('🔍 [AuthContext] getUser() raw:', getUser());
+        
+        const token = getToken()
+        const userData = getUser()
+        
+        if (!token || !userData) {
+          console.log('❌ [AuthContext] Sem token ou user, redirecionando imediatamente para login...', {
+            hasToken: !!token,
+            hasUser: !!userData,
+            tokenValue: token ? `${token.substring(0, 20)}...` : 'null',
+            userValue: userData ? `${JSON.stringify(userData).substring(0, 50)}...` : 'null'
+          });
+          console.log('🚫 [AuthContext] Executando redirectTo.login() imediatamente');
+          redirectTo.login()
+          return
+        }
+        
+        // Verificar se o token está expirado
+        if (isTokenExpired(token)) {
+          console.log('⏰ [AuthContext] Token expirado, limpando e redirecionando imediatamente...');
+          clearAuth()
+          toast.error('Sua sessão expirou')
+          redirectTo.login()
+          return
+        }
+        
+        console.log(`📡 [AuthContext] Verificando permissões para user ${userData.id}...`);
+        
+        let response;
+        
+        // Verificar cache primeiro
+        const cached = permissionsCacheRef.current
+        if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+          console.log('✅ [AuthContext] Usando permissões do cache', {
+            cacheAge: Date.now() - cached.timestamp,
+            cacheData: cached.data
+          });
+          response = { data: cached.data }
+        } else {
+          // Verificar acesso ao dashboard
+          logApiCall(`/permissions/user/${userData.id}/apps`);
+          response = await axios.get(
+            apiUrl.permissions.userApps(userData.id),
+            { headers: { Authorization: `Bearer ${token}` } }
+          )
+          console.log('✅ [AuthContext] Permissões verificadas com sucesso');
+          
+          // Salvar no cache
+          permissionsCacheRef.current = {
+            data: response.data,
+            timestamp: Date.now()
+          }
+        }
+        
+              console.log('🔐 [AuthContext] Resposta de permissões:', {
+                success: response.data.success,
+                hasData: !!response.data.data,
+                hasDashboard: !!response.data.data?.dashboard,
+                fullResponse: response.data
+              });
+              
+              if (!response.data.success || !response.data.data.dashboard) {
+                console.log('❌ [AuthContext] Sem permissão para acessar o Dashboard');
+                toast.error('Você não tem permissão para acessar o Dashboard')
+                setTimeout(() => redirectTo.apps(), 2000)
+                return
+              }
+              
+              console.log('✅ [AuthContext] Permissão para Dashboard confirmada');
+        
+        // Converter dados do backend para formato do dashboard
+        const dashboardUser: User = {
+          id: userData.id,
+          email: userData.email,
+          name: userData.name,
+          picture: userData.picture || 'https://via.placeholder.com/150',
+          role: userData.role as UserRole,
+          domain: userData.domain || 'japura.com.br',
+          createdAt: userData.createdAt || new Date().toISOString(),
+          updatedAt: userData.updatedAt || new Date().toISOString()
+        }
+        
+        setUser(dashboardUser)
+      } catch (error: any) {
+        console.error('❌ [AuthContext] ERRO ao verificar autenticação:', error)
+        console.error('❌ [AuthContext] Detalhes do erro:', {
+          message: error.message,
+          status: error.response?.status,
+          data: error.response?.data,
+          stack: error.stack
+        });
+        
+        if (error.response?.status === 401) {
+          console.log('🚫 [AuthContext] Erro 401 - Token inválido, redirecionando imediatamente...');
+          // Token inválido - redirecionar para login
+          clearAuth()
+          redirectTo.login()
+        } else {
+          console.log('⚠️ [AuthContext] Outro erro, mantendo na página');
+          setError('Erro ao verificar autenticação')
+          toast.error('Erro ao verificar permissões')
+        }
+        
+        setUser(null)
+      } finally {
+        setIsLoading(false)
+        isInitializingRef.current = false;
+        console.log('✅ [AuthContext] Inicialização concluída');
+      }
+      }
+
+      initAuth()
+    }, 100); // Debounce de 100ms
+    
+    // Cleanup
+    return () => {
+      if (initTimeoutRef.current) {
+        clearTimeout(initTimeoutRef.current);
+      }
+    };
+  }, [])
+
+  const refreshUser = async () => {
+    try {
+      const token = localStorage.getItem('japhub_token')
+      if (!token) {
+        throw new Error('Token não encontrado')
+      }
+
+      // Em desenvolvimento, usar dados mockados
+      // TODO: Implementar chamada real para API quando backend estiver pronto
+      const mockUser = {
+        id: 'mock-user-1',
+        email: 'admin@japura.com.br',
+        name: 'Administrador JAPHub',
+        picture: 'https://via.placeholder.com/150',
+        role: UserRole.ADMIN,
+        domain: 'japura.com.br',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      }
+      
+      setUser(mockUser)
+      setError(null)
+    } catch (error) {
+      console.error('Erro ao atualizar dados do usuário:', error)
+      setError('Erro ao atualizar dados do usuário')
+      localStorage.removeItem('japhub_token')
+      setUser(null)
+      throw error
+    }
+  }
+
+  const loginWithGoogle = async () => {
+    try {
+      setIsLoading(true)
+      setError(null)
+      
+      // Em desenvolvimento, usar dados mockados
+      const mockUser = {
+        id: 'mock-user-1',
+        email: 'admin@japura.com.br',
+        name: 'Administrador JAPHub',
+        picture: 'https://via.placeholder.com/150',
+        role: UserRole.ADMIN,
+        domain: 'japura.com.br',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      }
+      
+      localStorage.setItem('japhub_token', 'mock-token-123')
+      setUser(mockUser)
+    } catch (error) {
+      console.error('Erro no login:', error)
+      setError('Erro no login com Google')
+      throw error
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const login = async (email: string, password: string) => {
+    // Implementar login tradicional se necessário
+    throw new Error('Login tradicional não implementado. Use loginWithGoogle.')
+  }
+
+  const logout = () => {
+    try {
+      clearAuth()
+      setUser(null)
+      setError(null)
+      googleAuthService.signOut()
+      
+      // Redirecionar para login único
+      redirectTo.login()
+    } catch (error) {
+      console.error('Erro no logout:', error)
+      setError('Erro no logout')
+    }
+  }
+
+  const value: AuthContextType = {
+    user,
+    isLoading,
+    error,
+    login,
+    loginWithGoogle,
+    logout,
+    refreshUser,
+    isAuthenticated: !!user
+  }
+
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export const useAuth = (): AuthContextType => {
+  const context = useContext(AuthContext)
+  if (context === undefined) {
+    throw new Error('useAuth deve ser usado dentro de um AuthProvider')
+  }
+  return context
+}

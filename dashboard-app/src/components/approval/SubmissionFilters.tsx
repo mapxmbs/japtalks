@@ -1,0 +1,196 @@
+import React from 'react'
+import { Search, Filter, Calendar, User, X } from 'lucide-react'
+
+interface SubmissionFiltersProps {
+  filters: {
+    status: string
+    sector: string
+    dateRange: {
+      start: string
+      end: string
+    }
+  }
+  onFiltersChange: (filters: any) => void
+}
+
+export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
+  filters,
+  onFiltersChange
+}) => {
+  const [isExpanded, setIsExpanded] = React.useState(false)
+
+  const handleFilterChange = (key: string, value: any) => {
+    onFiltersChange({
+      ...filters,
+      [key]: value
+    })
+  }
+
+  const handleDateRangeChange = (key: string, value: string) => {
+    onFiltersChange({
+      ...filters,
+      dateRange: {
+        ...filters.dateRange,
+        [key]: value
+      }
+    })
+  }
+
+  const clearFilters = () => {
+    onFiltersChange({
+      status: '',
+      sector: '',
+      dateRange: {
+        start: '',
+        end: ''
+      }
+    })
+  }
+
+  const hasActiveFilters = filters.status || filters.sector || filters.dateRange.start || filters.dateRange.end
+
+  return (
+    <div className="card p-4">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center space-x-2">
+          <Filter className="w-5 h-5 text-gray-600" />
+          <h3 className="text-lg font-medium text-gray-900">
+            Filtros
+          </h3>
+          {hasActiveFilters && (
+            <span className="badge badge-primary">
+              {[filters.status, filters.sector, filters.dateRange.start, filters.dateRange.end]
+                .filter(Boolean).length} ativo(s)
+            </span>
+          )}
+        </div>
+        <div className="flex items-center space-x-2">
+          {hasActiveFilters && (
+            <button
+              onClick={clearFilters}
+              className="btn btn-ghost text-sm flex items-center space-x-1"
+            >
+              <X className="w-4 h-4" />
+              <span>Limpar</span>
+            </button>
+          )}
+          <button
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="btn btn-outline text-sm flex items-center space-x-1"
+          >
+            <Filter className="w-4 h-4" />
+            <span>{isExpanded ? 'Recolher' : 'Expandir'}</span>
+          </button>
+        </div>
+      </div>
+
+      {isExpanded && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Status */}
+          <div className="form-field">
+            <label className="form-label">Status</label>
+            <select
+              value={filters.status}
+              onChange={(e) => handleFilterChange('status', e.target.value)}
+              className="input"
+            >
+              <option value="">Todos os status</option>
+              <option value="pending">Pendente</option>
+              <option value="approved">Aprovada</option>
+              <option value="rejected">Rejeitada</option>
+            </select>
+          </div>
+
+          {/* Setor */}
+          <div className="form-field">
+            <label className="form-label">Setor</label>
+            <select
+              value={filters.sector}
+              onChange={(e) => handleFilterChange('sector', e.target.value)}
+              className="input"
+            >
+              <option value="">Todos os setores</option>
+              <option value="ti">TI</option>
+              <option value="rh">RH</option>
+              <option value="financeiro">Financeiro</option>
+              <option value="vendas">Vendas</option>
+              <option value="marketing">Marketing</option>
+            </select>
+          </div>
+
+          {/* Data Início */}
+          <div className="form-field">
+            <label className="form-label">Data Início</label>
+            <div className="relative">
+              <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <input
+                type="date"
+                value={filters.dateRange.start}
+                onChange={(e) => handleDateRangeChange('start', e.target.value)}
+                className="input pl-10"
+              />
+            </div>
+          </div>
+
+          {/* Data Fim */}
+          <div className="form-field">
+            <label className="form-label">Data Fim</label>
+            <div className="relative">
+              <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <input
+                type="date"
+                value={filters.dateRange.end}
+                onChange={(e) => handleDateRangeChange('end', e.target.value)}
+                className="input pl-10"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Filtros rápidos */}
+      <div className="flex items-center space-x-2 mt-4">
+        <span className="text-sm text-gray-600">Filtros rápidos:</span>
+        <button
+          onClick={() => handleFilterChange('status', 'pending')}
+          className={`btn btn-sm ${filters.status === 'pending' ? 'btn-primary' : 'btn-outline'}`}
+        >
+          Pendentes
+        </button>
+        <button
+          onClick={() => handleFilterChange('status', 'approved')}
+          className={`btn btn-sm ${filters.status === 'approved' ? 'btn-success' : 'btn-outline'}`}
+        >
+          Aprovadas
+        </button>
+        <button
+          onClick={() => handleFilterChange('status', 'rejected')}
+          className={`btn btn-sm ${filters.status === 'rejected' ? 'btn-danger' : 'btn-outline'}`}
+        >
+          Rejeitadas
+        </button>
+        <button
+          onClick={() => {
+            const today = new Date().toISOString().split('T')[0]
+            handleDateRangeChange('start', today)
+            handleDateRangeChange('end', today)
+          }}
+          className="btn btn-sm btn-outline"
+        >
+          Hoje
+        </button>
+        <button
+          onClick={() => {
+            const today = new Date()
+            const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000)
+            handleDateRangeChange('start', weekAgo.toISOString().split('T')[0])
+            handleDateRangeChange('end', today.toISOString().split('T')[0])
+          }}
+          className="btn btn-sm btn-outline"
+        >
+          Última semana
+        </button>
+      </div>
+    </div>
+  )
+}

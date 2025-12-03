@@ -1,0 +1,231 @@
+import React, { useState, useEffect } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { useAuth } from '../contexts/AuthContext'
+import { Header } from '../components/layout/Header'
+import { Loading } from '../components/layout/Loading'
+import { FormField } from '../components/forms/FormField'
+import { ProgressBar } from '../components/forms/ProgressBar'
+import { NavigationButtons } from '../components/forms/NavigationButtons'
+import { FormSummary } from '../components/forms/FormSummary'
+import { Form } from '../types/form'
+import { formApi } from '../services/formApi'
+import { useFormValidation } from '../hooks/useFormValidation'
+import { LoadingButton, LoadingOverlay } from '../components/ui/EnhancedLoading'
+import { toast } from 'react-hot-toast'
+
+export const FormFill: React.FC = () => {
+  const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const { user, isAuthenticated } = useAuth()
+  
+  const [form, setForm] = useState<Form | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [currentStep, setCurrentStep] = useState(0)
+  const [formData, setFormData] = useState<Record<string, any>>({})
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [showSummary, setShowSummary] = useState(false)
+
+  // Validação em tempo real
+  const validation = useFormValidation(form?.formSchema.fields || [])
+
+  useEffect(() => {
+    const loadForm = async () => {
+      if (!id) return
+      
+      try {
+        setIsLoading(true)
+        const formData = await formApi.getForm(id)
+        setForm(formData)
+        
+        // Verificar se precisa de autenticação
+        if (formData.formSchema.settings.requireAuthentication && !isAuthenticated) {
+          toast.error('Este formulário requer login')
+          navigate('/login')
+          return
+        }
+      } catch (err) {
+        setError('Erro ao carregar formulário')
+        console.error('Erro ao carregar formulário:', err)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    loadForm()
+  }, [id, isAuthenticated, navigate])
+
+  const handleFieldChange = (fieldId: string, value: any) => {
+    setFormData(prev => ({
+      ...prev,
+      [fieldId]: value
+    }))
+  }
+
+  const handleFieldValidate = (fieldId: string, value: any) => {
+    validation.validateFieldValue(fieldId, value)
+  }
+
+  const handleNext = () => {
+    if (form && currentStep < form.formSchema.fields.length - 1) {
+      setCurrentStep(prev => prev + 1)
+    } else {
+      setShowSummary(true)
+    }
+  }
+
+  const handlePrevious = () => {
+    if (currentStep > 0) {
+      setCurrentStep(prev => prev - 1)
+    }
+  }
+
+  const handleSubmit = async () => {
+    if (!form) return
+
+    try {
+      setIsSubmitting(true)
+      
+      const submissionData = {
+        formId: form.id,
+        submissionData: formData,
+        submittedBy: user?.id || 'anonymous'
+      }
+
+      await formApi.submitForm(submissionData)
+      
+      toast.success('Formulário enviado com sucesso!')
+      navigate('/success', { 
+        state: { 
+          formTitle: form.title,
+          submissionId: Date.now().toString() // Mock ID
+        }
+      })
+    } catch (err) {
+      toast.error('Erro ao enviar formulário')
+      console.error('Erro ao enviar formulário:', err)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleBackToForm = () => {
+    setShowSummary(false)
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header user={user} isAuthenticated={isAuthenticated} />
+        <div className="container mx-auto px-4 py-8">
+          <div className="flex items-center justify-center min-h-[400px]">
+            <Loading />
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (error || !form) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header user={user} isAuthenticated={isAuthenticated} />
+        <div className="container mx-auto px-4 py-8">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-gray-900 mb-4">
+              Formulário não encontrado
+            </h1>
+            <p className="text-gray-600 mb-6">
+              O formulário solicitado não existe ou não está disponível.
+            </p>
+            <button
+              onClick={() => navigate('/')}
+              className="btn btn-primary"
+            >
+              Voltar para Formulários
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  const currentField = form.formSchema.fields[currentStep]
+  const totalSteps = form.formSchema.fields.length
+  const progress = ((currentStep + 1) / totalSteps) * 100
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Header user={user} isAuthenticated={isAuthenticated} />
+      
+      {/* Loading Overlay para submissão */}
+      <LoadingOverlay
+        isVisible={isSubmitting}
+        text="Enviando formulário..."
+        variant="loading"
+      />
+      
+      <main className="container mx-auto px-4 py-8">
+        {/* Título do Formulário - Topo */}
+        <div className="max-w-4xl mx-auto mb-6">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
+            <div className="text-center">
+              <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
+                {form.title}
+              </h1>
+            </div>
+          </div>
+        </div>
+
+          {/* Conteúdo Principal - Perguntas no Meio */}
+          {!showSummary ? (
+            <div className="max-w-4xl mx-auto">
+              <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 lg:p-8 min-h-[400px] flex flex-col justify-center">
+                {/* Pergunta Atual - Centralizada */}
+                <div className="mb-6 sm:mb-8 text-center">
+                  <FormField
+                    field={currentField}
+                    value={formData[currentField.id] || ''}
+                    onChange={(value) => handleFieldChange(currentField.id, value)}
+                    error={validation.getError(currentField.id)}
+                    onValidate={handleFieldValidate}
+                  />
+                </div>
+
+                {/* Botões de Navegação */}
+                <NavigationButtons
+                  currentStep={currentStep}
+                  totalSteps={totalSteps}
+                  onPrevious={handlePrevious}
+                  onNext={handleNext}
+                  isNextDisabled={!formData[currentField.id] || validation.hasError(currentField.id)}
+                />
+
+                {/* Barra de Progresso Minimalista */}
+                <div className="mt-6 pt-4 border-t border-gray-100">
+                  <div className="flex items-center justify-between text-sm text-gray-500 mb-2">
+                    <span>Progresso</span>
+                    <span>{Math.round(progress)}%</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div 
+                      className="bg-primary-600 h-2 rounded-full transition-all duration-300 ease-out"
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <FormSummary
+              form={form}
+              formData={formData}
+              onBack={handleBackToForm}
+              onSubmit={handleSubmit}
+              isSubmitting={isSubmitting}
+            />
+          )}
+      </main>
+    </div>
+  )
+}

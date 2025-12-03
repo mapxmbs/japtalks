@@ -1,0 +1,1828 @@
+import { Prisma, $Enums } from '@prisma/client';
+import { prisma } from '../../lib/prisma';
+import { logger } from '../../utils/logger';
+import { evaluateBudgetScenario } from './budgetEngine';
+import {
+  BudgetEvaluationInput,
+  ComplianceReviewInput,
+  CreatePaymentRequestInput,
+  DashboardFiltersInput,
+  ExecutePaymentInput,
+  ListPaymentRequestsInput,
+  SchedulePaymentInput,
+  StatusTransitionInput,
+  UpdatePaymentRequestInput
+} from '../../validation/japFinanceSchemas';
+
+const {
+  PaymentBudgetStatus,
+  PaymentComplianceStatus,
+  PaymentRequestStatus,
+  PaymentScheduleStatus
+} = $Enums;
+
+type PaymentRequestStatusEnum = $Enums.PaymentRequestStatus;
+type PaymentRequestTypeEnum = $Enums.PaymentRequestType;
+type PaymentMethodEnum = $Enums.PaymentMethod;
+
+// Include leve para listagem (apenas dados essenciais)
+const PAYMENT_REQUEST_LIST_INCLUDE = {
+  requester: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      department: true
+    }
+  },
+  costCenterRef: {
+    select: {
+      id: true,
+      code: true,
+      description: true,
+      department: {
+        select: {
+          id: true,
+          name: true,
+          manager: {
+            select: {
+              id: true,
+              name: true,
+              email: true
+            }
+          }
+        }
+      }
+    }
+  },
+  // department removido temporariamente até sector_id ser criado no banco
+  // department: {
+  //   select: {
+  //     id: true,
+  //     name: true,
+  //     description: true
+  //   }
+  // }
+} satisfies Prisma.PaymentRequestInclude;
+
+// Include completo para detalhes (usado quando necessário)
+const PAYMENT_REQUEST_INCLUDE = {
+  requester: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      department: true
+    }
+  },
+  costCenterRef: {
+    include: {
+      department: {
+        include: {
+          manager: {
+            select: {
+              id: true,
+              name: true,
+              email: true
+            }
+          }
+        }
+      },
+      balances: {
+        orderBy: { budgetYear: 'desc' },
+        take: 1
+      }
+    }
+  },
+  // department removido temporariamente até sector_id ser criado no banco
+  // department: {
+  //   select: {
+  //     id: true,
+  //     name: true,
+  //     description: true
+  //   }
+  // },
+  expenseItem: {
+    select: {
+      id: true,
+      item: true,
+      code: true,
+      category: true,
+      company: true
+    }
+  },
+  expenseUnit: {
+    select: {
+      id: true,
+      name: true,
+      code: true,
+      description: true
+    }
+  },
+  installments: {
+    orderBy: [
+      { installmentNumber: 'asc' }
+    ]
+  },
+  budgetChecks: {
+    orderBy: { checkedAt: 'desc' },
+    include: {
+      checker: {
+        select: {
+          id: true,
+          name: true,
+          email: true
+        }
+      }
+    }
+  },
+  complianceReviews: {
+    orderBy: { reviewedAt: 'desc' },
+    include: {
+      analyst: {
+        select: {
+          id: true,
+          name: true,
+          email: true
+        }
+      }
+    }
+  },
+  schedules: {
+    orderBy: { createdAt: 'desc' },
+    include: {
+      responsible: {
+        select: {
+          id: true,
+          name: true,
+          email: true
+        }
+      },
+      attachments: {
+        select: {
+          id: true,
+          filename: true,
+          originalName: true,
+          path: true,
+          mimeType: true,
+          size: true,
+          createdAt: true
+        }
+      }
+    }
+  },
+  attachments: {
+    select: {
+      id: true,
+      filename: true,
+      originalName: true,
+      path: true,
+      mimeType: true,
+      size: true,
+      createdAt: true
+    }
+  },
+  statusHistory: {
+    orderBy: { createdAt: 'desc' },
+    include: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true
+        }
+      }
+    }
+  }
+} satisfies Prisma.PaymentRequestInclude;
+
+const sanitizeCnpj = (cnpj?: string | null): string | null => {
+  if (!cnpj) return null;
+  return cnpj.replace(/[^\d]/g, '');
+};
+
+const mapPaymentRequest = (request: any) => {
+  if (!request) {
+    return null;
+  }
+
+  try {
+    // Converter Decimal do Prisma para Number
+    // Prisma Decimal pode ser convertido diretamente com Number()
+    const grossAmount = request.grossAmount != null 
+      ? Number(request.grossAmount)
+      : 0;
+
+  return {
+    ...request,
+      id: request.id,
+      requesterId: request.requesterId,
+      requestType: request.requestType,
+      expenseType: request.expenseType,
+      costCenter: request.costCenter,
+      supplierName: request.supplierName,
+      supplierCnpj: request.supplierCnpj,
+      documentNumber: request.documentNumber,
+      amount: grossAmount, // Campo principal: amount
+      grossAmount: grossAmount, // Manter para compatibilidade
+      netAmount: null, // Sempre null agora
+      dueDate: request.dueDate ? new Date(request.dueDate).toISOString() : null,
+      description: request.description,
+      status: request.status,
+      priority: request.priority,
+      budgetRequired: request.budgetRequired ?? true, // Sempre requer validação orçamentária por padrão
+      complianceNotes: request.complianceNotes,
+      cancellationReason: request.cancellationReason,
+      createdAt: request.createdAt ? new Date(request.createdAt).toISOString() : null,
+      updatedAt: request.updatedAt ? new Date(request.updatedAt).toISOString() : null,
+      // Novos campos
+      departmentId: request.departmentId || null,
+      item: request.item || null,
+      itemId: request.itemId || null,
+      itemCode: request.itemCode || null,
+      itemCategory: request.itemCategory || null,
+      itemCompany: request.itemCompany || null,
+      expenseUnitId: request.expenseUnitId || null,
+      paymentMethod: request.paymentMethod || null,
+      isUnaccountedExpense: request.isUnaccountedExpense ?? false,
+      requester: request.requester || null,
+      costCenterRef: request.costCenterRef || null,
+      department: null, // Temporariamente null até sector_id ser criado no banco
+      expenseItem: request.expenseItem || null,
+      expenseUnit: request.expenseUnit || null,
+      budgetChecks: (request.budgetChecks || []).map((check: any) => ({
+      ...check,
+        id: check.id,
+        status: check.status,
+        availableBudget: check.availableBudget != null 
+          ? Number(check.availableBudget)
+          : 0,
+        committedBudget: check.committedBudget != null
+          ? Number(check.committedBudget)
+          : 0,
+        pendingBudget: check.pendingBudget != null
+          ? Number(check.pendingBudget)
+          : 0,
+        requestedAmount: check.requestedAmount != null
+          ? Number(check.requestedAmount)
+          : 0,
+        thresholdExceeded: check.thresholdExceeded ?? false,
+        notes: check.notes,
+        checkedAt: check.checkedAt ? new Date(check.checkedAt).toISOString() : null,
+        checker: check.checker || null
+      })),
+      complianceReviews: (request.complianceReviews || []).map((review: any) => ({
+        ...review,
+        id: review.id,
+        status: review.status,
+        notes: review.notes,
+        invoiceValid: review.invoiceValid ?? false,
+        cnpjValid: review.cnpjValid ?? false,
+        contractAttached: review.contractAttached ?? false,
+        documentsComplete: review.documentsComplete ?? false,
+        policyCompliant: review.policyCompliant ?? false,
+        bankDataVerified: review.bankDataVerified ?? false,
+        reviewedAt: review.reviewedAt ? new Date(review.reviewedAt).toISOString() : null,
+        analyst: review.analyst || null
+      })),
+      schedules: (request.schedules || []).map((schedule: any) => ({
+      ...schedule,
+        id: schedule.id,
+        paymentMethod: schedule.paymentMethod,
+        bankName: schedule.bankName,
+        agency: schedule.agency,
+        account: schedule.account,
+        pixKey: schedule.pixKey,
+        scheduledDate: schedule.scheduledDate ? new Date(schedule.scheduledDate).toISOString() : null,
+        executedDate: schedule.executedDate ? new Date(schedule.executedDate).toISOString() : null,
+        status: schedule.status,
+        notes: schedule.notes,
+        createdAt: schedule.createdAt ? new Date(schedule.createdAt).toISOString() : null,
+        updatedAt: schedule.updatedAt ? new Date(schedule.updatedAt).toISOString() : null,
+        responsible: schedule.responsible || null,
+      attachments: schedule.attachments || []
+    })),
+    installments: (request.installments || []).map((installment: any) => ({
+      ...installment,
+      id: installment.id,
+      installmentNumber: installment.installmentNumber,
+      amount: installment.amount != null ? Number(installment.amount) : 0,
+      dueDate: installment.dueDate ? new Date(installment.dueDate).toISOString() : null,
+      isDownPayment: installment.isDownPayment ?? false,
+      createdAt: installment.createdAt ? new Date(installment.createdAt).toISOString() : null,
+      updatedAt: installment.updatedAt ? new Date(installment.updatedAt).toISOString() : null,
+    })),
+      attachments: (request.attachments || []).map((attachment: any) => ({
+        ...attachment,
+        id: attachment.id,
+        filename: attachment.filename,
+        originalName: attachment.originalName,
+        path: attachment.path,
+        mimeType: attachment.mimeType,
+        size: attachment.size != null 
+          ? (typeof attachment.size === 'bigint' 
+              ? Number(attachment.size)
+              : Number(attachment.size))
+          : 0,
+        createdAt: attachment.createdAt ? new Date(attachment.createdAt).toISOString() : null
+      })),
+      statusHistory: (request.statusHistory || []).map((history: any) => ({
+        ...history,
+        id: history.id,
+        fromStatus: history.fromStatus,
+        toStatus: history.toStatus,
+        notes: history.notes,
+        createdAt: history.createdAt ? new Date(history.createdAt).toISOString() : null,
+        user: history.user || null
+      }))
+    };
+  } catch (error) {
+    logger.error('Erro ao mapear PaymentRequest:', { requestId: request?.id, error });
+    throw error;
+  }
+};
+
+const buildStatusArray = (status?: ListPaymentRequestsInput['status']) => {
+  if (!status) return undefined;
+  return Array.isArray(status) ? status : [status];
+};
+
+const buildTypeArray = (requestType?: ListPaymentRequestsInput['requestType']) => {
+  if (!requestType) return undefined;
+  return Array.isArray(requestType) ? requestType : [requestType];
+};
+
+const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInput): Prisma.PaymentRequestWhereInput => {
+  const where: Prisma.PaymentRequestWhereInput = {};
+
+  if ('status' in filters && filters.status) {
+    const statuses = buildStatusArray(filters.status as any);
+    if (statuses) {
+      where.status = { in: statuses };
+    }
+  }
+
+  if ('requestType' in filters && filters.requestType) {
+    const types = buildTypeArray(filters.requestType as any);
+    if (types) {
+      where.requestType = { in: types };
+    }
+  }
+
+  if ('costCenter' in filters && filters.costCenter) {
+    where.costCenter = {
+      contains: filters.costCenter,
+      mode: 'insensitive'
+    };
+  }
+
+  if ('supplierName' in filters && filters.supplierName) {
+    where.supplierName = {
+      contains: filters.supplierName,
+      mode: 'insensitive'
+    };
+  }
+
+  if ('search' in filters && filters.search) {
+    const search = filters.search.trim();
+    where.OR = [
+      { supplierName: { contains: search, mode: 'insensitive' } },
+      { documentNumber: { contains: search, mode: 'insensitive' } },
+      { description: { contains: search, mode: 'insensitive' } },
+      { costCenter: { contains: search, mode: 'insensitive' } }
+    ];
+  }
+
+  if ('dueStart' in filters || 'dueEnd' in filters) {
+    where.dueDate = {};
+    if ('dueStart' in filters && filters.dueStart) {
+      where.dueDate.gte = filters.dueStart;
+    }
+    if ('dueEnd' in filters && filters.dueEnd) {
+      where.dueDate.lte = filters.dueEnd;
+    }
+  }
+
+  const createdAtFilter: Prisma.DateTimeFilter = {};
+  if ('startDate' in filters && filters.startDate) {
+    createdAtFilter.gte = filters.startDate;
+  }
+
+  if ('endDate' in filters && filters.endDate) {
+    createdAtFilter.lte = filters.endDate;
+  }
+
+  // Suporte para createdStart/createdEnd (ListPaymentRequestsInput)
+  if ('createdStart' in filters && filters.createdStart) {
+    createdAtFilter.gte = filters.createdStart;
+  }
+
+  if ('createdEnd' in filters && filters.createdEnd) {
+    createdAtFilter.lte = filters.createdEnd;
+  }
+
+  if (Object.keys(createdAtFilter).length > 0) {
+    where.createdAt = createdAtFilter;
+  }
+
+  // Filtro por valor (amountMin/amountMax)
+  if ('amountMin' in filters || 'amountMax' in filters) {
+    where.grossAmount = {};
+    if ('amountMin' in filters && filters.amountMin !== undefined) {
+      where.grossAmount.gte = new Prisma.Decimal(filters.amountMin.toFixed(2));
+    }
+    if ('amountMax' in filters && filters.amountMax !== undefined) {
+      where.grossAmount.lte = new Prisma.Decimal(filters.amountMax.toFixed(2));
+    }
+  }
+
+  return where;
+};
+
+const linkAttachments = async (attachmentIds: string[] | undefined, paymentRequestId: string, tx?: any) => {
+  if (!attachmentIds?.length) return;
+  const prismaClient = tx || prisma;
+  await prismaClient.file.updateMany({
+    where: {
+      id: { in: attachmentIds }
+    },
+    data: {
+      paymentRequestId
+    }
+  });
+};
+
+const linkScheduleAttachments = async (attachmentIds: string[] | undefined, scheduleId: string, tx?: any) => {
+  if (!attachmentIds?.length) return;
+  const prismaClient = tx || prisma;
+  await prismaClient.file.updateMany({
+    where: {
+      id: { in: attachmentIds }
+    },
+    data: {
+      paymentScheduleId: scheduleId
+    }
+  });
+};
+
+export class JAPFinanceService {
+  static async listPaymentRequests(
+    filters: ListPaymentRequestsInput,
+    userId?: string,
+    canViewAllRequests?: boolean
+  ) {
+    try {
+    const page = filters.page ?? 1;
+    const limit = filters.limit ?? 10;
+    const skip = (page - 1) * limit;
+
+    const where = buildBaseWhere(filters);
+
+    // Filtrar por requesterId se o usuário não pode ver todas as solicitações
+    if (userId && !canViewAllRequests) {
+      where.requesterId = userId;
+      logger.info('Filtrando solicitações por requesterId', { userId });
+    }
+
+    const [requests, total] = await prisma.$transaction([
+      prisma.paymentRequest.findMany({
+        where,
+        include: PAYMENT_REQUEST_LIST_INCLUDE, // Usar include leve para listagem
+        orderBy: {
+          createdAt: 'desc'
+        },
+        skip,
+        take: limit
+      }),
+      prisma.paymentRequest.count({ where })
+    ]);
+
+      const mappedRequests = requests.map((request) => {
+        try {
+          return mapPaymentRequest(request);
+        } catch (error) {
+          logger.error('Erro ao mapear solicitação:', { requestId: request?.id, error });
+          return null;
+        }
+      }).filter(Boolean);
+
+    return {
+        data: mappedRequests,
+      pagination: {
+        page,
+        limit,
+        total,
+        pages: Math.ceil(total / limit)
+      }
+    };
+    } catch (error) {
+      logger.error('Erro em listPaymentRequests:', error);
+      throw error;
+    }
+  }
+
+  static async getPaymentRequestById(id: string) {
+    const request = await prisma.paymentRequest.findUnique({
+      where: { id },
+      include: PAYMENT_REQUEST_INCLUDE
+    });
+
+    return mapPaymentRequest(request);
+  }
+
+  static async createPaymentRequest(data: CreatePaymentRequestInput, requesterId: string) {
+    return prisma.$transaction(async (tx) => {
+      const normalizedCnpj = sanitizeCnpj(data.supplierCnpj);
+
+      const duplicate = await tx.paymentRequest.findFirst({
+        where: {
+          OR: [
+            data.documentNumber
+              ? { documentNumber: data.documentNumber }
+              : undefined,
+            normalizedCnpj
+              ? {
+                  supplierCnpj: normalizedCnpj,
+                  grossAmount: new Prisma.Decimal((data as any).amount.toFixed(2)),
+                  dueDate: data.dueDate
+                }
+              : undefined
+          ].filter(Boolean) as Prisma.PaymentRequestWhereInput[]
+        }
+      });
+
+      if (duplicate) {
+        logger.warn('⚠️ Solicitação duplicada detectada', {
+          documentNumber: data.documentNumber,
+          supplierCnpj: normalizedCnpj,
+          duplicateId: duplicate.id
+        });
+        throw new Error('Já existe uma solicitação com os mesmos dados (documento ou fornecedor/valor/data).');
+      }
+
+      // Validação orçamentária automática - sempre requerida
+      // Garantir que budgetRequired seja sempre true
+      const budgetRequired = data.budgetRequired ?? true;
+      
+      let initialStatus: PaymentRequestStatusEnum = PaymentRequestStatus.SUBMITTED;
+      let costCenterId: string | null = null;
+      let budgetCheckResult: any = null;
+
+      if (budgetRequired) {
+        try {
+          // Buscar centro de custo por código
+          const costCenter = await (tx as any).costCenter.findFirst({
+            where: {
+              code: data.costCenter,
+              department: {
+                isActive: true
+              }
+            },
+            include: {
+              balances: {
+                where: {
+                  budgetYear: new Date().getFullYear()
+                },
+                take: 1
+              }
+            },
+            orderBy: {
+              budgetYear: 'desc'
+            }
+          });
+
+          if (costCenter) {
+            costCenterId = costCenter.id;
+            const balance = costCenter.balances[0];
+
+            if (balance) {
+              const available = Number(balance.budgetAvailable);
+              const requestedAmount = (data as any).amount;
+              const tolerance = costCenter.tolerancePercentage
+                ? Number(costCenter.tolerancePercentage)
+                : 0.85;
+
+              const budgetTotal = Number(balance.budgetTotal);
+              const utilization = requestedAmount / budgetTotal;
+              const exceedsThreshold = utilization > tolerance;
+
+              if (available < requestedAmount) {
+                initialStatus = PaymentRequestStatus.BUDGET_REJECTED;
+                budgetCheckResult = {
+                  status: $Enums.PaymentBudgetStatus.REJECTED,
+                  thresholdExceeded: true,
+                  availableBudget: available,
+                  committedBudget: Number(balance.budgetCommitted),
+                  pendingBudget: 0,
+                  requestedAmount,
+                };
+              } else if (exceedsThreshold) {
+                initialStatus = PaymentRequestStatus.BUDGET_WARNING;
+                budgetCheckResult = {
+                  status: $Enums.PaymentBudgetStatus.WARNING,
+                  thresholdExceeded: true,
+                  availableBudget: available,
+                  committedBudget: Number(balance.budgetCommitted),
+                  pendingBudget: 0,
+                  requestedAmount,
+                };
+              } else {
+                initialStatus = PaymentRequestStatus.BUDGET_APPROVED;
+                budgetCheckResult = {
+                  status: $Enums.PaymentBudgetStatus.APPROVED,
+                  thresholdExceeded: false,
+                  availableBudget: available,
+                  committedBudget: Number(balance.budgetCommitted),
+                  pendingBudget: 0,
+                  requestedAmount,
+                };
+              }
+            }
+          }
+        } catch (error) {
+          logger.warn('⚠️ Erro ao validar orçamento automaticamente', {
+            costCenter: data.costCenter,
+            error: error instanceof Error ? error.message : 'Erro desconhecido'
+          });
+          // Continua com status SUBMITTED se a validação falhar
+        }
+      }
+
+      // Preparar campos adicionais
+      const createData: any = {
+          requester: {
+            connect: {
+              id: requesterId
+            }
+          },
+          requestType: data.requestType,
+          expenseType: data.expenseType,
+          costCenter: data.costCenter,
+          ...(costCenterId ? {
+            costCenterRef: {
+              connect: {
+                id: costCenterId
+              }
+            }
+          } : {}),
+          supplierName: data.supplierName ?? null,
+          supplierCnpj: normalizedCnpj,
+          documentNumber: data.documentNumber ?? null,
+          grossAmount: new Prisma.Decimal((data as any).amount.toFixed(2)),
+          netAmount: null, // Removido: não usamos mais valor líquido
+          dueDate: data.dueDate,
+          description: data.description ?? null,
+          budgetRequired: budgetRequired, // Sempre requer validação orçamentária
+        status: initialStatus,
+        // Novos campos
+        ...(data.departmentId ? {
+          department: {
+            connect: { id: data.departmentId }
+          }
+        } : {}),
+        item: data.item ?? null,
+        ...(data.itemId ? {
+          expenseItem: {
+            connect: { id: data.itemId }
+          }
+        } : {}),
+        itemCode: data.itemCode ?? null,
+        itemCategory: data.itemCategory ?? null,
+        itemCompany: data.itemCompany ?? null,
+        ...(data.expenseUnitId ? {
+          expenseUnit: {
+            connect: { id: data.expenseUnitId }
+          }
+        } : {}),
+        paymentMethod: data.paymentMethod ?? null,
+        isUnaccountedExpense: data.isUnaccountedExpense ?? false,
+      };
+
+      const created = await tx.paymentRequest.create({
+        data: createData,
+        include: PAYMENT_REQUEST_INCLUDE
+      });
+
+      await linkAttachments(data.attachmentIds, created.id, tx);
+
+      // Criar parcelas se fornecidas
+      if (data.installments && data.installments.length > 0) {
+        await tx.paymentInstallment.createMany({
+          data: data.installments.map((inst: any) => ({
+            paymentRequestId: created.id,
+            installmentNumber: inst.installmentNumber,
+            amount: new Prisma.Decimal(inst.amount.toFixed(2)),
+            dueDate: inst.dueDate,
+            isDownPayment: inst.isDownPayment ?? false,
+          })),
+        });
+
+        logger.info('Parcelas criadas', {
+          paymentRequestId: created.id,
+          installmentsCount: data.installments.length,
+        });
+      }
+
+      // Registrar validação orçamentária automática se foi feita
+      if (budgetCheckResult && costCenterId) {
+        await tx.paymentBudgetCheck.create({
+          data: {
+            requestId: created.id,
+            status: budgetCheckResult.status,
+            availableBudget: new Prisma.Decimal(budgetCheckResult.availableBudget.toFixed(2)),
+            committedBudget: new Prisma.Decimal(budgetCheckResult.committedBudget.toFixed(2)),
+            pendingBudget: new Prisma.Decimal(budgetCheckResult.pendingBudget.toFixed(2)),
+            requestedAmount: new Prisma.Decimal(budgetCheckResult.requestedAmount.toFixed(2)),
+            thresholdExceeded: budgetCheckResult.thresholdExceeded,
+            notes: 'Validação orçamentária automática realizada na criação da solicitação.',
+            checkedBy: requesterId
+          }
+        });
+
+        // Atualizar saldo comprometido do centro de custo
+        if (budgetCheckResult.status !== $Enums.PaymentBudgetStatus.REJECTED) {
+          const balance = await (tx as any).costCenterBalance.findUnique({
+            where: {
+              costCenterId_budgetYear: {
+                costCenterId,
+                budgetYear: new Date().getFullYear()
+              }
+            }
+          });
+
+          if (balance) {
+            const newCommitted = Number(balance.budgetCommitted) + (data as any).amount;
+            const newAvailable = Number(balance.budgetTotal) - newCommitted - Number(balance.budgetSpent);
+
+            await (tx as any).costCenterBalance.update({
+              where: {
+                costCenterId_budgetYear: {
+                  costCenterId,
+                  budgetYear: new Date().getFullYear()
+                }
+              },
+              data: {
+                budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
+                budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+                updatedAt: new Date()
+              }
+            });
+
+            // Registrar transação de orçamento
+            await (tx as any).budgetTransaction.create({
+              data: {
+                costCenterId,
+                requestId: created.id,
+                transactionType: 'created',
+                amount: new Prisma.Decimal((data as any).amount.toFixed(2)),
+                description: `Solicitação criada: ${data.expenseType}`,
+              }
+            });
+          }
+        }
+      }
+
+      // Se aprovado orçamentariamente, o status deve ser COMPLIANCE_PENDING (não SCHEDULED)
+      // Apenas se REJEITADO orçamentariamente, mantém BUDGET_REJECTED
+      let finalStatus: PaymentRequestStatusEnum = initialStatus;
+      if (initialStatus === PaymentRequestStatus.BUDGET_APPROVED || initialStatus === PaymentRequestStatus.BUDGET_WARNING) {
+        // Aprovado orçamentariamente - deve passar por Compliance
+        finalStatus = PaymentRequestStatus.COMPLIANCE_PENDING;
+        await tx.paymentRequest.update({
+          where: { id: created.id },
+          data: { status: PaymentRequestStatus.COMPLIANCE_PENDING }
+        });
+        // ✅ CORREÇÃO: Atualizar objeto em memória
+        // O Prisma não atualiza objetos JavaScript automaticamente após update
+        created.status = PaymentRequestStatus.COMPLIANCE_PENDING;
+      }
+
+      await tx.paymentStatusHistory.create({
+        data: {
+          requestId: created.id,
+          fromStatus: null,
+          toStatus: finalStatus,
+          changedBy: requesterId,
+          notes: budgetCheckResult
+            ? `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Aguardando aprovação de compliance.`
+            : 'Solicitação criada pelo usuário. Aguardando aprovação de compliance.'
+        }
+      });
+
+      logger.info('✅ Solicitação de pagamento criada', {
+        id: created.id,
+        requesterId,
+        requestType: created.requestType,
+        status: finalStatus,
+        budgetValidated: !!budgetCheckResult
+      });
+
+      // O objeto 'created' já foi criado com PAYMENT_REQUEST_INCLUDE na linha 569
+      // Não é necessário buscar novamente, evitando timeout na transação
+      return mapPaymentRequest(created);
+    }, {
+      maxWait: 10000, // 10 segundos para iniciar a transação
+      timeout: 15000, // 15 segundos para completar a transação (aumentado de 5s padrão)
+    });
+  }
+
+  static async updatePaymentRequest(id: string, data: UpdatePaymentRequestInput, userId: string) {
+    return prisma.$transaction(async (tx) => {
+      const existing = await tx.paymentRequest.findUnique({
+        where: { id },
+        include: {
+          complianceReviews: {
+            orderBy: { reviewedAt: 'desc' },
+            take: 1
+          },
+          schedules: {
+            where: {
+              status: {
+                in: [PaymentScheduleStatus.SCHEDULED, PaymentScheduleStatus.PAID]
+              }
+            },
+            take: 1
+          }
+        }
+      });
+
+      if (!existing) {
+        throw new Error('Solicitação não encontrada.');
+      }
+
+      // Validações de negócio: não permitir editar em certos status
+      const nonEditableStatuses: PaymentRequestStatusEnum[] = [
+        PaymentRequestStatus.PAID,
+        PaymentRequestStatus.CLOSED,
+        PaymentRequestStatus.CANCELED
+      ];
+
+      if (nonEditableStatuses.includes(existing.status as PaymentRequestStatusEnum)) {
+        throw new Error(`Não é possível editar uma solicitação com status ${existing.status}.`);
+      }
+
+      // Não permitir editar após compliance aprovado e schedule criado
+      const lastCompliance = existing.complianceReviews?.[0];
+      const hasActiveSchedule = existing.schedules && existing.schedules.length > 0;
+
+      if (lastCompliance?.status === PaymentComplianceStatus.APPROVED && hasActiveSchedule) {
+        throw new Error('Não é possível editar uma solicitação após compliance aprovado e pagamento programado.');
+      }
+
+      const normalizedCnpj = data.supplierCnpj ? sanitizeCnpj(data.supplierCnpj) : undefined;
+
+    const updateData: Prisma.PaymentRequestUpdateInput = {};
+
+    if (data.expenseType !== undefined) updateData.expenseType = data.expenseType;
+    if (data.costCenter !== undefined) updateData.costCenter = data.costCenter;
+    if (data.supplierName !== undefined) updateData.supplierName = data.supplierName ?? null;
+    if (normalizedCnpj !== undefined) updateData.supplierCnpj = normalizedCnpj;
+    if (data.documentNumber !== undefined) updateData.documentNumber = data.documentNumber ?? null;
+      if ((data as any).amount !== undefined) {
+        updateData.grossAmount = new Prisma.Decimal((data as any).amount.toFixed(2));
+        updateData.netAmount = null; // Sempre null agora
+    }
+    if (data.dueDate !== undefined) updateData.dueDate = data.dueDate;
+    if (data.description !== undefined) updateData.description = data.description ?? null;
+    if (data.status !== undefined) updateData.status = data.status;
+    // Sempre garantir que budgetRequired seja true
+    updateData.budgetRequired = data.budgetRequired ?? true;
+
+      // Se o valor ou centro de custo mudou e há orçamento comprometido, precisa revalidar
+      const amountChanged = (data as any).amount !== undefined && 
+        Number((data as any).amount) !== Number(existing.grossAmount);
+      const costCenterChanged = data.costCenter !== undefined && 
+        data.costCenter !== existing.costCenter;
+
+      if ((amountChanged || costCenterChanged) && existing.budgetRequired) {
+        // Reverter saldo comprometido anterior se necessário
+        if (existing.costCenterId) {
+          const oldBalance = await (tx as any).costCenterBalance.findUnique({
+            where: {
+              costCenterId_budgetYear: {
+                costCenterId: existing.costCenterId,
+                budgetYear: new Date().getFullYear()
+              }
+            }
+          });
+
+          if (oldBalance) {
+            const oldAmount = Number(existing.grossAmount);
+            const newCommitted = Math.max(0, Number(oldBalance.budgetCommitted) - oldAmount);
+            const newAvailable = Number(oldBalance.budgetTotal) - newCommitted - Number(oldBalance.budgetSpent);
+
+            await (tx as any).costCenterBalance.update({
+              where: {
+                costCenterId_budgetYear: {
+                  costCenterId: existing.costCenterId,
+                  budgetYear: new Date().getFullYear()
+                }
+              },
+              data: {
+                budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
+                budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+                updatedAt: new Date()
+              }
+            });
+          }
+        }
+
+        // Se mudou o centro de custo, buscar o novo
+        let newCostCenterId = existing.costCenterId;
+        if (costCenterChanged && data.costCenter) {
+          const newCostCenter = await (tx as any).costCenter.findFirst({
+            where: { code: data.costCenter }
+          });
+          if (newCostCenter) {
+            newCostCenterId = newCostCenter.id;
+            updateData.costCenterRef = { connect: { id: newCostCenter.id } };
+          }
+        }
+
+        // Validar novo orçamento se necessário
+        if (newCostCenterId && (data as any).amount) {
+          const newCostCenter = await (tx as any).costCenter.findUnique({
+            where: { id: newCostCenterId },
+            include: {
+              balances: {
+                where: { budgetYear: new Date().getFullYear() },
+                take: 1
+              }
+            }
+          });
+
+          if (newCostCenter && newCostCenter.balances?.[0]) {
+            const balance = newCostCenter.balances[0];
+            const requestedAmount = Number((data as any).amount);
+            const available = Number(balance.budgetAvailable);
+            const committed = Number(balance.budgetCommitted);
+
+            // Criar nova validação orçamentária
+            const evaluation = evaluateBudgetScenario({
+              availableBudget: available,
+              committedBudget: committed,
+              pendingBudget: 0,
+              requestedAmount
+            });
+
+            await tx.paymentBudgetCheck.create({
+              data: {
+                requestId: id,
+                status: evaluation.status,
+                availableBudget: new Prisma.Decimal(available.toFixed(2)),
+                committedBudget: new Prisma.Decimal(committed.toFixed(2)),
+                pendingBudget: new Prisma.Decimal('0.00'),
+                requestedAmount: new Prisma.Decimal(requestedAmount.toFixed(2)),
+                thresholdExceeded: evaluation.thresholdExceeded,
+                notes: 'Revalidação orçamentária após edição da solicitação.',
+                checkedBy: userId
+              }
+            });
+
+            // Atualizar saldo comprometido
+            if (evaluation.status !== PaymentBudgetStatus.REJECTED) {
+              const newCommitted = committed + requestedAmount;
+              const newAvailable = Number(balance.budgetTotal) - newCommitted - Number(balance.budgetSpent);
+
+              await (tx as any).costCenterBalance.update({
+                where: {
+                  costCenterId_budgetYear: {
+                    costCenterId: newCostCenterId,
+                    budgetYear: new Date().getFullYear()
+                  }
+                },
+                data: {
+                  budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
+                  budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+                  updatedAt: new Date()
+                }
+              });
+            }
+          }
+        }
+      }
+
+      // Linkar novos anexos se fornecidos
+      if (data.attachmentIds) {
+        await linkAttachments(data.attachmentIds, id, tx);
+      }
+
+      const updated = await tx.paymentRequest.update({
+      where: { id },
+      data: updateData,
+      include: PAYMENT_REQUEST_INCLUDE
+    });
+
+      // Registrar histórico de status se o status mudou
+      if (data.status !== undefined && data.status !== existing.status) {
+        await tx.paymentStatusHistory.create({
+          data: {
+            requestId: id,
+            fromStatus: existing.status,
+            toStatus: data.status,
+            changedBy: userId,
+            notes: 'Solicitação atualizada pelo usuário.'
+          }
+        });
+      } else if (amountChanged || costCenterChanged) {
+        // Registrar histórico mesmo sem mudança de status se valores importantes mudaram
+        await tx.paymentStatusHistory.create({
+          data: {
+            requestId: id,
+            fromStatus: existing.status,
+            toStatus: existing.status,
+            changedBy: userId,
+            notes: `Solicitação editada: ${amountChanged ? 'valor alterado' : ''} ${costCenterChanged ? 'centro de custo alterado' : ''}.`
+          }
+        });
+      }
+
+      logger.info('ℹ️ Solicitação de pagamento atualizada', { id, userId });
+    return mapPaymentRequest(updated);
+    });
+  }
+
+  static async recordBudgetEvaluation(requestId: string, input: BudgetEvaluationInput, userId: string) {
+    return prisma.$transaction(async (tx) => {
+      const request = await tx.paymentRequest.findUnique({
+        where: { id: requestId }
+      });
+
+      if (!request) {
+        throw new Error('Solicitação não encontrada.');
+      }
+
+      const evaluation = evaluateBudgetScenario({
+        availableBudget: input.availableBudget,
+        committedBudget: input.committedBudget,
+        pendingBudget: input.pendingBudget,
+        requestedAmount: input.requestedAmount,
+        ...(input.thresholdPercentage !== undefined ? { thresholdPercentage: input.thresholdPercentage } : {})
+      });
+
+      const budgetRecord = await tx.paymentBudgetCheck.create({
+        data: {
+          requestId,
+          status: evaluation.status,
+          availableBudget: new Prisma.Decimal(input.availableBudget.toFixed(2)),
+          committedBudget: new Prisma.Decimal(input.committedBudget.toFixed(2)),
+          pendingBudget: new Prisma.Decimal(input.pendingBudget.toFixed(2)),
+          requestedAmount: new Prisma.Decimal(input.requestedAmount.toFixed(2)),
+          thresholdExceeded: evaluation.thresholdExceeded,
+          notes: input.notes ?? null,
+          checkedBy: userId
+        }
+      });
+
+      let nextStatus = request.status;
+
+      if (evaluation.status === PaymentBudgetStatus.REJECTED) {
+        nextStatus = PaymentRequestStatus.BUDGET_REJECTED;
+      } else if (request.budgetRequired) {
+        nextStatus = PaymentRequestStatus.COMPLIANCE_PENDING;
+      } else {
+        nextStatus = PaymentRequestStatus.COMPLIANCE_PENDING;
+      }
+
+      const updatedRequest = await tx.paymentRequest.update({
+        where: { id: requestId },
+        data: {
+          status: nextStatus
+        },
+        include: PAYMENT_REQUEST_INCLUDE
+      });
+
+      await tx.paymentStatusHistory.create({
+        data: {
+          requestId,
+          fromStatus: request.status,
+          toStatus: nextStatus,
+          changedBy: userId,
+          notes: input.notes ?? `Resultado da validação orçamentária: ${evaluation.status}`
+        }
+      });
+
+      logger.info('📊 Validação orçamentária registrada', {
+        requestId,
+        status: evaluation.status,
+        nextStatus
+      });
+
+      return {
+        budget: {
+          ...budgetRecord,
+          availableBudget: Number(budgetRecord.availableBudget),
+          committedBudget: Number(budgetRecord.committedBudget),
+          pendingBudget: Number(budgetRecord.pendingBudget),
+          requestedAmount: Number(budgetRecord.requestedAmount)
+        },
+        request: mapPaymentRequest(updatedRequest)
+      };
+    });
+  }
+
+  static async recordComplianceReview(requestId: string, input: ComplianceReviewInput, analystId: string) {
+    return prisma.$transaction(async (tx) => {
+      const request = await tx.paymentRequest.findUnique({
+        where: { id: requestId }
+      });
+
+      if (!request) {
+        throw new Error('Solicitação não encontrada.');
+      }
+
+      const review = await tx.paymentComplianceReview.create({
+        data: {
+          requestId,
+          analystId: analystId ?? null,
+          status: input.status,
+          notes: input.notes ?? null,
+          invoiceValid: input.invoiceValid ?? false,
+          cnpjValid: input.cnpjValid ?? false,
+          contractAttached: input.contractAttached ?? false,
+          documentsComplete: input.documentsComplete ?? false,
+          policyCompliant: input.policyCompliant ?? false,
+          bankDataVerified: input.bankDataVerified ?? false,
+          reviewedAt: new Date()
+        }
+      });
+
+      let nextStatus: PaymentRequestStatusEnum;
+      if (input.status === PaymentComplianceStatus.APPROVED) {
+        // Verificar se já existe schedule criado (na criação da solicitação)
+        const existingSchedule = await tx.paymentSchedule.findFirst({
+          where: { requestId },
+          orderBy: { createdAt: 'desc' }
+        });
+
+        if (existingSchedule && existingSchedule.status === PaymentScheduleStatus.PENDING) {
+          // Se já existe schedule PENDING, ativá-lo para SCHEDULED
+          await tx.paymentSchedule.update({
+            where: { id: existingSchedule.id },
+            data: {
+              status: PaymentScheduleStatus.SCHEDULED,
+              notes: existingSchedule.notes 
+                ? `${existingSchedule.notes} Ativado após aprovação de compliance.`
+                : 'Ativado após aprovação de compliance.'
+            }
+          });
+          nextStatus = PaymentRequestStatus.SCHEDULED;
+        } else if (existingSchedule && existingSchedule.status === PaymentScheduleStatus.SCHEDULED) {
+          // Se já está SCHEDULED, manter como SCHEDULED
+          nextStatus = PaymentRequestStatus.SCHEDULED;
+        } else {
+          // Se não existe schedule, aguardar programação
+        nextStatus = PaymentRequestStatus.AWAITING_SCHEDULING;
+        }
+      } else if (input.status === PaymentComplianceStatus.REJECTED) {
+        nextStatus = PaymentRequestStatus.COMPLIANCE_REJECTED;
+      } else {
+        nextStatus = PaymentRequestStatus.COMPLIANCE_PENDING;
+      }
+
+      const updatedRequest = await tx.paymentRequest.update({
+        where: { id: requestId },
+        data: {
+          status: nextStatus,
+          complianceNotes: input.notes ?? null
+        },
+        include: PAYMENT_REQUEST_INCLUDE
+      });
+
+      await tx.paymentStatusHistory.create({
+        data: {
+          requestId,
+          fromStatus: request.status,
+          toStatus: nextStatus,
+          changedBy: analystId ?? null,
+          notes: input.notes ?? `Resultado da análise de compliance: ${input.status}`
+        }
+      });
+
+      logger.info('🛡️ Revisão de compliance registrada', {
+        requestId,
+        status: input.status,
+        nextStatus
+      });
+
+      return {
+        review,
+        request: mapPaymentRequest(updatedRequest)
+      };
+    });
+  }
+
+  static async schedulePayment(requestId: string, input: SchedulePaymentInput, responsibleId: string) {
+    return prisma.$transaction(async (tx) => {
+      const request = await tx.paymentRequest.findUnique({
+        where: { id: requestId }
+      });
+
+      if (!request) {
+        throw new Error('Solicitação não encontrada.');
+      }
+
+      const schedule = await tx.paymentSchedule.create({
+        data: {
+          requestId,
+          paymentMethod: input.paymentMethod as PaymentMethodEnum,
+          bankName: input.bankName ?? null,
+          agency: input.agency ?? null,
+          account: input.account ?? null,
+          pixKey: input.pixKey ?? null,
+          scheduledDate: input.scheduledDate,
+          status: input.status ?? PaymentScheduleStatus.SCHEDULED,
+          responsibleId: responsibleId ?? null,
+          notes: input.notes ?? null
+        },
+        include: {
+          responsible: {
+            select: {
+              id: true,
+              name: true,
+              email: true
+            }
+          },
+          attachments: true
+        }
+      });
+
+      await linkScheduleAttachments(input.attachmentIds, schedule.id, tx);
+
+      let nextStatus = request.status;
+
+      if (schedule.status === PaymentScheduleStatus.PAID) {
+        nextStatus = PaymentRequestStatus.PAID;
+      } else if (schedule.status === PaymentScheduleStatus.CANCELED) {
+        nextStatus = PaymentRequestStatus.CANCELED;
+      } else {
+        nextStatus = PaymentRequestStatus.SCHEDULED;
+      }
+
+      const updatedRequest = await tx.paymentRequest.update({
+        where: { id: requestId },
+        data: {
+          status: nextStatus
+        },
+        include: PAYMENT_REQUEST_INCLUDE
+      });
+
+      await tx.paymentStatusHistory.create({
+        data: {
+          requestId,
+          fromStatus: request.status,
+          toStatus: nextStatus,
+          changedBy: responsibleId ?? null,
+          notes: input.notes ?? 'Pagamento programado.'
+        }
+      });
+
+      logger.info('💳 Pagamento programado', {
+        requestId,
+        scheduleId: schedule.id,
+        status: schedule.status
+      });
+
+      return {
+        schedule,
+        request: mapPaymentRequest(updatedRequest)
+      };
+    });
+  }
+
+  static async executePayment(scheduleId: string, input: ExecutePaymentInput, userId: string) {
+    return prisma.$transaction(async (tx) => {
+      const schedule = await tx.paymentSchedule.findUnique({
+        where: { id: scheduleId },
+        include: {
+          request: {
+            include: {
+              ...PAYMENT_REQUEST_INCLUDE,
+              costCenterRef: {
+                include: {
+                  balances: {
+                    where: {
+                      budgetYear: new Date().getFullYear()
+                    },
+                    take: 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      });
+
+      if (!schedule) {
+        throw new Error('Programação de pagamento não encontrada.');
+      }
+
+      const request = (schedule as any).request;
+
+      if (!request) {
+        throw new Error('Solicitação não encontrada para a programação informada.');
+      }
+
+      const updatedSchedule = await tx.paymentSchedule.update({
+        where: { id: scheduleId },
+        data: {
+          executedDate: input.executedDate ?? new Date(),
+          status: input.status ?? PaymentScheduleStatus.PAID,
+          notes: input.notes ?? null
+        },
+        include: {
+          responsible: {
+            select: {
+              id: true,
+              name: true,
+              email: true
+            }
+          },
+          attachments: true
+        }
+      });
+
+      await linkScheduleAttachments(input.attachmentIds, scheduleId, tx);
+
+      let nextStatus: PaymentRequestStatusEnum;
+      if (updatedSchedule.status === PaymentScheduleStatus.PAID) {
+        nextStatus = PaymentRequestStatus.PAID;
+
+        // Atualizar saldo do centro de custo: mover de comprometido para gasto
+        const costCenterId = (request as any).costCenterId;
+        if (costCenterId && request.budgetRequired) {
+          const costCenter = (request as any).costCenterRef;
+          if (costCenter && costCenter.balances && costCenter.balances.length > 0) {
+            const balance = costCenter.balances[0];
+            const currentCommitted = Number(balance.budgetCommitted);
+            const currentSpent = Number(balance.budgetSpent);
+            const amount = Number(request.grossAmount); // Usar grossAmount que agora é o valor único
+
+            const newCommitted = Math.max(0, currentCommitted - amount);
+            const newSpent = currentSpent + amount;
+            const newAvailable = Number(balance.budgetTotal) - newCommitted - newSpent;
+
+            await (tx as any).costCenterBalance.update({
+              where: {
+                costCenterId_budgetYear: {
+                  costCenterId: costCenterId,
+                  budgetYear: new Date().getFullYear()
+                }
+              },
+              data: {
+                budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
+                budgetSpent: new Prisma.Decimal(newSpent.toFixed(2)),
+                budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+                updatedAt: new Date()
+              }
+            });
+
+            // Registrar transação de orçamento
+            await (tx as any).budgetTransaction.create({
+              data: {
+                costCenterId: costCenterId,
+                requestId: request.id,
+                transactionType: 'approved',
+                amount: new Prisma.Decimal(amount.toFixed(2)),
+                description: `Pagamento executado: ${request.expenseType}`,
+              }
+            });
+
+            logger.info('💰 Saldo do centro de custo atualizado após execução', {
+              costCenterId: costCenterId,
+              amount,
+              newCommitted,
+              newSpent,
+              newAvailable
+            });
+          }
+        }
+      } else if (updatedSchedule.status === PaymentScheduleStatus.CANCELED) {
+        nextStatus = PaymentRequestStatus.CANCELED;
+      } else {
+        nextStatus = request.status;
+      }
+
+      const updatedRequest = await tx.paymentRequest.update({
+        where: { id: request.id },
+        data: {
+          status: nextStatus
+        },
+        include: PAYMENT_REQUEST_INCLUDE
+      });
+
+      await tx.paymentStatusHistory.create({
+        data: {
+          requestId: request.id,
+          fromStatus: request.status,
+          toStatus: nextStatus,
+          changedBy: userId,
+          notes: input.notes ?? 'Pagamento executado.'
+        }
+      });
+
+      logger.info('💰 Pagamento executado', {
+        requestId: request.id,
+        scheduleId,
+        status: updatedSchedule.status
+      });
+
+      return {
+        schedule: updatedSchedule,
+        request: mapPaymentRequest(updatedRequest)
+      };
+    });
+  }
+
+  static async updateStatus(requestId: string, input: StatusTransitionInput, userId: string) {
+    return prisma.$transaction(async (tx) => {
+      const request = await tx.paymentRequest.findUnique({
+        where: { id: requestId },
+        include: {
+          costCenterRef: {
+            include: {
+              balances: {
+                where: {
+                  budgetYear: new Date().getFullYear()
+                },
+                take: 1
+              }
+            }
+          }
+        }
+      });
+
+      if (!request) {
+        throw new Error('Solicitação não encontrada.');
+      }
+
+      // Se está cancelando e a solicitação tinha orçamento comprometido, reverter
+      if (input.status === PaymentRequestStatus.CANCELED && request.budgetRequired) {
+        const costCenter = (request as any).costCenterRef;
+        if (costCenter && costCenter.balances && costCenter.balances.length > 0) {
+          const balance = costCenter.balances[0];
+          const currentCommitted = Number(balance.budgetCommitted);
+          const amount = Number(request.grossAmount);
+
+          // Só reverter se ainda não foi pago
+          if (request.status !== PaymentRequestStatus.PAID && request.status !== PaymentRequestStatus.CLOSED) {
+            const newCommitted = Math.max(0, currentCommitted - amount);
+            const newAvailable = Number(balance.budgetTotal) - newCommitted - Number(balance.budgetSpent);
+
+            await tx.costCenterBalance.update({
+              where: {
+                costCenterId_budgetYear: {
+                  costCenterId: costCenter.id,
+                  budgetYear: new Date().getFullYear()
+                }
+              },
+        data: {
+                budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
+                budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+                updatedAt: new Date()
+              }
+            });
+
+            // Registrar transação de cancelamento
+            await tx.budgetTransaction.create({
+              data: {
+                costCenterId: costCenter.id,
+                requestId: request.id,
+                transactionType: 'canceled',
+                amount: new Prisma.Decimal(amount.toFixed(2)),
+                description: `Solicitação cancelada: ${request.expenseType}`,
+                metadata: {
+                  reason: input.notes
+                }
+              }
+            });
+          }
+        }
+      }
+
+      const updateData: any = {
+          status: input.status
+      };
+      
+      if (input.status === PaymentRequestStatus.CANCELED) {
+        updateData.cancellationReason = input.notes ?? null;
+      } else {
+        updateData.cancellationReason = null;
+      }
+
+      const updated = await tx.paymentRequest.update({
+        where: { id: requestId },
+        data: updateData,
+        include: PAYMENT_REQUEST_INCLUDE
+      });
+
+      await tx.paymentStatusHistory.create({
+        data: {
+          requestId,
+          fromStatus: request.status,
+          toStatus: input.status,
+          changedBy: userId,
+          notes: input.notes ?? null
+        }
+      });
+
+      logger.info('🔄 Status da solicitação atualizado', {
+        requestId,
+        fromStatus: request.status,
+        toStatus: input.status
+      });
+
+      return mapPaymentRequest(updated);
+    });
+  }
+
+  static async cancelRequest(
+    requestId: string,
+    reason: string,
+    userId: string
+  ) {
+    return this.updateStatus(requestId, {
+      status: PaymentRequestStatus.CANCELED,
+      notes: reason
+    }, userId);
+  }
+
+  static async getDashboardMetrics(
+    filters: DashboardFiltersInput,
+    userId?: string,
+    canViewAllRequests?: boolean
+  ) {
+    const where = buildBaseWhere(filters);
+
+    // Filtrar por requesterId se o usuário não pode ver todas as solicitações
+    if (userId && !canViewAllRequests) {
+      where.requesterId = userId;
+      logger.info('Filtrando métricas do dashboard por requesterId', { userId });
+    }
+
+    const now = new Date();
+    const nextThreeDays = new Date();
+    nextThreeDays.setDate(now.getDate() + 3);
+
+    const [
+      overview,
+      byRequestType,
+      byStatus,
+      overdueCount,
+      dueSoonCount,
+      sumAmounts
+    ] = await prisma.$transaction([
+      prisma.paymentRequest.count({ where }),
+      prisma.paymentRequest.groupBy({
+        by: ['requestType'],
+        where,
+        orderBy: {
+          requestType: 'asc'
+        },
+        _count: { _all: true }
+      }),
+      prisma.paymentRequest.groupBy({
+        by: ['status'],
+        where,
+        orderBy: {
+          status: 'asc'
+        },
+        _count: { _all: true }
+      }),
+      prisma.paymentRequest.count({
+        where: {
+          ...where,
+          status: {
+            in: [
+              PaymentRequestStatus.SUBMITTED,
+              PaymentRequestStatus.BUDGET_APPROVED,
+              PaymentRequestStatus.BUDGET_WARNING,
+              PaymentRequestStatus.COMPLIANCE_PENDING,
+              PaymentRequestStatus.AWAITING_SCHEDULING,
+              PaymentRequestStatus.SCHEDULED
+            ]
+          },
+          dueDate: {
+            lt: now
+          }
+        }
+      }),
+      prisma.paymentRequest.count({
+        where: {
+          ...where,
+          status: {
+            in: [
+              PaymentRequestStatus.SUBMITTED,
+              PaymentRequestStatus.BUDGET_APPROVED,
+              PaymentRequestStatus.BUDGET_WARNING,
+              PaymentRequestStatus.COMPLIANCE_PENDING,
+              PaymentRequestStatus.AWAITING_SCHEDULING,
+              PaymentRequestStatus.SCHEDULED
+            ]
+          },
+          dueDate: {
+            gte: now,
+            lte: nextThreeDays
+          }
+        }
+      }),
+      prisma.paymentRequest.aggregate({
+        where,
+        _sum: {
+          grossAmount: true
+        }
+      })
+    ]);
+
+    return {
+      totalRequests: overview,
+      totalsByType: byRequestType.map((item) => ({
+        requestType: item.requestType as PaymentRequestTypeEnum,
+        count: typeof item._count === 'object' && item._count?._all ? item._count._all : 0
+      })),
+      totalsByStatus: byStatus.map((item) => ({
+        status: item.status as PaymentRequestStatusEnum,
+        count: typeof item._count === 'object' && item._count?._all ? item._count._all : 0
+      })),
+      overdueCount,
+      dueSoonCount,
+      amounts: {
+        gross: Number(sumAmounts._sum.grossAmount ?? 0),
+        net: Number(sumAmounts._sum.grossAmount ?? 0) // Usar grossAmount como net agora
+      }
+    };
+  }
+
+  static async getPipelineData(startDate: Date, endDate: Date) {
+    const requests = await prisma.paymentRequest.findMany({
+      where: {
+        createdAt: {
+          gte: startDate,
+          lte: endDate,
+        },
+      },
+      select: {
+        id: true,
+        status: true,
+        grossAmount: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+      orderBy: {
+        createdAt: 'asc',
+      },
+    });
+
+    // Agrupar por status e mês
+    const pipelineByMonth: Record<string, {
+      month: string;
+      submitted: number;
+      approved: number;
+      scheduled: number;
+      paid: number;
+      submittedAmount: number;
+      approvedAmount: number;
+      scheduledAmount: number;
+      paidAmount: number;
+    }> = {};
+
+    requests.forEach((request) => {
+      const month = new Date(request.createdAt).toISOString().substring(0, 7); // YYYY-MM
+      if (!pipelineByMonth[month]) {
+        pipelineByMonth[month] = {
+          month,
+          submitted: 0,
+          approved: 0,
+          scheduled: 0,
+          paid: 0,
+          submittedAmount: 0,
+          approvedAmount: 0,
+          scheduledAmount: 0,
+          paidAmount: 0,
+        };
+      }
+
+      const amount = Number(request.grossAmount);
+
+      // Contar por status
+      if (['SUBMITTED', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'BUDGET_REJECTED', 'COMPLIANCE_PENDING'].includes(request.status)) {
+        pipelineByMonth[month].submitted++;
+        pipelineByMonth[month].submittedAmount += amount;
+      }
+      if (['COMPLIANCE_APPROVED', 'AWAITING_SCHEDULING'].includes(request.status)) {
+        pipelineByMonth[month].approved++;
+        pipelineByMonth[month].approvedAmount += amount;
+      }
+      if (request.status === 'SCHEDULED') {
+        pipelineByMonth[month].scheduled++;
+        pipelineByMonth[month].scheduledAmount += amount;
+      }
+      if (['PAID', 'CLOSED'].includes(request.status)) {
+        pipelineByMonth[month].paid++;
+        pipelineByMonth[month].paidAmount += amount;
+      }
+    });
+
+    // Converter para array e ordenar
+    const pipeline = Object.values(pipelineByMonth).sort((a, b) => a.month.localeCompare(b.month));
+
+    // Estatísticas gerais
+    const totalSubmitted = requests.filter(r => 
+      ['SUBMITTED', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'BUDGET_REJECTED', 'COMPLIANCE_PENDING'].includes(r.status)
+    ).length;
+    const totalApproved = requests.filter(r => 
+      ['COMPLIANCE_APPROVED', 'AWAITING_SCHEDULING'].includes(r.status)
+    ).length;
+    const totalScheduled = requests.filter(r => r.status === 'SCHEDULED').length;
+    const totalPaid = requests.filter(r => ['PAID', 'CLOSED'].includes(r.status)).length;
+
+    return {
+      pipeline,
+      summary: {
+        totalSubmitted,
+        totalApproved,
+        totalScheduled,
+        totalPaid,
+        conversionRate: totalSubmitted > 0 ? (totalPaid / totalSubmitted) * 100 : 0,
+      },
+    };
+  }
+
+  static async getConsumptionData(costCenterId?: string, departmentId?: string, year?: number) {
+    const currentYear = year ?? new Date().getFullYear();
+    const startDate = new Date(currentYear, 0, 1);
+    const endDate = new Date(currentYear, 11, 31, 23, 59, 59);
+
+    const where: Prisma.PaymentRequestWhereInput = {
+      createdAt: {
+        gte: startDate,
+        lte: endDate,
+      },
+    };
+
+    if (costCenterId) {
+      where.costCenterId = costCenterId;
+    } else if (departmentId) {
+      where.costCenterRef = {
+        departmentId,
+      };
+    }
+
+    // Buscar solicitações pagas
+    const paidRequests = await prisma.paymentRequest.findMany({
+      where: {
+        ...where,
+        status: {
+          in: ['PAID', 'CLOSED'],
+        },
+      },
+      select: {
+        id: true,
+        grossAmount: true,
+        createdAt: true,
+        costCenter: true,
+      },
+    });
+
+    // Agrupar por mês
+    const consumptionByMonth: Record<string, {
+      month: string;
+      amount: number;
+      count: number;
+    }> = {};
+
+    paidRequests.forEach((request) => {
+      const month = new Date(request.createdAt).toISOString().substring(0, 7); // YYYY-MM
+      if (!consumptionByMonth[month]) {
+        consumptionByMonth[month] = {
+          month,
+          amount: 0,
+          count: 0,
+        };
+      }
+      consumptionByMonth[month].amount += Number(request.grossAmount);
+      consumptionByMonth[month].count++;
+    });
+
+    // Converter para array e ordenar
+    const consumption = Object.values(consumptionByMonth).sort((a, b) => a.month.localeCompare(b.month));
+
+    // Total do ano
+    const totalAmount = consumption.reduce((sum, item) => sum + item.amount, 0);
+    const totalCount = consumption.reduce((sum, item) => sum + item.count, 0);
+
+    // Média mensal
+    const averageMonthly = consumption.length > 0 ? totalAmount / consumption.length : 0;
+
+    return {
+      consumption,
+      summary: {
+        totalAmount,
+        totalCount,
+        averageMonthly,
+        year: currentYear,
+      },
+    };
+  }
+}
+

@@ -1,0 +1,191 @@
+export type FormFieldType = 'text' | 'email' | 'number' | 'date' | 'select' | 'textarea' | 'file' | 'signature' | 'table' | 'checkbox' | 'radio' | 'rating' | 'url' | 'phone' | 'cep' | 'cpf' | 'cnpj';
+
+export type MaskType = 'cpf' | 'cnpj' | 'cep' | 'phone' | 'date' | 'time' | 'currency' | 'none';
+
+export interface FormField {
+  id: string;
+  type: FormFieldType;
+  label: string;
+  placeholder?: string;
+  required: boolean;
+  options?: string[];
+  validation?: {
+    min?: number;
+    max?: number;
+    minLength?: number;
+    maxLength?: number;
+    pattern?: string;
+    message?: string;
+  };
+  // Suporte a lógica condicional (retrocompatível)
+  conditional?: {
+    // Estrutura antiga (single rule) - ainda suportada
+    field?: string;
+    operator?: 'equals' | 'not_equals' | 'contains' | 'not_contains' | 'greater_than' | 'less_than' | 'is_empty' | 'is_not_empty' | 'starts_with' | 'ends_with';
+    value?: string;
+    // Nova estrutura (multiple rules)
+    rules?: Array<{
+      id: string;
+      field: string;
+      operator: 'equals' | 'not_equals' | 'contains' | 'not_contains' | 'greater_than' | 'less_than' | 'is_empty' | 'is_not_empty' | 'starts_with' | 'ends_with';
+      value: string;
+    }>;
+    logic?: 'AND' | 'OR'; // Como combinar as regras (default: AND)
+    // Ações a serem executadas quando as condições são atendidas
+    actions?: Array<{
+      type: 'show' | 'hide' | 'set_value' | 'clear_value';
+      targetField: string;
+      value?: string; // Para ações de set_value
+    }>;
+  };
+  properties?: {
+    rows?: number;
+    columns?: number;
+    multiple?: boolean;
+    accept?: string;
+    maxSize?: number;
+    helpText?: string;
+    hidden?: boolean;
+    readOnly?: boolean;
+    className?: string;
+    defaultValue?: string;
+    mask?: MaskType;
+    width?: string; // Largura do campo (33%, 50%, 100%)
+    // Number specific
+    step?: number;
+    prefix?: string;
+    suffix?: string;
+    numberFormat?: 'decimal' | 'integer' | 'currency';
+    // Date specific
+    minDate?: string;
+    maxDate?: string;
+    disableWeekends?: boolean;
+    disabledDates?: string[];
+    // Select/Radio/Checkbox specific
+    allowOther?: boolean;
+    sortAlphabetically?: boolean;
+    minSelections?: number;
+    maxSelections?: number;
+  };
+}
+
+export interface Form {
+  id: string;
+  title: string;
+  description?: string;
+  formSchema: {
+    fields: FormField[];
+    settings: {
+      allowMultipleSubmissions: boolean;
+      requireAuthentication: boolean;
+      showProgressBar: boolean;
+      submitButtonText: string;
+      successMessage: string;
+      redirectUrl?: string;
+      successPageTitle?: string;
+      successPageDescription?: string;
+    };
+  };
+  isPublished: boolean;
+  isActive: boolean;
+  createdBy: string;
+  sectorId?: string;
+  createdAt: string;
+  updatedAt: string;
+  approvalWorkflow?: {
+    requiresApproval: boolean;
+    approvers: string[];
+    approvalType: 'single' | 'multiple' | 'sequential';
+    allowSelfApproval: boolean;
+    notifyApprovers: boolean;
+    notifySubmitter: boolean;
+    approvalTimeoutHours?: number;
+    approverMessage?: string;
+  };
+}
+
+export interface FormCreateRequest {
+  title: string;
+  description?: string;
+  formSchema: Form['formSchema'];
+  sectorId?: string;
+}
+
+export interface FormUpdateRequest {
+  title?: string;
+  description?: string;
+  formSchema?: Form['formSchema'];
+  isPublished?: boolean;
+  isActive?: boolean;
+  sectorId?: string;
+}
+
+export interface FormSubmission {
+  id: string;
+  formId: string;
+  submittedBy: string;
+  submissionData: Record<string, any>;
+  status: 'pending' | 'approved' | 'rejected' | 'draft';
+  isApproved: boolean;
+  approvedBy?: string;
+  approvedAt?: string;
+  comments?: string;
+  createdAt: string;
+  updatedAt: string;
+  // Campos adicionais para compatibilidade com dashboard-app
+  submittedAt?: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
+  reviewNotes?: string;
+  isNew?: boolean;
+  submitter?: {
+    id?: string;
+    name: string;
+    email: string;
+  };
+  form?: {
+    id: string;
+    title: string;
+    description?: string;
+    formSchema?: {
+      fields?: FormField[];
+      settings?: any;
+    };
+    approvalWorkflow?: {
+      requiresApproval: boolean;
+      approvers: string[];
+      approvalType: 'single' | 'multiple' | 'sequential';
+      allowSelfApproval: boolean;
+      notifyApprovers: boolean;
+      notifySubmitter: boolean;
+      approvalTimeoutHours?: number;
+      approverMessage?: string;
+    };
+  };
+}
+
+export interface FormSubmissionCreateRequest {
+  formId: string;
+  submissionData: Record<string, any>;
+}
+
+export interface FormSubmissionUpdateRequest {
+  submissionData?: Record<string, any>;
+  status?: string;
+  isApproved?: boolean;
+  comments?: string;
+}
+
+export interface FilterOptions {
+  search: string;
+  status: 'all' | 'published' | 'draft';
+  dateRange: {
+    start: string;
+    end: string;
+  };
+  creator: string;
+  sector: string;
+  sortBy: 'title' | 'createdAt' | 'updatedAt' | 'submissions';
+  sortOrder: 'asc' | 'desc';
+  savedFilter?: string;
+}

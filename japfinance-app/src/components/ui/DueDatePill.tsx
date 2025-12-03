@@ -1,0 +1,41 @@
+import { differenceInCalendarDays, format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+
+interface DueDatePillProps {
+  date: string;
+}
+
+export const DueDatePill = ({ date }: DueDatePillProps) => {
+  const dueDate = new Date(date);
+  const today = new Date();
+  const diff = differenceInCalendarDays(dueDate, today);
+
+  let label = '';
+  let style = '';
+
+  if (diff < 0) {
+    label = `Em atraso há ${Math.abs(diff)} dia(s)`;
+    style = 'bg-error-50 text-error-700 border-error-200';
+  } else if (diff === 0) {
+    label = 'Vence hoje';
+    style = 'bg-warning-50 text-warning-700 border-warning-200';
+  } else if (diff <= 3) {
+    label = `Vence em ${diff} dia(s)`;
+    style = 'bg-warning-50 text-warning-700 border-warning-200';
+  } else {
+    label = `Vence em ${diff} dia(s)`;
+    style = 'bg-success-50 text-success-700 border-success-200';
+  }
+
+  const formattedDate = format(dueDate, "dd 'de' MMM", { locale: ptBR });
+
+  return (
+    <div className="inline-flex flex-col items-start gap-1">
+      <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide ${style}`}>
+        {label}
+      </span>
+      <span className="text-xs text-japhub-gray-medium">Data limite: {formattedDate}</span>
+    </div>
+  );
+};
+

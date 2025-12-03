@@ -1,0 +1,1107 @@
+import { Router } from 'express';
+import { Request, Response } from 'express';
+import { prisma } from '../lib/prisma';
+import { authenticateToken, requireRole } from '../middleware/auth';
+import { logger } from '../utils/logger';
+
+const router = Router();
+
+// GET /api/forms
+router.get('/', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const { page = 1, limit = 10, isPublished, isActive } = req.query;
+    
+    const skip = (Number(page) - 1) * Number(limit);
+    const take = Number(limit);
+    
+    // Construir filtros
+    const where: any = {};
+    if (isPublished !== undefined) where.isPublished = isPublished === 'true';
+    if (isActive !== undefined) where.isActive = isActive === 'true';
+    
+    // Buscar formulários com paginação
+    const [forms, total] = await Promise.all([
+      prisma.form.findMany({
+        where,
+        skip,
+        take,
+        include: {
+          creator: {
+            select: {
+              id: true,
+              name: true,
+              email: true
+            }
+          }
+        },
+        orderBy: {
+          createdAt: 'desc'
+        }
+      }),
+      prisma.form.count({ where })
+    ]);
+
+    return res.json({
+      success: true,
+      data: forms,
+      pagination: {
+        page: Number(page),
+        limit: Number(limit),
+        total: Number(total),
+        pages: Math.ceil(Number(total) / Number(limit))
+      }
+    });
+  } catch (error) {
+    logger.error('Erro ao buscar formulários:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// GET /api/forms/:id
+router.get('/:id', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID é obrigatório'
+      });
+    }
+
+    const formId = id as string;
+
+    const form = await prisma.form.findUnique({
+      where: { id: formId },
+      include: {
+        creator: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      }
+    });
+
+    if (!form) {
+      return res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado'
+      });
+    }
+
+    return res.json({
+      success: true,
+      data: form
+    });
+  } catch (error) {
+    logger.error('Erro ao buscar formulário:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// POST /api/forms
+router.post('/', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
+  try {
+    const { title, description, formSchema, isPublished = false } = req.body;
+    const userId = (req as any).user?.id;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+
+    // Validação de campos obrigatórios
+    if (!title || !title.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Título do formulário é obrigatório'
+      });
+    }
+
+    if (!formSchema) {
+      return res.status(400).json({
+        success: false,
+        message: 'Schema do formulário é obrigatório'
+      });
+    }
+
+    // Validar estrutura básica do formSchema
+    if (!formSchema.fields || !Array.isArray(formSchema.fields)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Schema do formulário deve conter um array de campos (fields)'
+      });
+    }
+
+    logger.info('Criando formulário', {
+      title,
+      userId,
+      fieldsCount: formSchema.fields?.length || 0
+    });
+
+    const form = await prisma.form.create({
+      data: {
+        title: title.trim(),
+        description: description?.trim() || null,
+        formSchema,
+        isPublished,
+        isActive: true,
+        createdBy: userId
+      },
+      include: {
+        creator: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      }
+    });
+
+    logger.info('Formulário criado com sucesso', {
+      formId: form.id,
+      title: form.title
+    });
+
+    return res.status(201).json({
+      success: true,
+      data: form
+    });
+  } catch (error: any) {
+    logger.error('Erro ao criar formulário:', {
+      error: error.message,
+      stack: error.stack,
+      body: req.body
+    });
+
+    // Retornar mensagem de erro mais específica
+    if (error.code === 'P2002') {
+      return res.status(409).json({
+        success: false,
+        message: 'Já existe um formulário com este título'
+      });
+    }
+
+    if (error.code === 'P2003') {
+      return res.status(400).json({
+        success: false,
+        message: 'Usuário criador não encontrado'
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: 'Erro ao criar formulário',
+      error: process.env['NODE_ENV'] === 'development' ? error.message : undefined
+    });
+  }
+});
+
+// PUT /api/forms/:id
+router.put('/:id', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const updates = req.body;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID é obrigatório'
+      });
+    }
+
+    // Remover campos que não devem ser atualizados
+    delete updates.id;
+    delete updates.createdBy;
+    delete updates.createdAt;
+
+    const formId = id as string;
+
+    // ✅ VERIFICAR SE O FORMULÁRIO EXISTE ANTES DE TENTAR ATUALIZAR
+    const existingForm = await prisma.form.findUnique({
+      where: { id: formId }
+    });
+
+    if (!existingForm) {
+      return res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado'
+      });
+    }
+
+    const form = await prisma.form.update({
+      where: { id: formId },
+      data: {
+        ...updates,
+        updatedAt: new Date()
+      },
+      include: {
+        creator: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      }
+    });
+
+    return res.json({
+      success: true,
+      data: form
+    });
+  } catch (error: any) {
+    logger.error('Erro ao atualizar formulário:', error);
+    
+    // ✅ VERIFICAR SE A RESPOSTA JÁ FOI ENVIADA
+    if (res.headersSent) {
+      return;
+    }
+
+    // ✅ TRATAR ERRO P2025 (Record not found) DO PRISMA
+    if (error.code === 'P2025') {
+      return res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado'
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// POST /api/forms/:id/publish
+router.post('/:id/publish', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID é obrigatório'
+      });
+    }
+
+    const formId = id as string;
+
+    // ✅ VERIFICAR SE O FORMULÁRIO EXISTE ANTES DE TENTAR ATUALIZAR
+    const existingForm = await prisma.form.findUnique({
+      where: { id: formId }
+    });
+
+    if (!existingForm) {
+      return res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado'
+      });
+    }
+
+    const form = await prisma.form.update({
+      where: { id: formId },
+      data: {
+        isPublished: true,
+        updatedAt: new Date()
+      },
+      include: {
+        creator: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      }
+    });
+
+    return res.json({
+      success: true,
+      data: form,
+      message: 'Formulário publicado com sucesso'
+    });
+  } catch (error: any) {
+    logger.error('Erro ao publicar formulário:', error);
+    
+    // ✅ VERIFICAR SE A RESPOSTA JÁ FOI ENVIADA
+    if (res.headersSent) {
+      return;
+    }
+
+    // ✅ TRATAR ERRO P2025 (Record not found) DO PRISMA
+    if (error.code === 'P2025') {
+      return res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado'
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// POST /api/forms/:id/unpublish
+router.post('/:id/unpublish', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID é obrigatório'
+      });
+    }
+
+    const formId = id as string;
+
+    // ✅ VERIFICAR SE O FORMULÁRIO EXISTE ANTES DE TENTAR ATUALIZAR
+    const existingForm = await prisma.form.findUnique({
+      where: { id: formId }
+    });
+
+    if (!existingForm) {
+      return res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado'
+      });
+    }
+
+    const form = await prisma.form.update({
+      where: { id: formId },
+      data: {
+        isPublished: false,
+        updatedAt: new Date()
+      },
+      include: {
+        creator: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      }
+    });
+
+    return res.json({
+      success: true,
+      data: form,
+      message: 'Formulário despublicado com sucesso'
+    });
+  } catch (error: any) {
+    logger.error('Erro ao despublicar formulário:', error);
+    
+    // ✅ VERIFICAR SE A RESPOSTA JÁ FOI ENVIADA
+    if (res.headersSent) {
+      return;
+    }
+
+    // ✅ TRATAR ERRO P2025 (Record not found) DO PRISMA
+    if (error.code === 'P2025') {
+      return res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado'
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// DELETE /api/forms/:id
+router.delete('/:id', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID é obrigatório'
+      });
+    }
+
+    const formId = id as string;
+
+    await prisma.form.delete({
+      where: { id: formId }
+    });
+
+    return res.json({
+      success: true,
+      message: 'Formulário excluído com sucesso'
+    });
+  } catch (error) {
+    logger.error('Erro ao excluir formulário:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// GET /api/forms/:id/stats - Estatísticas de um formulário específico
+router.get('/:id/stats', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID é obrigatório'
+      });
+    }
+    
+    const formId = id as string;
+    
+    const form = await prisma.form.findUnique({
+      where: { id: formId }
+    });
+    
+    if (!form) {
+      return res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado'
+      });
+    }
+    
+    // Buscar submissões deste formulário
+    const formSubmissions = await prisma.formSubmission.findMany({
+      where: { formId: formId }
+    });
+    
+    // Calcular estatísticas
+    const total = formSubmissions.length;
+    const pending = formSubmissions.filter(s => s.status === 'pending').length;
+    const approved = formSubmissions.filter(s => s.status === 'approved').length;
+    const rejected = formSubmissions.filter(s => s.status === 'rejected').length;
+    
+    // Contar submissões de hoje
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todaySubmissions = formSubmissions.filter(s => 
+      s.createdAt >= today
+    ).length;
+    
+    // Contar submissões não lidas (usando ActivityLog)
+    const viewedSubmissions = await prisma.activityLog.findMany({
+      where: {
+        resourceType: 'submission',
+        action: 'view',
+        resourceId: { in: formSubmissions.map(s => s.id) }
+      },
+      select: { resourceId: true }
+    });
+    const viewedIds = new Set(viewedSubmissions.map(v => v.resourceId));
+    const unread = formSubmissions.filter(s => !viewedIds.has(s.id)).length;
+    
+    const formSchema = form.formSchema as any;
+    const stats = {
+      total,
+      pending,
+      approved,
+      rejected,
+      unread,
+      todaySubmissions,
+      requiresApproval: formSchema?.approvalWorkflow?.requiresApproval || false
+    };
+    
+    return res.json({
+      success: true,
+      data: stats
+    });
+  } catch (error) {
+    logger.error('Erro ao buscar estatísticas do formulário:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// GET /api/forms/:id/submissions - Submissões de um formulário específico
+router.get('/:id/submissions', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { status, userId } = req.query;
+    
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID é obrigatório'
+      });
+    }
+    
+    const formId = id as string;
+
+    const form = await prisma.form.findUnique({
+      where: { id: formId }
+    });
+    
+    if (!form) {
+      return res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado'
+      });
+    }
+    
+    // Construir filtros
+    const where: any = { formId: formId };
+    if (status) where.status = status;
+    if (userId) where.submittedBy = userId as string;
+    
+    // Buscar submissões
+    const formSubmissions = await prisma.formSubmission.findMany({
+      where,
+      include: {
+        submitter: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    });
+    
+    // Mapear createdAt para submittedAt
+    const mappedSubmissions = formSubmissions.map(sub => ({
+      ...sub,
+      submittedAt: sub.createdAt,
+      reviewedAt: sub.approvedAt
+    }));
+    
+    return res.json({
+      success: true,
+      data: mappedSubmissions
+    });
+  } catch (error) {
+    logger.error('Erro ao buscar submissões do formulário:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// GET /api/forms/stats/batch - Estatísticas de múltiplos formulários
+router.get('/stats/batch', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const { formIds } = req.query;
+    
+    if (!formIds || !Array.isArray(formIds)) {
+      return res.status(400).json({
+        success: false,
+        message: 'formIds é obrigatório e deve ser um array'
+      });
+    }
+    
+    const statsMap: Record<string, any> = {};
+    
+    for (const formId of formIds as string[]) {
+      const form = await prisma.form.findUnique({
+        where: { id: formId }
+      });
+      
+      if (!form) {
+        statsMap[formId] = {
+          total: 0,
+          pending: 0,
+          approved: 0,
+          rejected: 0,
+          unread: 0,
+          todaySubmissions: 0,
+          requiresApproval: false
+        };
+        continue;
+      }
+      
+      // Buscar submissões deste formulário
+      const formSubmissions = await prisma.formSubmission.findMany({
+        where: { formId }
+      });
+      
+      // Calcular estatísticas
+      const total = formSubmissions.length;
+      const pending = formSubmissions.filter(s => s.status === 'pending').length;
+      const approved = formSubmissions.filter(s => s.status === 'approved').length;
+      const rejected = formSubmissions.filter(s => s.status === 'rejected').length;
+      
+      // Contar submissões de hoje
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const todaySubmissions = formSubmissions.filter(s => 
+        s.createdAt >= today
+      ).length;
+      
+      // Contar submissões não lidas
+      const viewedSubmissions = await prisma.activityLog.findMany({
+        where: {
+          resourceType: 'submission',
+          action: 'view',
+          resourceId: { in: formSubmissions.map(s => s.id) }
+        },
+        select: { resourceId: true }
+      });
+      const viewedIds = new Set(viewedSubmissions.map(v => v.resourceId));
+      const unread = formSubmissions.filter(s => !viewedIds.has(s.id)).length;
+      
+      const formSchema = form.formSchema as any;
+      statsMap[formId] = {
+        total,
+        pending,
+        approved,
+        rejected,
+        unread,
+        todaySubmissions,
+        requiresApproval: formSchema?.approvalWorkflow?.requiresApproval || false
+      };
+    }
+    
+    return res.json({
+      success: true,
+      data: statsMap
+    });
+  } catch (error) {
+    logger.error('Erro ao buscar estatísticas em lote:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// GET /api/forms/:formId/columns - Obter colunas customizadas de um formulário
+router.get('/:formId/columns', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const { formId } = req.params;
+    
+    if (!formId) {
+      return res.status(400).json({
+        success: false,
+        message: 'formId é obrigatório'
+      });
+    }
+    
+    const formIdString = formId as string;
+    
+    const form = await prisma.form.findUnique({
+      where: { id: formIdString },
+      select: { formSchema: true }
+    });
+    
+    if (!form) {
+      return res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado'
+      });
+    }
+    
+    const formSchema = form.formSchema as any;
+    const columns = formSchema?.customColumns || [];
+    
+    return res.json({
+      success: true,
+      data: columns
+    });
+  } catch (error) {
+    logger.error('Erro ao buscar colunas customizadas:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// POST /api/forms/:formId/columns - Adicionar coluna customizada
+router.post('/:formId/columns', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
+  try {
+    const { formId } = req.params;
+    const columnData = req.body;
+    
+    if (!formId) {
+      return res.status(400).json({
+        success: false,
+        message: 'formId é obrigatório'
+      });
+    }
+    
+    const formIdString = formId as string;
+    
+    const form = await prisma.form.findUnique({
+      where: { id: formIdString }
+    });
+    
+    if (!form) {
+      return res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado'
+      });
+    }
+    
+    const formSchema = form.formSchema as any;
+    const customColumns = formSchema?.customColumns || [];
+    
+    // Criar nova coluna
+    const newColumn = {
+      id: columnData.id || `col_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      formId: formId,
+      label: columnData.label,
+      key: columnData.key,
+      type: columnData.type || 'text',
+      width: columnData.width || 150,
+      visible: columnData.visible !== undefined ? columnData.visible : true,
+      sortable: columnData.sortable !== undefined ? columnData.sortable : true,
+      editable: columnData.editable !== undefined ? columnData.editable : true,
+      pinned: columnData.pinned || false,
+      options: columnData.options,
+      colorConfig: columnData.colorConfig,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    
+    customColumns.push(newColumn);
+    
+    // Atualizar formulário
+    await prisma.form.update({
+      where: { id: formIdString },
+      data: {
+        formSchema: {
+          ...formSchema,
+          customColumns
+        }
+      }
+    });
+    
+    // Adicionar campo vazio para a nova coluna em todas as submissões existentes
+    const submissions = await prisma.formSubmission.findMany({
+      where: { formId: formIdString }
+    });
+    
+    for (const submission of submissions) {
+      const submissionData = submission.submissionData as any;
+      if (!submissionData[newColumn.id]) {
+        submissionData[newColumn.id] = '';
+        await prisma.formSubmission.update({
+          where: { id: submission.id },
+          data: { submissionData }
+        });
+      }
+    }
+    
+    logger.info('✅ [Backend] Coluna criada:', {
+      id: newColumn.id,
+      label: newColumn.label,
+      type: newColumn.type
+    });
+    
+    return res.status(201).json({
+      success: true,
+      data: newColumn,
+      message: 'Coluna customizada criada com sucesso'
+    });
+  } catch (error) {
+    logger.error('Erro ao criar coluna customizada:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// PUT /api/forms/:formId/columns/:columnId - Atualizar coluna customizada
+router.put('/:formId/columns/:columnId', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
+  try {
+    const { formId, columnId } = req.params;
+    const updates = req.body;
+    
+    if (!formId || !columnId) {
+      return res.status(400).json({
+        success: false,
+        message: 'formId e columnId são obrigatórios'
+      });
+    }
+    
+    const formIdString = formId as string;
+    
+    const form = await prisma.form.findUnique({
+      where: { id: formIdString }
+    });
+    
+    if (!form) {
+      return res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado'
+      });
+    }
+    
+    const formSchema = form.formSchema as any;
+    const customColumns = formSchema?.customColumns || [];
+    
+    const columnIndex = customColumns.findIndex((col: any) => col.id === columnId);
+    
+    if (columnIndex === -1) {
+      return res.status(404).json({
+        success: false,
+        message: 'Coluna não encontrada'
+      });
+    }
+    
+    const oldColumn = customColumns[columnIndex];
+    const updatedColumn = {
+      ...oldColumn,
+      ...updates,
+      updatedAt: new Date().toISOString()
+    };
+    
+    customColumns[columnIndex] = updatedColumn;
+    
+    await prisma.form.update({
+      where: { id: formIdString },
+      data: {
+        formSchema: {
+          ...formSchema,
+          customColumns
+        }
+      }
+    });
+    
+    return res.json({
+      success: true,
+      data: updatedColumn,
+      message: 'Coluna atualizada com sucesso'
+    });
+  } catch (error) {
+    logger.error('Erro ao atualizar coluna customizada:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// DELETE /api/forms/:formId/columns/:columnId - Remover coluna customizada
+router.delete('/:formId/columns/:columnId', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
+  try {
+    const { formId, columnId } = req.params;
+    
+    if (!formId || !columnId) {
+      return res.status(400).json({
+        success: false,
+        message: 'formId e columnId são obrigatórios'
+      });
+    }
+    
+    const formIdString = formId as string;
+    
+    const form = await prisma.form.findUnique({
+      where: { id: formIdString }
+    });
+    
+    if (!form) {
+      return res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado'
+      });
+    }
+    
+    const formSchema = form.formSchema as any;
+    const customColumns = formSchema?.customColumns || [];
+    
+    const columnIndex = customColumns.findIndex((col: any) => col.id === columnId);
+    
+    if (columnIndex === -1) {
+      return res.status(404).json({
+        success: false,
+        message: 'Coluna não encontrada'
+      });
+    }
+    
+    customColumns.splice(columnIndex, 1);
+    
+    await prisma.form.update({
+      where: { id: formIdString },
+      data: {
+        formSchema: {
+          ...formSchema,
+          customColumns
+        }
+      }
+    });
+    
+    return res.json({
+      success: true,
+      message: 'Coluna removida com sucesso'
+    });
+  } catch (error) {
+    logger.error('Erro ao remover coluna customizada:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// PATCH /api/forms/:formId/columns/:columnId/width - Atualizar apenas largura da coluna
+router.patch('/:formId/columns/:columnId/width', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const { formId, columnId } = req.params;
+    const { width } = req.body;
+    
+    if (!formId || !columnId) {
+      return res.status(400).json({
+        success: false,
+        message: 'formId e columnId são obrigatórios'
+      });
+    }
+    
+    if (!width || typeof width !== 'number' || width < 50 || width > 1000) {
+      return res.status(400).json({
+        success: false,
+        message: 'Largura deve ser um número entre 50 e 1000 pixels'
+      });
+    }
+    
+    const formIdString = formId as string;
+
+    const form = await prisma.form.findUnique({
+      where: { id: formIdString }
+    });
+    
+    if (!form) {
+      return res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado'
+      });
+    }
+    
+    const formSchema = form.formSchema as any;
+    const customColumns = formSchema?.customColumns || [];
+    
+    const columnIndex = customColumns.findIndex((col: any) => col.id === columnId);
+    
+    if (columnIndex === -1) {
+      return res.status(404).json({
+        success: false,
+        message: 'Coluna não encontrada'
+      });
+    }
+    
+    const oldWidth = customColumns[columnIndex].width;
+    customColumns[columnIndex].width = width;
+    customColumns[columnIndex].updatedAt = new Date().toISOString();
+    
+    await prisma.form.update({
+      where: { id: formIdString },
+      data: {
+        formSchema: {
+          ...formSchema,
+          customColumns
+        }
+      }
+    });
+    
+    logger.info('✅ [Backend] Largura da coluna atualizada:', {
+      columnId,
+      formId,
+      oldWidth,
+      newWidth: width
+    });
+    
+    return res.json({
+      success: true,
+      data: customColumns[columnIndex],
+      message: 'Largura da coluna atualizada com sucesso'
+    });
+  } catch (error) {
+    logger.error('Erro ao atualizar largura da coluna:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// GET /api/forms/:formId/history - Histórico de um formulário
+router.get('/:formId/history', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const { formId } = req.params;
+    
+    if (!formId) {
+      return res.status(400).json({
+        success: false,
+        message: 'formId é obrigatório'
+      });
+    }
+    
+    // Buscar logs de atividade relacionados ao formulário
+    const formIdString = formId as string;
+    const history = await prisma.activityLog.findMany({
+      where: {
+        resourceType: 'form',
+        resourceId: formIdString
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    });
+    
+    // Mapear para formato esperado pelo frontend
+    const mappedHistory = history.map(log => ({
+      id: log.id,
+      submissionId: null,
+      formId: log.resourceId || '',
+      userId: log.userId || '',
+      userName: (log as any).user?.name || 'Sistema',
+      action: log.action,
+      entityType: 'form' as const,
+      fieldChanged: (log.details as any)?.fieldChanged,
+      oldValue: (log.details as any)?.oldValue,
+      newValue: (log.details as any)?.newValue,
+      timestamp: log.createdAt.toISOString(),
+      metadata: log.details as any
+    }));
+    
+    return res.json({
+      success: true,
+      data: mappedHistory
+    });
+  } catch (error) {
+    logger.error('Erro ao buscar histórico do formulário:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+export { router as formRoutes };

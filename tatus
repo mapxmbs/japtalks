@@ -1,0 +1,21 @@
+[33m34c0157f[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/table-improvements[m[33m)[m docs: Reorganização completa da documentação
+[33mf6f9558a[m docs: Limpeza massiva de documentação temporária
+[33m9c454056[m docs: Documentar soluÃ§Ã£o completa dos filtros do inbox
+[33mdbec394c[m fix: Corrigir erro de compilaÃ§Ã£o TypeScript
+[33mf62faddd[m fix: Limpeza automÃ¡tica de submissÃµes antigas no backend
+[33m56dd0d29[m fix: Filtro robusto no backend para excluir submissÃµes da tabela do inbox
+[33m55fe8166[m debug: Adicionar logs para debug do filtro do inbox
+[33m9f104ad1[m fix: Impedir que novas linhas inseridas na tabela vÃ£o para o inbox
+[33m6e0c9311[m docs: Unificar documentaÃ§Ã£o da tabela avanÃ§ada
+[33m9e9a12ff[m docs: Criar documentaÃ§Ã£o completa da comunicaÃ§Ã£o backend-tabela
+[33m54469935[m fix: Compatibilidade com diferentes formatos de resposta do backend
+[33m2264c6ac[m fix: Corrigir erro de inserÃ§Ã£o de linhas no FormTablePage
+[33m883891a0[m fix: Adicionar verificaÃ§Ã£o de seguranÃ§a para evitar erro de undefined
+[33meb8a13f4[m debug: Adicionar logs detalhados para debug da inserÃ§Ã£o de linhas
+[33mb549d876[m fix: Corrigir erro de inserÃ§Ã£o de linhas na SubmissionsTable
+[33mc62a2065[m feat: Adicionar funcionalidades de aÃ§Ãµes em linhas na SubmissionsTable
+[33m8f445ab0[m fix: Corrigir erro de inicializaÃ§Ã£o das funÃ§Ãµes de undo/redo
+[33m09a04026[m feat: Melhorias na AdvancedDataTable - CorreÃ§Ã£o exportaÃ§Ã£o e otimizaÃ§Ã£o UI
+[33m65169013[m DOCUMENTACAO: Atualizada com correcoes dos botoes aprovar/rejeitar - Nova secao adicionada com problemas identificados e solucoes - Arquivos modificados documentados - Fluxo completo funcionando documentado - Logs de debug adicionados - Status atualizado para 23/10/2025
+[33mf0ab61ab[m CORRECAO: Botoes de Aprovar/Rejeitar - Sistema de Aprovacoes - Token duplicado corrigido - Chave incorreta no approvalService corrigida - Mapeamento de IDs corrigido - Auto-aprovacao para admins permitida - Sistema totalmente funcional
+[33me55edd54[m ðŸŽ¨ Fix: CorreÃ§Ã£o completa das cores nas colunas select

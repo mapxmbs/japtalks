@@ -1,0 +1,40 @@
+export const securityConfig = {
+  cors: {
+    development: [
+      'http://localhost:3000',
+      'http://localhost:5173',
+      'http://localhost:5174',
+      'http://localhost:5175',
+      'http://localhost:5176',
+      'http://localhost:8080'
+    ],
+    production: [
+      'https://admin.japhub.com.br',
+      'https://dashboard.japhub.com.br',
+      'https://forms.japhub.com.br',
+      'https://auth.japhub.com.br'
+    ]
+  },
+  
+  rateLimit: {
+    development: {
+      windowMs: 15 * 60 * 1000,
+      max: 99999 // Praticamente ilimitado para desenvolvimento
+    },
+    production: {
+      windowMs: 15 * 60 * 1000,
+      max: 5000 // 5000 requests a cada 15 min (~333 por minuto) - valor realista
+    }
+  },
+  
+  jwt: {
+    accessTokenExpiry: '15m',
+    refreshTokenExpiry: '7d'
+  }
+};
+
+export const getAllowedOrigins = () => {
+  const isDev = process.env['NODE_ENV'] === 'development';
+  return isDev ? securityConfig.cors.development : securityConfig.cors.production;
+};
+
