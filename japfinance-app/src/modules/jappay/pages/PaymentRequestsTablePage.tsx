@@ -23,6 +23,9 @@ import { exportToExcel, exportToCSV } from '../../../utils/tableExport';
 import { useTablePreferences } from '../../../hooks/useTablePreferences';
 import { useModulePermissions } from '../../../contexts/ModulePermissionContext';
 import { Button } from '../../../components/ui/Button';
+import { TablePageLayout } from '../../../components/layout/TablePageLayout';
+import { useAuthGuard } from '../../../hooks/useAuthGuard';
+import { useSearchHistory } from '../../../hooks/useSearchHistory';
 
 type StatusFilterKey = 'all' | 'pending' | 'scheduled' | 'paid' | 'rejected';
 type TypeFilterKey = 'all' | PaymentRequestType;
@@ -50,6 +53,7 @@ const STATUS_FILTERS: Record<StatusFilterKey, { label: string; statuses?: Paymen
 export const PaymentRequestsTablePage = () => {
   const navigate = useNavigate();
   const { canCreateRequests } = useModulePermissions();
+  const { user } = useAuthGuard();
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilterKey>('all');
   const [typeFilter, setTypeFilter] = useState<TypeFilterKey>('all');
@@ -64,9 +68,27 @@ export const PaymentRequestsTablePage = () => {
   const [total, setTotal] = useState(0);
   const [sortBy, setSortBy] = useState<string | undefined>(undefined);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [statusCounts, setStatusCounts] = useState<Record<StatusFilterKey, number>>({
+    all: 0,
+    pending: 0,
+    scheduled: 0,
+    paid: 0,
+    rejected: 0,
+  });
+  const [typeCounts, setTypeCounts] = useState<Record<TypeFilterKey, number>>({
+    all: 0,
+    INTERNAL: 0,
+    SUPPLIER: 0,
+    BILLS: 0,
+  });
+  const [isLoadingCounts, setIsLoadingCounts] = useState(false);
+  const countsCacheRef = useRef<Map<string, { statusCounts: Record<StatusFilterKey, number>; typeCounts: Record<TypeFilterKey, number>; timestamp: number }>>(new Map());
+  const isFetchingCountsRef = useRef(false);
+  const countsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { recentSearches, addSearch } = useSearchHistory('payment_requests');
   const [showColumnConfig, setShowColumnConfig] = useState(false);
   const [showBulkCancel, setShowBulkCancel] = useState(false);
   const [showBulkStatusChange, setShowBulkStatusChange] = useState(false);
@@ -78,7 +100,7 @@ export const PaymentRequestsTablePage = () => {
   // Controle de requisições para evitar duplicatas
   const abortControllerRef = useRef<AbortController | null>(null);
   const isFetchingRef = useRef(false);
-  const lastPageChangeRef = useRef<number>(0);
+  const lastPageChangeRef = useRef<{ page: number; timestamp: number } | null>(null);
   
   const {
     columns,
@@ -91,6 +113,24 @@ export const PaymentRequestsTablePage = () => {
   } = useTablePreferences();
 
   const fetchRequests = useCallback(async () => {
+    // Criar chave de cache baseada nos parâmetros
+    const cacheKey = JSON.stringify({
+      statusFilter,
+      typeFilter,
+      debouncedSearchTerm,
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+      advancedFilters,
+    });
+
+    // Se os parâmetros não mudaram, não fazer nova requisição
+    if (cacheKey === lastFetchParamsRef.current && isFetchingRef.current) {
+      return;
+    }
+    lastFetchParamsRef.current = cacheKey;
+
     // Cancelar requisição anterior se existir
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -101,18 +141,12 @@ export const PaymentRequestsTablePage = () => {
       return;
     }
 
+    // Criar novo AbortController para esta requisição
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
+    isFetchingRef.current = true;
+
     try {
-      // Criar chave de cache baseada nos parâmetros
-      const cacheKey = JSON.stringify({
-        statusFilter,
-        typeFilter,
-        debouncedSearchTerm,
-        page,
-        limit,
-        sortBy,
-        sortOrder,
-        advancedFilters,
-      });
 
       // Verificar cache (válido por 30 segundos)
       const cached = cacheRef.current.get(cacheKey);
@@ -120,13 +154,10 @@ export const PaymentRequestsTablePage = () => {
       if (cached && (now - cached.timestamp) < 30000) {
         setRequests(cached.data);
         setTotal(cached.total);
+        isFetchingRef.current = false;
+        abortControllerRef.current = null;
         return; // Retornar dados do cache sem fazer requisição
       }
-
-      // Criar novo AbortController
-      const abortController = new AbortController();
-      abortControllerRef.current = abortController;
-      isFetchingRef.current = true;
 
       setIsLoading(true);
       const filters = STATUS_FILTERS[statusFilter].statuses;
@@ -143,7 +174,7 @@ export const PaymentRequestsTablePage = () => {
         ...advancedFilters,
       }, abortController.signal); // Passar signal para cancelamento
 
-      // Verificar se foi cancelado
+      // Verificar se foi cancelado antes de processar
       if (abortController.signal.aborted) {
         return;
       }
@@ -171,14 +202,212 @@ export const PaymentRequestsTablePage = () => {
       if (error.name === 'AbortError' || error.name === 'CanceledError' || error.code === 'ERR_CANCELED') {
         return;
       }
-      console.error(error);
-      toast.error('Não foi possível carregar as solicitações.');
+      
+      console.error('Erro ao buscar solicitações:', error);
+      
+      // Detectar tipo de erro e mostrar mensagem apropriada
+      const isNetworkError = error.code === 'ERR_NETWORK' || error.message?.includes('Network Error');
+      const isServerError = error.response?.status >= 500;
+      const errorMessage = error.response?.data?.errorMessage || error.response?.data?.message || error.message || '';
+      const isDatabaseError = 
+        errorMessage.includes('Can\'t reach database server') ||
+        errorMessage.includes('database server') ||
+        errorMessage.includes('P1001') || // Prisma connection error code
+        error.response?.data?.error?.includes('P1001') ||
+        errorMessage.includes('pooler.supabase.com');
+      
+      if (isDatabaseError) {
+        toast.error('Banco de dados temporariamente indisponível. Verifique a conexão ou tente novamente em alguns instantes.', {
+          duration: 6000,
+        });
+      } else if (isNetworkError) {
+        toast.error('Erro de conexão. Verifique sua internet e tente novamente.');
+      } else if (isServerError) {
+        toast.error('Erro no servidor. Tente novamente em alguns instantes.');
+      } else {
+        toast.error(error.response?.data?.message || 'Não foi possível carregar as solicitações.');
+      }
+      
+      // Manter dados anteriores se houver (não limpar a tabela em caso de erro)
+      // setRequests([]); // Removido para não limpar dados em caso de erro
     } finally {
       isFetchingRef.current = false;
       setIsLoading(false);
       abortControllerRef.current = null;
     }
   }, [statusFilter, typeFilter, debouncedSearchTerm, advancedFilters, page, limit, sortBy, sortOrder]);
+
+  // Função separada para buscar contadores (otimizada e com cache)
+  // IMPORTANTE: Esta função faz múltiplas requisições, então deve ser chamada com cuidado
+  const fetchCounts = useCallback(async () => {
+    // Evitar múltiplas requisições simultâneas
+    if (isFetchingCountsRef.current || isLoadingCounts) {
+      return;
+    }
+
+    // Chave de cache baseada apenas em filtros que afetam os totais (não inclui paginação)
+    const countsCacheKey = JSON.stringify({
+      debouncedSearchTerm,
+      advancedFilters,
+    });
+
+    // Verificar cache (válido por 2 minutos - contadores não mudam tão frequentemente)
+    const cached = countsCacheRef.current.get(countsCacheKey);
+    const now = Date.now();
+    if (cached && (now - cached.timestamp) < 120000) {
+      setStatusCounts(cached.statusCounts);
+      setTypeCounts(cached.typeCounts);
+      return;
+    }
+
+    // Aguardar um pouco antes de buscar (debounce adicional)
+    // Isso evita que múltiplas mudanças rápidas de filtro disparem muitas requisições
+    await new Promise(resolve => setTimeout(resolve, 200));
+    
+    // Verificar novamente se ainda precisa buscar (pode ter sido cancelado)
+    if (isFetchingCountsRef.current || isLoadingCounts) {
+      return;
+    }
+
+    try {
+      isFetchingCountsRef.current = true;
+      setIsLoadingCounts(true);
+
+      // Buscar apenas o total geral primeiro (mais rápido)
+      const allResponse = await japFinanceApi.listRequests({ 
+        page: 1, 
+        limit: 1, 
+        search: debouncedSearchTerm || undefined, 
+        ...advancedFilters 
+      });
+
+      const totalAll = allResponse.pagination?.total || 0;
+
+      // Atualizar "all" imediatamente
+      setStatusCounts((prev) => ({ ...prev, all: totalAll }));
+      setTypeCounts((prev) => ({ ...prev, all: totalAll }));
+
+      // Se não houver resultados, não precisa buscar os outros
+      if (totalAll === 0) {
+        const emptyCounts: Record<StatusFilterKey, number> = {
+          all: 0,
+          pending: 0,
+          scheduled: 0,
+          paid: 0,
+          rejected: 0,
+        };
+        const emptyTypeCounts: Record<TypeFilterKey, number> = {
+          all: 0,
+          INTERNAL: 0,
+          SUPPLIER: 0,
+          BILLS: 0,
+        };
+        setStatusCounts(emptyCounts);
+        setTypeCounts(emptyTypeCounts);
+        countsCacheRef.current.set(countsCacheKey, {
+          statusCounts: emptyCounts,
+          typeCounts: emptyTypeCounts,
+          timestamp: now,
+        });
+        return;
+      }
+
+      // Buscar totais em lotes menores para não sobrecarregar
+      // Primeiro lote: status (com pequeno delay entre cada para não sobrecarregar o servidor)
+      const pendingResponse = await japFinanceApi.listRequests({ 
+        page: 1, 
+        limit: 1, 
+        status: STATUS_FILTERS.pending.statuses, 
+        search: debouncedSearchTerm || undefined, 
+        ...advancedFilters 
+      });
+      
+      await new Promise(resolve => setTimeout(resolve, 50));
+      
+      const [scheduledResponse, paidResponse, rejectedResponse] = await Promise.all([
+        japFinanceApi.listRequests({ page: 1, limit: 1, status: STATUS_FILTERS.scheduled.statuses, search: debouncedSearchTerm || undefined, ...advancedFilters }),
+        japFinanceApi.listRequests({ page: 1, limit: 1, status: STATUS_FILTERS.paid.statuses, search: debouncedSearchTerm || undefined, ...advancedFilters }),
+        japFinanceApi.listRequests({ page: 1, limit: 1, status: STATUS_FILTERS.rejected.statuses, search: debouncedSearchTerm || undefined, ...advancedFilters }),
+      ]);
+
+      // Atualizar status counts imediatamente
+      const newStatusCounts: Record<StatusFilterKey, number> = {
+        all: totalAll,
+        pending: pendingResponse.pagination?.total || 0,
+        scheduled: scheduledResponse.pagination?.total || 0,
+        paid: paidResponse.pagination?.total || 0,
+        rejected: rejectedResponse.pagination?.total || 0,
+      };
+      setStatusCounts(newStatusCounts);
+
+      // Segundo lote: tipos (após um delay maior para não sobrecarregar)
+      await new Promise(resolve => setTimeout(resolve, 150));
+
+      // Verificar novamente se ainda precisa buscar (pode ter sido cancelado)
+      if (!isFetchingCountsRef.current) {
+        return;
+      }
+
+      const internalResponse = await japFinanceApi.listRequests({ 
+        page: 1, 
+        limit: 1, 
+        requestType: 'INTERNAL', 
+        search: debouncedSearchTerm || undefined, 
+        ...advancedFilters 
+      });
+      
+      await new Promise(resolve => setTimeout(resolve, 50));
+      
+      const [supplierResponse, billsResponse] = await Promise.all([
+        japFinanceApi.listRequests({ page: 1, limit: 1, requestType: 'SUPPLIER', search: debouncedSearchTerm || undefined, ...advancedFilters }),
+        japFinanceApi.listRequests({ page: 1, limit: 1, requestType: 'BILLS', search: debouncedSearchTerm || undefined, ...advancedFilters }),
+      ]);
+
+      const newTypeCounts: Record<TypeFilterKey, number> = {
+        all: totalAll,
+        INTERNAL: internalResponse.pagination?.total || 0,
+        SUPPLIER: supplierResponse.pagination?.total || 0,
+        BILLS: billsResponse.pagination?.total || 0,
+      };
+      setTypeCounts(newTypeCounts);
+
+      // Salvar no cache
+      countsCacheRef.current.set(countsCacheKey, {
+        statusCounts: newStatusCounts,
+        typeCounts: newTypeCounts,
+        timestamp: now,
+      });
+
+      // Limitar cache a 20 entradas
+      if (countsCacheRef.current.size > 20) {
+        const firstKey = countsCacheRef.current.keys().next().value;
+        if (firstKey) {
+          countsCacheRef.current.delete(firstKey);
+        }
+      }
+    } catch (error: any) {
+      // Ignorar erros de cancelamento
+      if (error.name === 'AbortError' || error.name === 'CanceledError' || error.code === 'ERR_CANCELED') {
+        return;
+      }
+      
+      console.error('Erro ao buscar contadores:', error);
+      
+      // Não mostrar erro ao usuário para contadores (não é crítico)
+      // Apenas manter valores anteriores ou usar total geral
+      const isDatabaseError = error.response?.data?.message?.includes('database') || 
+                             error.response?.data?.message?.includes('Can\'t reach database');
+      
+      if (isDatabaseError) {
+        // Se houver erro de banco, não tentar buscar contadores novamente por um tempo
+        // Limpar cache de contadores para forçar nova busca quando o banco voltar
+        countsCacheRef.current.clear();
+      }
+    } finally {
+      isFetchingCountsRef.current = false;
+      setIsLoadingCounts(false);
+    }
+  }, [debouncedSearchTerm, advancedFilters]);
 
   // Prefetch de páginas adjacentes
   const prefetchPage = useCallback(async (targetPage: number) => {
@@ -208,8 +437,6 @@ export const PaymentRequestsTablePage = () => {
         status: filters,
         requestType: type,
         search: debouncedSearchTerm || undefined,
-        sortBy: sortBy || undefined,
-        sortOrder: sortBy ? sortOrder : undefined,
         ...advancedFilters,
       });
 
@@ -259,6 +486,11 @@ export const PaymentRequestsTablePage = () => {
     searchTimeoutRef.current = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
       setPage(1); // Resetar para primeira página ao buscar
+      
+      // Salvar no histórico se tiver valor
+      if (searchTerm.trim()) {
+        addSearch(searchTerm.trim());
+      }
     }, 300);
 
     return () => {
@@ -266,17 +498,81 @@ export const PaymentRequestsTablePage = () => {
         clearTimeout(searchTimeoutRef.current);
       }
     };
-  }, [searchTerm]);
+  }, [searchTerm, addSearch]);
 
+  // Debounce para fetchRequests para evitar múltiplas chamadas rápidas
+  const fetchRequestsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastFetchParamsRef = useRef<string>('');
+  
   useEffect(() => {
-    fetchRequests();
+    // Limpar timeout anterior
+    if (fetchRequestsTimeoutRef.current) {
+      clearTimeout(fetchRequestsTimeoutRef.current);
+    }
+
+    // Debounce de 150ms para evitar requisições muito rápidas
+    fetchRequestsTimeoutRef.current = setTimeout(() => {
+      fetchRequests();
+    }, 150);
+
+    return () => {
+      if (fetchRequestsTimeoutRef.current) {
+        clearTimeout(fetchRequestsTimeoutRef.current);
+      }
+    };
   }, [fetchRequests]);
+
+  // Buscar contadores separadamente (com debounce mais longo para evitar muitas requisições)
+  // Só buscar quando não houver busca ativa ou filtros avançados (para não sobrecarregar)
+  useEffect(() => {
+    // Limpar timeout anterior se existir
+    if (countsTimeoutRef.current) {
+      clearTimeout(countsTimeoutRef.current);
+    }
+
+    // Não buscar contadores se houver busca ou filtros avançados ativos (muito custoso)
+    const hasActiveSearch = debouncedSearchTerm.trim().length > 0;
+    const hasActiveAdvancedFilters = Object.keys(advancedFilters).length > 0;
+
+    // Se houver busca ou filtros avançados, usar apenas o total geral
+    if (hasActiveSearch || hasActiveAdvancedFilters) {
+      // Atualizar apenas o "all" com o total atual
+      setStatusCounts((prev) => ({ ...prev, all: total }));
+      setTypeCounts((prev) => ({ ...prev, all: total }));
+      return;
+    }
+
+    // Caso contrário, buscar contadores completos (com debounce longo)
+    // Aumentar debounce para 3s para evitar requisições durante mudanças rápidas de filtro
+    // Só buscar se não estiver carregando dados principais
+    if (!isLoading) {
+      countsTimeoutRef.current = setTimeout(() => {
+        // Verificar novamente antes de buscar (pode ter mudado durante o debounce)
+        const stillNoSearch = !debouncedSearchTerm.trim().length;
+        const stillNoAdvancedFilters = Object.keys(advancedFilters).length === 0;
+        const stillNotLoading = !isLoading;
+        
+        if (stillNoSearch && stillNoAdvancedFilters && stillNotLoading && !isFetchingCountsRef.current) {
+          fetchCounts();
+        }
+      }, 3000); // Debounce de 3s para evitar requisições excessivas
+    }
+
+    return () => {
+      if (countsTimeoutRef.current) {
+        clearTimeout(countsTimeoutRef.current);
+      }
+    };
+  }, [fetchCounts, debouncedSearchTerm, advancedFilters, total]);
 
   // Cleanup: cancelar requisições pendentes ao desmontar
   useEffect(() => {
     return () => {
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
+      }
+      if (countsTimeoutRef.current) {
+        clearTimeout(countsTimeoutRef.current);
       }
     };
   }, []);
@@ -285,7 +581,24 @@ export const PaymentRequestsTablePage = () => {
     setSelectedRequestForDetails(request);
   }, []);
 
+  // Proteção contra múltiplos cliques rápidos
+  const lastSortClickRef = useRef<{ column: string; timestamp: number } | null>(null);
+  
   const handleSort = useCallback((column: string) => {
+    // Prevenir cliques muito rápidos (< 300ms)
+    const now = Date.now();
+    if (lastSortClickRef.current && 
+        lastSortClickRef.current.column === column && 
+        (now - lastSortClickRef.current.timestamp) < 300) {
+      return; // Ignorar clique muito rápido
+    }
+    lastSortClickRef.current = { column, timestamp: now };
+
+    // Prevenir ordenação durante carregamento
+    if (isLoading || isFetchingRef.current) {
+      return;
+    }
+
     // Limpar cache ao ordenar (forçar nova requisição)
     cacheRef.current.clear();
     
@@ -298,21 +611,101 @@ export const PaymentRequestsTablePage = () => {
       setSortOrder('asc');
     }
     setPage(1); // Resetar para primeira página ao ordenar
-  }, [sortBy]);
+  }, [sortBy, isLoading]);
 
-  // Throttle para navegação de páginas (evitar cliques duplos)
-  const handlePageChange = useCallback((newPage: number) => {
+  // Proteção contra múltiplos cliques nos filtros
+  const filterChangeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastFilterChangeRef = useRef<{ type: 'status' | 'type'; value: string; timestamp: number } | null>(null);
+
+  // Handlers otimizados para mudanças de filtro (com throttle)
+  const handleStatusFilterChange = useCallback((filter: StatusFilterKey) => {
+    // Prevenir mudanças muito rápidas (< 200ms)
     const now = Date.now();
-    const throttleDelay = 300; // 300ms entre mudanças de página
-    
-    // Ignorar se muito rápido
-    if (now - lastPageChangeRef.current < throttleDelay) {
+    if (lastFilterChangeRef.current && 
+        lastFilterChangeRef.current.type === 'status' &&
+        lastFilterChangeRef.current.value === filter &&
+        (now - lastFilterChangeRef.current.timestamp) < 200) {
+      return; // Ignorar clique muito rápido no mesmo filtro
+    }
+    lastFilterChangeRef.current = { type: 'status', value: filter, timestamp: now };
+
+    // Prevenir mudanças durante carregamento
+    if (isLoading || isFetchingRef.current) {
       return;
     }
+
+    // Limpar timeout anterior
+    if (filterChangeTimeoutRef.current) {
+      clearTimeout(filterChangeTimeoutRef.current);
+    }
+
+    // Throttle de 100ms para evitar múltiplas mudanças rápidas
+    filterChangeTimeoutRef.current = setTimeout(() => {
+      // Cancelar busca de contadores em andamento
+      if (countsTimeoutRef.current) {
+        clearTimeout(countsTimeoutRef.current);
+        countsTimeoutRef.current = null;
+      }
+      
+      setStatusFilter(filter);
+      setPage(1);
+      // Limpar cache ao mudar filtro
+      cacheRef.current.clear();
+    }, 100);
+  }, [isLoading]);
+
+  const handleTypeFilterChange = useCallback((filter: TypeFilterKey) => {
+    // Prevenir mudanças muito rápidas (< 200ms)
+    const now = Date.now();
+    if (lastFilterChangeRef.current && 
+        lastFilterChangeRef.current.type === 'type' &&
+        lastFilterChangeRef.current.value === filter &&
+        (now - lastFilterChangeRef.current.timestamp) < 200) {
+      return; // Ignorar clique muito rápido no mesmo filtro
+    }
+    lastFilterChangeRef.current = { type: 'type', value: filter, timestamp: now };
+
+    // Prevenir mudanças durante carregamento
+    if (isLoading || isFetchingRef.current) {
+      return;
+    }
+
+    // Limpar timeout anterior
+    if (filterChangeTimeoutRef.current) {
+      clearTimeout(filterChangeTimeoutRef.current);
+    }
+
+    // Throttle de 100ms para evitar múltiplas mudanças rápidas
+    filterChangeTimeoutRef.current = setTimeout(() => {
+      // Cancelar busca de contadores em andamento
+      if (countsTimeoutRef.current) {
+        clearTimeout(countsTimeoutRef.current);
+        countsTimeoutRef.current = null;
+      }
+      
+      setTypeFilter(filter);
+      setPage(1);
+      // Limpar cache ao mudar filtro
+      cacheRef.current.clear();
+    }, 100);
+  }, [isLoading]);
+
+  const handlePageChange = useCallback((newPage: number) => {
+    // Prevenir mudanças muito rápidas (< 300ms) ou durante carregamento
+    const now = Date.now();
+    if (lastPageChangeRef.current && 
+        lastPageChangeRef.current.page === newPage && 
+        (now - lastPageChangeRef.current.timestamp) < 300) {
+      return; // Ignorar clique muito rápido na mesma página
+    }
     
-    lastPageChangeRef.current = now;
+    if (isLoading || isFetchingRef.current) {
+      return; // Prevenir mudanças durante carregamento
+    }
+
+    lastPageChangeRef.current = { page: newPage, timestamp: now };
     setPage(newPage);
-  }, []);
+  }, [isLoading]);
 
   const handleSelectAll = useCallback((checked: boolean) => {
     if (checked) {
@@ -342,26 +735,32 @@ export const PaymentRequestsTablePage = () => {
     setSelectedRequestForCancel(request);
   }, []);
 
-  const handleExport = useCallback(async (format: 'excel' | 'csv') => {
+  const handleExport = useCallback(async (format: 'excel' | 'csv', scope: 'selected' | 'current' | 'all' = 'all') => {
     try {
-      const filters = STATUS_FILTERS[statusFilter].statuses;
-      const type = typeFilter === 'all' ? undefined : typeFilter;
+      let dataToExport: PaymentRequest[] = [];
 
-      // Buscar todos os dados (sem paginação) para exportação
-      const response = await japFinanceApi.listRequests({
-        page: 1,
-        limit: 10000, // Limite alto para pegar todos
-        status: filters,
-        requestType: type,
-        search: debouncedSearchTerm || undefined,
-        sortBy: sortBy || undefined,
-        sortOrder: sortBy ? sortOrder : undefined,
-        ...advancedFilters,
-      });
+      if (scope === 'selected' && selectedIds.size > 0) {
+        // Exportar apenas selecionados
+        dataToExport = requests.filter((r) => selectedIds.has(r.id));
+      } else if (scope === 'current') {
+        // Exportar página atual
+        dataToExport = requests;
+      } else {
+        // Exportar todos (buscar sem paginação)
+        const filters = STATUS_FILTERS[statusFilter].statuses;
+        const type = typeFilter === 'all' ? undefined : typeFilter;
 
-      const dataToExport = selectedIds.size > 0
-        ? response.data.filter((r) => selectedIds.has(r.id))
-        : response.data;
+        const response = await japFinanceApi.listRequests({
+          page: 1,
+          limit: 10000, // Limite alto para pegar todos
+          status: filters,
+          requestType: type,
+          search: debouncedSearchTerm || undefined,
+          ...advancedFilters,
+        });
+
+        dataToExport = response.data;
+      }
 
       if (format === 'excel') {
         await exportToExcel(dataToExport, 'solicitacoes-pagamento');
@@ -369,12 +768,12 @@ export const PaymentRequestsTablePage = () => {
         await exportToCSV(dataToExport, 'solicitacoes-pagamento');
       }
 
-      toast.success(`Exportação ${format.toUpperCase()} concluída com sucesso!`);
+      toast.success(`Exportação ${format.toUpperCase()} concluída! ${dataToExport.length} registro(s) exportado(s).`);
     } catch (error) {
       console.error('Erro ao exportar:', error);
       toast.error('Não foi possível exportar os dados.');
     }
-  }, [statusFilter, typeFilter, debouncedSearchTerm, advancedFilters, sortBy, sortOrder, selectedIds]);
+  }, [statusFilter, typeFilter, debouncedSearchTerm, advancedFilters, selectedIds, requests]);
 
   const handleBulkCancel = useCallback(async (reason: string) => {
     try {
@@ -407,40 +806,55 @@ export const PaymentRequestsTablePage = () => {
   }, [requests, selectedIds]);
 
   return (
-    <div className="flex h-screen flex-col bg-japhub-gray-light">
-      <div className="flex-1 overflow-auto p-6">
-        <div className="mx-auto w-full">
-          <div className="mb-6 flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-japhub-gray-dark">Tabela de Solicitações</h1>
-              <p className="mt-1 text-sm text-japhub-gray-medium">
-                Visualize e gerencie todas as solicitações de pagamento em formato tabular
-              </p>
+    <TablePageLayout user={user} title="Solicitações de Pagamento">
+      <div className="flex h-full flex-col">
+        {/* Toolbar compacta */}
+        <div className="border-b border-neutral-200 bg-white px-4 py-2">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex-1">
+              <TableToolbar
+                searchTerm={searchTerm}
+                onSearchChange={setSearchTerm}
+                statusFilter={statusFilter}
+                onStatusFilterChange={handleStatusFilterChange}
+                typeFilter={typeFilter}
+                onTypeFilterChange={handleTypeFilterChange}
+                advancedFilters={advancedFilters}
+                onAdvancedFiltersChange={(filters) => {
+                  // Cancelar busca de contadores em andamento
+                  if (countsTimeoutRef.current) {
+                    clearTimeout(countsTimeoutRef.current);
+                    countsTimeoutRef.current = null;
+                  }
+                  
+                  setAdvancedFilters(filters);
+                  setPage(1);
+                  cacheRef.current.clear();
+                }}
+                onExport={handleExport}
+                onColumnConfig={() => setShowColumnConfig(true)}
+                canCreate={canCreateRequests()}
+                recentSearches={recentSearches}
+                resultCount={total}
+                statusCounts={statusCounts}
+                typeCounts={typeCounts}
+                selectedCount={selectedIds.size}
+              />
             </div>
             <Button
               variant="secondary"
-              size="md"
+              size="sm"
               onClick={() => navigate('/jappay/requests')}
+              className="shrink-0"
             >
-              <List className="mr-2 h-4 w-4" />
-              Ver em Lista
+              <List className="mr-1.5 h-3.5 w-3.5" />
+              Lista
             </Button>
           </div>
+        </div>
 
-          <TableToolbar
-            searchTerm={searchTerm}
-            onSearchChange={setSearchTerm}
-            statusFilter={statusFilter}
-            onStatusFilterChange={setStatusFilter}
-            typeFilter={typeFilter}
-            onTypeFilterChange={setTypeFilter}
-            advancedFilters={advancedFilters}
-            onAdvancedFiltersChange={setAdvancedFilters}
-            onExport={handleExport}
-            onColumnConfig={() => setShowColumnConfig(true)}
-            canCreate={canCreateRequests()}
-          />
-
+        {/* Filtros ativos e ações em massa */}
+        <div className="border-b border-neutral-200 bg-white px-4 py-1.5">
           <ActiveFiltersChips
             filters={advancedFilters}
             onRemoveFilter={(key) => {
@@ -471,7 +885,10 @@ export const PaymentRequestsTablePage = () => {
               onExport={handleExport}
             />
           )}
+        </div>
 
+        {/* Tabela - ocupa todo o espaço restante */}
+        <div className="flex-1 overflow-auto px-4 py-2">
           <PaymentRequestsTable
             requests={requests}
             isLoading={isLoading}
@@ -497,6 +914,7 @@ export const PaymentRequestsTablePage = () => {
       {selectedRequestForDetails && (
         <PaymentRequestDetailsModal
           request={selectedRequestForDetails}
+          isOpen={!!selectedRequestForDetails}
           onClose={() => setSelectedRequestForDetails(null)}
         />
       )}
@@ -504,8 +922,9 @@ export const PaymentRequestsTablePage = () => {
       {selectedRequestForEdit && (
         <EditRequestModal
           request={selectedRequestForEdit}
+          isOpen={!!selectedRequestForEdit}
           onClose={() => setSelectedRequestForEdit(null)}
-          onSuccess={() => {
+          onUpdated={() => {
             setSelectedRequestForEdit(null);
             fetchRequests();
           }}
@@ -515,8 +934,9 @@ export const PaymentRequestsTablePage = () => {
       {selectedRequestForCancel && (
         <CancelRequestModal
           request={selectedRequestForCancel}
+          isOpen={!!selectedRequestForCancel}
           onClose={() => setSelectedRequestForCancel(null)}
-          onSuccess={() => {
+          onCanceled={() => {
             setSelectedRequestForCancel(null);
             fetchRequests();
           }}
@@ -549,7 +969,7 @@ export const PaymentRequestsTablePage = () => {
           onClose={() => setShowBulkStatusChange(false)}
         />
       )}
-    </div>
+    </TablePageLayout>
   );
 };
 
