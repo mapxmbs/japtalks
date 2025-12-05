@@ -250,20 +250,9 @@ export const DashboardPage = () => {
         if (dateRange.endDate) filters.endDate = dateRange.endDate;
         
         const data = await japFinanceApi.getTimelineData(filters);
-        console.log('[DashboardPage] Timeline data recebido:', {
-          hasData: !!data,
-          timelineLength: data?.timeline?.length || 0,
-          period: data?.period,
-          filters,
-        });
         setTimelineData(data);
       } catch (error: any) {
         console.error('[DashboardPage] Erro ao carregar dados de timeline:', error);
-        console.error('[DashboardPage] Detalhes do erro:', {
-          message: error?.message,
-          response: error?.response?.data,
-          status: error?.response?.status,
-        });
         setTimelineData(null);
       } finally {
         setIsLoadingTimeline(false);

@@ -1961,12 +1961,6 @@ export class JAPFinanceService {
       lte: end,
     };
 
-    logger.info('Timeline data query', {
-      startDate: start.toISOString(),
-      endDate: end.toISOString(),
-      filtersApplied: Object.keys(filtersWithoutDate).length,
-    });
-
     // Buscar todas as solicitações do período
     const requests = await prisma.paymentRequest.findMany({
       where,
@@ -1979,13 +1973,6 @@ export class JAPFinanceService {
       orderBy: {
         createdAt: 'asc',
       },
-    });
-
-    logger.info('Timeline requests found', {
-      requestsCount: requests.length,
-      startDate: start.toISOString(),
-      endDate: end.toISOString(),
-      whereClause: JSON.stringify(Object.keys(where)),
     });
 
     // Criar mapa de dias

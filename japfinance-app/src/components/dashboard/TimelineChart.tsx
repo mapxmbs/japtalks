@@ -15,15 +15,8 @@ interface TimelineChartProps {
 export const TimelineChart: React.FC<TimelineChartProps> = ({ data, isLoading, className }) => {
   const chartData = useMemo(() => {
     if (!data?.timeline) {
-      console.log('[TimelineChart] Sem dados de timeline:', { hasData: !!data, timeline: data?.timeline });
       return [];
     }
-
-    console.log('[TimelineChart] Processando dados:', {
-      timelineLength: data.timeline.length,
-      firstPoint: data.timeline[0],
-      lastPoint: data.timeline[data.timeline.length - 1],
-    });
 
     return data.timeline.map((point) => {
       const date = parseISO(point.date);

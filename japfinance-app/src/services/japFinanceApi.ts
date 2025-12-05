@@ -152,10 +152,6 @@ export const japFinanceApi = {
 
   async getTimelineData(filters?: DashboardFilters): Promise<TimelineData> {
     const normalizedParams = normalizeQuery(filters as unknown as ListPaymentRequestsQuery);
-    console.log('[japFinanceApi] Timeline request params:', {
-      filters,
-      normalizedParams,
-    });
     
     const { data } = await api.get<{ success: boolean; data: TimelineData }>(
       '/api/japfinance/dashboard/timeline',
