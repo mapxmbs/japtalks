@@ -250,7 +250,9 @@ export const ListPaymentRequestsSchema = z.object({
   createdStart: z.coerce.date().optional(),
   createdEnd: z.coerce.date().optional(),
   amountMin: z.coerce.number().nonnegative().optional(),
-  amountMax: z.coerce.number().nonnegative().optional()
+  amountMax: z.coerce.number().nonnegative().optional(),
+  sortBy: z.string().max(50).optional(),
+  sortOrder: z.enum(['asc', 'desc']).optional()
 }).superRefine((data, ctx) => {
   if (data.dueStart && data.dueEnd && data.dueStart > data.dueEnd) {
     ctx.addIssue({

@@ -64,12 +64,12 @@ export const PaymentRequestsTable = ({
   }
 
   return (
-    <div className="rounded-xl border border-neutral-200 bg-white shadow-sm">
+    <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
       <div className="overflow-x-auto">
         <table className="w-full">
-          <thead className="bg-japhub-gray-light">
+          <thead className="bg-neutral-50 border-b border-neutral-200">
             <tr>
-              <th className="w-12 px-4 py-3">
+              <th className="w-10 px-2 py-1.5 border-r border-neutral-300">
                 <input
                   type="checkbox"
                   checked={allSelected}
@@ -77,19 +77,20 @@ export const PaymentRequestsTable = ({
                     if (input) input.indeterminate = someSelected && !allSelected;
                   }}
                   onChange={(e) => onSelectAll(e.target.checked)}
-                  className="h-4 w-4 rounded border-neutral-300 text-info-600 focus:ring-info-500"
+                  className="h-3.5 w-3.5 rounded border-neutral-300 text-info-600 focus:ring-info-500"
                 />
               </th>
-              {visibleColumns.map((column) => (
+              {visibleColumns.map((column, index, array) => (
                 <TableHeaderCell
                   key={column.id}
                   column={column}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={onSort}
+                  isLastColumn={index === array.length - 1}
                 />
               ))}
-              <th className="w-20 px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">
+              <th className="w-16 px-2 py-1.5 text-right text-[10px] font-semibold uppercase tracking-wide text-japhub-gray-medium border-r-0">
                 Ações
               </th>
             </tr>

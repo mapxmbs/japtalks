@@ -1,3 +1,4 @@
+import { memo, useState, useCallback } from 'react';
 import clsx from 'clsx';
 
 export interface FilterTab {
@@ -32,6 +33,23 @@ export const FilterTabs = ({
   stretch = true,
   variant = 'default',
 }: FilterTabsProps) => {
+  const [isChanging, setIsChanging] = useState(false);
+
+  const handleChange = useCallback((tabId: string) => {
+    // Prevenir múltiplos cliques rápidos
+    if (isChanging || tabId === activeTab) {
+      return;
+    }
+
+    setIsChanging(true);
+    onChange(tabId);
+    
+    // Resetar após 300ms
+    setTimeout(() => {
+      setIsChanging(false);
+    }, 300);
+  }, [isChanging, activeTab, onChange]);
+
   return (
     <div
       className={clsx(
@@ -48,8 +66,8 @@ export const FilterTabs = ({
 
         const baseClasses =
           variant === 'default'
-            ? 'rounded-lg px-4 py-2'
-            : 'rounded-full px-3 py-1 border border-neutral-200 bg-white shadow-sm';
+            ? 'rounded-lg px-2.5 py-1 text-xs'
+            : 'rounded-full px-2.5 py-1 text-xs border border-neutral-200 bg-white shadow-sm';
         const inactiveClasses =
           variant === 'default'
             ? 'text-japhub-gray-medium hover:bg-japhub-gray-light'
@@ -59,12 +77,14 @@ export const FilterTabs = ({
           <button
             key={tab.id}
             type="button"
-            onClick={() => onChange(tab.id)}
+            onClick={() => handleChange(tab.id)}
+            disabled={isChanging}
             className={clsx(
               'text-sm font-semibold transition-colors duration-200',
               stretch ? 'flex-1' : '',
               baseClasses,
               !isActive && inactiveClasses,
+              isChanging && 'opacity-50 cursor-wait',
             )}
             style={
               isActive
@@ -78,7 +98,9 @@ export const FilterTabs = ({
           >
             <span className="inline-flex items-center gap-1">
               {tab.label}
-              {typeof tab.count !== 'undefined' && <span className="text-xs text-japhub-gray-medium">({tab.count})</span>}
+              {typeof tab.count !== 'undefined' && tab.count !== null && (
+                <span className="text-xs text-japhub-gray-medium">({tab.count.toLocaleString('pt-BR')})</span>
+              )}
             </span>
           </button>
         );

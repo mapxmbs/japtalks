@@ -79,26 +79,26 @@ export const ActiveFiltersChips = ({ filters, onRemoveFilter, onClearAll }: Acti
   }
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       {activeFilters.map((filter) => (
         <span
           key={filter.key}
-          className="inline-flex items-center gap-2 rounded-full border border-info-200 bg-info-50 px-3 py-1 text-sm text-info-900"
+          className="inline-flex items-center gap-1 rounded-full border border-info-200 bg-info-50 px-2 py-0.5 text-xs text-info-900"
         >
-          {filter.label}
+          <span className="truncate max-w-[200px]">{filter.label}</span>
           <button
             onClick={() => onRemoveFilter(filter.key)}
-            className="text-info-700 hover:text-info-900"
+            className="text-info-700 hover:text-info-900 shrink-0"
             aria-label="Remover filtro"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3 w-3" />
           </button>
         </span>
       ))}
       {activeFilters.length > 1 && (
         <button
           onClick={onClearAll}
-          className="text-sm font-semibold text-info-700 hover:text-info-900"
+          className="text-xs font-semibold text-info-700 hover:text-info-900"
         >
           Limpar todos
         </button>
@@ -106,6 +106,7 @@ export const ActiveFiltersChips = ({ filters, onRemoveFilter, onClearAll }: Acti
     </div>
   );
 };
+
 
 
 

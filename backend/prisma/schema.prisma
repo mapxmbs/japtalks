@@ -382,6 +382,10 @@ model PaymentRequest {
   @@index([departmentId])
   @@index([itemId])
   @@index([expenseUnitId])
+  @@index([grossAmount]) // Para ordenação por valor
+  @@index([supplierName]) // Para ordenação por fornecedor
+  @@index([createdAt]) // Para ordenação por data de criação
+  @@index([requesterId, createdAt]) // Para queries filtradas por requester com ordenação
   @@map("payment_requests")
 }
 

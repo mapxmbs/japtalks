@@ -93,7 +93,16 @@ export const apiUrl = {
      */
     build: (endpoint) => {
         const baseUrl = APP_CONFIG.API_BASE_URL.replace(/\/$/, '');
-        const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+        let cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+        // Remover prefixo /api/ se o endpoint começar com ele (baseURL já contém /api)
+        // Isso previne duplicação: /api/api/users -> /api/users
+        if (cleanEndpoint.startsWith('/api/')) {
+            cleanEndpoint = cleanEndpoint.substring(4); // Remove '/api'
+            // Garantir que ainda comece com /
+            if (!cleanEndpoint.startsWith('/')) {
+                cleanEndpoint = `/${cleanEndpoint}`;
+            }
+        }
         return `${baseUrl}${cleanEndpoint}`;
     },
     /**

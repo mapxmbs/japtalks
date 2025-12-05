@@ -6,10 +6,23 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
+// Validar DATABASE_URL
+const databaseUrl = process.env['DATABASE_URL'];
+if (!databaseUrl) {
+  throw new Error('DATABASE_URL não está definida nas variáveis de ambiente');
+}
+
+// Configuração otimizada de connection pooling
+const logConfig: Array<'error' | 'warn' | 'info' | 'query'> = 
+  process.env['NODE_ENV'] === 'development' 
+    ? ['error', 'warn']
+    : ['error'];
+
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
-    log: process.env['NODE_ENV'] === 'development' ? ['query', 'error', 'warn'] : ['error'],
+    log: logConfig,
+    errorFormat: 'minimal',
   });
 
 if (process.env['NODE_ENV'] !== 'production') {

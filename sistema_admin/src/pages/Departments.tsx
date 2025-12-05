@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import { API_BASE_URL, getAuthHeaders } from '../utils/apiConfig';
+import { API_BASE_URL, buildApiUrl, getAuthHeaders } from '../utils/apiConfig';
 import { ModernLoading } from '../components/ui/ModernLoading';
 import { DepartmentModal } from '../components/departments/DepartmentModal';
 import { DepartmentDetailModal } from '../components/departments/DepartmentDetailModal';
@@ -88,7 +88,7 @@ export const Departments: React.FC = () => {
 
   const loadDepartments = async () => {
     try {
-      const response = await axios.get(`${API_BASE_URL}/cost-centers/departments`, {
+      const response = await axios.get(buildApiUrl('/cost-centers/departments'), {
         headers: getAuthHeaders(),
       });
       
@@ -105,7 +105,7 @@ export const Departments: React.FC = () => {
 
   const loadUsers = async () => {
     try {
-      const response = await axios.get(`${API_BASE_URL}/users`, {
+      const response = await axios.get(buildApiUrl('/users'), {
         headers: getAuthHeaders(),
       });
       
@@ -147,7 +147,7 @@ export const Departments: React.FC = () => {
 
     try {
       const response = await axios.put(
-        `${API_BASE_URL}/cost-centers/departments/${department.id}`,
+        buildApiUrl(`/cost-centers/departments/${department.id}`),
         { isActive: !department.isActive },
         { headers: getAuthHeaders() }
       );
@@ -169,7 +169,7 @@ export const Departments: React.FC = () => {
       if (selectedDepartment) {
         // Atualizar departamento existente
         const response = await axios.put(
-          `${API_BASE_URL}/cost-centers/departments/${selectedDepartment.id}`,
+          buildApiUrl(`/cost-centers/departments/${selectedDepartment.id}`),
           data,
           { headers: getAuthHeaders() }
         );
@@ -183,7 +183,7 @@ export const Departments: React.FC = () => {
       } else {
         // Criar novo departamento
         const response = await axios.post(
-          `${API_BASE_URL}/cost-centers/departments`,
+          buildApiUrl('/cost-centers/departments'),
           data,
           { headers: getAuthHeaders() }
         );

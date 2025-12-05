@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { X, Filter, Calendar, DollarSign, Building2, User } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { OverlayModal } from '../ui/OverlayModal';
+import { Drawer } from '../ui/Drawer';
 import { CurrencyInput } from '../ui/CurrencyInput';
 import { ListPaymentRequestsQuery } from '../../services/types';
 
@@ -9,11 +9,17 @@ interface AdvancedFiltersProps {
   filters: Partial<ListPaymentRequestsQuery>;
   onApply: (filters: Partial<ListPaymentRequestsQuery>) => void;
   onClear: () => void;
+  isOpen: boolean;
+  onClose: () => void;
 }
 
-export const AdvancedFilters = ({ filters, onApply, onClear }: AdvancedFiltersProps) => {
-  const [isOpen, setIsOpen] = useState(false);
+export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: AdvancedFiltersProps) => {
   const [localFilters, setLocalFilters] = useState<Partial<ListPaymentRequestsQuery>>(filters);
+
+  // Sincronizar filtros locais quando props mudarem
+  useEffect(() => {
+    setLocalFilters(filters);
+  }, [filters]);
 
   const hasActiveFilters = 
     filters.dueStart || 
@@ -27,7 +33,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear }: AdvancedFiltersPr
 
   const handleApply = () => {
     onApply(localFilters);
-    setIsOpen(false);
+    onClose();
   };
 
   const handleClear = () => {
@@ -44,42 +50,31 @@ export const AdvancedFilters = ({ filters, onApply, onClear }: AdvancedFiltersPr
     };
     setLocalFilters(cleared);
     onClear();
-    setIsOpen(false);
   };
 
   return (
-    <>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => setIsOpen(true)}
-        className={hasActiveFilters ? 'border-info-400 bg-info-50 text-info-700' : ''}
-      >
-        <Filter className="h-4 w-4 mr-1" />
-        Filtros avançados
-        {hasActiveFilters && (
-          <span className="ml-2 rounded-full bg-info-600 text-white text-xs px-1.5 py-0.5">
-            Ativo
-          </span>
-        )}
-      </Button>
-
-      <OverlayModal
-        isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
-        title="Filtros Avançados"
-        size="lg"
-        footer={
-          <>
-            <Button variant="ghost" onClick={handleClear} disabled={!hasActiveFilters}>
-              Limpar filtros
+    <Drawer
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Filtros Avançados"
+      size="md"
+      side="right"
+      footer={
+        <div className="flex items-center justify-between gap-2">
+          <Button variant="ghost" onClick={handleClear} disabled={!hasActiveFilters} size="sm">
+            Limpar filtros
+          </Button>
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={onClose} size="sm">
+              Cancelar
             </Button>
-            <Button onClick={handleApply}>
-              Aplicar filtros
+            <Button onClick={handleApply} size="sm">
+              Aplicar
             </Button>
-          </>
-        }
-      >
+          </div>
+        </div>
+      }
+    >
         <div className="space-y-6">
           {/* Filtro por Período de Vencimento */}
           <div className="space-y-3">
@@ -247,8 +242,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear }: AdvancedFiltersPr
             </div>
           )}
         </div>
-      </OverlayModal>
-    </>
+    </Drawer>
   );
 };
 

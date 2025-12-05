@@ -180,9 +180,10 @@ router.get('/payment-request/:requestId', async (req: AuthenticatedRequest, res:
         id: file.id,
         filename: file.filename,
         originalName: file.originalName,
+        path: file.path,
         mimeType: file.mimeType,
         size: Number(file.size),
-        createdAt: file.createdAt,
+        createdAt: file.createdAt ? new Date(file.createdAt).toISOString() : new Date().toISOString(),
         uploader: file.uploader,
       })),
     });

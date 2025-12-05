@@ -2,6 +2,7 @@ import { useCallback, useState, useRef } from 'react';
 import { Upload, X, File, Loader2 } from 'lucide-react';
 import { Button } from './Button';
 import toast from 'react-hot-toast';
+import { filesApi } from '../../services/japFinanceApi';
 
 export interface UploadedFile {
   id: string;
@@ -152,24 +153,13 @@ export const FileUpload = ({
 
     try {
       const uploadPromises = files.map(async (file) => {
-        const formData = new FormData();
-        formData.append('file', file);
-
-        const token = localStorage.getItem('jwt_token');
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001'}/api/files/upload`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          body: formData,
-        });
-
-        if (!response.ok) {
-          throw new Error(`Erro ao fazer upload de ${file.name}`);
+        try {
+          const result = await filesApi.upload(file);
+          return result;
+        } catch (error: any) {
+          const errorMessage = error?.response?.data?.message || error?.message || 'Erro desconhecido';
+          throw new Error(`Erro ao fazer upload de ${file.name}: ${errorMessage}`);
         }
-
-        const result = await response.json();
-        return result.data;
       });
 
       const uploaded = await Promise.all(uploadPromises);

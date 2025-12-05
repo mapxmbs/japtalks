@@ -62,7 +62,16 @@ export class ApiClient {
         // Remover barra final do baseURL se existir
         const baseURL = this.config.baseURL.replace(/\/$/, '');
         // Garantir que o endpoint comece com /
-        const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+        let cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+        // Remover prefixo /api/ se o endpoint começar com ele (baseURL já contém /api)
+        // Isso previne duplicação: /api/api/users -> /api/users
+        if (cleanEndpoint.startsWith('/api/')) {
+            cleanEndpoint = cleanEndpoint.substring(4); // Remove '/api'
+            // Garantir que ainda comece com /
+            if (!cleanEndpoint.startsWith('/')) {
+                cleanEndpoint = `/${cleanEndpoint}`;
+            }
+        }
         // Construir URL final
         const finalURL = `${baseURL}${cleanEndpoint}`;
         console.log('🔗 [ApiClient] Construindo URL:', {

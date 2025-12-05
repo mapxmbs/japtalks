@@ -17,7 +17,7 @@ import { UserCreateModal } from '../components/users/UserCreateModal';
 import { UserEditModal } from '../components/users/UserEditModal';
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import { API_BASE_URL, getAuthHeaders } from '../utils/apiConfig';
+import { buildApiUrl, getAuthHeaders } from '../utils/apiConfig';
 
 export const Users: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
@@ -37,7 +37,7 @@ export const Users: React.FC = () => {
   const loadUsers = async () => {
     try {
       setIsLoading(true);
-      const response = await axios.get(`${API_BASE_URL}/users`, {
+      const response = await axios.get(buildApiUrl('/users'), {
         headers: {
           ...getAuthHeaders(),
         }
@@ -73,7 +73,7 @@ export const Users: React.FC = () => {
   const handleCreateUser = async (data: UserCreateRequest) => {
     try {
       const response = await axios.post(
-        `${API_BASE_URL}/users`,
+        buildApiUrl('/users'),
         data,
         { headers: { ...getAuthHeaders() } }
       );
@@ -94,7 +94,7 @@ export const Users: React.FC = () => {
   const handleUpdateUser = async (userId: string, data: UserUpdateRequest) => {
     try {
       const response = await axios.put(
-        `${API_BASE_URL}/users/${userId}`,
+        buildApiUrl(`/users/${userId}`),
         data,
         { headers: { ...getAuthHeaders() } }
       );
@@ -117,7 +117,7 @@ export const Users: React.FC = () => {
     if (window.confirm('Tem certeza que deseja excluir este usuário?')) {
       try {
         const response = await axios.delete(
-          `${API_BASE_URL}/users/${userId}`,
+          buildApiUrl(`/users/${userId}`),
           { headers: { ...getAuthHeaders() } }
         );
         
@@ -141,7 +141,7 @@ export const Users: React.FC = () => {
       if (!user) return;
       
       const response = await axios.put(
-        `${API_BASE_URL}/users/${userId}`,
+        buildApiUrl(`/users/${userId}`),
         { isActive: !user.isActive },
         { headers: { ...getAuthHeaders() } }
       );

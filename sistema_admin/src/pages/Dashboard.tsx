@@ -13,7 +13,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { LoadingSpinner } from '@japhub/shared';
 import { User } from '../types/user';
-import { API_BASE_URL, getAuthHeaders } from '../utils/apiConfig';
+import { buildApiUrl, getAuthHeaders } from '../utils/apiConfig';
 
 interface Stats {
   total: number;
@@ -48,7 +48,7 @@ export const Dashboard: React.FC = () => {
         setIsRefreshing(true);
       }
 
-      const response = await axios.get(`${API_BASE_URL}/users`, {
+      const response = await axios.get(buildApiUrl('/users'), {
         headers: getAuthHeaders(),
       });
 

@@ -478,6 +478,8 @@ router.get('/dashboard/metrics', requireModuleAccess('jappay'), async (req: Requ
     const filters = parseResult.success ? parseResult.data : {};
 
     const userId = authReq.user?.id;
+    // O middleware já calcula canViewAllRequests considerando canApprove e canExecutePayments
+    // Ver: backend/src/middleware/modulePermission.ts linha 72
     const canViewAllRequests = authReq.modulePermissions?.canViewAllRequests ?? false;
 
     const metrics = await JAPFinanceService.getDashboardMetrics(filters, userId, canViewAllRequests);

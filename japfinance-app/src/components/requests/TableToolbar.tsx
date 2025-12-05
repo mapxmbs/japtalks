@@ -18,9 +18,14 @@ interface TableToolbarProps {
   onTypeFilterChange: (filter: TypeFilterKey) => void;
   advancedFilters: Partial<ListPaymentRequestsQuery>;
   onAdvancedFiltersChange: (filters: Partial<ListPaymentRequestsQuery>) => void;
-  onExport: (format: 'excel' | 'csv') => void;
+  onExport: (format: 'excel' | 'csv', scope?: 'selected' | 'current' | 'all') => void;
   onColumnConfig: () => void;
   canCreate: boolean;
+  recentSearches?: string[];
+  resultCount?: number;
+  statusCounts?: Record<StatusFilterKey, number>;
+  typeCounts?: Record<TypeFilterKey, number>;
+  selectedCount?: number;
 }
 
 const STATUS_TABS: FilterTab[] = [
@@ -50,6 +55,11 @@ export const TableToolbar = ({
   onExport,
   onColumnConfig,
   canCreate,
+  recentSearches = [],
+  resultCount,
+  statusCounts,
+  typeCounts,
+  selectedCount = 0,
 }: TableToolbarProps) => {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
@@ -66,34 +76,37 @@ export const TableToolbar = ({
 
   return (
     <>
-      <div className="mb-4 space-y-4">
-        {/* Busca e ações principais */}
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex-1">
+      <div className="space-y-2">
+        {/* Busca e ações principais - compacto */}
+        <div className="flex items-center gap-2">
+          <div className="flex-1 min-w-0">
             <SearchBar
               value={searchTerm}
               onChange={onSearchChange}
-              placeholder="Buscar por ID, solicitante, fornecedor, descrição..."
+              placeholder="Buscar por ID, solicitante, fornecedor..."
+              recentSearches={recentSearches}
+              resultCount={resultCount}
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
             {canCreate && (
-              <Button variant="primary" size="md">
-                <Plus className="mr-2 h-4 w-4" />
-                Nova Solicitação
+              <Button variant="primary" size="sm" className="h-8">
+                <Plus className="mr-1.5 h-3.5 w-3.5" />
+                Nova
               </Button>
             )}
 
             <Button
               variant={hasActiveFilters ? 'primary' : 'secondary'}
-              size="md"
+              size="sm"
               onClick={() => setShowAdvancedFilters(true)}
+              className="h-8"
             >
-              <Filter className="mr-2 h-4 w-4" />
-              Filtros Avançados
+              <Filter className="mr-1.5 h-3.5 w-3.5" />
+              Filtros
               {hasActiveFilters && (
-                <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-japhub-gray-dark">
+                <span className="ml-1.5 rounded-full bg-white px-1.5 py-0.5 text-[10px] font-semibold text-japhub-gray-dark">
                   Ativo
                 </span>
               )}
@@ -102,11 +115,12 @@ export const TableToolbar = ({
             <div className="relative">
               <Button
                 variant="secondary"
-                size="md"
+                size="sm"
                 onClick={() => setShowExportMenu(!showExportMenu)}
+                className="h-8"
+                title="Exportar dados"
               >
-                <Download className="mr-2 h-4 w-4" />
-                Exportar
+                <Download className="h-3.5 w-3.5" />
               </Button>
 
               {showExportMenu && (
@@ -115,24 +129,71 @@ export const TableToolbar = ({
                     className="fixed inset-0 z-10"
                     onClick={() => setShowExportMenu(false)}
                   />
-                  <div className="absolute right-0 top-full z-20 mt-2 w-48 rounded-lg border border-neutral-200 bg-white shadow-lg">
+                  <div className="absolute right-0 top-full z-20 mt-1 w-48 rounded-lg border border-neutral-200 bg-white shadow-lg py-1">
+                    <div className="px-3 py-1.5 text-[10px] font-semibold text-japhub-gray-medium uppercase border-b border-neutral-100">
+                      Exportar
+                    </div>
+                    {selectedCount > 0 && (
+                      <>
+                        <button
+                          onClick={() => {
+                            onExport('excel', 'selected');
+                            setShowExportMenu(false);
+                          }}
+                          className="w-full px-3 py-1.5 text-left text-xs text-japhub-gray-dark hover:bg-japhub-gray-light flex items-center justify-between"
+                        >
+                          <span>Excel (Selecionados)</span>
+                          <span className="text-[10px] text-japhub-gray-medium">({selectedCount})</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            onExport('csv', 'selected');
+                            setShowExportMenu(false);
+                          }}
+                          className="w-full px-3 py-1.5 text-left text-xs text-japhub-gray-dark hover:bg-japhub-gray-light flex items-center justify-between"
+                        >
+                          <span>CSV (Selecionados)</span>
+                          <span className="text-[10px] text-japhub-gray-medium">({selectedCount})</span>
+                        </button>
+                        <div className="border-t border-neutral-100 my-1" />
+                      </>
+                    )}
                     <button
                       onClick={() => {
-                        onExport('excel');
+                        onExport('excel', 'current');
                         setShowExportMenu(false);
                       }}
-                      className="w-full px-4 py-2 text-left text-sm text-japhub-gray-dark hover:bg-japhub-gray-light"
+                      className="w-full px-3 py-1.5 text-left text-xs text-japhub-gray-dark hover:bg-japhub-gray-light"
                     >
-                      Exportar para Excel
+                      Excel (Página atual)
                     </button>
                     <button
                       onClick={() => {
-                        onExport('csv');
+                        onExport('csv', 'current');
                         setShowExportMenu(false);
                       }}
-                      className="w-full px-4 py-2 text-left text-sm text-japhub-gray-dark hover:bg-japhub-gray-light"
+                      className="w-full px-3 py-1.5 text-left text-xs text-japhub-gray-dark hover:bg-japhub-gray-light"
                     >
-                      Exportar para CSV
+                      CSV (Página atual)
+                    </button>
+                    <div className="border-t border-neutral-100 my-1" />
+                    <button
+                      onClick={() => {
+                        onExport('excel', 'all');
+                        setShowExportMenu(false);
+                      }}
+                      className="w-full px-3 py-1.5 text-left text-xs text-japhub-gray-dark hover:bg-japhub-gray-light font-medium"
+                    >
+                      Excel (Todos os resultados)
+                    </button>
+                    <button
+                      onClick={() => {
+                        onExport('csv', 'all');
+                        setShowExportMenu(false);
+                      }}
+                      className="w-full px-3 py-1.5 text-left text-xs text-japhub-gray-dark hover:bg-japhub-gray-light font-medium"
+                    >
+                      CSV (Todos os resultados)
                     </button>
                   </div>
                 </>
@@ -141,26 +202,33 @@ export const TableToolbar = ({
 
             <Button
               variant="secondary"
-              size="md"
+              size="sm"
               onClick={onColumnConfig}
+              className="h-8 w-8 p-0"
             >
-              <LayoutGrid className="h-4 w-4" />
+              <LayoutGrid className="h-3.5 w-3.5" />
             </Button>
           </div>
         </div>
 
-        {/* Filtros rápidos */}
-        <div className="flex flex-col gap-4 md:flex-row">
-          <div className="flex-1">
+        {/* Filtros rápidos - compacto */}
+        <div className="flex items-center gap-2">
+          <div className="flex-1 min-w-0">
             <FilterTabs
-              tabs={STATUS_TABS}
+              tabs={STATUS_TABS.map((tab) => ({
+                ...tab,
+                count: statusCounts?.[tab.id as StatusFilterKey],
+              }))}
               activeTab={statusFilter}
               onChange={(id) => onStatusFilterChange(id as StatusFilterKey)}
             />
           </div>
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <FilterTabs
-              tabs={TYPE_TABS}
+              tabs={TYPE_TABS.map((tab) => ({
+                ...tab,
+                count: typeCounts?.[tab.id as TypeFilterKey],
+              }))}
               activeTab={typeFilter}
               onChange={(id) => onTypeFilterChange(id as TypeFilterKey)}
             />
@@ -168,19 +236,18 @@ export const TableToolbar = ({
         </div>
       </div>
 
-      {showAdvancedFilters && (
-        <AdvancedFilters
-          filters={advancedFilters}
-          onApply={(filters) => {
-            onAdvancedFiltersChange(filters);
-            setShowAdvancedFilters(false);
-          }}
-          onClear={() => {
-            onAdvancedFiltersChange({});
-            setShowAdvancedFilters(false);
-          }}
-        />
-      )}
+      <AdvancedFilters
+        filters={advancedFilters}
+        isOpen={showAdvancedFilters}
+        onClose={() => setShowAdvancedFilters(false)}
+        onApply={(filters) => {
+          onAdvancedFiltersChange(filters);
+          setShowAdvancedFilters(false);
+        }}
+        onClear={() => {
+          onAdvancedFiltersChange({});
+        }}
+      />
     </>
   );
 };

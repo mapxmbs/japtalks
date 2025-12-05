@@ -14,6 +14,10 @@ import {
   UpdatePaymentRequestInput
 } from '../../validation/japFinanceSchemas';
 
+// Cache de requisições em andamento para evitar processamento duplicado
+// Chave: hash dos parâmetros da requisição, Valor: Promise do resultado
+const pendingRequestsCache = new Map<string, Promise<any>>();
+
 const {
   PaymentBudgetStatus,
   PaymentComplianceStatus,
@@ -25,14 +29,15 @@ type PaymentRequestStatusEnum = $Enums.PaymentRequestStatus;
 type PaymentRequestTypeEnum = $Enums.PaymentRequestType;
 type PaymentMethodEnum = $Enums.PaymentMethod;
 
-// Include leve para listagem (apenas dados essenciais)
+// Include ULTRA leve para listagem (apenas dados essenciais)
+// Removido relacionamentos aninhados para evitar queries N+1
 const PAYMENT_REQUEST_LIST_INCLUDE = {
   requester: {
     select: {
       id: true,
       name: true,
       email: true,
-      department: true
+      // Removido department - não usado na tabela e causa query extra
     }
   },
   costCenterRef: {
@@ -40,29 +45,10 @@ const PAYMENT_REQUEST_LIST_INCLUDE = {
       id: true,
       code: true,
       description: true,
-      department: {
-        select: {
-          id: true,
-          name: true,
-          manager: {
-            select: {
-              id: true,
-              name: true,
-              email: true
-            }
-          }
-        }
-      }
+      // Removido department aninhado - causa múltiplas queries
+      // Se necessário, buscar separadamente apenas quando abrir detalhes
     }
   },
-  // department removido temporariamente até sector_id ser criado no banco
-  // department: {
-  //   select: {
-  //     id: true,
-  //     name: true,
-  //     description: true
-  //   }
-  // }
 } satisfies Prisma.PaymentRequestInclude;
 
 // Include completo para detalhes (usado quando necessário)
@@ -471,12 +457,32 @@ export class JAPFinanceService {
     userId?: string,
     canViewAllRequests?: boolean
   ) {
-    try {
-    const page = filters.page ?? 1;
-    const limit = filters.limit ?? 10;
-    const skip = (page - 1) * limit;
+    // Criar chave única para esta requisição (deduplicação)
+    const requestKey = JSON.stringify({
+      filters: {
+        ...filters,
+        // Normalizar para evitar diferenças de ordem
+        status: Array.isArray(filters.status) ? filters.status.sort() : filters.status,
+      },
+      userId,
+      canViewAllRequests,
+    });
 
-    const where = buildBaseWhere(filters);
+    // Verificar se já existe uma requisição idêntica em andamento
+    const pendingRequest = pendingRequestsCache.get(requestKey);
+    if (pendingRequest) {
+      logger.info('Reutilizando requisição em andamento', { requestKey: requestKey.substring(0, 50) });
+      return pendingRequest;
+    }
+
+    // Criar nova requisição
+    const requestPromise = (async () => {
+      try {
+        const page = filters.page ?? 1;
+        const limit = filters.limit ?? 10;
+        const skip = (page - 1) * limit;
+
+        const where = buildBaseWhere(filters);
 
     // Filtrar por requesterId se o usuário não pode ver todas as solicitações
     if (userId && !canViewAllRequests) {
@@ -484,17 +490,74 @@ export class JAPFinanceService {
       logger.info('Filtrando solicitações por requesterId', { userId });
     }
 
-    const [requests, total] = await prisma.$transaction([
+    // Mapear colunas do frontend para campos do banco
+    const columnMapping: Record<string, string> = {
+      'id': 'id',
+      'requester': 'requesterId', // Ordenar por requesterId (não por relacionamento)
+      'createdAt': 'createdAt',
+      'type': 'requestType',
+      'status': 'status',
+      'amount': 'grossAmount',
+      'dueDate': 'dueDate',
+      'supplier': 'supplierName',
+      'costCenter': 'costCenter',
+    };
+
+    // Construir orderBy
+    let orderBy: Prisma.PaymentRequestOrderByWithRelationInput = { createdAt: 'desc' }; // Default
+    
+    if (filters.sortBy && columnMapping[filters.sortBy]) {
+      const field = columnMapping[filters.sortBy];
+      const direction: Prisma.SortOrder = filters.sortOrder === 'asc' ? 'asc' : 'desc';
+      
+      // Construir orderBy de forma type-safe usando switch
+      switch (field) {
+        case 'id':
+          orderBy = { id: direction };
+          break;
+        case 'requesterId':
+          orderBy = { requesterId: direction };
+          break;
+        case 'createdAt':
+          orderBy = { createdAt: direction };
+          break;
+        case 'requestType':
+          orderBy = { requestType: direction };
+          break;
+        case 'status':
+          orderBy = { status: direction };
+          break;
+        case 'grossAmount':
+          orderBy = { grossAmount: direction };
+          break;
+        case 'dueDate':
+          orderBy = { dueDate: direction };
+          break;
+        case 'supplierName':
+          orderBy = { supplierName: direction };
+          break;
+        case 'costCenter':
+          orderBy = { costCenter: direction };
+          break;
+        default:
+          // Manter default
+          break;
+      }
+    }
+
+    // Executar queries em paralelo para melhor performance
+    const [requests, total] = await Promise.all([
       prisma.paymentRequest.findMany({
         where,
         include: PAYMENT_REQUEST_LIST_INCLUDE, // Usar include leve para listagem
-        orderBy: {
-          createdAt: 'desc'
-        },
+        orderBy,
         skip,
         take: limit
       }),
-      prisma.paymentRequest.count({ where })
+      // Count otimizado - Prisma já otimiza internamente
+      prisma.paymentRequest.count({ 
+        where,
+      })
     ]);
 
       const mappedRequests = requests.map((request) => {
@@ -506,19 +569,36 @@ export class JAPFinanceService {
         }
       }).filter(Boolean);
 
-    return {
-        data: mappedRequests,
-      pagination: {
-        page,
-        limit,
-        total,
-        pages: Math.ceil(total / limit)
+        return {
+          data: mappedRequests,
+          pagination: {
+            page,
+            limit,
+            total,
+            pages: Math.ceil(total / limit)
+          }
+        };
+      } catch (error) {
+        logger.error('Erro em listPaymentRequests:', error);
+        throw error;
+      } finally {
+        // Remover da cache após completar (sucesso ou erro)
+        pendingRequestsCache.delete(requestKey);
       }
-    };
-    } catch (error) {
-      logger.error('Erro em listPaymentRequests:', error);
-      throw error;
+    })();
+
+    // Adicionar à cache de requisições pendentes
+    pendingRequestsCache.set(requestKey, requestPromise);
+
+    // Limpar cache antigo (manter apenas últimas 50 requisições)
+    if (pendingRequestsCache.size > 50) {
+      const firstKey = pendingRequestsCache.keys().next().value;
+      if (firstKey) {
+        pendingRequestsCache.delete(firstKey);
+      }
     }
+
+    return requestPromise;
   }
 
   static async getPaymentRequestById(id: string) {

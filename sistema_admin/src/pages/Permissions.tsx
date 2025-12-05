@@ -18,7 +18,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { User } from '../types/user';
 import { LoadingSpinner } from '@japhub/shared';
-import { API_BASE_URL, getAuthHeaders } from '../utils/apiConfig';
+import { API_BASE_URL, buildApiUrl, getAuthHeaders } from '../utils/apiConfig';
 
 interface AppAccess {
   frontend: boolean;
@@ -97,7 +97,7 @@ export const Permissions: React.FC = () => {
     const loadUsers = async () => {
       try {
         setIsLoadingUsers(true);
-        const response = await axios.get(`${API_BASE_URL}/users`, {
+        const response = await axios.get(buildApiUrl('/users'), {
           headers: getAuthHeaders(),
         });
 
@@ -122,7 +122,7 @@ export const Permissions: React.FC = () => {
     const loadForms = async () => {
       try {
         setIsLoadingForms(true);
-        const response = await axios.get(`${API_BASE_URL}/forms?limit=1000&isActive=true`, {
+        const response = await axios.get(buildApiUrl('/forms?limit=1000&isActive=true'), {
           headers: getAuthHeaders(),
         });
 
@@ -144,7 +144,7 @@ export const Permissions: React.FC = () => {
     const loadDepartments = async () => {
       try {
         setIsLoadingDepartments(true);
-        const response = await axios.get(`${API_BASE_URL}/cost-centers/departments`, {
+        const response = await axios.get(buildApiUrl('/cost-centers/departments'), {
           headers: getAuthHeaders(),
         });
 
