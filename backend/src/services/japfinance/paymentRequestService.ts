@@ -422,6 +422,16 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
     }
   }
 
+  // Filtro por departmentId
+  if ('departmentId' in filters && filters.departmentId) {
+    where.departmentId = filters.departmentId;
+  }
+
+  // Filtro por requesterId
+  if ('requesterId' in filters && filters.requesterId) {
+    where.requesterId = filters.requesterId;
+  }
+
   return where;
 };
 
@@ -1901,6 +1911,157 @@ export class JAPFinanceService {
         totalCount,
         averageMonthly,
         year: currentYear,
+      },
+    };
+  }
+
+  static async getTimelineData(
+    filters: DashboardFiltersInput,
+    userId?: string,
+    canViewAllRequests?: boolean
+  ) {
+    // Determinar período de datas PRIMEIRO (antes de buildBaseWhere para evitar conflito)
+    let startDate: Date;
+    let endDate: Date;
+
+    if (filters.startDate) {
+      startDate = filters.startDate instanceof Date ? filters.startDate : new Date(filters.startDate);
+    } else {
+      startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000); // Últimos 30 dias por padrão
+    }
+    
+    if (filters.endDate) {
+      endDate = filters.endDate instanceof Date ? filters.endDate : new Date(filters.endDate);
+    } else {
+      endDate = new Date();
+    }
+
+    // Normalizar datas para início e fim do dia
+    const start = new Date(startDate);
+    start.setHours(0, 0, 0, 0);
+    
+    const end = new Date(endDate);
+    end.setHours(23, 59, 59, 999);
+
+    // Criar filtros sem data para buildBaseWhere (vamos aplicar data depois)
+    const filtersWithoutDate = { ...filters };
+    delete filtersWithoutDate.startDate;
+    delete filtersWithoutDate.endDate;
+
+    const where = buildBaseWhere(filtersWithoutDate);
+
+    // Filtrar por requesterId se o usuário não pode ver todas as solicitações
+    if (userId && !canViewAllRequests) {
+      where.requesterId = userId;
+    }
+
+    // Aplicar filtro de data (sobrescrever qualquer filtro de data anterior)
+    where.createdAt = {
+      gte: start,
+      lte: end,
+    };
+
+    logger.info('Timeline data query', {
+      startDate: start.toISOString(),
+      endDate: end.toISOString(),
+      filtersApplied: Object.keys(filtersWithoutDate).length,
+    });
+
+    // Buscar todas as solicitações do período
+    const requests = await prisma.paymentRequest.findMany({
+      where,
+      select: {
+        id: true,
+        createdAt: true,
+        grossAmount: true,
+        status: true,
+      },
+      orderBy: {
+        createdAt: 'asc',
+      },
+    });
+
+    logger.info('Timeline requests found', {
+      requestsCount: requests.length,
+      startDate: start.toISOString(),
+      endDate: end.toISOString(),
+      whereClause: JSON.stringify(Object.keys(where)),
+    });
+
+    // Criar mapa de dias
+    const timelineByDay: Record<string, {
+      date: string;
+      count: number;
+      amount: number;
+      paidCount: number;
+      paidAmount: number;
+    }> = {};
+
+    // Helper function para obter a chave da data (YYYY-MM-DD)
+    const getDateKey = (date: Date): string => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    };
+
+    // Preencher todos os dias do período (incluindo dias sem dados)
+    const daysDiff = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+    for (let i = 0; i <= daysDiff; i++) {
+      const currentDate = new Date(start);
+      currentDate.setDate(start.getDate() + i);
+      const dateKey = getDateKey(currentDate);
+      
+      if (!timelineByDay[dateKey]) {
+        timelineByDay[dateKey] = {
+          date: dateKey,
+          count: 0,
+          amount: 0,
+          paidCount: 0,
+          paidAmount: 0,
+        };
+      }
+    }
+
+    // Agrupar solicitações por dia
+    requests.forEach((request) => {
+      const requestDate = new Date(request.createdAt);
+      const dateKey = getDateKey(requestDate);
+
+      // Garantir que a entrada existe
+      if (!timelineByDay[dateKey]) {
+        timelineByDay[dateKey] = {
+          date: dateKey,
+          count: 0,
+          amount: 0,
+          paidCount: 0,
+          paidAmount: 0,
+        };
+      }
+
+      // Usar variável intermediária para evitar problemas de tipo
+      const dayData = timelineByDay[dateKey];
+      const amount = Number(request.grossAmount);
+      
+      dayData.count++;
+      dayData.amount += amount;
+
+      // Contar pagamentos concluídos
+      if (request.status === PaymentRequestStatus.PAID || request.status === PaymentRequestStatus.CLOSED) {
+        dayData.paidCount++;
+        dayData.paidAmount += amount;
+      }
+    });
+
+    // Converter para array e ordenar por data
+    const timeline = Object.values(timelineByDay)
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    return {
+      timeline,
+      period: {
+        startDate: start.toISOString().split('T')[0],
+        endDate: end.toISOString().split('T')[0],
       },
     };
   }

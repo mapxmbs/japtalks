@@ -542,5 +542,32 @@ router.get('/dashboard/consumption', requireModuleAccess('jappay'), async (req: 
   }
 });
 
+// GET /api/japfinance/dashboard/timeline
+router.get('/dashboard/timeline', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    const parseResult = DashboardFiltersSchema.safeParse(req.query);
+    const filters = parseResult.success ? parseResult.data : {};
+
+    const userId = authReq.user?.id;
+    const canViewAllRequests = authReq.modulePermissions?.canViewAllRequests ?? false;
+
+    const timelineData = await JAPFinanceService.getTimelineData(filters, userId, canViewAllRequests);
+
+    return res.json({
+      success: true,
+      data: timelineData
+    });
+  } catch (error: any) {
+    logger.error('Erro ao carregar dados de timeline:', error);
+    logger.error('Stack trace:', error?.stack);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno ao carregar dados de timeline',
+      error: process.env['NODE_ENV'] === 'development' ? error?.message : undefined
+    });
+  }
+});
+
 export default router;
 

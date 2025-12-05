@@ -290,13 +290,25 @@ export const DashboardFiltersSchema = z.object({
   requestType: z.union([paymentRequestTypeEnum, z.array(paymentRequestTypeEnum)]).optional(),
   status: z.union([paymentStatusEnum, z.array(paymentStatusEnum)]).optional(),
   startDate: z.coerce.date().optional(),
-  endDate: z.coerce.date().optional()
+  endDate: z.coerce.date().optional(),
+  costCenter: z.string().max(50).optional(),
+  departmentId: z.string().uuid().optional(),
+  amountMin: z.coerce.number().nonnegative().optional(),
+  amountMax: z.coerce.number().nonnegative().optional(),
+  requesterId: z.string().uuid().optional()
 }).superRefine((data, ctx) => {
   if (data.startDate && data.endDate && data.startDate > data.endDate) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       message: 'Período inválido: data inicial maior que data final.',
       path: ['startDate']
+    });
+  }
+  if (data.amountMin !== undefined && data.amountMax !== undefined && data.amountMin > data.amountMax) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Valor mínimo não pode ser maior que o valor máximo.',
+      path: ['amountMin']
     });
   }
 });

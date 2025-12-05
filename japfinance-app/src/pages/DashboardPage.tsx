@@ -15,6 +15,9 @@ import { getStatusStyle } from '../utils/status';
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
 import { PaymentRequestType } from '../services/types';
 import { DateRangeFilter, PeriodOption, DateRange, getPeriodDates } from '../components/filters/DateRangeFilter';
+import { DashboardFilters } from '../components/dashboard/DashboardFilters';
+import { DashboardFilters as DashboardFiltersType, TimelineData } from '../services/types';
+import { TimelineChart } from '../components/dashboard/TimelineChart';
 
 // Mapeamento de tipos de solicitação para português
 const REQUEST_TYPE_LABELS: Record<PaymentRequestType, string> = {
@@ -25,9 +28,11 @@ const REQUEST_TYPE_LABELS: Record<PaymentRequestType, string> = {
 
 export const DashboardPage = () => {
   const navigate = useNavigate();
-  const { canViewAllRequests, canCreateRequests, canApprove, canExecutePayments, isLoading: isLoadingPermissions } = useModulePermissions();
+  const { canViewAllRequests, canCreateRequests, canApprove, canExecutePayments, canViewAllCostCenters, permissions, isLoading: isLoadingPermissions } = useModulePermissions();
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [previousMetrics, setPreviousMetrics] = useState<DashboardMetrics | null>(null);
+  const [timelineData, setTimelineData] = useState<TimelineData | null>(null);
+  const [isLoadingTimeline, setIsLoadingTimeline] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
@@ -37,6 +42,9 @@ export const DashboardPage = () => {
   // Filtros temporais
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodOption>('last30days');
   const [dateRange, setDateRange] = useState<DateRange>(() => getPeriodDates('last30days'));
+  
+  // Filtros avançados
+  const [advancedFilters, setAdvancedFilters] = useState<DashboardFiltersType>({});
   
   // Solicitações pendentes de ações
   const [compliancePendingRequests, setCompliancePendingRequests] = useState<PaymentRequest[]>([]);
@@ -168,7 +176,9 @@ export const DashboardPage = () => {
         }
         
         // Carregar métricas do período atual
-        const filters: any = {};
+        const filters: DashboardFiltersType = {
+          ...advancedFilters,
+        };
         if (dateRange.startDate) filters.startDate = dateRange.startDate;
         if (dateRange.endDate) filters.endDate = dateRange.endDate;
         
@@ -182,7 +192,9 @@ export const DashboardPage = () => {
         // Carregar métricas do período anterior para comparação
         if (previousRange) {
           try {
-            const previousFilters: any = {};
+            const previousFilters: DashboardFiltersType = {
+              ...advancedFilters,
+            };
             if (previousRange.startDate) previousFilters.startDate = previousRange.startDate;
             if (previousRange.endDate) previousFilters.endDate = previousRange.endDate;
             const previousData = await japFinanceApi.getDashboardMetrics(previousFilters);
@@ -220,7 +232,46 @@ export const DashboardPage = () => {
     };
 
     fetchMetrics();
-  }, [isRequesterOnly, isLoadingPermissions, dateRange, getPreviousPeriodDates]);
+  }, [isRequesterOnly, isLoadingPermissions, dateRange, advancedFilters, getPreviousPeriodDates]);
+
+  // Carregar dados de timeline
+  useEffect(() => {
+    if (isLoadingPermissions || isRequesterOnly) {
+      return;
+    }
+
+    const fetchTimeline = async () => {
+      try {
+        setIsLoadingTimeline(true);
+        const filters: DashboardFiltersType = {
+          ...advancedFilters,
+        };
+        if (dateRange.startDate) filters.startDate = dateRange.startDate;
+        if (dateRange.endDate) filters.endDate = dateRange.endDate;
+        
+        const data = await japFinanceApi.getTimelineData(filters);
+        console.log('[DashboardPage] Timeline data recebido:', {
+          hasData: !!data,
+          timelineLength: data?.timeline?.length || 0,
+          period: data?.period,
+          filters,
+        });
+        setTimelineData(data);
+      } catch (error: any) {
+        console.error('[DashboardPage] Erro ao carregar dados de timeline:', error);
+        console.error('[DashboardPage] Detalhes do erro:', {
+          message: error?.message,
+          response: error?.response?.data,
+          status: error?.response?.status,
+        });
+        setTimelineData(null);
+      } finally {
+        setIsLoadingTimeline(false);
+      }
+    };
+
+    fetchTimeline();
+  }, [isLoadingPermissions, isRequesterOnly, dateRange, advancedFilters]);
 
   // Estado para forçar refresh
   const [refreshKey, setRefreshKey] = useState(0);
@@ -239,21 +290,27 @@ export const DashboardPage = () => {
       }
       
       // Carregar métricas do período atual
-      const filters: any = {};
+      const filters: DashboardFiltersType = {
+        ...advancedFilters,
+      };
       if (dateRange.startDate) filters.startDate = dateRange.startDate;
       if (dateRange.endDate) filters.endDate = dateRange.endDate;
       
-      const [currentData, previousRange] = await Promise.all([
+      const [currentData, timelineResponse, previousRange] = await Promise.all([
         japFinanceApi.getDashboardMetrics(filters),
+        japFinanceApi.getTimelineData(filters),
         Promise.resolve(getPreviousPeriodDates(dateRange))
       ]);
       
       setMetrics(currentData);
+      setTimelineData(timelineResponse);
       
       // Carregar métricas do período anterior para comparação
       if (previousRange) {
         try {
-          const previousFilters: any = {};
+          const previousFilters: DashboardFiltersType = {
+            ...advancedFilters,
+          };
           if (previousRange.startDate) previousFilters.startDate = previousRange.startDate;
           if (previousRange.endDate) previousFilters.endDate = previousRange.endDate;
           const previousData = await japFinanceApi.getDashboardMetrics(previousFilters);
@@ -276,7 +333,7 @@ export const DashboardPage = () => {
     } finally {
       setIsRefreshing(false);
     }
-  }, [isRequesterOnly, dateRange, getPreviousPeriodDates, isRefreshing]);
+  }, [isRequesterOnly, dateRange, advancedFilters, getPreviousPeriodDates, isRefreshing]);
 
   // Atualizar timestamp relativo a cada minuto
   useEffect(() => {
@@ -376,8 +433,12 @@ export const DashboardPage = () => {
             japFinanceApi.listRequests({
               page: 1,
               limit: 5,
-              status: ['COMPLIANCE_PENDING' as PaymentRequestStatus],
+              status: ['COMPLIANCE_PENDING'] as PaymentRequestStatus[],
             }).then(response => ({ type: 'compliance', data: response.data || [] }))
+            .catch(error => {
+              console.error('[DashboardPage] Erro ao carregar compliance pendentes:', error);
+              return { type: 'compliance', data: [] };
+            })
           );
         }
 
@@ -387,8 +448,12 @@ export const DashboardPage = () => {
             japFinanceApi.listRequests({
               page: 1,
               limit: 5,
-              status: ['AWAITING_SCHEDULING', 'SCHEDULED' as PaymentRequestStatus],
+              status: ['AWAITING_SCHEDULING', 'SCHEDULED'] as PaymentRequestStatus[],
             }).then(response => ({ type: 'payment', data: response.data || [] }))
+            .catch(error => {
+              console.error('[DashboardPage] Erro ao carregar pagamentos pendentes:', error);
+              return { type: 'payment', data: [] };
+            })
           );
         }
 
@@ -396,13 +461,16 @@ export const DashboardPage = () => {
         
         results.forEach((result) => {
           if (result.type === 'compliance') {
-            setCompliancePendingRequests(result.data);
+            setCompliancePendingRequests(result.data || []);
           } else if (result.type === 'payment') {
-            setPaymentPendingRequests(result.data);
+            setPaymentPendingRequests(result.data || []);
           }
         });
       } catch (error: any) {
         console.error('[DashboardPage] Erro ao carregar ações pendentes:', error);
+        // Garantir que os arrays sejam vazios em caso de erro
+        setCompliancePendingRequests([]);
+        setPaymentPendingRequests([]);
       } finally {
         setIsLoadingPendingActions(false);
       }
@@ -556,13 +624,13 @@ export const DashboardPage = () => {
               {myRequests.slice(0, REQUEST_LIMITS.DASHBOARD_REQUESTS).map((request) => {
                 const urgency = calculateUrgency(request.dueDate);
                 return (
-                  <Link
-                    key={request.id}
-                    to={`/jappay/requests`}
-                    className="glass-card block p-6 transition-all duration-300 hover:shadow-xl hover:-translate-y-1"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex-1">
+                <Link
+                  key={request.id}
+                  to={`/jappay/requests`}
+                  className="glass-card block p-6 transition-all duration-300 hover:shadow-xl hover:-translate-y-1"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           <p className="font-semibold text-lg text-japhub-black">{request.expenseType}</p>
                           {urgency && (
@@ -571,13 +639,13 @@ export const DashboardPage = () => {
                             </span>
                           )}
                         </div>
-                        <p className="text-sm text-japhub-gray-medium">
-                          {request.costCenter} • {formatCurrencyBRL(request.amount || 0)}
-                        </p>
-                      </div>
-                      <StatusBadge value={request.status} />
+                      <p className="text-sm text-japhub-gray-medium">
+                        {request.costCenter} • {formatCurrencyBRL(request.amount || 0)}
+                      </p>
                     </div>
-                  </Link>
+                    <StatusBadge value={request.status} />
+                  </div>
+                </Link>
                 );
               })}
               {myRequests.length > REQUEST_LIMITS.DASHBOARD_REQUESTS && (
@@ -627,12 +695,23 @@ export const DashboardPage = () => {
         </section>
       )}
 
+      {/* Seção de Filtros Avançados */}
+      {canViewAll && (
+        <DashboardFilters
+          filters={advancedFilters}
+          onFiltersChange={setAdvancedFilters}
+          onClear={() => setAdvancedFilters({})}
+          canViewAllCostCenters={canViewAllCostCenters()}
+          departmentIds={permissions?.departmentIds || []}
+        />
+      )}
+
       {/* Seção de Métricas Principais */}
       <section className="space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h2 className="mb-2 font-sans text-3xl font-bold text-japhub-black">Visão Geral</h2>
-            <p className="text-sm text-japhub-gray-medium">Indicadores principais do sistema de pagamentos</p>
+        <div>
+          <h2 className="mb-2 font-sans text-3xl font-bold text-japhub-black">Visão Geral</h2>
+          <p className="text-sm text-japhub-gray-medium">Indicadores principais do sistema de pagamentos</p>
           </div>
           <div className="flex items-center gap-4">
             {lastUpdated && (
@@ -740,7 +819,7 @@ export const DashboardPage = () => {
 
       {/* Seção de Ações Pendentes */}
       {(hasApprovePermission || hasExecutePermission) && (
-        <section className="space-y-8">
+      <section className="space-y-8">
           <div>
             <h2 className="mb-2 font-sans text-3xl font-bold text-japhub-black">Ações Pendentes</h2>
             <p className="text-sm text-japhub-gray-medium">Solicitações que requerem sua atenção</p>
@@ -763,7 +842,7 @@ export const DashboardPage = () => {
                   {compliancePendingRequests.length > 0 && (
                     <span className="rounded-full bg-info-500 text-white text-xs font-semibold px-3 py-1">
                       {compliancePendingRequests.length}
-                    </span>
+                      </span>
                   )}
                 </div>
                 {isLoadingPendingActions ? (
@@ -817,7 +896,7 @@ export const DashboardPage = () => {
                         Ver todas ({compliancePendingRequests.length}) →
                       </Link>
                     )}
-                  </div>
+                </div>
                 )}
               </div>
             )}
@@ -838,7 +917,7 @@ export const DashboardPage = () => {
                   {paymentPendingRequests.length > 0 && (
                     <span className="rounded-full bg-success-500 text-white text-xs font-semibold px-3 py-1">
                       {paymentPendingRequests.length}
-                    </span>
+                      </span>
                   )}
                 </div>
                 {isLoadingPendingActions ? (
@@ -988,6 +1067,17 @@ export const DashboardPage = () => {
         </section>
       )}
 
+      {/* Seção de Timeline Temporal - Apenas para usuários que podem ver todas as solicitações */}
+      {canViewAll && (
+        <section className="space-y-8">
+          <div>
+            <h2 className="mb-2 font-sans text-3xl font-bold text-japhub-black">Evolução Temporal</h2>
+            <p className="text-sm text-japhub-gray-medium">Volume e valores processados ao longo do tempo</p>
+          </div>
+          <TimelineChart data={timelineData} isLoading={isLoadingTimeline} />
+        </section>
+      )}
+
       {/* Ações Rápidas */}
       <section className="space-y-6">
         <div>
@@ -1024,7 +1114,7 @@ export const DashboardPage = () => {
               <div className="glass-card p-6 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
                 <CreditCard className="mx-auto h-8 w-8 text-japhub-gray-medium mb-3" />
                 <p className="font-medium text-sm text-japhub-black">Programação</p>
-              </div>
+          </div>
             </Link>
           )}
         </div>

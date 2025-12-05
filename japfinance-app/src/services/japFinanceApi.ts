@@ -18,6 +18,7 @@ import {
   PaymentRequest,
   SchedulePaymentPayload,
   StatusTransitionPayload,
+  TimelineData,
   UpdatePaymentRequestPayload,
 } from './types';
 
@@ -144,6 +145,22 @@ export const japFinanceApi = {
       '/api/japfinance/dashboard/metrics',
       {
         params: normalizeQuery(filters as unknown as ListPaymentRequestsQuery),
+      },
+    );
+    return data.data;
+  },
+
+  async getTimelineData(filters?: DashboardFilters): Promise<TimelineData> {
+    const normalizedParams = normalizeQuery(filters as unknown as ListPaymentRequestsQuery);
+    console.log('[japFinanceApi] Timeline request params:', {
+      filters,
+      normalizedParams,
+    });
+    
+    const { data } = await api.get<{ success: boolean; data: TimelineData }>(
+      '/api/japfinance/dashboard/timeline',
+      {
+        params: normalizedParams,
       },
     );
     return data.data;

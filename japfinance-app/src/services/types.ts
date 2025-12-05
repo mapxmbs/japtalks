@@ -300,5 +300,26 @@ export interface DashboardFilters {
   status?: PaymentRequestStatus | PaymentRequestStatus[];
   startDate?: string;
   endDate?: string;
+  costCenter?: string;
+  departmentId?: string;
+  amountMin?: number;
+  amountMax?: number;
+  requesterId?: string;
+}
+
+export interface TimelineDataPoint {
+  date: string;
+  count: number;
+  amount: number;
+  paidCount: number;
+  paidAmount: number;
+}
+
+export interface TimelineData {
+  timeline: TimelineDataPoint[];
+  period: {
+    startDate: string;
+    endDate: string;
+  };
 }
 
