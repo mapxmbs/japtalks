@@ -18,10 +18,11 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
   className,
   text,
 }) => {
+  const sizeClass = sizeClasses[size] || sizeClasses.md;
   return (
     <div className={`flex flex-col items-center justify-center ${className || ''}`}>
       <div
-        className={`animate-spin rounded-full border-2 border-japhub-gray-light border-t-japhub-primary ${sizeClasses[size]}`}
+        className={`animate-spin rounded-full border-2 border-japhub-gray-light border-t-japhub-primary ${sizeClass}`}
       />
       {text && (
         <p className="mt-2 text-sm text-japhub-gray-medium animate-pulse">{text}</p>

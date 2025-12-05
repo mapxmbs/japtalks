@@ -6,9 +6,10 @@ interface BulkCancelModalProps {
   selectedCount: number;
   onConfirm: (reason: string) => void;
   onClose: () => void;
+  isOpen: boolean;
 }
 
-export const BulkCancelModal = ({ selectedCount, onConfirm, onClose }: BulkCancelModalProps) => {
+export const BulkCancelModal = ({ selectedCount, onConfirm, onClose, isOpen }: BulkCancelModalProps) => {
   const [reason, setReason] = useState('');
 
   const handleConfirm = () => {
@@ -18,11 +19,8 @@ export const BulkCancelModal = ({ selectedCount, onConfirm, onClose }: BulkCance
   };
 
   return (
-    <OverlayModal onClose={onClose}>
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-        <h2 className="mb-4 text-xl font-bold text-japhub-gray-dark">
-          Cancelar {selectedCount} solicitação{selectedCount !== 1 ? 'ões' : ''}
-        </h2>
+    <OverlayModal isOpen={isOpen} onClose={onClose} title={`Cancelar ${selectedCount} solicitação${selectedCount !== 1 ? 'ões' : ''}`}>
+      <div className="w-full max-w-md">
         <p className="mb-4 text-sm text-japhub-gray-medium">
           Digite o motivo do cancelamento:
         </p>

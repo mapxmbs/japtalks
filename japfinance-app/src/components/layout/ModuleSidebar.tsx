@@ -4,7 +4,7 @@ import {
   LayoutDashboard,
   Wallet,
   Building2,
-  ReceiptText,
+  FileText,
   ShieldCheck,
   CreditCard,
   CheckCircle2,
@@ -41,7 +41,7 @@ const MODULES: Module[] = [
         to: '/jappay/requests',
         label: 'Solicitações',
         description: 'Fluxo digitalizado de requisições',
-        icon: ReceiptText,
+        icon: FileText,
         requiredPermission: 'canAccess' as const,
       },
       {

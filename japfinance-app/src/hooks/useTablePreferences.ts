@@ -8,6 +8,8 @@ export interface Column {
   visible: boolean;
 }
 
+export type ColumnConfig = Column;
+
 const DEFAULT_COLUMNS: Column[] = [
   { id: 'id', label: 'ID', sortable: true, pinned: false, visible: true },
   { id: 'requester', label: 'Solicitante', sortable: true, pinned: false, visible: true },

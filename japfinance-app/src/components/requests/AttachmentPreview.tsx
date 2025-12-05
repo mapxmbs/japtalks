@@ -378,7 +378,7 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
           isOpen={!!previewFile}
           onClose={closePreview}
           title={previewFile.originalName || previewFile.filename || 'Preview'}
-          size="full"
+          size="xl"
           className="max-w-7xl"
         >
           <div className="relative flex h-[calc(100vh-200px)] items-center justify-center bg-neutral-900">

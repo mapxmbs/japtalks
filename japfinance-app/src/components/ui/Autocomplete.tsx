@@ -32,7 +32,7 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
   disabled = false,
   loading = false,
   required = false,
-  displayValue = (option) => option.label,
+  displayValue = (option: AutocompleteOption) => option.label,
   filterOptions,
 }) => {
   const [isOpen, setIsOpen] = useState(false);

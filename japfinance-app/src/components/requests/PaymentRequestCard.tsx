@@ -3,7 +3,7 @@ import { StatusBadge } from '../ui/StatusBadge';
 import { TypeBadge } from '../ui/TypeBadge';
 import { DueDatePill } from '../ui/DueDatePill';
 import { Button } from '../ui/Button';
-import { FileText, User, Building2, NotebookPen, Download, X, Edit, Calendar, Clock, MoreVertical, Eye, Check } from 'lucide-react';
+import { FileText, User, Building2, PenTool, Download, X, Edit, Calendar, Clock, MoreVertical, Eye, Check } from 'lucide-react';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { formatCurrencyBRL } from '../../utils/transformers';
 import { filesApi } from '../../services/japFinanceApi';
@@ -244,7 +244,7 @@ export const PaymentRequestCard = ({
                     className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-xs font-medium text-japhub-gray-medium shadow-sm transition-colors hover:border-neutral-300 hover:bg-neutral-50 md:gap-1.5 md:px-2.5 md:py-1.5 md:text-sm"
                     title={`Documento: ${request.documentNumber}`}
                   >
-                    <NotebookPen className="h-3 w-3 flex-shrink-0 md:h-3.5 md:w-3.5" />
+                    <PenTool className="h-3 w-3 flex-shrink-0 md:h-3.5 md:w-3.5" />
                     {request.documentNumber}
                   </span>
                 )}

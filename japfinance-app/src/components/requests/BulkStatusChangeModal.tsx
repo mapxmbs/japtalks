@@ -7,6 +7,7 @@ interface BulkStatusChangeModalProps {
   selectedCount: number;
   onConfirm: (status: PaymentRequestStatus) => void;
   onClose: () => void;
+  isOpen: boolean;
 }
 
 const STATUS_OPTIONS: Array<{ value: PaymentRequestStatus; label: string }> = [
@@ -21,15 +22,13 @@ export const BulkStatusChangeModal = ({
   selectedCount,
   onConfirm,
   onClose,
+  isOpen,
 }: BulkStatusChangeModalProps) => {
   const [selectedStatus, setSelectedStatus] = useState<PaymentRequestStatus>('SUBMITTED');
 
   return (
-    <OverlayModal onClose={onClose}>
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-        <h2 className="mb-4 text-xl font-bold text-japhub-gray-dark">
-          Alterar status de {selectedCount} solicitação{selectedCount !== 1 ? 'ões' : ''}
-        </h2>
+    <OverlayModal isOpen={isOpen} onClose={onClose} title={`Alterar status de ${selectedCount} solicitação${selectedCount !== 1 ? 'ões' : ''}`}>
+      <div className="w-full max-w-md">
         <p className="mb-4 text-sm text-japhub-gray-medium">
           Selecione o novo status:
         </p>

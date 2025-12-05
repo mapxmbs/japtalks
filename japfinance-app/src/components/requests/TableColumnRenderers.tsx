@@ -69,15 +69,10 @@ export const renderTableHeader = (
   return (
     <TableHeaderCell
       key={column.id}
-      label={config.label}
-      sortKey={config.sortKey}
+      column={column}
       sortBy={sortBy}
-      sortOrder={sortOrder}
-      onSort={onSort}
-      align={config.align}
-      className={stickyClasses}
-      columnId={column.id}
-      style={stickyStyle}
+      sortOrder={sortOrder || 'asc'}
+      onSort={onSort || (() => {})}
     />
   );
 };

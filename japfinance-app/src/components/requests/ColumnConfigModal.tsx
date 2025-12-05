@@ -18,6 +18,7 @@ interface ColumnConfigModalProps {
   onReorderColumns: (columns: Column[]) => void;
   onReset: () => void;
   onClose: () => void;
+  isOpen: boolean;
 }
 
 export const ColumnConfigModal = ({
@@ -27,6 +28,7 @@ export const ColumnConfigModal = ({
   onReorderColumns,
   onReset,
   onClose,
+  isOpen,
 }: ColumnConfigModalProps) => {
   const [localColumns, setLocalColumns] = useState(visibleColumns);
 
@@ -58,17 +60,8 @@ export const ColumnConfigModal = ({
   };
 
   return (
-    <OverlayModal onClose={onClose}>
-      <div className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-xl">
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-japhub-gray-dark">Configurar Colunas</h2>
-          <button
-            onClick={onClose}
-            className="text-japhub-gray-medium hover:text-japhub-gray-dark"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+    <OverlayModal isOpen={isOpen} onClose={onClose} title="Configurar Colunas">
+      <div className="w-full max-w-2xl">
 
         <div className="mb-6 space-y-2">
           {localColumns.map((column) => (

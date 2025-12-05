@@ -516,6 +516,8 @@ export const PaymentRequestsPage = () => {
               onClear={() => {
                 setAdvancedFilters({});
               }}
+              isOpen={true}
+              onClose={() => {}}
             />
             {canCreateRequests() && (
               <Button onClick={() => setShowCreateModal(true)}>

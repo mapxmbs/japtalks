@@ -951,6 +951,7 @@ export const PaymentRequestsTablePage = () => {
           onReorderColumns={reorderColumns}
           onReset={resetToDefault}
           onClose={() => setShowColumnConfig(false)}
+          isOpen={showColumnConfig}
         />
       )}
 
@@ -959,6 +960,7 @@ export const PaymentRequestsTablePage = () => {
           selectedCount={selectedIds.size}
           onConfirm={handleBulkCancel}
           onClose={() => setShowBulkCancel(false)}
+          isOpen={showBulkCancel}
         />
       )}
 
@@ -967,6 +969,7 @@ export const PaymentRequestsTablePage = () => {
           selectedCount={selectedIds.size}
           onConfirm={handleBulkStatusChange}
           onClose={() => setShowBulkStatusChange(false)}
+          isOpen={showBulkStatusChange}
         />
       )}
     </TablePageLayout>
