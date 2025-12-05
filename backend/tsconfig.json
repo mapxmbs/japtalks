@@ -35,6 +35,8 @@
     "node_modules",
     "dist",
     "**/*.test.ts",
-    "**/*.spec.ts"
+    "**/*.spec.ts",
+    "**/index-simple*.ts",
+    "src/utils/migrateSecurity.ts"
   ]
 }

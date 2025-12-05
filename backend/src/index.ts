@@ -276,7 +276,7 @@ async function startServer() {
     const FRONTEND_URL = process.env['FRONTEND_URL'] || 'http://localhost:3000';
     const API_URL = process.env['API_URL'] || `http://localhost:${PORT}`;
     
-    app.listen(PORT, () => {
+    app.listen(PORT, '0.0.0.0', () => {
       logger.info(`🚀 Servidor JAPHub rodando na porta ${PORT}`);
       logger.info(`📱 Frontend: ${FRONTEND_URL}`);
       logger.info(`🔧 Backend: ${API_URL}`);
