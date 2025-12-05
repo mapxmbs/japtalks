@@ -95,8 +95,6 @@ export const TimelineChart: React.FC<TimelineChartProps> = ({ data, isLoading, c
             label={{ value: 'Valor (R$)', angle: 90, position: 'insideRight', style: { fontSize: '12px' } }}
           />
           <Tooltip
-            formatter={(value: any) => value}
-            labelFormatter={(label: string) => label}
             contentStyle={{
               backgroundColor: 'rgba(255, 255, 255, 0.95)',
               border: '1px solid #e5e7eb',
@@ -109,7 +107,7 @@ export const TimelineChart: React.FC<TimelineChartProps> = ({ data, isLoading, c
               }
               return value;
             }}
-            labelFormatter={(label) => {
+            labelFormatter={(label: string) => {
               const dataPoint = chartData.find((d) => d.date === label);
               if (dataPoint) {
                 const fullDate = parseISO(dataPoint.dateFull);

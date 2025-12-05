@@ -1,4 +1,4 @@
-import { redirectTo } from 'japhub-shared';
+import { redirectTo } from '@japhub/shared';
 import { ShieldAlert } from 'lucide-react';
 import { Button } from './Button';
 

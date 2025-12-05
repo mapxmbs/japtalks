@@ -94,7 +94,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
   const req = request;
 
   // Função auxiliar para determinar classes de borda
-  const getBorderClasses = (isSticky: boolean) => {
+  const getBorderClasses = (isSticky: boolean | undefined) => {
     if (isSticky) return '';
     if (isLastColumn) return '';
     return 'border-r border-neutral-300';
@@ -110,7 +110,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
 
   switch (column.id) {
     case 'id':
-      const isStickyId = column.pinned && column.id === 'id';
+      const isStickyId = !!(column.pinned && column.id === 'id');
       const stickyIdClasses = isStickyId 
         ? `sticky left-0 ${getStickyBackground()} z-20` 
         : '';
@@ -140,7 +140,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       const requesterTooltip = req.requester
         ? `${req.requester.name || 'N/A'}${req.requester.email ? `\n${req.requester.email}` : ''}`
         : 'N/A';
-      const isStickyRequester = column.pinned && column.id === 'requester';
+      const isStickyRequester = !!(column.pinned && column.id === 'requester');
       const stickyRequesterClasses = isStickyRequester 
         ? `sticky left-0 ${getStickyBackground()} z-20` 
         : '';
@@ -171,7 +171,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       );
 
     case 'createdAt':
-      const isStickyDate = column.pinned && column.id === 'createdAt';
+      const isStickyDate = !!(column.pinned && column.id === 'createdAt');
       const stickyDateClasses = isStickyDate 
         ? `sticky left-0 ${getStickyBackground()} z-20` 
         : '';
@@ -186,7 +186,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       );
 
     case 'requestType':
-      const isStickyType = column.pinned && column.id === 'requestType';
+      const isStickyType = !!(column.pinned && column.id === 'requestType');
       const stickyTypeClasses = isStickyType 
         ? `sticky left-0 ${getStickyBackground()} z-20` 
         : '';
@@ -201,7 +201,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       );
 
     case 'status':
-      const isStickyStatus = column.pinned && column.id === 'status';
+      const isStickyStatus = !!(column.pinned && column.id === 'status');
       const stickyStatusClasses = isStickyStatus 
         ? `sticky left-0 ${getStickyBackground()} z-20` 
         : '';
@@ -216,7 +216,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       );
 
     case 'amount':
-      const isStickyAmount = column.pinned && column.id === 'amount';
+      const isStickyAmount = !!(column.pinned && column.id === 'amount');
       const stickyAmountClasses = isStickyAmount 
         ? `sticky left-0 ${getStickyBackground()} z-20` 
         : '';
@@ -233,7 +233,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       );
 
     case 'dueDate':
-      const isStickyDue = column.pinned && column.id === 'dueDate';
+      const isStickyDue = !!(column.pinned && column.id === 'dueDate');
       const stickyDueClasses = isStickyDue 
         ? `sticky left-0 ${getStickyBackground()} z-20` 
         : '';
@@ -251,7 +251,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       const supplierTooltip = req.supplierName
         ? `${req.supplierName}${req.supplierCnpj ? `\nCNPJ: ${req.supplierCnpj}` : ''}`
         : 'N/A';
-      const isStickySupplier = column.pinned && column.id === 'supplierName';
+      const isStickySupplier = !!(column.pinned && column.id === 'supplierName');
       const stickySupplierClasses = isStickySupplier 
         ? `sticky left-0 ${getStickyBackground()} z-20` 
         : '';
@@ -270,7 +270,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       );
 
     case 'costCenter':
-      const isStickyCostCenter = column.pinned && column.id === 'costCenter';
+      const isStickyCostCenter = !!(column.pinned && column.id === 'costCenter');
       const stickyCostCenterClasses = isStickyCostCenter 
         ? `sticky left-0 ${getStickyBackground()} z-20` 
         : '';
@@ -299,7 +299,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       ) : (
         'Sem anexos'
       );
-      const isStickyAttachments = column.pinned && column.id === 'attachments';
+      const isStickyAttachments = !!(column.pinned && column.id === 'attachments');
       const stickyAttachmentsClasses = isStickyAttachments 
         ? `sticky left-0 ${getStickyBackground()} z-20` 
         : '';
