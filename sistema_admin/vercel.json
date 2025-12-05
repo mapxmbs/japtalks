@@ -1,4 +1,6 @@
 {
+  "buildCommand": "cd ../shared && npm install && npm run build && cd ../sistema_admin && npm install && npm run build",
+  "outputDirectory": "build",
   "rewrites": [
     {
       "source": "/(.*)",
