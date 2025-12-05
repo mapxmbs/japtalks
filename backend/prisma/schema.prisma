@@ -173,11 +173,11 @@ model File {
   createdAt         DateTime @default(now()) @map("created_at")
 
   // Relacionamentos
-  uploader              User             @relation(fields: [uploadedBy], references: [id])
-  formSubmission        FormSubmission?  @relation(fields: [formSubmissionId], references: [id], onDelete: Cascade)
-  paymentRequest        PaymentRequest?  @relation("PaymentRequestFiles", fields: [paymentRequestId], references: [id], onDelete: Cascade)
-  paymentSchedule       PaymentSchedule? @relation("PaymentScheduleFiles", fields: [paymentScheduleId], references: [id], onDelete: Cascade)
-  costCenterItemsSpreadsheet CostCenter? @relation("CostCenterItemsSpreadsheet")
+  uploader                   User             @relation(fields: [uploadedBy], references: [id])
+  formSubmission             FormSubmission?  @relation(fields: [formSubmissionId], references: [id], onDelete: Cascade)
+  paymentRequest             PaymentRequest?  @relation("PaymentRequestFiles", fields: [paymentRequestId], references: [id], onDelete: Cascade)
+  paymentSchedule            PaymentSchedule? @relation("PaymentScheduleFiles", fields: [paymentScheduleId], references: [id], onDelete: Cascade)
+  costCenterItemsSpreadsheet CostCenter?      @relation("CostCenterItemsSpreadsheet")
 
   @@map("files")
 }
@@ -328,36 +328,36 @@ enum PaymentMethod {
 }
 
 model PaymentRequest {
-  id                 String               @id @default(uuid())
-  requesterId        String               @map("requester_id")
-  requestType        PaymentRequestType   @map("request_type")
-  expenseType        String               @map("expense_type")
-  costCenter         String               @map("cost_center")
-  costCenterId       String?              @map("cost_center_id")
-  supplierName       String?              @map("supplier_name")
-  supplierCnpj       String?              @map("supplier_cnpj")
-  documentNumber     String?              @map("document_number")
-  grossAmount        Decimal              @map("gross_amount") @db.Decimal(14, 2)
-  netAmount          Decimal?             @map("net_amount") @db.Decimal(14, 2)
-  dueDate            DateTime             @map("due_date")
-  description        String?
-  status             PaymentRequestStatus @default(SUBMITTED)
-  priority           String?              @default("normal")
-  budgetRequired     Boolean              @default(true) @map("budget_required")
-  complianceNotes    String?              @map("compliance_notes")
-  cancellationReason String?              @map("cancellation_reason")
+  id                   String               @id @default(uuid())
+  requesterId          String               @map("requester_id")
+  requestType          PaymentRequestType   @map("request_type")
+  expenseType          String               @map("expense_type")
+  costCenter           String               @map("cost_center")
+  costCenterId         String?              @map("cost_center_id")
+  supplierName         String?              @map("supplier_name")
+  supplierCnpj         String?              @map("supplier_cnpj")
+  documentNumber       String?              @map("document_number")
+  grossAmount          Decimal              @map("gross_amount") @db.Decimal(14, 2)
+  netAmount            Decimal?             @map("net_amount") @db.Decimal(14, 2)
+  dueDate              DateTime             @map("due_date")
+  description          String?
+  status               PaymentRequestStatus @default(SUBMITTED)
+  priority             String?              @default("normal")
+  budgetRequired       Boolean              @default(true) @map("budget_required")
+  complianceNotes      String?              @map("compliance_notes")
+  cancellationReason   String?              @map("cancellation_reason")
   // Novos campos adicionados pela migration
-  departmentId       String?              @map("sector_id") // Será renomeado para department_id após aplicar a migration SQL
-  item               String?
-  itemId             String?              @map("item_id")
-  itemCode           String?              @map("item_code")
-  itemCategory       String?              @map("item_category")
-  itemCompany        String?              @map("item_company")
-  expenseUnitId      String?              @map("expense_unit_id")
-  paymentMethod      PaymentMethod?       @map("payment_method")
-  isUnaccountedExpense Boolean            @default(false) @map("is_unaccounted_expense")
-  createdAt          DateTime             @default(now()) @map("created_at")
-  updatedAt          DateTime             @updatedAt @map("updated_at")
+  departmentId         String?              @map("sector_id") // Será renomeado para department_id após aplicar a migration SQL
+  item                 String?
+  itemId               String?              @map("item_id")
+  itemCode             String?              @map("item_code")
+  itemCategory         String?              @map("item_category")
+  itemCompany          String?              @map("item_company")
+  expenseUnitId        String?              @map("expense_unit_id")
+  paymentMethod        PaymentMethod?       @map("payment_method")
+  isUnaccountedExpense Boolean              @default(false) @map("is_unaccounted_expense")
+  createdAt            DateTime             @default(now()) @map("created_at")
+  updatedAt            DateTime             @updatedAt @map("updated_at")
 
   requester          User                      @relation("PaymentRequester", fields: [requesterId], references: [id])
   costCenterRef      CostCenter?               @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
@@ -392,18 +392,19 @@ model PaymentRequest {
 // ===== EXPENSE ITEMS, UNITS AND INSTALLMENTS =====
 
 model ExpenseItem {
-  id           String      @id @default(uuid())
-  item         String
-  code         String
-  category     String
-  company      String
-  costCenterId String      @map("cost_center_id")
-  departmentId String?     @map("department_id")
-  createdAt    DateTime    @default(now()) @map("created_at")
-  updatedAt    DateTime    @updatedAt @map("updated_at")
-  costCenter   CostCenter  @relation(fields: [costCenterId], references: [id], onDelete: Cascade)
-  department   Department? @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  id              String           @id @default(uuid())
+  item            String
+  code            String
+  category        String
+  company         String
+  costCenterId    String           @map("cost_center_id")
+  departmentId    String?          @map("department_id")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+  costCenter      CostCenter       @relation(fields: [costCenterId], references: [id], onDelete: Cascade)
+  department      Department?      @relation(fields: [departmentId], references: [id], onDelete: Cascade)
   paymentRequests PaymentRequest[]
+
   @@unique([costCenterId, code])
   @@index([costCenterId])
   @@index([departmentId])
@@ -413,28 +414,30 @@ model ExpenseItem {
 }
 
 model ExpenseUnit {
-  id           String      @id @default(uuid())
-  name         String      @unique
-  code         String?     @unique
-  description  String?
-  isActive     Boolean     @default(true) @map("is_active")
-  createdAt    DateTime    @default(now()) @map("created_at")
-  updatedAt    DateTime    @updatedAt @map("updated_at")
+  id              String           @id @default(uuid())
+  name            String           @unique
+  code            String?          @unique
+  description     String?
+  isActive        Boolean          @default(true) @map("is_active")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
   paymentRequests PaymentRequest[]
+
   @@index([isActive])
   @@map("expense_units")
 }
 
 model PaymentInstallment {
-  id                 String         @id @default(uuid())
-  paymentRequestId   String         @map("payment_request_id")
-  installmentNumber  Int            @map("installment_number")
-  amount             Decimal        @db.Decimal(14, 2)
-  dueDate            DateTime       @map("due_date")
-  isDownPayment      Boolean        @default(false) @map("is_down_payment")
-  createdAt          DateTime       @default(now()) @map("created_at")
-  updatedAt          DateTime       @updatedAt @map("updated_at")
-  paymentRequest     PaymentRequest @relation(fields: [paymentRequestId], references: [id], onDelete: Cascade)
+  id                String         @id @default(uuid())
+  paymentRequestId  String         @map("payment_request_id")
+  installmentNumber Int            @map("installment_number")
+  amount            Decimal        @db.Decimal(14, 2)
+  dueDate           DateTime       @map("due_date")
+  isDownPayment     Boolean        @default(false) @map("is_down_payment")
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+  paymentRequest    PaymentRequest @relation(fields: [paymentRequestId], references: [id], onDelete: Cascade)
+
   @@unique([paymentRequestId, installmentNumber])
   @@index([paymentRequestId])
   @@index([dueDate])
@@ -537,12 +540,12 @@ model Department {
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   // Relacionamentos
-  manager        User?              @relation("DepartmentManager", fields: [managerId], references: [id])
-  users          DepartmentUser[]
-  costCenters    CostCenter[]
-  alerts         BudgetAlert[]
+  manager         User?            @relation("DepartmentManager", fields: [managerId], references: [id])
+  users           DepartmentUser[]
+  costCenters     CostCenter[]
+  alerts          BudgetAlert[]
   paymentRequests PaymentRequest[]
-  expenseItems   ExpenseItem[]
+  expenseItems    ExpenseItem[]
 
   @@index([managerId])
   @@map("departments")
@@ -567,28 +570,28 @@ model DepartmentUser {
 }
 
 model CostCenter {
-  id                  String   @id @default(uuid())
-  code                String   @unique
-  description         String?
-  departmentId        String   @map("department_id")
-  budgetYear          Int      @map("budget_year")
-  budgetTotal         Decimal  @map("budget_total") @db.Decimal(14, 2)
-  tolerancePercentage Decimal? @map("tolerance_percentage") @db.Decimal(5, 4)
-  priority            Int?     @default(1)
-  metadata            Json?
-  itemsSpreadsheetFileId String? @unique @map("items_spreadsheet_file_id")
-  itemsData              Json?   @map("items_data")
-  createdAt           DateTime @default(now()) @map("created_at")
-  updatedAt           DateTime @updatedAt @map("updated_at")
+  id                     String   @id @default(uuid())
+  code                   String   @unique
+  description            String?
+  departmentId           String   @map("department_id")
+  budgetYear             Int      @map("budget_year")
+  budgetTotal            Decimal  @map("budget_total") @db.Decimal(14, 2)
+  tolerancePercentage    Decimal? @map("tolerance_percentage") @db.Decimal(5, 4)
+  priority               Int?     @default(1)
+  metadata               Json?
+  itemsSpreadsheetFileId String?  @unique @map("items_spreadsheet_file_id")
+  itemsData              Json?    @map("items_data")
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
 
   // Relacionamentos
-  department         Department          @relation(fields: [departmentId], references: [id], onDelete: Cascade)
-  balances           CostCenterBalance[]
-  budgetTransactions BudgetTransaction[]
-  paymentRequests    PaymentRequest[]
-  alerts             BudgetAlert[]
-  expenseItems       ExpenseItem[]
-  itemsSpreadsheetFile File?             @relation("CostCenterItemsSpreadsheet", fields: [itemsSpreadsheetFileId], references: [id], onDelete: SetNull)
+  department           Department          @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  balances             CostCenterBalance[]
+  budgetTransactions   BudgetTransaction[]
+  paymentRequests      PaymentRequest[]
+  alerts               BudgetAlert[]
+  expenseItems         ExpenseItem[]
+  itemsSpreadsheetFile File?               @relation("CostCenterItemsSpreadsheet", fields: [itemsSpreadsheetFileId], references: [id], onDelete: SetNull)
 
   @@index([departmentId])
   @@index([code])
