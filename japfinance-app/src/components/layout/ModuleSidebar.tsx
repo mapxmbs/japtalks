@@ -38,13 +38,6 @@ const MODULES: Module[] = [
     icon: Wallet,
     routes: [
       {
-        to: '/jappay',
-        label: 'Dashboard',
-        description: 'Indicadores do módulo de pagamentos',
-        icon: LayoutDashboard,
-        requiredPermission: 'canAccess' as const,
-      },
-      {
         to: '/jappay/requests',
         label: 'Solicitações',
         description: 'Fluxo digitalizado de requisições',
@@ -139,6 +132,30 @@ export const ModuleSidebar = () => {
       });
 
   const currentModule = activeModule ? MODULES.find((m) => m.id === activeModule) : null;
+
+  // Função para obter a primeira rota disponível de um módulo
+  const getFirstAvailableRoute = (module: Module): string => {
+    // Para o módulo jappay, retornar a primeira rota disponível
+    if (module.id === 'jappay') {
+      const availableRoute = module.routes.find((route) => {
+        if (!route.requiredPermission) return true;
+        return jappay.hasPermission(route.requiredPermission);
+      });
+      return availableRoute?.to || '/jappay/requests';
+    }
+    // Para outros módulos, retornar a primeira rota ou a rota padrão
+    if (module.routes.length > 0) {
+      const availableRoute = module.routes.find((route) => {
+        if (!route.requiredPermission) return true;
+        if (module.id === 'cost-centers') {
+          return japfinance?.canViewAllCostCenters || false;
+        }
+        return jappay.hasPermission(route.requiredPermission);
+      });
+      return availableRoute?.to || module.routes[0].to;
+    }
+    return `/${module.id}`;
+  };
 
   const SidebarContent = () => (
       <div className="flex h-full flex-col px-6 py-8">
@@ -299,7 +316,7 @@ export const ModuleSidebar = () => {
             {filteredModules.map((module) => (
               <NavLink
                 key={module.id}
-                to={`/${module.id}`}
+                to={getFirstAvailableRoute(module)}
                 className={({ isActive }) =>
                   clsx(
                     'group relative block w-full rounded-lg border-2 transition-all duration-200',
@@ -362,7 +379,7 @@ export const ModuleSidebar = () => {
               .map((module) => (
                 <NavLink
                   key={module.id}
-                  to={`/${module.id}`}
+                  to={getFirstAvailableRoute(module)}
                   className="group block rounded-lg border border-neutral-200 bg-white p-3 transition-all duration-200 hover:border-info-300 hover:bg-info-50 hover:shadow-sm"
                 >
                   <div className="flex items-center gap-2.5">

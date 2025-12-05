@@ -13,10 +13,6 @@ const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
     title: 'Panorama Financeiro Integrado',
     subtitle: 'Acompanhe indicadores, SLAs e gargalos do fluxo de pagamento em tempo real.',
   },
-  '/jappay': {
-    title: 'Dashboard JAPPay',
-    subtitle: 'Indicadores do módulo de pagamentos em tempo real.',
-  },
   '/jappay/requests': {
     title: 'Solicitações de Pagamento',
     subtitle: 'Centralize requisições, valide duplicidades e garanta informações completas.',

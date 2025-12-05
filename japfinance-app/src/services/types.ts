@@ -201,6 +201,8 @@ export interface ListPaymentRequestsQuery {
   createdEnd?: string;
   amountMin?: number;
   amountMax?: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
 }
 
 export interface PaymentInstallment {
