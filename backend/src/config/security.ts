@@ -34,6 +34,20 @@ export const securityConfig = {
 };
 
 export const getAllowedOrigins = () => {
+  // Se CORS_ORIGINS estiver definido, usar ele (prioridade)
+  // Isso permite configurar via variável de ambiente no Railway/Vercel
+  if (process.env['CORS_ORIGINS']) {
+    const origins = process.env['CORS_ORIGINS']
+      .split(',')
+      .map(origin => origin.trim())
+      .filter(origin => origin.length > 0);
+    
+    if (origins.length > 0) {
+      return origins;
+    }
+  }
+  
+  // Caso contrário, usar as origens padrão baseadas no ambiente
   const isDev = process.env['NODE_ENV'] === 'development';
   return isDev ? securityConfig.cors.development : securityConfig.cors.production;
 };
