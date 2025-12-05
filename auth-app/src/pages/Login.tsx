@@ -181,11 +181,10 @@ export const Login: React.FC = () => {
             </div>
 
             {/* Botão Google */}
-            <div className="w-full">
+            <div className={`w-full ${isLoading || isGoogleLoading ? 'pointer-events-none opacity-50' : ''}`}>
               <GoogleLogin
                 onSuccess={handleGoogleSuccess}
                 onError={handleGoogleError}
-                disabled={isLoading || isGoogleLoading}
                 useOneTap={false}
                 shape="rectangular"
                 theme="outline"
