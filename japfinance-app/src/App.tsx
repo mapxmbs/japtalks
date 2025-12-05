@@ -1,7 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { FinanceLayout } from './components/layout/FinanceLayout';
 import { DashboardPage } from './pages/DashboardPage';
-import { JAPPayDashboardPage } from './modules/jappay/pages/DashboardPage';
 import { PaymentRequestsPage } from './modules/jappay/pages/PaymentRequestsPage';
 import { PaymentRequestsTablePage } from './modules/jappay/pages/PaymentRequestsTablePage';
 import { ComplianceReviewPage } from './modules/jappay/pages/ComplianceReviewPage';
@@ -27,73 +26,77 @@ const App = () => {
 
   return (
     <ModulePermissionProvider moduleName="jappay" userId={user.id}>
-      <FinanceLayout user={user}>
-        <Routes>
-          <Route path="/" element={<DashboardPage />} />
-          
-          {/* JAPPay Module Routes */}
-          <Route
-            path="/jappay"
-            element={
-              <ModulePermissionGuard requireAccess>
-                <JAPPayDashboardPage />
-              </ModulePermissionGuard>
-            }
-          />
-          <Route
-            path="/jappay/requests"
-            element={
-              <ModulePermissionGuard requireAccess>
-                <PaymentRequestsPage />
-              </ModulePermissionGuard>
-            }
-          />
-          <Route
-            path="/jappay/requests/table"
-            element={
-              <ModulePermissionGuard requireAccess>
-                <PaymentRequestsTablePage />
-              </ModulePermissionGuard>
-            }
-          />
-          <Route
-            path="/jappay/compliance"
-            element={
-              <ModulePermissionGuard requiredPermission="canApprove">
-                <ComplianceReviewPage />
-              </ModulePermissionGuard>
-            }
-          />
-          <Route
-            path="/jappay/scheduling"
-            element={
-              <ModulePermissionGuard requiredPermission="canExecutePayments">
-                <SchedulingPage />
-              </ModulePermissionGuard>
-            }
-          />
-          
-          {/* Cost Centers Module Routes */}
-          <Route
-            path="/cost-centers"
-            element={
-              <ModulePermissionGuard requiredPermission="canViewAllCostCenters">
-                <DepartmentsPage />
-              </ModulePermissionGuard>
-            }
-          />
-          <Route
-            path="/cost-centers/departments/:id"
-            element={
-              <ModulePermissionGuard requiredPermission="canViewAllCostCenters">
-                <DepartmentDetailPage />
-              </ModulePermissionGuard>
-            }
-          />
-          
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </FinanceLayout>
+      <Routes>
+        {/* Rota da tabela sem sidebar - layout dedicado */}
+        <Route
+          path="/jappay/requests/table"
+          element={
+            <ModulePermissionGuard requireAccess>
+              <PaymentRequestsTablePage />
+            </ModulePermissionGuard>
+          }
+        />
+        
+        {/* Demais rotas com FinanceLayout */}
+        <Route
+          path="*"
+          element={
+            <FinanceLayout user={user}>
+              <Routes>
+                <Route path="/" element={<DashboardPage />} />
+                
+                {/* JAPPay Module Routes */}
+                {/* Redirecionar /jappay para o dashboard principal */}
+                <Route path="/jappay" element={<Navigate to="/" replace />} />
+                <Route
+                  path="/jappay/requests"
+                  element={
+                    <ModulePermissionGuard requireAccess>
+                      <PaymentRequestsPage />
+                    </ModulePermissionGuard>
+                  }
+                />
+                <Route
+                  path="/jappay/compliance"
+                  element={
+                    <ModulePermissionGuard requiredPermission="canApprove">
+                      <ComplianceReviewPage />
+                    </ModulePermissionGuard>
+                  }
+                />
+                <Route
+                  path="/jappay/scheduling"
+                  element={
+                    <ModulePermissionGuard requiredPermission="canExecutePayments">
+                      <SchedulingPage />
+                    </ModulePermissionGuard>
+                  }
+                />
+                
+                {/* Cost Centers Module Routes */}
+                <Route
+                  path="/cost-centers"
+                  element={
+                    <ModulePermissionGuard requiredPermission="canViewAllCostCenters">
+                      <DepartmentsPage />
+                    </ModulePermissionGuard>
+                  }
+                />
+                <Route
+                  path="/cost-centers/departments/:id"
+                  element={
+                    <ModulePermissionGuard requiredPermission="canViewAllCostCenters">
+                      <DepartmentDetailPage />
+                    </ModulePermissionGuard>
+                  }
+                />
+                
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </FinanceLayout>
+          }
+        />
+      </Routes>
     </ModulePermissionProvider>
   );
 };
