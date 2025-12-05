@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "devDependencies": {
+    "@types/react": "^18.3.11",
+    "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^5.0.4",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
@@ -20,6 +22,7 @@
     "@japhub/shared": "file:../shared",
     "@react-oauth/google": "^0.12.2",
     "axios": "^1.12.2",
+    "canvas-confetti": "^1.9.3",
     "lucide-react": "^0.545.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
