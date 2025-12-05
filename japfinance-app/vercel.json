@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm install && npm run build",
+  "buildCommand": "cd ../shared && npm install && npm run build && cd ../japfinance-app && npm install && npm run build",
   "outputDirectory": "dist",
   "rewrites": [
     {

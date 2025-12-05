@@ -7,7 +7,9 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      '@japhub/shared': path.resolve(__dirname, '../shared'),
     },
+    preserveSymlinks: true,
   },
   server: {
     port: 5176,
@@ -22,6 +24,12 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: true,
+    commonjsOptions: {
+      include: [/shared/, /node_modules/],
+    },
+  },
+  optimizeDeps: {
+    include: ['@japhub/shared'],
   },
 });
 
