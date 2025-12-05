@@ -60,3 +60,6 @@ prisma/*.db
 # Others
 .vercel
 .turbo
+
+# Guia de variáveis de ambiente (contém URLs de produção)
+docs/deployment/GUIA_VARIAVEIS_AMBIENTE_VERCEL.md
