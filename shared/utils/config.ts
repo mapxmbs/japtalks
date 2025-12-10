@@ -21,11 +21,38 @@ const getEnvVar = (viteKey: string, craKey: string, fallback: string): string =>
 };
 
 /**
+ * Define um fallback seguro para a API em produção: tenta usar o domínio atual
+ * se não estiver em localhost. Evita apontar para http://localhost:3001 em prod
+ * quando a env não está configurada no deploy.
+ */
+const getDefaultApiBase = (): string => {
+  const envValue = getEnvVar('VITE_API_BASE_URL', 'REACT_APP_API_BASE_URL', '');
+  if (envValue) return envValue;
+
+  const isBrowser = typeof window !== 'undefined';
+  const origin = isBrowser ? window.location.origin : '';
+  const isLocal =
+    origin.includes('localhost') ||
+    origin.includes('127.0.0.1') ||
+    origin.startsWith('http://192.') ||
+    origin.startsWith('http://10.') ||
+    origin.startsWith('http://172.');
+
+  // Se estamos em um domínio público, usar o próprio domínio + /api
+  if (isBrowser && origin && !isLocal) {
+    return `${origin.replace(/\/$/, '')}/api`;
+  }
+
+  // Fallback final para desenvolvimento
+  return 'http://localhost:3001/api';
+};
+
+/**
  * Configuração global da aplicação
  */
 export const APP_CONFIG = {
   // URLs dos serviços (localhost para desenvolvimento, será sobrescrito em produção)
-  API_BASE_URL: getEnvVar('VITE_API_BASE_URL', 'REACT_APP_API_BASE_URL', 'http://localhost:3001/api'),
+  API_BASE_URL: getDefaultApiBase(),
   AUTH_URL: getEnvVar('VITE_AUTH_URL', 'REACT_APP_AUTH_URL', 'http://localhost:5175'),
   FRONTEND_URL: getEnvVar('VITE_FRONTEND_URL', 'REACT_APP_FRONTEND_URL', 'http://localhost:3000'),
   DASHBOARD_URL: getEnvVar('VITE_DASHBOARD_URL', 'REACT_APP_DASHBOARD_URL', 'http://localhost:5173'),
