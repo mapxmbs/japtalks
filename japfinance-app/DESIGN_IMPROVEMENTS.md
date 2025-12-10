@@ -232,3 +232,5 @@ Todas as melhorias planejadas foram implementadas com sucesso, resultando em:
 O app japfinance agora está mais alinhado com o design system documentado e oferece uma experiência de usuário superior.
 
 
+
+
