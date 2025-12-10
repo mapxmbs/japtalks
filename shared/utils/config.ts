@@ -70,12 +70,36 @@ const getDefaultApiBase = (): string => {
 };
 
 /**
+ * Obtém URL de serviço com fallback baseado no origin (evita localhost em prod).
+ */
+const getServiceUrl = (viteKey: string, craKey: string, localhostFallback: string): string => {
+  const envValue = getEnvVar(viteKey, craKey, '');
+  if (envValue) return envValue;
+
+  if (typeof window !== 'undefined') {
+    const origin = window.location.origin || '';
+    const isLocal =
+      origin.includes('localhost') ||
+      origin.includes('127.0.0.1') ||
+      origin.startsWith('http://192.') ||
+      origin.startsWith('http://10.') ||
+      origin.startsWith('http://172.');
+
+    if (!isLocal && origin) {
+      return origin;
+    }
+  }
+
+  return localhostFallback;
+};
+
+/**
  * Configuração global da aplicação
  */
 export const APP_CONFIG = {
   // URLs dos serviços (localhost para desenvolvimento, será sobrescrito em produção)
   API_BASE_URL: getDefaultApiBase(),
-  AUTH_URL: getEnvVar('VITE_AUTH_URL', 'REACT_APP_AUTH_URL', 'http://localhost:5175'),
+  AUTH_URL: getServiceUrl('VITE_AUTH_URL', 'REACT_APP_AUTH_URL', 'http://localhost:5175'),
   FRONTEND_URL: getEnvVar('VITE_FRONTEND_URL', 'REACT_APP_FRONTEND_URL', 'http://localhost:3000'),
   DASHBOARD_URL: getEnvVar('VITE_DASHBOARD_URL', 'REACT_APP_DASHBOARD_URL', 'http://localhost:5173'),
   SUBMISSION_URL: getEnvVar('VITE_SUBMISSION_URL', 'REACT_APP_SUBMISSION_URL', 'http://localhost:5174'),
