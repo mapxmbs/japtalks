@@ -74,8 +74,14 @@ const getDefaultApiBase = (): string => {
 
 /**
  * Obtém URL de serviço com fallback baseado no origin (evita localhost em prod).
+ * Permite um fallback explícito de produção para não depender do domínio atual.
  */
-const getServiceUrl = (viteKey: string, craKey: string, localhostFallback: string): string => {
+const getServiceUrl = (
+  viteKey: string,
+  craKey: string,
+  localhostFallback: string,
+  prodFallback?: string
+): string => {
   const envValue = getEnvVar(viteKey, craKey, '');
   if (envValue) return envValue;
 
@@ -88,8 +94,9 @@ const getServiceUrl = (viteKey: string, craKey: string, localhostFallback: strin
       origin.startsWith('http://10.') ||
       origin.startsWith('http://172.');
 
-    if (!isLocal && origin) {
-      return origin;
+    if (!isLocal) {
+      if (prodFallback) return prodFallback;
+      if (origin) return origin;
     }
   }
 
@@ -102,7 +109,13 @@ const getServiceUrl = (viteKey: string, craKey: string, localhostFallback: strin
 export const APP_CONFIG = {
   // URLs dos serviços (localhost para desenvolvimento, será sobrescrito em produção)
   API_BASE_URL: getDefaultApiBase(),
-  AUTH_URL: getServiceUrl('VITE_AUTH_URL', 'REACT_APP_AUTH_URL', 'http://localhost:5175'),
+  // Fallback explícito para auth-app em produção, para evitar retornar ao domínio do frontend
+  AUTH_URL: getServiceUrl(
+    'VITE_AUTH_URL',
+    'REACT_APP_AUTH_URL',
+    'http://localhost:5175',
+    'https://japhub-admin.vercel.app'
+  ),
   FRONTEND_URL: getEnvVar('VITE_FRONTEND_URL', 'REACT_APP_FRONTEND_URL', 'http://localhost:3000'),
   DASHBOARD_URL: getEnvVar('VITE_DASHBOARD_URL', 'REACT_APP_DASHBOARD_URL', 'http://localhost:5173'),
   SUBMISSION_URL: getEnvVar('VITE_SUBMISSION_URL', 'REACT_APP_SUBMISSION_URL', 'http://localhost:5174'),
