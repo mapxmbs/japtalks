@@ -54,3 +54,4 @@ npm run db:studio
 
 Isso abrirá o Prisma Studio onde você pode visualizar todas as tabelas e dados.
 
+

@@ -44,10 +44,10 @@ export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
   return (
     <div className="flex min-h-screen bg-japhub-gray-light text-japhub-black">
       <ModuleSidebar />
-      <div className="flex min-h-screen flex-1 flex-col">
+      <div className="flex min-h-screen flex-1 flex-col min-w-0">
         <Topbar title={current.title} subtitle={current.subtitle} user={user} />
-        <main className="flex-1 overflow-y-auto px-10 pb-16 pt-10 scrollbar-thin">
-          <div className="mx-auto max-w-6xl space-y-8">{children}</div>
+        <main className="flex-1 overflow-y-auto px-4 sm:px-6 md:px-8 lg:px-10 pb-8 md:pb-16 pt-6 md:pt-10 scrollbar-thin">
+          <div className="mx-auto w-full max-w-6xl space-y-6 md:space-y-8">{children}</div>
         </main>
       </div>
     </div>

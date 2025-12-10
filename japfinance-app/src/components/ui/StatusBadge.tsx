@@ -18,9 +18,15 @@ interface StatusBadgeProps {
   value: PaymentRequestStatus | PaymentBudgetStatus | PaymentComplianceStatus | PaymentScheduleStatus;
   kind?: StatusKind;
   withDescription?: boolean;
+  size?: 'sm' | 'md' | 'lg';
 }
 
-export const StatusBadge = ({ value, kind = 'request', withDescription = false }: StatusBadgeProps) => {
+export const StatusBadge = ({ 
+  value, 
+  kind = 'request', 
+  withDescription = false,
+  size = 'md'
+}: StatusBadgeProps) => {
   const style =
     kind === 'budget'
       ? getBudgetStatusStyle(value as PaymentBudgetStatus)
@@ -30,18 +36,26 @@ export const StatusBadge = ({ value, kind = 'request', withDescription = false }
           ? getScheduleStatusStyle(value as PaymentScheduleStatus)
           : getStatusStyle(value as PaymentRequestStatus);
 
+  const sizeClasses = {
+    sm: 'px-2 py-0.5 text-[10px]',
+    md: 'px-3 py-1 text-xs',
+    lg: 'px-3.5 py-1.5 text-sm',
+  };
+
   return (
-    <div className="inline-flex flex-col">
+    <div className="inline-flex flex-col items-start">
       <span
         className={clsx(
-          'inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide',
+          'inline-flex items-center gap-1.5 rounded-full font-semibold uppercase tracking-wide border',
+          sizeClasses[size],
           style.className,
         )}
+        aria-label={`Status: ${style.label}${style.description ? ` - ${style.description}` : ''}`}
       >
         {style.label}
       </span>
       {withDescription && style.description && (
-        <span className="mt-1 text-xs text-japhub-gray-medium">{style.description}</span>
+        <span className="mt-1 text-xs text-japhub-gray-medium leading-tight">{style.description}</span>
       )}
     </div>
   );

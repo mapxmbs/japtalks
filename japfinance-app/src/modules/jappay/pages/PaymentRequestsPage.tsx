@@ -106,6 +106,7 @@ export const PaymentRequestsPage = () => {
   const [selectedRequestForCancel, setSelectedRequestForCancel] = useState<PaymentRequest | null>(null);
   const [selectedRequestForEdit, setSelectedRequestForEdit] = useState<PaymentRequest | null>(null);
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
   const {
     register,
@@ -504,20 +505,30 @@ export const PaymentRequestsPage = () => {
               variant="secondary"
               size="md"
               onClick={() => navigate('/jappay/requests/table')}
+              aria-label="Ver solicitações em formato de tabela"
             >
-              <Table2 className="mr-2 h-4 w-4" />
-              Ver em Tabela
+              <Table2 className="h-4 w-4" />
+              <span className="ml-2 hidden sm:inline">Ver em Tabela</span>
+            </Button>
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => setShowAdvancedFilters(true)}
+            >
+              <Filter className="mr-2 h-4 w-4" />
+              Filtros Avançados
             </Button>
             <AdvancedFilters
               filters={advancedFilters}
               onApply={(filters) => {
                 setAdvancedFilters(filters);
+                setShowAdvancedFilters(false);
               }}
               onClear={() => {
                 setAdvancedFilters({});
               }}
-              isOpen={true}
-              onClose={() => {}}
+              isOpen={showAdvancedFilters}
+              onClose={() => setShowAdvancedFilters(false)}
             />
             {canCreateRequests() && (
               <Button onClick={() => setShowCreateModal(true)}>

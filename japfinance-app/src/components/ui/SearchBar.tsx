@@ -94,7 +94,12 @@ export const SearchBar = ({
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        className="w-full rounded-lg border border-neutral-200 bg-white py-1.5 pl-8 pr-10 text-xs text-japhub-black shadow-sm transition-all duration-200 focus:border-info-400 focus:outline-none focus:ring-1 focus:ring-info-200"
+        className="w-full rounded-lg border border-neutral-200 bg-white py-1.5 pl-8 pr-10 text-xs text-japhub-black shadow-sm transition-all duration-200 focus:border-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-1"
+        aria-label={placeholder}
+        aria-expanded={showSuggestions}
+        aria-haspopup="listbox"
+        aria-autocomplete="list"
+        role="combobox"
       />
 
       <div className="absolute inset-y-0 right-0 flex items-center gap-1 pr-2">
@@ -117,8 +122,12 @@ export const SearchBar = ({
 
       {/* Dropdown de sugestões */}
       {showSuggestions && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-neutral-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-          <div className="px-3 py-2 text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-wide bg-neutral-50 border-b border-neutral-100">
+        <div 
+          className="absolute z-50 w-full mt-1 bg-white border border-neutral-200 rounded-lg shadow-lg max-h-60 overflow-y-auto"
+          role="listbox"
+          aria-label="Buscas recentes"
+        >
+          <div className="px-3 py-2 text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-wide bg-japhub-gray-light border-b border-neutral-100">
             Buscas recentes
           </div>
           {recentSearches.slice(0, 5).map((search, index) => (
@@ -127,13 +136,15 @@ export const SearchBar = ({
               type="button"
               onClick={() => handleSuggestionClick(search)}
               onMouseEnter={() => setHighlightedIndex(index)}
-              className={`w-full px-3 py-2 text-left text-xs flex items-center gap-2 transition-colors ${
+              role="option"
+              aria-selected={highlightedIndex === index}
+              className={`w-full px-3 py-2 text-left text-xs flex items-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-inset ${
                 highlightedIndex === index
-                  ? 'bg-info-50 text-info-700'
+                  ? 'bg-japhub-gray-light text-japhub-black'
                   : 'text-japhub-gray-dark hover:bg-neutral-50'
               }`}
             >
-              <Clock className="h-3 w-3 text-japhub-gray-medium shrink-0" />
+              <Clock className="h-3 w-3 text-japhub-gray-medium shrink-0" aria-hidden="true" />
               <span className="truncate flex-1">{search}</span>
             </button>
           ))}

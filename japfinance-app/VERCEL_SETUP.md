@@ -28,3 +28,4 @@ VITE_GOOGLE_CLIENT_ID=seu-google-client-id
 VITE_ENVIRONMENT=production
 ```
 
+
