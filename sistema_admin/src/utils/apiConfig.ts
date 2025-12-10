@@ -1,14 +1,12 @@
-const buildApiBaseURL = (): string => {
-  if (process.env.REACT_APP_API_BASE_URL) {
-    const normalized = process.env.REACT_APP_API_BASE_URL.replace(/\/$/, '');
-    // Garantir que termine com /api, mas não duplicar
-    if (normalized.endsWith('/api')) {
-      return normalized;
-    }
-    return `${normalized}/api`;
-  }
+import { APP_CONFIG } from '@japhub/shared';
 
-  return 'http://localhost:3001/api';
+const buildApiBaseURL = (): string => {
+  // Usar sempre a base consolidada do shared (já com fallback seguro em prod)
+  const normalized = APP_CONFIG.API_BASE_URL.replace(/\/$/, '');
+  if (normalized.endsWith('/api')) {
+    return normalized;
+  }
+  return `${normalized}/api`;
 };
 
 export const API_BASE_URL = buildApiBaseURL();
