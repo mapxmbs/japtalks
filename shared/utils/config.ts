@@ -114,7 +114,7 @@ export const APP_CONFIG = {
     'VITE_AUTH_URL',
     'REACT_APP_AUTH_URL',
     'http://localhost:5175',
-    'https://japhub-auth.vercel.app'
+    'https://japhub-authapp.vercel.app'
   ),
   FRONTEND_URL: getEnvVar('VITE_FRONTEND_URL', 'REACT_APP_FRONTEND_URL', 'http://localhost:3000'),
   DASHBOARD_URL: getEnvVar('VITE_DASHBOARD_URL', 'REACT_APP_DASHBOARD_URL', 'http://localhost:5173'),
