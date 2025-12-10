@@ -21,6 +21,28 @@ const getEnvVar = (viteKey: string, craKey: string, fallback: string): string =>
 };
 
 /**
+ * Detecta ambiente quando a variável não está definida: assume produção se não
+ * for localhost. Isso evita builds de produção caindo em "development".
+ */
+const detectEnv = (): 'production' | 'development' => {
+  const env = getEnvVar('VITE_ENVIRONMENT', 'REACT_APP_ENVIRONMENT', '');
+  if (env === 'production' || env === 'development') return env as 'production' | 'development';
+
+  if (typeof window !== 'undefined') {
+    const origin = window.location.origin || '';
+    const isLocal =
+      origin.includes('localhost') ||
+      origin.includes('127.0.0.1') ||
+      origin.startsWith('http://192.') ||
+      origin.startsWith('http://10.') ||
+      origin.startsWith('http://172.');
+    return isLocal ? 'development' : 'production';
+  }
+
+  return 'development';
+};
+
+/**
  * Define um fallback seguro para a API em produção: tenta usar o domínio atual
  * se não estiver em localhost. Evita apontar para http://localhost:3001 em prod
  * quando a env não está configurada no deploy.
@@ -60,9 +82,9 @@ export const APP_CONFIG = {
   JAPFINANCE_URL: getEnvVar('VITE_JAPFINANCE_URL', 'REACT_APP_JAPFINANCE_URL', 'http://localhost:5176'),
   
   // Ambiente
-  ENVIRONMENT: getEnvVar('VITE_ENVIRONMENT', 'REACT_APP_ENVIRONMENT', 'development'),
-  IS_PRODUCTION: getEnvVar('VITE_ENVIRONMENT', 'REACT_APP_ENVIRONMENT', 'development') === 'production',
-  IS_DEVELOPMENT: getEnvVar('VITE_ENVIRONMENT', 'REACT_APP_ENVIRONMENT', 'development') === 'development',
+  ENVIRONMENT: detectEnv(),
+  IS_PRODUCTION: detectEnv() === 'production',
+  IS_DEVELOPMENT: detectEnv() === 'development',
   
   // Configurações de API
   API_TIMEOUT: 10000, // 10 segundos
