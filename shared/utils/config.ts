@@ -20,6 +20,9 @@ const getEnvVar = (viteKey: string, craKey: string, fallback: string): string =>
   return fallback;
 };
 
+// Backend de produção — usado como fallback seguro em domínios públicos
+const PROD_BACKEND_API = 'https://japhub-backend-production.up.railway.app/api';
+
 /**
  * Detecta ambiente quando a variável não está definida: assume produção se não
  * for localhost. Isso evita builds de produção caindo em "development".
@@ -60,9 +63,9 @@ const getDefaultApiBase = (): string => {
     origin.startsWith('http://10.') ||
     origin.startsWith('http://172.');
 
-  // Se estamos em um domínio público, usar o próprio domínio + /api
+  // Se estamos em um domínio público, usar sempre o backend real
   if (isBrowser && origin && !isLocal) {
-    return `${origin.replace(/\/$/, '')}/api`;
+    return PROD_BACKEND_API;
   }
 
   // Fallback final para desenvolvimento
