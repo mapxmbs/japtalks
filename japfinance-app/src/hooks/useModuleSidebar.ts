@@ -5,6 +5,7 @@ import { useModulePermissionsForSidebar } from './useModulePermissionsForSidebar
 export interface Module {
   id: string;
   label: string;
+  requiredPermission?: string;
   routes: Array<{
     to: string;
     label: string;
