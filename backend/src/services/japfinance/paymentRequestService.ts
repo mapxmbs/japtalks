@@ -1381,72 +1381,78 @@ export class JAPFinanceService {
   }
 
   static async executePayment(scheduleId: string, input: ExecutePaymentInput, userId: string) {
-    return prisma.$transaction(async (tx) => {
-      const schedule = await tx.paymentSchedule.findUnique({
-        where: { id: scheduleId },
-        include: {
-          request: {
-            include: {
-              ...PAYMENT_REQUEST_INCLUDE,
-              costCenterRef: {
-                include: {
-                  balances: {
-                    where: {
-                      budgetYear: new Date().getFullYear()
-                    },
-                    take: 1
-                  }
+    // Buscar dados pesados fora da transação (incluindo saldos do centro de custo)
+    const schedule = await prisma.paymentSchedule.findUnique({
+      where: { id: scheduleId },
+      include: {
+        request: {
+          include: {
+            ...PAYMENT_REQUEST_INCLUDE,
+            costCenterRef: {
+              include: {
+                balances: {
+                  where: {
+                    budgetYear: new Date().getFullYear()
+                  },
+                  take: 1
                 }
               }
             }
           }
         }
-      });
-
-      if (!schedule) {
-        throw new Error('Programação de pagamento não encontrada.');
       }
+    });
 
-      const request = (schedule as any).request;
+    if (!schedule) {
+      throw new Error('Programação de pagamento não encontrada.');
+    }
 
-      if (!request) {
-        throw new Error('Solicitação não encontrada para a programação informada.');
-      }
+    const request = (schedule as any).request;
 
-      const updatedSchedule = await tx.paymentSchedule.update({
-        where: { id: scheduleId },
-        data: {
-          executedDate: input.executedDate ?? new Date(),
-          status: input.status ?? PaymentScheduleStatus.PAID,
-          notes: input.notes ?? null
-        },
-        include: {
-          responsible: {
-            select: {
-              id: true,
-              name: true,
-              email: true
-            }
+    if (!request) {
+      throw new Error('Solicitação não encontrada para a programação informada.');
+    }
+
+    const costCenterId = (request as any).costCenterId as string | undefined;
+    const costCenter = (request as any).costCenterRef as any;
+    const balance =
+      costCenter && costCenter.balances && costCenter.balances.length > 0
+        ? costCenter.balances[0]
+        : null;
+
+    const { updatedSchedule, updatedRequest, nextStatus } = await prisma.$transaction(
+      async (tx) => {
+        const updatedSchedule = await tx.paymentSchedule.update({
+          where: { id: scheduleId },
+          data: {
+            executedDate: input.executedDate ?? new Date(),
+            status: input.status ?? PaymentScheduleStatus.PAID,
+            notes: input.notes ?? null
           },
-          attachments: true
-        }
-      });
+          include: {
+            responsible: {
+              select: {
+                id: true,
+                name: true,
+                email: true
+              }
+            },
+            attachments: true
+          }
+        });
 
-      await linkScheduleAttachments(input.attachmentIds, scheduleId, tx);
+        await linkScheduleAttachments(input.attachmentIds, scheduleId, tx);
 
-      let nextStatus: PaymentRequestStatusEnum;
-      if (updatedSchedule.status === PaymentScheduleStatus.PAID) {
-        nextStatus = PaymentRequestStatus.PAID;
+        let nextStatus: PaymentRequestStatusEnum = request.status;
 
-        // Atualizar saldo do centro de custo: mover de comprometido para gasto
-        const costCenterId = (request as any).costCenterId;
-        if (costCenterId && request.budgetRequired) {
-          const costCenter = (request as any).costCenterRef;
-          if (costCenter && costCenter.balances && costCenter.balances.length > 0) {
-            const balance = costCenter.balances[0];
+        if (updatedSchedule.status === PaymentScheduleStatus.PAID) {
+          nextStatus = PaymentRequestStatus.PAID;
+
+          // Atualizar saldo do centro de custo: mover de comprometido para gasto
+          if (costCenterId && request.budgetRequired && balance) {
             const currentCommitted = Number(balance.budgetCommitted);
             const currentSpent = Number(balance.budgetSpent);
-            const amount = Number(request.grossAmount); // Usar grossAmount que agora é o valor único
+            const amount = Number(request.grossAmount);
 
             const newCommitted = Math.max(0, currentCommitted - amount);
             const newSpent = currentSpent + amount;
@@ -1467,7 +1473,6 @@ export class JAPFinanceService {
               }
             });
 
-            // Registrar transação de orçamento
             await (tx as any).budgetTransaction.create({
               data: {
                 costCenterId: costCenterId,
@@ -1486,42 +1491,59 @@ export class JAPFinanceService {
               newAvailable
             });
           }
+        } else if (updatedSchedule.status === PaymentScheduleStatus.CANCELED) {
+          nextStatus = PaymentRequestStatus.CANCELED;
         }
-      } else if (updatedSchedule.status === PaymentScheduleStatus.CANCELED) {
-        nextStatus = PaymentRequestStatus.CANCELED;
-      } else {
-        nextStatus = request.status;
+
+        const updatedRequest = await tx.paymentRequest.update({
+          where: { id: request.id },
+          data: {
+            status: nextStatus
+          }
+        });
+
+        await tx.paymentStatusHistory.create({
+          data: {
+            requestId: request.id,
+            fromStatus: request.status,
+            toStatus: nextStatus,
+            changedBy: userId,
+            notes: input.notes ?? 'Pagamento executado.'
+          }
+        });
+
+        return { updatedSchedule, updatedRequest, nextStatus };
+      },
+      {
+        timeout: 15000
       }
+    );
 
-      const updatedRequest = await tx.paymentRequest.update({
-        where: { id: request.id },
-        data: {
-          status: nextStatus
-        },
-        include: PAYMENT_REQUEST_INCLUDE
-      });
-
-      await tx.paymentStatusHistory.create({
-        data: {
-          requestId: request.id,
-          fromStatus: request.status,
-          toStatus: nextStatus,
-          changedBy: userId,
-          notes: input.notes ?? 'Pagamento executado.'
-        }
-      });
-
-      logger.info('💰 Pagamento executado', {
-        requestId: request.id,
-        scheduleId,
-        status: updatedSchedule.status
-      });
-
-      return {
-        schedule: updatedSchedule,
-        request: mapPaymentRequest(updatedRequest)
-      };
+    logger.info('💰 Pagamento executado', {
+      requestId: request.id,
+      scheduleId,
+      status: updatedSchedule.status
     });
+
+    const mappedRequest = mapPaymentRequest({
+      ...(updatedRequest as any),
+      requester: (request as any).requester,
+      costCenterRef: (request as any).costCenterRef,
+      expenseItem: (request as any).expenseItem,
+      expenseUnit: (request as any).expenseUnit,
+      installments: (request as any).installments,
+      budgetChecks: (request as any).budgetChecks,
+      complianceReviews: (request as any).complianceReviews,
+      schedules: (request as any).schedules,
+      attachments: (request as any).attachments,
+      statusHistory: (request as any).statusHistory,
+      status: nextStatus,
+    } as any);
+
+    return {
+      schedule: updatedSchedule,
+      request: mappedRequest
+    };
   }
 
   static async updateStatus(requestId: string, input: StatusTransitionInput, userId: string) {

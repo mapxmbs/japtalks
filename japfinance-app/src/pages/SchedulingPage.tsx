@@ -111,6 +111,38 @@ export const SchedulingPage = () => {
     });
   };
 
+  // Garantir que haja schedule antes de abrir o modal de execução; se não vier na listagem, buscar.
+  const openExecutionWithFetch = async (request: PaymentRequest) => {
+    const scheduleFromList =
+      request.schedules?.find((s) => s.status === 'SCHEDULED') ??
+      (request.schedules && request.schedules.length > 0 ? request.schedules[0] : undefined);
+
+    if (scheduleFromList) {
+      onOpenExecution(scheduleFromList, request);
+      return;
+    }
+
+    try {
+      const full = await japFinanceApi.getRequest(request.id);
+      if (!full) {
+        toast.error('Não foi possível carregar a solicitação.');
+        return;
+      }
+      const schedule =
+        full.schedules?.find((s: PaymentSchedule) => s.status === 'SCHEDULED') ??
+        (full.schedules && full.schedules.length > 0 ? full.schedules[0] : undefined);
+
+      if (schedule) {
+        onOpenExecution(schedule, full);
+      } else {
+        toast.error('Nenhuma programação encontrada para executar.');
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error('Não foi possível carregar a programação para executar.');
+    }
+  };
+
   const onSchedulePayment = handleSubmit(async (payload) => {
     if (!selectedRequest) return;
     try {
@@ -194,7 +226,7 @@ export const SchedulingPage = () => {
           key={request.id}
           request={request}
           onSchedule={() => onOpenSchedule(request)}
-          onExecute={(schedule) => onOpenExecution(schedule, request)}
+          onExecute={() => openExecutionWithFetch(request)}
           onOpenDetails={() => setSelectedRequest(request)}
         />
       ))}

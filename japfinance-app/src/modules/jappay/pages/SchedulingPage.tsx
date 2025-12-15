@@ -19,12 +19,38 @@ import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { MetricCard } from '../../../components/ui/MetricCard';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
+import { SearchBar } from '../../../components/ui/SearchBar';
+import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 
-const SCHEDULING_STATUSES: PaymentRequestStatus[] = [
-  'AWAITING_SCHEDULING',
-  'SCHEDULED',
-  'PAID',
+const SCHEDULING_STATUSES: PaymentRequestStatus[] = ['AWAITING_SCHEDULING', 'SCHEDULED', 'PAID'];
+
+type SchedulingStatusFilterKey = 'all' | 'awaiting' | 'scheduled' | 'paid';
+
+const SCHEDULING_STATUS_FILTERS: Record<
+  SchedulingStatusFilterKey,
+  { label: string; statuses?: PaymentRequestStatus[] }
+> = {
+  all: { label: 'Todas' },
+  awaiting: {
+    label: 'Aguardando programação',
+    statuses: ['AWAITING_SCHEDULING'],
+  },
+  scheduled: {
+    label: 'Programadas',
+    statuses: ['SCHEDULED'],
+  },
+  paid: {
+    label: 'Pagas',
+    statuses: ['PAID'],
+  },
+};
+
+const SCHEDULING_STATUS_TABS: FilterTab[] = [
+  { id: 'all', label: 'Todas' },
+  { id: 'awaiting', label: 'Aguardando programação', variant: 'warning' },
+  { id: 'scheduled', label: 'Programadas', variant: 'info' },
+  { id: 'paid', label: 'Pagas', variant: 'success' },
 ];
 
 const METHOD_LABELS: Record<PaymentMethod, string> = {
@@ -43,6 +69,13 @@ export const SchedulingPage = () => {
   const [requestForExecution, setRequestForExecution] = useState<PaymentRequest | null>(null);
   const [executionAttachments, setExecutionAttachments] = useState<UploadedFile[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<SchedulingStatusFilterKey>('all');
+  const [dueStart, setDueStart] = useState<string>('');
+  const [dueEnd, setDueEnd] = useState<string>('');
+  const [createdStart, setCreatedStart] = useState<string>('');
+  const [createdEnd, setCreatedEnd] = useState<string>('');
+  const [costCenterFilter, setCostCenterFilter] = useState<string>('');
 
   const {
     register,
@@ -74,9 +107,18 @@ export const SchedulingPage = () => {
   const fetchRequests = useCallback(async () => {
     try {
       setIsLoading(true);
+      const statusList =
+        statusFilter === 'all' ? SCHEDULING_STATUSES : SCHEDULING_STATUS_FILTERS[statusFilter].statuses;
+
       const { data } = await japFinanceApi.listRequests({
-        status: SCHEDULING_STATUSES,
+        status: statusList,
         limit: 30,
+        search: searchTerm || undefined,
+        dueStart: dueStart || undefined,
+        dueEnd: dueEnd || undefined,
+        createdStart: createdStart || undefined,
+        createdEnd: createdEnd || undefined,
+        costCenter: costCenterFilter || undefined,
       });
       setRequests(data);
     } catch (error) {
@@ -85,7 +127,7 @@ export const SchedulingPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [statusFilter, searchTerm, dueStart, dueEnd, createdStart, createdEnd, costCenterFilter]);
 
   useEffect(() => {
     fetchRequests();
@@ -112,6 +154,40 @@ export const SchedulingPage = () => {
       status: 'PAID',
       notes: '',
     });
+  };
+
+  // Garantir que, ao registrar pagamento, tenhamos uma schedule carregada; se não vier na listagem, buscar antes.
+  const openExecutionWithFetch = async (request: PaymentRequest) => {
+    // Tenta usar uma schedule já presente
+    const scheduleFromList =
+      request.schedules?.find((s) => s.status === 'SCHEDULED') ??
+      (request.schedules && request.schedules.length > 0 ? request.schedules[0] : undefined);
+
+    if (scheduleFromList) {
+      onOpenExecution(scheduleFromList, request);
+      return;
+    }
+
+    // Se não veio na listagem, buscar detalhes completos
+    try {
+      const full = await japFinanceApi.getRequest(request.id);
+      if (!full) {
+        toast.error('Não foi possível carregar a solicitação.');
+        return;
+      }
+      const schedule =
+        full.schedules?.find((s: PaymentSchedule) => s.status === 'SCHEDULED') ??
+        (full.schedules && full.schedules.length > 0 ? full.schedules[0] : undefined);
+
+      if (schedule) {
+        onOpenExecution(schedule, full);
+      } else {
+        toast.error('Nenhuma programação encontrada para executar.');
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error('Não foi possível carregar a programação para executar.');
+    }
   };
 
   const onSchedulePayment = handleSubmit(async (payload) => {
@@ -164,6 +240,76 @@ export const SchedulingPage = () => {
 
   return (
     <div className="space-y-8">
+      {/* Barra de filtros (similar ao submódulo Solicitações) */}
+      <section className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex-1">
+          <SearchBar
+            placeholder="Buscar por tipo de despesa, fornecedor ou centro de custo..."
+            value={searchTerm}
+            onChange={setSearchTerm}
+          />
+        </div>
+        <div className="w-full md:w-auto">
+          <FilterTabs
+            tabs={SCHEDULING_STATUS_TABS}
+            activeTab={statusFilter}
+            onChange={(id) => setStatusFilter(id as SchedulingStatusFilterKey)}
+          />
+        </div>
+      </section>
+
+      {/* Filtros adicionais (datas e centro de custo) */}
+      <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <label className="flex flex-col gap-1 text-sm">
+          Data de vencimento inicial
+          <input
+            type="date"
+            value={dueStart}
+            onChange={(e) => setDueStart(e.target.value)}
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Data de vencimento final
+          <input
+            type="date"
+            value={dueEnd}
+            onChange={(e) => setDueEnd(e.target.value)}
+            min={dueStart || undefined}
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Data de criação inicial
+          <input
+            type="date"
+            value={createdStart}
+            onChange={(e) => setCreatedStart(e.target.value)}
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Data de criação final
+          <input
+            type="date"
+            value={createdEnd}
+            onChange={(e) => setCreatedEnd(e.target.value)}
+            min={createdStart || undefined}
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Centro de custo
+          <input
+            type="text"
+            value={costCenterFilter}
+            onChange={(e) => setCostCenterFilter(e.target.value)}
+            placeholder="Código do centro de custo"
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+          />
+        </label>
+      </section>
+
       <section className="grid gap-6 md:grid-cols-3">
         <MetricCard
           title="Aguardando programação"
@@ -201,7 +347,7 @@ export const SchedulingPage = () => {
           key={request.id}
           request={request}
           onSchedule={() => onOpenSchedule(request)}
-          onExecute={(schedule) => onOpenExecution(schedule, request)}
+          onExecute={() => openExecutionWithFetch(request)}
           onOpenDetails={() => setSelectedRequest(request)}
         />
       ))}

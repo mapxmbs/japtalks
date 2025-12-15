@@ -44,12 +44,13 @@ export const PaymentRequestCard = ({
       return;
     }
     if (request.status === 'SCHEDULED') {
-      const schedule = request.schedules?.[0];
-      if (schedule) {
-        onExecute?.(schedule, request);
-        return;
-      }
-      onSchedule?.(request);
+      // Sempre delega para o handler de execução; ele decide como buscar a schedule correta.
+      onExecute?.(
+        request.schedules && request.schedules.length > 0
+          ? request.schedules[0]
+          : (undefined as any),
+        request
+      );
       return;
     }
     onOpenDetails?.(request);

@@ -135,6 +135,7 @@ export const PaymentRequestsPage = () => {
   const selectedCostCenter = watch('costCenter');
   const totalAmount = watch('amount');
   const isUnaccountedExpense = watch('isUnaccountedExpense');
+  const selectedPaymentMethod = watch('paymentMethod');
 
   // Função para aplicar máscara de CNPJ
   const applyCnpjMask = (value: string): string => {
@@ -278,6 +279,17 @@ export const PaymentRequestsPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCostCenter]);
 
+  // Zerar e forçar à vista quando a forma de pagamento não for cartão
+  useEffect(() => {
+    if (selectedPaymentMethod !== 'CARD') {
+      setInstallmentType('single');
+      setInstallments([]);
+      setInstallmentsCount(1);
+      setDownPaymentAmount(0);
+      setFirstInstallmentDate('');
+    }
+  }, [selectedPaymentMethod]);
+
   const fetchRequests = useCallback(async () => {
     try {
       setIsLoading(true);
@@ -337,12 +349,12 @@ export const PaymentRequestsPage = () => {
       const installments: PaymentInstallment[] = [];
       const startDate = new Date(firstInstallmentDate);
       
-      for (let i = 1; i <= installmentsCount; i++) {
+      for (let i = 0; i < installmentsCount; i++) {
         const dueDate = new Date(startDate);
-        dueDate.setMonth(dueDate.getMonth() + (i - 1));
+        dueDate.setMonth(dueDate.getMonth() + i);
         installments.push({
-          installmentNumber: i,
-          amount: i === installmentsCount ? amount - (installmentAmount * (installmentsCount - 1)) : installmentAmount, // Ajustar última parcela para garantir soma exata
+          installmentNumber: i + 1,
+          amount: i === installmentsCount - 1 ? amount - (installmentAmount * (installmentsCount - 1)) : installmentAmount, // Ajustar última parcela para garantir soma exata
           dueDate: dueDate.toISOString().substring(0, 10),
           isDownPayment: false,
         });
@@ -364,7 +376,7 @@ export const PaymentRequestsPage = () => {
       
       // Entrada
       installments.push({
-        installmentNumber: 0,
+        installmentNumber: 1,
         amount: downPaymentAmount,
         dueDate: firstInstallmentDate,
         isDownPayment: true,
@@ -376,7 +388,7 @@ export const PaymentRequestsPage = () => {
         const dueDate = new Date(startDate);
         dueDate.setMonth(dueDate.getMonth() + i);
         installments.push({
-          installmentNumber: i,
+          installmentNumber: i + 1,
           amount: i === installmentsCount ? remainingAmount - (installmentAmount * (installmentsCount - 1)) : installmentAmount, // Ajustar última parcela
           dueDate: dueDate.toISOString().substring(0, 10),
           isDownPayment: false,
@@ -401,6 +413,10 @@ export const PaymentRequestsPage = () => {
 
   const onCreateRequest = handleSubmit(async (payload) => {
     try {
+      if (installmentType !== 'single' && installments.length === 0) {
+        toast.error('Preencha as parcelas antes de enviar ou selecione pagamento à vista.');
+        return;
+      }
       // Preparar parcelas
       let finalInstallments: PaymentInstallment[] = [];
       if (installmentType === 'single') {
@@ -897,188 +913,199 @@ export const PaymentRequestsPage = () => {
           <div className="border-t border-gray-200 pt-4">
             <h3 className="text-sm font-medium text-gray-900 mb-4">Forma de Pagamento e Parcelas</h3>
             
-            <div className="space-y-4">
-              {/* Radio buttons para tipo de pagamento */}
-              <div className="flex flex-col gap-3">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="installmentType"
-                    value="single"
-                    checked={installmentType === 'single'}
-                    onChange={(e) => {
-                      setInstallmentType(e.target.value as any);
-                      setValue('dueDate', new Date().toISOString().substring(0, 10));
-                    }}
-                    className="h-4 w-4 text-primary-600 focus:ring-primary-500"
-                  />
-                  <span className="text-sm text-gray-900">À vista</span>
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="installmentType"
-                    value="installments"
-                    checked={installmentType === 'installments'}
-                    onChange={(e) => setInstallmentType(e.target.value as any)}
-                    className="h-4 w-4 text-primary-600 focus:ring-primary-500"
-                  />
-                  <span className="text-sm text-gray-900">Parcelado</span>
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="installmentType"
-                    value="down_payment_installments"
-                    checked={installmentType === 'down_payment_installments'}
-                    onChange={(e) => setInstallmentType(e.target.value as any)}
-                    className="h-4 w-4 text-primary-600 focus:ring-primary-500"
-                  />
-                  <span className="text-sm text-gray-900">Entrada + Parcela(s)</span>
-                </label>
-              </div>
-
-              {/* Campos para parcelado */}
-              {installmentType === 'installments' && (
-                <div className="grid gap-3 md:grid-cols-2">
-                  <label className="flex flex-col gap-1 text-sm">
-                    Número de parcelas *
+            {selectedPaymentMethod === 'CARD' ? (
+              <div className="space-y-4">
+                {/* Radio buttons para tipo de pagamento */}
+                <div className="flex flex-col gap-3">
+                  <label className="flex items-center gap-2 cursor-pointer">
                     <input
-                      type="number"
-                      min="1"
-                      max="36"
-                      value={installmentsCount}
+                      type="radio"
+                      name="installmentType"
+                      value="single"
+                      checked={installmentType === 'single'}
                       onChange={(e) => {
-                        const count = Math.max(1, Math.min(36, parseInt(e.target.value) || 1));
-                        setInstallmentsCount(count);
+                        setInstallmentType(e.target.value as any);
+                        setValue('dueDate', new Date().toISOString().substring(0, 10));
                       }}
-                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      className="h-4 w-4 text-primary-600 focus:ring-primary-500"
                     />
+                    <span className="text-sm text-gray-900">À vista</span>
                   </label>
-                  <label className="flex flex-col gap-1 text-sm">
-                    Data da primeira parcela *
+
+                  <label className="flex items-center gap-2 cursor-pointer">
                     <input
-                      type="date"
-                      value={firstInstallmentDate}
-                      onChange={(e) => setFirstInstallmentDate(e.target.value)}
-                      min={new Date().toISOString().substring(0, 10)}
-                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      type="radio"
+                      name="installmentType"
+                      value="installments"
+                      checked={installmentType === 'installments'}
+                      onChange={(e) => setInstallmentType(e.target.value as any)}
+                      className="h-4 w-4 text-primary-600 focus:ring-primary-500"
                     />
+                    <span className="text-sm text-gray-900">Parcelado</span>
+                  </label>
+
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="installmentType"
+                      value="down_payment_installments"
+                      checked={installmentType === 'down_payment_installments'}
+                      onChange={(e) => setInstallmentType(e.target.value as any)}
+                      className="h-4 w-4 text-primary-600 focus:ring-primary-500"
+                    />
+                    <span className="text-sm text-gray-900">Entrada + Parcela(s)</span>
                   </label>
                 </div>
-              )}
 
-              {/* Campos para entrada + parcelas */}
-              {installmentType === 'down_payment_installments' && (
-                <div className="grid gap-3 md:grid-cols-3">
-                  <label className="flex flex-col gap-1 text-sm">
-                    Valor da entrada *
-                    <CurrencyInput
-                      value={downPaymentAmount}
-                      onChange={(value) => {
-                        setDownPaymentAmount(value || 0);
-                      }}
-                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                      placeholder="0,00"
-                      min={0}
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1 text-sm">
-                    Número de parcelas *
-                    <input
-                      type="number"
-                      min="1"
-                      max="36"
-                      value={installmentsCount}
-                      onChange={(e) => {
-                        const count = Math.max(1, Math.min(36, parseInt(e.target.value) || 1));
-                        setInstallmentsCount(count);
-                      }}
-                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1 text-sm">
-                    Data da entrada *
-                    <input
-                      type="date"
-                      value={firstInstallmentDate}
-                      onChange={(e) => setFirstInstallmentDate(e.target.value)}
-                      min={new Date().toISOString().substring(0, 10)}
-                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                    />
-                  </label>
-                </div>
-              )}
+                {/* Campos para parcelado */}
+                {installmentType === 'installments' && (
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <label className="flex flex-col gap-1 text-sm">
+                      Número de parcelas *
+                      <input
+                        type="number"
+                        min="1"
+                        max="36"
+                        value={installmentsCount}
+                        required
+                        onChange={(e) => {
+                          const count = Math.max(1, Math.min(36, parseInt(e.target.value) || 1));
+                          setInstallmentsCount(count);
+                        }}
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                      Data da primeira parcela *
+                      <input
+                        type="date"
+                        value={firstInstallmentDate}
+                        required
+                        onChange={(e) => setFirstInstallmentDate(e.target.value)}
+                        min={new Date().toISOString().substring(0, 10)}
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      />
+                    </label>
+                  </div>
+                )}
 
-              {/* Tabela de parcelas */}
-              {installments.length > 0 && (
-                <div className="mt-4">
-                  <h4 className="text-sm font-medium text-gray-900 mb-2">Resumo das Parcelas</h4>
-                  <div className="overflow-x-auto border border-gray-200 rounded-lg">
-                    <table className="min-w-full divide-y divide-gray-200">
-                      <thead className="bg-gray-50">
-                        <tr>
-                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
-                            Parcela
-                          </th>
-                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
-                            Valor
-                          </th>
-                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
-                            Vencimento
-                          </th>
-                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
-                            Tipo
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
-                        {installments.map((inst, idx) => (
-                          <tr key={idx} className="hover:bg-gray-50">
-                            <td className="px-4 py-2 text-sm text-gray-900">
-                              {inst.installmentNumber === 0 ? 'Entrada' : `${inst.installmentNumber}ª`}
+                {/* Campos para entrada + parcelas */}
+                {installmentType === 'down_payment_installments' && (
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <label className="flex flex-col gap-1 text-sm">
+                      Valor da entrada *
+                      <CurrencyInput
+                        value={downPaymentAmount}
+                        onChange={(value) => {
+                          setDownPaymentAmount(value || 0);
+                        }}
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        placeholder="0,00"
+                        min={0}
+                        required
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                      Número de parcelas *
+                      <input
+                        type="number"
+                        min="1"
+                        max="36"
+                        value={installmentsCount}
+                        required
+                        onChange={(e) => {
+                          const count = Math.max(1, Math.min(36, parseInt(e.target.value) || 1));
+                          setInstallmentsCount(count);
+                        }}
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                      Data da entrada *
+                      <input
+                        type="date"
+                        value={firstInstallmentDate}
+                        required
+                        onChange={(e) => setFirstInstallmentDate(e.target.value)}
+                        min={new Date().toISOString().substring(0, 10)}
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      />
+                    </label>
+                  </div>
+                )}
+
+                {/* Tabela de parcelas */}
+                {installments.length > 0 && (
+                  <div className="mt-4">
+                    <h4 className="text-sm font-medium text-gray-900 mb-2">Resumo das Parcelas</h4>
+                    <div className="overflow-x-auto border border-gray-200 rounded-lg">
+                      <table className="min-w-full divide-y divide-gray-200">
+                        <thead className="bg-gray-50">
+                          <tr>
+                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+                              Parcela
+                            </th>
+                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+                              Valor
+                            </th>
+                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+                              Vencimento
+                            </th>
+                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">
+                              Tipo
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="bg-white divide-y divide-gray-200">
+                          {installments.map((inst, idx) => (
+                            <tr key={idx} className="hover:bg-gray-50">
+                              <td className="px-4 py-2 text-sm text-gray-900">
+                                {inst.isDownPayment ? 'Entrada' : `${inst.installmentNumber}ª`}
+                              </td>
+                              <td className="px-4 py-2 text-sm text-gray-900">
+                                {new Intl.NumberFormat('pt-BR', {
+                                  style: 'currency',
+                                  currency: 'BRL',
+                                }).format(inst.amount)}
+                              </td>
+                              <td className="px-4 py-2 text-sm text-gray-900">
+                                {new Date(inst.dueDate).toLocaleDateString('pt-BR')}
+                              </td>
+                              <td className="px-4 py-2 text-sm text-gray-500">
+                                {inst.isDownPayment ? 'Entrada' : 'Parcela'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                        <tfoot className="bg-gray-50">
+                          <tr>
+                            <td colSpan={2} className="px-4 py-2 text-sm font-medium text-gray-900">
+                              Total
                             </td>
-                            <td className="px-4 py-2 text-sm text-gray-900">
+                            <td className="px-4 py-2 text-sm font-medium text-gray-900">
                               {new Intl.NumberFormat('pt-BR', {
                                 style: 'currency',
                                 currency: 'BRL',
-                              }).format(inst.amount)}
+                              }).format(installments.reduce((sum, inst) => sum + inst.amount, 0))}
                             </td>
-                            <td className="px-4 py-2 text-sm text-gray-900">
-                              {new Date(inst.dueDate).toLocaleDateString('pt-BR')}
-                            </td>
-                            <td className="px-4 py-2 text-sm text-gray-500">
-                              {inst.isDownPayment ? 'Entrada' : 'Parcela'}
-                            </td>
+                            <td></td>
                           </tr>
-                        ))}
-                      </tbody>
-                      <tfoot className="bg-gray-50">
-                        <tr>
-                          <td colSpan={2} className="px-4 py-2 text-sm font-medium text-gray-900">
-                            Total
-                          </td>
-                          <td className="px-4 py-2 text-sm font-medium text-gray-900">
-                            {new Intl.NumberFormat('pt-BR', {
-                              style: 'currency',
-                              currency: 'BRL',
-                            }).format(installments.reduce((sum, inst) => sum + inst.amount, 0))}
-                          </td>
-                          <td></td>
-                        </tr>
-                      </tfoot>
-                    </table>
+                        </tfoot>
+                      </table>
+                    </div>
+                    {Math.abs(installments.reduce((sum, inst) => sum + inst.amount, 0) - (Number(totalAmount) || 0)) > 0.01 && (
+                      <p className="mt-2 text-xs text-red-600">
+                        Atenção: A soma das parcelas não corresponde ao valor total. Ajuste os valores.
+                      </p>
+                    )}
                   </div>
-                  {Math.abs(installments.reduce((sum, inst) => sum + inst.amount, 0) - (Number(totalAmount) || 0)) > 0.01 && (
-                    <p className="mt-2 text-xs text-red-600">
-                      Atenção: A soma das parcelas não corresponde ao valor total. Ajuste os valores.
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            ) : (
+              <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-gray-700">
+                Para PIX, boleto ou TED o pagamento é à vista.
+              </div>
+            )}
           </div>
 
           {/* Data limite para à vista */}
