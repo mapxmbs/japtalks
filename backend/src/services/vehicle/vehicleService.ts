@@ -49,20 +49,22 @@ export class VehicleService {
       // Normalizar placa para maiúsculas
       const normalizedPlate = data.plate.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
+      const vehicleData: Prisma.VehicleCreateInput = {
+        plate: normalizedPlate,
+        brand: data.brand,
+        model: data.model,
+        year: data.year,
+        color: data.color ?? null,
+        chassisNumber: data.chassisNumber ?? null,
+        renavam: data.renavam ?? null,
+        fuelType: data.fuelType ?? null,
+        currentMileage: data.currentMileage ?? null,
+        department: data.departmentId ? { connect: { id: data.departmentId } } : undefined,
+        notes: data.notes ?? null,
+      };
+
       const vehicle = await prisma.vehicle.create({
-        data: {
-          plate: normalizedPlate,
-          brand: data.brand,
-          model: data.model,
-          year: data.year,
-          color: data.color,
-          chassisNumber: data.chassisNumber,
-          renavam: data.renavam,
-          fuelType: data.fuelType,
-          currentMileage: data.currentMileage,
-          departmentId: data.departmentId,
-          notes: data.notes,
-        },
+        data: vehicleData,
         include: VEHICLE_INCLUDE,
       });
 

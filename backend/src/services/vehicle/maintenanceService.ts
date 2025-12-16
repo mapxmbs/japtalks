@@ -82,41 +82,45 @@ export class MaintenanceService {
 
       // Criar manutenção com items em uma transação
       const maintenance = await prisma.$transaction(async (tx) => {
+        const maintenanceData: Prisma.MaintenanceCreateInput = {
+          vehicle: { connect: { id: data.vehicleId } },
+          maintenanceType: data.maintenanceType,
+          scheduledDate: data.scheduledDate ?? null,
+          startDate: data.startDate ?? null,
+          mileageAtService: data.mileageAtService ?? null,
+          serviceProvider: data.serviceProvider ?? null,
+          serviceProviderCnpj: data.serviceProviderCnpj
+            ? data.serviceProviderCnpj.replace(/[^\d]/g, '')
+            : null,
+          totalCost,
+          laborCost: data.laborCost ?? null,
+          partsCost: data.partsCost ?? null,
+          description: data.description ?? null,
+          notes: data.notes ?? null,
+          performedBy,
+        };
+
         const newMaintenance = await tx.maintenance.create({
-          data: {
-            vehicleId: data.vehicleId,
-            maintenanceType: data.maintenanceType,
-            scheduledDate: data.scheduledDate,
-            startDate: data.startDate,
-            mileageAtService: data.mileageAtService,
-            serviceProvider: data.serviceProvider,
-            serviceProviderCnpj: data.serviceProviderCnpj
-              ? data.serviceProviderCnpj.replace(/[^\d]/g, '')
-              : null,
-            totalCost,
-            laborCost: data.laborCost,
-            partsCost: data.partsCost,
-            description: data.description,
-            notes: data.notes,
-            performedBy,
-          },
+          data: maintenanceData,
         });
 
         // Criar items se fornecidos
         if (data.items && data.items.length > 0) {
+          const itemsData: Prisma.MaintenanceItemCreateManyInput[] = data.items.map((item) => ({
+            maintenanceId: newMaintenance.id,
+            itemType: item.itemType,
+            name: item.name,
+            description: item.description ?? null,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            totalPrice: Number(item.quantity) * Number(item.unitPrice),
+            partNumber: item.partNumber ?? null,
+            brand: item.brand ?? null,
+            warrantyDays: item.warrantyDays ?? null,
+          }));
+
           await tx.maintenanceItem.createMany({
-            data: data.items.map((item) => ({
-              maintenanceId: newMaintenance.id,
-              itemType: item.itemType,
-              name: item.name,
-              description: item.description,
-              quantity: item.quantity,
-              unitPrice: item.unitPrice,
-              totalPrice: Number(item.quantity) * Number(item.unitPrice),
-              partNumber: item.partNumber,
-              brand: item.brand,
-              warrantyDays: item.warrantyDays,
-            })),
+            data: itemsData,
           });
         }
 
@@ -357,17 +361,19 @@ export class MaintenanceService {
       const endDate = new Date(data.startDate);
       endDate.setDate(endDate.getDate() + data.warrantyDays);
 
+      const warrantyData: Prisma.MaintenanceWarrantyCreateInput = {
+        maintenance: { connect: { id: data.maintenanceId } },
+        item: data.itemId ? { connect: { id: data.itemId } } : undefined,
+        warrantyType: data.warrantyType,
+        description: data.description ?? null,
+        startDate: data.startDate,
+        endDate,
+        warrantyDays: data.warrantyDays,
+        notes: data.notes ?? null,
+      };
+
       const warranty = await prisma.maintenanceWarranty.create({
-        data: {
-          maintenanceId: data.maintenanceId,
-          itemId: data.itemId,
-          warrantyType: data.warrantyType,
-          description: data.description,
-          startDate: data.startDate,
-          endDate,
-          warrantyDays: data.warrantyDays,
-          notes: data.notes,
-        },
+        data: warrantyData,
       });
 
       logger.info('Garantia criada com sucesso', { warrantyId: warranty.id });
