@@ -23,37 +23,34 @@
 
 ## 🏗️ **VISÃO GERAL DA INTEGRAÇÃO**
 
-### **📊 Arquitetura dos 4 Apps - OUTUBRO 2025**
+### **📊 Arquitetura dos 5 Apps - Atual**
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
 │                      JAPHub - Sistema Integrado                        │
 │                         (Modelo JotForm)                               │
-├──────────────┬──────────────┬──────────────┬──────────────────────────┤
-│  Auth App    │  Submission  │  Dashboard   │  Frontend                │
-│  (Core)      │  (JAPForm)   │  (Interno)   │  (Admin Sistema)         │
-├──────────────┼──────────────┼──────────────┼──────────────────────────┤
-│  • Login     │  • Preencher │  • Criar     │  • Gerenciar             │
-│    único     │    forms     │    forms     │    usuários              │
-│  • Seletor   │  • Listar    │  • Gerenciar │  • Gerenciar             │
-│    módulos   │    forms     │    forms     │    permissões            │
-│  • Controle  │  • Visualizar│  • Aprovar   │  • Dashboard             │
-│    acesso    │    submissões│    submissões│    geral                 │
-│  • Redirecio │  • Submeter  │  • Visualizar│  • Configurações         │
-│    namento   │    dados     │    tabelas   │    sistema               │
-└──────────────┴──────────────┴──────────────┴──────────────────────────┘
+├──────────────┬──────────────┬──────────────┬──────────────┬──────────┤
+│  Auth App    │  Submission  │  Dashboard   │  JAPFinance  │  Admin   │
+│  (Core)      │  (Público)   │  (Interno)   │  (Financeiro)│  Sistema │
+├──────────────┼──────────────┼──────────────┼──────────────┼──────────┤
+│  • Login     │  • Preencher │  • Criar     │  • Pagamentos│  • Users │
+│    único     │    forms     │    forms     │  • Aprovar   │  • Roles │
+│  • Seletor   │  • Listar    │  • Gerenciar │    despesas  │  • Config│
+│    módulos   │    forms     │    forms     │  • Workflow  │    sistema│
+│  • Controle  │  • Submeter  │  • Aprovar   │  • Relatórios│          │
+│    acesso    │    dados     │    submissões│              │          │
+└──────────────┴──────────────┴──────────────┴──────────────┴──────────┘
                                     │
                           ┌─────────▼─────────┐
                           │  Backend Central  │
                           │  (Fonte Única)    │
                           │                   │
-                          │  • Usuários       │
-                          │  • Roles          │
+                          │  • Usuários/Roles │
                           │  • Formulários    │
                           │  • Submissões     │
                           │  • Setores        │
                           │  • Permissões     │
-                          │  • Dashboard      │
+                          │  • Financeiro     │
                           └───────────────────┘
 ```
 
@@ -69,14 +66,15 @@
 
 ## 🔐 **SISTEMA DE ROLES E PERMISSÕES**
 
-### **👥 Definição de Roles**
+### **👥 Definição de Roles (exemplo)**
 
-| Role | Descrição | Apps com Acesso | Permissões Principais |
-|------|-----------|-----------------|----------------------|
-| **👨‍💼 Admin** | Administrador do sistema | Todos os 4 apps | Acesso total |
-| **✅ Aprovador** | Pode aprovar workflows | Auth + JAPForm + JAPForm Interno | Aprovar + Visualizar |
-| **👁️ Visualizador** | Pode ver relatórios | Auth + JAPForm + JAPForm Interno | Apenas visualizar |
-| **✍️ Usuário** | Usuário final | Auth + JAPForm | Apenas submeter |
+| Role | Apps | Principais Permissões |
+|------|------|-----------------------|
+| **Admin** | Todos | Acesso total, gestão de usuários/roles |
+| **Aprovador** | Dashboard | Aprovar/rejeitar, visualizar submissões |
+| **Visualizador** | Dashboard | Visualizar relatórios/submissões |
+| **Usuário** | Submission | Preencher/submeter formulários |
+| **Financeiro** | JAPFinance | Operações de contas a pagar |
 
 ### **🔐 Matriz de Permissões Detalhada**
 

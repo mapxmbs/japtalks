@@ -1,223 +1,75 @@
-# 📊 **VISÃO GERAL DO PROJETO - JAPHub**
+# 📊 Visão Geral do Projeto
 
-**Última Atualização:** 10 de Janeiro de 2025  
-**Versão:** 3.0.0 - FormBuilder Avançado  
-**Status:** 🚧 **EM DESENVOLVIMENTO** - Nova arquitetura com 3 apps e OAuth Google
+Estado: Desenvolvimento + Produção | Última atualização: Jan/2025
 
 ---
 
-## 🎯 **VISÃO GERAL DA PLATAFORMA**
-
-O JAPHub é uma plataforma de gerenciamento de formulários com arquitetura modular e escalável, organizada em diferentes seções para diferentes tipos de usuários.
-
-### **🏆 PRINCIPAIS CONQUISTAS**
-- ✅ **FormBuilder Avançado** - 18 tipos de campo com lógica condicional
-- ✅ **Workflows de Aprovação** - Sistema completo de aprovação automatizada
-- ✅ **Preview Avançado** - Modal fullscreen com simulação de envio
-- ✅ **Validação Robusta** - Regras personalizáveis por campo
-- ✅ **Interface Simplificada** - Botão de sidebar intuitivo e direto
-- ✅ **UX Otimizada** - Edição inline de labels, scroll suave
-- ✅ **Drag & Drop Universal** - Drop funcional em qualquer lugar da área
-- ✅ **Animações Visuais** - Feedback visual claro com pulse, bounce e spin
-- ✅ **Página de Formulários Moderna** - Interface redesenhada com UX/UI profissional
-- ✅ **Backend Estável** - Zero erros TypeScript, API REST completa
+## Resumo
+- Plataforma modular para operações internas, com múltiplos apps integrados: formulários (Submission/Dashboard), financeiro (JAPFinance), admin e auth, sobre um backend único. Foco em entrega rápida (apps por público), segurança/controle (login único, permissões centralizadas), escalabilidade (novos módulos sem quebrar os atuais) e produtividade (aprovações e formulários inteligentes, fluxo financeiro integrado).
+- Prioridade atual: manter produção estável.
+- Stack: React + TypeScript (Vite/CRA), Tailwind; Node + Express + TypeScript; JWT + Google OAuth; Prisma + PostgreSQL.
 
 ---
 
-## 🛠️ **TECNOLOGIAS UTILIZADAS**
+## Módulos e Portas
+| App | Porta | Propósito | Público |
+| --- | --- | --- | --- |
+| Auth-App | 5175 | Login único e seletor de módulos | Todos |
+| Submission-App | 5174 | Preencher formulários | Todos |
+| Dashboard-App | 5173 | Criar/gerir/aprovar formulários | Aprovadores/Admins |
+| JAPFinance | 5176 | Contas a pagar | Financeiro |
+| Sistema Admin | 3000 | Gestão de usuários/sistema | Super Admin |
+| Backend API | 3001 | API REST unificada | - |
 
-### **Frontend**
-- **React 18** + TypeScript
-- **Tailwind CSS** - Sistema de design responsivo
-- **@dnd-kit** - Drag-and-drop avançado
-- **Lucide React** - Ícones modernos
-- **React Hook Form** - Gerenciamento de formulários
-- **Framer Motion** - Animações suaves
-- **Vite** - Build tool para dashboard-app e submission-app
+URLs locais típicas:
+- Login: http://localhost:5175
+- Dashboard: http://localhost:5173
+- Submission: http://localhost:5174
+- JAPFinance: http://localhost:5176
+- Sistema Admin: http://localhost:3000
+- API: http://localhost:3001 (health: `/api/health`)
 
-### **Backend**
-- **Node.js** + Express + TypeScript
-- **PostgreSQL** - Banco de dados principal (Prisma)
-- **Google OAuth 2.0** - Validação de ID Token via `google-auth-library`
-- **JWT + Refresh Token** - Sessões e renovação
-- **Zod** - Validação de payloads
-- **Rate Limiting** - Proteção de API
-
-### **Ferramentas de Desenvolvimento**
-- **ESLint** + **Prettier** - Qualidade de código
-- **TypeScript** - Type safety completo
-- **Nodemon** - Hot reload
-- **Concurrently** - Scripts paralelos
+Credenciais de teste:
+- Admin: `admin@japura.com.br` / `admin123`
+- Usuário: `teste@japura.com.br` / `teste123`
 
 ---
 
-## 📁 **ARQUITETURA DO PROJETO**
-
-```
-JAPHub/
-├── backend/                 # Node.js + Express + TypeScript
-│   ├── src/
-│   │   ├── middleware/      # Middlewares de segurança
-│   │   ├── routes/          # Rotas da API
-│   │   ├── services/        # Lógica de negócio
-│   │   └── utils/           # Utilitários
-├── frontend/               # React 18 + TypeScript (Aplicação Principal)
-│   ├── src/
-│   │   ├── components/      # Componentes reutilizáveis
-│   │   │   ├── forms/       # FormBuilder e componentes de formulário
-│   │   │   ├── layout/      # Header, Sidebar, etc.
-│   │   │   └── ui/          # Componentes base
-│   │   ├── hooks/           # Hooks customizados
-│   │   ├── pages/           # Páginas principais
-│   │   ├── services/        # Serviços de API
-│   │   └── types/           # Definições TypeScript
-├── dashboard-app/          # Vite + React (Dashboard para Aprovadores)
-├── submission-app/         # Vite + React (App de Submissão)
-├── database/               # PostgreSQL + Prisma
-└── docs/                   # Documentação Centralizada
-```
+## Tecnologias
+- Frontend: React 18 + TypeScript, Vite (auth, submission, dashboard, japfinance), CRA (sistema_admin), Tailwind, React Router.
+- Backend: Node.js + Express + TypeScript, Prisma + PostgreSQL, JWT + Google OAuth, Helmet/CORS/rate limiting.
+- Shared: `@japhub/shared` (build em `shared/dist`).
 
 ---
 
-## 🎯 **ESTRUTURA DE NAVEGAÇÃO**
+## Arquitetura (modelo JotForm)
+- Um módulo = um app completo, com perfis diferentes:
+  - Auth centraliza login e distribui para os demais.
+  - Dashboard é interno (criação/gestão/aprovação).
+  - Submission é público (preenchimento).
+  - Sistema Admin é super-admin.
+  - JAPFinance integra o fluxo financeiro.
 
-### **Sidebar Principal:**
-```
-📊 Dashboard          - Visão geral e estatísticas
-📝 Formulários        - Lista de formulários criados
-➕ Criar Formulário   - Form Builder (admin/manager)
-📊 Submissões         - Hub central de submissões
-👥 Usuários          - Gerenciamento (admin)
-🏢 Setores           - Gestão de setores (admin/manager)
-⚙️ Configurações     - Configurações do sistema
-```
-
----
-
-## 🔄 **FLUXOS DE NAVEGAÇÃO**
-
-### **1. FLUXO PRINCIPAL - SUBMISSÃO DE FORMULÁRIOS**
-
-```
-📝 Formulários → [Lista de Formulários] → Botão "Responder" → 📝 Página de Submissão
-```
-
-**Detalhamento:**
-- **Formulários** (`/forms`) - Lista todos os formulários
-- **Botão "Responder"** - Acessa `/forms/submit/:formId`
-- **Página de Submissão** - Interface para responder formulários
-
-### **2. FLUXO DE VISUALIZAÇÃO - SUBMISSÕES**
-
-```
-📊 Submissões → [Hub Central] → Botões de Ação → Diferentes Visualizações
-```
-
-**Opções disponíveis:**
-- **"Ver Tabela"** → `/submissions/table/:formId` - Visualização em tabela
-- **"Responder"** → `/forms/submit/:formId` - Responder formulário
-- **"Ver Detalhes"** → `/submissions/:formId` - Detalhes das submissões
-
-### **3. FLUXO DE CRIAÇÃO - FORM BUILDER**
-
-```
-➕ Criar Formulário → [Form Builder] → Salvar → Volta para Lista
-```
+Integração resumida:
+- Auth emite tokens; frontends consomem e respeitam permissões.
+- Backend serve rotas REST e aplica segurança (JWT, CORS, rate limit).
+- Shared provê utilitários/componentes comuns.
 
 ---
 
-## 📱 **PÁGINAS E SUAS FUNCIONALIDADES**
-
-### **1. Dashboard (`/dashboard`)**
-- **Função:** Visão geral do sistema
-- **Usuários:** Todos os níveis
-- **Conteúdo:** Estatísticas, gráficos, resumos
-
-### **2. Formulários (`/forms`)**
-- **Função:** Lista de formulários criados
-- **Usuários:** admin, manager, user
-- **Botões por formulário:**
-  - **"Responder"** (Primário) → Página de submissão
-  - **"Editar"** → Form Builder
-  - **"Ver"** → Visualização de submissões
-  - **"Ver Tabela"** → Visualização em tabela
-  - **"Excluir"** → Remove formulário
-
-### **3. Criar Formulário (`/forms/new`)**
-- **Função:** Form Builder para criar/editar formulários
-- **Usuários:** admin, manager
-- **Recursos:** Drag-and-drop, validação, preview
-
-### **4. Submissões (`/submissions`) - HUB CENTRAL**
-- **Função:** Hub central para gerenciar todas as submissões
-- **Usuários:** admin, manager, user, viewer
-- **Recursos:**
-  - Estatísticas em tempo real
-  - Filtros e busca
-  - Lista agrupada por formulário
-  - Botões de ação para cada formulário
-
-### **5. Página de Submissão (`/forms/submit/:formId`)**
-- **Função:** Interface para responder formulários
-- **Usuários:** Todos (quando acessam via link)
-- **Recursos:**
-  - Renderização dinâmica de campos
-  - Validação em tempo real
-  - Navegação para tabelas
-  - Estados de loading e feedback
-
-### **6. Tabela de Submissões (`/submissions/table/:formId`)**
-- **Função:** Visualização em tabela das submissões
-- **Usuários:** Todos
-- **Recursos:**
-  - Tabela responsiva
-  - Filtros e ordenação
-  - Exportação CSV
-  - Navegação de volta
-
-### **7. Usuários (`/users`)**
-- **Função:** Gerenciamento de usuários
-- **Usuários:** admin
-- **Recursos:** CRUD completo de usuários
-
-### **8. Setores (`/sectors`)**
-- **Função:** Gestão de setores organizacionais
-- **Usuários:** admin, manager
-- **Recursos:** CRUD completo com cores e ícones
-
-### **9. Configurações (`/settings`)**
-- **Função:** Configurações do sistema
-- **Usuários:** admin, manager
-- **Recursos:** Configurações gerais
+## Prioridades atuais
+1) Estabilidade em produção (auth, formulários, approvals, JAPFinance).  
+2) Manter documentação curta e atual.  
+3) Onboarding simples: `npm run install:all` + `npm run dev`.  
+4) Validar flows principais antes de PR/merge.
 
 ---
 
-## 🚀 **FUNCIONALIDADES IMPLEMENTADAS**
-
-### **1. 🎨 FormBuilder Avançado**
-- **18 Tipos de Campo:**
-  - **Básicos:** Texto, Email, Número, Data, Textarea, Select, Checkbox, Radio, File, Signature, Table
-  - **Avançados:** Rating (estrelas), URL, Telefone, CEP, CPF, CNPJ
-- **Drag-and-Drop:** Arrastar e soltar campos da paleta para o canvas
-- **Reordenação:** Reorganizar campos existentes
-- **Painel de Propriedades:** Interface organizada em seções temáticas
-- **Preview em Tempo Real:** Visualização instantânea das mudanças
-
-### **2. 🧠 Lógica Condicional**
-- **Regras Condicionais:** Campos que aparecem baseado em outros campos
-- **Operadores:** equals, not_equals, contains, not_contains
-- **Interface Visual:** Builder intuitivo para criar regras
-- **Preview Dinâmico:** Campos aparecem/desaparecem em tempo real
-
-### **3. ⚡ Workflows de Aprovação**
-- **Tipos de Etapa:** Aprovação, Notificação, Automação
-- **Sistema de Notificações:** Email e in-app
-- **Interface Visual:** Criação de workflows com drag-and-drop
-- **Integração Completa:** Workflows conectados ao sistema de submissões
-
-### **4. 🖥️ Preview Avançado**
-- **Modal Fullscreen:** Experiência completa de teste
-- **3 Modos de Visualização:** Desktop, Tablet, Mobile
+## Onde ler a seguir
+- Arquitetura: `architecture/overview.md`
+- Execução e instalação: `01-getting-started.md`
+- Deploy/produção: `deployment/producao.md`
+- Contribuição/PR: `contributing/index.md`
 - **Simulação de Envio:** Validação e feedback em tempo real
 - **Debug de Dados:** Visualização dos dados do formulário
 

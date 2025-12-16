@@ -1,320 +1,69 @@
-# JAPHub - Status do Projeto e Contexto de Desenvolvimento
+# JAPHub - Status do Projeto
 
-## 📋 **VISÃO GERAL DO PROJETO**
+Última atualização: Jan/2025 | Estado: Dev + Produção
 
-O **JAPHub** é uma plataforma digital interna para gerenciamento de formulários, submissões e usuários. O projeto está em desenvolvimento ativo e **BACKEND PRONTO PARA PRODUÇÃO**.
+---
 
-**Última Atualização:** 16 de Janeiro de 2025 - 21:00
-**Status Atual:** ✅ **DESENVOLVIMENTO COMPLETO** - Sistema 100% funcional + **SEGURO PARA PRODUÇÃO**
+## Resumo
+- Plataforma modular com 5 apps + backend (modelo JotForm).
+- Em produção e em desenvolvimento ativo.
+- Prioridade atual: estabilidade em produção (auth, formulários, approvals, JAPFinance).
 
-**🎉 NOVIDADE - 16/01/2025:** Fase 2 de Segurança **CONCLUÍDA!**
-- ✅ Sistema de segurança robusto implementado (90% de segurança)
-- ✅ JWT Access/Refresh tokens com secrets separados
-- ✅ Bcrypt para hash de senhas com fallback inteligente
-- ✅ CORS dinâmico por ambiente
-- ✅ Rate limiting configurável
-- ✅ Security headers (HSTS, CSP, XSS, etc.)
-- ✅ HTTPS enforcement em produção
-- ✅ Auditoria de segurança completa
-- ✅ Tag v2.0.0-security no GitHub
+---
 
-**🔐 SEGURANÇA:** Nível de segurança elevado de 40% para 90% 🚀
+## Módulos e portas
+| App | Porta | Status | Propósito |
+| --- | --- | --- | --- |
+| Auth-App | 5175 | Ativo | Login único e seletor |
+| Submission-App | 5174 | Ativo | Preencher formulários |
+| Dashboard-App | 5173 | Ativo | Criar/gerir/aprovar formulários |
+| JAPFinance | 5176 | Ativo | Contas a pagar |
+| Sistema Admin | 3000 | Ativo | Gestão de usuários/sistema |
+| Backend API | 3001 | Ativo | API REST |
 
-**Consulte:** `GUIA_IA_CONTEXTO_PRODUCAO.md` para contexto completo de produção
+Credenciais de teste:  
+- Admin: `admin@japura.com.br` / `admin123`  
+- Usuário: `teste@japura.com.br` / `teste123`
 
-## 🆕 **ATUALIZAÇÃO ARQUITETURAL - OUTUBRO 2025** ✨
+---
 
-**Data:** 20 de Outubro de 2025  
-**Mudança:** Reorganização para modelo JotForm  
-**Branch:** feature/unify-japform-apps
+## Stack
+- Frontend: React + TypeScript (Vite para auth/submission/dashboard/japfinance, CRA para sistema_admin), Tailwind, React Router.
+- Backend: Node.js + Express + TypeScript, Prisma + PostgreSQL, JWT + Google OAuth, Helmet/CORS/rate limiting.
+- Shared: `@japhub/shared` (build em `shared/dist`).
 
-### **O Que Mudou:**
-- ✅ **Dashboard-app** agora é **JAPForm Interno** (completo com FormBuilder)
-- ✅ **Submission-app** agora é **JAPForm** (público, apenas preencher)
-- ✅ **Frontend** agora é **Admin do Sistema** (gerenciar usuários/sistema)
-- ✅ Arquitetura clara: Um módulo = Um app completo
+---
 
-**Consulte:** [MIGRATION_HISTORY.md](MIGRATION_HISTORY.md) e [ARCHITECTURE_DECISION.md](ARCHITECTURE_DECISION.md)
+## Segurança (alto nível)
+- JWT + Google OAuth; CORS por ambiente; Helmet; rate limiting.
+- Secrets em `.env`; HTTPS obrigatório em produção (infra/proxy).
+- Health: `GET /api/health`.
 
-## 🏗️ **ARQUITETURA ATUAL**
+---
 
-### **📱 Aplicações Criadas (Modelo JotForm)**
+## Checks rápidos (smoke)
+- Login em 5175 funciona.
+- Dashboard 5173 cria/publica formulários.
+- Submission 5174 envia formulário publicado.
+- JAPFinance 5176 carrega após login.
+- Sistema Admin 3000 lista/edita usuários.
+- API 3001 responde health 200.
 
-O JAPHub funciona como **ecossistema de módulos especializados**. Cada módulo é um app completo que serve múltiplos perfis de usuários.
+---
 
-1. **`auth-app/`** - JAPHub Core (Login + Seletor) ✅
-   - Porta: 5175 (Vite)
-   - Comando: `npm run dev`
-   - Status: ✅ **ATIVO** - Ponto de entrada do sistema
-   - Público: Todos os usuários
-   - Função: Autenticação única e seleção de módulos
+## Próximos passos
+1) Garantir estabilidade em produção (fluxos principais).  
+2) Manter docs curtas e atualizadas.  
+3) Definir processo de contribuição/PR e testes mínimos.  
 
-2. **`submission-app/`** - JAPForm (Público) ✅
-   - Porta: 5174 (Vite)
-   - Comando: `npm run dev`
-   - Status: ✅ **100% FUNCIONAL**
-   - Público: Todos os usuários
-   - Função: Preencher e enviar formulários
-   - Páginas: Home, FormFill, Success, History
+---
 
-3. **`dashboard-app/`** - JAPForm Interno ✅ **ATUALIZADO**
-   - Porta: 5173 (Vite)
-   - Comando: `npm run dev`
-   - Status: ✅ **100% FUNCIONAL**
-   - Público: Aprovadores + Admins
-   - Função: Criar, gerenciar e aprovar formulários
-   - Páginas: Dashboard, FormBuilder, ManageForms, Inbox, Tables, Sectors
-   - **NOVO:** Agora inclui FormBuilder completo
-
-4. **`frontend/`** - Admin do Sistema ✅ **SIMPLIFICADO**
-   - Porta: 3000 (React Scripts)
-   - Comando: `npm start`
-   - Status: ✅ **100% FUNCIONAL**
-   - Público: Apenas Super Admins
-   - Função: Gerenciar usuários, permissões e sistema
-   - Páginas: Dashboard Geral, Users, Settings
-   - **REMOVIDO:** FormBuilder, Setores (movidos para JAPForm Interno)
-
-### **🔧 Backend**
-- **Servidor em uso** (`index-simple.ts`): ✅ **100% FUNCIONAL + SEGURO**
-- **Total de rotas:** ✅ **59 rotas HTTP** implementadas
-- **Dados:** ✅ 7 formulários + 8 submissões mockadas em memória
-- **Permissões:** ✅ Sistema granular implementado
-- **Middleware:** ✅ Helmet + CORS + Compression + Security Logger + Rate Limiting
-- **Autenticação:** ✅ JWT Access/Refresh + Google OAuth + Bcrypt
-- **Segurança:** ✅ 90% de segurança implementada (Fase 2)
-- **Servidor futuro** (`index.ts`): ⏳ Com Prisma (para produção)
-- **Porta:** 3001
-
-### **🚀 URLs de Acesso**
-- **🔐 Auth-App (Login):** http://localhost:5175 ← **INICIE AQUI**
-- **👨‍💼 Frontend Principal:** http://localhost:3000
-- **📊 Dashboard App:** http://localhost:5173
-- **📝 Submission App:** http://localhost:5174
-- **🔧 Backend API:** http://localhost:3001 (59 rotas)
-- **💚 Health Check:** http://localhost:3001/api/health
-
-### **🔑 Credenciais de Teste**
-- **Admin:** `admin@japura.com.br` / `admin123`
-- **Teste:** `teste@japura.com.br` / `teste123`
-
-## ✅ **LIMPEZA DE DUPLICATAS - CONCLUÍDA**
-
-**Status:** ✅ **CONCLUÍDA** - 19 de Janeiro de 2025  
-**Resultado:** Sistema limpo e organizado  
-**Impacto:** Eliminação completa de confusão de desenvolvedores e simplificação da manutenção  
-
-### **Problema Identificado:**
-- **7 componentes duplicados** encontrados na auditoria
-- **FormBuilder.tsx** tinha 3 versões diferentes
-- **FormCanvas.tsx, FieldPalette.tsx** e outros com versões duplicadas
-- **Bug crítico:** Editávamos uma versão mas a aplicação usava outra
-
-### **Solução Implementada:**
-- ✅ **Auditoria completa** realizada
-- ✅ **Plano de ação** criado (PLANO_ACAO_LIMPEZA_DUPLICATAS.md)
-- ✅ **Identificação** de todos os componentes duplicados
-- ✅ **Mapeamento** de dependências e importações
-- 🔄 **Execução** do plano em 6 fases (2h 20min estimadas)
-
-### **Arquivos para Exclusão:**
-1. `features/form-builder/components/FormBuilder.tsx` (não utilizado)
-2. `features/form-builder/components/organisms/FormCanvas.tsx` (duplicado)
-3. `features/form-builder/components/organisms/FieldPalette.tsx` (duplicado)
-4. `features/form-builder/components/organisms/FieldPropertiesPanel.tsx` (duplicado)
-5. `components/forms/SimpleFormBuilder.tsx` (teste)
-6. `components/forms/SimpleSortableTest.tsx` (teste)
-7. `components/forms/MinimalDragTest.tsx` (teste)
-
-### **Documentação Completa:**
-- [docs/README.md](./docs/README.md) - Índice principal da documentação
-- [docs/planos/PLANO_ACAO_LIMPEZA_DUPLICATAS.md](./docs/planos/PLANO_ACAO_LIMPEZA_DUPLICATAS.md) - Plano detalhado
-- [docs/auditoria/RELATORIO_AUDITORIA_DUPLICATAS.md](./docs/auditoria/RELATORIO_AUDITORIA_DUPLICATAS.md) - Relatório completo
-- [docs/changelog/CHANGELOG_LIMPEZA_DUPLICATAS.md](./docs/changelog/CHANGELOG_LIMPEZA_DUPLICATAS.md) - Log de mudanças
-- [docs/checklists/CHECKLIST_EXECUCAO_LIMPEZA.md](./docs/checklists/CHECKLIST_EXECUCAO_LIMPEZA.md) - Checklist de execução
-
-### **Arquitetura do Projeto**
-```
-JAPHub 2/
-├── frontend/          # React 18 + TypeScript + Tailwind CSS
-├── backend/           # Node.js + Express + TypeScript
-├── database/          # PostgreSQL + Prisma (schema definido)
-├── docs/             # Documentação da API
-└── mobile/           # (Futuro - React Native)
-```
-
-## 🚀 **TECNOLOGIAS UTILIZADAS**
-
-### **Frontend**
-- **React 18** com TypeScript
-- **Tailwind CSS** para estilização (refatorado com sistema de espaçamento consistente)
-- **React Router DOM** para navegação
-- **React Hook Form** para formulários
-- **@dnd-kit** para drag-and-drop
-- **Lucide React** para ícones
-- **Axios** para requisições HTTP
-- **Sistema de Design** baseado em rem com Flexbox/Grid moderno
-
-### **Backend**
-- **Node.js** com Express
-- **TypeScript** para tipagem
-- **JWT Access/Refresh** para autenticação robusta
-- **Bcrypt** para hash de senhas
-- **Express Validator** para validação
-- **Helmet** para security headers
-- **CORS dinâmico** por ambiente
-- **Rate Limiting** configurável
-- **HTTPS enforcement** em produção
-- **Auditoria de segurança** completa
-
-### **Banco de Dados**
-- **PostgreSQL** (schema definido com Prisma)
-- **Prisma ORM** (configurado e CONECTADO - IMPLEMENTADO)
-- **Dados reais** sendo persistidos
-
-## 🔐 **SISTEMA DE SEGURANÇA IMPLEMENTADO (FASE 2)**
-
-### **🛡️ Componentes de Segurança**
-- ✅ **JWT Access/Refresh Tokens** - Sistema robusto de autenticação
-- ✅ **Bcrypt Password Hashing** - Hash seguro de senhas com salt rounds
-- ✅ **CORS Dinâmico** - Configuração por ambiente (dev/prod)
-- ✅ **Rate Limiting** - Proteção contra ataques de força bruta
-- ✅ **Security Headers** - HSTS, CSP, XSS, clickjacking protection
-- ✅ **HTTPS Enforcement** - Redirecionamento automático em produção
-- ✅ **Auditoria de Segurança** - Log de eventos e tentativas de acesso
-- ✅ **Validação de Ambiente** - Verificação de configurações no startup
-
-### **📊 Métricas de Segurança**
-| Componente | Status | Nível |
-|------------|--------|-------|
-| **Autenticação JWT** | ✅ Implementado | 95% |
-| **Hash de Senhas** | ✅ Implementado | 100% |
-| **CORS Dinâmico** | ✅ Implementado | 90% |
-| **Rate Limiting** | ✅ Implementado | 85% |
-| **Security Headers** | ✅ Implementado | 95% |
-| **HTTPS Enforcement** | ✅ Implementado | 100% |
-| **Auditoria** | ✅ Implementado | 90% |
-| **Validação de Env** | ✅ Implementado | 100% |
-
-**Nível Geral de Segurança:** 90% 🚀 (era 40%)
-
-### **📚 Documentação de Segurança**
-- `SECURITY.md` - Documentação completa de segurança
-- `GUIA_TESTE_SEGURANCA.md` - Guia de testes de segurança
-- `IMPLEMENTACAO_SEGURANCA_OUTUBRO_2025.md` - Resumo executivo da Fase 2
-- `RESUMO_SEGURANCA_FASE2.md` - Resumo final da implementação
-
-## 📁 **ESTRUTURA DETALHADA DO PROJETO**
-
-### **Frontend (`/frontend`)**
-```
-src/
-├── components/
-│   ├── auth/           # Componentes de autenticação
-│   ├── forms/          # Form Builder e componentes de formulário
-│   ├── layout/         # Header, Sidebar, etc.
-│   ├── submissions/    # Tabelas e visualizadores de submissões
-│   ├── users/          # CRUD de usuários
-│   └── ui/             # Componentes reutilizáveis
-├── contexts/           # Contextos React (Auth, Theme)
-├── pages/              # Páginas principais
-├── services/           # Serviços de API
-└── types/              # Definições TypeScript
-```
-
-### **Backend (`/backend`)**
-```
-src/
-├── middleware/         # Middlewares de segurança e validação
-├── routes/            # Rotas da API
-├── utils/             # Utilitários (logger, etc.)
-└── index.ts           # Servidor principal
-```
-
-## 🔧 **FUNCIONALIDADES IMPLEMENTADAS**
-
-### **✅ Autenticação**
-- Login/logout com JWT
-- Proteção de rotas
-- Contexto global de autenticação
-- Middleware de segurança
-
-### **✅ Form Builder (FORMBUILDER AVANÇADO - JANEIRO 2025)**
-- **Drag-and-Drop** funcional com @dnd-kit (✅ ADIÇÃO E REORDENAÇÃO)
-- **18 tipos de campos** disponíveis (11 básicos + 7 avançados)
-- **Lógica Condicional** - Campos que aparecem baseado em outros campos
-- **Workflows de Aprovação** - Sistema completo de aprovação automatizada
-- **Preview Avançado** - Modal fullscreen com simulação de envio
-- **Validação Robusta** - Regras personalizáveis por campo
-- **Reordenação** de campos (✅ CORRIGIDO)
-- **Edição inline** (duplo clique)
-- **Exclusão** de campos
-- **Preview** em tempo real
-- **Configurações** básicas
-- **Hook customizado** `useFieldDrag` para gerenciamento de drag
-- **Hook customizado** `useConditionalLogic` para lógica condicional
-
-#### **🎨 Melhorias Implementadas (Janeiro 2025):**
-- **Painel de Propriedades Redesenhado:**
-  - Seções colapsáveis organizadas (Básico, Validação, Avançado)
-  - Componentes Switch customizados com animações
-  - Tooltips informativos para cada propriedade
-  - Ícones Lucide React para melhor UX
-  - Design moderno e consistente
-
-- **Aba de Configurações Funcional:**
-  - Estado gerenciado corretamente
-  - Campos editáveis e funcionais
-  - Persistência das configurações
-  - Interface organizada em seções
-
-- **Sistema de Drag-and-Drop Otimizado:**
-  - Logs de debug removidos
-  - Lógica simplificada e robusta
-  - Performance otimizada
-  - Feedback visual melhorado
-
-### **✅ Páginas Principais**
-- Dashboard com estatísticas
-- Lista de formulários
-- Form Builder
-- Submissões (visualização)
-- Usuários (CRUD)
-- **Configurações (✅ IMPLEMENTADA JANEIRO 2025)**
-  - Interface completa com 4 abas (Perfil, Sistema, Segurança, Notificações)
-  - Campos editáveis e funcionais
-  - Estado gerenciado corretamente
-  - Design moderno e responsivo
-
-### **✅ Sistema de Usuários**
-- CRUD completo
-- Modal de criação/edição
-- Tabela responsiva
-- Filtros e busca
-
-### **✅ Funcionalidades Avançadas (NOVO - Janeiro 2025)**
-
-#### **🧠 Lógica Condicional**
-- **Hook `useConditionalLogic`** - Gerencia visibilidade de campos
-- **Componente `ConditionalRuleBuilder`** - Interface para criar regras
-- **Operadores suportados**: equals, not_equals, contains, not_contains
-- **Preview em tempo real** - Campos aparecem/desaparecem conforme regras
-- **Integração completa** no painel de propriedades
-
-#### **⚡ Workflows de Aprovação**
-- **Componente `WorkflowBuilder`** - Criação de workflows visuais
-- **Tipos de etapa**: Aprovação, Notificação, Automação
-- **Sistema de notificações** - Email e in-app
-- **Interface completa** para configurar fluxos
-- **Nova aba "Workflows"** no FormBuilder
-
-#### **🖥️ Preview Avançado**
-- **Modal fullscreen** com experiência completa
-- **3 modos de visualização**: Desktop, Tablet, Mobile
-- **Simulação de envio** com validação em tempo real
-- **Estados visuais** - Loading, sucesso, erro
-- **Debug de dados** - Visualização dos dados do formulário
-- **Botão "Preview Avançado"** no FormBuilder
+## Referências
+- Onboarding: `01-getting-started.md`
+- Visão: `02-project-overview.md`
+- Arquitetura: `architecture/overview.md`
+- Backend: `backend/overview.md` e `backend/security.md`
+- Deploy: `deployment/producao.md`
 
 #### **🛡️ Validação Robusta**
 - **Componente `ValidationRuleBuilder`** - Interface visual para validações

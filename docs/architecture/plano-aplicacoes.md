@@ -1,24 +1,54 @@
-# 🚀 Plano de Implementação - Sistema JAPHub Completo
-## Arquitetura de 4 Aplicações - Outubro 2025
+# 🚀 Plano de Aplicações (Atual)
 
-**Última Atualização:** 20 de Outubro de 2025  
-**Status:** 🚀 **DESENVOLVIMENTO** - Sistema 100% funcional com dados mockados  
-**Versão:** 4.0
+Última atualização: Jan/2025 | Modelo JotForm | 5 apps + backend
 
 ---
 
-## 📋 **VISÃO GERAL DO SISTEMA**
+## Objetivo
+Organizar o ecossistema em módulos claros por público/perfil, com login único (Auth) e backend central.
 
-### **🎯 Objetivo**
-Criar um **ecossistema completo de formulários** com 4 aplicações especializadas, cada uma otimizada para seu público específico, com autenticação unificada e modelo arquitetural JotForm.
+---
 
-### **🏗️ Arquitetura de 4 Aplicações**
+## Mapa de Apps
+| App | Porta | Propósito | Público |
+| --- | --- | --- | --- |
+| Auth-App | 5175 | Login único, seletor | Todos |
+| Submission-App | 5174 | Preencher/submeter formulários | Todos |
+| Dashboard-App | 5173 | Criar/gerir/aprovar formulários | Aprovadores/Admins |
+| JAPFinance | 5176 | Contas a pagar | Financeiro |
+| Sistema Admin | 3000 | Gestão de usuários/permissões/sistema | Super Admin |
+| Backend | 3001 | API REST unificada | - |
 
-1. **🔐 JAPHub Core (auth-app)** - Login único e seletor de módulos
-2. **📝 JAPForm (submission-app)** - Para usuários preencherem formulários
-3. **📊 JAPForm Interno (dashboard-app)** - Para criar, gerenciar e aprovar formulários
-4. **👨‍💼 Admin do Sistema (sistema_admin)** - Para gerenciar usuários, permissões e configurações
-5. **💰 JAPFinance (japfinance-app)** - Fluxo integrado de contas a pagar
+---
+
+## Princípios
+- Um módulo = um app completo, isolado por público/uso.
+- Comunicação só via backend (sem app-to-app direto).
+- Auth centralizado (Google OAuth + JWT); permissões no backend.
+- Deploy/domínios independentes por módulo.
+
+---
+
+## Papéis (exemplo)
+- Admin: acesso total; gerencia usuários/roles/config.
+- Aprovador: dashboard (aprovar/rejeitar, visualizar).
+- Visualizador: dashboard (visualizar relatórios/submissões).
+- Usuário: submission (preencher/submeter).
+- Financeiro: japfinance (operar contas a pagar).
+
+---
+
+## Fluxo macro
+1) Login no Auth → recebe tokens.  
+2) Seleciona módulo: Submission, Dashboard, JAPFinance, Admin.  
+3) Frontend consome backend (3001) conforme permissões.  
+
+---
+
+## Referências
+- Arquitetura geral: `architecture/overview.md`
+- Integração entre apps: `architecture/integracao-apps.md`
+- Visão do projeto: `02-project-overview.md`
 
 ---
 

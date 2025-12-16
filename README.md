@@ -8,7 +8,7 @@
 
 ## 📋 O que é o JAPHub?
 
-O **JAPHub** é uma plataforma digital interna para gerenciamento de formulários, submissões e usuários. Sistema completo inspirado no JotForm com 5 aplicações especializadas integradas.
+O JAPHub é uma plataforma modular para operações internas que unifica login, formulários, aprovações e finanças em múltiplos apps integrados. Oferece entrega rápida (apps separados por público, backend único), segurança e controle (login único, permissões centralizadas), escalabilidade (novos módulos sem impactar os atuais) e produtividade (aprovações automatizadas, formulários inteligentes e fluxo financeiro integrado).
 
 **Principais funcionalidades:**
 - ✅ Login único com Google OAuth

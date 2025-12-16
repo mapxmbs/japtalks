@@ -1,202 +1,98 @@
-# 🚀 **GUIA DE INÍCIO RÁPIDO - JAPHub**
+# 🚀 Guia de Início Rápido (Enxuto)
 
-**Versão:** 3.0.0 - FormBuilder Avançado  
-**Status:** ✅ **PRODUÇÃO** - Sistema 100% Funcional  
-**Última Atualização:** 10 de Janeiro de 2025
+Estado: Desenvolvimento + Produção | Última atualização: Jan/2025
 
 ---
 
-## 📋 **VISÃO GERAL**
+## Visão geral
+Plataforma modular (modelo JotForm) com 5 apps frontend + backend:
+- Auth-App (login único) — 5175
+- Submission-App (formulários públicos) — 5174
+- Dashboard-App (criação/gestão/aprovação) — 5173
+- JAPFinance (contas a pagar) — 5176
+- Sistema Admin (admin do sistema) — 3000
+- Backend API — 3001
 
-O **JAPHub** é uma plataforma digital interna para gerenciamento de formulários, submissões e usuários. O projeto evoluiu para um sistema robusto e competitivo, inspirado no JotForm, com funcionalidades avançadas de criação de formulários, workflows de aprovação e lógica condicional.
-
-### **🏆 PRINCIPAIS FUNCIONALIDADES**
-- ✅ **FormBuilder Avançado** - 18 tipos de campo com lógica condicional
-- ✅ **Workflows de Aprovação** - Sistema completo de aprovação automatizada
-- ✅ **Preview Avançado** - Modal fullscreen com simulação de envio
-- ✅ **Validação Robusta** - Regras personalizáveis por campo
-- ✅ **Interface Moderna** - Design responsivo e intuitivo
-- ✅ **Backend Estável** - Zero erros TypeScript, API REST completa
-- ✅ **3 Aplicações Frontend** - Arquitetura modular para diferentes usuários
+Prioridade atual: manter produção estável.
 
 ---
 
-## 🔧 **PRÉ-REQUISITOS**
-
-Antes de começar, certifique-se de ter instalado:
-
-- **Node.js** 18.x ou superior
-- **PostgreSQL** 14.x ou superior
-- **npm** ou **yarn**
-- **Git**
+## Pré-requisitos
+- Node.js 18+
+- npm
+- Git
+- Windows (ambiente atual)
 
 ---
 
-## 🏗️ **ARQUITETURA DO PROJETO**
-
-O JAPHub possui uma arquitetura modular com **3 aplicações frontend** separadas:
-
-```
-JAPHub/
-├── backend/                 # API REST (Node.js + Express + TypeScript)
-├── frontend/               # Aplicação Principal (React 18 + TypeScript)
-├── dashboard-app/          # Dashboard para Aprovadores (Vite + React)
-├── submission-app/         # App de Submissão de Formulários (Vite + React)
-├── database/               # PostgreSQL + Prisma
-└── docs/                   # Documentação Centralizada
-```
-
----
-
-## 🚀 **INSTALAÇÃO**
-
-### **1. Clone o Repositório**
-
+## Instalação
 ```bash
-git clone [repository-url]
-cd JAPHub
-```
-
-### **2. Instalar Dependências**
-
-```bash
-# Instalar dependências de todos os módulos (recomendado)
+git clone <url-do-repositorio>
+cd JapHub-restored
 npm run install:all
-
-# OU instalar individualmente:
-npm install                    # Dependências da raiz
-cd frontend && npm install     # Aplicação principal
-cd ../dashboard-app && npm install  # Dashboard app
-cd ../submission-app && npm install # Submission app
-cd ../backend && npm install   # Backend API
 ```
 
-### **3. Configurar Banco de Dados**
+---
 
-#### **3.1. Criar Banco PostgreSQL**
-
+## Execução (padrão)
 ```bash
-# Conectar ao PostgreSQL
-psql -U postgres
-
-# Criar banco de dados
-CREATE DATABASE japhub;
-
-# Sair do psql
-\q
+npm run dev
 ```
+Isso sobe: backend (3001), auth (5175), dashboard (5173), submission (5174), japfinance (5176), sistema admin (3000).
 
-#### **3.2. Configurar Variáveis de Ambiente**
+---
 
-```bash
-# Copiar arquivos de exemplo
-cp backend/env.example backend/.env
-cp database/env.example database/.env
-cp dashboard-app/env.example dashboard-app/.env
-cp submission-app/env.example submission-app/.env
+## Acesso rápido
+- Login (início): http://localhost:5175
+- Dashboard: http://localhost:5173
+- Submission: http://localhost:5174
+- JAPFinance: http://localhost:5176
+- Sistema Admin: http://localhost:3000
+- API: http://localhost:3001
+
+Credenciais de teste:
+- Admin: `admin@japura.com.br` / `admin123`
+- Usuário: `teste@japura.com.br` / `teste123`
+
+---
+
+## Variáveis de ambiente (essenciais)
+Copie `env.example` para `.env` em cada app e no backend. Exemplo backend:
 ```
-
-**Exemplo de configuração do `backend/.env`:**
-```env
-DATABASE_URL="postgresql://postgres:sua_senha@localhost:5432/japhub"
-NODE_ENV=development
+DATABASE_URL=postgresql://postgres:senha@localhost:5432/japhub
 PORT=3001
-JWT_SECRET=sua-chave-secreta-jwt-muito-forte-aqui
-GOOGLE_CLIENT_ID=seu-google-client-id
+NODE_ENV=development
+JWT_SECRET=defina-um-segredo
+GOOGLE_CLIENT_ID=seu-client-id
 ALLOWED_DOMAINS=japura.com.br
 FRONTEND_URL=http://localhost:3000
 ```
 
-#### **3.3. Configurar Schema do Banco**
+---
 
+## Checks rápidos após subir
+- Auth abre em 5175 e login funciona.
+- Dashboard abre em 5173 e lista/cria formulários.
+- Submission abre em 5174 e envia formulário.
+- JAPFinance abre em 5176.
+- API health: `http://localhost:3001/api/health`.
+
+---
+
+## Comandos úteis
 ```bash
-# Configurar schema do banco
-cd database
-npm run setup
-
-# OU usando Prisma diretamente
-cd backend
-npx prisma generate
-npx prisma db push
-npx prisma db seed
+npm run install:all   # instala tudo
+npm run dev           # sobe todos os apps
+cd shared && npm run build  # recompila lib compartilhada, se mudar shared
 ```
 
 ---
 
-## 🚀 **EXECUÇÃO**
-
-### **OPÇÃO 1: Execução Simultânea (Recomendado)**
-
-```bash
-# Na raiz do projeto - executa frontend e backend juntos
-npm run dev
-```
-
-### **OPÇÃO 2: Execução Separada**
-
-#### **Terminal 1: Backend**
-```bash
-cd backend
-npm run dev
-```
-
-#### **Terminal 2: Frontend Principal**
-```bash
-cd frontend
-npm start
-```
-
-#### **Terminal 3: Dashboard App**
-```bash
-cd dashboard-app
-npm run dev
-```
-
-#### **Terminal 4: Submission App**
-```bash
-cd submission-app
-npm run dev
-```
-
-### **OPÇÃO 3: Aplicações Específicas**
-
-#### **Dashboard App (Aprovadores)**
-```bash
-cd dashboard-app
-npm run dev
-# Acesse: http://localhost:5173
-```
-
-#### **Submission App (Usuários)**
-```bash
-cd submission-app
-npm run dev
-# Acesse: http://localhost:5174
-```
-
----
-
-## 🌐 **ACESSO ÀS APLICAÇÕES**
-
-Após a execução bem-sucedida:
-
-- **Frontend Principal:** http://localhost:3000
-- **Backend API:** http://localhost:3001
-- **Dashboard App:** http://localhost:5173
-- **Submission App:** http://localhost:5174
-- **Health Check:** http://localhost:3001/api/health
-
----
-
-## 👤 **CREDENCIAIS DE TESTE**
-
-### **Login Tradicional**
-- **Email:** `admin@japura.com.br`
-- **Senha:** `admin123`
-
-### **Login Google (OAuth)**
-- Use sua conta Google corporativa (@japura.com.br)
-- Sistema valida automaticamente o domínio
+## Onde seguir
+- Visão geral: `02-project-overview.md`
+- Arquitetura (modelo JotForm, integrações): `architecture/overview.md`
+- Deploy/produção: `deployment/producao.md`
+- Contribuição/PR: `contributing/index.md`
 
 ---
 
