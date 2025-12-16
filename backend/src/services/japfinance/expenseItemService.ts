@@ -288,9 +288,10 @@ export class ExpenseItemService {
             },
           },
         },
-        orderBy: {
-          item: 'asc'
-        }
+        orderBy: [
+          { code: 'asc' },
+          { item: 'asc' }
+        ]
       });
 
       return items; // Retorna array (pode haver múltiplos itens com mesmo código)
