@@ -12,7 +12,8 @@ export const securityConfig = {
       'https://admin.japhub.com.br',
       'https://dashboard.japhub.com.br',
       'https://forms.japhub.com.br',
-      'https://auth.japhub.com.br'
+      'https://auth.japhub.com.br',
+      'https://japhub-japfinance.vercel.app'
     ]
   },
   
