@@ -174,13 +174,51 @@ router.post('/requests', requireModulePermission('japfinance', 'canCreateRequest
     });
   } catch (error: any) {
     logger.error('Erro ao criar solicitação JAPFinance:', error);
-    const message = error?.message?.includes('duplicada')
-      ? error.message
-      : 'Erro interno ao criar solicitação';
+    
+    // Determinar status code e mensagem baseado no tipo de erro
+    let statusCode = 500;
+    let message = 'Erro interno ao criar solicitação';
+    let errorDetails: any = null;
+    
+    // Erro de duplicidade
+    if (error?.message?.includes('duplicada') || error?.message?.includes('duplicado') || error?.message?.includes('Já existe')) {
+      statusCode = 409; // Conflict
+      message = error.message;
+    }
+    // Erro de validação orçamentária
+    else if (error?.message?.includes('orçamento') || error?.message?.includes('orçamentária')) {
+      statusCode = 400;
+      message = error.message;
+    }
+    // Erro de centro de custo não encontrado
+    else if (error?.message?.includes('centro de custo') || error?.message?.includes('não encontrado')) {
+      statusCode = 404;
+      message = error.message;
+    }
+    // Erro de validação de negócio
+    else if (error?.message && !error?.message.includes('Erro interno')) {
+      statusCode = 400;
+      message = error.message;
+    }
+    // Erro do Prisma (banco de dados)
+    else if (error?.code && error.code.startsWith('P')) {
+      statusCode = 400;
+      message = 'Erro ao processar dados no banco de dados. Verifique os dados informados.';
+      if (process.env['NODE_ENV'] === 'development') {
+        errorDetails = { prismaCode: error.code, prismaMessage: error.meta };
+      }
+    }
+    // Outros erros
+    else if (error?.message) {
+      statusCode = 400;
+      message = error.message;
+    }
 
-    return res.status(500).json({
+    return res.status(statusCode).json({
       success: false,
-      message
+      message,
+      ...(errorDetails ? { details: errorDetails } : {}),
+      ...(process.env['NODE_ENV'] === 'development' && error?.stack ? { stack: error.stack } : {})
     });
   }
 });

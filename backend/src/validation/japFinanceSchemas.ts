@@ -42,7 +42,16 @@ export const CreatePaymentRequestSchema = z.object({
     .optional(),
   documentNumber: z.string().max(100).optional(),
   amount: z.coerce.number().positive(),
-  dueDate: z.coerce.date(),
+  dueDate: z.coerce.date().refine((date) => {
+    // Permitir data do mesmo dia ou futura
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const dueDate = new Date(date);
+    dueDate.setHours(0, 0, 0, 0);
+    return dueDate >= today;
+  }, {
+    message: 'Data limite de pagamento não pode estar no passado. Selecione uma data de hoje ou futura.'
+  }),
   description: z.string().max(2000).optional(),
   budgetRequired: z.boolean().optional(),
   attachmentIds: z.array(z.string().uuid()).optional(),

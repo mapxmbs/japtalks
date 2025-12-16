@@ -624,30 +624,68 @@ export class JAPFinanceService {
     return prisma.$transaction(async (tx) => {
       const normalizedCnpj = sanitizeCnpj(data.supplierCnpj);
 
-      const duplicate = await tx.paymentRequest.findFirst({
-        where: {
-          OR: [
-            data.documentNumber
-              ? { documentNumber: data.documentNumber }
-              : undefined,
-            normalizedCnpj
-              ? {
-                  supplierCnpj: normalizedCnpj,
-                  grossAmount: new Prisma.Decimal((data as any).amount.toFixed(2)),
-                  dueDate: data.dueDate
-                }
-              : undefined
-          ].filter(Boolean) as Prisma.PaymentRequestWhereInput[]
-        }
-      });
+      // Validação de duplicidade: verificar por documento OU (CNPJ + valor + data)
+      const duplicateConditions: Prisma.PaymentRequestWhereInput[] = [];
+      
+      // 1. Validação por documento: bloqueia qualquer duplicata do mesmo número
+      // (independente de CNPJ, valor ou data)
+      if (data.documentNumber) {
+        duplicateConditions.push({ documentNumber: data.documentNumber });
+      }
+      
+      // 2. Validação por CNPJ + valor + data: normalizar data para comparar apenas o dia
+      if (normalizedCnpj) {
+        // Normalizar data para comparar apenas o dia (sem hora)
+        // Isso permite detectar duplicatas mesmo se os horários forem diferentes
+        const dueDateStart = new Date(data.dueDate);
+        dueDateStart.setHours(0, 0, 0, 0);
+        const dueDateEnd = new Date(data.dueDate);
+        dueDateEnd.setHours(23, 59, 59, 999);
+        
+        duplicateConditions.push({
+          supplierCnpj: normalizedCnpj,
+          grossAmount: new Prisma.Decimal((data as any).amount.toFixed(2)),
+          dueDate: {
+            gte: dueDateStart,
+            lte: dueDateEnd
+          }
+        });
+      }
+
+      const duplicate = duplicateConditions.length > 0
+        ? await tx.paymentRequest.findFirst({
+            where: {
+              OR: duplicateConditions
+            },
+            select: {
+              id: true,
+              documentNumber: true,
+              supplierCnpj: true,
+              grossAmount: true,
+              dueDate: true,
+              status: true
+            }
+          })
+        : null;
 
       if (duplicate) {
         logger.warn('⚠️ Solicitação duplicada detectada', {
           documentNumber: data.documentNumber,
           supplierCnpj: normalizedCnpj,
-          duplicateId: duplicate.id
+          duplicateId: duplicate.id,
+          duplicateStatus: duplicate.status
         });
-        throw new Error('Já existe uma solicitação com os mesmos dados (documento ou fornecedor/valor/data).');
+        
+        // Mensagem mais específica sobre qual critério causou a duplicidade
+        let duplicateReason = '';
+        if (data.documentNumber && duplicate.documentNumber === data.documentNumber) {
+          duplicateReason = `documento "${data.documentNumber}"`;
+        } else if (normalizedCnpj && duplicate.supplierCnpj === normalizedCnpj) {
+          const dueDateStr = new Date(data.dueDate).toLocaleDateString('pt-BR');
+          duplicateReason = `fornecedor com CNPJ ${normalizedCnpj}, valor R$ ${(data as any).amount.toFixed(2)} e data de vencimento ${dueDateStr}`;
+        }
+        
+        throw new Error(`Já existe uma solicitação com o mesmo ${duplicateReason}. ID da solicitação existente: ${duplicate.id}`);
       }
 
       // Validação orçamentária automática - sempre requerida
@@ -686,48 +724,95 @@ export class JAPFinanceService {
             const balance = costCenter.balances[0];
 
             if (balance) {
-              const available = Number(balance.budgetAvailable);
               const requestedAmount = (data as any).amount;
+              const budgetTotal = Number(balance.budgetTotal);
+              const budgetCommitted = Number(balance.budgetCommitted);
+              
+              // Calcular pendingBudget: soma de solicitações pendentes do mesmo centro de custo
+              // que ainda não foram comprometidas
+              // Nota: A solicitação atual ainda não existe, então não precisamos excluí-la
+              // Incluir apenas solicitações em status SUBMITTED (ainda não validadas)
+              // ou que têm status pendente mas não têm PaymentBudgetCheck aprovado
+              const pendingRequests = await tx.paymentRequest.findMany({
+                where: {
+                  costCenterId: costCenterId,
+                  OR: [
+                    // Solicitações em SUBMITTED (ainda não validadas)
+                    {
+                      status: PaymentRequestStatus.SUBMITTED,
+                      budgetRequired: true
+                    },
+                    // Solicitações em outros status pendentes mas sem budget check aprovado
+                    {
+                      status: {
+                        in: [
+                          PaymentRequestStatus.BUDGET_APPROVED,
+                          PaymentRequestStatus.BUDGET_WARNING,
+                          PaymentRequestStatus.COMPLIANCE_PENDING
+                        ]
+                      },
+                      budgetRequired: true,
+                      budgetChecks: {
+                        none: {
+                          status: {
+                            in: [
+                              PaymentBudgetStatus.APPROVED,
+                              PaymentBudgetStatus.WARNING
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                select: {
+                  grossAmount: true
+                }
+              });
+
+              // Calcular pendingBudget (soma das solicitações pendentes)
+              const pendingBudget = pendingRequests.reduce((sum, req) => {
+                return sum + Number(req.grossAmount);
+              }, 0);
+
+              // Usar budgetEngine para validação consistente
+              // IMPORTANTE: budgetAvailable já tem committed e spent descontados
+              // Então usamos budgetTotal como availableBudget e passamos committed e spent separadamente
               const tolerance = costCenter.tolerancePercentage
                 ? Number(costCenter.tolerancePercentage)
                 : 0.85;
 
-              const budgetTotal = Number(balance.budgetTotal);
-              const utilization = requestedAmount / budgetTotal;
-              const exceedsThreshold = utilization > tolerance;
+              const evaluation = evaluateBudgetScenario({
+                availableBudget: budgetTotal, // Usar budgetTotal como base
+                committedBudget: budgetCommitted,
+                pendingBudget: pendingBudget,
+                requestedAmount: requestedAmount,
+                thresholdPercentage: tolerance
+              });
 
-              if (available < requestedAmount) {
+              // Determinar status inicial baseado na avaliação
+              if (evaluation.status === PaymentBudgetStatus.REJECTED) {
                 initialStatus = PaymentRequestStatus.BUDGET_REJECTED;
-                budgetCheckResult = {
-                  status: $Enums.PaymentBudgetStatus.REJECTED,
-                  thresholdExceeded: true,
-                  availableBudget: available,
-                  committedBudget: Number(balance.budgetCommitted),
-                  pendingBudget: 0,
-                  requestedAmount,
-                };
-              } else if (exceedsThreshold) {
+              } else if (evaluation.status === PaymentBudgetStatus.WARNING) {
                 initialStatus = PaymentRequestStatus.BUDGET_WARNING;
-                budgetCheckResult = {
-                  status: $Enums.PaymentBudgetStatus.WARNING,
-                  thresholdExceeded: true,
-                  availableBudget: available,
-                  committedBudget: Number(balance.budgetCommitted),
-                  pendingBudget: 0,
-                  requestedAmount,
-                };
               } else {
                 initialStatus = PaymentRequestStatus.BUDGET_APPROVED;
-                budgetCheckResult = {
-                  status: $Enums.PaymentBudgetStatus.APPROVED,
-                  thresholdExceeded: false,
-                  availableBudget: available,
-                  committedBudget: Number(balance.budgetCommitted),
-                  pendingBudget: 0,
-                  requestedAmount,
-                };
               }
+
+              budgetCheckResult = {
+                status: evaluation.status,
+                thresholdExceeded: evaluation.thresholdExceeded,
+                availableBudget: budgetTotal,
+                committedBudget: budgetCommitted,
+                pendingBudget: pendingBudget,
+                requestedAmount: requestedAmount,
+              };
             }
+          } else {
+            // Centro de custo não encontrado - logar aviso mas continuar
+            logger.warn('⚠️ Centro de custo não encontrado para validação orçamentária', {
+              costCenter: data.costCenter
+            });
           }
         } catch (error) {
           logger.warn('⚠️ Erro ao validar orçamento automaticamente', {
@@ -894,8 +979,10 @@ export class JAPFinanceService {
           toStatus: finalStatus,
           changedBy: requesterId,
           notes: budgetCheckResult
-            ? `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Aguardando aprovação de compliance.`
-            : 'Solicitação criada pelo usuário. Aguardando aprovação de compliance.'
+            ? finalStatus === PaymentRequestStatus.BUDGET_REJECTED
+              ? `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Solicitação rejeitada por falta de orçamento.`
+              : `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Aguardando aprovação de compliance.`
+            : 'Solicitação criada pelo usuário. Aguardando validação orçamentária.'
         }
       });
 
@@ -1044,24 +1131,77 @@ export class JAPFinanceService {
           if (newCostCenter && newCostCenter.balances?.[0]) {
             const balance = newCostCenter.balances[0];
             const requestedAmount = Number((data as any).amount);
-            const available = Number(balance.budgetAvailable);
-            const committed = Number(balance.budgetCommitted);
+            const budgetTotal = Number(balance.budgetTotal);
+            const budgetCommitted = Number(balance.budgetCommitted);
+            
+            // Calcular pendingBudget: soma de solicitações pendentes do mesmo centro de custo
+            // excluindo a solicitação atual que está sendo editada
+            // Incluir apenas solicitações em status SUBMITTED (ainda não validadas)
+            // ou que têm status pendente mas não têm PaymentBudgetCheck aprovado
+            const pendingRequests = await tx.paymentRequest.findMany({
+              where: {
+                costCenterId: newCostCenterId,
+                id: { not: id }, // Excluir a solicitação atual
+                OR: [
+                  // Solicitações em SUBMITTED (ainda não validadas)
+                  {
+                    status: PaymentRequestStatus.SUBMITTED,
+                    budgetRequired: true
+                  },
+                  // Solicitações em outros status pendentes mas sem budget check aprovado
+                  {
+                    status: {
+                      in: [
+                        PaymentRequestStatus.BUDGET_APPROVED,
+                        PaymentRequestStatus.BUDGET_WARNING,
+                        PaymentRequestStatus.COMPLIANCE_PENDING
+                      ]
+                    },
+                    budgetRequired: true,
+                    budgetChecks: {
+                      none: {
+                        status: {
+                          in: [
+                            PaymentBudgetStatus.APPROVED,
+                            PaymentBudgetStatus.WARNING
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              select: {
+                grossAmount: true
+              }
+            });
 
-            // Criar nova validação orçamentária
+            const pendingBudget = pendingRequests.reduce((sum, req) => {
+              return sum + Number(req.grossAmount);
+            }, 0);
+
+            // Buscar tolerance do centro de custo
+            const costCenterTolerance = newCostCenter.tolerancePercentage
+              ? Number(newCostCenter.tolerancePercentage)
+              : 0.85;
+
+            // Criar nova validação orçamentária usando budgetEngine
+            // IMPORTANTE: usar budgetTotal como availableBudget (não budgetAvailable)
             const evaluation = evaluateBudgetScenario({
-              availableBudget: available,
-              committedBudget: committed,
-              pendingBudget: 0,
-              requestedAmount
+              availableBudget: budgetTotal,
+              committedBudget: budgetCommitted,
+              pendingBudget: pendingBudget,
+              requestedAmount: requestedAmount,
+              thresholdPercentage: costCenterTolerance
             });
 
             await tx.paymentBudgetCheck.create({
               data: {
                 requestId: id,
                 status: evaluation.status,
-                availableBudget: new Prisma.Decimal(available.toFixed(2)),
-                committedBudget: new Prisma.Decimal(committed.toFixed(2)),
-                pendingBudget: new Prisma.Decimal('0.00'),
+                availableBudget: new Prisma.Decimal(budgetTotal.toFixed(2)),
+                committedBudget: new Prisma.Decimal(budgetCommitted.toFixed(2)),
+                pendingBudget: new Prisma.Decimal(pendingBudget.toFixed(2)),
                 requestedAmount: new Prisma.Decimal(requestedAmount.toFixed(2)),
                 thresholdExceeded: evaluation.thresholdExceeded,
                 notes: 'Revalidação orçamentária após edição da solicitação.',
@@ -1071,8 +1211,9 @@ export class JAPFinanceService {
 
             // Atualizar saldo comprometido
             if (evaluation.status !== PaymentBudgetStatus.REJECTED) {
-              const newCommitted = committed + requestedAmount;
-              const newAvailable = Number(balance.budgetTotal) - newCommitted - Number(balance.budgetSpent);
+              const budgetSpent = Number(balance.budgetSpent);
+              const newCommitted = budgetCommitted + requestedAmount;
+              const newAvailable = budgetTotal - newCommitted - budgetSpent;
 
               await (tx as any).costCenterBalance.update({
                 where: {

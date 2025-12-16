@@ -467,8 +467,43 @@ export const PaymentRequestsPage = () => {
       setFirstInstallmentDate('');
       fetchRequests();
     } catch (error: any) {
-      console.error(error);
-      toast.error(error?.response?.data?.message ?? 'Não foi possível criar a solicitação.');
+      console.error('Erro ao criar solicitação:', error);
+      
+      const errorData = error?.response?.data;
+      
+      // Se houver erros de validação detalhados (do Zod)
+      if (errorData?.errors && Array.isArray(errorData.errors) && errorData.errors.length > 0) {
+        // Mostrar todos os erros de validação
+        errorData.errors.forEach((err: any, index: number) => {
+          const fieldName = err.path ? err.path.split('.').pop() : 'Campo';
+          const message = err.message || 'Erro de validação';
+          
+          // Mostrar primeiro erro imediatamente, outros após um delay
+          if (index === 0) {
+            toast.error(`${fieldName}: ${message}`, {
+              duration: 5000
+            });
+          } else {
+            setTimeout(() => {
+              toast.error(`${fieldName}: ${message}`, {
+                duration: 5000
+              });
+            }, index * 300);
+          }
+        });
+      } 
+      // Se houver mensagem de erro específica
+      else if (errorData?.message) {
+        toast.error(errorData.message, {
+          duration: 6000
+        });
+      }
+      // Erro genérico
+      else {
+        toast.error('Não foi possível criar a solicitação. Tente novamente ou entre em contato com o suporte.', {
+          duration: 6000
+        });
+      }
     }
   });
 
