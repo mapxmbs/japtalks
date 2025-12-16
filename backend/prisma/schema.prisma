@@ -49,6 +49,7 @@ model User {
   liquidityPoliciesUpdated   LiquidityPolicy[]         @relation("LiquidityPolicyUpdater")
   governanceRequestsCreated  GovernanceRequest[]       @relation("GovernanceRequestRequester")
   governanceRequestsApproved GovernanceRequest[]       @relation("GovernanceRequestApprover")
+  maintenancesPerformed       Maintenance[]            @relation("MaintenancePerformedBy")
 
   @@map("users")
 }
@@ -170,6 +171,7 @@ model File {
   formSubmissionId  String?  @map("form_submission_id")
   paymentRequestId  String?  @map("payment_request_id")
   paymentScheduleId String?  @map("payment_schedule_id")
+  maintenanceId     String?  @map("maintenance_id")
   createdAt         DateTime @default(now()) @map("created_at")
 
   // Relacionamentos
@@ -177,6 +179,7 @@ model File {
   formSubmission             FormSubmission?  @relation(fields: [formSubmissionId], references: [id], onDelete: Cascade)
   paymentRequest             PaymentRequest?  @relation("PaymentRequestFiles", fields: [paymentRequestId], references: [id], onDelete: Cascade)
   paymentSchedule            PaymentSchedule? @relation("PaymentScheduleFiles", fields: [paymentScheduleId], references: [id], onDelete: Cascade)
+  maintenance                Maintenance?     @relation("MaintenanceFiles", fields: [maintenanceId], references: [id], onDelete: Cascade)
   costCenterItemsSpreadsheet CostCenter?      @relation("CostCenterItemsSpreadsheet")
 
   @@map("files")
@@ -547,6 +550,7 @@ model Department {
   alerts          BudgetAlert[]
   paymentRequests PaymentRequest[]
   expenseItems    ExpenseItem[]
+  vehicles        Vehicle[]         @relation("VehicleDepartment")
 
   @@index([managerId])
   @@map("departments")
@@ -744,4 +748,132 @@ model GovernanceRequest {
   @@index([requestedBy])
   @@index([createdAt])
   @@map("governance_requests")
+}
+
+// ===== VEHICLE MAINTENANCE MODULE =====
+
+model Vehicle {
+  id            String   @id @default(uuid())
+  plate         String   @unique // Placa do veículo
+  brand         String   // Marca
+  model         String   // Modelo
+  year          Int      // Ano
+  color         String?  // Cor
+  chassisNumber String?  @unique @map("chassis_number") // Número do chassi
+  renavam       String?  @unique // RENAVAM
+  fuelType      String?  @map("fuel_type") // Tipo de combustível (gasolina, diesel, flex, elétrico)
+  currentMileage Decimal? @map("current_mileage") @db.Decimal(10, 2) // Quilometragem atual
+  departmentId  String?  @map("department_id") // Departamento responsável
+  isActive      Boolean  @default(true) @map("is_active")
+  notes         String?  // Observações gerais
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relacionamentos
+  department  Department?    @relation("VehicleDepartment", fields: [departmentId], references: [id], onDelete: SetNull)
+  maintenances Maintenance[]
+
+  @@index([plate])
+  @@index([departmentId])
+  @@index([isActive])
+  @@map("vehicles")
+}
+
+enum MaintenanceType {
+  PREVENTIVE
+  CORRECTIVE
+  INSPECTION
+  OTHER
+}
+
+enum MaintenanceStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model Maintenance {
+  id              String            @id @default(uuid())
+  vehicleId       String            @map("vehicle_id")
+  maintenanceType MaintenanceType  @map("maintenance_type")
+  status          MaintenanceStatus @default(SCHEDULED)
+  scheduledDate   DateTime?         @map("scheduled_date") // Data agendada
+  startDate       DateTime?         @map("start_date") // Data de início
+  completedDate   DateTime?         @map("completed_date") // Data de conclusão
+  mileageAtService Decimal?         @map("mileage_at_service") @db.Decimal(10, 2) // Quilometragem no momento do serviço
+  serviceProvider String?           @map("service_provider") // Prestador de serviço/oficina
+  serviceProviderCnpj String?       @map("service_provider_cnpj") // CNPJ do prestador
+  totalCost       Decimal           @map("total_cost") @db.Decimal(14, 2) // Custo total
+  laborCost      Decimal?           @map("labor_cost") @db.Decimal(14, 2) // Custo de mão de obra
+  partsCost      Decimal?           @map("parts_cost") @db.Decimal(14, 2) // Custo de peças
+  description    String?            // Descrição do serviço realizado
+  performedBy    String?            @map("performed_by") // Usuário que registrou
+  notes          String?            // Observações adicionais
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+
+  // Relacionamentos
+  vehicle         Vehicle            @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  items           MaintenanceItem[]
+  warranties      MaintenanceWarranty[]
+  attachments     File[]             @relation("MaintenanceFiles")
+  performedByUser User?              @relation("MaintenancePerformedBy", fields: [performedBy], references: [id])
+
+  @@index([vehicleId])
+  @@index([status])
+  @@index([maintenanceType])
+  @@index([scheduledDate])
+  @@index([completedDate])
+  @@index([performedBy])
+  @@map("maintenances")
+}
+
+model MaintenanceItem {
+  id            String   @id @default(uuid())
+  maintenanceId String   @map("maintenance_id")
+  itemType      String   @map("item_type") // 'part' ou 'service'
+  name          String   // Nome da peça ou serviço
+  description   String?  // Descrição detalhada
+  quantity      Decimal  @default(1) @db.Decimal(10, 2) // Quantidade
+  unitPrice     Decimal  @map("unit_price") @db.Decimal(14, 2) // Preço unitário
+  totalPrice    Decimal  @map("total_price") @db.Decimal(14, 2) // Preço total (quantity * unitPrice)
+  partNumber    String?  @map("part_number") // Número da peça (se aplicável)
+  brand         String?  // Marca da peça
+  warrantyDays Int?     @map("warranty_days") // Garantia em dias
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relacionamentos
+  maintenance Maintenance            @relation(fields: [maintenanceId], references: [id], onDelete: Cascade)
+  warranties  MaintenanceWarranty[]  @relation("MaintenanceWarrantyItem")
+
+  @@index([maintenanceId])
+  @@index([itemType])
+  @@map("maintenance_items")
+}
+
+model MaintenanceWarranty {
+  id            String    @id @default(uuid())
+  maintenanceId String    @map("maintenance_id")
+  itemId        String?   @map("item_id") // ID do item específico (se aplicável)
+  warrantyType  String    @map("warranty_type") // 'service' ou 'part'
+  description   String?   // Descrição da garantia
+  startDate     DateTime  @map("start_date") // Data de início da garantia
+  endDate       DateTime  @map("end_date") // Data de término da garantia
+  warrantyDays  Int       @map("warranty_days") // Duração em dias
+  isActive      Boolean   @default(true) @map("is_active")
+  notes         String?   // Observações sobre a garantia
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  // Relacionamentos
+  maintenance Maintenance @relation(fields: [maintenanceId], references: [id], onDelete: Cascade)
+  item        MaintenanceItem? @relation("MaintenanceWarrantyItem", fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([maintenanceId])
+  @@index([itemId])
+  @@index([isActive])
+  @@index([endDate])
+  @@map("maintenance_warranties")
 }

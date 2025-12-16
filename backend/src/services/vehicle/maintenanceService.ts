@@ -1,0 +1,518 @@
+import { Prisma } from '@prisma/client';
+import { prisma } from '../../lib/prisma';
+import { logger } from '../../utils/logger';
+import {
+  CreateMaintenanceInput,
+  UpdateMaintenanceInput,
+  CreateWarrantyInput,
+  UpdateWarrantyInput,
+  ListMaintenancesInput,
+  VehicleMaintenanceHistoryInput,
+} from '../../validation/vehicleSchemas';
+
+const MAINTENANCE_INCLUDE = {
+  vehicle: {
+    select: {
+      id: true,
+      plate: true,
+      brand: true,
+      model: true,
+      year: true,
+    },
+  },
+  items: true,
+  warranties: {
+    where: {
+      isActive: true,
+    },
+  },
+  performedByUser: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+    },
+  },
+  attachments: {
+    select: {
+      id: true,
+      filename: true,
+      originalName: true,
+      mimeType: true,
+      size: true,
+      createdAt: true,
+    },
+  },
+} satisfies Prisma.MaintenanceInclude;
+
+const MAINTENANCE_LIST_INCLUDE = {
+  vehicle: {
+    select: {
+      id: true,
+      plate: true,
+      brand: true,
+      model: true,
+    },
+  },
+  performedByUser: {
+    select: {
+      id: true,
+      name: true,
+    },
+  },
+} satisfies Prisma.MaintenanceInclude;
+
+export class MaintenanceService {
+  /**
+   * Criar uma nova manutenção
+   */
+  static async createMaintenance(data: CreateMaintenanceInput, performedBy: string) {
+    try {
+      // Calcular custo total se não fornecido
+      let totalCost = data.totalCost;
+      if (data.items && data.items.length > 0) {
+        const itemsTotal = data.items.reduce(
+          (sum, item) => sum + Number(item.quantity) * Number(item.unitPrice),
+          0
+        );
+        const laborCost = data.laborCost || 0;
+        const partsCost = data.partsCost || itemsTotal;
+        totalCost = Number(laborCost) + Number(partsCost);
+      }
+
+      // Criar manutenção com items em uma transação
+      const maintenance = await prisma.$transaction(async (tx) => {
+        const newMaintenance = await tx.maintenance.create({
+          data: {
+            vehicleId: data.vehicleId,
+            maintenanceType: data.maintenanceType,
+            scheduledDate: data.scheduledDate,
+            startDate: data.startDate,
+            mileageAtService: data.mileageAtService,
+            serviceProvider: data.serviceProvider,
+            serviceProviderCnpj: data.serviceProviderCnpj
+              ? data.serviceProviderCnpj.replace(/[^\d]/g, '')
+              : null,
+            totalCost,
+            laborCost: data.laborCost,
+            partsCost: data.partsCost,
+            description: data.description,
+            notes: data.notes,
+            performedBy,
+          },
+        });
+
+        // Criar items se fornecidos
+        if (data.items && data.items.length > 0) {
+          await tx.maintenanceItem.createMany({
+            data: data.items.map((item) => ({
+              maintenanceId: newMaintenance.id,
+              itemType: item.itemType,
+              name: item.name,
+              description: item.description,
+              quantity: item.quantity,
+              unitPrice: item.unitPrice,
+              totalPrice: Number(item.quantity) * Number(item.unitPrice),
+              partNumber: item.partNumber,
+              brand: item.brand,
+              warrantyDays: item.warrantyDays,
+            })),
+          });
+        }
+
+        // Atualizar quilometragem do veículo se fornecida
+        if (data.mileageAtService) {
+          await tx.vehicle.update({
+            where: { id: data.vehicleId },
+            data: { currentMileage: data.mileageAtService },
+          });
+        }
+
+        return newMaintenance;
+      });
+
+      // Buscar manutenção completa
+      const fullMaintenance = await prisma.maintenance.findUnique({
+        where: { id: maintenance.id },
+        include: MAINTENANCE_INCLUDE,
+      });
+
+      logger.info('Manutenção criada com sucesso', {
+        maintenanceId: maintenance.id,
+        vehicleId: data.vehicleId,
+      });
+
+      return fullMaintenance!;
+    } catch (error: any) {
+      logger.error('Erro ao criar manutenção:', error);
+      if (error.code === 'P2025') {
+        throw new Error('Veículo não encontrado');
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Atualizar uma manutenção
+   */
+  static async updateMaintenance(maintenanceId: string, data: UpdateMaintenanceInput) {
+    try {
+      const updateData: Prisma.MaintenanceUpdateInput = {};
+
+      if (data.maintenanceType !== undefined) updateData.maintenanceType = data.maintenanceType;
+      if (data.status !== undefined) updateData.status = data.status;
+      if (data.scheduledDate !== undefined) updateData.scheduledDate = data.scheduledDate;
+      if (data.startDate !== undefined) updateData.startDate = data.startDate;
+      if (data.completedDate !== undefined) {
+        updateData.completedDate = data.completedDate;
+        // Se está sendo concluída, atualizar status
+        if (data.status === undefined) {
+          updateData.status = 'COMPLETED';
+        }
+      }
+      if (data.mileageAtService !== undefined) {
+        updateData.mileageAtService = data.mileageAtService;
+        // Atualizar quilometragem do veículo
+        const maintenance = await prisma.maintenance.findUnique({
+          where: { id: maintenanceId },
+          select: { vehicleId: true },
+        });
+        if (maintenance) {
+          await prisma.vehicle.update({
+            where: { id: maintenance.vehicleId },
+            data: { currentMileage: data.mileageAtService },
+          });
+        }
+      }
+      if (data.serviceProvider !== undefined) updateData.serviceProvider = data.serviceProvider;
+      if (data.serviceProviderCnpj !== undefined) {
+        updateData.serviceProviderCnpj = data.serviceProviderCnpj
+          ? data.serviceProviderCnpj.replace(/[^\d]/g, '')
+          : null;
+      }
+      if (data.totalCost !== undefined) updateData.totalCost = data.totalCost;
+      if (data.laborCost !== undefined) updateData.laborCost = data.laborCost;
+      if (data.partsCost !== undefined) updateData.partsCost = data.partsCost;
+      if (data.description !== undefined) updateData.description = data.description;
+      if (data.notes !== undefined) updateData.notes = data.notes;
+
+      const maintenance = await prisma.maintenance.update({
+        where: { id: maintenanceId },
+        data: updateData,
+        include: MAINTENANCE_INCLUDE,
+      });
+
+      logger.info('Manutenção atualizada com sucesso', { maintenanceId });
+      return maintenance;
+    } catch (error: any) {
+      logger.error('Erro ao atualizar manutenção:', error);
+      if (error.code === 'P2025') {
+        throw new Error('Manutenção não encontrada');
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Buscar manutenção por ID
+   */
+  static async getMaintenanceById(maintenanceId: string) {
+    try {
+      const maintenance = await prisma.maintenance.findUnique({
+        where: { id: maintenanceId },
+        include: MAINTENANCE_INCLUDE,
+      });
+
+      if (!maintenance) {
+        throw new Error('Manutenção não encontrada');
+      }
+
+      return maintenance;
+    } catch (error: any) {
+      logger.error('Erro ao buscar manutenção:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Listar manutenções com paginação e filtros
+   */
+  static async listMaintenances(params: ListMaintenancesInput) {
+    try {
+      const {
+        page,
+        limit,
+        vehicleId,
+        maintenanceType,
+        status,
+        startDate,
+        endDate,
+        sortBy,
+        sortOrder,
+      } = params;
+      const skip = (page - 1) * limit;
+
+      // Construir filtros
+      const where: Prisma.MaintenanceWhereInput = {};
+
+      if (vehicleId) {
+        where.vehicleId = vehicleId;
+      }
+
+      if (maintenanceType) {
+        where.maintenanceType = maintenanceType;
+      }
+
+      if (status) {
+        where.status = status;
+      }
+
+      if (startDate || endDate) {
+        where.scheduledDate = {};
+        if (startDate) {
+          where.scheduledDate.gte = startDate;
+        }
+        if (endDate) {
+          where.scheduledDate.lte = endDate;
+        }
+      }
+
+      // Mapear sortBy para campos do Prisma
+      const orderBy: Prisma.MaintenanceOrderByWithRelationInput = {};
+      if (sortBy === 'scheduledDate') {
+        orderBy.scheduledDate = sortOrder;
+      } else if (sortBy === 'completedDate') {
+        orderBy.completedDate = sortOrder;
+      } else if (sortBy === 'totalCost') {
+        orderBy.totalCost = sortOrder;
+      } else {
+        orderBy.createdAt = sortOrder;
+      }
+
+      const [maintenances, total] = await Promise.all([
+        prisma.maintenance.findMany({
+          where,
+          include: MAINTENANCE_LIST_INCLUDE,
+          orderBy,
+          skip,
+          take: limit,
+        }),
+        prisma.maintenance.count({ where }),
+      ]);
+
+      return {
+        data: maintenances,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        },
+      };
+    } catch (error: any) {
+      logger.error('Erro ao listar manutenções:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Obter histórico de manutenção de um veículo
+   */
+  static async getVehicleMaintenanceHistory(params: VehicleMaintenanceHistoryInput) {
+    try {
+      const { vehicleId, page, limit } = params;
+      const skip = (page - 1) * limit;
+
+      const [maintenances, total] = await Promise.all([
+        prisma.maintenance.findMany({
+          where: { vehicleId },
+          include: MAINTENANCE_LIST_INCLUDE,
+          orderBy: { completedDate: 'desc' },
+          skip,
+          take: limit,
+        }),
+        prisma.maintenance.count({ where: { vehicleId } }),
+      ]);
+
+      return {
+        data: maintenances,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        },
+      };
+    } catch (error: any) {
+      logger.error('Erro ao buscar histórico de manutenção:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Criar garantia
+   */
+  static async createWarranty(data: CreateWarrantyInput) {
+    try {
+      const endDate = new Date(data.startDate);
+      endDate.setDate(endDate.getDate() + data.warrantyDays);
+
+      const warranty = await prisma.maintenanceWarranty.create({
+        data: {
+          maintenanceId: data.maintenanceId,
+          itemId: data.itemId,
+          warrantyType: data.warrantyType,
+          description: data.description,
+          startDate: data.startDate,
+          endDate,
+          warrantyDays: data.warrantyDays,
+          notes: data.notes,
+        },
+      });
+
+      logger.info('Garantia criada com sucesso', { warrantyId: warranty.id });
+      return warranty;
+    } catch (error: any) {
+      logger.error('Erro ao criar garantia:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Atualizar garantia
+   */
+  static async updateWarranty(warrantyId: string, data: UpdateWarrantyInput) {
+    try {
+      const updateData: Prisma.MaintenanceWarrantyUpdateInput = {};
+
+      if (data.warrantyType !== undefined) updateData.warrantyType = data.warrantyType;
+      if (data.description !== undefined) updateData.description = data.description;
+      if (data.startDate !== undefined) {
+        updateData.startDate = data.startDate;
+        // Recalcular endDate se warrantyDays também foi atualizado
+        if (data.warrantyDays !== undefined) {
+          const endDate = new Date(data.startDate);
+          endDate.setDate(endDate.getDate() + data.warrantyDays);
+          updateData.endDate = endDate;
+        }
+      }
+      if (data.warrantyDays !== undefined) {
+        const warranty = await prisma.maintenanceWarranty.findUnique({
+          where: { id: warrantyId },
+          select: { startDate: true },
+        });
+        if (warranty) {
+          const endDate = new Date(warranty.startDate);
+          endDate.setDate(endDate.getDate() + data.warrantyDays);
+          updateData.endDate = endDate;
+        }
+      }
+      if (data.endDate !== undefined) updateData.endDate = data.endDate;
+      if (data.isActive !== undefined) updateData.isActive = data.isActive;
+      if (data.notes !== undefined) updateData.notes = data.notes;
+
+      const warranty = await prisma.maintenanceWarranty.update({
+        where: { id: warrantyId },
+        data: updateData,
+      });
+
+      logger.info('Garantia atualizada com sucesso', { warrantyId });
+      return warranty;
+    } catch (error: any) {
+      logger.error('Erro ao atualizar garantia:', error);
+      if (error.code === 'P2025') {
+        throw new Error('Garantia não encontrada');
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Obter garantias ativas
+   */
+  static async getActiveWarranties(vehicleId?: string) {
+    try {
+      const where: Prisma.MaintenanceWarrantyWhereInput = {
+        isActive: true,
+        endDate: {
+          gte: new Date(),
+        },
+      };
+
+      if (vehicleId) {
+        where.maintenance = {
+          vehicleId,
+        };
+      }
+
+      const warranties = await prisma.maintenanceWarranty.findMany({
+        where,
+        include: {
+          maintenance: {
+            include: {
+              vehicle: {
+                select: {
+                  id: true,
+                  plate: true,
+                  brand: true,
+                  model: true,
+                },
+              },
+            },
+          },
+          item: true,
+        },
+        orderBy: {
+          endDate: 'asc',
+        },
+      });
+
+      return warranties;
+    } catch (error: any) {
+      logger.error('Erro ao buscar garantias ativas:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Obter estatísticas de manutenção
+   */
+  static async getMaintenanceStats(vehicleId?: string) {
+    try {
+      const where: Prisma.MaintenanceWhereInput = vehicleId ? { vehicleId } : {};
+
+      const [total, completed, inProgress, scheduled, totalCost, byType] = await Promise.all([
+        prisma.maintenance.count({ where }),
+        prisma.maintenance.count({ where: { ...where, status: 'COMPLETED' } }),
+        prisma.maintenance.count({ where: { ...where, status: 'IN_PROGRESS' } }),
+        prisma.maintenance.count({ where: { ...where, status: 'SCHEDULED' } }),
+        prisma.maintenance.aggregate({
+          where: { ...where, status: 'COMPLETED' },
+          _sum: {
+            totalCost: true,
+          },
+        }),
+        prisma.maintenance.groupBy({
+          by: ['maintenanceType'],
+          _count: {
+            id: true,
+          },
+          where,
+        }),
+      ]);
+
+      return {
+        total,
+        completed,
+        inProgress,
+        scheduled,
+        totalCost: totalCost._sum.totalCost || 0,
+        byType,
+      };
+    } catch (error: any) {
+      logger.error('Erro ao obter estatísticas de manutenção:', error);
+      throw error;
+    }
+  }
+}
+

@@ -136,37 +136,6 @@
 
 ---
 
-### **📜 Histórico** (`./historico/` e `./historical/`)
-#### **Correções**
-- Correções de Backend
-- Correções aplicadas no histórico
-- Correções de labels
-- Correções de overflow
-- Correções no Submission App
-
-#### **Diagnósticos**
-- Análise de rotas
-- Debug de permissões
-- Diagnóstico de Backend FormBuilder
-- Diagnóstico completo
-- Diagnóstico de integração
-- Diagnóstico de histórico de submissões
-- Diagnóstico de sistema de aprovações
-
-#### **Implementações**
-- Design aplicado
-- Filtros avançados
-- Implementação JotForm Style
-- Loading moderno
-- Tabela avançada
-
-#### **Resumos**
-- Resumo executivo
-- Resumo de correções
-- Resumo de atualizações
-
----
-
 ## 📊 **ESTATÍSTICAS DA DOCUMENTAÇÃO**
 
 ### **Documentos Organizados**

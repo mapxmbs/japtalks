@@ -249,7 +249,7 @@ async getForms(): Promise<Form[]> {
 VITE_API_BASE_URL=http://localhost:3001/api
 ```
 
-**Documentação completa:** `docs/historico/correcoes/CORRECAO_URLS_ENDPOINTS_API.md`
+**Nota:** Para informações sobre correções e melhorias, consulte o CHANGELOG.md na raiz do projeto.
 
 ---
 

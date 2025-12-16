@@ -1343,14 +1343,12 @@ Para continuar o desenvolvimento:
 **Documentos Analisados:** 113+ arquivos .md  
 **Resultado:**
 - ✅ **31 documentos** mantidos e atualizados
-- 📦 **68+ documentos** arquivados em `/docs/historico/`
 - ❌ **14 documentos** obsoletos excluídos
 - 📄 **2 novos documentos** criados:
   - `AUDITORIA_CODIGO_OUTUBRO_2025.md`
   - `CLASSIFICACAO_DOCUMENTOS_OUTUBRO_2025.md`
 
-**Documentação Histórica:** Disponível em `/docs/historico/` organizada por categoria  
-**Relatório Completo:** `RELATORIO_AUDITORIA_DOCUMENTACAO_2025.md`
+**Nota:** Documentação histórica foi removida para manter foco na documentação atual e relevante.
 
 ---
 

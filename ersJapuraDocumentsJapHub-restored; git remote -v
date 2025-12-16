@@ -1,5 +1,0 @@
-[33me107e1ef[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m security: atualizar .gitignore para ignorar arquivos .env e documentar incidente de segurança
-[33me5cf8c37[m Merge feature/ux-ui-improvements-japfinance: melhorias de UX/UI no japfinance-app
-[33m4725e9d2[m[33m ([m[1;31morigin/feature/ux-ui-improvements-japfinance[m[33m)[m feat(ux-ui): reorganizar e melhorar ModuleSidebar com indicação clara de módulo ativo
-[33m8871e4fe[m chore: remover Sidebar.tsx não utilizado
-[33m77302dc2[m feat(ux-ui): aplicar melhorias visuais nos cards de módulos do ModuleSidebar

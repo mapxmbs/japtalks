@@ -1,0 +1,14 @@
+# Arquivos compilados na raiz e subpastas (devem estar apenas em dist/)
+*.js
+*.d.ts
+*.d.ts.map
+*.js.map
+
+# Exceto se estiverem em dist/ (que DEVE ser commitado)
+!dist/**/*.js
+!dist/**/*.d.ts
+!dist/**/*.map
+
+# Node modules
+node_modules/
+

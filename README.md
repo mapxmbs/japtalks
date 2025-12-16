@@ -123,13 +123,37 @@ cd submission-app && npm run dev # Terminal 5
 
 ---
 
-## 🤝 Contribuição
+## 🤝 Contribuição (fluxo básico provisório)
 
-1. Fork o projeto
-2. Crie uma branch (`git checkout -b feature/MinhaFeature`)
-3. Commit suas mudanças (`git commit -m 'Add MinhaFeature'`)
-4. Push para a branch (`git push origin feature/MinhaFeature`)
-5. Abra um Pull Request
+1. Crie uma branch
+   ```bash
+   git checkout -b feature/minha-feature
+   # ou
+   git checkout -b bugfix/descricao-do-bug
+   ```
+2. Desenvolva e teste localmente
+   ```bash
+   npm run dev
+   ```
+3. Commit seguindo Conventional Commits
+   ```bash
+   git commit -m "feat: adiciona funcionalidade X"
+   git commit -m "fix: corrige erro no login"
+   ```
+4. Push e abra PR no GitHub
+   ```bash
+   git push origin feature/minha-feature
+   ```
+
+**Convenções de branch:** `feature/`, `bugfix/`, `hotfix/`  
+**Convenções de commit:** `feat:`, `fix:`, `docs:`, `refactor:`, `style:`, `chore:`, `test:`
+
+### Como contribuir (resumo rápido)
+- Abra uma branch curta (feature/ ou bugfix/), faça commits pequenos.
+- Teste localmente com `npm run dev` antes de abrir PR.
+- Descreva no PR o que mudou e como testar.
+- Priorize não quebrar produção: confirme flows principais (login + formulários).
+- Dúvidas ou riscos: registre na descrição do PR ou abra uma issue.
 
 ---
 

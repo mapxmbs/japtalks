@@ -7,6 +7,9 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
   },
   optimizeDeps: {
+    // Excluir o pacote shared da otimização automática
+    // pois ele tem peerDependencies que podem não estar instaladas aqui
+    exclude: ['@japhub/shared'],
     include: ['react', 'react-dom', 'react/jsx-runtime'],
   },
   build: {

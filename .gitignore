@@ -53,6 +53,9 @@ coverage/
 .cache/
 .temp/
 tmp/
+temp_submissions*.txt
+backend/uploads/*
+!backend/uploads/.gitkeep
 
 # Prisma
 prisma/*.db

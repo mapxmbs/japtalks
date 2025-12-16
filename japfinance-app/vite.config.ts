@@ -10,6 +10,8 @@ export default defineConfig({
       '@japhub/shared': path.resolve(__dirname, '../shared'),
     },
     preserveSymlinks: true,
+    // Garantir que dependências do shared sejam resolvidas corretamente
+    dedupe: ['react', 'react-dom'],
   },
   server: {
     port: 5176,
@@ -26,10 +28,13 @@ export default defineConfig({
     sourcemap: true,
     commonjsOptions: {
       include: [/shared/, /node_modules/],
+      transformMixedEsModules: true,
     },
   },
   optimizeDeps: {
-    include: ['@japhub/shared'],
+    // Excluir o pacote shared da otimização automática
+    // pois ele tem peerDependencies que podem não estar instaladas aqui
+    exclude: ['@japhub/shared'],
   },
 });
 

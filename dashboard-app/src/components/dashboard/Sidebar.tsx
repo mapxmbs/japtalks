@@ -11,7 +11,8 @@ import {
   Building2,
   Plus,
   Settings,
-  CheckCircle
+  CheckCircle,
+  Wrench
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { usePermissions } from '../../contexts/PermissionContext'
@@ -72,6 +73,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
       href: '/approvals',
       icon: CheckCircle,
       permission: Permission.MANAGE_APPROVALS
+    },
+    {
+      name: 'Manutenção de Veículos',
+      href: '/vehicles/maintenance',
+      icon: Wrench,
+      permission: null
     },
     {
       name: 'Respostas (Antigo)',
