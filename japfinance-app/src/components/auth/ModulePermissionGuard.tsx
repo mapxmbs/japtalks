@@ -53,7 +53,11 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
             throw new Error('Token não encontrado');
           }
 
-          const baseURL = import.meta.env.VITE_API_BASE_URL ?? APP_CONFIG.API_BASE_URL;
+          let baseURL = import.meta.env.VITE_API_BASE_URL ?? APP_CONFIG.API_BASE_URL;
+          // Normalizar baseURL: remover /api do final se existir, pois as rotas já começam com /api/
+          if (baseURL && baseURL.endsWith('/api')) {
+            baseURL = baseURL.slice(0, -4);
+          }
           const response = await axios.get(
             `/api/module-permissions/check/japfinance`,
             {
@@ -107,7 +111,11 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
             throw new Error('Token não encontrado');
           }
 
-          const baseURL = import.meta.env.VITE_API_BASE_URL ?? APP_CONFIG.API_BASE_URL;
+          let baseURL = import.meta.env.VITE_API_BASE_URL ?? APP_CONFIG.API_BASE_URL;
+          // Normalizar baseURL: remover /api do final se existir, pois as rotas já começam com /api/
+          if (baseURL && baseURL.endsWith('/api')) {
+            baseURL = baseURL.slice(0, -4);
+          }
           const response = await axios.get(
             `/api/module-permissions/check/jappay`,
             {

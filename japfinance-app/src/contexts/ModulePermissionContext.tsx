@@ -61,10 +61,19 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
           throw new Error('Token não encontrado');
         }
 
-        // Usar URL relativa - o proxy do Vite vai encaminhar automaticamente
+        // Em produção, usar baseURL; em desenvolvimento, usar URL relativa (proxy do Vite)
+        let baseURL: string | undefined;
+        if (process.env.NODE_ENV === 'production' || !import.meta.env.DEV) {
+          baseURL = import.meta.env.VITE_API_BASE_URL ?? APP_CONFIG.API_BASE_URL;
+          // Normalizar baseURL: remover /api do final se existir, pois as rotas já começam com /api/
+          if (baseURL && baseURL.endsWith('/api')) {
+            baseURL = baseURL.slice(0, -4);
+          }
+        }
         const response = await axios.get(
           `/api/module-permissions/check/${moduleName}`,
           {
+            ...(baseURL && { baseURL }),
             headers: { Authorization: `Bearer ${token}` },
             signal: abortController.signal, // Suporte a cancelamento
           }
@@ -151,9 +160,19 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
         throw new Error('Token não encontrado');
       }
 
+      // Em produção, usar baseURL; em desenvolvimento, usar URL relativa (proxy do Vite)
+      let baseURL: string | undefined;
+      if (process.env.NODE_ENV === 'production' || !import.meta.env.DEV) {
+        baseURL = import.meta.env.VITE_API_BASE_URL ?? APP_CONFIG.API_BASE_URL;
+        // Normalizar baseURL: remover /api do final se existir, pois as rotas já começam com /api/
+        if (baseURL && baseURL.endsWith('/api')) {
+          baseURL = baseURL.slice(0, -4);
+        }
+      }
       const response = await axios.get(
         `/api/module-permissions/check/${moduleName}`,
         {
+          ...(baseURL && { baseURL }),
           headers: { Authorization: `Bearer ${token}` },
         }
       );

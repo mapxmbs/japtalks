@@ -24,9 +24,14 @@ import {
 
 // Em desenvolvimento, usar URLs relativas para que o proxy do Vite funcione
 // Isso permite acesso tanto via localhost quanto via IP da rede
-const API_BASE_URL = APP_CONFIG.IS_DEVELOPMENT 
+let API_BASE_URL = APP_CONFIG.IS_DEVELOPMENT 
   ? undefined // Sem baseURL em dev - usa URLs relativas
   : (import.meta.env.VITE_API_BASE_URL ?? APP_CONFIG.API_BASE_URL);
+
+// Normalizar baseURL: remover /api do final se existir, pois as rotas já começam com /api/
+if (API_BASE_URL && API_BASE_URL.endsWith('/api')) {
+  API_BASE_URL = API_BASE_URL.slice(0, -4); // Remove '/api' do final
+}
 
 const api: AxiosInstance = axios.create({
   ...(API_BASE_URL && { baseURL: API_BASE_URL }), // Só adiciona baseURL se definido

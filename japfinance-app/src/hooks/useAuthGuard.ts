@@ -63,8 +63,8 @@ export const useAuthGuard = (): AuthGuardState => {
           return;
         }
 
+        // apiUrl.build() já retorna a URL completa, então não precisa de baseURL
         const { data } = await axios.get(apiUrl.permissions.userApps(user.id), {
-          baseURL: import.meta.env.VITE_API_BASE_URL ?? APP_CONFIG.API_BASE_URL,
           headers: { Authorization: `Bearer ${token}` },
         });
 
