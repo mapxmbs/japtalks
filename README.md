@@ -78,17 +78,17 @@ cd submission-app && npm run dev # Terminal 5
 
 ## 📚 Documentação (enxuta)
 
-- Índice: `docs/00-index.md`
-- Onboarding: `docs/01-getting-started.md`
-- Visão geral: `docs/02-project-overview.md`
-- Status: `docs/project-status.md`
-- Arquitetura: `docs/architecture/overview.md`
-- Backend: `docs/backend/overview.md`, `docs/backend/security.md`, `docs/backend/database.md`
-- Frontend: `docs/frontend/overview.md`
-- Deploy: `docs/deployment/producao.md`
-- Contribuição: `docs/contributing/index.md`
-- Troubleshooting: `docs/user-guide/troubleshooting.md`
-- API (resumo): `docs/api-reference/index.md`
+- Índice: [docs/00-index.md](./docs/00-index.md)
+- Onboarding: [docs/01-getting-started.md](./docs/01-getting-started.md)
+- Visão geral: [docs/02-project-overview.md](./docs/02-project-overview.md)
+- Status: [docs/project-status.md](./docs/project-status.md)
+- Arquitetura: [docs/architecture/overview.md](./docs/architecture/overview.md)
+- Backend: [docs/backend/overview.md](./docs/backend/overview.md) · [docs/backend/security.md](./docs/backend/security.md) · [docs/backend/database.md](./docs/backend/database.md)
+- Frontend: [docs/frontend/overview.md](./docs/frontend/overview.md)
+- Deploy: [docs/deployment/producao.md](./docs/deployment/producao.md)
+- Contribuição: [docs/contributing/index.md](./docs/contributing/index.md)
+- Troubleshooting: [docs/user-guide/troubleshooting.md](./docs/user-guide/troubleshooting.md)
+- API (resumo): [docs/api-reference/index.md](./docs/api-reference/index.md)
 
 ---
 
