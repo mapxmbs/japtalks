@@ -42,9 +42,24 @@ export const requireModuleAccess = (moduleName: 'japfinance' | 'jappay') => {
           moduleName,
           endpoint: req.path,
         });
+        
+        // DEBUG TEMPORÁRIO: Adicionar informações de debug em produção
+        // TODO: Remover após resolver o problema de acesso restrito
+        const debugInfo = process.env.NODE_ENV === 'production' ? {
+          userId: authReq.user.id,
+          moduleName,
+          userRole: authReq.user.role,
+          isAdmin,
+          hasPermissionRecord: false,
+          reason: 'No permission record found and user is not admin',
+          endpoint: req.path,
+          timestamp: new Date().toISOString(),
+        } : undefined;
+        
         res.status(403).json({
           success: false,
           message: `Acesso negado ao módulo ${moduleName}`,
+          ...(debugInfo && { _debug: debugInfo }),
         });
         return;
       }
@@ -57,9 +72,26 @@ export const requireModuleAccess = (moduleName: 'japfinance' | 'jappay') => {
           moduleName,
           endpoint: req.path,
         });
+        
+        // DEBUG TEMPORÁRIO: Adicionar informações de debug em produção
+        // TODO: Remover após resolver o problema de acesso restrito
+        const debugInfo = process.env.NODE_ENV === 'production' ? {
+          userId: authReq.user.id,
+          moduleName,
+          userRole: authReq.user.role,
+          isAdmin,
+          hasPermissionRecord: !!permission,
+          permissionCanAccess: permission?.canAccess,
+          calculatedCanAccess: canAccess,
+          reason: 'canAccess is false and user is not admin',
+          endpoint: req.path,
+          timestamp: new Date().toISOString(),
+        } : undefined;
+        
         res.status(403).json({
           success: false,
           message: `Acesso negado ao módulo ${moduleName}`,
+          ...(debugInfo && { _debug: debugInfo }),
         });
         return;
       }

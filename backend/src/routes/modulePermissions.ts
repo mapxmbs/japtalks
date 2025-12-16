@@ -208,9 +208,31 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
 
     logger.info('Permissões retornadas', { userId, moduleName, ...responseData });
 
+    // DEBUG TEMPORÁRIO: Adicionar informações de debug apenas em produção
+    // TODO: Remover após resolver o problema de acesso restrito
+    const debugInfo = process.env.NODE_ENV === 'production' ? {
+      userId,
+      moduleName,
+      userRole: req.user?.role,
+      isAdmin,
+      hasPermissionRecord: !!permission,
+      permissionFromDB: permission ? {
+        canAccess: permission.canAccess,
+        canCreateRequests: permission.canCreateRequests,
+        canViewAllCostCenters: permission.canViewAllCostCenters,
+        canViewAllRequests: permission.canViewAllRequests,
+        canApprove: permission.canApprove,
+        canExecutePayments: permission.canExecutePayments,
+      } : null,
+      calculatedCanAccess: canAccess,
+      timestamp: new Date().toISOString(),
+    } : undefined;
+
     return res.json({
       success: true,
       data: responseData,
+      // DEBUG: Informações temporárias para debug em produção
+      ...(debugInfo && { _debug: debugInfo }),
     });
   } catch (error: any) {
     logger.error('Erro ao verificar permissões:', error);
@@ -220,10 +242,24 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
       name: error?.name,
       code: error?.code,
     });
+    
+    // DEBUG TEMPORÁRIO: Adicionar informações de erro em produção
+    // TODO: Remover após resolver o problema de acesso restrito
+    const debugError = process.env.NODE_ENV === 'production' ? {
+      userId: req.user?.id,
+      moduleName: req.params.moduleName,
+      errorMessage: error?.message,
+      errorName: error?.name,
+      errorCode: error?.code,
+      timestamp: new Date().toISOString(),
+    } : undefined;
+    
     return res.status(500).json({
       success: false,
       message: 'Erro interno ao verificar permissões',
       error: process.env['NODE_ENV'] === 'development' ? error?.message : undefined,
+      // DEBUG: Informações temporárias de erro para debug em produção
+      ...(debugError && { _debug: debugError }),
     });
   }
 });
