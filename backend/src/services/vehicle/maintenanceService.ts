@@ -97,7 +97,7 @@ export class MaintenanceService {
           partsCost: data.partsCost ?? null,
           description: data.description ?? null,
           notes: data.notes ?? null,
-          performedBy,
+          ...(performedBy ? { performedByUser: { connect: { id: performedBy } } } : {}),
         };
 
         const newMaintenance = await tx.maintenance.create({
@@ -363,7 +363,7 @@ export class MaintenanceService {
 
       const warrantyData: Prisma.MaintenanceWarrantyCreateInput = {
         maintenance: { connect: { id: data.maintenanceId } },
-        item: data.itemId ? { connect: { id: data.itemId } } : undefined,
+        ...(data.itemId ? { item: { connect: { id: data.itemId } } } : {}),
         warrantyType: data.warrantyType,
         description: data.description ?? null,
         startDate: data.startDate,

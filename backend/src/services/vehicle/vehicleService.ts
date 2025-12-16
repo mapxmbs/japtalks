@@ -59,7 +59,7 @@ export class VehicleService {
         renavam: data.renavam ?? null,
         fuelType: data.fuelType ?? null,
         currentMileage: data.currentMileage ?? null,
-        department: data.departmentId ? { connect: { id: data.departmentId } } : undefined,
+        ...(data.departmentId ? { department: { connect: { id: data.departmentId } } } : {}),
         notes: data.notes ?? null,
       };
 
