@@ -46,11 +46,17 @@ export class ExpenseItemService {
         if (headerValue.includes('EMPRESA')) headers['company'] = colNumber;
       });
 
-      // Validar que encontrou pelo menos a coluna ITEM (obrigatória)
+      // Validar que encontrou as colunas obrigatórias
       if (!headers['item']) {
         throw new Error(
           `Coluna obrigatória não encontrada: ITEM. ` +
-          `Colunas esperadas: ITEM (obrigatório), CÓDIGO (opcional), CATEGORIA (opcional), EMPRESA (opcional)`
+          `Colunas esperadas: ITEM (obrigatório), CÓDIGO (obrigatório), CATEGORIA (opcional), EMPRESA (opcional)`
+        );
+      }
+      if (!headers['code']) {
+        throw new Error(
+          `Coluna obrigatória não encontrada: CÓDIGO. ` +
+          `A coluna CÓDIGO é obrigatória e deve conter o código do plano de contas para cada item.`
         );
       }
 
@@ -95,15 +101,16 @@ export class ExpenseItemService {
           const category = categoryCol ? String(row.getCell(categoryCol).value || '').trim() : '';
           const company = companyCol ? String(row.getCell(companyCol).value || '').trim() : '';
 
-          // Gerar código único se não fornecido (para evitar conflitos com constraint unique)
-          // Usar formato: ITEM-{rowNumber} ou baseado no nome do item
+          // Código é obrigatório e deve vir da planilha
+          // O código representa a categoria do plano de contas, não o item em si
+          // Por isso, múltiplos itens podem ter o mesmo código
           if (!code) {
-            // Gerar código baseado no item (primeiras letras + número da linha)
-            const itemPrefix = item
-              .substring(0, 3)
-              .toUpperCase()
-              .replace(/[^A-Z0-9]/g, '') || 'ITM';
-            code = `${itemPrefix}-${rowNumber}`;
+            result.errors.push({
+              row: rowNumber,
+              error: 'Código não encontrado. A coluna CÓDIGO é obrigatória e deve conter o código do plano de contas.'
+            });
+            result.skippedItems++;
+            continue; // Pular esta linha
           }
 
           // Validar apenas que ITEM não está vazio (já validado acima)
@@ -261,7 +268,8 @@ export class ExpenseItemService {
   }
 
   /**
-   * Busca item por código
+   * Busca itens por código
+   * Retorna array pois múltiplos itens podem ter o mesmo código (mesma categoria do plano de contas)
    */
   static async getItemByCode(code: string, costCenterId?: string) {
     try {
@@ -270,7 +278,7 @@ export class ExpenseItemService {
         where.costCenterId = costCenterId;
       }
 
-      const item = await prisma.expenseItem.findFirst({
+      const items = await prisma.expenseItem.findMany({
         where,
         include: {
           costCenter: {
@@ -280,11 +288,14 @@ export class ExpenseItemService {
             },
           },
         },
+        orderBy: {
+          item: 'asc'
+        }
       });
 
-      return item;
+      return items; // Retorna array (pode haver múltiplos itens com mesmo código)
     } catch (error: any) {
-      logger.error('Erro ao buscar item por código:', error);
+      logger.error('Erro ao buscar itens por código:', error);
       throw error;
     }
   }

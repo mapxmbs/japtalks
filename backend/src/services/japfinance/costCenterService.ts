@@ -845,7 +845,7 @@ export class CostCenterService {
     });
 
     // Validar colunas obrigatórias
-    const requiredColumns = ['Item', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro', 'Total Anual'];
+    const requiredColumns = ['Item', 'Código', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro', 'Total Anual'];
     const missingColumns = requiredColumns.filter((col) => !headers[col]);
     if (missingColumns.length > 0) {
       throw new Error(`Colunas obrigatórias não encontradas: ${missingColumns.join(', ')}`);
@@ -878,8 +878,12 @@ export class CostCenterService {
     let lastRowNumber = worksheet.rowCount;
 
     const itemHeaderCol = headers['Item'];
+    const codeHeaderCol = headers['Código'];
     if (!itemHeaderCol) {
       throw new Error('Coluna "Item" não encontrada na planilha');
+    }
+    if (!codeHeaderCol) {
+      throw new Error('Coluna "Código" não encontrada na planilha. O código do plano de contas é obrigatório.');
     }
 
     // Encontrar a última linha de dados (antes do total mensal)
@@ -904,6 +908,19 @@ export class CostCenterService {
       // Pular linhas vazias
       if (!itemValue || itemValue === '') {
         continue;
+      }
+
+      // Ler código da planilha (obrigatório)
+      // O código representa a categoria do plano de contas, não o item em si
+      // Por isso, múltiplos itens podem ter o mesmo código
+      const codeCell = row.getCell(codeHeaderCol);
+      const code = String(codeCell.value || '').trim();
+      
+      if (!code) {
+        throw new Error(
+          `Linha ${rowNumber}: Código não encontrado. ` +
+          `A coluna "Código" é obrigatória e deve conter o código do plano de contas para cada item.`
+        );
       }
 
       // Ler valores mensais
@@ -937,33 +954,13 @@ export class CostCenterService {
             ? parseFloat(totalAnualValue.replace(/[^\d,.-]/g, '').replace(',', '.'))
             : 0;
 
-      // Gerar código do centro de custo baseado no item e departamento
-      // Usar uma combinação do nome do item e departamento para criar um código único
-      const deptCode = departmentName
-        .substring(0, 5)
-        .toUpperCase()
-        .replace(/\s+/g, '')
-        .replace(/[^A-Z0-9]/g, '');
-      const itemCode = itemValue
-        .substring(0, 20)
-        .toUpperCase()
-        .replace(/\s+/g, '-')
-        .replace(/[^A-Z0-9-]/g, '');
-      
-      // Garantir que o código seja único adicionando um sufixo se necessário
-      let code = `${deptCode}-${itemCode}`;
-      let suffix = 1;
-      const originalCode = code;
-      
-      // Verificar se já existe um centro de custo com este código
-      while (processedItems.some(item => item.code === code)) {
-        code = `${originalCode}-${suffix}`;
-        suffix++;
-      }
+      // Código já foi lido da planilha acima
+      // Não gerar código automaticamente - deve vir da planilha
+      // Múltiplos itens podem ter o mesmo código (mesma categoria do plano de contas)
 
       processedItems.push({
         item: itemValue,
-        code,
+        code, // Código da planilha (obrigatório)
         monthlyValues,
         totalAnual: isNaN(totalAnual) ? 0 : totalAnual,
       });
