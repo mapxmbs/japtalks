@@ -210,7 +210,7 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
 
     // DEBUG TEMPORÁRIO: Adicionar informações de debug apenas em produção
     // TODO: Remover após resolver o problema de acesso restrito
-    const debugInfo = process.env.NODE_ENV === 'production' ? {
+    const debugInfo = process.env['NODE_ENV'] === 'production' ? {
       userId,
       moduleName,
       userRole: req.user?.role,
@@ -245,9 +245,9 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
     
     // DEBUG TEMPORÁRIO: Adicionar informações de erro em produção
     // TODO: Remover após resolver o problema de acesso restrito
-    const debugError = process.env.NODE_ENV === 'production' ? {
+    const debugError = process.env['NODE_ENV'] === 'production' ? {
       userId: req.user?.id,
-      moduleName: req.params.moduleName,
+      moduleName: req.params['moduleName'],
       errorMessage: error?.message,
       errorName: error?.name,
       errorCode: error?.code,

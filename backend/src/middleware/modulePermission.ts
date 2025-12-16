@@ -45,7 +45,7 @@ export const requireModuleAccess = (moduleName: 'japfinance' | 'jappay') => {
         
         // DEBUG TEMPORÁRIO: Adicionar informações de debug em produção
         // TODO: Remover após resolver o problema de acesso restrito
-        const debugInfo = process.env.NODE_ENV === 'production' ? {
+        const debugInfo = process.env['NODE_ENV'] === 'production' ? {
           userId: authReq.user.id,
           moduleName,
           userRole: authReq.user.role,
@@ -75,7 +75,7 @@ export const requireModuleAccess = (moduleName: 'japfinance' | 'jappay') => {
         
         // DEBUG TEMPORÁRIO: Adicionar informações de debug em produção
         // TODO: Remover após resolver o problema de acesso restrito
-        const debugInfo = process.env.NODE_ENV === 'production' ? {
+        const debugInfo = process.env['NODE_ENV'] === 'production' ? {
           userId: authReq.user.id,
           moduleName,
           userRole: authReq.user.role,
