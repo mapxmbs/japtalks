@@ -4,7 +4,7 @@ import { useModulePermissions } from '../../contexts/ModulePermissionContext';
 import { LoadingView } from '../ui/LoadingView';
 import { AccessDenied } from '../ui/AccessDenied';
 import axios from 'axios';
-import { getToken, APP_CONFIG } from '@japhub/shared';
+import { getToken, getUser, APP_CONFIG } from '@japhub/shared';
 
 interface ModulePermissionGuardProps {
   children: ReactNode;
@@ -20,7 +20,7 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
   moduleName,
 }) => {
   const location = useLocation();
-  const jappayPermissions = useModulePermissions();
+  const japfinanceContextPermissions = useModulePermissions(); // Contexto principal agora é japfinance
   
   // Determinar qual módulo verificar baseado na rota ou prop
   const targetModule = moduleName || (location.pathname.startsWith('/cost-centers') ? 'japfinance' : 'jappay');
@@ -29,21 +29,33 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     canAccess: boolean;
     canViewAllCostCenters: boolean;
   } | null>(null);
+  const [jappayPermissions, setJappayPermissions] = useState<{
+    canAccess: boolean;
+    canCreateRequests: boolean;
+    canViewAllRequests: boolean;
+    canApprove: boolean;
+    canExecutePayments: boolean;
+  } | null>(null);
   const [isLoadingJapfinance, setIsLoadingJapfinance] = useState(targetModule === 'japfinance');
+  const [isLoadingJappay, setIsLoadingJappay] = useState(targetModule === 'jappay');
 
+  // Buscar permissões de japfinance quando necessário
   useEffect(() => {
     if (targetModule === 'japfinance') {
       const fetchJapfinancePermissions = async () => {
         try {
           setIsLoadingJapfinance(true);
           const token = getToken();
+          const user = getUser();
+          const isAdmin = user?.role === 'admin';
+          
           if (!token) {
             throw new Error('Token não encontrado');
           }
 
           const baseURL = import.meta.env.VITE_API_BASE_URL ?? APP_CONFIG.API_BASE_URL;
           const response = await axios.get(
-            `/module-permissions/check/japfinance`,
+            `/api/module-permissions/check/japfinance`,
             {
               baseURL,
               headers: { Authorization: `Bearer ${token}` },
@@ -55,12 +67,22 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
               canAccess: response.data.data.canAccess,
               canViewAllCostCenters: response.data.data.canViewAllCostCenters,
             });
+          } else if (isAdmin) {
+            // Se for admin e a resposta não foi bem-sucedida, conceder acesso total
+            setJapfinancePermissions({
+              canAccess: true,
+              canViewAllCostCenters: true,
+            });
           }
         } catch (err: any) {
           console.error('[ModulePermissionGuard] Erro ao buscar permissões japfinance:', err);
+          const user = getUser();
+          const isAdmin = user?.role === 'admin';
+          
+          // Se for admin, conceder acesso mesmo em caso de erro
           setJapfinancePermissions({
-            canAccess: false,
-            canViewAllCostCenters: false,
+            canAccess: isAdmin,
+            canViewAllCostCenters: isAdmin,
           });
         } finally {
           setIsLoadingJapfinance(false);
@@ -71,9 +93,82 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     }
   }, [targetModule]);
 
+  // Buscar permissões de jappay quando necessário
+  useEffect(() => {
+    if (targetModule === 'jappay') {
+      const fetchJappayPermissions = async () => {
+        try {
+          setIsLoadingJappay(true);
+          const token = getToken();
+          const user = getUser();
+          const isAdmin = user?.role === 'admin';
+          
+          if (!token) {
+            throw new Error('Token não encontrado');
+          }
+
+          const baseURL = import.meta.env.VITE_API_BASE_URL ?? APP_CONFIG.API_BASE_URL;
+          const response = await axios.get(
+            `/api/module-permissions/check/jappay`,
+            {
+              baseURL,
+              headers: { Authorization: `Bearer ${token}` },
+            }
+          );
+
+          if (response.data.success) {
+            setJappayPermissions({
+              canAccess: response.data.data.canAccess,
+              canCreateRequests: response.data.data.canCreateRequests,
+              canViewAllRequests: response.data.data.canViewAllRequests,
+              canApprove: response.data.data.canApprove,
+              canExecutePayments: response.data.data.canExecutePayments,
+            });
+          } else if (isAdmin) {
+            // Se for admin e a resposta não foi bem-sucedida, conceder acesso total
+            setJappayPermissions({
+              canAccess: true,
+              canCreateRequests: true,
+              canViewAllRequests: true,
+              canApprove: true,
+              canExecutePayments: true,
+            });
+          }
+        } catch (err: any) {
+          console.error('[ModulePermissionGuard] Erro ao buscar permissões jappay:', err);
+          const user = getUser();
+          const isAdmin = user?.role === 'admin';
+          
+          // Se for admin, conceder acesso mesmo em caso de erro
+          setJappayPermissions({
+            canAccess: isAdmin,
+            canCreateRequests: isAdmin,
+            canViewAllRequests: isAdmin,
+            canApprove: isAdmin,
+            canExecutePayments: isAdmin,
+          });
+        } finally {
+          setIsLoadingJappay(false);
+        }
+      };
+
+      fetchJappayPermissions();
+    }
+  }, [targetModule]);
+
   // Usar permissões do módulo correto
-  const permissions = targetModule === 'japfinance' ? japfinancePermissions : jappayPermissions.permissions;
-  const isLoading = targetModule === 'japfinance' ? isLoadingJapfinance : jappayPermissions.isLoading;
+  const permissions = targetModule === 'japfinance' 
+    ? japfinancePermissions 
+    : (jappayPermissions || {
+        canAccess: japfinanceContextPermissions.permissions?.canAccess || false,
+        canCreateRequests: japfinanceContextPermissions.permissions?.canCreateRequests || false,
+        canViewAllRequests: japfinanceContextPermissions.permissions?.canViewAllRequests || false,
+        canApprove: japfinanceContextPermissions.permissions?.canApprove || false,
+        canExecutePayments: japfinanceContextPermissions.permissions?.canExecutePayments || false,
+      });
+  const isLoading = targetModule === 'japfinance' 
+    ? isLoadingJapfinance 
+    : isLoadingJappay;
 
   if (isLoading) {
     return <LoadingView message="Verificando permissões..." />;
@@ -81,9 +176,16 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
 
   // Se requer acesso geral ao módulo
   if (requireAccess) {
-    const hasAccess = targetModule === 'japfinance' 
-      ? japfinancePermissions?.canAccess || false
-      : jappayPermissions.canAccessModule();
+    const user = getUser();
+    const isAdmin = user?.role === 'admin';
+    let hasAccess = false;
+    
+    if (targetModule === 'japfinance') {
+      hasAccess = japfinancePermissions?.canAccess || isAdmin;
+    } else {
+      // Para jappay, usar as permissões buscadas ou fallback para contexto
+      hasAccess = jappayPermissions?.canAccess || japfinanceContextPermissions.permissions?.canAccess || isAdmin;
+    }
     
     if (!hasAccess) {
       return <AccessDenied message="Você não tem permissão para acessar este módulo." />;
@@ -92,18 +194,43 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
 
   // Se requer permissão específica
   if (requiredPermission) {
+    const user = getUser();
+    const isAdmin = user?.role === 'admin';
     let hasPermission = false;
     
     if (targetModule === 'japfinance') {
       // Para japfinance, verificar canViewAllCostCenters
       if (requiredPermission === 'canViewAllCostCenters') {
-        hasPermission = japfinancePermissions?.canViewAllCostCenters || false;
+        hasPermission = japfinancePermissions?.canViewAllCostCenters || isAdmin;
       } else {
-        hasPermission = false; // Outras permissões não se aplicam a japfinance
+        hasPermission = isAdmin; // Admin tem todas as permissões
       }
     } else {
-      // Para jappay, usar o contexto
-      hasPermission = jappayPermissions.hasPermission(requiredPermission);
+      // Para jappay, usar as permissões buscadas
+      if (jappayPermissions) {
+        switch (requiredPermission) {
+          case 'canAccess':
+            hasPermission = jappayPermissions.canAccess || isAdmin;
+            break;
+          case 'canCreateRequests':
+            hasPermission = jappayPermissions.canCreateRequests || isAdmin;
+            break;
+          case 'canViewAllRequests':
+            hasPermission = jappayPermissions.canViewAllRequests || isAdmin;
+            break;
+          case 'canApprove':
+            hasPermission = jappayPermissions.canApprove || isAdmin;
+            break;
+          case 'canExecutePayments':
+            hasPermission = jappayPermissions.canExecutePayments || isAdmin;
+            break;
+          default:
+            hasPermission = isAdmin;
+        }
+      } else {
+        // Fallback para contexto se ainda não carregou
+        hasPermission = japfinanceContextPermissions.hasPermission(requiredPermission) || isAdmin;
+      }
     }
     
     if (!hasPermission) {
@@ -111,8 +238,14 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     }
   }
 
-  // Se não tem permissões carregadas e não é admin, negar acesso
-  if (!permissions || (!permissions.canAccess && requireAccess)) {
+  // Se não tem permissões carregadas, verificar se é admin antes de negar acesso
+  const user = getUser();
+  const isAdmin = user?.role === 'admin';
+  const canAccess = targetModule === 'japfinance'
+    ? (japfinancePermissions?.canAccess || isAdmin)
+    : (jappayPermissions?.canAccess || japfinanceContextPermissions.permissions?.canAccess || isAdmin);
+  
+  if (requireAccess && !canAccess && !isAdmin) {
     return <Navigate to="/" replace />;
   }
 

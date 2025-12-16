@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { getToken, APP_CONFIG } from '@japhub/shared';
+import { getToken, getUser, APP_CONFIG } from '@japhub/shared';
 import { useModulePermissions } from '../contexts/ModulePermissionContext';
 
 interface JapfinancePermissions {
@@ -23,13 +23,16 @@ export const useModulePermissionsForSidebar = () => {
       try {
         setIsLoadingJapfinance(true);
         const token = getToken();
+        const user = getUser();
+        const isAdmin = user?.role === 'admin';
+        
         if (!token) {
           throw new Error('Token não encontrado');
         }
 
         const baseURL = import.meta.env.VITE_API_BASE_URL ?? APP_CONFIG.API_BASE_URL;
         const response = await axios.get(
-          `/module-permissions/check/japfinance`,
+          `/api/module-permissions/check/japfinance`,
           {
             baseURL,
             headers: { Authorization: `Bearer ${token}` },
@@ -43,12 +46,23 @@ export const useModulePermissionsForSidebar = () => {
             canViewAllCostCenters: response.data.data.canViewAllCostCenters,
             departmentIds: response.data.data.departmentIds || [],
           });
+        } else if (isAdmin) {
+          // Se for admin e a resposta não foi bem-sucedida, conceder acesso total
+          setJapfinancePermissions({
+            canAccess: true,
+            canViewAllCostCenters: true,
+            departmentIds: [],
+          });
         }
       } catch (err: any) {
         console.error('[useModulePermissionsForSidebar] Erro ao buscar permissões japfinance:', err);
+        const user = getUser();
+        const isAdmin = user?.role === 'admin';
+        
+        // Se for admin, conceder acesso mesmo em caso de erro
         setJapfinancePermissions({
-          canAccess: false,
-          canViewAllCostCenters: false,
+          canAccess: isAdmin,
+          canViewAllCostCenters: isAdmin,
           departmentIds: [],
         });
       } finally {
