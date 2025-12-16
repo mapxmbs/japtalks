@@ -1,4 +1,4 @@
-# 🚀 JAPHub - Plataforma de Gerenciamento de Formulários
+# 🚀 JAPHub - Plataforma Modular de Operações Internas
 
 **Versão:** 1.1.0  
 **Status:** ✅ Produção  
@@ -15,7 +15,7 @@ O JAPHub é uma plataforma modular para operações internas que unifica login, 
 - ✅ FormBuilder avançado com 18 tipos de campo
 - ✅ Workflows de aprovação automatizados
 - ✅ Interface moderna e responsiva
-- ✅ API REST completa com 59+ rotas
+- ✅ API REST completa (dezenas de rotas)
 - ✅ Sistema de permissões granular
 - ✅ **JAPFinance/JAPPay** - Sistema completo de Contas a Pagar
   - Validação orçamentária automática
@@ -76,23 +76,19 @@ cd submission-app && npm run dev # Terminal 5
 
 ---
 
-## 📚 Documentação Completa
+## 📚 Documentação (enxuta)
 
-**📖 Para documentação completa, consulte a pasta [`/docs`](./docs/):**
-
-### **Índices Principais**
-- **[📚 Índice Geral](./docs/00-index.md)** - Navegação completa da documentação
-- **[📊 Status do Projeto](./docs/project-status.md)** - Estado atual e contexto
-- **[🚀 Produção](./docs/deployment/producao.md)** - Guia de deploy
-
-### **Documentação por Categoria**
-- **[🏗️ Arquitetura](./docs/architecture/)** - Decisões arquiteturais e integração
-- **[🔧 Backend](./docs/backend/)** - APIs, segurança, migrações
-- **[🎨 Frontend](./docs/frontend/)** - Design system e componentes
-- **[🔐 Segurança](./docs/security/)** - Autenticação e permissões
-- **[🔄 Migrações](./docs/migration/)** - Histórico e checklists
-- **[✨ Features](./docs/features/)** - Funcionalidades específicas
-- **[🐛 Bugs](./docs/bugs/)** - Correções e análises
+- Índice: `docs/00-index.md`
+- Onboarding: `docs/01-getting-started.md`
+- Visão geral: `docs/02-project-overview.md`
+- Status: `docs/project-status.md`
+- Arquitetura: `docs/architecture/overview.md`
+- Backend: `docs/backend/overview.md`, `docs/backend/security.md`, `docs/backend/database.md`
+- Frontend: `docs/frontend/overview.md`
+- Deploy: `docs/deployment/producao.md`
+- Contribuição: `docs/contributing/index.md`
+- Troubleshooting: `docs/user-guide/troubleshooting.md`
+- API (resumo): `docs/api-reference/index.md`
 
 ---
 
