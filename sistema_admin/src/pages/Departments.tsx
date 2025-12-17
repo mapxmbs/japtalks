@@ -36,6 +36,9 @@ interface Department {
     code: string;
     description?: string;
     budgetTotal: number;
+    budgetYear?: number;
+    updatedAt?: string;
+    metadata?: any;
   }>;
   users?: Array<{
     user: {
@@ -70,6 +73,7 @@ export const Departments: React.FC = () => {
   const [selectedDepartmentForDetail, setSelectedDepartmentForDetail] = useState<Department | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const currentYear = new Date().getFullYear();
 
   useEffect(() => {
     loadData();
@@ -361,6 +365,9 @@ export const Departments: React.FC = () => {
                     Centros de Custo
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Centro (ano {currentYear})
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Usuários
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -405,6 +412,46 @@ export const Departments: React.FC = () => {
                         </span>
                       </div>
                     </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    {(() => {
+                      const centers = department.costCenters || [];
+                      const currentYearCenters = centers.filter(cc => cc.budgetYear === currentYear);
+                      const hasMultiple = currentYearCenters.length > 1;
+                      const selected =
+                        currentYearCenters.sort((a, b) =>
+                          new Date(b.updatedAt || '').getTime() - new Date(a.updatedAt || '').getTime()
+                        )[0];
+                      if (hasMultiple) {
+                        return (
+                          <div className="flex flex-col gap-1 text-sm">
+                            <span className="inline-flex items-center px-2 py-1 rounded bg-red-50 text-red-700 border border-red-200">
+                              {currentYearCenters.length} centros em {currentYear}
+                            </span>
+                            {selected && (
+                              <span className="text-gray-700">
+                                Preferido: {selected.code} · {selected.budgetYear}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      }
+                      if (selected) {
+                        const lastUpload =
+                          (selected.metadata && selected.metadata.lastUpload) ||
+                          selected.updatedAt;
+                        return (
+                          <div className="text-sm text-gray-900">
+                            <div className="font-medium">{selected.code}</div>
+                            <div className="text-gray-500 text-xs">
+                              Ano {selected.budgetYear}
+                              {lastUpload ? ` · Atualizado ${new Date(lastUpload).toLocaleDateString('pt-BR')}` : ''}
+                            </div>
+                          </div>
+                        );
+                      }
+                      return <span className="text-sm text-gray-400">Nenhum centro em {currentYear}</span>;
+                    })()}
+                  </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center gap-2">
                         <Users className="h-4 w-4 text-gray-400" />

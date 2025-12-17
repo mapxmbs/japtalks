@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Upload, 
   AlertTriangle, 
   FileText, 
   Settings, 
@@ -79,13 +78,12 @@ interface GovernanceRequest {
 }
 
 export const FinanceGovernance: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'overview' | 'alerts' | 'audit' | 'policies' | 'requests' | 'upload'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'alerts' | 'audit' | 'policies' | 'requests'>('overview');
   const [alerts, setAlerts] = useState<BudgetAlert[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [policies, setPolicies] = useState<LiquidityPolicy[]>([]);
   const [requests, setRequests] = useState<GovernanceRequest[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
   const [selectedPolicy, setSelectedPolicy] = useState<LiquidityPolicy | null>(null);
 
@@ -161,71 +159,6 @@ export const FinanceGovernance: React.FC = () => {
     }
   };
 
-  const handleFileUpload = async () => {
-    if (!uploadFile) {
-      toast.error('Selecione um arquivo');
-      return;
-    }
-
-    // Validar nome do arquivo
-    const filename = uploadFile.name;
-    if (!filename.match(/^CC\s*-\s*.+\.(xlsx|xls)$/i)) {
-      toast.error('Nome do arquivo deve seguir o formato: "CC - Nome do Setor.xlsx" (ex: "CC - Departamento Pessoal.xlsx")');
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      const formData = new FormData();
-      formData.append('file', uploadFile);
-      
-      // Opcional: adicionar ano do orçamento (padrão: ano atual)
-      const currentYear = new Date().getFullYear();
-      formData.append('budgetYear', currentYear.toString());
-
-      const response = await axios.post(
-        `${API_BASE_URL}/cost-centers/upload-spreadsheet`,
-        formData,
-        {
-          headers: {
-            ...getAuthHeaders(),
-            // Não definir Content-Type - o browser define automaticamente com o boundary correto
-          },
-        }
-      );
-
-      if (response.data.success) {
-        const { data } = response.data;
-        toast.success(
-          `Planilha processada com sucesso! ${data.created} criados, ${data.updated} atualizados.`,
-          { duration: 5000 }
-        );
-        
-        if (data.errors && data.errors.length > 0) {
-          console.warn('Erros durante o processamento:', data.errors);
-          toast.error(`${data.errors.length} erro(s) durante o processamento. Verifique o console.`, {
-            duration: 6000,
-          });
-        }
-
-        // Recarregar dados se estiver nas abas relevantes
-        if (activeTab === 'alerts' || activeTab === 'audit') {
-          await loadData();
-        }
-
-        setUploadFile(null);
-      } else {
-        throw new Error(response.data.message || 'Erro ao processar planilha');
-      }
-    } catch (error: any) {
-      const errorMessage = error?.response?.data?.message || error?.message || 'Erro ao fazer upload';
-      toast.error(errorMessage);
-      console.error('Erro no upload:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const getSeverityColor = (severity: string) => {
     switch (severity) {
       case 'critical':
@@ -276,7 +209,6 @@ export const FinanceGovernance: React.FC = () => {
             { id: 'audit', label: 'Auditoria', icon: FileText },
             { id: 'policies', label: 'Políticas', icon: Settings },
             { id: 'requests', label: 'Solicitações', icon: Clock },
-            { id: 'upload', label: 'Upload', icon: Upload },
           ].map((tab) => {
             const Icon = tab.icon;
             return (
@@ -611,44 +543,6 @@ export const FinanceGovernance: React.FC = () => {
           </div>
         )}
 
-        {activeTab === 'upload' && (
-          <div className="space-y-4">
-            <h2 className="text-lg font-semibold">Upload de Planilha de Centros de Custo</h2>
-            <div className="bg-white rounded-lg shadow p-6">
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Selecionar arquivo (CSV ou XLSX)
-                  </label>
-                  <input
-                    type="file"
-                    accept=".csv,.xlsx,.xls"
-                    onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
-                    className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
-                  />
-                </div>
-                <button
-                  onClick={handleFileUpload}
-                  disabled={!uploadFile || isLoading}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isLoading ? 'Enviando...' : 'Fazer Upload'}
-                </button>
-                <div className="mt-4 p-4 bg-blue-50 rounded-lg">
-                  <p className="text-sm text-blue-800 mb-2">
-                    <strong>Formato esperado:</strong>
-                  </p>
-                  <ul className="text-sm text-blue-800 list-disc list-inside space-y-1">
-                    <li><strong>Nome do arquivo:</strong> "CC - Nome do Setor.xlsx" (ex: "CC - Departamento Pessoal.xlsx")</li>
-                    <li><strong>Colunas obrigatórias:</strong> Item, Janeiro, Fevereiro, Março, Abril, Maio, Junho, Julho, Agosto, Setembro, Outubro, Novembro, Dezembro, Total Anual</li>
-                    <li><strong>Última linha:</strong> Deve conter "Total mensal" (será ignorada no processamento)</li>
-                    <li>Cada linha de "Item" será criada como um centro de custo no setor indicado no nome do arquivo</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Modal de Política de Liquidez */}

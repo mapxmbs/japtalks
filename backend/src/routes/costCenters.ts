@@ -286,33 +286,12 @@ router.get('/cost-centers/code/:code', async (req: AuthenticatedRequest, res: Re
 });
 
 // POST /api/cost-centers/cost-centers
-router.post('/cost-centers', requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
+router.post('/cost-centers', requireRole(['admin']), async (_req: AuthenticatedRequest, res: Response) => {
   try {
-    const schema = z.object({
-      code: z.string().min(1, 'Código do centro de custo é obrigatório'),
-      description: z.string().optional(),
-      departmentId: z.string().uuid('ID do departamento inválido'),
-      budgetYear: z.number().int().min(2000).max(2100),
-      budgetTotal: z.number().nonnegative('Orçamento total deve ser positivo'),
-      tolerancePercentage: z.number().min(0).max(1).optional(),
-      priority: z.number().int().optional(),
-    });
-
-    const parseResult = schema.safeParse(req.body);
-    if (!parseResult.success) {
-      return res.status(400).json({
-        success: false,
-        message: 'Dados inválidos',
-        errors: parseResult.error.errors,
-      });
-    }
-
-    const costCenter = await CostCenterService.createCostCenter(parseResult.data);
-
-    return res.status(201).json({
-      success: true,
-      message: 'Centro de custo criado com sucesso',
-      data: costCenter,
+    // Desabilitado: criação deve ser via upload/revisão
+    return res.status(400).json({
+      success: false,
+      message: 'Criação direta desabilitada. Utilize o upload de planilha.',
     });
   } catch (error: any) {
     logger.error('Erro ao criar centro de custo:', error);
@@ -481,6 +460,115 @@ router.post('/validate-budget', requireRole(['admin']), async (req: Authenticate
 });
 
 // POST /api/cost-centers/upload-spreadsheet
+// Pré-visualização do upload (sem gravar)
+router.post(
+  '/upload-spreadsheet/preview',
+  upload.single('file'),
+  handleMulterError,
+  requireRole(['admin']),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({
+          success: false,
+          message: 'Nenhum arquivo enviado',
+        });
+      }
+
+      const departmentId = typeof req.body.departmentId === 'string' ? req.body.departmentId : '';
+      if (!departmentId) {
+        return res.status(400).json({
+          success: false,
+          message: 'ID do departamento é obrigatório',
+        });
+      }
+
+      const budgetYear = req.body.budgetYear ? Number(req.body.budgetYear) : new Date().getFullYear();
+      if (isNaN(budgetYear) || budgetYear < 2000 || budgetYear > 2100) {
+        return res.status(400).json({
+          success: false,
+          message: 'Ano do orçamento inválido',
+        });
+      }
+
+      const result = await CostCenterService.previewSpreadsheetByDepartment(
+        req.file.buffer,
+        departmentId,
+        budgetYear,
+        req.file.originalname,
+      );
+
+      return res.json({
+        success: true,
+        message: 'Pré-visualização gerada',
+        data: result,
+      });
+    } catch (error: any) {
+      logger.error('Erro ao gerar preview da planilha:', error);
+      const message = error?.message ?? 'Erro interno ao processar planilha';
+      return res.status(400).json({
+        success: false,
+        message,
+      });
+    }
+  },
+);
+
+// Commit do upload (gravação após revisão)
+router.post(
+  '/upload-spreadsheet/commit',
+  requireRole(['admin']),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const schema = z.object({
+        departmentId: z.string(),
+        budgetYear: z.number().int(),
+        filename: z.string().optional(),
+        items: z.array(
+          z.object({
+            item: z.string(),
+            code: z.string(),
+            monthlyValues: z.array(z.number()).length(12),
+            totalAnual: z.number(),
+          }),
+        ),
+      });
+
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({
+          success: false,
+          message: 'Dados inválidos para commit da planilha',
+          errors: parsed.error.errors,
+        });
+      }
+
+      const { departmentId, budgetYear, items, filename } = parsed.data;
+
+      const result = await CostCenterService.commitSpreadsheetData(
+        departmentId,
+        budgetYear,
+        items,
+        filename,
+      );
+
+      return res.json({
+        success: true,
+        message: 'Planilha gravada com sucesso',
+        data: result,
+      });
+    } catch (error: any) {
+      logger.error('Erro ao gravar planilha de centro de custo:', error);
+      const message = error?.message ?? 'Erro interno ao gravar planilha';
+      return res.status(400).json({
+        success: false,
+        message,
+      });
+    }
+  },
+);
+
+// Upload com gravação direta (legado)
 router.post(
   '/upload-spreadsheet',
   upload.single('file'),
@@ -492,6 +580,15 @@ router.post(
         return res.status(400).json({
           success: false,
           message: 'Nenhum arquivo enviado',
+        });
+      }
+
+      const departmentId =
+        typeof req.body.departmentId === 'string' ? req.body.departmentId : '';
+      if (!departmentId) {
+        return res.status(400).json({
+          success: false,
+          message: 'ID do departamento é obrigatório',
         });
       }
 
@@ -508,13 +605,15 @@ router.post(
 
       const result = await CostCenterService.processSpreadsheetByDepartment(
         req.file.buffer,
-        req.file.originalname,
+        departmentId,
         budgetYear,
+        req.file.originalname,
       );
 
       logger.info('Upload de planilha processado', {
         userId: req.user?.id,
         filename: req.file.originalname,
+        departmentId,
         budgetYear,
         result,
       });

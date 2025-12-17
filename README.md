@@ -76,7 +76,7 @@ cd submission-app && npm run dev # Terminal 5
 
 ---
 
-## 📚 Documentação (enxuta)
+## 📚 Documentação
 
 - Índice: [docs/00-index.md](./docs/00-index.md)
 - Onboarding: [docs/01-getting-started.md](./docs/01-getting-started.md)

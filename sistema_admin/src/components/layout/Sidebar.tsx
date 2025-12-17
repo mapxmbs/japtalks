@@ -9,7 +9,6 @@ import {
   LogOut,
   X,
   LayoutGrid,
-  DollarSign,
   Building2,
   Wallet,
 } from 'lucide-react';
@@ -64,12 +63,6 @@ const navigationSections = [
         name: 'Unidades de Despesa',
         href: '/expense-units',
         icon: Building2,
-        roles: ['admin'],
-      },
-      {
-        name: 'Upload de Planilhas',
-        href: '/finance-governance',
-        icon: DollarSign,
         roles: ['admin'],
       },
     ],

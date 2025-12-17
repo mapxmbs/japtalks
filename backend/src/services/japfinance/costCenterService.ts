@@ -110,6 +110,31 @@ const mapDepartment = (department: any) => {
 };
 
 export class CostCenterService {
+  private static normalizeHeader(value: string) {
+    return String(value || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .toLowerCase();
+  }
+
+  private static getMonths() {
+    return [
+      'Janeiro',
+      'Fevereiro',
+      'Março',
+      'Abril',
+      'Maio',
+      'Junho',
+      'Julho',
+      'Agosto',
+      'Setembro',
+      'Outubro',
+      'Novembro',
+      'Dezembro',
+    ];
+  }
+
   static async listDepartments(userId?: string, moduleName?: 'japfinance' | 'jappay') {
     const where: Prisma.DepartmentWhereInput = {
       isActive: true,
@@ -804,30 +829,13 @@ export class CostCenterService {
   }
 
   /**
-   * Processa planilha Excel de centros de custo por setor
+   * Processa planilha Excel de centros de custo para um departamento e ano
    * Formato esperado:
-   * - Nome do arquivo: "CC - Nome do Setor"
-   * - Colunas: Item, Janeiro, Fevereiro, Março, Abril, Maio, Junho, Julho, Agosto, Setembro, Outubro, Novembro, Dezembro, Total Anual
+   * - Colunas: Item, Código, Janeiro ... Dezembro, Total Anual
    * - Última linha: Total mensal de cada mês
    */
-  static async processSpreadsheetByDepartment(
-    fileBuffer: Buffer,
-    filename: string,
-    budgetYear: number = new Date().getFullYear(),
-  ) {
-    // Extrair nome do setor do nome do arquivo (fora da transação)
-    // Formato esperado: "CC - Departamento Pessoal" ou "CC - Nome do Setor"
-    const departmentNameMatch = filename.match(/CC\s*-\s*(.+?)(?:\.(xlsx|xls))?$/i);
-    if (!departmentNameMatch || !departmentNameMatch[1]) {
-      throw new Error(
-        'Nome do arquivo deve seguir o formato: "CC - Nome do Setor" (ex: "CC - Departamento Pessoal")',
-      );
-    }
-    const departmentName = departmentNameMatch[1].trim();
-
-    // Ler planilha Excel (fora da transação para evitar timeout)
+  static async parseSpreadsheet(fileBuffer: Buffer) {
     const workbook = new ExcelJS.Workbook();
-    // Converter para Buffer se necessário
     const buffer = Buffer.isBuffer(fileBuffer) ? fileBuffer : Buffer.from(fileBuffer);
     await workbook.xlsx.load(buffer as any);
 
@@ -836,35 +844,58 @@ export class CostCenterService {
       throw new Error('Planilha não contém nenhuma aba');
     }
 
-    // Encontrar cabeçalhos
+    const normalize = this.normalizeHeader;
+    const normalizeNumber = (raw: any): number => {
+      if (raw === null || raw === undefined) return 0;
+      if (typeof raw === 'number') return raw;
+      if (typeof raw !== 'string') return 0;
+      let value = raw.trim();
+      if (!value) return 0;
+      // Se tiver ambos separadores, define o último como separador decimal
+      const lastComma = value.lastIndexOf(',');
+      const lastDot = value.lastIndexOf('.');
+      if (lastComma !== -1 && lastDot !== -1) {
+        const decimalSep = lastComma > lastDot ? ',' : '.';
+        if (decimalSep === ',') {
+          value = value.replace(/\./g, '').replace(',', '.');
+        } else {
+          value = value.replace(/,/g, '');
+        }
+      } else if (lastComma !== -1) {
+        // Formato pt-BR: milhar com ponto, decimal com vírgula
+        value = value.replace(/\./g, '').replace(',', '.');
+      } else if (lastDot !== -1) {
+        // Se só tem ponto, pode ser milhar ou decimal; remover milhar repetido
+        const parts = value.split('.');
+        if (parts.length > 2) {
+          // múltiplos pontos → tratar como milhar + decimal no último
+          const decimal = parts.pop();
+          value = parts.join('') + '.' + decimal;
+        } else if (parts.length === 2 && parts[1] && parts[1].length === 3) {
+          // padrão milhar.xxx sem decimal
+          value = parts.join('');
+        }
+      }
+      const num = parseFloat(value);
+      return isNaN(num) ? 0 : num;
+    };
+
     const headerRow = worksheet.getRow(1);
     const headers: { [key: string]: number } = {};
     headerRow.eachCell((cell, colNumber) => {
-      const headerValue = String(cell.value || '').trim();
+      const headerValue = normalize(String(cell.value ?? ''));
       headers[headerValue] = colNumber;
     });
 
-    // Validar colunas obrigatórias
-    const requiredColumns = ['Item', 'Código', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro', 'Total Anual'];
-    const missingColumns = requiredColumns.filter((col) => !headers[col]);
-    if (missingColumns.length > 0) {
-      throw new Error(`Colunas obrigatórias não encontradas: ${missingColumns.join(', ')}`);
+    const requiredBase = ['item', 'codigo', 'janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    const missingColumns = requiredBase.filter((col) => !headers[col]);
+    const hasTotalAnual = !!headers['total anual'] || !!headers['total'];
+    if (missingColumns.length > 0 || !hasTotalAnual) {
+      const allMissing = [...missingColumns, ...(hasTotalAnual ? [] : ['total anual (ou total)'])];
+      throw new Error(`Colunas obrigatórias não encontradas: ${allMissing.join(', ')}`);
     }
 
-    const months = [
-      'Janeiro',
-      'Fevereiro',
-      'Março',
-      'Abril',
-      'Maio',
-      'Junho',
-      'Julho',
-      'Agosto',
-      'Setembro',
-      'Outubro',
-      'Novembro',
-      'Dezembro',
-    ];
+    const months = this.getMonths();
 
     const processedItems: Array<{
       item: string;
@@ -872,169 +903,143 @@ export class CostCenterService {
       monthlyValues: number[];
       totalAnual: number;
     }> = [];
+    const errors: Array<{ row: number; message: string }> = [];
 
-    // Processar linhas (pular cabeçalho e última linha que é o total mensal)
-    let rowNumber = 2; // Começar após o cabeçalho
-    let lastRowNumber = worksheet.rowCount;
-
-    const itemHeaderCol = headers['Item'];
-    const codeHeaderCol = headers['Código'];
-    if (!itemHeaderCol) {
+    const itemHeaderCol = headers[normalize('Item')] ?? -1;
+    const codeHeaderCol = headers[normalize('Código')] ?? -1;
+    if (itemHeaderCol <= 0) {
       throw new Error('Coluna "Item" não encontrada na planilha');
     }
-    if (!codeHeaderCol) {
+    if (codeHeaderCol <= 0) {
       throw new Error('Coluna "Código" não encontrada na planilha. O código do plano de contas é obrigatório.');
     }
+    const itemHeaderColNumber: number = itemHeaderCol;
+    const codeHeaderColNumber: number = codeHeaderCol;
 
-    // Encontrar a última linha de dados (antes do total mensal)
+    let lastRowNumber = worksheet.rowCount;
+    // Se não houver coluna de item, já falhamos acima, então itemHeaderCol existe
     for (let i = worksheet.rowCount; i >= 2; i--) {
       const row = worksheet.getRow(i);
-      const itemCell = row.getCell(itemHeaderCol);
+      const itemCell = row.getCell(itemHeaderColNumber);
       const itemValue = String(itemCell.value || '').trim();
-
-      // Se encontrar "Total mensal" ou linha vazia, essa é a última linha de dados
-      if (itemValue.toLowerCase().includes('total mensal') || itemValue === '') {
+      const itemNorm = normalize(itemValue);
+      if (itemNorm.includes('total mensal') || itemNorm === 'total' || itemValue === '') {
         lastRowNumber = i - 1;
         break;
       }
     }
 
-    // Processar cada linha de item
-    for (rowNumber = 2; rowNumber <= lastRowNumber; rowNumber++) {
+    for (let rowNumber = 2; rowNumber <= lastRowNumber; rowNumber++) {
       const row = worksheet.getRow(rowNumber);
-      const itemCell = row.getCell(itemHeaderCol);
+      const itemCell = row.getCell(itemHeaderColNumber);
       const itemValue = String(itemCell.value || '').trim();
+      const itemNormRow = normalize(itemValue);
+      if (!itemValue) continue;
 
-      // Pular linhas vazias
-      if (!itemValue || itemValue === '') {
+      // Ignorar linhas de totais (ex.: "Total mensal", "Total", "Total mês")
+      if (itemNormRow.startsWith('total')) {
         continue;
       }
 
-      // Ler código da planilha (obrigatório)
-      // O código representa a categoria do plano de contas, não o item em si
-      // Por isso, múltiplos itens podem ter o mesmo código
-      const codeCell = row.getCell(codeHeaderCol);
+      const codeCell = row.getCell(codeHeaderColNumber);
       const code = String(codeCell.value || '').trim();
-      
       if (!code) {
-        throw new Error(
-          `Linha ${rowNumber}: Código não encontrado. ` +
-          `A coluna "Código" é obrigatória e deve conter o código do plano de contas para cada item.`
-        );
+        errors.push({
+          row: rowNumber,
+          message:
+            'Código não encontrado. A coluna "Código" deve conter o código do plano de contas para cada item.',
+        });
       }
 
-      // Ler valores mensais
       const monthlyValues: number[] = [];
       for (const month of months) {
-        const monthCol = headers[month];
+        const monthCol = headers[normalize(month)];
         if (!monthCol) continue;
         const cell = row.getCell(monthCol);
-        const value = cell.value;
-        // Converter para número, tratando strings numéricas
-        const numValue =
-          typeof value === 'number'
-            ? value
-            : typeof value === 'string'
-              ? parseFloat(value.replace(/[^\d,.-]/g, '').replace(',', '.'))
-              : 0;
-        monthlyValues.push(isNaN(numValue) ? 0 : numValue);
+        const value = cell.value as any;
+        monthlyValues.push(normalizeNumber(value));
       }
 
-      // Ler total anual
-      const totalAnualCol = headers['Total Anual'];
-      if (!totalAnualCol) {
-        throw new Error('Coluna "Total Anual" não encontrada na planilha');
-      }
-      const totalAnualCell = row.getCell(totalAnualCol);
-      const totalAnualValue = totalAnualCell.value;
-      const totalAnual =
-        typeof totalAnualValue === 'number'
-          ? totalAnualValue
-          : typeof totalAnualValue === 'string'
-            ? parseFloat(totalAnualValue.replace(/[^\d,.-]/g, '').replace(',', '.'))
-            : 0;
-
-      // Código já foi lido da planilha acima
-      // Não gerar código automaticamente - deve vir da planilha
-      // Múltiplos itens podem ter o mesmo código (mesma categoria do plano de contas)
+      const totalAnualCol = headers[normalize('Total Anual')] ?? headers[normalize('Total')];
+      const totalAnualCell = totalAnualCol ? row.getCell(totalAnualCol) : null;
+      const totalAnualValue = totalAnualCell ? totalAnualCell.value : null;
+      const totalFromCell = normalizeNumber(totalAnualValue);
+      // Preferir soma dos meses para garantir consistência
+      const totalAnual = monthlyValues.reduce((sum, v) => sum + (Number(v) || 0), 0) || totalFromCell || 0;
 
       processedItems.push({
         item: itemValue,
-        code, // Código da planilha (obrigatório)
+        code,
         monthlyValues,
         totalAnual: isNaN(totalAnual) ? 0 : totalAnual,
       });
     }
 
-    // Agora processar no banco de dados dentro da transação
-    return prisma.$transaction(async (tx) => {
-      // Buscar ou criar departamento
-      let department = await tx.department.findUnique({
-        where: { name: departmentName },
-      });
+    return { processedItems, errors };
+  }
 
-      if (!department) {
-        department = await tx.department.create({
-          data: {
-            name: departmentName,
-            description: `Departamento criado via upload de planilha`,
-            isActive: true,
-          },
-        });
-        logger.info('Departamento criado via upload', { departmentId: department.id, name: departmentName });
-      }
+  private static aggregateItems(processedItems: Array<{ item: string; code: string; monthlyValues: number[]; totalAnual: number }>) {
+    const aggregatedMonthlyValues: number[] = Array(12).fill(0);
+    let aggregatedTotalAnual = 0;
+    const itemsList: Array<{ item: string; code: string; monthlyValues: number[]; totalAnual: number }> = [];
 
-      // Agregar todos os itens em um único centro de custo
-      // Calcular totais mensais somando todos os itens
-      const aggregatedMonthlyValues: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; // 12 meses
-      let aggregatedTotalAnual = 0;
-      const itemsList: Array<{ item: string; monthlyValues: number[]; totalAnual: number }> = [];
-
-      for (const item of processedItems) {
-        // Garantir que monthlyValues seja um array com 12 elementos
-        const monthlyValues = item.monthlyValues && Array.isArray(item.monthlyValues) ? item.monthlyValues : [];
-        // Somar valores mensais
-        for (let i = 0; i < 12; i++) {
-          const value = monthlyValues[i];
-          if (typeof value === 'number' && !isNaN(value)) {
-            const currentValue = aggregatedMonthlyValues[i];
-            if (typeof currentValue === 'number') {
-              aggregatedMonthlyValues[i] = currentValue + value;
-            }
-          }
+    for (const item of processedItems) {
+      const monthlyValues = item.monthlyValues && Array.isArray(item.monthlyValues) ? item.monthlyValues : [];
+      for (let i = 0; i < 12; i++) {
+        const value = monthlyValues[i];
+        if (typeof value === 'number' && !isNaN(value)) {
+          aggregatedMonthlyValues[i] = (aggregatedMonthlyValues[i] || 0) + value;
         }
-        // Somar total anual
-        aggregatedTotalAnual += (item.totalAnual ?? 0);
-        // Guardar item para metadata
-        itemsList.push({
-          item: item.item,
-          monthlyValues: monthlyValues,
-          totalAnual: item.totalAnual,
-        });
       }
+      aggregatedTotalAnual += item.totalAnual ?? 0;
+      itemsList.push({
+        item: item.item,
+        code: item.code,
+        monthlyValues,
+        totalAnual: item.totalAnual,
+      });
+    }
 
-      // Calcular total do orçamento (usar total anual agregado ou soma dos meses)
-      const budgetTotal = aggregatedTotalAnual > 0 
-        ? aggregatedTotalAnual 
+    return { aggregatedMonthlyValues, aggregatedTotalAnual, itemsList };
+  }
+
+  private static async upsertCostCenterFromItems(
+    departmentId: string,
+    budgetYear: number,
+    processedItems: Array<{ item: string; code: string; monthlyValues: number[]; totalAnual: number }>,
+    filename?: string,
+  ) {
+    const department = await prisma.department.findUnique({
+      where: { id: departmentId },
+    });
+
+    if (!department) {
+      throw new Error('Departamento não encontrado');
+    }
+
+    const departmentName = department.name;
+    const { aggregatedMonthlyValues, aggregatedTotalAnual, itemsList } = this.aggregateItems(processedItems);
+
+    const budgetTotal =
+      aggregatedTotalAnual > 0
+        ? aggregatedTotalAnual
         : aggregatedMonthlyValues.reduce((sum, val) => sum + val, 0);
 
-      // Gerar código do centro de custo baseado no nome do setor
-      const costCenterCode = departmentName
-        .substring(0, 10)
-        .toUpperCase()
-        .replace(/\s+/g, '-')
-        .replace(/[^A-Z0-9-]/g, '');
+    const costCenterCode = departmentName
+      .substring(0, 10)
+      .toUpperCase()
+      .replace(/\s+/g, '-')
+      .replace(/[^A-Z0-9-]/g, '');
 
-      // Buscar centro de custo existente para este departamento e ano
+    return prisma.$transaction(async (tx) => {
       const existingCostCenter = await tx.costCenter.findFirst({
-        where: { 
+        where: {
           departmentId: department.id,
           budgetYear,
         },
         include: { balances: { where: { budgetYear }, take: 1 } },
       });
 
-      // Preparar dados mensais agregados
       const monthlyData = {
         janeiro: aggregatedMonthlyValues[0],
         fevereiro: aggregatedMonthlyValues[1],
@@ -1054,7 +1059,6 @@ export class CostCenterService {
       let wasCreated = false;
 
       if (existingCostCenter) {
-        // Atualizar centro de custo existente
         costCenter = await tx.costCenter.update({
           where: { id: existingCostCenter.id },
           data: {
@@ -1065,11 +1069,11 @@ export class CostCenterService {
               monthlyData,
               items: itemsList,
               lastUpload: new Date().toISOString(),
+              filename,
             },
           },
         });
 
-        // Atualizar ou criar saldo
         const existingBalance = existingCostCenter.balances[0];
         if (existingBalance) {
           await tx.costCenterBalance.update({
@@ -1097,7 +1101,6 @@ export class CostCenterService {
           });
         }
       } else {
-        // Criar novo centro de custo
         costCenter = await tx.costCenter.create({
           data: {
             code: costCenterCode,
@@ -1109,11 +1112,11 @@ export class CostCenterService {
               monthlyData,
               items: itemsList,
               lastUpload: new Date().toISOString(),
+              filename,
             },
           },
         });
 
-        // Criar saldo inicial
         await tx.costCenterBalance.create({
           data: {
             costCenterId: costCenter.id,
@@ -1153,8 +1156,114 @@ export class CostCenterService {
         created: results.created,
         updated: results.updated,
         errors: results.errors,
+        budgetYear,
+        filename,
       };
     });
+  }
+
+  static async processSpreadsheetByDepartment(
+    fileBuffer: Buffer,
+    departmentId: string,
+    budgetYear: number = new Date().getFullYear(),
+    filename?: string,
+  ) {
+    if (!departmentId) {
+      throw new Error('ID do departamento é obrigatório para processar a planilha');
+    }
+
+    const { processedItems } = await this.parseSpreadsheet(fileBuffer);
+    return this.upsertCostCenterFromItems(departmentId, budgetYear, processedItems, filename);
+  }
+
+  /**
+   * Pré-visualiza a planilha sem gravar no banco
+   */
+  static async previewSpreadsheetByDepartment(
+    fileBuffer: Buffer,
+    departmentId: string,
+    budgetYear: number = new Date().getFullYear(),
+    filename?: string,
+  ) {
+    if (!departmentId) {
+      throw new Error('ID do departamento é obrigatório para processar a planilha');
+    }
+
+    const department = await prisma.department.findUnique({
+      where: { id: departmentId },
+    });
+
+    if (!department) {
+      throw new Error('Departamento não encontrado');
+    }
+
+    const { processedItems, errors } = await this.parseSpreadsheet(fileBuffer);
+    const { aggregatedMonthlyValues, aggregatedTotalAnual, itemsList } = this.aggregateItems(processedItems);
+
+    return {
+      department: {
+        id: department.id,
+        name: department.name,
+      },
+      budgetYear,
+      filename,
+      processed: processedItems.length,
+      totals: {
+        monthly: aggregatedMonthlyValues,
+        annual: aggregatedTotalAnual,
+      },
+      items: itemsList,
+      errors,
+    };
+  }
+
+  /**
+   * Persiste dados já pré-processados (edição/confirmacao pós-preview)
+   */
+  static async commitSpreadsheetData(
+    departmentId: string,
+    budgetYear: number,
+    items: Array<{ item: string; code: string; monthlyValues: number[]; totalAnual: number }>,
+    filename?: string,
+  ) {
+    if (!departmentId) {
+      throw new Error('ID do departamento é obrigatório');
+    }
+    if (!budgetYear || isNaN(budgetYear)) {
+      throw new Error('Ano do orçamento inválido');
+    }
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      throw new Error('Itens da planilha são obrigatórios para salvar');
+    }
+
+    const sanitizedItems = items.map((it, idx) => ({
+      item: String(it.item || '').trim(),
+      code: String(it.code || '').trim(),
+      monthlyValues: Array.isArray(it.monthlyValues) ? it.monthlyValues.map((v) => Number(v) || 0) : [],
+      totalAnual: Number(it.totalAnual) || 0,
+      idx,
+    }));
+
+    const missingCodes = sanitizedItems
+      .map((it, idx) => (!it.code ? idx + 2 : null)) // +2 pois planilha começa na linha 2 de dados
+      .filter((v) => v !== null) as number[];
+
+    if (missingCodes.length > 0) {
+      throw new Error(`Itens sem código. Preencha os códigos antes de salvar. Linhas: ${missingCodes.join(', ')}`);
+    }
+
+    const validItems = sanitizedItems.filter((it) => it.item && it.code);
+
+    if (validItems.length === 0) {
+      throw new Error('Nenhum item válido para salvar');
+    }
+
+    return this.upsertCostCenterFromItems(
+      departmentId,
+      budgetYear,
+      validItems.map(({ item, code, monthlyValues, totalAnual }) => ({ item, code, monthlyValues, totalAnual })),
+      filename,
+    );
   }
 }
 
