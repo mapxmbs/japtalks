@@ -6,17 +6,16 @@
 
 ## Navegação rápida
 - **README** (raiz) — visão geral e onboarding
-- **Getting Started:** `01-getting-started.md`
-- **Visão Geral:** `02-project-overview.md`
-- **Status Atual:** `project-status.md`
-- **Arquitetura:** `architecture/overview.md`
-- **Backend:** `backend/overview.md`
-- **Frontend (5 apps):** `frontend/overview.md`
-- **Deploy:** `deployment/producao.md`
-- **Contribuição:** `contributing/index.md`
-- **Troubleshooting:** `user-guide/troubleshooting.md`
-- **API (resumo):** `api-reference/index.md`
-- **Migração:** `migration/01-checklist.md` e `02-history.md`
+- **Getting Started:** [01-getting-started.md](./01-getting-started.md)
+- **Visão Geral:** [02-project-overview.md](./02-project-overview.md)
+- **Status Atual:** [project-status.md](./project-status.md)
+- **Arquitetura:** [architecture/overview.md](./architecture/overview.md)
+- **Backend:** [backend/overview.md](./backend/overview.md)
+- **Frontend (5 apps):** [frontend/overview.md](./frontend/overview.md)
+- **Deploy:** [deployment/producao.md](./deployment/producao.md)
+- **Contribuição:** [contributing/index.md](./contributing/index.md)
+- **Troubleshooting:** [user-guide/troubleshooting.md](./user-guide/troubleshooting.md)
+- **API (resumo):** [api-reference/index.md](./api-reference/index.md)
 
 ---
 
@@ -34,8 +33,6 @@ docs/
   contributing/index.md
   user-guide/troubleshooting.md
   api-reference/index.md
-  migration/01-checklist.md
-  migration/02-history.md
 ```
 
 ---

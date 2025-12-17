@@ -66,12 +66,10 @@ Integração resumida:
 ---
 
 ## Onde ler a seguir
-- Arquitetura: `architecture/overview.md`
-- Execução e instalação: `01-getting-started.md`
-- Deploy/produção: `deployment/producao.md`
-- Contribuição/PR: `contributing/index.md`
-- **Simulação de Envio:** Validação e feedback em tempo real
-- **Debug de Dados:** Visualização dos dados do formulário
+- Arquitetura: [architecture/overview.md](./architecture/overview.md)
+- Execução e instalação: [01-getting-started.md](./01-getting-started.md)
+- Deploy/produção: [deployment/producao.md](./deployment/producao.md)
+- Contribuição/PR: [contributing/index.md](./contributing/index.md)
 
 ### **5. 🛡️ Validação Robusta**
 - **Tipos de Validação:** Obrigatório, Email, Min/Max Length, Min/Max Value, Regex

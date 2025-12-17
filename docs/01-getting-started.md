@@ -5,7 +5,7 @@ Estado: Desenvolvimento + Produção | Última atualização: Jan/2025
 ---
 
 ## Visão geral
-Plataforma modular (modelo JotForm) com 5 apps frontend + backend:
+Plataforma modular com 5 apps frontend + backend (formulários público/interno, financeiro, admin, auth):
 - Auth-App (login único) — 5175
 - Submission-App (formulários públicos) — 5174
 - Dashboard-App (criação/gestão/aprovação) — 5173

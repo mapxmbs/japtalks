@@ -5,7 +5,7 @@
 ---
 
 ## Resumo
-- Plataforma modular com 5 apps + backend (modelo JotForm).
+- Plataforma modular com 5 apps + backend.
 - Em produção e em desenvolvimento ativo.
 - Prioridade atual: estabilidade em produção (auth, formulários, approvals, JAPFinance).
 
@@ -59,11 +59,11 @@ Credenciais de teste:
 ---
 
 ## Referências
-- Onboarding: `01-getting-started.md`
-- Visão: `02-project-overview.md`
-- Arquitetura: `architecture/overview.md`
-- Backend: `backend/overview.md` e `backend/security.md`
-- Deploy: `deployment/producao.md`
+- Onboarding: [01-getting-started.md](./01-getting-started.md)
+- Visão: [02-project-overview.md](./02-project-overview.md)
+- Arquitetura: [architecture/overview.md](./architecture/overview.md)
+- Backend: [backend/overview.md](./backend/overview.md) e [backend/security.md](./backend/security.md)
+- Deploy: [deployment/producao.md](./deployment/producao.md)
 
 #### **🛡️ Validação Robusta**
 - **Componente `ValidationRuleBuilder`** - Interface visual para validações
