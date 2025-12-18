@@ -28,7 +28,7 @@ const InstallmentSchema = z.object({
 
 export const CreatePaymentRequestSchema = z.object({
   requestType: paymentRequestTypeEnum,
-  expenseType: z.string().min(3).max(150),
+  expenseType: z.string().max(150).optional().or(z.literal('')).optional(),
   costCenter: z.string().min(2).max(50),
   supplierName: z.string().max(150).optional(),
   supplierCnpj: z
@@ -56,13 +56,13 @@ export const CreatePaymentRequestSchema = z.object({
   budgetRequired: z.boolean().optional(),
   attachmentIds: z.array(z.string().uuid()).optional(),
   // Novos campos
-  departmentId: z.string().uuid().optional(),
-  item: z.string().max(200).optional(),
+  departmentId: z.string({ required_error: 'Departamento é obrigatório.' }).uuid({ message: 'Departamento deve ser um UUID válido.' }),
+  item: z.string().min(1, 'Item é obrigatório.').max(200),
   itemId: z.string().uuid().optional(),
   itemCode: z.string().max(50).optional(),
   itemCategory: z.string().max(100).optional(),
   itemCompany: z.string().max(150).optional(),
-  expenseUnitId: z.string().uuid().optional(),
+  expenseUnitId: z.string({ required_error: 'Unidade da despesa é obrigatória.' }).uuid({ message: 'Unidade da despesa deve ser um UUID válido.' }),
   paymentMethod: paymentMethodEnum.optional(),
   isUnaccountedExpense: z.boolean().optional().default(false),
   installments: z.array(InstallmentSchema).optional(),
@@ -154,7 +154,7 @@ export const CreatePaymentRequestSchema = z.object({
 });
 
 export const UpdatePaymentRequestSchema = z.object({
-  expenseType: z.string().min(3).max(150).optional(),
+  expenseType: z.string().min(3).max(150).optional(), // Mantido opcional para compatibilidade com dados existentes
   costCenter: z.string().min(2).max(50).optional(),
   supplierName: z.string().max(150).optional(),
   supplierCnpj: z
@@ -172,7 +172,17 @@ export const UpdatePaymentRequestSchema = z.object({
   description: z.string().max(2000).optional(),
   status: paymentStatusEnum.optional(),
   budgetRequired: z.boolean().optional(),
-  attachmentIds: z.array(z.string().uuid()).optional()
+  attachmentIds: z.array(z.string().uuid()).optional(),
+  // Novos campos adicionados para edição
+  departmentId: z.string().uuid().optional(),
+  item: z.string().min(1).max(200).optional(),
+  itemId: z.string().uuid().optional(),
+  itemCode: z.string().max(50).optional(),
+  itemCategory: z.string().max(100).optional(),
+  itemCompany: z.string().max(150).optional(),
+  expenseUnitId: z.string().uuid().optional(),
+  paymentMethod: paymentMethodEnum.optional(),
+  isUnaccountedExpense: z.boolean().optional()
 });
 
 export const BudgetEvaluationSchema = z.object({

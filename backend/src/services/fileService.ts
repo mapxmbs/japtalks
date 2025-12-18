@@ -124,11 +124,39 @@ export class FileService {
   static async getFileBuffer(fileId: string): Promise<Buffer> {
     const file = await this.getFile(fileId);
 
-    if (!fs.existsSync(file.path)) {
-      throw new Error('Arquivo físico não encontrado');
+    // Tentar diferentes caminhos possíveis
+    let filePath = file.path;
+    
+    // Se o caminho não existir, tentar construir com base no UPLOAD_PATH atual
+    if (!fs.existsSync(filePath)) {
+      // Extrair apenas o nome do arquivo
+      const filename = path.basename(filePath);
+      const alternativePath = path.join(UPLOAD_PATH, filename);
+      
+      logger.warn('⚠️ Arquivo não encontrado no caminho original', {
+        fileId,
+        originalPath: filePath,
+        alternativePath,
+        filename: file.filename,
+      });
+      
+      // Verificar se existe no caminho alternativo
+      if (fs.existsSync(alternativePath)) {
+        filePath = alternativePath;
+        logger.info('✅ Arquivo encontrado no caminho alternativo', { filePath });
+      } else {
+        logger.error('❌ Arquivo físico não encontrado em nenhum caminho', {
+          fileId,
+          filename: file.filename,
+          originalPath: file.path,
+          alternativePath,
+          uploadPath: UPLOAD_PATH,
+        });
+        throw new Error(`Arquivo físico não encontrado. ID: ${fileId}, Nome: ${file.filename}`);
+      }
     }
 
-    return fs.readFileSync(file.path);
+    return fs.readFileSync(filePath);
   }
 
   static async deleteFile(fileId: string): Promise<void> {

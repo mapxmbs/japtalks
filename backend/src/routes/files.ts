@@ -113,12 +113,33 @@ router.get('/:id/download', async (req: AuthenticatedRequest, res: Response) => 
         message: 'ID do arquivo é obrigatório',
       });
     }
+    
+    logger.info('📥 Tentando baixar arquivo', { 
+      fileId: id, 
+      userId: req.user?.id 
+    });
+    
     const file = await FileService.getFile(id);
+    
+    logger.info('📄 Informações do arquivo', {
+      fileId: id,
+      filename: file.filename,
+      originalName: file.originalName,
+      path: file.path,
+      size: file.size.toString(),
+    });
+    
     const buffer = await FileService.getFileBuffer(id);
 
     res.setHeader('Content-Type', file.mimeType);
     res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(file.originalName)}"`);
     res.setHeader('Content-Length', buffer.length);
+
+    logger.info('✅ Arquivo baixado com sucesso', {
+      fileId: id,
+      filename: file.originalName,
+      size: buffer.length,
+    });
 
     return res.send(buffer);
   } catch (error: any) {

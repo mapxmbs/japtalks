@@ -325,6 +325,7 @@ enum PaymentScheduleStatus {
 enum PaymentMethod {
   PIX
   BOLETO
+  CARD
   TED
   TRANSFER
   TEF
@@ -334,7 +335,7 @@ model PaymentRequest {
   id                   String               @id @default(uuid())
   requesterId          String               @map("requester_id")
   requestType          PaymentRequestType   @map("request_type")
-  expenseType          String               @map("expense_type")
+  expenseType          String?              @map("expense_type")
   costCenter           String               @map("cost_center")
   costCenterId         String?              @map("cost_center_id")
   supplierName         String?              @map("supplier_name")
@@ -350,7 +351,7 @@ model PaymentRequest {
   complianceNotes      String?              @map("compliance_notes")
   cancellationReason   String?              @map("cancellation_reason")
   // Novos campos adicionados pela migration
-  departmentId         String?              @map("sector_id") // Será renomeado para department_id após aplicar a migration SQL
+  departmentId         String?              @map("department_id")
   item                 String?
   itemId               String?              @map("item_id")
   itemCode             String?              @map("item_code")

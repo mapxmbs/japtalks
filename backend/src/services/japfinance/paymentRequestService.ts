@@ -1064,6 +1064,29 @@ export class JAPFinanceService {
     if (data.status !== undefined) updateData.status = data.status;
     // Sempre garantir que budgetRequired seja true
     updateData.budgetRequired = data.budgetRequired ?? true;
+    
+    // Novos campos adicionados
+    if ((data as any).departmentId !== undefined) {
+      updateData.department = (data as any).departmentId ? {
+        connect: { id: (data as any).departmentId }
+      } : { disconnect: true };
+    }
+    if ((data as any).item !== undefined) updateData.item = (data as any).item ?? null;
+    if ((data as any).itemId !== undefined) {
+      updateData.expenseItem = (data as any).itemId ? {
+        connect: { id: (data as any).itemId }
+      } : { disconnect: true };
+    }
+    if ((data as any).itemCode !== undefined) updateData.itemCode = (data as any).itemCode ?? null;
+    if ((data as any).itemCategory !== undefined) updateData.itemCategory = (data as any).itemCategory ?? null;
+    if ((data as any).itemCompany !== undefined) updateData.itemCompany = (data as any).itemCompany ?? null;
+    if ((data as any).expenseUnitId !== undefined) {
+      updateData.expenseUnit = (data as any).expenseUnitId ? {
+        connect: { id: (data as any).expenseUnitId }
+      } : { disconnect: true };
+    }
+    if ((data as any).paymentMethod !== undefined) updateData.paymentMethod = (data as any).paymentMethod ?? null;
+    if ((data as any).isUnaccountedExpense !== undefined) updateData.isUnaccountedExpense = (data as any).isUnaccountedExpense ?? false;
 
       // Se o valor ou centro de custo mudou e há orçamento comprometido, precisa revalidar
       const amountChanged = (data as any).amount !== undefined && 
@@ -1846,9 +1869,10 @@ export class JAPFinanceService {
       paidAmounts,
       pendingAmounts,
       inApprovalAmounts,
+      submittedAmounts,
+      rejectedAmounts,
       averageAmountResult,
       paidRequests,
-      submittedRequests,
       processingTimeData,
       topSuppliersData,
       // Dados para previsão de caixa
@@ -1957,6 +1981,32 @@ export class JAPFinanceService {
           grossAmount: true
         }
       }),
+      // Valor em submissão (aguardando avaliação orçamentária)
+      prisma.paymentRequest.aggregate({
+        where: {
+          ...where,
+          status: PaymentRequestStatus.SUBMITTED
+        },
+        _sum: {
+          grossAmount: true
+        }
+      }),
+      // Valor rejeitado/cancelado
+      prisma.paymentRequest.aggregate({
+        where: {
+          ...where,
+          status: {
+            in: [
+              PaymentRequestStatus.BUDGET_REJECTED,
+              PaymentRequestStatus.COMPLIANCE_REJECTED,
+              PaymentRequestStatus.CANCELED
+            ]
+          }
+        },
+        _sum: {
+          grossAmount: true
+        }
+      }),
       // Valor médio por solicitação
       prisma.paymentRequest.aggregate({
         where,
@@ -1971,13 +2021,6 @@ export class JAPFinanceService {
           status: {
             in: paidStatuses
           }
-        }
-      }),
-      // Contagem de solicitações submetidas
-      prisma.paymentRequest.count({
-        where: {
-          ...where,
-          status: PaymentRequestStatus.SUBMITTED
         }
       }),
       // Dados para cálculo de tempo médio de processamento
@@ -2146,9 +2189,9 @@ export class JAPFinanceService {
       averageProcessingTime = totalDays / processingTimeData.length;
     }
 
-    // Calcular taxa de conversão
-    const conversionRate = submittedRequests > 0 
-      ? (paidRequests / submittedRequests) * 100 
+    // Calcular taxa de conversão (solicitações pagas / total de solicitações)
+    const conversionRate = overview > 0 
+      ? (paidRequests / overview) * 100 
       : 0;
 
     // Preparar top fornecedores
@@ -2276,7 +2319,9 @@ export class JAPFinanceService {
         net: Number(sumAmounts._sum.grossAmount ?? 0), // Usar grossAmount como net agora
         paid: Number(paidAmounts._sum.grossAmount ?? 0),
         pending: Number(pendingAmounts._sum.grossAmount ?? 0),
-        inApproval: Number(inApprovalAmounts._sum.grossAmount ?? 0)
+        inApproval: Number(inApprovalAmounts._sum.grossAmount ?? 0),
+        submitted: Number(submittedAmounts._sum.grossAmount ?? 0),
+        rejected: Number(rejectedAmounts._sum.grossAmount ?? 0)
       },
       averageAmount: Number(averageAmountResult._avg.grossAmount ?? 0),
       averageProcessingTime: Math.round(averageProcessingTime * 10) / 10, // Arredondar para 1 casa decimal
