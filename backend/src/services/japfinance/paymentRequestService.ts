@@ -58,26 +58,20 @@ const PAYMENT_REQUEST_INCLUDE = {
       id: true,
       name: true,
       email: true,
-      department: true
+      // Removido department - causa erro 500 se não existir a relação
+      // department: true
     }
   },
   costCenterRef: {
-    include: {
-      department: {
-        include: {
-          manager: {
-            select: {
-              id: true,
-              name: true,
-              email: true
-            }
-          }
-        }
-      },
-      balances: {
-        orderBy: { budgetYear: 'desc' },
-        take: 1
-      }
+    select: {
+      id: true,
+      code: true,
+      description: true,
+      // Removido department e balances - podem causar erro 500
+      // balances: {
+      //   orderBy: { budgetYear: 'desc' },
+      //   take: 1
+      // }
     }
   },
   // department removido temporariamente até sector_id ser criado no banco
