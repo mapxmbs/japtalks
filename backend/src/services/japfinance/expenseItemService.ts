@@ -98,8 +98,16 @@ export class ExpenseItemService {
           const companyCol = headers['company'];
 
           let code = codeCol ? String(row.getCell(codeCol).value || '').trim() : '';
-          const category = categoryCol ? String(row.getCell(categoryCol).value || '').trim() : '';
-          const company = companyCol ? String(row.getCell(companyCol).value || '').trim() : '';
+          let category = categoryCol ? String(row.getCell(categoryCol).value || '').trim() : '';
+          let company = companyCol ? String(row.getCell(companyCol).value || '').trim() : '';
+
+          // Log de debug para campos vazios
+          if (!category && categoryCol) {
+            logger.debug(`Linha ${rowNumber}: Categoria vazia, usando padrão`);
+          }
+          if (!company && companyCol) {
+            logger.debug(`Linha ${rowNumber}: Empresa vazia, usando padrão`);
+          }
 
           // Código é obrigatório e deve vir da planilha
           // O código representa a categoria do plano de contas, não o item em si
@@ -118,9 +126,9 @@ export class ExpenseItemService {
 
           result.items.push({ 
             item, 
-            code, // Código gerado se não fornecido
-            category: category || '', // Permite vazio
-            company: company || '' // Permite vazio
+            code,
+            category: category || 'Não especificada', // Valor padrão se vazio
+            company: company || 'JAPURA' // Valor padrão se vazio
           });
           result.processedItems++;
         } catch (error: any) {
