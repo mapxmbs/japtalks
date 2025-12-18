@@ -32,6 +32,10 @@ dotenv.config();
 const app = express();
 const PORT = Number(process.env['PORT']) || 3001;
 
+// Configurar trust proxy para Railway/Heroku/outros proxies reversos
+// Isso permite que express-rate-limit funcione corretamente com X-Forwarded-For
+app.set('trust proxy', 1);
+
 // Middleware de segurança
 app.use(helmet({
   crossOriginOpenerPolicy: false, // Desabilitar COOP para Google OAuth
