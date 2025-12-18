@@ -138,7 +138,14 @@ export const DashboardPage = () => {
 
   // Métricas de orçamento
   const budgetMetrics = useMemo(() => {
-    return metrics?.budgetMetrics;
+    return metrics?.budgetMetrics || {
+      totalBudget: 0,
+      usedBudget: 0,
+      availableBudget: 0,
+      utilizationRate: 0,
+      warningsCount: 0,
+      topCostCenters: []
+    };
   }, [metrics]);
 
   // Previsão de caixa
