@@ -116,6 +116,30 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
     setIsModalOpen(true);
   };
 
+  const handleDelete = async (costCenter: CostCenter) => {
+    if (!window.confirm(`Tem certeza que deseja excluir o centro de custo "${costCenter.code}"?\n\nEsta ação não pode ser desfeita e só será permitida se não houver solicitações de pagamento vinculadas.`)) {
+      return;
+    }
+
+    try {
+      const response = await axios.delete(
+        `${API_BASE_URL}/cost-centers/cost-centers/${costCenter.id}`,
+        { headers: getAuthHeaders() }
+      );
+      
+      if (response.data.success) {
+        toast.success('Centro de custo excluído com sucesso!');
+        await loadCostCenters();
+        onRefresh(); // Atualiza a lista de departamentos também
+      } else {
+        throw new Error(response.data.message || 'Erro ao excluir centro de custo');
+      }
+    } catch (error: any) {
+      console.error('Erro ao excluir centro de custo:', error);
+      toast.error(error.response?.data?.message || 'Erro ao excluir centro de custo');
+    }
+  };
+
   const handleFileSelect = (costCenterId: string, event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
@@ -685,6 +709,13 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                           title="Editar"
                         >
                           <Edit className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(costCenter)}
+                          className="p-2 text-red-600 hover:text-red-900 hover:bg-red-50 rounded-lg"
+                          title="Excluir"
+                        >
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
                     </div>
