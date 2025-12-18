@@ -64,6 +64,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
   const [selectedCostCenter, setSelectedCostCenter] = useState<CostCenter | null>(null);
   const [yearFilter, setYearFilter] = useState<number>(new Date().getFullYear());
   const [uploadingFile, setUploadingFile] = useState<string | null>(null);
+  // Removido: seletor de tipo, sempre upload de ITENS
   const [budgetUploadFile, setBudgetUploadFile] = useState<File | null>(null);
   const [isUploadingBudget, setIsUploadingBudget] = useState(false);
   const [isCommittingBudget, setIsCommittingBudget] = useState(false);
@@ -228,6 +229,82 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
 
     setBudgetUploadFile(file);
     setBudgetUploadResult(null);
+  };
+
+  // NOVO: Upload de itens para os centros de custo existentes
+  const handleItemsUpload = async () => {
+    if (!budgetUploadFile) {
+      toast.error('Selecione um arquivo de itens');
+      return;
+    }
+
+    if (costCenters.length === 0) {
+      toast.error('Nenhum centro de custo encontrado para este departamento. Crie um centro de custo primeiro.');
+      return;
+    }
+
+    setIsUploadingBudget(true);
+    setBudgetUploadResult(null);
+
+    try {
+      let totalItems = 0;
+      const errors: string[] = [];
+
+      // Upload para CADA centro de custo do departamento
+      for (const costCenter of costCenters) {
+        try {
+          const formData = new FormData();
+          formData.append('file', budgetUploadFile);
+
+          const response = await axios.post(
+            `${API_BASE_URL}/cost-centers/cost-centers/${costCenter.id}/spreadsheet`,
+            formData,
+            {
+              headers: {
+                ...getAuthHeaders(),
+                'Content-Type': 'multipart/form-data',
+              },
+            }
+          );
+
+          if (response.data.success) {
+            const processing = response.data.data?.processing || {};
+            totalItems += processing.processedItems || 0;
+          } else {
+            errors.push(`${costCenter.code}: ${response.data.message}`);
+          }
+        } catch (error: any) {
+          errors.push(`${costCenter.code}: ${error.response?.data?.message || error.message}`);
+        }
+      }
+
+      setBudgetUploadResult({
+        success: errors.length === 0,
+        message: errors.length === 0 
+          ? `✅ ${totalItems} itens salvos em ${costCenters.length} centro(s) de custo!`
+          : `⚠️ ${totalItems} itens salvos, mas houve ${errors.length} erro(s)`,
+        errors,
+      });
+
+      if (errors.length === 0) {
+        toast.success(`${totalItems} itens salvos com sucesso!`);
+      } else {
+        toast.error(`Alguns erros ocorreram. Veja os detalhes.`);
+      }
+
+      setBudgetUploadFile(null);
+      await loadCostCenters();
+      onRefresh();
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.message || error.message || 'Erro ao processar planilha';
+      setBudgetUploadResult({
+        success: false,
+        message: errorMessage,
+      });
+      toast.error(errorMessage);
+    } finally {
+      setIsUploadingBudget(false);
+    }
   };
 
   const handleBudgetUpload = async () => {
@@ -523,13 +600,17 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
           <div className="bg-white border border-gray-200 rounded-lg p-4 mb-6">
             <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold text-gray-900">Upload do centro de custo</p>
-                <p className="text-xs text-gray-500">
-                  Cria ou atualiza o centro de custo deste departamento para o ano selecionado ({yearFilter}).
+                <p className="text-sm font-semibold text-gray-900">📋 Upload de Itens do Centro de Custo</p>
+                <p className="text-xs text-gray-500 mt-1">
+                  Cadastra os itens na tabela expense_items. Planilha deve conter: <strong>ITEM, CÓDIGO, CATEGORIA, EMPRESA</strong>
                 </p>
-                {costCenters.length > 0 && (
-                  <p className="text-xs text-gray-600 mt-1">
-                    Já existe um centro para {yearFilter}. O upload fará overwrite do orçamento e itens agregados.
+                {costCenters.length > 0 ? (
+                  <p className="text-xs text-green-600 mt-1">
+                    ✅ {costCenters.length} centro(s) de custo encontrado(s). Os itens serão cadastrados em todos.
+                  </p>
+                ) : (
+                  <p className="text-xs text-orange-600 mt-1">
+                    ⚠️ Nenhum centro de custo encontrado para {yearFilter}. Crie um centro de custo primeiro.
                   </p>
                 )}
               </div>
@@ -542,11 +623,11 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                   className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
                 />
                 <button
-                  onClick={handleBudgetUpload}
-                  disabled={isUploadingBudget || !budgetUploadFile}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                  onClick={handleItemsUpload}
+                  disabled={isUploadingBudget || !budgetUploadFile || costCenters.length === 0}
+                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium whitespace-nowrap"
                 >
-                  {isUploadingBudget ? 'Enviando...' : 'Enviar planilha'}
+                  {isUploadingBudget ? '⏳ Enviando...' : '📤 Enviar Planilha'}
                 </button>
               </div>
             </div>
