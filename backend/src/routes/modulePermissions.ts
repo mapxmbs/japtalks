@@ -190,7 +190,7 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
 
     // Calcular todas as permissões de uma vez (sem queries adicionais)
     const canAccess = permission?.canAccess ?? isAdmin;
-    const canCreateRequests = permission?.canCreateRequests ?? false;
+    const canCreateRequests = permission?.canCreateRequests ?? isAdmin; // Admin pode criar solicitações
     const canViewAllCostCenters = permission?.canViewAllCostCenters ?? isAdmin;
     const canViewAllRequests = permission?.canViewAllRequests ?? (isAdmin || permission?.canApprove || permission?.canExecutePayments);
     const canApprove = permission?.canApprove ?? isAdmin;

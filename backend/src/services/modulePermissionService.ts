@@ -127,7 +127,20 @@ export class ModulePermissionService {
   static async canCreateRequests(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
     try {
       const permission = await this.getUserModulePermissions(userId, moduleName);
-      return permission?.canCreateRequests ?? false;
+      
+      // Se tem permissão explícita, usar ela
+      if (permission) {
+        return permission.canCreateRequests ?? false;
+      }
+      
+      // Se não tem permissão explícita, verificar se é admin
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      });
+      
+      // Admin pode criar solicitações por padrão
+      return user?.role === 'admin';
     } catch (error: any) {
       logger.error('Erro ao verificar permissão de criar solicitações:', {
         userId,
