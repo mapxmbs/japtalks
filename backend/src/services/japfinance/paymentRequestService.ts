@@ -40,15 +40,15 @@ const PAYMENT_REQUEST_LIST_INCLUDE = {
       // Removido department - não usado na tabela e causa query extra
     }
   },
-  costCenterRef: {
-    select: {
-      id: true,
-      code: true,
-      description: true,
-      // Removido department aninhado - causa múltiplas queries
-      // Se necessário, buscar separadamente apenas quando abrir detalhes
-    }
-  },
+  // costCenterRef removido temporariamente para evitar erros de relação
+  // O campo costCenter (string) já contém o código do centro de custo
+  // costCenterRef: {
+  //   select: {
+  //     id: true,
+  //     code: true,
+  //     description: true,
+  //   }
+  // },
 } satisfies Prisma.PaymentRequestInclude;
 
 // Include completo para detalhes (usado quando necessário)
@@ -226,8 +226,8 @@ const mapPaymentRequest = (request: any) => {
       paymentMethod: request.paymentMethod || null,
       isUnaccountedExpense: request.isUnaccountedExpense ?? false,
       requester: request.requester || null,
-      costCenterRef: request.costCenterRef || null,
-      department: null, // Temporariamente null até sector_id ser criado no banco
+      costCenterRef: (request as any).costCenterRef || null, // Pode não estar no include
+      department: null, // Temporariamente null
       expenseItem: request.expenseItem || null,
       expenseUnit: request.expenseUnit || null,
       budgetChecks: (request.budgetChecks || []).map((check: any) => ({
@@ -549,6 +549,14 @@ export class JAPFinanceService {
       }
     }
 
+    // Log da query para debug
+    logger.info('Executando listPaymentRequests com filtros:', {
+      where: JSON.stringify(where),
+      skip,
+      limit,
+      orderBy: JSON.stringify(orderBy)
+    });
+
     // Executar queries em paralelo para melhor performance
     const [requests, total] = await Promise.all([
       prisma.paymentRequest.findMany({
@@ -563,6 +571,11 @@ export class JAPFinanceService {
         where,
       })
     ]);
+
+    logger.info('Query executada com sucesso:', {
+      requestsCount: requests.length,
+      total
+    });
 
       const mappedRequests = requests.map((request) => {
         try {
@@ -582,8 +595,13 @@ export class JAPFinanceService {
             pages: Math.ceil(total / limit)
           }
         };
-      } catch (error) {
-        logger.error('Erro em listPaymentRequests:', error);
+      } catch (error: any) {
+        logger.error('Erro em listPaymentRequests:', {
+          error: error?.message,
+          code: error?.code,
+          meta: error?.meta,
+          stack: error?.stack
+        });
         throw error;
       } finally {
         // Remover da cache após completar (sucesso ou erro)

@@ -54,15 +54,20 @@ router.get('/requests', requireModuleAccess('japfinance'), async (req: Request, 
       data: result.data,
       pagination: result.pagination
     });
-  } catch (error) {
-    logger.error('Erro ao listar solicitações JAPFinance:', error);
+  } catch (error: any) {
+    logger.error('Erro ao listar solicitações JAPFinance:', {
+      error: error?.message,
+      stack: error?.stack,
+      code: error?.code,
+      meta: error?.meta,
+      query: req.query
+    });
     const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
-    const errorStack = error instanceof Error ? error.stack : undefined;
-    logger.error('Detalhes do erro:', { errorMessage, errorStack });
     return res.status(500).json({
       success: false,
       message: 'Erro interno ao listar solicitações',
-      error: process.env['NODE_ENV'] === 'development' ? errorMessage : undefined
+      error: process.env['NODE_ENV'] === 'development' ? errorMessage : undefined,
+      details: process.env['NODE_ENV'] === 'development' ? error?.meta : undefined
     });
   }
 });
