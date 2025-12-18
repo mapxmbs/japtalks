@@ -38,17 +38,23 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState(value);
   const [selectedOption, setSelectedOption] = useState<AutocompleteOption | null>(null);
+  const [isTyping, setIsTyping] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Sincronizar valor externo, mas só se não estiver digitando
   useEffect(() => {
-    setSearchTerm(value);
-    const option = options.find((opt) => opt.value === value || opt.id === value);
-    if (option) {
-      setSelectedOption(option);
-    } else {
-      setSelectedOption(null);
+    if (!isTyping) {
+      setSearchTerm(value);
+      const option = options.find((opt) => opt.value === value || opt.id === value);
+      if (option) {
+        setSelectedOption(option);
+      } else if (!value) {
+        // Só limpa se o valor externo estiver vazio
+        setSelectedOption(null);
+      }
     }
-  }, [value, options]);
+  }, [value, options, isTyping]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -60,6 +66,10 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
     document.addEventListener('mousedown', handleClickOutside);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      // Limpar timeout ao desmontar
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
     };
   }, []);
 
@@ -71,16 +81,29 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
+    setIsTyping(true);
     setSearchTerm(newValue);
     onChange(newValue);
     setIsOpen(true);
-    setSelectedOption(null);
-    if (onSelect) {
+    
+    // Limpar timeout anterior
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+    }
+    
+    // Resetar isTyping após 500ms de inatividade
+    typingTimeoutRef.current = setTimeout(() => {
+      setIsTyping(false);
+    }, 500);
+    
+    // Não limpa a selectedOption se o usuário está apenas editando
+    if (onSelect && !newValue) {
       onSelect(null);
     }
   };
 
   const handleSelectOption = (option: AutocompleteOption) => {
+    setIsTyping(false);
     setSelectedOption(option);
     setSearchTerm(displayValue(option));
     onChange(option.value);
@@ -91,6 +114,7 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
   };
 
   const handleClear = () => {
+    setIsTyping(false);
     setSelectedOption(null);
     setSearchTerm('');
     onChange('');

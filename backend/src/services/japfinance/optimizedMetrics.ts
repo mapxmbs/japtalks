@@ -303,9 +303,9 @@ async function getBudgetMetrics(): Promise<any> {
 
   const result = await prisma.$queryRaw<any[]>`
     SELECT 
-      COALESCE(SUM(budget_total), 0) as total_budget,
-      COALESCE(SUM(budget_committed + budget_spent), 0) as used_budget,
-      COALESCE(SUM(budget_available), 0) as available_budget,
+      COALESCE(SUM(ccb.budget_total), 0) as total_budget,
+      COALESCE(SUM(ccb.budget_committed + ccb.budget_spent), 0) as used_budget,
+      COALESCE(SUM(ccb.budget_available), 0) as available_budget,
       json_agg(
         json_build_object(
           'costCenterCode', cc.code,
