@@ -168,12 +168,6 @@ export class ExpenseItemService {
     let errors = 0;
 
     try {
-      logger.info('💾 Salvando itens da planilha:', {
-        costCenterId,
-        itemsToSave: items.length,
-        departmentId
-      });
-
       // Verificar se centro de custo existe
       const costCenter = await prisma.costCenter.findUnique({
         where: { id: costCenterId },
@@ -184,23 +178,15 @@ export class ExpenseItemService {
         throw new Error('Centro de custo não encontrado');
       }
 
-      logger.info('📋 Centro de custo encontrado:', {
-        id: costCenter.id,
-        code: costCenter.code,
-        department: costCenter.department?.name
-      });
-
       // Deletar itens existentes do centro de custo antes de adicionar novos
-      const deleted = await prisma.expenseItem.deleteMany({
+      await prisma.expenseItem.deleteMany({
         where: { costCenterId },
       });
-
-      logger.info(`🗑️ Itens antigos deletados: ${deleted.count}`);
 
       // Criar itens em batch
       for (const itemData of items) {
         try {
-          const newItem = await prisma.expenseItem.create({
+          await prisma.expenseItem.create({
             data: {
               item: itemData.item,
               code: itemData.code,
@@ -211,29 +197,15 @@ export class ExpenseItemService {
             },
           });
           created++;
-          if (created <= 3) {
-            logger.info(`✅ Item criado (exemplo ${created}):`, {
-              id: newItem.id,
-              item: newItem.item,
-              costCenterId: newItem.costCenterId
-            });
-          }
         } catch (error: any) {
           errors++;
-          logger.error(`❌ Erro ao criar item ${itemData.code}:`, error);
+          logger.error(`Erro ao criar item ${itemData.code}:`, error);
         }
       }
 
-      logger.info('💾 Itens salvos no banco de dados', {
-        costCenterId,
-        created,
-        updated,
-        errors,
-      });
-
       return { created, updated, errors };
     } catch (error: any) {
-      logger.error('❌ Erro ao salvar itens:', error);
+      logger.error('Erro ao salvar itens:', error);
       throw error;
     }
   }
@@ -248,8 +220,6 @@ export class ExpenseItemService {
     limit?: number;
   }) {
     try {
-      logger.info('🔍 Buscando itens com filtros:', filters);
-      
       const where: any = {};
 
       if (filters.costCenterId) {
@@ -268,8 +238,6 @@ export class ExpenseItemService {
           { company: { contains: filters.search, mode: 'insensitive' } },
         ];
       }
-
-      logger.info('📝 WHERE clause:', JSON.stringify(where, null, 2));
 
       const items = await prisma.expenseItem.findMany({
         where,
@@ -294,16 +262,6 @@ export class ExpenseItemService {
           },
         },
       });
-
-      logger.info(`✅ Itens encontrados: ${items.length}`);
-      if (items.length > 0 && items[0]) {
-        logger.info('📦 Primeiro item:', {
-          id: items[0].id,
-          item: items[0].item,
-          costCenterId: items[0].costCenterId,
-          costCenterCode: items[0].costCenter?.code
-        });
-      }
 
       return items;
     } catch (error: any) {
@@ -357,12 +315,6 @@ export class ExpenseItemService {
     filename?: string
   ) {
     try {
-      logger.info('🔄 Processando planilha e criando centro de custo:', {
-        departmentId,
-        budgetYear,
-        filename
-      });
-
       // 1. Processar planilha como ITENS (ITEM, CÓDIGO, CATEGORIA, EMPRESA)
       // Usamos um ID temporário, depois vamos criar o centro de custo
       const tempCostCenterId = 'temp-' + Date.now();
@@ -371,8 +323,6 @@ export class ExpenseItemService {
       if (processResult.items.length === 0) {
         throw new Error('Nenhum item válido encontrado na planilha');
       }
-
-      logger.info(`✅ Planilha processada: ${processResult.processedItems} itens`);
 
       // 2. Buscar ou criar centro de custo
       const department = await prisma.department.findUnique({
@@ -412,15 +362,6 @@ export class ExpenseItemService {
           },
         });
         wasCreated = true;
-        logger.info('✅ Centro de custo criado:', {
-          id: costCenter.id,
-          code: costCenter.code
-        });
-      } else {
-        logger.info('✅ Centro de custo existente encontrado:', {
-          id: costCenter.id,
-          code: costCenter.code
-        });
       }
 
       // 3. Salvar itens na tabela expense_items
@@ -429,12 +370,6 @@ export class ExpenseItemService {
         costCenter.id,
         department.id
       );
-
-      logger.info('✅ Processo completo:', {
-        costCenterCreated: wasCreated,
-        costCenterId: costCenter.id,
-        itemsSaved: saveResult.created
-      });
 
       return {
         costCenter: {
@@ -453,7 +388,7 @@ export class ExpenseItemService {
         filename,
       };
     } catch (error: any) {
-      logger.error('❌ Erro ao processar planilha e criar centro de custo:', error);
+      logger.error('Erro ao processar planilha e criar centro de custo:', error);
       throw error;
     }
   }

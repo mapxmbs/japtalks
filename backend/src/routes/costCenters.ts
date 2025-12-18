@@ -772,14 +772,6 @@ router.post(
         req.file.originalname,
       );
 
-      logger.info('Upload de itens processado com criação de centro de custo', {
-        userId: req.user?.id,
-        departmentId,
-        budgetYear,
-        costCenterId: result.costCenter.id,
-        itemsProcessed: result.processing.processedItems,
-      });
-
       return res.json({
         success: true,
         message: result.costCenter.wasCreated
@@ -806,13 +798,6 @@ router.get('/expense-items', async (req: AuthenticatedRequest, res: Response) =>
     const search = req.query['search'] as string | undefined;
     const limit = req.query['limit'] ? Number(req.query['limit']) : 50;
 
-    logger.info('🔍 GET /expense-items - Query params:', {
-      costCenterId,
-      departmentId,
-      search,
-      limit
-    });
-
     const filters: {
       costCenterId?: string;
       departmentId?: string;
@@ -830,17 +815,15 @@ router.get('/expense-items', async (req: AuthenticatedRequest, res: Response) =>
       filters.search = search;
     }
 
-    const items = await ExpenseItemService.listItems(filters);
+      const items = await ExpenseItemService.listItems(filters);
 
-    logger.info(`✅ Retornando ${items.length} itens`);
-
-    return res.json({
+      return res.json({
       success: true,
       data: items,
     });
-  } catch (error: any) {
-    logger.error('❌ Erro ao listar itens de despesa:', error);
-    return res.status(500).json({
+    } catch (error: any) {
+      logger.error('Erro ao listar itens de despesa:', error);
+      return res.status(500).json({
       success: false,
       message: error?.message ?? 'Erro interno ao listar itens de despesa',
     });
