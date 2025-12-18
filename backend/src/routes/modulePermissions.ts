@@ -204,12 +204,13 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
     );
 
     // Calcular todas as permissões de uma vez (sem queries adicionais)
-    const canAccess = permission?.canAccess ?? isAdmin;
-    const canCreateRequests = permission?.canCreateRequests ?? isAdmin; // Admin pode criar solicitações
-    const canViewAllCostCenters = permission?.canViewAllCostCenters ?? isAdmin;
-    const canViewAllRequests = permission?.canViewAllRequests ?? (isAdmin || permission?.canApprove || permission?.canExecutePayments);
-    const canApprove = permission?.canApprove ?? isAdmin;
-    const canExecutePayments = permission?.canExecutePayments ?? isAdmin;
+    // Para admin, sempre conceder todas as permissões
+    const canAccess = isAdmin || permission?.canAccess || false;
+    const canCreateRequests = isAdmin || permission?.canCreateRequests || false;
+    const canViewAllCostCenters = isAdmin || permission?.canViewAllCostCenters || false;
+    const canViewAllRequests = isAdmin || permission?.canViewAllRequests || permission?.canApprove || permission?.canExecutePayments || false;
+    const canApprove = isAdmin || permission?.canApprove || false;
+    const canExecutePayments = isAdmin || permission?.canExecutePayments || false;
 
     logger.info('✅ DEBUG: Permissões calculadas', {
       canAccess,

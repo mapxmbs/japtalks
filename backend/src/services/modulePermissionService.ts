@@ -103,21 +103,20 @@ export class ModulePermissionService {
    */
   static async hasModuleAccess(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
     try {
-      const permission = await this.getUserModulePermissions(userId, moduleName);
-      
-      // Se tem permissão explícita, usar ela
-      if (permission) {
-        return permission.canAccess ?? false;
-      }
-      
-      // Se não tem permissão explícita, verificar se é admin
+      // Verificar se é admin primeiro (sempre tem acesso)
       const user = await prisma.user.findUnique({
         where: { id: userId },
         select: { role: true },
       });
       
-      // Admin tem acesso por padrão
-      return user?.role === 'admin';
+      const isAdmin = user?.role === 'admin';
+      if (isAdmin) {
+        return true;
+      }
+      
+      // Se não é admin, verificar permissão explícita
+      const permission = await this.getUserModulePermissions(userId, moduleName);
+      return permission?.canAccess || false;
     } catch (error: any) {
       logger.error('Erro ao verificar acesso ao módulo:', {
         userId,
@@ -135,21 +134,20 @@ export class ModulePermissionService {
    */
   static async canCreateRequests(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
     try {
-      const permission = await this.getUserModulePermissions(userId, moduleName);
-      
-      // Se tem permissão explícita, usar ela
-      if (permission) {
-        return permission.canCreateRequests ?? false;
-      }
-      
-      // Se não tem permissão explícita, verificar se é admin
+      // Verificar se é admin primeiro (sempre pode criar)
       const user = await prisma.user.findUnique({
         where: { id: userId },
         select: { role: true },
       });
       
-      // Admin pode criar solicitações por padrão
-      return user?.role === 'admin';
+      const isAdmin = user?.role === 'admin';
+      if (isAdmin) {
+        return true;
+      }
+      
+      // Se não é admin, verificar permissão explícita
+      const permission = await this.getUserModulePermissions(userId, moduleName);
+      return permission?.canCreateRequests || false;
     } catch (error: any) {
       logger.error('Erro ao verificar permissão de criar solicitações:', {
         userId,
@@ -166,21 +164,20 @@ export class ModulePermissionService {
    */
   static async canApprove(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
     try {
-      const permission = await this.getUserModulePermissions(userId, moduleName);
-      
-      // Se tem permissão explícita, usar ela
-      if (permission) {
-        return permission.canApprove ?? false;
-      }
-      
-      // Se não tem permissão explícita, verificar se é admin
+      // Verificar se é admin primeiro (sempre pode aprovar)
       const user = await prisma.user.findUnique({
         where: { id: userId },
         select: { role: true },
       });
       
-      // Admin tem acesso por padrão
-      return user?.role === 'admin';
+      const isAdmin = user?.role === 'admin';
+      if (isAdmin) {
+        return true;
+      }
+      
+      // Se não é admin, verificar permissão explícita
+      const permission = await this.getUserModulePermissions(userId, moduleName);
+      return permission?.canApprove || false;
     } catch (error: any) {
       logger.error('Erro ao verificar permissão de aprovação:', {
         userId,
@@ -197,21 +194,20 @@ export class ModulePermissionService {
    */
   static async canExecutePayments(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
     try {
-      const permission = await this.getUserModulePermissions(userId, moduleName);
-      
-      // Se tem permissão explícita, usar ela
-      if (permission) {
-        return permission.canExecutePayments ?? false;
-      }
-      
-      // Se não tem permissão explícita, verificar se é admin
+      // Verificar se é admin primeiro (sempre pode executar pagamentos)
       const user = await prisma.user.findUnique({
         where: { id: userId },
         select: { role: true },
       });
       
-      // Admin tem acesso por padrão
-      return user?.role === 'admin';
+      const isAdmin = user?.role === 'admin';
+      if (isAdmin) {
+        return true;
+      }
+      
+      // Se não é admin, verificar permissão explícita
+      const permission = await this.getUserModulePermissions(userId, moduleName);
+      return permission?.canExecutePayments || false;
     } catch (error: any) {
       logger.error('Erro ao verificar permissão de executar pagamentos:', {
         userId,
@@ -228,21 +224,20 @@ export class ModulePermissionService {
    */
   static async canViewAllCostCenters(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
     try {
-      const permission = await this.getUserModulePermissions(userId, moduleName);
-      
-      // Se tem permissão explícita, usar ela
-      if (permission) {
-        return permission.canViewAllCostCenters ?? false;
-      }
-      
-      // Se não tem permissão explícita, verificar se é admin
+      // Verificar se é admin primeiro (sempre pode ver todos os centros de custo)
       const user = await prisma.user.findUnique({
         where: { id: userId },
         select: { role: true },
       });
       
-      // Admin tem acesso por padrão
-      return user?.role === 'admin';
+      const isAdmin = user?.role === 'admin';
+      if (isAdmin) {
+        return true;
+      }
+      
+      // Se não é admin, verificar permissão explícita
+      const permission = await this.getUserModulePermissions(userId, moduleName);
+      return permission?.canViewAllCostCenters || false;
     } catch (error: any) {
       logger.error('Erro ao verificar permissão de ver todos os centros de custo:', {
         userId,
@@ -259,29 +254,22 @@ export class ModulePermissionService {
    */
   static async canViewAllRequests(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
     try {
-      const permission = await this.getUserModulePermissions(userId, moduleName);
-      
-      // Se tem permissão explícita, usar ela
-      if (permission) {
-        // Se tem canViewAllRequests, retornar true
-        if (permission.canViewAllRequests) {
-          return true;
-        }
-        // Se tem canApprove ou canExecutePayments, também pode ver todas (compliance/programação)
-        if (permission.canApprove || permission.canExecutePayments) {
-          return true;
-        }
-        return false;
-      }
-      
-      // Se não tem permissão explícita, verificar se é admin
+      // Verificar se é admin primeiro (sempre pode ver todas as solicitações)
       const user = await prisma.user.findUnique({
         where: { id: userId },
         select: { role: true },
       });
       
-      // Admin tem acesso por padrão
-      return user?.role === 'admin';
+      const isAdmin = user?.role === 'admin';
+      if (isAdmin) {
+        return true;
+      }
+      
+      // Se não é admin, verificar permissão explícita
+      const permission = await this.getUserModulePermissions(userId, moduleName);
+      
+      // Pode ver todas se tem a permissão explícita OU se pode aprovar/executar
+      return permission?.canViewAllRequests || permission?.canApprove || permission?.canExecutePayments || false;
     } catch (error: any) {
       logger.error('Erro ao verificar permissão de ver todas as solicitações:', {
         userId,
