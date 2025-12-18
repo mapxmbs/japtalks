@@ -21,14 +21,16 @@ export const PaymentRequestCardContent = ({ request }: PaymentRequestCardContent
   const lastBudget = request.budgetChecks?.[0];
   const lastCompliance = request.complianceReviews?.[0];
 
+  const displayTitle = request.expenseType || request.itemCategory || request.description?.substring(0, 50) || 'Solicitação de pagamento';
+
   return (
     <section className="space-y-4">
       <div className="space-y-2">
         <h3 
           className="font-sans text-lg font-bold text-japhub-black leading-tight md:text-xl truncate"
-          title={request.expenseType}
+          title={displayTitle}
         >
-          {request.expenseType}
+          {displayTitle}
         </h3>
         {request.description && (
           <p 

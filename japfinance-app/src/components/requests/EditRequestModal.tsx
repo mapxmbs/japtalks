@@ -35,6 +35,10 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
   const [isLoadingCostCenters, setIsLoadingCostCenters] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [departments, setDepartments] = useState<Array<{ id: string; name: string }>>([]);
+  const [expenseUnits, setExpenseUnits] = useState<Array<{ id: string; name: string; code?: string }>>([]);
+  const [expenseItems, setExpenseItems] = useState<Array<{ id: string; item: string; code: string; category: string; company: string }>>([]);
+  const [isLoadingExpenseItems, setIsLoadingExpenseItems] = useState(false);
 
   const {
     register,
@@ -46,7 +50,6 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
     formState: { errors },
   } = useForm<UpdatePaymentRequestPayload>({
     defaultValues: {
-      expenseType: request?.expenseType || '',
       costCenter: request?.costCenter || '',
       amount: request?.amount ?? request?.grossAmount ?? 0,
       dueDate: request?.dueDate ? new Date(request.dueDate).toISOString().substring(0, 10) : '',
@@ -55,11 +58,21 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
       documentNumber: request?.documentNumber || '',
       description: request?.description || '',
       budgetRequired: request?.budgetRequired ?? true,
+      departmentId: request?.departmentId || '',
+      item: request?.item || '',
+      itemId: request?.itemId || '',
+      itemCode: request?.itemCode || '',
+      itemCategory: request?.itemCategory || '',
+      itemCompany: request?.itemCompany || '',
+      expenseUnitId: request?.expenseUnitId || '',
+      paymentMethod: request?.paymentMethod || undefined,
+      isUnaccountedExpense: request?.isUnaccountedExpense || false,
     },
   });
 
   const selectedRequestType = request?.requestType;
   const selectedCostCenter = watch('costCenter');
+  const selectedDepartmentId = watch('departmentId');
 
   // Função para aplicar máscara de CNPJ
   const applyCnpjMask = (value: string): string => {
@@ -89,7 +102,6 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
       const formattedCnpj = request.supplierCnpj ? applyCnpjMask(request.supplierCnpj) : '';
       
       reset({
-        expenseType: request.expenseType || '',
         costCenter: request.costCenter || '',
         amount: request.amount ?? request.grossAmount ?? 0,
         dueDate: request.dueDate ? new Date(request.dueDate).toISOString().substring(0, 10) : '',
@@ -98,10 +110,78 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         documentNumber: request.documentNumber || '',
         description: request.description || '',
         budgetRequired: request.budgetRequired ?? true,
+        departmentId: request.departmentId || '',
+        item: request.item || '',
+        itemId: request.itemId || '',
+        itemCode: request.itemCode || '',
+        itemCategory: request.itemCategory || '',
+        itemCompany: request.itemCompany || '',
+        expenseUnitId: request.expenseUnitId || '',
+        paymentMethod: request.paymentMethod || undefined,
+        isUnaccountedExpense: request.isUnaccountedExpense || false,
       });
       setUploadedFiles([]);
     }
   }, [isOpen, request, reset]);
+
+  // Buscar departamentos
+  useEffect(() => {
+    const fetchDepartments = async () => {
+      try {
+        const response = await costCentersApi.listDepartments();
+        setDepartments(response);
+      } catch (error) {
+        console.error('Erro ao carregar departamentos:', error);
+      }
+    };
+
+    if (isOpen) {
+      fetchDepartments();
+    }
+  }, [isOpen]);
+
+  // Buscar unidades de despesa
+  useEffect(() => {
+    const fetchExpenseUnits = async () => {
+      try {
+        const response = await costCentersApi.listExpenseUnits();
+        setExpenseUnits(response);
+      } catch (error) {
+        console.error('Erro ao carregar unidades de despesa:', error);
+      }
+    };
+
+    if (isOpen) {
+      fetchExpenseUnits();
+    }
+  }, [isOpen]);
+
+  // Buscar itens de despesa quando departamento mudar
+  useEffect(() => {
+    const fetchExpenseItems = async () => {
+      if (!selectedDepartmentId) {
+        setExpenseItems([]);
+        return;
+      }
+
+      try {
+        setIsLoadingExpenseItems(true);
+        const response = await costCentersApi.listExpenseItems({
+          costCenterId: selectedCostCenter,
+        });
+        setExpenseItems(response);
+      } catch (error) {
+        console.error('Erro ao carregar itens:', error);
+        setExpenseItems([]);
+      } finally {
+        setIsLoadingExpenseItems(false);
+      }
+    };
+
+    if (isOpen && selectedDepartmentId) {
+      fetchExpenseItems();
+    }
+  }, [isOpen, selectedDepartmentId, selectedCostCenter]);
 
   useEffect(() => {
     const fetchCostCenters = async () => {
@@ -145,6 +225,16 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         documentNumber: payload.documentNumber?.trim() || undefined,
         attachmentIds: uploadedFiles.map((f) => f.id),
         budgetRequired: true, // Sempre requer validação orçamentária
+        // Novos campos
+        departmentId: payload.departmentId,
+        item: payload.item,
+        itemId: payload.itemId,
+        itemCode: payload.itemCode,
+        itemCategory: payload.itemCategory,
+        itemCompany: payload.itemCompany,
+        expenseUnitId: payload.expenseUnitId,
+        paymentMethod: payload.paymentMethod,
+        isUnaccountedExpense: payload.isUnaccountedExpense,
       };
 
       await japFinanceApi.updateRequest(request.id, prepared);
@@ -201,20 +291,53 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
 
         {canEdit && (
           <form className="grid gap-4" onSubmit={onSubmit}>
+            {/* Seção: Departamento e Unidade */}
             <div className="grid gap-3 md:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm">
-                Tipo de despesa *
+                <span>Departamento</span>
+                <select
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  {...register('departmentId')}
+                >
+                  <option value="">Selecione um departamento</option>
+                  {departments.map((department) => (
+                    <option key={department.id} value={department.id}>
+                      {department.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1 text-sm">
+                <span>Unidade da despesa</span>
+                <select
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  {...register('expenseUnitId')}
+                >
+                  <option value="">Selecione uma unidade</option>
+                  {expenseUnits.map((unit) => (
+                    <option key={unit.id} value={unit.id}>
+                      {unit.name} {unit.code && `(${unit.code})`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            {/* Seção: Item */}
+            <div className="grid gap-3">
+              <label className="flex flex-col gap-1 text-sm">
+                <span>Item</span>
                 <input
                   type="text"
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                  placeholder="Descrição resumida da despesa"
-                  {...register('expenseType', { required: true })}
+                  placeholder="Digite o item da despesa"
+                  {...register('item')}
                 />
-                {errors.expenseType && (
-                  <span className="text-xs text-error-600">{errors.expenseType.message}</span>
-                )}
               </label>
+            </div>
 
+            <div className="grid gap-3">
               <label className="flex flex-col gap-1 text-sm">
                 Centro de custo *
                 {isLoadingCostCenters ? (
@@ -311,6 +434,25 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                   placeholder="NF, contrato, recibo..."
                   {...register('documentNumber')}
                 />
+              </label>
+            </div>
+
+            {/* Forma de pagamento */}
+            <div className="grid gap-3">
+              <label className="flex flex-col gap-1 text-sm">
+                <span>Forma de pagamento</span>
+                <select
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  {...register('paymentMethod')}
+                >
+                  <option value="">Selecione a forma de pagamento</option>
+                  <option value="PIX">PIX</option>
+                  <option value="BOLETO">BOLETO</option>
+                  <option value="CARD">CARTÃO</option>
+                  <option value="TED">TED</option>
+                  <option value="TRANSFER">TRANSFERÊNCIA</option>
+                  <option value="TEF">TEF</option>
+                </select>
               </label>
             </div>
 

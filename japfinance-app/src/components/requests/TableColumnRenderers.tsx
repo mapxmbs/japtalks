@@ -150,7 +150,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       const borderRequesterClass = getBorderClasses(isStickyRequester);
       return (
         <td key={column.id} className={`px-3 py-1 ${stickyRequesterClasses} ${borderRequesterClass}`} style={stickyRequesterStyle}>
-          <Tooltip content={<div className="whitespace-pre-line text-center">{requesterTooltip}</div>} position="top">
+          <Tooltip content={requesterTooltip} position="top">
             <div className="flex items-center gap-1.5 min-w-[180px] max-w-[220px]">
               <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-info-500 to-info-600 text-[10px] font-semibold text-white shadow-sm ring-1 ring-info-100">
                 {getInitials(req.requester?.name || 'N/A')}
@@ -261,7 +261,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       const borderSupplierClass = getBorderClasses(isStickySupplier);
       return (
         <td key={column.id} className={`px-3 py-1 ${stickySupplierClasses} ${borderSupplierClass}`} style={stickySupplierStyle}>
-          <Tooltip content={<div className="whitespace-pre-line text-center">{supplierTooltip}</div>} position="top">
+          <Tooltip content={supplierTooltip} position="top">
             <div className="text-xs text-japhub-black truncate min-w-[180px] max-w-[250px] font-medium">
               {req.supplierName || 'N/A'}
             </div>
@@ -288,17 +288,9 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
 
     case 'attachments':
       const attachmentNames = req.attachments?.map((att) => att.originalName || att.filename || 'Arquivo sem nome').join('\n') || '';
-      const attachmentsTooltip = attachmentsCount > 0 ? (
-        <div className="whitespace-pre-line text-left max-w-xs">
-          <div className="font-semibold mb-1">{attachmentsCount} arquivo{attachmentsCount > 1 ? 's' : ''}:</div>
-          {attachmentNames}
-          <div className="mt-2 text-xs text-japhub-gray-medium italic">
-            Clique na linha para ver detalhes e visualizar os arquivos
-          </div>
-        </div>
-      ) : (
-        'Sem anexos'
-      );
+      const attachmentsTooltip = attachmentsCount > 0 
+        ? `${attachmentsCount} arquivo${attachmentsCount > 1 ? 's' : ''}:\n${attachmentNames}\n\nClique na linha para ver detalhes e visualizar os arquivos`
+        : 'Sem anexos';
       const isStickyAttachments = !!(column.pinned && column.id === 'attachments');
       const stickyAttachmentsClasses = isStickyAttachments 
         ? `sticky left-0 ${getStickyBackground()} z-20` 

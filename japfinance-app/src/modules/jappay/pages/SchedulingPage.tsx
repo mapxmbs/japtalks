@@ -498,7 +498,7 @@ export const SchedulingPage = () => {
                 <p className="text-japhub-gray-medium">
                   Solicitação:{' '}
                   <span className="font-semibold text-japhub-black">
-                    {formatCurrencyBRL(requestForExecution.grossAmount)} • {requestForExecution.expenseType}
+                    {formatCurrencyBRL(requestForExecution.grossAmount)} • {requestForExecution.expenseType || requestForExecution.itemCategory || 'Solicitação'}
                   </span>
                 </p>
               )}

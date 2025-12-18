@@ -303,18 +303,6 @@ export const PaymentRequestsPage = () => {
                 />
               </label>
             </div>
-
-            <label className="flex flex-col gap-2">
-              <span className="text-sm font-medium text-japhub-black">
-                Tipo de despesa <span className="text-error-600">*</span>
-              </span>
-              <input
-                type="text"
-                className="rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-japhub-black shadow-sm transition-all focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                placeholder="Descrição resumida da despesa"
-                {...register('expenseType', { required: true })}
-              />
-            </label>
           </section>
 
           {/* Seção 2: Dados do Fornecedor (Condicional) */}

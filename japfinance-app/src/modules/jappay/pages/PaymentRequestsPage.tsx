@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
-import { PlusCircle, Filter, Table2, FileText } from 'lucide-react';
+import { PlusCircle, Filter, Table2, FileText, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { japFinanceApi, costCentersApi, filesApi } from '../../../services/japFinanceApi';
 import { Autocomplete } from '../../../components/ui/Autocomplete';
@@ -9,6 +9,8 @@ import { PaymentInstallment } from '../../../services/types';
 import { useModulePermissions } from '../../../contexts/ModulePermissionContext';
 import { FileUpload, UploadedFile } from '../../../components/ui/FileUpload';
 import { CurrencyInput } from '../../../components/ui/CurrencyInput';
+import { Tooltip } from '../../../components/ui/Tooltip';
+import { validateCNPJ, applyCnpjMask as applyCnpjMaskUtil, debounce } from '../../../utils/validators';
 import {
   CreatePaymentRequestPayload,
   ListPaymentRequestsQuery,
@@ -115,7 +117,7 @@ export const PaymentRequestsPage = () => {
     reset,
     getValues,
     setValue,
-    formState: { isSubmitting },
+    formState: { isSubmitting, errors, dirtyFields },
   } = useForm<CreatePaymentRequestPayload>({
     defaultValues: {
       requestType: 'INTERNAL',
@@ -136,28 +138,8 @@ export const PaymentRequestsPage = () => {
   const totalAmount = watch('amount');
   const isUnaccountedExpense = watch('isUnaccountedExpense');
   const selectedPaymentMethod = watch('paymentMethod');
-
-  // Função para aplicar máscara de CNPJ
-  const applyCnpjMask = (value: string): string => {
-    // Remove tudo que não é dígito
-    const digits = value.replace(/\D/g, '');
-    
-    // Limita a 14 dígitos
-    const limitedDigits = digits.slice(0, 14);
-    
-    // Aplica a máscara: 00.000.000/0000-00
-    if (limitedDigits.length <= 2) {
-      return limitedDigits;
-    } else if (limitedDigits.length <= 5) {
-      return `${limitedDigits.slice(0, 2)}.${limitedDigits.slice(2)}`;
-    } else if (limitedDigits.length <= 8) {
-      return `${limitedDigits.slice(0, 2)}.${limitedDigits.slice(2, 5)}.${limitedDigits.slice(5)}`;
-    } else if (limitedDigits.length <= 12) {
-      return `${limitedDigits.slice(0, 2)}.${limitedDigits.slice(2, 5)}.${limitedDigits.slice(5, 8)}/${limitedDigits.slice(8)}`;
-    } else {
-      return `${limitedDigits.slice(0, 2)}.${limitedDigits.slice(2, 5)}.${limitedDigits.slice(5, 8)}/${limitedDigits.slice(8, 12)}-${limitedDigits.slice(12, 14)}`;
-    }
-  };
+  const [cnpjError, setCnpjError] = useState<string>('');
+  const [installmentsError, setInstallmentsError] = useState<string>('');
 
   // Buscar centros de custo
   const fetchCostCenters = useCallback(async (departmentId?: string) => {
@@ -262,6 +244,42 @@ export const PaymentRequestsPage = () => {
       setIsLoadingExpenseItems(false);
     }
   }, [selectedCostCenter, costCenters]);
+
+  // Debounced search para expense items
+  const debouncedFetchExpenseItems = useMemo(
+    () => debounce((search: string) => {
+      if (search && search.length >= 2) {
+        fetchExpenseItems(search);
+      }
+    }, 300),
+    [fetchExpenseItems]
+  );
+
+  // Verificar se há alterações não salvas
+  const hasUnsavedChanges = Object.keys(dirtyFields).length > 0;
+
+  // Função para fechar modal com confirmação (apenas para cancelamento)
+  const handleCloseModal = (skipConfirmation: boolean = false) => {
+    if (!skipConfirmation && hasUnsavedChanges) {
+      const confirmClose = window.confirm(
+        'Você tem alterações não salvas. Deseja realmente sair sem salvar?'
+      );
+      if (!confirmClose) return;
+    }
+
+    // Limpar formulário e estados
+    setShowCreateModal(false);
+    reset();
+    setUploadedFiles([]);
+    setSelectedExpenseItem(null);
+    setInstallmentType('single');
+    setInstallments([]);
+    setDownPaymentAmount(0);
+    setInstallmentsCount(1);
+    setFirstInstallmentDate('');
+    setCnpjError('');
+    setInstallmentsError('');
+  };
 
   // Carregar itens quando centro de custo mudar
   useEffect(() => {
@@ -413,12 +431,73 @@ export const PaymentRequestsPage = () => {
 
   const onCreateRequest = handleSubmit(async (payload) => {
     try {
+      // Validar campos obrigatórios
+      if (!payload.departmentId) {
+        toast.error('Departamento é obrigatório');
+        return;
+      }
+      
+      if (!payload.expenseUnitId) {
+        toast.error('Unidade da despesa é obrigatória');
+        return;
+      }
+      
+      if (!payload.item || !payload.item.trim()) {
+        toast.error('Item é obrigatório');
+        return;
+      }
+
+      // Validar valor mínimo
+      if (Number(totalAmount) < 1) {
+        toast.error('O valor mínimo da solicitação é R$ 1,00');
+        return;
+      }
+
+      // Validar CNPJ se fornecido
+      if (payload.supplierCnpj) {
+        if (!validateCNPJ(payload.supplierCnpj)) {
+          setCnpjError('CNPJ inválido. Verifique os dígitos verificadores.');
+          toast.error('CNPJ inválido. Verifique os dígitos verificadores.');
+          return;
+        }
+        setCnpjError('');
+      }
+
+      // Validar entrada vs valor total (para entrada + parcelas)
+      if (installmentType === 'down_payment_installments') {
+        if (downPaymentAmount >= Number(totalAmount)) {
+          toast.error('O valor da entrada deve ser menor que o valor total');
+          return;
+        }
+        if (downPaymentAmount <= 0) {
+          toast.error('O valor da entrada deve ser maior que zero');
+          return;
+        }
+      }
+
+      // Validar parcelas
       if (installmentType !== 'single' && installments.length === 0) {
+        setInstallmentsError('Preencha as parcelas antes de enviar ou selecione pagamento à vista.');
         toast.error('Preencha as parcelas antes de enviar ou selecione pagamento à vista.');
         return;
       }
+
+      // Validar soma das parcelas
+      if (installmentType !== 'single') {
+        const totalInstallments = installments.reduce((sum, inst) => sum + inst.amount, 0);
+        const tolerance = 0.01;
+        if (Math.abs(totalInstallments - Number(totalAmount)) > tolerance) {
+          setInstallmentsError(`A soma das parcelas (${totalInstallments.toFixed(2)}) deve igualar o valor total (${Number(totalAmount).toFixed(2)}).`);
+          toast.error('A soma das parcelas não corresponde ao valor total.');
+          return;
+        }
+      }
+      setInstallmentsError('');
+
       // Preparar parcelas
       let finalInstallments: PaymentInstallment[] = [];
+      let finalDueDate = payload.dueDate;
+      
       if (installmentType === 'single') {
         // A vista - uma parcela única
         finalInstallments = [{
@@ -430,12 +509,17 @@ export const PaymentRequestsPage = () => {
       } else {
         // Usar parcelas geradas
         finalInstallments = installments;
+        // Para parcelado, usar a data da última parcela como dueDate geral
+        if (installments.length > 0) {
+          const lastInstallment = installments[installments.length - 1];
+          finalDueDate = lastInstallment.dueDate;
+        }
       }
 
       const prepared: CreatePaymentRequestPayload = {
         ...payload,
         amount: Number(payload.amount),
-        dueDate: new Date(payload.dueDate).toISOString(),
+        dueDate: new Date(finalDueDate).toISOString(),
         supplierCnpj:
           payload.supplierCnpj?.replace(/[^\d]/g, '') ?? undefined,
         documentNumber: payload.documentNumber?.trim() || undefined,
@@ -456,15 +540,7 @@ export const PaymentRequestsPage = () => {
 
       await japFinanceApi.createRequest(prepared);
       toast.success('Solicitação criada com sucesso!');
-      setShowCreateModal(false);
-      reset();
-      setUploadedFiles([]);
-      setSelectedExpenseItem(null);
-      setInstallmentType('single');
-      setInstallments([]);
-      setDownPaymentAmount(0);
-      setInstallmentsCount(1);
-      setFirstInstallmentDate('');
+      handleCloseModal(true); // true = pular confirmação pois foi salvo com sucesso
       fetchRequests();
     } catch (error: any) {
       console.error('Erro ao criar solicitação:', error);
@@ -630,28 +706,40 @@ export const PaymentRequestsPage = () => {
 
       <OverlayModal
         isOpen={showCreateModal}
-        onClose={() => setShowCreateModal(false)}
+        onClose={handleCloseModal}
         title="Nova solicitação de pagamento"
         description="Preencha os dados obrigatórios para iniciar o fluxo de aprovação."
         footer={
           <>
-            <Button variant="ghost" onClick={() => setShowCreateModal(false)}>
+            <Button variant="ghost" onClick={() => handleCloseModal()}>
               Cancelar
             </Button>
-            <Button onClick={onCreateRequest} isLoading={isSubmitting}>
+            <Button 
+              onClick={onCreateRequest} 
+              isLoading={isSubmitting}
+              disabled={isSubmitting || !!installmentsError || !!cnpjError}
+            >
               Salvar solicitação
             </Button>
           </>
         }
         size="lg"
       >
-        <form className="grid gap-4">
-          <div className="grid gap-3 md:grid-cols-2">
-            <label className="flex flex-col gap-1 text-sm">
-              Departamento *
-              <select
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200 disabled:bg-neutral-50 disabled:text-neutral-400"
-                {...register('departmentId', { required: true })}
+        <form className="grid gap-6">
+          {/* Seção 1: Informações Básicas */}
+          <div className="space-y-4 pb-4 border-b border-neutral-200">
+            <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider flex items-center gap-2">
+              📋 Informações Básicas
+            </h3>
+            <div className="grid gap-3 md:grid-cols-2">
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2">
+                  Departamento *
+                  <Tooltip content="Selecione o departamento responsável por esta despesa" />
+                </span>
+                <select
+                className={`rounded-xl border ${errors.departmentId ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200 disabled:bg-neutral-50 disabled:text-neutral-400`}
+                {...register('departmentId', { required: 'Departamento é obrigatório' })}
                 disabled={departments.length === 0}
               >
                 <option value="">
@@ -666,6 +754,12 @@ export const PaymentRequestsPage = () => {
               {departments.length === 0 && (
                 <span className="text-xs text-warning-600">
                   Cadastre departamentos no sistema administrativo primeiro
+                </span>
+              )}
+              {errors.departmentId && (
+                <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                  <AlertCircle className="h-3 w-3" />
+                  {errors.departmentId.message as string}
                 </span>
               )}
             </label>
@@ -691,12 +785,15 @@ export const PaymentRequestsPage = () => {
                 <option value="SUPPLIER">Fornecedor</option>
                 <option value="BILLS">Contas</option>
               </select>
-            </label>
-          </div>
+              </label>
+            </div>
 
-          <div className="grid gap-3 md:grid-cols-2">
-            <label className="flex flex-col gap-1 text-sm">
-              Centro de custo *
+            <div className="grid gap-3 md:grid-cols-2">
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2">
+                  Centro de custo *
+                  <Tooltip content="Centro de custo que receberá o débito desta despesa. O saldo disponível é exibido em cada opção." />
+                </span>
               {!selectedDepartmentId ? (
                 <div className="rounded-xl border border-info-200 bg-info-50 px-3 py-2 text-sm text-info-700">
                   Selecione um departamento para listar os centros de custo.
@@ -711,33 +808,44 @@ export const PaymentRequestsPage = () => {
                   administrativo.
                 </div>
               ) : (
-                <select
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                  {...register('costCenter', { required: true })}
-                >
-                  <option value="">Selecione um centro de custo</option>
-                  {costCenters.map((cc) => {
-                    const balance = cc.balances?.[0];
-                    const available = balance?.budgetAvailable ?? 0;
-                    const formattedAvailable = available.toLocaleString('pt-BR', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    });
-                    return (
-                      <option key={cc.id} value={cc.code}>
-                        {cc.code} - {cc.description || 'Sem descrição'} (Disponível: R$ {formattedAvailable})
-                      </option>
-                    );
-                  })}
-                </select>
+                <>
+                  <select
+                    className={`rounded-xl border ${errors.costCenter ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                    {...register('costCenter', { required: 'Centro de custo é obrigatório' })}
+                  >
+                    <option value="">Selecione um centro de custo</option>
+                    {costCenters.map((cc) => {
+                      const balance = cc.balances?.[0];
+                      const available = balance?.budgetAvailable ?? 0;
+                      const formattedAvailable = available.toLocaleString('pt-BR', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      });
+                      return (
+                        <option key={cc.id} value={cc.code}>
+                          {cc.code} - {cc.description || 'Sem descrição'} (Disponível: R$ {formattedAvailable})
+                        </option>
+                      );
+                    })}
+                  </select>
+                  {errors.costCenter && (
+                    <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                      <AlertCircle className="h-3 w-3" />
+                      {errors.costCenter.message as string}
+                    </span>
+                  )}
+                </>
               )}
-            </label>
+              </label>
 
-            <label className="flex flex-col gap-1 text-sm">
-              Unidade da despesa *
-              <select
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                {...register('expenseUnitId', { required: true })}
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2">
+                  Unidade da despesa *
+                  <Tooltip content="Unidade organizacional que está realizando esta despesa" />
+                </span>
+                <select
+                className={`rounded-xl border ${errors.expenseUnitId ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                {...register('expenseUnitId', { required: 'Unidade da despesa é obrigatória' })}
               >
                 <option value="">Selecione uma unidade</option>
                 {expenseUnits.map((unit) => (
@@ -746,14 +854,28 @@ export const PaymentRequestsPage = () => {
                   </option>
                 ))}
               </select>
-            </label>
+              {errors.expenseUnitId && (
+                <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                  <AlertCircle className="h-3 w-3" />
+                  {errors.expenseUnitId.message as string}
+                </span>
+              )}
+              </label>
+            </div>
           </div>
 
-          {/* Item com autocomplete */}
-          <div className="grid gap-3 md:grid-cols-2">
-            <label className="flex flex-col gap-1 text-sm">
-              Item *
-              <Autocomplete
+          {/* Seção 2: Item e Categoria */}
+          <div className="space-y-4 pb-4 border-b border-neutral-200">
+            <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider flex items-center gap-2">
+              🏷️ Item e Categoria
+            </h3>
+            <div className="grid gap-3 md:grid-cols-2">
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2">
+                  Item *
+                  <Tooltip content="Digite para buscar um item cadastrado ou escreva livremente" />
+                </span>
+                <Autocomplete
                 options={expenseItems.map((item) => ({
                   ...item,
                   id: item.id,
@@ -762,22 +884,23 @@ export const PaymentRequestsPage = () => {
                 }))}
                 value={watch('item') || ''}
                 onChange={(value) => {
-                  setValue('item', value);
-                  // Buscar item quando texto mudar
+                  setValue('item', value, { shouldValidate: true });
+                  // Buscar item com debounce
                   if (value) {
-                    fetchExpenseItems(value);
+                    debouncedFetchExpenseItems(value);
                   }
                 }}
                 onSelect={(option) => {
                   if (option) {
                     setSelectedExpenseItem(option);
-                    setValue('item', option.item);
+                    setValue('item', option.item, { shouldValidate: true });
                     setValue('itemId', option.id);
                     setValue('itemCode', option.code);
                     setValue('itemCategory', option.category);
                     setValue('itemCompany', option.company);
                   } else {
                     setSelectedExpenseItem(null);
+                    setValue('item', '', { shouldValidate: true });
                     setValue('itemId', undefined);
                     setValue('itemCode', undefined);
                     setValue('itemCategory', undefined);
@@ -787,7 +910,14 @@ export const PaymentRequestsPage = () => {
                 placeholder="Digite para buscar ou escreva livremente"
                 loading={isLoadingExpenseItems}
                 displayValue={(option) => option.item}
+                required
               />
+              {errors.item && (
+                <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                  <AlertCircle className="h-3 w-3" />
+                  {errors.item.message as string}
+                </span>
+              )}
             </label>
 
           </div>
@@ -826,21 +956,20 @@ export const PaymentRequestsPage = () => {
                 />
               </label>
             </div>
-          )}
+            )}
+          </div>
 
-          <label className="flex flex-col gap-1 text-sm">
-            Tipo de despesa *
-            <input
-              type="text"
-              className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-              placeholder="Descrição resumida da despesa"
-              {...register('expenseType', { required: true })}
-            />
-          </label>
-
-          {/* Fornecedor */}
+          {/* Seção 3: Dados do Fornecedor */}
+          {(selectedRequestType === 'SUPPLIER' || selectedRequestType === 'BILLS') && (
+            <div className="space-y-4 pb-4 border-b border-neutral-200">
+              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider flex items-center gap-2">
+                🏢 Dados do Fornecedor
+              </h3>
               <label className="flex flex-col gap-1 text-sm">
-            Fornecedor *
+                <span className="flex items-center gap-2">
+                  Fornecedor *
+                  <Tooltip content="Razão social completa do fornecedor ou empresa" />
+                </span>
                 <input
                   type="text"
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
@@ -849,29 +978,50 @@ export const PaymentRequestsPage = () => {
                 />
               </label>
 
-          {(selectedRequestType === 'SUPPLIER' || selectedRequestType === 'BILLS') && (
-            <div className="grid gap-3 md:grid-cols-2">
-              <label className="flex flex-col gap-1 text-sm">
-                CNPJ *
-                <input
-                  type="text"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                  placeholder="00.000.000/0000-00"
-                  maxLength={18}
-                  {...register('supplierCnpj', { 
-                    required: selectedRequestType === 'SUPPLIER' || selectedRequestType === 'BILLS',
-                    onChange: (e) => {
-                      const maskedValue = applyCnpjMask(e.target.value);
-                      e.target.value = maskedValue;
-                      setValue('supplierCnpj', maskedValue);
-                    }
-                  })}
-                />
-              </label>
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="flex items-center gap-2">
+                    CNPJ *
+                    <Tooltip content="CNPJ com dígitos verificadores válidos" />
+                  </span>
+                  <input
+                    type="text"
+                    className={`rounded-xl border ${cnpjError ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                    placeholder="00.000.000/0000-00"
+                    maxLength={18}
+                    {...register('supplierCnpj', { 
+                      required: selectedRequestType === 'SUPPLIER' || selectedRequestType === 'BILLS',
+                      onChange: (e) => {
+                        const maskedValue = applyCnpjMaskUtil(e.target.value);
+                        e.target.value = maskedValue;
+                        setValue('supplierCnpj', maskedValue);
+                        // Validar CNPJ ao digitar
+                        if (maskedValue.length === 18) {
+                          if (!validateCNPJ(maskedValue)) {
+                            setCnpjError('CNPJ inválido');
+                          } else {
+                            setCnpjError('');
+                          }
+                        } else {
+                          setCnpjError('');
+                        }
+                      }
+                    })}
+                  />
+                  {cnpjError && (
+                    <span className="flex items-center gap-1 text-xs text-error-600">
+                      <AlertCircle className="h-3 w-3" />
+                      {cnpjError}
+                    </span>
+                  )}
+                </label>
 
-              <label className="flex flex-col gap-1 text-sm">
-                Número do documento {!isUnaccountedExpense && '*'}
-                <input
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="flex items-center gap-2">
+                    Número do documento {!isUnaccountedExpense && '*'}
+                    <Tooltip content="Número da nota fiscal, contrato ou recibo" />
+                  </span>
+                  <input
                   type="text"
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   placeholder="NF, contrato, recibo..."
@@ -880,75 +1030,108 @@ export const PaymentRequestsPage = () => {
                   })}
                   disabled={isUnaccountedExpense}
                 />
-                {isUnaccountedExpense && (
-                  <p className="text-xs text-gray-500 mt-1">Não obrigatório para despesa não contabilizada</p>
-                )}
-              </label>
+                  {isUnaccountedExpense && (
+                    <p className="text-xs text-gray-500 mt-1">Não obrigatório para despesa não contabilizada</p>
+                  )}
+                </label>
+              </div>
+
+              {/* Despesa não contabilizada */}
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="isUnaccountedExpense"
+                  {...register('isUnaccountedExpense')}
+                  className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                />
+                <label htmlFor="isUnaccountedExpense" className="flex items-center gap-2 text-sm text-gray-900">
+                  Despesa não contabilizada
+                  <Tooltip content="Marque se esta é uma despesa sem nota fiscal ou documento contábil" />
+                </label>
+              </div>
             </div>
           )}
 
-          {/* Despesa não contabilizada */}
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="isUnaccountedExpense"
-              {...register('isUnaccountedExpense')}
-              className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-            />
-            <label htmlFor="isUnaccountedExpense" className="text-sm text-gray-900">
-              Despesa não contabilizada
-            </label>
+          {/* Seção 4: Valores e Pagamento */}
+          <div className="space-y-4 pb-4 border-b border-neutral-200">
+            <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider flex items-center gap-2">
+              💰 Valores e Pagamento
+            </h3>
+            <div className="grid gap-3 md:grid-cols-2">
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2">
+                  Valor (R$) *
+                  <Tooltip content="Valor total da despesa" />
+                </span>
+                <CurrencyInput
+                  value={watch('amount')}
+                  onChange={(value) => {
+                    setValue('amount', value ?? 0);
+                    generateInstallments();
+                  }}
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  placeholder="0,00"
+                  required
+                  min={0}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2">
+                  Forma de pagamento *
+                  <Tooltip content="Selecione a forma de pagamento. Parcelamento está disponível apenas para CARTÃO" />
+                </span>
+                <select
+                  className={`rounded-xl border ${errors.paymentMethod ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                  {...register('paymentMethod', { required: 'Forma de pagamento é obrigatória' })}
+                >
+                  <option value="">Selecione a forma de pagamento</option>
+                  <option value="PIX">PIX</option>
+                  <option value="BOLETO">BOLETO</option>
+                  <option value="CARD">CARTÃO</option>
+                  <option value="TED">TED</option>
+                </select>
+                {errors.paymentMethod && (
+                  <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                    <AlertCircle className="h-3 w-3" />
+                    {errors.paymentMethod.message as string}
+                  </span>
+                )}
+              </label>
+            </div>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-2">
+          {/* Seção 5: Detalhes e Anexos */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider flex items-center gap-2">
+              📄 Detalhes e Anexos
+            </h3>
             <label className="flex flex-col gap-1 text-sm">
-              Valor (R$) *
-              <CurrencyInput
-                value={watch('amount')}
-                onChange={(value) => {
-                  const current = getValues();
-                  reset({
-                    ...current,
-                    amount: value ?? 0,
-                  });
-                  generateInstallments();
-                }}
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                placeholder="0,00"
-                required
-                min={0}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm">
-              Forma de pagamento *
-              <select
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                {...register('paymentMethod', { required: true })}
-              >
-                <option value="">Selecione a forma de pagamento</option>
-                <option value="PIX">PIX</option>
-                <option value="BOLETO">BOLETO</option>
-                <option value="CARD">CARTÃO</option>
-                <option value="TED">TED</option>
-              </select>
-            </label>
-          </div>
-
-          <label className="flex flex-col gap-1 text-sm">
-            Descrição detalhada *
-            <textarea
+              <span className="flex items-center gap-2">
+                Descrição detalhada <span className="text-error-600">*</span>
+                <Tooltip content="Detalhe itens, contratos ou observações importantes para o fluxo de aprovação" />
+              </span>
+              <textarea
               rows={4}
-              className="rounded-2xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+              className={`rounded-2xl border ${errors.description ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
               placeholder="Detalhe itens, contratos associados ou observações importantes para o fluxo."
-              {...register('description', { required: true })}
+              {...register('description', { required: 'Descrição detalhada é obrigatória' })}
             />
-          </label>
+            {errors.description && (
+              <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                <AlertCircle className="h-3 w-3" />
+                {errors.description.message as string}
+              </span>
+            )}
+            </label>
 
-          {/* Seção de Parcelas */}
-          <div className="border-t border-gray-200 pt-4">
-            <h3 className="text-sm font-medium text-gray-900 mb-4">Forma de Pagamento e Parcelas</h3>
-            
-            {selectedPaymentMethod === 'CARD' ? (
+            {/* Seção de Parcelas */}
+            {selectedPaymentMethod === 'CARD' && (
+            <div className="border-t border-gray-200 pt-4">
+              <h3 className="text-sm font-medium text-gray-900 mb-4 flex items-center gap-2">
+                Parcelamento (Cartão)
+                <Tooltip content="Configure as parcelas do pagamento. A soma deve igualar o valor total" />
+              </h3>
+              
               <div className="space-y-4">
                 {/* Radio buttons para tipo de pagamento */}
                 <div className="flex flex-col gap-3">
@@ -1129,38 +1312,50 @@ export const PaymentRequestsPage = () => {
                       </table>
                     </div>
                     {Math.abs(installments.reduce((sum, inst) => sum + inst.amount, 0) - (Number(totalAmount) || 0)) > 0.01 && (
-                      <p className="mt-2 text-xs text-red-600">
-                        Atenção: A soma das parcelas não corresponde ao valor total. Ajuste os valores.
-                      </p>
+                      <div className="mt-2 flex items-start gap-2 p-3 bg-error-50 border border-error-200 rounded-lg">
+                        <AlertCircle className="h-5 w-5 text-error-600 shrink-0 mt-0.5" />
+                        <p className="text-sm text-error-700">
+                          <strong>Atenção:</strong> A soma das parcelas (R$ {installments.reduce((sum, inst) => sum + inst.amount, 0).toFixed(2)}) 
+                          não corresponde ao valor total (R$ {Number(totalAmount).toFixed(2)}). 
+                          Ajuste os valores antes de salvar.
+                        </p>
+                      </div>
+                    )}
+                    {installmentsError && (
+                      <div className="mt-2 flex items-start gap-2 p-3 bg-error-50 border border-error-200 rounded-lg">
+                        <AlertCircle className="h-5 w-5 text-error-600 shrink-0 mt-0.5" />
+                        <p className="text-sm text-error-700">{installmentsError}</p>
+                      </div>
                     )}
                   </div>
                 )}
               </div>
-            ) : (
-              <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-gray-700">
-                Para PIX, boleto ou TED o pagamento é à vista.
-              </div>
+            </div>
             )}
+
+            {/* Data limite para à vista */}
+            {installmentType === 'single' && (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2">
+                  Data limite *
+                  <Tooltip content="Data máxima para realizar este pagamento" />
+                </span>
+                <input
+                  type="date"
+                  min={new Date().toISOString().substring(0, 10)}
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  {...register('dueDate', { required: true })}
+                />
+              </label>
+            )}
+
+            <FileUpload
+              onFilesUploaded={handleFilesUploaded}
+              maxFiles={5}
+              maxSizeMB={10}
+              label="Anexar documentos (NF, contratos, comprovantes)"
+            />
           </div>
-
-          {/* Data limite para à vista */}
-          {installmentType === 'single' && (
-            <label className="flex flex-col gap-1 text-sm">
-              Data limite *
-              <input
-                type="date"
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                {...register('dueDate', { required: true })}
-              />
-            </label>
-          )}
-
-          <FileUpload
-            onFilesUploaded={handleFilesUploaded}
-            maxFiles={5}
-            maxSizeMB={10}
-            label="Anexar documentos (NF, contratos, comprovantes)"
-          />
         </form>
       </OverlayModal>
 

@@ -94,12 +94,6 @@ export const DashboardPage = () => {
       .reduce((acc, curr) => acc + curr.count, 0);
   }, [metrics?.totalsByStatus]);
 
-  // Métricas secundárias
-  const completionRate = useMemo(() => {
-    if (!metrics || metrics.totalRequests === 0) return 0;
-    return (approvedCount / metrics.totalRequests) * 100;
-  }, [metrics, approvedCount]);
-
   // Calcular valor total programado (soma de todas as solicitações)
   const totalProgrammedAmount = useMemo(() => {
     return metrics?.amounts.gross || 0;
@@ -116,6 +110,14 @@ export const DashboardPage = () => {
 
   const inApprovalAmount = useMemo(() => {
     return metrics?.amounts.inApproval || 0;
+  }, [metrics]);
+
+  const submittedAmount = useMemo(() => {
+    return metrics?.amounts.submitted || 0;
+  }, [metrics]);
+
+  const rejectedAmount = useMemo(() => {
+    return metrics?.amounts.rejected || 0;
   }, [metrics]);
 
   const averageAmount = useMemo(() => {
@@ -212,11 +214,23 @@ export const DashboardPage = () => {
         if (isRequesterOnly) {
           setMetrics({
             totalRequests: 0,
-            amounts: { gross: 0, net: 0 },
+            amounts: { 
+              gross: 0, 
+              net: 0, 
+              paid: 0, 
+              pending: 0, 
+              inApproval: 0, 
+              submitted: 0, 
+              rejected: 0 
+            },
             totalsByStatus: [],
             totalsByType: [],
             overdueCount: 0,
             dueSoonCount: 0,
+            averageAmount: 0,
+            averageProcessingTime: 0,
+            conversionRate: 0,
+            topSuppliers: [],
           });
           setPreviousMetrics(null);
           setIsLoading(false);
@@ -266,11 +280,23 @@ export const DashboardPage = () => {
         // Definir métricas vazias para não quebrar a UI
         setMetrics({
           totalRequests: 0,
-          amounts: { gross: 0, net: 0 },
+          amounts: { 
+            gross: 0, 
+            net: 0, 
+            paid: 0, 
+            pending: 0, 
+            inApproval: 0, 
+            submitted: 0, 
+            rejected: 0 
+          },
           totalsByStatus: [],
           totalsByType: [],
           overdueCount: 0,
           dueSoonCount: 0,
+          averageAmount: 0,
+          averageProcessingTime: 0,
+          conversionRate: 0,
+          topSuppliers: [],
         });
         setPreviousMetrics(null);
       } finally {
@@ -673,17 +699,18 @@ export const DashboardPage = () => {
             <div className="space-y-4">
               {myRequests.slice(0, REQUEST_LIMITS.DASHBOARD_REQUESTS).map((request) => {
                 const urgency = calculateUrgency(request.dueDate);
+                const displayTitle = request.expenseType || request.itemCategory || 'Solicitação';
                 return (
                 <Link
                   key={request.id}
                   to={`/jappay/requests`}
                   className="glass-card block p-6 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-info-400 rounded-2xl"
-                  aria-label={`Ver solicitação ${request.expenseType} de ${formatCurrencyBRL(request.amount || 0)}`}
+                  aria-label={`Ver solicitação ${displayTitle} de ${formatCurrencyBRL(request.amount || 0)}`}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <p className="font-semibold text-lg text-japhub-black">{request.expenseType}</p>
+                          <p className="font-semibold text-lg text-japhub-black">{displayTitle}</p>
                           {urgency && (
                             <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${urgency.className}`}>
                               {urgency.label}
@@ -789,48 +816,40 @@ export const DashboardPage = () => {
 
         {/* KPIs Principais - Destaque */}
         <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-          <Tooltip content="Somatório de todas as solicitações criadas no período selecionado">
+          <Tooltip content="Valor total de todas as solicitações de pagamento criadas no período selecionado">
             <MetricCard
-              title="Valor Total Programado"
+              title="Valor Total Solicitado"
               value={formatCurrencyBRL(totalProgrammedAmount)}
-              caption="Somatório de todas as solicitações no período"
+              caption="Soma de todas as solicitações"
               icon={TrendingUp}
               variant="info"
-              trend={calculateTrend(totalProgrammedAmount, previousMetrics?.amounts.gross || null)}
             />
           </Tooltip>
-          <Tooltip content="Solicitações que requerem atenção imediata por estarem vencidas ou próximas ao vencimento">
+          <Tooltip content="Quantidade de solicitações vencidas ou com vencimento próximo que requerem ação urgente">
             <MetricCard
-              title="Alertas Críticos"
+              title="Alertas de Vencimento"
               value={`${metrics.overdueCount + metrics.dueSoonCount}`}
-              caption="Requerem atenção imediata"
+              caption="Vencidas ou próximas ao vencimento"
               icon={AlertTriangle}
               variant="danger"
             />
           </Tooltip>
-          <Tooltip content="Total de solicitações criadas no período">
+          <Tooltip content="Quantidade total de solicitações de pagamento criadas no período">
             <MetricCard
-              title="Solicitações Totais"
+              title="Total de Solicitações"
               value={metrics.totalRequests.toString()}
-              caption="Total de solicitações no período"
+              caption="Solicitações criadas no período"
               icon={Wallet}
               variant="neutral"
-              trend={calculateTrend(metrics.totalRequests, previousMetrics?.totalRequests || null)}
             />
           </Tooltip>
-          <Tooltip content="Solicitações finalizadas com comprovante de pagamento">
+          <Tooltip content="Quantidade de solicitações que foram efetivamente pagas (status PAID ou CLOSED)">
             <MetricCard
               title="Pagamentos Concluídos"
               value={approvedCount.toString()}
-              caption="Solicitações finalizadas"
+              caption="Solicitações pagas"
               icon={CheckCircle2}
               variant="success"
-              trend={calculateTrend(
-                approvedCount,
-                previousMetrics?.totalsByStatus
-                  ?.filter((item) => COMPLETED_STATUSES.includes(item.status as any))
-                  .reduce((acc, curr) => acc + curr.count, 0) || null
-              )}
             />
           </Tooltip>
         </div>
@@ -847,7 +866,7 @@ export const DashboardPage = () => {
           </p>
         </div>
         
-        <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:gap-6 grid-cols-1 md:grid-cols-2 xl:grid-cols-3 auto-rows-fr">
           <Tooltip content="Valor total efetivamente pago no período (status PAID/CLOSED)">
             <MetricCard
               title="Valor Total Pago"
@@ -855,27 +874,42 @@ export const DashboardPage = () => {
               caption="Pagamentos efetivamente realizados"
               icon={CheckCircle2}
               variant="success"
-              trend={calculateTrend(paidAmount, previousMetrics?.amounts.paid || null)}
             />
           </Tooltip>
-          <Tooltip content="Valor aguardando programação ou execução de pagamento">
+          <Tooltip content="Valor aguardando programação ou execução de pagamento (status AWAITING_SCHEDULING/SCHEDULED)">
             <MetricCard
-              title="Valor Pendente"
+              title="Aguardando Pagamento"
               value={formatCurrencyBRL(pendingAmount)}
-              caption="Aguardando programação/execução"
+              caption="Aprovado, aguardando execução"
               icon={Clock}
               variant="warning"
-              trend={calculateTrend(pendingAmount, previousMetrics?.amounts.pending || null)}
             />
           </Tooltip>
-          <Tooltip content="Valor em processo de aprovação (compliance ou budget)">
+          <Tooltip content="Valor em processo de aprovação de compliance ou orçamento (status COMPLIANCE_PENDING/BUDGET_APPROVED/BUDGET_WARNING)">
             <MetricCard
-              title="Valor em Aprovação"
+              title="Em Aprovação"
               value={formatCurrencyBRL(inApprovalAmount)}
-              caption="Aguardando análise de compliance/budget"
+              caption="Aguardando análise"
               icon={ShieldCheck}
               variant="info"
-              trend={calculateTrend(inApprovalAmount, previousMetrics?.amounts.inApproval || null)}
+            />
+          </Tooltip>
+          <Tooltip content="Valor de solicitações aguardando primeira avaliação orçamentária (status SUBMITTED)">
+            <MetricCard
+              title="Em Submissão"
+              value={formatCurrencyBRL(submittedAmount)}
+              caption="Aguardando avaliação inicial"
+              icon={FileText}
+              variant="neutral"
+            />
+          </Tooltip>
+          <Tooltip content="Valor de solicitações rejeitadas ou canceladas (status BUDGET_REJECTED/COMPLIANCE_REJECTED/CANCELED)">
+            <MetricCard
+              title="Rejeitado/Cancelado"
+              value={formatCurrencyBRL(rejectedAmount)}
+              caption="Não aprovado"
+              icon={AlertTriangle}
+              variant="danger"
             />
           </Tooltip>
           <Tooltip content="Valor médio por solicitação de pagamento">
@@ -885,7 +919,6 @@ export const DashboardPage = () => {
               caption="Média por solicitação"
               icon={BarChart3}
               variant="neutral"
-              trend={calculateTrend(averageAmount, previousMetrics?.averageAmount || null)}
             />
           </Tooltip>
         </div>
@@ -904,25 +937,25 @@ export const DashboardPage = () => {
           </div>
           
           <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-            <Tooltip content="Valor programado para pagamento nos próximos 7 dias">
+            <Tooltip content="Valor com programação de pagamento confirmada para os próximos 7 dias">
               <MetricCard
-                title="Próximos 7 Dias"
+                title="A Pagar em 7 Dias"
                 value={formatCurrencyBRL(cashFlowProjection.next7Days)}
-                caption="Valor a pagar em 7 dias"
+                caption="Pagamentos programados"
                 icon={Clock}
                 variant="info"
               />
             </Tooltip>
-            <Tooltip content="Valor programado para pagamento nos próximos 30 dias">
+            <Tooltip content="Valor com programação de pagamento confirmada para os próximos 30 dias">
               <MetricCard
-                title="Próximos 30 Dias"
+                title="A Pagar em 30 Dias"
                 value={formatCurrencyBRL(cashFlowProjection.next30Days)}
-                caption="Valor a pagar em 30 dias"
+                caption="Projeção mensal"
                 icon={TrendingUp}
                 variant="info"
               />
             </Tooltip>
-            <Tooltip content="Valor de solicitações com data de vencimento já passada">
+            <Tooltip content="Valor de solicitações com data de vencimento já passada que ainda não foram pagas">
               <MetricCard
                 title="Valor Vencido"
                 value={formatCurrencyBRL(cashFlowProjection.overdue)}
@@ -931,11 +964,11 @@ export const DashboardPage = () => {
                 variant="danger"
               />
             </Tooltip>
-            <Tooltip content="Valor de solicitações que vencem nos próximos 7 dias">
+            <Tooltip content="Valor de solicitações que vencem nos próximos 7 dias e requerem atenção">
               <MetricCard
-                title="A Vencer (7 dias)"
+                title="Vencimento Próximo"
                 value={formatCurrencyBRL(cashFlowProjection.dueSoon)}
-                caption="Vencimento próximo"
+                caption="Vence em até 7 dias"
                 icon={AlertTriangle}
                 variant="warning"
               />
@@ -1043,25 +1076,7 @@ export const DashboardPage = () => {
           <h3 className="text-sm font-semibold uppercase tracking-wider text-japhub-gray-medium">
             Indicadores de Performance
           </h3>
-          <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-            <Tooltip content="Percentual de solicitações finalizadas em relação ao total">
-              <MetricCard
-                title="Taxa de Conclusão"
-                value={formatPercent(completionRate)}
-                caption={`${approvedCount} de ${metrics.totalRequests} finalizadas`}
-                icon={CheckCircle2}
-                variant="success"
-                trend={calculateTrend(
-                  completionRate,
-                  previousMetrics && previousMetrics.totalRequests > 0
-                    ? ((previousMetrics.totalsByStatus
-                        ?.filter((item) => COMPLETED_STATUSES.includes(item.status as any))
-                        .reduce((acc, curr) => acc + curr.count, 0) || 0) /
-                        previousMetrics.totalRequests) * 100
-                    : null
-                )}
-              />
-            </Tooltip>
+          <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
             <Tooltip content="Tempo médio desde a criação da solicitação até o pagamento efetivo">
               <MetricCard
                 title="Tempo Médio de Processamento"
@@ -1069,17 +1084,15 @@ export const DashboardPage = () => {
                 caption="Da solicitação ao pagamento"
                 icon={Clock}
                 variant="info"
-                trend={calculateTrend(averageProcessingTime, previousMetrics?.averageProcessingTime || null)}
               />
             </Tooltip>
-            <Tooltip content="Percentual de solicitações que foram de SUBMITTED para PAID">
+            <Tooltip content="Percentual de solicitações que foram pagas em relação ao total">
               <MetricCard
-                title="Taxa de Conversão"
+                title="Taxa de Aprovação"
                 value={formatPercent(conversionRate)}
-                caption="Solicitações convertidas em pagamentos"
+                caption={`${approvedCount} de ${metrics.totalRequests} solicitações pagas`}
                 icon={TrendingUp}
                 variant="success"
-                trend={calculateTrend(conversionRate, previousMetrics?.conversionRate || null)}
               />
             </Tooltip>
             <Tooltip content="Solicitações aguardando processamento ou aprovação">
@@ -1089,14 +1102,6 @@ export const DashboardPage = () => {
                 caption="Aguardando processamento ou aprovação"
                 icon={Clock}
                 variant="warning"
-                trend={calculateTrend(
-                  metrics.totalRequests - approvedCount,
-                  previousMetrics 
-                    ? previousMetrics.totalRequests - (previousMetrics.totalsByStatus
-                        ?.filter((item) => COMPLETED_STATUSES.includes(item.status as any))
-                        .reduce((acc, curr) => acc + curr.count, 0) || 0)
-                    : null
-                )}
               />
             </Tooltip>
           </div>
@@ -1154,6 +1159,7 @@ export const DashboardPage = () => {
                   <div className="space-y-3">
                     {compliancePendingRequests.slice(0, 3).map((request) => {
                       const urgency = calculateUrgency(request.dueDate);
+                      const displayTitle = request.expenseType || request.itemCategory || 'Solicitação';
                       return (
                         <div
                           key={request.id}
@@ -1167,11 +1173,11 @@ export const DashboardPage = () => {
                               navigate('/jappay/compliance');
                             }
                           }}
-                          aria-label={`Ver solicitação ${request.expenseType} de ${formatCurrencyBRL(request.amount || 0)}`}
+                          aria-label={`Ver solicitação ${displayTitle} de ${formatCurrencyBRL(request.amount || 0)}`}
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex-1 min-w-0">
-                              <p className="font-medium text-sm text-japhub-black truncate">{request.expenseType}</p>
+                              <p className="font-medium text-sm text-japhub-black truncate">{displayTitle}</p>
                               <p className="text-xs text-japhub-gray-medium mt-1">
                                 {formatCurrencyBRL(request.amount || 0)} • {request.costCenter}
                               </p>
@@ -1234,6 +1240,7 @@ export const DashboardPage = () => {
                   <div className="space-y-3">
                     {paymentPendingRequests.slice(0, 3).map((request) => {
                       const urgency = calculateUrgency(request.dueDate);
+                      const displayTitle = request.expenseType || request.itemCategory || 'Solicitação';
                       return (
                         <div
                           key={request.id}
@@ -1247,11 +1254,11 @@ export const DashboardPage = () => {
                               navigate('/jappay/scheduling');
                             }
                           }}
-                          aria-label={`Ver solicitação ${request.expenseType} de ${formatCurrencyBRL(request.amount || 0)}`}
+                          aria-label={`Ver solicitação ${displayTitle} de ${formatCurrencyBRL(request.amount || 0)}`}
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex-1 min-w-0">
-                              <p className="font-medium text-sm text-japhub-black truncate">{request.expenseType}</p>
+                              <p className="font-medium text-sm text-japhub-black truncate">{displayTitle}</p>
                               <p className="text-xs text-japhub-gray-medium mt-1">
                                 {formatCurrencyBRL(request.amount || 0)} • {request.costCenter}
                               </p>

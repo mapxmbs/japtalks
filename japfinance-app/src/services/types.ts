@@ -185,8 +185,10 @@ export interface DashboardMetrics {
     gross: number;
     net: number; // Usar grossAmount como net agora
     paid: number; // Valor total pago (status PAID/CLOSED)
-    pending: number; // Valor pendente de pagamento
-    inApproval: number; // Valor em aprovação (compliance/budget)
+    pending: number; // Valor pendente de pagamento (AWAITING_SCHEDULING/SCHEDULED)
+    inApproval: number; // Valor em aprovação (COMPLIANCE_PENDING/BUDGET_APPROVED/BUDGET_WARNING)
+    submitted: number; // Valor aguardando avaliação orçamentária (SUBMITTED)
+    rejected: number; // Valor rejeitado/cancelado (BUDGET_REJECTED/COMPLIANCE_REJECTED/CANCELED)
   };
   // Métricas financeiras
   averageAmount: number; // Valor médio por solicitação
@@ -256,7 +258,7 @@ export interface PaymentInstallment {
 
 export interface CreatePaymentRequestPayload {
   requestType: PaymentRequestType;
-  expenseType: string;
+  expenseType?: string;
   costCenter: string;
   supplierName?: string;
   supplierCnpj?: string;
@@ -330,6 +332,16 @@ export interface UpdatePaymentRequestPayload {
   status?: PaymentRequestStatus;
   budgetRequired?: boolean;
   attachmentIds?: string[];
+  // Novos campos para edição
+  departmentId?: string;
+  item?: string;
+  itemId?: string;
+  itemCode?: string;
+  itemCategory?: string;
+  itemCompany?: string;
+  expenseUnitId?: string;
+  paymentMethod?: PaymentMethod;
+  isUnaccountedExpense?: boolean;
 }
 
 export interface StatusTransitionPayload {

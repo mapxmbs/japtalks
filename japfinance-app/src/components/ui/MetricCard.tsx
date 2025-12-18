@@ -75,7 +75,7 @@ export const MetricCard = ({
       className={clsx(
         'relative overflow-hidden rounded-2xl border shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl',
         layout === 'default' ? 'p-6' : 'p-5',
-        'flex flex-col items-center justify-center text-center min-h-[180px]',
+        'flex flex-col items-center justify-center text-center h-full min-h-[180px]',
         className,
       )}
       style={{ background: tokens.background, borderColor: tokens.border }}

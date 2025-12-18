@@ -298,13 +298,15 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     });
   };
 
+  const displayTitle = request.expenseType || request.itemCategory || request.description?.substring(0, 50) || 'Solicitação de pagamento';
+
   return (
     <OverlayModal isOpen={isOpen} onClose={onClose} title="Detalhes da Solicitação" size="xl">
       <div className="space-y-6">
         {/* Header com Status */}
         <div className="flex items-start justify-between border-b border-neutral-200 pb-5">
           <div className="flex-1">
-            <h2 className="font-sans text-2xl font-semibold text-japhub-black">{request.expenseType}</h2>
+            <h2 className="font-sans text-2xl font-semibold text-japhub-black">{displayTitle}</h2>
             {request.description && (
               <p className="mt-2 text-sm text-japhub-gray-medium leading-relaxed">{request.description}</p>
             )}
