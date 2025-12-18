@@ -1000,7 +1000,7 @@ export const DashboardPage = () => {
             <Tooltip content="Orçamento total disponível para o ano atual">
               <MetricCard
                 title="Orçamento Total"
-                value={formatCurrencyBRL(budgetMetrics.totalBudget)}
+                value={formatCurrencyBRL(budgetMetrics?.totalBudget ?? 0)}
                 caption="Orçamento anual disponível"
                 icon={Wallet}
                 variant="info"
@@ -1009,16 +1009,16 @@ export const DashboardPage = () => {
             <Tooltip content="Orçamento já utilizado (comprometido + gasto)">
               <MetricCard
                 title="Orçamento Utilizado"
-                value={formatCurrencyBRL(budgetMetrics.usedBudget)}
-                caption={`${formatPercent(budgetMetrics.utilizationRate)} de utilização`}
+                value={formatCurrencyBRL(budgetMetrics?.usedBudget ?? 0)}
+                caption={`${formatPercent(budgetMetrics?.utilizationRate ?? 0)} de utilização`}
                 icon={TrendingUp}
-                variant={budgetMetrics.utilizationRate > 90 ? "danger" : budgetMetrics.utilizationRate > 75 ? "warning" : "success"}
+                variant={(budgetMetrics?.utilizationRate ?? 0) > 90 ? "danger" : (budgetMetrics?.utilizationRate ?? 0) > 75 ? "warning" : "success"}
               />
             </Tooltip>
             <Tooltip content="Orçamento ainda disponível para uso">
               <MetricCard
                 title="Orçamento Disponível"
-                value={formatCurrencyBRL(budgetMetrics.availableBudget)}
+                value={formatCurrencyBRL(budgetMetrics?.availableBudget ?? 0)}
                 caption="Saldo disponível"
                 icon={CheckCircle2}
                 variant="success"
@@ -1027,7 +1027,7 @@ export const DashboardPage = () => {
             <Tooltip content="Solicitações com alerta de orçamento">
               <MetricCard
                 title="Alertas de Orçamento"
-                value={budgetMetrics.warningsCount.toString()}
+                value={(budgetMetrics?.warningsCount ?? 0).toString()}
                 caption="Solicitações com BUDGET_WARNING"
                 icon={AlertTriangle}
                 variant="warning"
@@ -1036,7 +1036,7 @@ export const DashboardPage = () => {
           </div>
 
           {/* Top Centros de Custo por Utilização */}
-          {budgetMetrics.topCostCenters && budgetMetrics.topCostCenters.length > 0 && (
+          {budgetMetrics?.topCostCenters && budgetMetrics.topCostCenters.length > 0 && (
             <div className="glass-card p-6">
               <h3 className="mb-4 text-lg font-semibold text-japhub-black">Top Centros de Custo por Utilização</h3>
               <div className="space-y-3">
