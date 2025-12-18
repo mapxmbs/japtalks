@@ -83,7 +83,15 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
         if (!isMounted) return;
 
         if (response.data.success) {
-          console.log(`[ModulePermissionContext] Permissões carregadas para ${moduleName}:`, response.data.data);
+          console.log(`✅ [ModulePermissionContext] Permissões carregadas para ${moduleName}:`, response.data.data);
+          console.log('📊 [DEBUG] Detalhes das permissões:', {
+            canAccess: response.data.data.canAccess,
+            canCreateRequests: response.data.data.canCreateRequests,
+            canViewAllCostCenters: response.data.data.canViewAllCostCenters,
+            canViewAllRequests: response.data.data.canViewAllRequests,
+            canApprove: response.data.data.canApprove,
+            canExecutePayments: response.data.data.canExecutePayments,
+          });
           setPermissions(response.data.data);
         } else {
           throw new Error(response.data.message || 'Erro ao buscar permissões');
@@ -132,12 +140,26 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
 
   // Memoizar funções helper para evitar recriação a cada render
   const hasPermission = useCallback((permission: keyof ModulePermissions): boolean => {
-    if (!permissions) return false;
-    return permissions[permission] === true;
+    if (!permissions) {
+      console.warn(`⚠️ [DEBUG] hasPermission(${permission}): permissions is null`);
+      return false;
+    }
+    const result = permissions[permission] === true;
+    console.log(`🔍 [DEBUG] hasPermission(${permission}):`, result, 'permissions:', permissions);
+    return result;
   }, [permissions]);
 
-  const canAccessModule = useCallback(() => hasPermission('canAccess'), [hasPermission]);
-  const canCreateRequests = useCallback(() => hasPermission('canCreateRequests'), [hasPermission]);
+  const canAccessModule = useCallback(() => {
+    const result = hasPermission('canAccess');
+    console.log('🚪 [DEBUG] canAccessModule():', result);
+    return result;
+  }, [hasPermission]);
+  
+  const canCreateRequests = useCallback(() => {
+    const result = hasPermission('canCreateRequests');
+    console.log('➕ [DEBUG] canCreateRequests():', result);
+    return result;
+  }, [hasPermission]);
   const canViewAllCostCenters = useCallback(() => hasPermission('canViewAllCostCenters'), [hasPermission]);
   
   // Se tem canViewAllRequests OU canApprove OU canExecutePayments, pode ver todas as solicitações

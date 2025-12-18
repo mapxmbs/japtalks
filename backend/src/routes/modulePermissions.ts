@@ -174,11 +174,26 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
       });
     }
 
-    logger.info('Verificando permissões de módulo', { userId, moduleName });
+    logger.info('🔍 DEBUG: Verificando permissões de módulo', { 
+      userId, 
+      moduleName,
+      userRole: req.user?.role,
+      userEmail: req.user?.email 
+    });
     
     // OTIMIZAÇÃO: Buscar permissão primeiro, depois departmentIds com os dados já em cache
     const isAdmin = req.user?.role === 'admin';
+    logger.info('👤 DEBUG: Verificando role do usuário', { 
+      isAdmin, 
+      role: req.user?.role,
+      userId 
+    });
+    
     const permission = await ModulePermissionService.getUserModulePermissions(userId, moduleName as 'japfinance' | 'jappay');
+    logger.info('📋 DEBUG: Permissão do banco de dados', { 
+      permission,
+      hasPermission: !!permission 
+    });
     
     // Passar permission e role para evitar queries duplicadas
     const departmentIds = await ModulePermissionService.getUserDepartmentIds(
@@ -195,6 +210,20 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
     const canViewAllRequests = permission?.canViewAllRequests ?? (isAdmin || permission?.canApprove || permission?.canExecutePayments);
     const canApprove = permission?.canApprove ?? isAdmin;
     const canExecutePayments = permission?.canExecutePayments ?? isAdmin;
+
+    logger.info('✅ DEBUG: Permissões calculadas', {
+      canAccess,
+      canCreateRequests,
+      canViewAllCostCenters,
+      canViewAllRequests,
+      canApprove,
+      canExecutePayments,
+      isAdmin,
+      permissionFromDB: {
+        canAccess: permission?.canAccess,
+        canCreateRequests: permission?.canCreateRequests,
+      }
+    });
 
     const responseData = {
       canAccess,

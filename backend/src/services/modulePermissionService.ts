@@ -37,10 +37,12 @@ export class ModulePermissionService {
     
     // Retornar do cache se ainda válido
     if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+      logger.info('📦 DEBUG: Retornando do cache', { userId, moduleName, permission: cached.data });
       return cached.data;
     }
 
     try {
+      logger.info('🔎 DEBUG: Buscando permissão no banco', { userId, moduleName });
       const permission = await prisma.modulePermission.findUnique({
         where: {
           userId_moduleName: {
@@ -48,6 +50,13 @@ export class ModulePermissionService {
             moduleName,
           },
         },
+      });
+
+      logger.info('💾 DEBUG: Permissão encontrada no banco', { 
+        userId, 
+        moduleName, 
+        permission,
+        hasPermission: !!permission 
       });
 
       // Armazenar no cache
