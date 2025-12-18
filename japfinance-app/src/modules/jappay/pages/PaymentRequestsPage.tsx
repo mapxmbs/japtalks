@@ -219,7 +219,9 @@ export const PaymentRequestsPage = () => {
 
   // Buscar itens quando centro de custo ou busca mudar
   const fetchExpenseItems = useCallback(async (search: string = '') => {
+    console.log('📦 fetchExpenseItems chamado:', { search, selectedCostCenter });
     if (!selectedCostCenter) {
+      console.log('⚠️ Sem centro de custo selecionado');
       setExpenseItems([]);
       return;
     }
@@ -228,18 +230,21 @@ export const PaymentRequestsPage = () => {
       setIsLoadingExpenseItems(true);
       const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
       if (!costCenter) {
+        console.log('⚠️ Centro de custo não encontrado:', selectedCostCenter);
         setExpenseItems([]);
         return;
       }
 
+      console.log('🔄 Buscando itens...', { costCenterId: costCenter.id, search });
       const data = await costCentersApi.listExpenseItems({
         costCenterId: costCenter.id,
         search,
         limit: 20,
       });
+      console.log('✅ Itens carregados:', data.length);
       setExpenseItems(data);
     } catch (error) {
-      console.error('Erro ao carregar itens:', error);
+      console.error('❌ Erro ao carregar itens:', error);
     } finally {
       setIsLoadingExpenseItems(false);
     }
@@ -248,7 +253,7 @@ export const PaymentRequestsPage = () => {
   // Debounced search para expense items
   const debouncedFetchExpenseItems = useMemo(
     () => debounce((search: string) => {
-      if (search && search.length >= 2) {
+      if (search && search.length >= 1) {
         fetchExpenseItems(search);
       }
     }, 300),
@@ -884,14 +889,16 @@ export const PaymentRequestsPage = () => {
                 }))}
                 value={watch('item') || ''}
                 onChange={(value) => {
+                  console.log('🔍 Autocomplete onChange:', { value, selectedCostCenter });
                   setValue('item', value, { shouldValidate: true });
-                  // Buscar item com debounce
-                  if (value) {
+                  // Buscar item com debounce sempre que houver valor
+                  if (value && selectedCostCenter) {
                     debouncedFetchExpenseItems(value);
                   }
                 }}
                 onSelect={(option) => {
                   if (option) {
+                    console.log('✅ Item selecionado:', option);
                     setSelectedExpenseItem(option);
                     setValue('item', option.item, { shouldValidate: true });
                     setValue('itemId', option.id);

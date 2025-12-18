@@ -81,6 +81,7 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
+    console.log('⌨️ Autocomplete input change:', newValue);
     setIsTyping(true);
     setSearchTerm(newValue);
     onChange(newValue);
@@ -93,6 +94,7 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
     
     // Resetar isTyping após 500ms de inatividade
     typingTimeoutRef.current = setTimeout(() => {
+      console.log('⏰ isTyping resetado');
       setIsTyping(false);
     }, 500);
     
