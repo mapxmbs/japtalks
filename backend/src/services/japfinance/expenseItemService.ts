@@ -409,7 +409,6 @@ export class ExpenseItemService {
             departmentId: department.id,
             budgetYear,
             budgetTotal: new Prisma.Decimal(0),
-            isActive: true,
           },
         });
         wasCreated = true;
