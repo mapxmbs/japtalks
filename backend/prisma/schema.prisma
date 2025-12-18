@@ -390,6 +390,9 @@ model PaymentRequest {
   @@index([supplierName]) // Para ordenação por fornecedor
   @@index([createdAt]) // Para ordenação por data de criação
   @@index([requesterId, createdAt]) // Para queries filtradas por requester com ordenação
+  @@index([status, dueDate]) // Para queries de overdue/due soon - OTIMIZAÇÃO
+  @@index([status, createdAt]) // Para queries de timeline - OTIMIZAÇÃO
+  @@index([requesterId, status, createdAt]) // Para filtros combinados com ordenação - OTIMIZAÇÃO
   @@map("payment_requests")
 }
 
@@ -513,6 +516,9 @@ model PaymentSchedule {
 
   @@index([requestId])
   @@index([status])
+  @@index([requestId, status]) // Para buscar schedules por request - OTIMIZAÇÃO
+  @@index([status, scheduledDate]) // Para previsão de caixa - OTIMIZAÇÃO
+  @@index([scheduledDate]) // Para queries de data - OTIMIZAÇÃO
   @@map("payment_schedules")
 }
 

@@ -14,6 +14,8 @@ import {
   DashboardFiltersSchema
 } from '../validation/japFinanceSchemas';
 import { JAPFinanceService } from '../services/japfinance';
+import { getDashboardMetricsOptimized } from '../services/japfinance/optimizedMetrics';
+import { invalidatePaymentRequestCache } from '../utils/cache';
 
 
 const formatZodError = (error: any) => {
@@ -137,6 +139,9 @@ router.put('/requests/:id', requireModuleAccess('japfinance'), async (req: Reque
 
     const result = await JAPFinanceService.updatePaymentRequest(id, parseResult.data, authReq.user.id);
 
+    // Invalidar cache de métricas e listagens
+    invalidatePaymentRequestCache(id);
+
     return res.json({
       success: true,
       data: result
@@ -172,6 +177,9 @@ router.post('/requests', requireModulePermission('japfinance', 'canCreateRequest
     }
 
     const request = await JAPFinanceService.createPaymentRequest(parseResult.data, authReq.user.id);
+
+    // Invalidar cache de métricas e listagens
+    invalidatePaymentRequestCache();
 
     return res.status(201).json({
       success: true,
@@ -357,6 +365,9 @@ router.post('/requests/:id/schedule', requireModulePermission('japfinance', 'can
 
     const result = await JAPFinanceService.schedulePayment(id, parseResult.data, userId);
 
+    // Invalidar cache de métricas e listagens
+    invalidatePaymentRequestCache(id);
+
     return res.json({
       success: true,
       data: result.request,
@@ -402,6 +413,9 @@ router.patch('/requests/:id/cancel', requireModuleAccess('japfinance'), async (r
 
     const userId = authReq.user.id;
     const result = await JAPFinanceService.cancelRequest(id, reason, userId);
+
+    // Invalidar cache de métricas e listagens
+    invalidatePaymentRequestCache(id);
 
     return res.json({
       success: true,
@@ -498,6 +512,9 @@ router.patch('/requests/:id/status', requireModuleAccess('japfinance'), async (r
 
     const result = await JAPFinanceService.updateStatus(id, parseResult.data, userId);
 
+    // Invalidar cache de métricas e listagens
+    invalidatePaymentRequestCache(id);
+
     return res.json({
       success: true,
       data: result
@@ -525,7 +542,8 @@ router.get('/dashboard/metrics', requireModuleAccess('japfinance'), async (req: 
     // Ver: backend/src/middleware/modulePermission.ts linha 72
     const canViewAllRequests = authReq.modulePermissions?.canViewAllRequests ?? false;
 
-    const metrics = await JAPFinanceService.getDashboardMetrics(filters, userId, canViewAllRequests);
+    // Usar versão otimizada com cache e raw SQL
+    const metrics = await getDashboardMetricsOptimized(filters, userId, canViewAllRequests);
 
     return res.json({
       success: true,
