@@ -129,6 +129,7 @@ export const ComplianceReviewPage = () => {
 
   {requests.length === 0 ? (
     <EmptyState
+      icon={ShieldCheck}
       title={isLoading ? 'Carregando' : 'Nenhuma revisão pendente'}
       description={
         isLoading

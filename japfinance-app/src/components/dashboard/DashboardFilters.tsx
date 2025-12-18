@@ -5,6 +5,7 @@ import { DashboardFilters as DashboardFiltersType } from '../../services/types';
 import { PaymentRequestType, PaymentRequestStatus } from '../../services/types';
 import { costCentersApi } from '../../services/japFinanceApi';
 import { getStatusStyle } from '../../utils/status';
+import { DateRangeFilter, PeriodOption, DateRange, getPeriodDates } from '../filters/DateRangeFilter';
 import clsx from 'clsx';
 
 interface DashboardFiltersProps {
@@ -13,6 +14,11 @@ interface DashboardFiltersProps {
   onClear: () => void;
   canViewAllCostCenters?: boolean;
   departmentIds?: string[];
+  // Props para filtro de período
+  selectedPeriod: PeriodOption;
+  dateRange: DateRange;
+  onPeriodChange: (period: PeriodOption) => void;
+  onDateRangeChange: (range: DateRange) => void;
 }
 
 const REQUEST_TYPE_LABELS: Record<PaymentRequestType, string> = {
@@ -21,12 +27,27 @@ const REQUEST_TYPE_LABELS: Record<PaymentRequestType, string> = {
   BILLS: 'Contas',
 };
 
+const PERIOD_LABELS: Record<PeriodOption, string> = {
+  today: 'Hoje',
+  last7days: 'Últimos 7 dias',
+  last30days: 'Últimos 30 dias',
+  thisMonth: 'Mês atual',
+  lastMonth: 'Mês anterior',
+  thisQuarter: 'Trimestre atual',
+  thisYear: 'Ano atual',
+  custom: 'Personalizado',
+};
+
 export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
   filters,
   onFiltersChange,
   onClear,
   canViewAllCostCenters = false,
   departmentIds = [],
+  selectedPeriod,
+  dateRange,
+  onPeriodChange,
+  onDateRangeChange,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [localFilters, setLocalFilters] = useState<DashboardFiltersType>(filters);
@@ -179,6 +200,9 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
     'CANCELED',
   ];
 
+  const hasDateFilters = selectedPeriod !== 'last30days' || dateRange.startDate || dateRange.endDate;
+  const hasAnyFilters = hasActiveFilters || hasDateFilters;
+
   return (
     <div className="glass-card p-6">
       <div className="flex items-center justify-between mb-4">
@@ -187,20 +211,25 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
             <Filter className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-semibold text-lg text-japhub-black">Filtros Avançados</h3>
-            <p className="text-sm text-japhub-gray-medium">Filtre as métricas por critérios específicos</p>
+            <h3 className="font-semibold text-lg text-japhub-black">Filtros</h3>
+            <p className="text-sm text-japhub-gray-medium">Filtre as métricas por período e critérios específicos</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {hasActiveFilters && (
+          {hasAnyFilters && (
             <Button
               variant="ghost"
               size="sm"
-              onClick={handleClear}
+              onClick={() => {
+                handleClear();
+                onPeriodChange('last30days');
+                const defaultDates = getPeriodDates('last30days');
+                onDateRangeChange(defaultDates);
+              }}
               className="text-sm"
             >
               <X className="h-4 w-4 mr-1" />
-              Limpar
+              Limpar todos
             </Button>
           )}
           <button
@@ -213,8 +242,18 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
         </div>
       </div>
 
+      {/* Filtro de Período - Sempre visível */}
+      <div className="mb-4 pb-4 border-b border-neutral-200">
+        <DateRangeFilter
+          selectedPeriod={selectedPeriod}
+          dateRange={dateRange}
+          onPeriodChange={onPeriodChange}
+          onDateRangeChange={onDateRangeChange}
+        />
+      </div>
+
       {isExpanded && (
-        <div className="space-y-6 pt-4 border-t border-neutral-200">
+        <div className="space-y-6 pt-4">
           {/* Filtro por Tipo */}
           <div>
             <label className="block text-sm font-medium text-japhub-black mb-3">Tipo de Solicitação</label>
@@ -350,8 +389,26 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
       )}
 
       {/* Chips de filtros ativos */}
-      {hasActiveFilters && !isExpanded && (
+      {hasAnyFilters && !isExpanded && (
         <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-neutral-200">
+          {hasDateFilters && (
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-info-100 text-info-700 text-xs font-medium">
+              Período: {selectedPeriod === 'custom' && dateRange.startDate && dateRange.endDate
+                ? `${new Date(dateRange.startDate).toLocaleDateString('pt-BR')} - ${new Date(dateRange.endDate).toLocaleDateString('pt-BR')}`
+                : PERIOD_LABELS[selectedPeriod]}
+              <button
+                onClick={() => {
+                  onPeriodChange('last30days');
+                  const defaultDates = getPeriodDates('last30days');
+                  onDateRangeChange(defaultDates);
+                }}
+                className="hover:text-info-900"
+                aria-label="Remover filtro de período"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          )}
           {selectedTypes.length > 0 && (
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-info-100 text-info-700 text-xs font-medium">
               Tipo: {selectedTypes.map(t => REQUEST_TYPE_LABELS[t]).join(', ')}

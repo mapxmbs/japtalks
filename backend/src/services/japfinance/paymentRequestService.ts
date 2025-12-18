@@ -1817,13 +1817,49 @@ export class JAPFinanceService {
     const nextThreeDays = new Date();
     nextThreeDays.setDate(now.getDate() + 3);
 
+    // Status para pagamentos concluídos
+    const paidStatuses = [
+      PaymentRequestStatus.PAID,
+      PaymentRequestStatus.CLOSED
+    ];
+
+    // Status para pagamentos pendentes
+    const pendingPaymentStatuses = [
+      PaymentRequestStatus.AWAITING_SCHEDULING,
+      PaymentRequestStatus.SCHEDULED
+    ];
+
+    // Status em aprovação
+    const inApprovalStatuses = [
+      PaymentRequestStatus.COMPLIANCE_PENDING,
+      PaymentRequestStatus.BUDGET_APPROVED,
+      PaymentRequestStatus.BUDGET_WARNING
+    ];
+
     const [
       overview,
       byRequestType,
       byStatus,
       overdueCount,
       dueSoonCount,
-      sumAmounts
+      sumAmounts,
+      paidAmounts,
+      pendingAmounts,
+      inApprovalAmounts,
+      averageAmountResult,
+      paidRequests,
+      submittedRequests,
+      processingTimeData,
+      topSuppliersData,
+      // Dados para previsão de caixa
+      next7DaysAmount,
+      next30DaysAmount,
+      overdueAmount,
+      dueSoonAmount,
+      // IDs das requests para buscar distribuição por método de pagamento
+      requestIdsForPaymentMethod,
+      // Dados de orçamento (apenas se canViewAllRequests)
+      budgetWarningsCount
     ] = await prisma.$transaction([
       prisma.paymentRequest.count({ where }),
       prisma.paymentRequest.groupBy({
@@ -1884,8 +1920,344 @@ export class JAPFinanceService {
         _sum: {
           grossAmount: true
         }
+      }),
+      // Valor total pago
+      prisma.paymentRequest.aggregate({
+        where: {
+          ...where,
+          status: {
+            in: paidStatuses
+          }
+        },
+        _sum: {
+          grossAmount: true
+        }
+      }),
+      // Valor pendente de pagamento
+      prisma.paymentRequest.aggregate({
+        where: {
+          ...where,
+          status: {
+            in: pendingPaymentStatuses
+          }
+        },
+        _sum: {
+          grossAmount: true
+        }
+      }),
+      // Valor em aprovação
+      prisma.paymentRequest.aggregate({
+        where: {
+          ...where,
+          status: {
+            in: inApprovalStatuses
+          }
+        },
+        _sum: {
+          grossAmount: true
+        }
+      }),
+      // Valor médio por solicitação
+      prisma.paymentRequest.aggregate({
+        where,
+        _avg: {
+          grossAmount: true
+        }
+      }),
+      // Contagem de solicitações pagas (para taxa de conversão)
+      prisma.paymentRequest.count({
+        where: {
+          ...where,
+          status: {
+            in: paidStatuses
+          }
+        }
+      }),
+      // Contagem de solicitações submetidas
+      prisma.paymentRequest.count({
+        where: {
+          ...where,
+          status: PaymentRequestStatus.SUBMITTED
+        }
+      }),
+      // Dados para cálculo de tempo médio de processamento
+      prisma.paymentRequest.findMany({
+        where: {
+          ...where,
+          status: {
+            in: paidStatuses
+          }
+        },
+        select: {
+          createdAt: true,
+          updatedAt: true,
+          schedules: {
+            where: {
+              status: PaymentScheduleStatus.PAID
+            },
+            select: {
+              executedDate: true
+            },
+            take: 1,
+            orderBy: {
+              executedDate: 'desc'
+            }
+          }
+        },
+        take: 100 // Limitar para performance
+      }),
+      // Top fornecedores por valor
+      prisma.paymentRequest.groupBy({
+        by: ['supplierName'],
+        where: {
+          ...where,
+          supplierName: {
+            not: null
+          }
+        },
+        _sum: {
+          grossAmount: true
+        },
+        _count: {
+          _all: true
+        },
+        orderBy: {
+          _sum: {
+            grossAmount: 'desc'
+          }
+        },
+        take: 10
+      }),
+      // Previsão de caixa - próximos 7 dias
+      prisma.paymentRequest.aggregate({
+        where: {
+          ...where,
+          status: {
+            in: [PaymentRequestStatus.SCHEDULED, PaymentRequestStatus.AWAITING_SCHEDULING]
+          },
+          schedules: {
+            some: {
+              scheduledDate: {
+                gte: now,
+                lte: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
+              }
+            }
+          }
+        },
+        _sum: {
+          grossAmount: true
+        }
+      }),
+      // Previsão de caixa - próximos 30 dias
+      prisma.paymentRequest.aggregate({
+        where: {
+          ...where,
+          status: {
+            in: [PaymentRequestStatus.SCHEDULED, PaymentRequestStatus.AWAITING_SCHEDULING]
+          },
+          schedules: {
+            some: {
+              scheduledDate: {
+                gte: now,
+                lte: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)
+              }
+            }
+          }
+        },
+        _sum: {
+          grossAmount: true
+        }
+      }),
+      // Valor vencido
+      prisma.paymentRequest.aggregate({
+        where: {
+          ...where,
+          status: {
+            in: [PaymentRequestStatus.SUBMITTED, PaymentRequestStatus.BUDGET_APPROVED, PaymentRequestStatus.BUDGET_WARNING, PaymentRequestStatus.COMPLIANCE_PENDING, PaymentRequestStatus.AWAITING_SCHEDULING, PaymentRequestStatus.SCHEDULED]
+          },
+          dueDate: {
+            lt: now
+          }
+        },
+        _sum: {
+          grossAmount: true
+        }
+      }),
+      // Valor a vencer em 7 dias
+      prisma.paymentRequest.aggregate({
+        where: {
+          ...where,
+          status: {
+            in: [PaymentRequestStatus.SUBMITTED, PaymentRequestStatus.BUDGET_APPROVED, PaymentRequestStatus.BUDGET_WARNING, PaymentRequestStatus.COMPLIANCE_PENDING, PaymentRequestStatus.AWAITING_SCHEDULING, PaymentRequestStatus.SCHEDULED]
+          },
+          dueDate: {
+            gte: now,
+            lte: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
+          }
+        },
+        _sum: {
+          grossAmount: true
+        }
+      }),
+      // IDs das requests para buscar distribuição por método de pagamento
+      prisma.paymentRequest.findMany({
+        where,
+        select: { id: true }
+      }),
+      // Contagem de alertas de orçamento
+      prisma.paymentRequest.count({
+        where: {
+          ...where,
+          status: PaymentRequestStatus.BUDGET_WARNING
+        }
       })
     ]);
+
+    // Buscar distribuição por método de pagamento após obter os IDs das requests
+    const requestIds = requestIdsForPaymentMethod.map(r => r.id);
+    const paymentMethodData = requestIds.length > 0 ? await prisma.paymentSchedule.findMany({
+      where: {
+        requestId: { in: requestIds },
+        status: {
+          in: [PaymentScheduleStatus.SCHEDULED, PaymentScheduleStatus.PAID]
+        }
+      },
+      select: {
+        paymentMethod: true,
+        request: {
+          select: {
+            grossAmount: true
+          }
+        }
+      }
+    }) : [];
+
+    // Calcular tempo médio de processamento
+    let averageProcessingTime = 0;
+    if (processingTimeData.length > 0) {
+      const totalDays = processingTimeData.reduce((sum, req) => {
+        const endDate = req.schedules?.[0]?.executedDate 
+          ? new Date(req.schedules[0].executedDate)
+          : new Date(req.updatedAt);
+        const startDate = new Date(req.createdAt);
+        const days = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+        return sum + (days > 0 ? days : 0);
+      }, 0);
+      averageProcessingTime = totalDays / processingTimeData.length;
+    }
+
+    // Calcular taxa de conversão
+    const conversionRate = submittedRequests > 0 
+      ? (paidRequests / submittedRequests) * 100 
+      : 0;
+
+    // Preparar top fornecedores
+    const topSuppliers = topSuppliersData
+      .filter(item => item.supplierName && item._sum)
+      .map(item => ({
+        supplierName: item.supplierName!,
+        count: typeof item._count === 'object' && item._count?._all ? item._count._all : 0,
+        totalAmount: Number(item._sum?.grossAmount ?? 0)
+      }));
+
+    // Calcular previsão de caixa
+    const cashFlowProjection = {
+      next7Days: Number(next7DaysAmount._sum.grossAmount ?? 0),
+      next30Days: Number(next30DaysAmount._sum.grossAmount ?? 0),
+      overdue: Number(overdueAmount._sum.grossAmount ?? 0),
+      dueSoon: Number(dueSoonAmount._sum.grossAmount ?? 0)
+    };
+
+    // Calcular distribuição por método de pagamento
+    const paymentMethodMap = new Map<PaymentMethodEnum, { count: number; totalAmount: number }>();
+    
+    paymentMethodData.forEach(schedule => {
+      const method = schedule.paymentMethod as PaymentMethodEnum;
+      const amount = Number(schedule.request?.grossAmount ?? 0);
+      
+      if (!paymentMethodMap.has(method)) {
+        paymentMethodMap.set(method, { count: 0, totalAmount: 0 });
+      }
+      
+      const current = paymentMethodMap.get(method)!;
+      current.count += 1;
+      current.totalAmount += amount;
+    });
+
+    const totalPaymentAmount = Array.from(paymentMethodMap.values()).reduce(
+      (sum, item) => sum + item.totalAmount,
+      0
+    );
+
+    const paymentMethodDistribution = Array.from(paymentMethodMap.entries()).map(([method, data]) => ({
+      method,
+      count: data.count,
+      totalAmount: data.totalAmount,
+      averageAmount: data.count > 0 ? data.totalAmount / data.count : 0,
+      percentage: totalPaymentAmount > 0 ? (data.totalAmount / totalPaymentAmount) * 100 : 0
+    }));
+
+    // Calcular métricas de orçamento (apenas se canViewAllRequests)
+    let budgetMetrics = undefined;
+    if (canViewAllRequests) {
+      const currentYear = new Date().getFullYear();
+      
+      // Buscar totais de orçamento e utilização por centro de custo
+      const costCenterBalances = await prisma.costCenterBalance.findMany({
+        where: {
+          budgetYear: currentYear
+        },
+        include: {
+          costCenter: {
+            select: {
+              code: true,
+              description: true
+            }
+          }
+        }
+      });
+
+      const totalBudget = costCenterBalances.reduce(
+        (sum, balance) => sum + Number(balance.budgetTotal),
+        0
+      );
+      const usedBudget = costCenterBalances.reduce(
+        (sum, balance) => sum + Number(balance.budgetCommitted) + Number(balance.budgetSpent),
+        0
+      );
+      const availableBudget = costCenterBalances.reduce(
+        (sum, balance) => sum + Number(balance.budgetAvailable),
+        0
+      );
+      const utilizationRate = totalBudget > 0 ? (usedBudget / totalBudget) * 100 : 0;
+
+      // Top centros de custo por utilização
+      const topCostCenters = costCenterBalances
+        .map(balance => {
+          const budgetTotal = Number(balance.budgetTotal);
+          const totalUsed = Number(balance.budgetCommitted) + Number(balance.budgetSpent);
+          const utilizationRate = budgetTotal > 0 ? (totalUsed / budgetTotal) * 100 : 0;
+          return {
+            costCenterCode: balance.costCenter.code,
+            costCenterName: balance.costCenter.description || balance.costCenter.code,
+            utilizationRate: Math.round(utilizationRate * 10) / 10,
+            totalAmount: totalUsed,
+            budgetTotal
+          };
+        })
+        .filter(cc => cc.budgetTotal > 0)
+        .sort((a, b) => b.utilizationRate - a.utilizationRate)
+        .slice(0, 10);
+
+      budgetMetrics = {
+        totalBudget,
+        usedBudget,
+        availableBudget,
+        utilizationRate: Math.round(utilizationRate * 10) / 10,
+        warningsCount: budgetWarningsCount,
+        topCostCenters
+      };
+    }
 
     return {
       totalRequests: overview,
@@ -1901,8 +2273,18 @@ export class JAPFinanceService {
       dueSoonCount,
       amounts: {
         gross: Number(sumAmounts._sum.grossAmount ?? 0),
-        net: Number(sumAmounts._sum.grossAmount ?? 0) // Usar grossAmount como net agora
-      }
+        net: Number(sumAmounts._sum.grossAmount ?? 0), // Usar grossAmount como net agora
+        paid: Number(paidAmounts._sum.grossAmount ?? 0),
+        pending: Number(pendingAmounts._sum.grossAmount ?? 0),
+        inApproval: Number(inApprovalAmounts._sum.grossAmount ?? 0)
+      },
+      averageAmount: Number(averageAmountResult._avg.grossAmount ?? 0),
+      averageProcessingTime: Math.round(averageProcessingTime * 10) / 10, // Arredondar para 1 casa decimal
+      conversionRate: Math.round(conversionRate * 10) / 10, // Arredondar para 1 casa decimal
+      topSuppliers,
+      budgetMetrics,
+      cashFlowProjection,
+      paymentMethodDistribution
     };
   }
 

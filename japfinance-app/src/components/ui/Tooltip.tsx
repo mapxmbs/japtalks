@@ -1,75 +1,59 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, ReactNode } from 'react';
+import clsx from 'clsx';
 
 interface TooltipProps {
-  content: React.ReactNode;
+  content: string | ReactNode;
+  children: ReactNode;
   position?: 'top' | 'bottom' | 'left' | 'right';
-  children: React.ReactElement;
   className?: string;
 }
 
-export const Tooltip: React.FC<TooltipProps> = ({
-  content,
+export const Tooltip = ({ 
+  content, 
+  children, 
   position = 'top',
-  children,
-  className = '',
-}) => {
+  className 
+}: TooltipProps) => {
   const [isVisible, setIsVisible] = useState(false);
-  const tooltipRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (isVisible && tooltipRef.current && triggerRef.current) {
-      const tooltip = tooltipRef.current;
-      const trigger = triggerRef.current;
-      const rect = trigger.getBoundingClientRect();
+  const positionClasses = {
+    top: 'bottom-full left-1/2 -translate-x-1/2 mb-2',
+    bottom: 'top-full left-1/2 -translate-x-1/2 mt-2',
+    left: 'right-full top-1/2 -translate-y-1/2 mr-2',
+    right: 'left-full top-1/2 -translate-y-1/2 ml-2',
+  };
 
-      switch (position) {
-        case 'top':
-          tooltip.style.bottom = `${window.innerHeight - rect.top + 8}px`;
-          tooltip.style.left = `${rect.left + rect.width / 2}px`;
-          tooltip.style.transform = 'translateX(-50%)';
-          break;
-        case 'bottom':
-          tooltip.style.top = `${rect.bottom + 8}px`;
-          tooltip.style.left = `${rect.left + rect.width / 2}px`;
-          tooltip.style.transform = 'translateX(-50%)';
-          break;
-        case 'left':
-          tooltip.style.top = `${rect.top + rect.height / 2}px`;
-          tooltip.style.right = `${window.innerWidth - rect.left + 8}px`;
-          tooltip.style.transform = 'translateY(-50%)';
-          break;
-        case 'right':
-          tooltip.style.top = `${rect.top + rect.height / 2}px`;
-          tooltip.style.left = `${rect.right + 8}px`;
-          tooltip.style.transform = 'translateY(-50%)';
-          break;
-      }
-    }
-  }, [isVisible, position]);
+  const arrowClasses = {
+    top: 'top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-japhub-black',
+    bottom: 'bottom-full left-1/2 -translate-x-1/2 border-4 border-transparent border-b-japhub-black',
+    left: 'left-full top-1/2 -translate-y-1/2 border-4 border-transparent border-l-japhub-black',
+    right: 'right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-japhub-black',
+  };
 
   return (
-    <>
-      <div
-        ref={triggerRef}
-        onMouseEnter={() => setIsVisible(true)}
-        onMouseLeave={() => setIsVisible(false)}
-        className="inline-block"
-      >
-        {children}
-      </div>
+    <div 
+      className={clsx('relative inline-block', className)}
+      onMouseEnter={() => setIsVisible(true)}
+      onMouseLeave={() => setIsVisible(false)}
+      onFocus={() => setIsVisible(true)}
+      onBlur={() => setIsVisible(false)}
+    >
+      {children}
       {isVisible && (
         <div
-          ref={tooltipRef}
-          className={`fixed z-50 px-2 py-1 text-xs text-white bg-gray-900 rounded shadow-lg pointer-events-none whitespace-pre-line ${className}`}
-          style={{
-            maxWidth: '300px',
-          }}
+          role="tooltip"
+          className={clsx(
+            'absolute z-50',
+            positionClasses[position],
+            'bg-japhub-black text-white text-sm rounded-lg p-3',
+            'max-w-xs shadow-lg',
+            'animate-fade-in'
+          )}
         >
           {content}
+          <div className={clsx('absolute', arrowClasses[position])} />
         </div>
       )}
-    </>
+    </div>
   );
 };
-

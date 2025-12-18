@@ -133,6 +133,7 @@ export const DepartmentsPage = () => {
 
       {departments.length === 0 ? (
         <EmptyState
+          icon={Building2}
           title="Nenhum departamento encontrado"
           description="Não há departamentos cadastrados ou você não tem permissão para visualizá-los."
         />

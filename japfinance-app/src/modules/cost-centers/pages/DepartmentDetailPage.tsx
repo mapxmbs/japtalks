@@ -176,15 +176,13 @@ export const DepartmentDetailPage = () => {
   if (!department) {
     return (
       <EmptyState
+        icon={Building2}
         title="Departamento não encontrado"
         description="O departamento solicitado não foi encontrado ou você não tem permissão para visualizá-lo."
-        action={
-          <Link to="/cost-centers">
-            <button className="mt-4 rounded-lg bg-info-500 px-4 py-2 text-white hover:bg-info-600">
-              Voltar para Departamentos
-            </button>
-          </Link>
-        }
+        action={{
+          label: 'Voltar para Departamentos',
+          onClick: () => navigate('/cost-centers')
+        }}
       />
     );
   }
@@ -394,6 +392,7 @@ export const DepartmentDetailPage = () => {
         </section>
       ) : (
         <EmptyState
+          icon={Building2}
           title="Nenhum centro de custo encontrado"
           description={
             searchTerm

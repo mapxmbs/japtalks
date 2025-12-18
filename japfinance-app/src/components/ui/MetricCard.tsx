@@ -73,16 +73,16 @@ export const MetricCard = ({
   return (
     <div
       className={clsx(
-        'relative overflow-hidden rounded-3xl border shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl',
-        layout === 'default' ? 'p-8' : 'p-6',
-        'flex flex-col items-center justify-center text-center',
+        'relative overflow-hidden rounded-2xl border shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl',
+        layout === 'default' ? 'p-6' : 'p-5',
+        'flex flex-col items-center justify-center text-center min-h-[180px]',
         className,
       )}
       style={{ background: tokens.background, borderColor: tokens.border }}
     >
       <div className="flex flex-col items-center justify-center gap-4 w-full">
         <div
-          className="rounded-2xl p-4 shadow-md flex items-center justify-center"
+          className="rounded-2xl p-3 shadow-md flex items-center justify-center"
           style={{
             backgroundColor: tokens.iconBg,
             color: tokens.iconColor,
@@ -91,7 +91,7 @@ export const MetricCard = ({
           {(() => {
             if (typeof Icon === 'function') {
               const IconComponent = Icon as LucideIcon;
-              return <IconComponent className="h-8 w-8" strokeWidth={1.5} />;
+              return <IconComponent className="h-6 w-6" strokeWidth={1.5} />;
             }
             if (isValidElement(Icon)) {
               return Icon;
@@ -100,34 +100,26 @@ export const MetricCard = ({
           })()}
         </div>
         <div className="flex flex-col items-center justify-center gap-2 w-full px-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-japhub-gray-medium">{title}</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-japhub-gray-medium leading-tight">{title}</p>
           <p className={clsx(
-            'font-sans text-japhub-black font-bold break-words text-center w-full',
-            layout === 'default' 
-              ? value.length > 20 
-                ? 'text-xl' 
-                : value.length > 12
-                ? 'text-2xl'
-                : 'text-3xl'
-              : value.length > 15
-              ? 'text-lg'
-              : 'text-xl'
+            'font-sans text-japhub-black font-bold break-words text-center w-full leading-tight',
+            layout === 'default' ? 'text-2xl' : 'text-xl'
           )}>
             {value}
           </p>
-          {caption && <p className="mt-1 text-sm text-japhub-gray-medium max-w-xs">{caption}</p>}
+          {caption && <p className="mt-1 text-xs text-japhub-gray-medium max-w-xs leading-relaxed">{caption}</p>}
         </div>
       </div>
       {trend && (
         <div
           className={clsx(
-            'mt-6 inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.2em]',
+            'mt-4 inline-flex items-center justify-center gap-2 rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.15em]',
             trendStyles[trend.tone],
           )}
         >
           {trend.value}
           {trend.description && (
-            <span className="font-normal normal-case text-japhub-gray-medium">{trend.description}</span>
+            <span className="font-normal normal-case text-japhub-gray-medium text-[9px]">{trend.description}</span>
           )}
         </div>
       )}

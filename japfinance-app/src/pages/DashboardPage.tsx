@@ -1,6 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Wallet, Building2, TrendingUp, AlertTriangle, ArrowRight, PlusCircle, FileText, ShieldCheck, CreditCard, Clock, CheckCircle2, BarChart3, PieChart, RefreshCw, Info } from 'lucide-react';
 import { MetricCard } from '../components/ui/MetricCard';
+import { MetricCardSkeleton } from '../components/ui/MetricCardSkeleton';
+import { ChartSkeleton } from '../components/ui/ChartSkeleton';
+import { EmptyState } from '../components/ui/EmptyState';
+import { Tooltip } from '../components/ui/Tooltip';
 import { Button } from '../components/ui/Button';
 import { japFinanceApi } from '../services/japFinanceApi';
 import { useEffect, useState, useMemo, useCallback } from 'react';
@@ -12,9 +16,9 @@ import { StatusBadge } from '../components/ui/StatusBadge';
 import { PaymentRequestCard } from '../components/requests/PaymentRequestCard';
 import { PENDING_STATUSES, COMPLETED_STATUSES, REQUEST_LIMITS } from '../utils/constants';
 import { getStatusStyle } from '../utils/status';
-import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
+import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend } from 'recharts';
 import { PaymentRequestType } from '../services/types';
-import { DateRangeFilter, PeriodOption, DateRange, getPeriodDates } from '../components/filters/DateRangeFilter';
+import { PeriodOption, DateRange, getPeriodDates } from '../components/filters/DateRangeFilter';
 import { DashboardFilters } from '../components/dashboard/DashboardFilters';
 import { DashboardFilters as DashboardFiltersType, TimelineData } from '../services/types';
 import { TimelineChart } from '../components/dashboard/TimelineChart';
@@ -99,6 +103,50 @@ export const DashboardPage = () => {
   // Calcular valor total programado (soma de todas as solicitações)
   const totalProgrammedAmount = useMemo(() => {
     return metrics?.amounts.gross || 0;
+  }, [metrics]);
+
+  // Métricas financeiras
+  const paidAmount = useMemo(() => {
+    return metrics?.amounts.paid || 0;
+  }, [metrics]);
+
+  const pendingAmount = useMemo(() => {
+    return metrics?.amounts.pending || 0;
+  }, [metrics]);
+
+  const inApprovalAmount = useMemo(() => {
+    return metrics?.amounts.inApproval || 0;
+  }, [metrics]);
+
+  const averageAmount = useMemo(() => {
+    return metrics?.averageAmount || 0;
+  }, [metrics]);
+
+  const averageProcessingTime = useMemo(() => {
+    return metrics?.averageProcessingTime || 0;
+  }, [metrics]);
+
+  const conversionRate = useMemo(() => {
+    return metrics?.conversionRate || 0;
+  }, [metrics]);
+
+  const topSuppliers = useMemo(() => {
+    return metrics?.topSuppliers || [];
+  }, [metrics]);
+
+  // Métricas de orçamento
+  const budgetMetrics = useMemo(() => {
+    return metrics?.budgetMetrics;
+  }, [metrics]);
+
+  // Previsão de caixa
+  const cashFlowProjection = useMemo(() => {
+    return metrics?.cashFlowProjection;
+  }, [metrics]);
+
+  // Distribuição por método de pagamento
+  const paymentMethodDistribution = useMemo(() => {
+    return metrics?.paymentMethodDistribution || [];
   }, [metrics]);
 
   // Nota: O valor pago por status não está disponível no backend atual
@@ -271,10 +319,14 @@ export const DashboardPage = () => {
     
     setIsRefreshing(true);
     
+    // Mostrar toast de loading
+    const toastId = toast.loading('Atualizando dashboard...', { id: 'refresh' });
+    
     try {
       // Se for apenas solicitante, não carregar métricas gerais
       if (isRequesterOnly) {
         setIsRefreshing(false);
+        toast.dismiss(toastId);
         return;
       }
       
@@ -313,11 +365,13 @@ export const DashboardPage = () => {
       }
       
       setLastUpdated(new Date());
-      toast.success('Dashboard atualizado com sucesso');
+      toast.success('Dashboard atualizado com sucesso!', { id: toastId });
     } catch (error: any) {
       console.error('[DashboardPage] Erro ao atualizar métricas:', error);
       if (error?.response?.status !== 403 && error?.response?.status !== 500) {
-        toast.error('Não foi possível atualizar as métricas.');
+        toast.error('Não foi possível atualizar as métricas.', { id: toastId });
+      } else {
+        toast.dismiss(toastId);
       }
     } finally {
       setIsRefreshing(false);
@@ -507,6 +561,27 @@ export const DashboardPage = () => {
 
   const COLORS = ['#2563EB', '#059669', '#F59E0B', '#EF4444', '#8B5CF6', '#06B6D4', '#EC4899'];
 
+  // Mapeamento de métodos de pagamento para português
+  const PAYMENT_METHOD_LABELS: Record<string, string> = {
+    PIX: 'PIX',
+    BOLETO: 'Boleto',
+    CARD: 'Cartão',
+    TED: 'TED',
+    TRANSFER: 'Transferência',
+    TEF: 'TEF'
+  };
+
+  // Preparar dados para gráfico de métodos de pagamento
+  const paymentMethodChartData = useMemo(() => {
+    if (!paymentMethodDistribution || paymentMethodDistribution.length === 0) return [];
+    return paymentMethodDistribution.map(item => ({
+      name: PAYMENT_METHOD_LABELS[item.method] || item.method,
+      value: item.totalAmount,
+      count: item.count,
+      percentage: item.percentage
+    }));
+  }, [paymentMethodDistribution]);
+
   // Handlers para ações
   const handleCompliance = useCallback((request: PaymentRequest) => {
     navigate('/jappay/compliance');
@@ -519,17 +594,9 @@ export const DashboardPage = () => {
   // Aguardar permissões carregarem antes de renderizar
   if (isLoadingPermissions) {
     return (
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {Array.from({ length: 6 }).map((_, index) => (
-          <div
-            key={index}
-            className="glass-card animate-pulse bg-white/60 p-6"
-            style={{
-              backgroundImage:
-                'linear-gradient(110deg, rgba(255,255,255,0) 0%, rgba(242, 238, 233, 0.7) 40%, rgba(255,255,255,0) 60%)',
-              backgroundSize: '200% 100%',
-            }}
-          />
+          <MetricCardSkeleton key={index} />
         ))}
       </div>
     );
@@ -593,21 +660,15 @@ export const DashboardPage = () => {
               ))}
             </div>
           ) : myRequests.length === 0 ? (
-            <div className="glass-card p-8 sm:p-12 text-center">
-              <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-neutral-100 mb-6">
-                <FileText className="h-10 w-10 text-japhub-gray-medium opacity-50" />
-              </div>
-              <h3 className="mb-2 font-sans text-lg sm:text-xl font-semibold text-japhub-black">Nenhuma solicitação encontrada</h3>
-              <p className="mb-6 text-sm text-japhub-gray-medium max-w-md mx-auto">
-                Você ainda não possui solicitações cadastradas. Comece criando sua primeira solicitação de pagamento.
-              </p>
-              <Link to="/jappay/requests">
-                <Button>
-                  <PlusCircle className="mr-2 h-4 w-4" />
-                  Criar Primeira Solicitação
-                </Button>
-              </Link>
-            </div>
+            <EmptyState
+              icon={FileText}
+              title="Nenhuma solicitação encontrada"
+              description="Você ainda não possui solicitações cadastradas. Comece criando sua primeira solicitação de pagamento."
+              action={{
+                label: 'Criar Primeira Solicitação',
+                onClick: () => navigate('/jappay/requests')
+              }}
+            />
           ) : (
             <div className="space-y-4">
               {myRequests.slice(0, REQUEST_LIMITS.DASHBOARD_REQUESTS).map((request) => {
@@ -616,7 +677,8 @@ export const DashboardPage = () => {
                 <Link
                   key={request.id}
                   to={`/jappay/requests`}
-                  className="glass-card block p-6 transition-all duration-300 hover:shadow-xl hover:-translate-y-1"
+                  className="glass-card block p-6 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-info-400 rounded-2xl"
+                  aria-label={`Ver solicitação ${request.expenseType} de ${formatCurrencyBRL(request.amount || 0)}`}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex-1">
@@ -654,37 +716,23 @@ export const DashboardPage = () => {
 
   if (isLoading || !metrics) {
     return (
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 6 }).map((_, index) => (
-          <div
-            key={index}
-            className="glass-card animate-pulse bg-white/60 p-6"
-            style={{
-              backgroundImage:
-                'linear-gradient(110deg, rgba(255,255,255,0) 0%, rgba(242, 238, 233, 0.7) 40%, rgba(255,255,255,0) 60%)',
-              backgroundSize: '200% 100%',
-            }}
-          />
-        ))}
+      <div className="space-y-6 md:space-y-8 lg:space-y-12">
+        <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <MetricCardSkeleton key={index} />
+          ))}
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <ChartSkeleton />
+          <ChartSkeleton />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-12">
-      {/* Seção de Filtros Temporais */}
-      {canViewAll && (
-        <section className="glass-card p-6">
-          <DateRangeFilter
-            selectedPeriod={selectedPeriod}
-            dateRange={dateRange}
-            onPeriodChange={setSelectedPeriod}
-            onDateRangeChange={setDateRange}
-          />
-        </section>
-      )}
-
-      {/* Seção de Filtros Avançados */}
+    <main className="space-y-6 md:space-y-8 lg:space-y-12">
+      {/* Seção de Filtros Unificados */}
       {canViewAll && (
         <DashboardFilters
           filters={advancedFilters}
@@ -692,59 +740,89 @@ export const DashboardPage = () => {
           onClear={() => setAdvancedFilters({})}
           canViewAllCostCenters={canViewAllCostCenters()}
           departmentIds={permissions?.departmentIds || []}
+          selectedPeriod={selectedPeriod}
+          dateRange={dateRange}
+          onPeriodChange={setSelectedPeriod}
+          onDateRangeChange={setDateRange}
         />
       )}
 
-      {/* Seção de Métricas Principais */}
-      <section className="space-y-8">
+      {/* Seção Hero - KPIs Principais */}
+      <section className="space-y-6 md:space-y-8" aria-labelledby="hero-heading">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="mb-2 font-sans text-3xl font-bold text-japhub-black">Visão Geral</h2>
-          <p className="text-sm text-japhub-gray-medium">Indicadores principais do sistema de pagamentos</p>
+          <div>
+            <h1 id="hero-heading" className="mb-2 font-sans text-4xl font-bold text-japhub-black">
+              Dashboard Financeiro
+            </h1>
+            <p className="text-sm text-japhub-gray-medium">
+              Visão geral do período selecionado
+            </p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
             {lastUpdated && (
-              <div key={relativeTimeKey} className="flex items-center gap-2 text-xs text-japhub-gray-medium">
-                <Clock className="h-3 w-3" />
-                <span className="hidden sm:inline">Atualizado {formatRelativeTime(lastUpdated)}</span>
-                <span className="sm:hidden">{formatRelativeTime(lastUpdated)}</span>
+              <div 
+                key={relativeTimeKey} 
+                className="flex items-center gap-2 text-xs text-japhub-gray-medium"
+                aria-live="polite"
+              >
+                <Clock className="h-3 w-3" aria-hidden="true" />
+                <span className="hidden sm:inline">
+                  Atualizado {formatRelativeTime(lastUpdated)}
+                </span>
+                <span className="sm:hidden">
+                  {formatRelativeTime(lastUpdated)}
+                </span>
               </div>
             )}
             <button
               onClick={handleRefresh}
               disabled={isRefreshing}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-neutral-200 text-sm font-medium text-japhub-black hover:bg-neutral-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              aria-label={isRefreshing ? 'Atualizando dados...' : 'Atualizar dashboard'}
+              aria-busy={isRefreshing}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-neutral-200 text-sm font-medium text-japhub-black hover:bg-neutral-50 transition-all duration-200 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span className="hidden sm:inline">Atualizar</span>
             </button>
           </div>
         </div>
-        
-        {/* Métricas de Volume e Valor */}
-        <div className="space-y-4">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-japhub-gray-medium">Volume e Valores</h3>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+
+        {/* KPIs Principais - Destaque */}
+        <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+          <Tooltip content="Somatório de todas as solicitações criadas no período selecionado">
             <MetricCard
-              title="Solicitações totais"
-              value={metrics.totalRequests.toString()}
-              caption="Fluxo completo desde a solicitação ao pagamento."
-              icon={Wallet}
-              variant="neutral"
-              trend={calculateTrend(metrics.totalRequests, previousMetrics?.totalRequests || null)}
-            />
-            <MetricCard
-              title="Valor total programado"
+              title="Valor Total Programado"
               value={formatCurrencyBRL(totalProgrammedAmount)}
-              caption="Somatório de todas as solicitações no período."
+              caption="Somatório de todas as solicitações no período"
               icon={TrendingUp}
               variant="info"
               trend={calculateTrend(totalProgrammedAmount, previousMetrics?.amounts.gross || null)}
             />
+          </Tooltip>
+          <Tooltip content="Solicitações que requerem atenção imediata por estarem vencidas ou próximas ao vencimento">
             <MetricCard
-              title="Pagamentos concluídos"
+              title="Alertas Críticos"
+              value={`${metrics.overdueCount + metrics.dueSoonCount}`}
+              caption="Requerem atenção imediata"
+              icon={AlertTriangle}
+              variant="danger"
+            />
+          </Tooltip>
+          <Tooltip content="Total de solicitações criadas no período">
+            <MetricCard
+              title="Solicitações Totais"
+              value={metrics.totalRequests.toString()}
+              caption="Total de solicitações no período"
+              icon={Wallet}
+              variant="neutral"
+              trend={calculateTrend(metrics.totalRequests, previousMetrics?.totalRequests || null)}
+            />
+          </Tooltip>
+          <Tooltip content="Solicitações finalizadas com comprovante de pagamento">
+            <MetricCard
+              title="Pagamentos Concluídos"
               value={approvedCount.toString()}
-              caption="Solicitações finalizadas com comprovante."
+              caption="Solicitações finalizadas"
               icon={CheckCircle2}
               variant="success"
               trend={calculateTrend(
@@ -754,64 +832,290 @@ export const DashboardPage = () => {
                   .reduce((acc, curr) => acc + curr.count, 0) || null
               )}
             />
-            <MetricCard
-              title="Alertas críticos"
-              value={`${metrics.overdueCount}${metrics.dueSoonCount > 0 ? ` + ${metrics.dueSoonCount}` : ''}`}
-              caption={metrics.dueSoonCount > 0 
-                ? `${metrics.overdueCount} vencidas, ${metrics.dueSoonCount} próximas ao vencimento`
-                : "Solicitações fora do SLA ou sem disponibilidade."
-              }
-              icon={AlertTriangle}
-              variant="danger"
-            />
-          </div>
+          </Tooltip>
         </div>
+      </section>
+
+      {/* Seção de Fluxo de Caixa */}
+      <section className="space-y-6 md:space-y-8" aria-labelledby="cashflow-heading">
+        <div>
+          <h2 id="cashflow-heading" className="mb-2 font-sans text-3xl font-bold text-japhub-black">
+            Fluxo de Caixa
+          </h2>
+          <p className="text-sm text-japhub-gray-medium">
+            Análise financeira dos pagamentos e valores em processamento
+          </p>
+        </div>
+        
+        <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+          <Tooltip content="Valor total efetivamente pago no período (status PAID/CLOSED)">
+            <MetricCard
+              title="Valor Total Pago"
+              value={formatCurrencyBRL(paidAmount)}
+              caption="Pagamentos efetivamente realizados"
+              icon={CheckCircle2}
+              variant="success"
+              trend={calculateTrend(paidAmount, previousMetrics?.amounts.paid || null)}
+            />
+          </Tooltip>
+          <Tooltip content="Valor aguardando programação ou execução de pagamento">
+            <MetricCard
+              title="Valor Pendente"
+              value={formatCurrencyBRL(pendingAmount)}
+              caption="Aguardando programação/execução"
+              icon={Clock}
+              variant="warning"
+              trend={calculateTrend(pendingAmount, previousMetrics?.amounts.pending || null)}
+            />
+          </Tooltip>
+          <Tooltip content="Valor em processo de aprovação (compliance ou budget)">
+            <MetricCard
+              title="Valor em Aprovação"
+              value={formatCurrencyBRL(inApprovalAmount)}
+              caption="Aguardando análise de compliance/budget"
+              icon={ShieldCheck}
+              variant="info"
+              trend={calculateTrend(inApprovalAmount, previousMetrics?.amounts.inApproval || null)}
+            />
+          </Tooltip>
+          <Tooltip content="Valor médio por solicitação de pagamento">
+            <MetricCard
+              title="Valor Médio"
+              value={formatCurrencyBRL(averageAmount)}
+              caption="Média por solicitação"
+              icon={BarChart3}
+              variant="neutral"
+              trend={calculateTrend(averageAmount, previousMetrics?.averageAmount || null)}
+            />
+          </Tooltip>
+        </div>
+      </section>
+
+      {/* Seção de Previsão de Caixa - Apenas para usuários que podem ver todas as solicitações */}
+      {canViewAll && cashFlowProjection && (
+        <section className="space-y-6 md:space-y-8" aria-labelledby="cashflow-projection-heading">
+          <div>
+            <h2 id="cashflow-projection-heading" className="mb-2 font-sans text-3xl font-bold text-japhub-black">
+              Previsão de Caixa
+            </h2>
+            <p className="text-sm text-japhub-gray-medium">
+              Projeção de pagamentos futuros e valores vencidos
+            </p>
+          </div>
+          
+          <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+            <Tooltip content="Valor programado para pagamento nos próximos 7 dias">
+              <MetricCard
+                title="Próximos 7 Dias"
+                value={formatCurrencyBRL(cashFlowProjection.next7Days)}
+                caption="Valor a pagar em 7 dias"
+                icon={Clock}
+                variant="info"
+              />
+            </Tooltip>
+            <Tooltip content="Valor programado para pagamento nos próximos 30 dias">
+              <MetricCard
+                title="Próximos 30 Dias"
+                value={formatCurrencyBRL(cashFlowProjection.next30Days)}
+                caption="Valor a pagar em 30 dias"
+                icon={TrendingUp}
+                variant="info"
+              />
+            </Tooltip>
+            <Tooltip content="Valor de solicitações com data de vencimento já passada">
+              <MetricCard
+                title="Valor Vencido"
+                value={formatCurrencyBRL(cashFlowProjection.overdue)}
+                caption="Pagamentos em atraso"
+                icon={AlertTriangle}
+                variant="danger"
+              />
+            </Tooltip>
+            <Tooltip content="Valor de solicitações que vencem nos próximos 7 dias">
+              <MetricCard
+                title="A Vencer (7 dias)"
+                value={formatCurrencyBRL(cashFlowProjection.dueSoon)}
+                caption="Vencimento próximo"
+                icon={AlertTriangle}
+                variant="warning"
+              />
+            </Tooltip>
+          </div>
+        </section>
+      )}
+
+      {/* Seção de Orçamento e Planejamento - Apenas para usuários que podem ver todas as solicitações */}
+      {canViewAll && budgetMetrics && (
+        <section className="space-y-6 md:space-y-8" aria-labelledby="budget-heading">
+          <div>
+            <h2 id="budget-heading" className="mb-2 font-sans text-3xl font-bold text-japhub-black">
+              Orçamento e Planejamento
+            </h2>
+            <p className="text-sm text-japhub-gray-medium">
+              Análise de utilização do orçamento por centro de custo
+            </p>
+          </div>
+          
+          <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+            <Tooltip content="Orçamento total disponível para o ano atual">
+              <MetricCard
+                title="Orçamento Total"
+                value={formatCurrencyBRL(budgetMetrics.totalBudget)}
+                caption="Orçamento anual disponível"
+                icon={Wallet}
+                variant="info"
+              />
+            </Tooltip>
+            <Tooltip content="Orçamento já utilizado (comprometido + gasto)">
+              <MetricCard
+                title="Orçamento Utilizado"
+                value={formatCurrencyBRL(budgetMetrics.usedBudget)}
+                caption={`${formatPercent(budgetMetrics.utilizationRate)} de utilização`}
+                icon={TrendingUp}
+                variant={budgetMetrics.utilizationRate > 90 ? "danger" : budgetMetrics.utilizationRate > 75 ? "warning" : "success"}
+              />
+            </Tooltip>
+            <Tooltip content="Orçamento ainda disponível para uso">
+              <MetricCard
+                title="Orçamento Disponível"
+                value={formatCurrencyBRL(budgetMetrics.availableBudget)}
+                caption="Saldo disponível"
+                icon={CheckCircle2}
+                variant="success"
+              />
+            </Tooltip>
+            <Tooltip content="Solicitações com alerta de orçamento">
+              <MetricCard
+                title="Alertas de Orçamento"
+                value={budgetMetrics.warningsCount.toString()}
+                caption="Solicitações com BUDGET_WARNING"
+                icon={AlertTriangle}
+                variant="warning"
+              />
+            </Tooltip>
+          </div>
+
+          {/* Top Centros de Custo por Utilização */}
+          {budgetMetrics.topCostCenters && budgetMetrics.topCostCenters.length > 0 && (
+            <div className="glass-card p-6">
+              <h3 className="mb-4 text-lg font-semibold text-japhub-black">Top Centros de Custo por Utilização</h3>
+              <div className="space-y-3">
+                {budgetMetrics.topCostCenters.slice(0, 10).map((cc, index) => (
+                  <div
+                    key={cc.costCenterCode}
+                    className="flex items-center justify-between p-3 border border-neutral-200 rounded-lg hover:border-info-300 transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-info-100 text-info-700 font-bold text-xs">
+                        {index + 1}
+                      </div>
+                      <div>
+                        <p className="font-medium text-japhub-black">{cc.costCenterName}</p>
+                        <p className="text-xs text-japhub-gray-medium">{cc.costCenterCode}</p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-semibold text-japhub-black">{formatPercent(cc.utilizationRate)}</p>
+                      <p className="text-xs text-japhub-gray-medium">{formatCurrencyBRL(cc.totalAmount)}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Seção de Métricas Principais */}
+      <section className="space-y-6 md:space-y-8" aria-labelledby="metrics-heading">
+        <div>
+          <h2 id="metrics-heading" className="mb-2 font-sans text-3xl font-bold text-japhub-black">
+            Visão Geral
+          </h2>
+          <p className="text-sm text-japhub-gray-medium">
+            Indicadores principais do sistema de pagamentos
+          </p>
+        </div>
+        
 
         {/* Métricas Secundárias (KPIs) */}
         <div className="space-y-4">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-japhub-gray-medium">Indicadores de Performance</h3>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            <MetricCard
-              title="Taxa de conclusão"
-              value={formatPercent(completionRate)}
-              caption={`${approvedCount} de ${metrics.totalRequests} solicitações finalizadas.`}
-              icon={CheckCircle2}
-              variant="success"
-              trend={calculateTrend(
-                completionRate,
-                previousMetrics && previousMetrics.totalRequests > 0
-                  ? ((previousMetrics.totalsByStatus
-                      ?.filter((item) => COMPLETED_STATUSES.includes(item.status as any))
-                      .reduce((acc, curr) => acc + curr.count, 0) || 0) /
-                      previousMetrics.totalRequests) * 100
-                  : null
-              )}
-            />
-            <MetricCard
-              title="Solicitações em andamento"
-              value={(metrics.totalRequests - approvedCount).toString()}
-              caption="Solicitações aguardando processamento ou aprovação."
-              icon={Clock}
-              variant="warning"
-              trend={calculateTrend(
-                metrics.totalRequests - approvedCount,
-                previousMetrics 
-                  ? previousMetrics.totalRequests - (previousMetrics.totalsByStatus
-                      ?.filter((item) => COMPLETED_STATUSES.includes(item.status as any))
-                      .reduce((acc, curr) => acc + curr.count, 0) || 0)
-                  : null
-              )}
-            />
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-japhub-gray-medium">
+            Indicadores de Performance
+          </h3>
+          <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+            <Tooltip content="Percentual de solicitações finalizadas em relação ao total">
+              <MetricCard
+                title="Taxa de Conclusão"
+                value={formatPercent(completionRate)}
+                caption={`${approvedCount} de ${metrics.totalRequests} finalizadas`}
+                icon={CheckCircle2}
+                variant="success"
+                trend={calculateTrend(
+                  completionRate,
+                  previousMetrics && previousMetrics.totalRequests > 0
+                    ? ((previousMetrics.totalsByStatus
+                        ?.filter((item) => COMPLETED_STATUSES.includes(item.status as any))
+                        .reduce((acc, curr) => acc + curr.count, 0) || 0) /
+                        previousMetrics.totalRequests) * 100
+                    : null
+                )}
+              />
+            </Tooltip>
+            <Tooltip content="Tempo médio desde a criação da solicitação até o pagamento efetivo">
+              <MetricCard
+                title="Tempo Médio de Processamento"
+                value={`${averageProcessingTime.toFixed(1)} dias`}
+                caption="Da solicitação ao pagamento"
+                icon={Clock}
+                variant="info"
+                trend={calculateTrend(averageProcessingTime, previousMetrics?.averageProcessingTime || null)}
+              />
+            </Tooltip>
+            <Tooltip content="Percentual de solicitações que foram de SUBMITTED para PAID">
+              <MetricCard
+                title="Taxa de Conversão"
+                value={formatPercent(conversionRate)}
+                caption="Solicitações convertidas em pagamentos"
+                icon={TrendingUp}
+                variant="success"
+                trend={calculateTrend(conversionRate, previousMetrics?.conversionRate || null)}
+              />
+            </Tooltip>
+            <Tooltip content="Solicitações aguardando processamento ou aprovação">
+              <MetricCard
+                title="Solicitações em Andamento"
+                value={(metrics.totalRequests - approvedCount).toString()}
+                caption="Aguardando processamento ou aprovação"
+                icon={Clock}
+                variant="warning"
+                trend={calculateTrend(
+                  metrics.totalRequests - approvedCount,
+                  previousMetrics 
+                    ? previousMetrics.totalRequests - (previousMetrics.totalsByStatus
+                        ?.filter((item) => COMPLETED_STATUSES.includes(item.status as any))
+                        .reduce((acc, curr) => acc + curr.count, 0) || 0)
+                    : null
+                )}
+              />
+            </Tooltip>
           </div>
         </div>
       </section>
 
       {/* Seção de Ações Pendentes */}
       {(hasApprovePermission || hasExecutePermission) && (
-      <section className="space-y-8">
+      <section className="space-y-6 md:space-y-8" aria-labelledby="pending-actions-heading">
           <div>
-            <h2 className="mb-2 font-sans text-3xl font-bold text-japhub-black">Ações Pendentes</h2>
-            <p className="text-sm text-japhub-gray-medium">Solicitações que requerem sua atenção</p>
+            <h2 id="pending-actions-heading" className="mb-2 font-sans text-3xl font-bold text-japhub-black">
+              Ações Pendentes
+            </h2>
+            <p className="text-sm text-japhub-gray-medium">
+              Solicitações que requerem sua atenção
+            </p>
+            <span className="sr-only">
+              {compliancePendingRequests.length + paymentPendingRequests.length} ações pendentes
+            </span>
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
@@ -841,15 +1145,11 @@ export const DashboardPage = () => {
                     ))}
                   </div>
                 ) : compliancePendingRequests.length === 0 ? (
-                  <div className="text-center py-12">
-                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-success-50 mb-4">
-                      <CheckCircle2 className="h-8 w-8 text-success-600" />
-                    </div>
-                    <h4 className="font-semibold text-base text-japhub-black mb-1">Tudo em dia!</h4>
-                    <p className="text-sm text-japhub-gray-medium max-w-xs mx-auto">
-                      Não há solicitações aguardando análise de compliance no momento.
-                    </p>
-                  </div>
+                  <EmptyState
+                    icon={CheckCircle2}
+                    title="Tudo em dia!"
+                    description="Não há solicitações aguardando análise de compliance no momento."
+                  />
                 ) : (
                   <div className="space-y-3">
                     {compliancePendingRequests.slice(0, 3).map((request) => {
@@ -857,8 +1157,17 @@ export const DashboardPage = () => {
                       return (
                         <div
                           key={request.id}
-                          className="p-4 border border-neutral-200 rounded-lg hover:border-info-300 transition-colors cursor-pointer"
+                          className="p-4 border border-neutral-200 rounded-lg hover:border-info-300 transition-all duration-200 cursor-pointer hover:shadow-md hover:-translate-y-0.5"
                           onClick={() => navigate('/jappay/compliance')}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              navigate('/jappay/compliance');
+                            }
+                          }}
+                          aria-label={`Ver solicitação ${request.expenseType} de ${formatCurrencyBRL(request.amount || 0)}`}
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex-1 min-w-0">
@@ -916,15 +1225,11 @@ export const DashboardPage = () => {
                     ))}
                   </div>
                 ) : paymentPendingRequests.length === 0 ? (
-                  <div className="text-center py-12">
-                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-success-50 mb-4">
-                      <CheckCircle2 className="h-8 w-8 text-success-600" />
-                    </div>
-                    <h4 className="font-semibold text-base text-japhub-black mb-1">Nada pendente!</h4>
-                    <p className="text-sm text-japhub-gray-medium max-w-xs mx-auto">
-                      Não há pagamentos aguardando programação ou execução no momento.
-                    </p>
-                  </div>
+                  <EmptyState
+                    icon={CheckCircle2}
+                    title="Nada pendente!"
+                    description="Não há pagamentos aguardando programação ou execução no momento."
+                  />
                 ) : (
                   <div className="space-y-3">
                     {paymentPendingRequests.slice(0, 3).map((request) => {
@@ -932,8 +1237,17 @@ export const DashboardPage = () => {
                       return (
                         <div
                           key={request.id}
-                          className="p-4 border border-neutral-200 rounded-lg hover:border-success-300 transition-colors cursor-pointer"
+                          className="p-4 border border-neutral-200 rounded-lg hover:border-success-300 transition-all duration-200 cursor-pointer hover:shadow-md hover:-translate-y-0.5"
                           onClick={() => navigate('/jappay/scheduling')}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              navigate('/jappay/scheduling');
+                            }
+                          }}
+                          aria-label={`Ver solicitação ${request.expenseType} de ${formatCurrencyBRL(request.amount || 0)}`}
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex-1 min-w-0">
@@ -968,30 +1282,73 @@ export const DashboardPage = () => {
         </section>
       )}
 
+      {/* Seção de Top Fornecedores - Apenas para usuários que podem ver todas as solicitações */}
+      {canViewAll && topSuppliers.length > 0 && (
+        <section className="space-y-6 md:space-y-8" aria-labelledby="suppliers-heading">
+          <div>
+            <h2 id="suppliers-heading" className="mb-2 font-sans text-3xl font-bold text-japhub-black">
+              Top Fornecedores
+            </h2>
+            <p className="text-sm text-japhub-gray-medium">
+              Fornecedores com maior volume de pagamentos
+            </p>
+          </div>
+          
+          <div className="glass-card p-6">
+            <div className="space-y-4">
+              {topSuppliers.slice(0, 10).map((supplier, index) => (
+                <div
+                  key={supplier.supplierName}
+                  className="flex items-center justify-between p-4 border border-neutral-200 rounded-lg hover:border-info-300 transition-colors"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="flex items-center justify-center w-10 h-10 rounded-full bg-info-100 text-info-700 font-bold text-sm">
+                      {index + 1}
+                    </div>
+                    <div>
+                      <p className="font-semibold text-japhub-black">{supplier.supplierName}</p>
+                      <p className="text-sm text-japhub-gray-medium">
+                        {supplier.count} solicitação{supplier.count !== 1 ? 'ões' : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold text-lg text-japhub-black">
+                      {formatCurrencyBRL(supplier.totalAmount)}
+                    </p>
+                    <p className="text-xs text-japhub-gray-medium">
+                      {totalProgrammedAmount > 0 
+                        ? `${((supplier.totalAmount / totalProgrammedAmount) * 100).toFixed(1)}% do total`
+                        : ''}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Seção de Distribuições e Análises - Apenas para usuários que podem ver todas as solicitações */}
       {canViewAll && (
-        <section className="space-y-8">
+        <section className="space-y-6 md:space-y-8" aria-labelledby="analytics-heading">
           <div>
-            <h2 className="mb-2 font-sans text-3xl font-bold text-japhub-black">Distribuições e Análises</h2>
-            <p className="text-sm text-japhub-gray-medium">Visão analítica das solicitações</p>
+            <h2 id="analytics-heading" className="mb-2 font-sans text-3xl font-bold text-japhub-black">
+              Distribuições e Análises
+            </h2>
+            <p className="text-sm text-japhub-gray-medium">
+              Visão analítica das solicitações
+            </p>
           </div>
 
           {statusChartData.length === 0 && typeChartData.length === 0 ? (
-            <div className="glass-card p-12 text-center">
-              <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-neutral-100 mb-6">
-                <BarChart3 className="h-10 w-10 text-japhub-gray-medium opacity-50" />
-              </div>
-              <h3 className="mb-2 font-sans text-xl font-semibold text-japhub-black">Nenhum dado disponível</h3>
-              <p className="text-sm text-japhub-gray-medium max-w-md mx-auto mb-4">
-                Não há solicitações no período selecionado para gerar análises.
-              </p>
-              <div className="flex items-center justify-center gap-2 text-xs text-japhub-gray-medium">
-                <Info className="h-4 w-4" />
-                <span>Tente alterar o filtro de período acima</span>
-              </div>
-            </div>
+            <EmptyState
+              icon={BarChart3}
+              title="Nenhum dado disponível"
+              description="Não há solicitações no período selecionado para gerar análises. Tente alterar o filtro de período acima."
+            />
           ) : (
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid gap-4 sm:gap-6 grid-cols-1 lg:grid-cols-2">
             {/* Gráfico de Status */}
             {statusChartData.length > 0 && (
               <div className="glass-card p-6">
@@ -1015,7 +1372,7 @@ export const DashboardPage = () => {
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                       ))}
                     </Pie>
-                    <Tooltip />
+                    <RechartsTooltip />
                   </RechartsPieChart>
                 </ResponsiveContainer>
                 <div className="mt-4 grid grid-cols-2 gap-2">
@@ -1024,11 +1381,34 @@ export const DashboardPage = () => {
                       <div
                         className="w-3 h-3 rounded-full"
                         style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                        aria-hidden="true"
                       />
                       <span className="text-japhub-gray-medium">{item.name}:</span>
                       <span className="font-semibold text-japhub-black">{item.value}</span>
                     </div>
                   ))}
+                </div>
+                {/* Tabela alternativa para screen readers */}
+                <div className="sr-only">
+                  <table>
+                    <caption>Distribuição de solicitações por status</caption>
+                    <thead>
+                      <tr>
+                        <th>Status</th>
+                        <th>Quantidade</th>
+                        <th>Percentual</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {statusChartData.map((item, index) => (
+                        <tr key={index}>
+                          <td>{item.name}</td>
+                          <td>{item.value}</td>
+                          <td>{metrics.totalRequests > 0 ? ((item.value / metrics.totalRequests) * 100).toFixed(1) : 0}%</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             )}
@@ -1041,14 +1421,95 @@ export const DashboardPage = () => {
                   <h3 className="font-semibold text-lg text-japhub-black">Distribuição por Tipo</h3>
                 </div>
                 <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={typeChartData}>
+                  <BarChart 
+                    data={typeChartData}
+                    aria-label="Distribuição de solicitações por tipo"
+                  >
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="name" />
                     <YAxis />
-                    <Tooltip />
+                    <RechartsTooltip />
                     <Bar dataKey="value" fill="#2563EB" />
                   </BarChart>
                 </ResponsiveContainer>
+                
+                {/* Tabela alternativa para screen readers */}
+                <div className="sr-only">
+                  <table>
+                    <caption>Distribuição de solicitações por tipo</caption>
+                    <thead>
+                      <tr>
+                        <th>Tipo</th>
+                        <th>Quantidade</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {typeChartData.map((item, index) => (
+                        <tr key={index}>
+                          <td>{item.name}</td>
+                          <td>{item.value}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Gráfico de Métodos de Pagamento */}
+            {paymentMethodChartData.length > 0 && (
+              <div className="glass-card p-6">
+                <div className="flex items-center gap-2 mb-6">
+                  <CreditCard className="h-5 w-5 text-japhub-gray-medium" />
+                  <h3 className="font-semibold text-lg text-japhub-black">Distribuição por Método de Pagamento</h3>
+                </div>
+                <ResponsiveContainer width="100%" height={300}>
+                  <RechartsPieChart>
+                    <Pie
+                      data={paymentMethodChartData}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={false}
+                      label={({ name, percent }: { name: string; percent: number }) => `${(percent * 100).toFixed(0)}%`}
+                      outerRadius={100}
+                      fill="#8884d8"
+                      dataKey="value"
+                    >
+                      {paymentMethodChartData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <RechartsTooltip
+                      formatter={(value: number, name: string, props: any) => [
+                        formatCurrencyBRL(value),
+                        `${props.payload.name} (${props.payload.count} pagamentos)`
+                      ]}
+                    />
+                  </RechartsPieChart>
+                </ResponsiveContainer>
+                {/* Tabela alternativa para acessibilidade */}
+                <div className="mt-6 overflow-x-auto">
+                  <table className="w-full text-sm" aria-label="Distribuição por método de pagamento">
+                    <thead>
+                      <tr className="border-b border-neutral-200">
+                        <th className="text-left py-2 px-3 font-semibold text-japhub-black">Método</th>
+                        <th className="text-right py-2 px-3 font-semibold text-japhub-black">Quantidade</th>
+                        <th className="text-right py-2 px-3 font-semibold text-japhub-black">Valor Total</th>
+                        <th className="text-right py-2 px-3 font-semibold text-japhub-black">Percentual</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paymentMethodChartData.map((item, index) => (
+                        <tr key={index} className="border-b border-neutral-100">
+                          <td className="py-2 px-3 text-japhub-black">{item.name}</td>
+                          <td className="py-2 px-3 text-right text-japhub-gray-medium">{item.count}</td>
+                          <td className="py-2 px-3 text-right font-semibold text-japhub-black">{formatCurrencyBRL(item.value)}</td>
+                          <td className="py-2 px-3 text-right text-japhub-gray-medium">{item.percentage.toFixed(1)}%</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
             </div>
@@ -1058,56 +1519,76 @@ export const DashboardPage = () => {
 
       {/* Seção de Timeline Temporal - Apenas para usuários que podem ver todas as solicitações */}
       {canViewAll && (
-        <section className="space-y-8">
+        <section className="space-y-6 md:space-y-8" aria-labelledby="timeline-heading">
           <div>
-            <h2 className="mb-2 font-sans text-3xl font-bold text-japhub-black">Evolução Temporal</h2>
-            <p className="text-sm text-japhub-gray-medium">Volume e valores processados ao longo do tempo</p>
+            <h2 id="timeline-heading" className="mb-2 font-sans text-3xl font-bold text-japhub-black">
+              Evolução Temporal
+            </h2>
+            <p className="text-sm text-japhub-gray-medium">
+              Volume e valores processados ao longo do tempo
+            </p>
           </div>
-          <TimelineChart data={timelineData} isLoading={isLoadingTimeline} />
+          {isLoadingTimeline ? (
+            <ChartSkeleton height={350} />
+          ) : (
+            <TimelineChart data={timelineData} isLoading={isLoadingTimeline} />
+          )}
         </section>
       )}
 
       {/* Ações Rápidas */}
-      <section className="space-y-6">
+      <section className="space-y-6" aria-labelledby="quick-actions-heading">
         <div>
-          <h2 className="mb-2 font-sans text-2xl font-semibold text-japhub-black">Ações Rápidas</h2>
-          <p className="text-sm text-japhub-gray-medium">Acesso rápido às funcionalidades principais</p>
+          <h2 id="quick-actions-heading" className="mb-2 font-sans text-2xl font-semibold text-japhub-black">
+            Ações Rápidas
+          </h2>
+          <p className="text-sm text-japhub-gray-medium">
+            Acesso rápido às funcionalidades principais
+          </p>
         </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:gap-6 grid-cols-2 md:grid-cols-2 lg:grid-cols-4">
           {canCreateRequests() && (
-            <Link to="/jappay/requests">
-              <div className="glass-card p-6 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
-                <PlusCircle className="mx-auto h-8 w-8 text-japhub-gray-medium mb-3" />
-                <p className="font-medium text-sm text-japhub-black">Nova Solicitação</p>
-              </div>
+            <Link 
+              to="/jappay/requests"
+              className="glass-card p-6 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-info-400 rounded-2xl"
+              aria-label="Criar nova solicitação"
+            >
+              <PlusCircle className="mx-auto h-8 w-8 text-japhub-gray-medium mb-3" aria-hidden="true" />
+              <p className="font-medium text-sm text-japhub-black">Nova Solicitação</p>
             </Link>
           )}
           {canViewAll && (
-            <Link to="/jappay/requests">
-              <div className="glass-card p-6 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
-                <FileText className="mx-auto h-8 w-8 text-japhub-gray-medium mb-3" />
-                <p className="font-medium text-sm text-japhub-black">Ver Solicitações</p>
-              </div>
+            <Link 
+              to="/jappay/requests"
+              className="glass-card p-6 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-info-400 rounded-2xl"
+              aria-label="Ver todas as solicitações"
+            >
+              <FileText className="mx-auto h-8 w-8 text-japhub-gray-medium mb-3" aria-hidden="true" />
+              <p className="font-medium text-sm text-japhub-black">Ver Solicitações</p>
             </Link>
           )}
           {hasApprovePermission && (
-            <Link to="/jappay/compliance">
-              <div className="glass-card p-6 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
-                <ShieldCheck className="mx-auto h-8 w-8 text-japhub-gray-medium mb-3" />
-                <p className="font-medium text-sm text-japhub-black">Compliance</p>
-              </div>
+            <Link 
+              to="/jappay/compliance"
+              className="glass-card p-6 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-info-400 rounded-2xl"
+              aria-label="Ver solicitações pendentes de compliance"
+            >
+              <ShieldCheck className="mx-auto h-8 w-8 text-japhub-gray-medium mb-3" aria-hidden="true" />
+              <p className="font-medium text-sm text-japhub-black">Compliance</p>
             </Link>
           )}
           {hasExecutePermission && (
-            <Link to="/jappay/scheduling">
-              <div className="glass-card p-6 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
-                <CreditCard className="mx-auto h-8 w-8 text-japhub-gray-medium mb-3" />
-                <p className="font-medium text-sm text-japhub-black">Programação</p>
-          </div>
+            <Link 
+              to="/jappay/scheduling"
+              className="glass-card p-6 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-info-400 rounded-2xl"
+              aria-label="Ver solicitações pendentes de programação"
+            >
+              <CreditCard className="mx-auto h-8 w-8 text-japhub-gray-medium mb-3" aria-hidden="true" />
+              <p className="font-medium text-sm text-japhub-black">Programação</p>
             </Link>
           )}
         </div>
       </section>
-    </div>
+    </main>
   );
 };

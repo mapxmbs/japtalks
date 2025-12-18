@@ -184,7 +184,49 @@ export interface DashboardMetrics {
   amounts: {
     gross: number;
     net: number; // Usar grossAmount como net agora
+    paid: number; // Valor total pago (status PAID/CLOSED)
+    pending: number; // Valor pendente de pagamento
+    inApproval: number; // Valor em aprovação (compliance/budget)
   };
+  // Métricas financeiras
+  averageAmount: number; // Valor médio por solicitação
+  averageProcessingTime: number; // Tempo médio de processamento em dias
+  conversionRate: number; // Taxa de conversão SUBMITTED -> PAID (%)
+  topSuppliers: Array<{
+    supplierName: string;
+    count: number;
+    totalAmount: number;
+  }>;
+  // Métricas de orçamento
+  budgetMetrics?: {
+    totalBudget: number;
+    usedBudget: number;
+    availableBudget: number;
+    utilizationRate: number; // % de utilização
+    warningsCount: number; // Solicitações com BUDGET_WARNING
+    topCostCenters: Array<{
+      costCenterCode: string;
+      costCenterName: string;
+      utilizationRate: number;
+      totalAmount: number;
+      budgetTotal: number;
+    }>;
+  };
+  // Previsão de caixa
+  cashFlowProjection?: {
+    next7Days: number;
+    next30Days: number;
+    overdue: number; // Valor vencido
+    dueSoon: number; // Valor a vencer em 7 dias
+  };
+  // Distribuição por método de pagamento
+  paymentMethodDistribution?: Array<{
+    method: PaymentMethod;
+    count: number;
+    totalAmount: number;
+    averageAmount: number;
+    percentage: number; // % do total
+  }>;
 }
 
 export interface ListPaymentRequestsQuery {

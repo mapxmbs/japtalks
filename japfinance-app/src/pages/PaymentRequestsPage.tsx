@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
-import { PlusCircle, Filter } from 'lucide-react';
+import { PlusCircle, Filter, FileText } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { japFinanceApi } from '../services/japFinanceApi';
 import {
@@ -224,15 +224,16 @@ export const PaymentRequestsPage = () => {
 
       {requests.length === 0 ? (
         <EmptyState
+          icon={FileText}
           title={isLoading ? 'Carregando solicitações...' : 'Nenhum resultado para o filtro atual'}
           description={emptyDescription}
           action={
-            !isLoading && (
-              <Button onClick={() => setShowCreateModal(true)}>
-                <PlusCircle className="h-4 w-4" />
-                Registrar solicitação
-              </Button>
-            )
+            !isLoading
+              ? {
+                  label: 'Registrar solicitação',
+                  onClick: () => setShowCreateModal(true)
+                }
+              : undefined
           }
         />
       ) : (

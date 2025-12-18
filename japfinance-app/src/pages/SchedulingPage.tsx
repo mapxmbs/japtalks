@@ -212,6 +212,7 @@ export const SchedulingPage = () => {
 
       {requests.length === 0 ? (
         <EmptyState
+          icon={CreditCard}
           title={isLoading ? 'Carregando solicitações...' : 'Nenhum pagamento pendente'}
           description={
             isLoading

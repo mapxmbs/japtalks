@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
-import { PlusCircle, Filter, Table2 } from 'lucide-react';
+import { PlusCircle, Filter, Table2, FileText } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { japFinanceApi, costCentersApi, filesApi } from '../../../services/japFinanceApi';
 import { Autocomplete } from '../../../components/ui/Autocomplete';
@@ -601,16 +601,16 @@ export const PaymentRequestsPage = () => {
 
       {requests.length === 0 ? (
         <EmptyState
+          icon={FileText}
           title={isLoading ? 'Carregando solicitações...' : 'Nenhum resultado para o filtro atual'}
           description={emptyDescription}
           action={
-            !isLoading &&
-            canCreateRequests() && (
-              <Button onClick={() => setShowCreateModal(true)}>
-                <PlusCircle className="h-4 w-4" />
-                Registrar solicitação
-              </Button>
-            )
+            !isLoading && canCreateRequests()
+              ? {
+                  label: 'Registrar solicitação',
+                  onClick: () => setShowCreateModal(true)
+                }
+              : undefined
           }
         />
       ) : (

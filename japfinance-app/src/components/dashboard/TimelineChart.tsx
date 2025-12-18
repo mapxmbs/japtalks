@@ -5,6 +5,8 @@ import { TimelineData } from '../../services/types';
 import { formatCurrencyBRL } from '../../utils/transformers';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { ChartSkeleton } from '../ui/ChartSkeleton';
+import { EmptyState } from '../ui/EmptyState';
 
 interface TimelineChartProps {
   data: TimelineData | null;
@@ -33,24 +35,18 @@ export const TimelineChart: React.FC<TimelineChartProps> = ({ data, isLoading, c
 
   if (isLoading) {
     return (
-      <div className={`glass-card p-6 ${className || ''}`}>
-        <div className="animate-pulse space-y-4">
-          <div className="h-6 bg-white/60 rounded w-1/3"></div>
-          <div className="h-64 bg-white/60 rounded"></div>
-        </div>
-      </div>
+      <ChartSkeleton height={350} className={className} />
     );
   }
 
   if (!data || chartData.length === 0) {
     return (
-      <div className={`glass-card p-8 sm:p-12 text-center ${className || ''}`}>
-        <TrendingUp className="mx-auto h-16 w-16 text-japhub-gray-medium mb-4 opacity-50" />
-        <h3 className="mb-2 font-sans text-lg font-semibold text-japhub-black">Nenhum dado disponível</h3>
-        <p className="text-sm text-japhub-gray-medium max-w-md mx-auto">
-          Não há dados no período selecionado para gerar o gráfico de timeline.
-        </p>
-      </div>
+      <EmptyState
+        icon={TrendingUp}
+        title="Nenhum dado disponível"
+        description="Não há dados no período selecionado para gerar o gráfico de timeline."
+        className={className}
+      />
     );
   }
 
