@@ -56,6 +56,13 @@ router.get('/user/:userId', authenticateToken, requireRole(['admin']), async (re
 
     const permission = await ModulePermissionService.getUserModulePermissions(userId, moduleName);
 
+    logger.info('📤 DEBUG: Retornando permissão para frontend', {
+      userId,
+      moduleName,
+      permission,
+      canViewAllRequests: permission?.canViewAllRequests,
+    });
+
     return res.json({
       success: true,
       data: permission || null, // Garantir que retorna null se não existir
@@ -80,6 +87,7 @@ router.post('/', authenticateToken, requireRole(['admin']), async (req: Authenti
       canAccess: z.boolean().optional(),
       canCreateRequests: z.boolean().optional(),
       canViewAllCostCenters: z.boolean().optional(),
+      canViewAllRequests: z.boolean().optional(),
       canApprove: z.boolean().optional(),
       canExecutePayments: z.boolean().optional(),
       departmentIds: z.array(z.string().uuid()).optional(),
@@ -94,12 +102,20 @@ router.post('/', authenticateToken, requireRole(['admin']), async (req: Authenti
       });
     }
 
+    logger.info('💾 DEBUG: Salvando permissão de módulo', {
+      userId: parseResult.data.userId,
+      moduleName: parseResult.data.moduleName,
+      canViewAllRequests: parseResult.data.canViewAllRequests,
+      body: req.body,
+    });
+
     const permission = await ModulePermissionService.upsertModulePermission({
       userId: parseResult.data.userId,
       moduleName: parseResult.data.moduleName,
       canAccess: parseResult.data.canAccess ?? false,
       canCreateRequests: parseResult.data.canCreateRequests ?? false,
       canViewAllCostCenters: parseResult.data.canViewAllCostCenters ?? false,
+      canViewAllRequests: parseResult.data.canViewAllRequests ?? false,
       canApprove: parseResult.data.canApprove ?? false,
       canExecutePayments: parseResult.data.canExecutePayments ?? false,
       departmentIds: parseResult.data.departmentIds ?? [],
