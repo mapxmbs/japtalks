@@ -231,15 +231,10 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
     setBudgetUploadResult(null);
   };
 
-  // NOVO: Upload de itens para os centros de custo existentes
+  // Upload de itens com criação automática de centro de custo (fluxo original)
   const handleItemsUpload = async () => {
     if (!budgetUploadFile) {
       toast.error('Selecione um arquivo de itens');
-      return;
-    }
-
-    if (costCenters.length === 0) {
-      toast.error('Nenhum centro de custo encontrado para este departamento. Crie um centro de custo primeiro.');
       return;
     }
 
@@ -247,54 +242,47 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
     setBudgetUploadResult(null);
 
     try {
-      let totalItems = 0;
-      const errors: string[] = [];
+      const formData = new FormData();
+      formData.append('file', budgetUploadFile);
+      formData.append('departmentId', department.id);
+      formData.append('budgetYear', String(yearFilter));
 
-      // Upload para CADA centro de custo do departamento
-      for (const costCenter of costCenters) {
-        try {
-          const formData = new FormData();
-          formData.append('file', budgetUploadFile);
-
-          const response = await axios.post(
-            `${API_BASE_URL}/cost-centers/cost-centers/${costCenter.id}/spreadsheet`,
-            formData,
-            {
-              headers: {
-                ...getAuthHeaders(),
-                'Content-Type': 'multipart/form-data',
-              },
-            }
-          );
-
-          if (response.data.success) {
-            const processing = response.data.data?.processing || {};
-            totalItems += processing.processedItems || 0;
-          } else {
-            errors.push(`${costCenter.code}: ${response.data.message}`);
-          }
-        } catch (error: any) {
-          errors.push(`${costCenter.code}: ${error.response?.data?.message || error.message}`);
+      const response = await axios.post(
+        `${API_BASE_URL}/cost-centers/upload-items`,
+        formData,
+        {
+          headers: {
+            ...getAuthHeaders(),
+            'Content-Type': 'multipart/form-data',
+          },
         }
-      }
+      );
 
-      setBudgetUploadResult({
-        success: errors.length === 0,
-        message: errors.length === 0 
-          ? `✅ ${totalItems} itens salvos em ${costCenters.length} centro(s) de custo!`
-          : `⚠️ ${totalItems} itens salvos, mas houve ${errors.length} erro(s)`,
-        errors,
-      });
+      if (response.data.success) {
+        const data = response.data.data || {};
+        const costCenter = data.costCenter || {};
+        const processing = data.processing || {};
+        const saving = data.saving || {};
 
-      if (errors.length === 0) {
-        toast.success(`${totalItems} itens salvos com sucesso!`);
+        setBudgetUploadResult({
+          success: true,
+          message: costCenter.wasCreated
+            ? `✅ Centro de custo "${costCenter.code}" criado e ${saving.created || 0} itens salvos!`
+            : `✅ ${saving.created || 0} itens salvos no centro de custo "${costCenter.code}"!`,
+        });
+
+        toast.success(
+          costCenter.wasCreated
+            ? `Centro de custo criado e ${saving.created || 0} itens salvos!`
+            : `${saving.created || 0} itens salvos com sucesso!`
+        );
+
+        setBudgetUploadFile(null);
+        await loadCostCenters();
+        onRefresh();
       } else {
-        toast.error(`Alguns erros ocorreram. Veja os detalhes.`);
+        throw new Error(response.data.message || 'Erro ao processar planilha');
       }
-
-      setBudgetUploadFile(null);
-      await loadCostCenters();
-      onRefresh();
     } catch (error: any) {
       const errorMessage = error.response?.data?.message || error.message || 'Erro ao processar planilha';
       setBudgetUploadResult({
@@ -605,12 +593,12 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                   Cadastra os itens na tabela expense_items. Planilha deve conter: <strong>ITEM, CÓDIGO, CATEGORIA, EMPRESA</strong>
                 </p>
                 {costCenters.length > 0 ? (
-                  <p className="text-xs text-green-600 mt-1">
-                    ✅ {costCenters.length} centro(s) de custo encontrado(s). Os itens serão cadastrados em todos.
+                  <p className="text-xs text-blue-600 mt-1">
+                    ℹ️ Já existe {costCenters.length} centro(s) de custo para {yearFilter}. O upload atualizará os itens.
                   </p>
                 ) : (
-                  <p className="text-xs text-orange-600 mt-1">
-                    ⚠️ Nenhum centro de custo encontrado para {yearFilter}. Crie um centro de custo primeiro.
+                  <p className="text-xs text-green-600 mt-1">
+                    ✨ Um novo centro de custo será criado automaticamente para {yearFilter} e os itens serão adicionados.
                   </p>
                 )}
               </div>
@@ -624,7 +612,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                 />
                 <button
                   onClick={handleItemsUpload}
-                  disabled={isUploadingBudget || !budgetUploadFile || costCenters.length === 0}
+                  disabled={isUploadingBudget || !budgetUploadFile}
                   className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium whitespace-nowrap"
                 >
                   {isUploadingBudget ? '⏳ Enviando...' : '📤 Enviar Planilha'}

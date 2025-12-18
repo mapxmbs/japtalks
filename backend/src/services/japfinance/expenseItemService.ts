@@ -1,6 +1,7 @@
 import { prisma } from '../../lib/prisma';
 import { logger } from '../../utils/logger';
 import ExcelJS from 'exceljs';
+import { Prisma } from '@prisma/client';
 
 export interface ExpenseItemData {
   item: string;
@@ -341,6 +342,119 @@ export class ExpenseItemService {
       return items; // Retorna array (pode haver múltiplos itens com mesmo código)
     } catch (error: any) {
       logger.error('Erro ao buscar itens por código:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Processa planilha de itens e cria/atualiza centro de custo automaticamente
+   * Este é o fluxo original: upload → cria centro → adiciona itens
+   */
+  static async processSpreadsheetAndCreateCostCenter(
+    buffer: Buffer,
+    departmentId: string,
+    budgetYear: number = new Date().getFullYear(),
+    filename?: string
+  ) {
+    try {
+      logger.info('🔄 Processando planilha e criando centro de custo:', {
+        departmentId,
+        budgetYear,
+        filename
+      });
+
+      // 1. Processar planilha como ITENS (ITEM, CÓDIGO, CATEGORIA, EMPRESA)
+      // Usamos um ID temporário, depois vamos criar o centro de custo
+      const tempCostCenterId = 'temp-' + Date.now();
+      const processResult = await this.processSpreadsheet(buffer, tempCostCenterId);
+
+      if (processResult.items.length === 0) {
+        throw new Error('Nenhum item válido encontrado na planilha');
+      }
+
+      logger.info(`✅ Planilha processada: ${processResult.processedItems} itens`);
+
+      // 2. Buscar ou criar centro de custo
+      const department = await prisma.department.findUnique({
+        where: { id: departmentId },
+      });
+
+      if (!department) {
+        throw new Error('Departamento não encontrado');
+      }
+
+      const departmentName = department.name;
+      const costCenterCode = departmentName
+        .substring(0, 10)
+        .toUpperCase()
+        .replace(/\s+/g, '-')
+        .replace(/[^A-Z0-9-]/g, '');
+
+      // Buscar centro existente
+      let costCenter = await prisma.costCenter.findFirst({
+        where: {
+          departmentId: department.id,
+          budgetYear,
+        },
+      });
+
+      let wasCreated = false;
+
+      if (!costCenter) {
+        // Criar novo centro de custo
+        costCenter = await prisma.costCenter.create({
+          data: {
+            code: costCenterCode,
+            description: `${departmentName} - Orçamento ${budgetYear}`,
+            departmentId: department.id,
+            budgetYear,
+            budgetTotal: new Prisma.Decimal(0),
+            isActive: true,
+          },
+        });
+        wasCreated = true;
+        logger.info('✅ Centro de custo criado:', {
+          id: costCenter.id,
+          code: costCenter.code
+        });
+      } else {
+        logger.info('✅ Centro de custo existente encontrado:', {
+          id: costCenter.id,
+          code: costCenter.code
+        });
+      }
+
+      // 3. Salvar itens na tabela expense_items
+      const saveResult = await this.saveItemsFromSpreadsheet(
+        processResult.items,
+        costCenter.id,
+        department.id
+      );
+
+      logger.info('✅ Processo completo:', {
+        costCenterCreated: wasCreated,
+        costCenterId: costCenter.id,
+        itemsSaved: saveResult.created
+      });
+
+      return {
+        costCenter: {
+          id: costCenter.id,
+          code: costCenter.code,
+          description: costCenter.description,
+          wasCreated,
+        },
+        processing: {
+          totalRows: processResult.totalRows,
+          processedItems: processResult.processedItems,
+          skippedItems: processResult.skippedItems,
+          errors: processResult.errors,
+        },
+        saving: saveResult,
+        filename,
+      };
+    } catch (error: any) {
+      logger.error('❌ Erro ao processar planilha e criar centro de custo:', error);
       throw error;
     }
   }

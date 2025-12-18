@@ -731,6 +731,73 @@ router.post(
 
 // ===== EXPENSE ITEMS ROUTES =====
 
+// POST /api/cost-centers/upload-items - Upload de itens com criação automática de centro de custo
+router.post(
+  '/upload-items',
+  upload.single('file'),
+  handleMulterError,
+  requireRole(['admin']),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({
+          success: false,
+          message: 'Nenhum arquivo enviado',
+        });
+      }
+
+      const departmentId = req.body.departmentId as string | undefined;
+      if (!departmentId) {
+        return res.status(400).json({
+          success: false,
+          message: 'ID do departamento é obrigatório',
+        });
+      }
+
+      const budgetYear = req.body.budgetYear
+        ? Number(req.body.budgetYear)
+        : new Date().getFullYear();
+
+      if (isNaN(budgetYear) || budgetYear < 2000 || budgetYear > 2100) {
+        return res.status(400).json({
+          success: false,
+          message: 'Ano do orçamento inválido',
+        });
+      }
+
+      const result = await ExpenseItemService.processSpreadsheetAndCreateCostCenter(
+        req.file.buffer,
+        departmentId,
+        budgetYear,
+        req.file.originalname,
+      );
+
+      logger.info('Upload de itens processado com criação de centro de custo', {
+        userId: req.user?.id,
+        departmentId,
+        budgetYear,
+        costCenterId: result.costCenter.id,
+        itemsProcessed: result.processing.processedItems,
+      });
+
+      return res.json({
+        success: true,
+        message: result.costCenter.wasCreated
+          ? 'Centro de custo criado e itens salvos com sucesso!'
+          : 'Itens salvos com sucesso!',
+        data: result,
+      });
+    } catch (error: any) {
+      logger.error('Erro ao processar upload de itens:', error);
+      const message = error?.message ?? 'Erro interno ao processar upload de itens';
+      return res.status(400).json({
+        success: false,
+        message,
+      });
+    }
+  },
+);
+
 // GET /api/cost-centers/expense-items
 router.get('/expense-items', async (req: AuthenticatedRequest, res: Response) => {
   try {
