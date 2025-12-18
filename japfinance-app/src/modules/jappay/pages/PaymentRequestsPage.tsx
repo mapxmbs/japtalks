@@ -253,9 +253,8 @@ export const PaymentRequestsPage = () => {
   // Debounced search para expense items
   const debouncedFetchExpenseItems = useMemo(
     () => debounce((search: string) => {
-      if (search && search.length >= 1) {
-        fetchExpenseItems(search);
-      }
+      // Busca sempre - se vazio, retorna todos os itens
+      fetchExpenseItems(search);
     }, 300),
     [fetchExpenseItems]
   );
@@ -286,10 +285,11 @@ export const PaymentRequestsPage = () => {
     setInstallmentsError('');
   };
 
-  // Carregar itens quando centro de custo mudar
+  // Carregar itens quando centro de custo mudar (carregar todos inicialmente)
   useEffect(() => {
     if (selectedCostCenter) {
-      fetchExpenseItems();
+      console.log('🔄 Centro de custo mudou, carregando todos os itens');
+      fetchExpenseItems(''); // Busca vazia = retorna todos os itens
     } else {
       setExpenseItems([]);
       setSelectedExpenseItem(null);
@@ -891,9 +891,15 @@ export const PaymentRequestsPage = () => {
                 onChange={(value) => {
                   console.log('🔍 Autocomplete onChange:', { value, selectedCostCenter });
                   setValue('item', value, { shouldValidate: true });
-                  // Buscar item com debounce sempre que houver valor
-                  if (value && selectedCostCenter) {
+                  // Buscar item com debounce (sempre, mesmo vazio para mostrar todos)
+                  if (selectedCostCenter) {
                     debouncedFetchExpenseItems(value);
+                  }
+                }}
+                onFocus={() => {
+                  console.log('👁️ Campo Item focado, buscando itens...');
+                  if (selectedCostCenter && expenseItems.length === 0) {
+                    fetchExpenseItems(''); // Buscar todos os itens ao focar
                   }
                 }}
                 onSelect={(option) => {

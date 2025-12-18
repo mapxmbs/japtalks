@@ -13,6 +13,7 @@ interface AutocompleteProps {
   value?: string;
   onChange: (value: string) => void;
   onSelect?: (option: AutocompleteOption | null) => void;
+  onFocus?: () => void;
   placeholder?: string;
   className?: string;
   disabled?: boolean;
@@ -27,6 +28,7 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
   value = '',
   onChange,
   onSelect,
+  onFocus,
   placeholder = 'Digite para buscar...',
   className = '',
   disabled = false,
@@ -134,7 +136,12 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
           type="text"
           value={searchTerm}
           onChange={handleInputChange}
-          onFocus={() => setIsOpen(true)}
+          onFocus={() => {
+            setIsOpen(true);
+            if (onFocus) {
+              onFocus();
+            }
+          }}
           placeholder={placeholder}
           disabled={disabled}
           required={required}
