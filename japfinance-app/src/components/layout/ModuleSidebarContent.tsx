@@ -6,7 +6,9 @@ import {
   Home,
   ChevronRight,
   CheckCircle2,
+  LayoutGrid,
 } from 'lucide-react';
+import { redirectTo } from '@japhub/shared';
 import { Module } from '../../hooks/useModuleSidebar';
 import { useModuleExpansion } from '../../hooks/useModuleExpansion';
 import { ModuleDropdown } from './ModuleDropdown';
@@ -54,6 +56,10 @@ export const ModuleSidebarContent = ({
     allowMultiple: false, // Apenas um expandido por vez
   });
 
+  const handleReturnToApps = () => {
+    redirectTo.apps('japfinance');
+  };
+
   return (
     <div className="flex h-full flex-col px-4 sm:px-5 lg:px-6 py-4 sm:py-5 lg:py-6">
       {/* Header Section - Simplificado */}
@@ -77,6 +83,22 @@ export const ModuleSidebarContent = ({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Botão Retornar aos Apps */}
+      <div className="pt-3 pb-3">
+        <button
+          onClick={handleReturnToApps}
+          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 hover:shadow-sm"
+          style={{ 
+            backgroundColor: '#F0EFEE',
+            color: '#3E3F40'
+          }}
+          title="Voltar aos aplicativos"
+        >
+          <LayoutGrid className="w-4 h-4" />
+          <span className="text-sm font-medium">Todos os Apps</span>
+        </button>
       </div>
 
       {/* Conteúdo da Navegação - Lógica Adaptativa */}
