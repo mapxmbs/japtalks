@@ -287,7 +287,7 @@ export class ExpenseItemService {
       });
 
       logger.info(`✅ Itens encontrados: ${items.length}`);
-      if (items.length > 0) {
+      if (items.length > 0 && items[0]) {
         logger.info('📦 Primeiro item:', {
           id: items[0].id,
           item: items[0].item,
