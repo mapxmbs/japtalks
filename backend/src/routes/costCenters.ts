@@ -739,6 +739,13 @@ router.get('/expense-items', async (req: AuthenticatedRequest, res: Response) =>
     const search = req.query['search'] as string | undefined;
     const limit = req.query['limit'] ? Number(req.query['limit']) : 50;
 
+    logger.info('🔍 GET /expense-items - Query params:', {
+      costCenterId,
+      departmentId,
+      search,
+      limit
+    });
+
     const filters: {
       costCenterId?: string;
       departmentId?: string;
@@ -758,12 +765,14 @@ router.get('/expense-items', async (req: AuthenticatedRequest, res: Response) =>
 
     const items = await ExpenseItemService.listItems(filters);
 
+    logger.info(`✅ Retornando ${items.length} itens`);
+
     return res.json({
       success: true,
       data: items,
     });
   } catch (error: any) {
-    logger.error('Erro ao listar itens de despesa:', error);
+    logger.error('❌ Erro ao listar itens de despesa:', error);
     return res.status(500).json({
       success: false,
       message: error?.message ?? 'Erro interno ao listar itens de despesa',

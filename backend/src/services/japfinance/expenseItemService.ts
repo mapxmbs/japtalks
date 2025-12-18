@@ -159,24 +159,39 @@ export class ExpenseItemService {
     let errors = 0;
 
     try {
+      logger.info('💾 Salvando itens da planilha:', {
+        costCenterId,
+        itemsToSave: items.length,
+        departmentId
+      });
+
       // Verificar se centro de custo existe
       const costCenter = await prisma.costCenter.findUnique({
         where: { id: costCenterId },
+        include: { department: true }
       });
 
       if (!costCenter) {
         throw new Error('Centro de custo não encontrado');
       }
 
+      logger.info('📋 Centro de custo encontrado:', {
+        id: costCenter.id,
+        code: costCenter.code,
+        department: costCenter.department?.name
+      });
+
       // Deletar itens existentes do centro de custo antes de adicionar novos
-      await prisma.expenseItem.deleteMany({
+      const deleted = await prisma.expenseItem.deleteMany({
         where: { costCenterId },
       });
+
+      logger.info(`🗑️ Itens antigos deletados: ${deleted.count}`);
 
       // Criar itens em batch
       for (const itemData of items) {
         try {
-          await prisma.expenseItem.create({
+          const newItem = await prisma.expenseItem.create({
             data: {
               item: itemData.item,
               code: itemData.code,
@@ -187,13 +202,20 @@ export class ExpenseItemService {
             },
           });
           created++;
+          if (created <= 3) {
+            logger.info(`✅ Item criado (exemplo ${created}):`, {
+              id: newItem.id,
+              item: newItem.item,
+              costCenterId: newItem.costCenterId
+            });
+          }
         } catch (error: any) {
           errors++;
-          logger.error(`Erro ao criar item ${itemData.code}:`, error);
+          logger.error(`❌ Erro ao criar item ${itemData.code}:`, error);
         }
       }
 
-      logger.info('Itens salvos no banco de dados', {
+      logger.info('💾 Itens salvos no banco de dados', {
         costCenterId,
         created,
         updated,
@@ -202,7 +224,7 @@ export class ExpenseItemService {
 
       return { created, updated, errors };
     } catch (error: any) {
-      logger.error('Erro ao salvar itens:', error);
+      logger.error('❌ Erro ao salvar itens:', error);
       throw error;
     }
   }
@@ -217,6 +239,8 @@ export class ExpenseItemService {
     limit?: number;
   }) {
     try {
+      logger.info('🔍 Buscando itens com filtros:', filters);
+      
       const where: any = {};
 
       if (filters.costCenterId) {
@@ -235,6 +259,8 @@ export class ExpenseItemService {
           { company: { contains: filters.search, mode: 'insensitive' } },
         ];
       }
+
+      logger.info('📝 WHERE clause:', JSON.stringify(where, null, 2));
 
       const items = await prisma.expenseItem.findMany({
         where,
@@ -260,9 +286,19 @@ export class ExpenseItemService {
         },
       });
 
+      logger.info(`✅ Itens encontrados: ${items.length}`);
+      if (items.length > 0) {
+        logger.info('📦 Primeiro item:', {
+          id: items[0].id,
+          item: items[0].item,
+          costCenterId: items[0].costCenterId,
+          costCenterCode: items[0].costCenter?.code
+        });
+      }
+
       return items;
     } catch (error: any) {
-      logger.error('Erro ao listar itens:', error);
+      logger.error('❌ Erro ao listar itens:', error);
       throw error;
     }
   }
