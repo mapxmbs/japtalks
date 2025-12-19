@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertCircle, DollarSign } from 'lucide-react';
+import { X, AlertCircle, DollarSign } from 'lucide-react';
 import { PaymentRequest } from '../../services/types';
 import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
@@ -59,28 +59,31 @@ export const ManualApprovalModal = ({
   if (!request) return null;
 
   return (
-    <OverlayModal 
-      isOpen={isOpen} 
-      onClose={onClose}
-      title="Aprovação Manual de Orçamento"
-      description="Aprovar solicitação mesmo sem orçamento disponível"
-      size="lg"
-      footer={
-        <>
-          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
-            Cancelar
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={isSubmitting || !justification.trim() || justification.trim().length < 10}
-            className="bg-warning-600 hover:bg-warning-700"
+    <OverlayModal isOpen={isOpen} onClose={onClose}>
+      <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="sticky top-0 bg-white border-b border-neutral-200 px-6 py-4 flex items-center justify-between z-10">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-warning-100 rounded-lg">
+              <AlertCircle className="h-5 w-5 text-warning-600" />
+            </div>
+            <div>
+              <h2 className="text-xl font-semibold text-japhub-black">
+                Aprovação Manual de Orçamento
+              </h2>
+              <p className="text-sm text-japhub-gray-medium">
+                Aprovar solicitação mesmo sem orçamento disponível
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-neutral-100 rounded-lg transition-colors"
           >
-            {isSubmitting ? 'Aprovando...' : 'Aprovar Manualmente'}
-          </Button>
-        </>
-      }
-    >
-      <div className="space-y-6">
+            <X className="h-5 w-5 text-japhub-gray-medium" />
+          </button>
+        </div>
+
+        <div className="p-6 space-y-6">
           {/* Informações da Solicitação */}
           <div className="bg-neutral-50 rounded-lg p-4 space-y-3">
             <h3 className="font-semibold text-japhub-black">Informações da Solicitação</h3>
@@ -159,6 +162,21 @@ export const ManualApprovalModal = ({
               </p>
             )}
           </div>
+        </div>
+
+        {/* Footer */}
+        <div className="sticky bottom-0 bg-white border-t border-neutral-200 px-6 py-4 flex items-center justify-end gap-3">
+          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
+            Cancelar
+          </Button>
+          <Button
+            onClick={handleSubmit}
+            disabled={isSubmitting || !justification.trim() || justification.trim().length < 10}
+            className="bg-warning-600 hover:bg-warning-700"
+          >
+            {isSubmitting ? 'Aprovando...' : 'Aprovar Manualmente'}
+          </Button>
+        </div>
       </div>
     </OverlayModal>
   );
