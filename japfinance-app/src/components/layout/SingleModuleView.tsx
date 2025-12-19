@@ -58,57 +58,50 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
             key={route.to}
             to={route.to}
             onClick={onNavigate}
-            className={({ isActive: navIsActive }) =>
-              clsx(
-                'group relative block w-full rounded-lg border-2 transition-all duration-200',
+            className={({ isActive: navIsActive }) => {
+              const active = navIsActive || isActive;
+              return clsx(
+                'group relative block w-full rounded-lg border-2 transition-all duration-200 p-4',
                 'hover:shadow-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2',
                 'active:scale-[0.98]',
-                navIsActive || isActive
+                active
                   ? 'border-japhub-gray-dark bg-japhub-gray-dark text-white shadow-md'
                   : 'border-neutral-200 bg-white text-japhub-black hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:shadow-sm',
-              )
-            }
-          >
-            {({ isActive: navIsActive }) => {
-              const active = navIsActive || isActive;
-              return (
-                <button
-                  type="button"
-                  className="w-full text-left p-4 flex items-center gap-3"
-                  aria-current={active ? 'page' : undefined}
-                >
-                  <div
-                    className={clsx(
-                      'rounded-lg p-2 transition-all duration-200 flex-shrink-0',
-                      active
-                        ? 'bg-white/20 text-white'
-                        : 'bg-japhub-gray-light text-japhub-gray-dark group-hover:bg-japhub-gray-medium group-hover:text-white',
-                    )}
-                  >
-                    <RouteIcon className="h-5 w-5" strokeWidth={active ? 2 : 1.5} aria-hidden="true" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h2 className={clsx(
-                      'font-semibold text-sm transition-colors',
-                      active ? 'text-white' : 'text-japhub-black group-hover:text-japhub-gray-dark'
-                    )}>
-                      {route.label}
-                    </h2>
-                    <p className={clsx(
-                      'text-xs leading-relaxed mt-0.5 transition-colors',
-                      active 
-                        ? 'text-white/90' 
-                        : 'text-japhub-gray-medium group-hover:text-japhub-gray-dark'
-                    )}>
-                      {route.description}
-                    </p>
-                  </div>
-                  {active && (
-                    <CheckCircle2 className="h-4 w-4 text-white flex-shrink-0" aria-hidden="true" />
-                  )}
-                </button>
               );
             }}
+            aria-current={location.pathname === route.to ? 'page' : undefined}
+          >
+            <div className="flex items-center gap-3">
+              <div
+                className={clsx(
+                  'rounded-lg p-2 transition-all duration-200 flex-shrink-0',
+                  isActive
+                    ? 'bg-white/20 text-white'
+                    : 'bg-japhub-gray-light text-japhub-gray-dark group-hover:bg-japhub-gray-medium group-hover:text-white',
+                )}
+              >
+                <RouteIcon className="h-5 w-5" strokeWidth={isActive ? 2 : 1.5} aria-hidden="true" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h2 className={clsx(
+                  'font-semibold text-sm transition-colors',
+                  isActive ? 'text-white' : 'text-japhub-black group-hover:text-japhub-gray-dark'
+                )}>
+                  {route.label}
+                </h2>
+                <p className={clsx(
+                  'text-xs leading-relaxed mt-0.5 transition-colors',
+                  isActive 
+                    ? 'text-white/90' 
+                    : 'text-japhub-gray-medium group-hover:text-japhub-gray-dark'
+                )}>
+                  {route.description}
+                </p>
+              </div>
+              {isActive && (
+                <CheckCircle2 className="h-4 w-4 text-white flex-shrink-0" aria-hidden="true" />
+              )}
+            </div>
           </NavLink>
         );
       })}

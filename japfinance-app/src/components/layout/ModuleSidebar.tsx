@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import clsx from 'clsx';
 import { useModuleSidebar } from '../../hooks/useModuleSidebar';
@@ -7,6 +8,7 @@ import { ModuleSidebarContent } from './ModuleSidebarContent';
 export const ModuleSidebar = () => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const sidebarData = useModuleSidebar();
+  const location = useLocation();
 
   // Prevenir scroll do body quando sidebar mobile está aberta
   // E fechar sidebar com tecla ESC
@@ -32,9 +34,19 @@ export const ModuleSidebar = () => {
     }
   }, [isMobileOpen]);
 
-  const handleCloseSidebar = () => {
-    setIsMobileOpen(false);
-  };
+  // Fechar sidebar mobile automaticamente quando a rota mudar
+  useEffect(() => {
+    if (isMobileOpen && window.innerWidth < 1024) {
+      setIsMobileOpen(false);
+    }
+  }, [location.pathname, isMobileOpen]);
+
+  const handleCloseSidebar = useCallback(() => {
+    // Só fechar se estiver em mobile (lg breakpoint = 1024px)
+    if (window.innerWidth < 1024) {
+      setIsMobileOpen(false);
+    }
+  }, []);
 
   return (
     <>

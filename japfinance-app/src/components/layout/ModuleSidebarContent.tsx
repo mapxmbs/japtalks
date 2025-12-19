@@ -67,9 +67,12 @@ export const ModuleSidebarContent = ({
     toggleModule(moduleId);
   }, [toggleModule]);
 
-  // Handler para fechar sidebar ao navegar
+  // Handler para fechar sidebar ao navegar (apenas em mobile)
   const handleNavClick = useCallback(() => {
-    onNavigate?.();
+    // Só fechar sidebar se estiver em mobile (lg breakpoint = 1024px)
+    if (window.innerWidth < 1024) {
+      onNavigate?.();
+    }
   }, [onNavigate]);
 
   return (
