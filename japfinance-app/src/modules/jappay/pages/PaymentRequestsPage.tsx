@@ -575,8 +575,11 @@ export const PaymentRequestsPage = () => {
       } 
       // Se houver mensagem de erro específica
       else if (errorData?.message) {
+        // Destacar erros de orçamento com duração maior
+        const isBudgetError = errorData.message.toLowerCase().includes('orçamento') || 
+                             errorData.message.toLowerCase().includes('insuficiente');
         toast.error(errorData.message, {
-          duration: 6000
+          duration: isBudgetError ? 10000 : 6000
         });
       }
       // Erro genérico

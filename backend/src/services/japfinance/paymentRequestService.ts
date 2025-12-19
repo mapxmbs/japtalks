@@ -804,7 +804,20 @@ export class JAPFinanceService {
 
               // Determinar status inicial baseado na avaliação
               if (evaluation.status === PaymentBudgetStatus.REJECTED) {
-                initialStatus = PaymentRequestStatus.BUDGET_REJECTED;
+                // BLOQUEAR criação quando orçamento estoura
+                // Apenas o financeiro pode aprovar através de aumento de orçamento ou aprovação manual
+                const availableAfterCommitments = budgetTotal - budgetCommitted - pendingBudget;
+                const deficit = requestedAmount - availableAfterCommitments;
+                
+                throw new Error(
+                  `Orçamento insuficiente. O valor solicitado (R$ ${requestedAmount.toFixed(2)}) ` +
+                  `excede o orçamento disponível em R$ ${Math.abs(deficit).toFixed(2)}. ` +
+                  `Orçamento total: R$ ${budgetTotal.toFixed(2)}, ` +
+                  `Comprometido: R$ ${budgetCommitted.toFixed(2)}, ` +
+                  `Pendente: R$ ${pendingBudget.toFixed(2)}, ` +
+                  `Disponível: R$ ${availableAfterCommitments.toFixed(2)}. ` +
+                  `Entre em contato com o financeiro para aprovação ou aumento de orçamento.`
+                );
               } else if (evaluation.status === PaymentBudgetStatus.WARNING) {
                 initialStatus = PaymentRequestStatus.BUDGET_WARNING;
               } else {
