@@ -445,7 +445,7 @@ export class ExpenseItemService {
               monthlyData,
               lastUpload: new Date().toISOString(),
               filename,
-            } : null,
+            } as any : undefined,
           },
         });
         wasCreated = true;
@@ -475,7 +475,7 @@ export class ExpenseItemService {
                 monthlyData,
                 lastUpload: new Date().toISOString(),
                 filename,
-              } : costCenter.metadata,
+              } as any : costCenter.metadata,
             },
           });
 
