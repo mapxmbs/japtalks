@@ -76,8 +76,8 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose, onManualA
   // Verificar se a solicitação precisa de aprovação manual
   const needsManualApproval = useMemo(() => {
     if (!request) return false;
-    // Solicitações em SUBMITTED que não têm centro de custo ou foram bloqueadas
-    return request.status === 'SUBMITTED' && (!request.costCenterRef || !request.budgetChecks || request.budgetChecks.length === 0);
+    // Solicitações em SUBMITTED que não têm validação orçamentária completa
+    return request.status === 'SUBMITTED' && (!request.costCenter || !request.budgetChecks || request.budgetChecks.length === 0);
   }, [request]);
 
   const loadAttachments = async () => {
