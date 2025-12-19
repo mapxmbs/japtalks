@@ -10,6 +10,7 @@ interface TopbarProps {
     email?: string;
     department?: string;
     avatar?: string;
+    picture?: string; // Foto do Google OAuth
   } | null;
   title: string;
   subtitle?: string;
@@ -41,7 +42,7 @@ export const Topbar = ({
   // Resetar erro do avatar quando o avatar mudar
   useEffect(() => {
     setAvatarError(false);
-  }, [user?.avatar]);
+  }, [user?.picture, user?.avatar]);
 
   const handleLogout = async () => {
     await clearAuth();
@@ -113,14 +114,14 @@ export const Topbar = ({
 
           {/* Perfil do Usuário */}
           <div className="flex items-center gap-2 sm:gap-3 rounded-full border border-neutral-200 bg-white px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 shadow-sm">
-            {/* Avatar do Usuário - Prioriza foto, fallback para iniciais */}
+            {/* Avatar do Usuário - Prioriza foto do Google (picture), depois avatar, fallback para iniciais */}
             <div 
               className="flex h-8 w-8 sm:h-9 sm:w-9 md:h-10 md:w-10 items-center justify-center rounded-full bg-japhub-gray-dark font-semibold uppercase text-white text-xs sm:text-sm flex-shrink-0 ring-2 ring-white shadow-sm overflow-hidden"
               aria-hidden="true"
             >
-              {user?.avatar && !avatarError ? (
+              {(user?.picture || user?.avatar) && !avatarError ? (
                 <img 
-                  src={user.avatar} 
+                  src={user.picture || user.avatar} 
                   alt={user.name || 'Usuário'} 
                   className="h-full w-full rounded-full object-cover"
                   onError={() => setAvatarError(true)}
