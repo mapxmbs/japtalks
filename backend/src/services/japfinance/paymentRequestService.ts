@@ -983,7 +983,7 @@ export class JAPFinanceService {
       }
 
       // Se aprovado orçamentariamente, o status deve ser COMPLIANCE_PENDING (não SCHEDULED)
-      // Apenas se REJEITADO orçamentariamente, mantém BUDGET_REJECTED
+      // Nota: Solicitações com orçamento insuficiente são bloqueadas antes da criação
       let finalStatus: PaymentRequestStatusEnum = initialStatus;
       if (initialStatus === PaymentRequestStatus.BUDGET_APPROVED || initialStatus === PaymentRequestStatus.BUDGET_WARNING) {
         // Aprovado orçamentariamente - deve passar por Compliance
@@ -1004,9 +1004,7 @@ export class JAPFinanceService {
           toStatus: finalStatus,
           changedBy: requesterId,
           notes: budgetCheckResult
-            ? finalStatus === PaymentRequestStatus.BUDGET_REJECTED
-              ? `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Solicitação rejeitada por falta de orçamento.`
-              : `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Aguardando aprovação de compliance.`
+            ? `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Aguardando aprovação de compliance.`
             : 'Solicitação criada pelo usuário. Aguardando validação orçamentária.'
         }
       });
