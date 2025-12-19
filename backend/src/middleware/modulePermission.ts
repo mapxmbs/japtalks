@@ -164,7 +164,16 @@ export const requireModulePermission = (
       });
 
       // Verificar acesso ao módulo
-      const canAccess = isAdmin || (permission?.canAccess === true);
+      // CORREÇÃO: Se o usuário tem qualquer permissão específica, considerar que tem acesso
+      const hasAnySpecificPermission = permission && (
+        permission.canCreateRequests === true ||
+        permission.canViewAllCostCenters === true ||
+        permission.canViewAllRequests === true ||
+        permission.canApprove === true ||
+        permission.canExecutePayments === true
+      );
+      const canAccess = isAdmin || (permission?.canAccess === true) || hasAnySpecificPermission;
+      
       if (!canAccess) {
         logger.warn('❌ Acesso negado ao módulo (bloqueando antes de verificar permissão específica)', {
           userId: authReq.user.id,
@@ -172,6 +181,7 @@ export const requireModulePermission = (
           permissionKey,
           isAdmin,
           permissionCanAccess: permission?.canAccess,
+          hasAnySpecificPermission,
           calculatedCanAccess: canAccess,
         });
         res.status(403).json({
