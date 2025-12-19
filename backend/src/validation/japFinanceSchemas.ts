@@ -194,12 +194,6 @@ export const BudgetEvaluationSchema = z.object({
   thresholdPercentage: z.coerce.number().min(0.1).max(1).optional()
 });
 
-export const ManualBudgetApprovalSchema = z.object({
-  justification: z.string().min(10, 'Justificativa deve ter pelo menos 10 caracteres').max(1000, 'Justificativa muito longa'),
-  overrideBudget: z.boolean().default(true),
-  increaseBudgetAmount: z.coerce.number().nonnegative().optional() // Valor adicional para aumentar o orçamento
-});
-
 export const ComplianceReviewSchema = z.object({
   status: complianceStatusEnum,
   notes: z.string().max(500).optional(),

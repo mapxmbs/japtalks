@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
-import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Shield } from 'lucide-react';
+import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye } from 'lucide-react';
 import { PaymentRequest, FileAttachment } from '../../services/types';
 import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
@@ -8,13 +8,11 @@ import { formatCurrencyBRL, formatCNPJ } from '../../utils/transformers';
 import { filesApi } from '../../services/japFinanceApi';
 import toast from 'react-hot-toast';
 import { getBudgetStatusStyle, getComplianceStatusStyle } from '../../utils/status';
-import { useModulePermissions } from '../../contexts/ModulePermissionContext';
 
 interface PaymentRequestDetailsModalProps {
   request: PaymentRequest | null;
   isOpen: boolean;
   onClose: () => void;
-  onManualApproval?: (request: PaymentRequest) => void;
 }
 
 // Função helper para formatar tamanho de arquivo
@@ -65,20 +63,12 @@ const getFileTypeLabel = (mimeType?: string): string => {
   return mimeType.split('/')[1]?.toUpperCase() || 'Arquivo';
 };
 
-export const PaymentRequestDetailsModal = ({ request, isOpen, onClose, onManualApproval }: PaymentRequestDetailsModalProps) => {
-  const { canApprove } = useModulePermissions();
+export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: PaymentRequestDetailsModalProps) => {
   const [attachments, setAttachments] = useState<FileAttachment[]>([]);
   const [loadingAttachments, setLoadingAttachments] = useState(false);
   const [imageThumbnails, setImageThumbnails] = useState<Record<string, string>>({});
   const [previewingImage, setPreviewingImage] = useState<string | null>(null);
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
-
-  // Verificar se a solicitação precisa de aprovação manual
-  const needsManualApproval = useMemo(() => {
-    if (!request) return false;
-    // Solicitações em SUBMITTED que não têm centro de custo ou foram bloqueadas
-    return request.status === 'SUBMITTED' && (!request.costCenterRef || !request.budgetChecks || request.budgetChecks.length === 0);
-  }, [request]);
 
   const loadAttachments = async () => {
     if (!request?.id) {
@@ -963,34 +953,6 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose, onManualA
                   </div>
                 </div>
               ))}
-            </div>
-          </div>
-        )}
-
-        {/* Botão de Aprovação Manual */}
-        {needsManualApproval && canApprove() && onManualApproval && (
-          <div className="sticky bottom-0 bg-white border-t border-neutral-200 px-6 py-4 -mx-6 -mb-6 mt-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-warning-100 rounded-lg">
-                  <Shield className="h-5 w-5 text-warning-600" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-japhub-black">
-                    Esta solicitação requer aprovação manual
-                  </p>
-                  <p className="text-xs text-japhub-gray-medium">
-                    Aprove manualmente mesmo sem orçamento disponível
-                  </p>
-                </div>
-              </div>
-              <Button
-                onClick={() => request && onManualApproval(request)}
-                className="bg-warning-600 hover:bg-warning-700"
-              >
-                <Shield className="h-4 w-4 mr-2" />
-                Aprovar Manualmente
-              </Button>
             </div>
           </div>
         )}

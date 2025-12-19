@@ -23,7 +23,6 @@ import { PaymentRequestCard } from '../../../components/requests/PaymentRequestC
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { CancelRequestModal } from '../../../components/requests/CancelRequestModal';
 import { EditRequestModal } from '../../../components/requests/EditRequestModal';
-import { ManualApprovalModal } from '../../../components/requests/ManualApprovalModal';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { SearchBar } from '../../../components/ui/SearchBar';
@@ -108,7 +107,6 @@ export const PaymentRequestsPage = () => {
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [selectedRequestForCancel, setSelectedRequestForCancel] = useState<PaymentRequest | null>(null);
   const [selectedRequestForEdit, setSelectedRequestForEdit] = useState<PaymentRequest | null>(null);
-  const [selectedRequestForManualApproval, setSelectedRequestForManualApproval] = useState<PaymentRequest | null>(null);
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
@@ -1381,7 +1379,6 @@ export const PaymentRequestsPage = () => {
         request={selectedRequestForDetails}
         isOpen={!!selectedRequestForDetails}
         onClose={() => setSelectedRequestForDetails(null)}
-        onManualApproval={(request) => setSelectedRequestForManualApproval(request)}
       />
 
       <CancelRequestModal
@@ -1401,16 +1398,6 @@ export const PaymentRequestsPage = () => {
         onUpdated={() => {
           fetchRequests();
           setSelectedRequestForEdit(null);
-        }}
-      />
-
-      <ManualApprovalModal
-        request={selectedRequestForManualApproval}
-        isOpen={!!selectedRequestForManualApproval}
-        onClose={() => setSelectedRequestForManualApproval(null)}
-        onApproved={() => {
-          fetchRequests();
-          setSelectedRequestForManualApproval(null);
         }}
       />
     </div>

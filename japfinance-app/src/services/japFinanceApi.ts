@@ -121,14 +121,6 @@ export const japFinanceApi = {
     return data.data;
   },
 
-  async approveManually(requestId: string, payload: { justification: string; increaseBudgetAmount?: number }) {
-    const { data } = await api.post<{ success: boolean; data: PaymentRequest }>(
-      `/api/japfinance/requests/${requestId}/approve-manual`,
-      payload,
-    );
-    return data.data;
-  },
-
   async schedulePayment(requestId: string, payload: SchedulePaymentPayload) {
     const { data } = await api.post<{ success: boolean; data: PaymentRequest }>(
       `/api/japfinance/requests/${requestId}/schedule`,
