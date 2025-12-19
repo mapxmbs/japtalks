@@ -82,18 +82,29 @@ export const ModuleSidebarContent = ({
   return (
     <div className="flex h-full flex-col px-4 sm:px-5 lg:px-6 py-4 sm:py-5 lg:py-6 overflow-y-auto scrollbar-thin">
       {/* Header Section - Simplificado */}
-      <div className="space-y-2 pb-4 border-b border-neutral-200">
-        <NavLink 
-          to="/" 
-          className="block group" 
-          aria-label="Ir para dashboard principal"
-          onClick={handleNavClick}
-        >
-          <span className="inline-flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-white transition-all group-hover:bg-black">
-            <Wallet className="h-3 w-3" aria-hidden="true" />
-            JAPFINANCE
-          </span>
-        </NavLink>
+      <div className="space-y-3 pb-4 border-b border-neutral-200">
+        <div className="flex items-center justify-between gap-2">
+          <NavLink 
+            to="/" 
+            className="block group" 
+            aria-label="Ir para dashboard principal"
+            onClick={handleNavClick}
+          >
+            <span className="inline-flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-white transition-all group-hover:bg-black">
+              <Wallet className="h-3 w-3" aria-hidden="true" />
+              JAPFINANCE
+            </span>
+          </NavLink>
+          <button
+            onClick={handleReturnToApps}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-japhub-gray-light text-japhub-gray-dark transition-all duration-200 hover:bg-japhub-gray-medium hover:text-japhub-black hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2 active:scale-95"
+            title="Voltar aos aplicativos"
+            aria-label="Voltar para todos os aplicativos"
+          >
+            <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="text-xs font-medium hidden sm:inline">Apps</span>
+          </button>
+        </div>
         <div>
           <h1 className="font-sans text-xl sm:text-2xl font-semibold text-japhub-black leading-tight">
             {currentModule ? currentModule.label : 'Dashboard'}
@@ -107,19 +118,6 @@ export const ModuleSidebarContent = ({
             </div>
           )}
         </div>
-      </div>
-
-      {/* Botão Retornar aos Apps */}
-      <div className="pt-3 pb-3">
-        <button
-          onClick={handleReturnToApps}
-          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-japhub-gray-light text-japhub-gray-dark transition-all duration-200 hover:bg-japhub-gray-medium hover:text-japhub-black hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2"
-          title="Voltar aos aplicativos"
-          aria-label="Voltar para todos os aplicativos"
-        >
-          <LayoutGrid className="w-4 h-4" aria-hidden="true" />
-          <span className="text-sm font-medium">Todos os Apps</span>
-        </button>
       </div>
 
       {/* Dashboard como item especial */}
