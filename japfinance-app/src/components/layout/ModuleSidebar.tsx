@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Menu, X } from 'lucide-react';
 import clsx from 'clsx';
 import { useModuleSidebar } from '../../hooks/useModuleSidebar';
@@ -7,6 +7,34 @@ import { ModuleSidebarContent } from './ModuleSidebarContent';
 export const ModuleSidebar = () => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const sidebarData = useModuleSidebar();
+
+  // Prevenir scroll do body quando sidebar mobile está aberta
+  // E fechar sidebar com tecla ESC
+  useEffect(() => {
+    if (isMobileOpen) {
+      // Prevenir scroll do body
+      const originalOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+
+      // Fechar com ESC
+      const handleEscape = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          setIsMobileOpen(false);
+        }
+      };
+
+      document.addEventListener('keydown', handleEscape);
+
+      return () => {
+        document.body.style.overflow = originalOverflow;
+        document.removeEventListener('keydown', handleEscape);
+      };
+    }
+  }, [isMobileOpen]);
+
+  const handleCloseSidebar = () => {
+    setIsMobileOpen(false);
+  };
 
   return (
     <>
@@ -54,6 +82,7 @@ export const ModuleSidebar = () => {
           jappay={sidebarData.jappay}
           japfinance={sidebarData.japfinance}
           isLoading={sidebarData.isLoading}
+          onNavigate={handleCloseSidebar}
         />
       </aside>
     </>

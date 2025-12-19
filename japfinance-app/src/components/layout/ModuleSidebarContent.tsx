@@ -1,13 +1,11 @@
-import React, { useState } from 'react';
+import React, { useCallback } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   Wallet,
-  TrendingUp,
   Home,
   ChevronRight,
-  CheckCircle2,
   LayoutGrid,
-  ChevronUp,
+  AlertCircle,
 } from 'lucide-react';
 import { redirectTo } from '@japhub/shared';
 import { Module } from '../../hooks/useModuleSidebar';
@@ -35,6 +33,7 @@ interface ModuleSidebarContentProps {
   jappay: any;
   japfinance: any;
   isLoading: boolean;
+  onNavigate?: () => void; // Callback para fechar sidebar mobile ao navegar
 }
 
 export const ModuleSidebarContent = ({
@@ -47,9 +46,8 @@ export const ModuleSidebarContent = ({
   jappay,
   japfinance,
   isLoading,
+  onNavigate,
 }: ModuleSidebarContentProps) => {
-  const [isFooterExpanded, setIsFooterExpanded] = useState(false);
-  
   // Lógica adaptativa: determinar se deve usar dropdown
   const shouldUseDropdown = filteredModules.length > 1;
   const singleModule = filteredModules.length === 1 ? filteredModules[0] : null;
@@ -64,11 +62,26 @@ export const ModuleSidebarContent = ({
     redirectTo.apps('japfinance');
   };
 
+  // Memoizar callback de toggle para evitar re-renders
+  const handleToggleModule = useCallback((moduleId: string) => {
+    toggleModule(moduleId);
+  }, [toggleModule]);
+
+  // Handler para fechar sidebar ao navegar
+  const handleNavClick = useCallback(() => {
+    onNavigate?.();
+  }, [onNavigate]);
+
   return (
-    <div className="flex h-full flex-col px-4 sm:px-5 lg:px-6 py-4 sm:py-5 lg:py-6">
+    <div className="flex h-full flex-col px-4 sm:px-5 lg:px-6 py-4 sm:py-5 lg:py-6 overflow-y-auto scrollbar-thin">
       {/* Header Section - Simplificado */}
       <div className="space-y-2 pb-4 border-b border-neutral-200">
-        <NavLink to="/" className="block group" aria-label="Ir para dashboard principal">
+        <NavLink 
+          to="/" 
+          className="block group" 
+          aria-label="Ir para dashboard principal"
+          onClick={handleNavClick}
+        >
           <span className="inline-flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-white transition-all group-hover:bg-black">
             <Wallet className="h-3 w-3" aria-hidden="true" />
             JAPFINANCE
@@ -110,12 +123,15 @@ export const ModuleSidebarContent = ({
           <Skeleton variant="rectangular" width="100%" height={60} className="rounded-lg" />
         </div>
       ) : filteredModules.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-8 text-center">
-          <p className="text-sm font-medium text-japhub-gray-dark mb-2">
+        <div className="flex flex-col items-center justify-center py-12 text-center px-4">
+          <div className="rounded-full bg-japhub-gray-light p-4 mb-4">
+            <AlertCircle className="h-8 w-8 text-japhub-gray-medium" aria-hidden="true" />
+          </div>
+          <p className="text-sm font-semibold text-japhub-black mb-2">
             Nenhum módulo disponível
           </p>
-          <p className="text-xs text-japhub-gray-medium">
-            Você não tem permissão para acessar nenhum módulo no momento.
+          <p className="text-xs text-japhub-gray-medium leading-relaxed max-w-xs">
+            Você não tem permissão para acessar nenhum módulo no momento. Entre em contato com o administrador do sistema.
           </p>
         </div>
       ) : shouldUseDropdown ? (
@@ -126,11 +142,12 @@ export const ModuleSidebarContent = ({
               key={module.id}
               module={module}
               isExpanded={isExpanded(module.id)}
-              onToggle={() => toggleModule(module.id)}
+              onToggle={() => handleToggleModule(module.id)}
               activeModule={activeModule}
               getModuleRoutes={getModuleRoutes}
               jappay={jappay}
               japfinance={japfinance}
+              onNavigate={handleNavClick}
             />
           ))}
         </nav>
@@ -139,52 +156,9 @@ export const ModuleSidebarContent = ({
         <SingleModuleView
           module={singleModule}
           routes={getModuleRoutes(singleModule)}
+          onNavigate={handleNavClick}
         />
       ) : null}
-
-      {/* Footer - Benefícios do fluxo (Colapsável) */}
-      <div className="pt-4 border-t border-neutral-200 mt-auto">
-        <button
-          onClick={() => setIsFooterExpanded(!isFooterExpanded)}
-          className="w-full flex items-center justify-between p-3 rounded-lg bg-japhub-gray-light hover:bg-japhub-gray-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2"
-          aria-expanded={isFooterExpanded}
-          aria-label={isFooterExpanded ? "Recolher benefícios" : "Expandir benefícios"}
-        >
-          <div className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-japhub-gray-dark" aria-hidden="true" />
-            <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-dark">
-              Benefícios do fluxo
-            </p>
-          </div>
-          {isFooterExpanded ? (
-            <ChevronUp className="h-4 w-4 text-japhub-gray-dark transition-transform duration-200" aria-hidden="true" />
-          ) : (
-            <ChevronRight className="h-4 w-4 text-japhub-gray-dark transition-transform duration-200" aria-hidden="true" />
-          )}
-        </button>
-        {isFooterExpanded && (
-          <div className="mt-2 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm animate-fade-in">
-            <ul className="space-y-2 text-sm" role="list">
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-success-600 mt-0.5 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
-                <span className="text-japhub-gray-dark leading-relaxed text-xs">Centralização em um único sistema</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-success-600 mt-0.5 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
-                <span className="text-japhub-gray-dark leading-relaxed text-xs">Validação orçamentária e compliance integrados</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-success-600 mt-0.5 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
-                <span className="text-japhub-gray-dark leading-relaxed text-xs">Indicadores em tempo real e dashboards</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-success-600 mt-0.5 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
-                <span className="text-japhub-gray-dark leading-relaxed text-xs">Transparência e governança financeira</span>
-              </li>
-            </ul>
-          </div>
-        )}
-      </div>
     </div>
   );
 };

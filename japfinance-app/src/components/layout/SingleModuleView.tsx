@@ -23,9 +23,10 @@ interface SingleModuleViewProps {
     label: string;
     description: string;
   }>;
+  onNavigate?: () => void; // Callback para fechar sidebar mobile ao navegar
 }
 
-export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, routes }) => {
+export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, routes, onNavigate }) => {
   const location = useLocation();
   const Icon = MODULE_ICONS[module.id] || Wallet;
 
@@ -56,6 +57,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
           <NavLink
             key={route.to}
             to={route.to}
+            onClick={onNavigate}
             className={({ isActive: navIsActive }) =>
               clsx(
                 'group relative block w-full rounded-lg border-2 transition-all duration-200',

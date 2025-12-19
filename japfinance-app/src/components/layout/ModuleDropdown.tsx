@@ -37,6 +37,7 @@ interface ModuleDropdownProps {
   }>;
   jappay: any;
   japfinance: any;
+  onNavigate?: () => void; // Callback para fechar sidebar mobile ao navegar
 }
 
 export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
@@ -47,6 +48,7 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
   getModuleRoutes,
   jappay,
   japfinance,
+  onNavigate,
 }) => {
   const location = useLocation();
   const Icon = MODULE_ICONS[module.id] || MODULE_ICONS.jappay;
@@ -128,6 +130,7 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
               <NavLink
                 key={route.to}
                 to={route.to}
+                onClick={onNavigate}
                 className={clsx(
                   'flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all duration-200',
                   'hover:bg-japhub-gray-light hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-1',
