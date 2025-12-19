@@ -307,6 +307,7 @@ export class ExpenseItemService {
   /**
    * Processa planilha de itens e cria/atualiza centro de custo automaticamente
    * Este é o fluxo original: upload → cria centro → adiciona itens
+   * Se a planilha tiver colunas de valores mensais, também processa o orçamento
    */
   static async processSpreadsheetAndCreateCostCenter(
     buffer: Buffer,
@@ -315,8 +316,89 @@ export class ExpenseItemService {
     filename?: string
   ) {
     try {
-      // 1. Processar planilha como ITENS (ITEM, CÓDIGO, CATEGORIA, EMPRESA)
-      // Usamos um ID temporário, depois vamos criar o centro de custo
+      // 1. Verificar se a planilha tem colunas de orçamento (valores mensais ou total)
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(buffer as any);
+      const worksheet = workbook.worksheets[0];
+      if (!worksheet) {
+        throw new Error('Planilha vazia ou inválida');
+      }
+
+      // Verificar se tem colunas de meses
+      const headerRow = worksheet.getRow(1);
+      let hasBudgetColumns = false;
+      let totalColumnIndex: number | null = null;
+
+      headerRow.eachCell((cell, colNumber) => {
+        const headerValue = String(cell.value || '').trim().toUpperCase();
+        // Verificar meses
+        if (['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'].some(
+          month => headerValue.includes(month)
+        )) {
+          hasBudgetColumns = true;
+        }
+        // Verificar coluna de total
+        if ((headerValue.includes('TOTAL') || headerValue.includes('ORÇAMENTO')) && !headerValue.includes('ANUAL')) {
+          totalColumnIndex = colNumber;
+        }
+      });
+
+      let budgetTotal = new Prisma.Decimal(0);
+      let monthlyData: any = null;
+
+      // 2. Se tiver colunas de orçamento, processar usando CostCenterService
+      if (hasBudgetColumns || totalColumnIndex) {
+        const { CostCenterService } = await import('./costCenterService');
+        const { processedItems: budgetItems } = await CostCenterService.parseSpreadsheet(buffer);
+        
+        // Calcular total do orçamento
+        const totalAnual = budgetItems.reduce((sum, item) => sum + (item.totalAnual || 0), 0);
+        budgetTotal = new Prisma.Decimal(totalAnual.toFixed(2));
+
+        // Preparar dados mensais
+        const aggregatedMonthlyValues = Array(12).fill(0);
+        budgetItems.forEach(item => {
+          (item.monthlyValues || []).forEach((value, index) => {
+            if (index < 12) {
+              aggregatedMonthlyValues[index] += Number(value) || 0;
+            }
+          });
+        });
+
+        monthlyData = {
+          janeiro: aggregatedMonthlyValues[0],
+          fevereiro: aggregatedMonthlyValues[1],
+          marco: aggregatedMonthlyValues[2],
+          abril: aggregatedMonthlyValues[3],
+          maio: aggregatedMonthlyValues[4],
+          junho: aggregatedMonthlyValues[5],
+          julho: aggregatedMonthlyValues[6],
+          agosto: aggregatedMonthlyValues[7],
+          setembro: aggregatedMonthlyValues[8],
+          outubro: aggregatedMonthlyValues[9],
+          novembro: aggregatedMonthlyValues[10],
+          dezembro: aggregatedMonthlyValues[11],
+        };
+      } else if (totalColumnIndex) {
+        // Se não tem meses mas tem coluna de total, somar todos os valores
+        let sum = 0;
+        for (let rowNumber = 2; rowNumber <= worksheet.rowCount; rowNumber++) {
+          const row = worksheet.getRow(rowNumber);
+          const cell = row.getCell(totalColumnIndex);
+          const value = cell.value;
+          if (value && typeof value === 'number') {
+            sum += value;
+          } else if (value && typeof value === 'string') {
+            const numValue = parseFloat(value.replace(/[^\d.,-]/g, '').replace(',', '.'));
+            if (!isNaN(numValue)) {
+              sum += numValue;
+            }
+          }
+        }
+        budgetTotal = new Prisma.Decimal(sum.toFixed(2));
+      }
+
+      // 3. Processar planilha como ITENS (ITEM, CÓDIGO, CATEGORIA, EMPRESA)
       const tempCostCenterId = 'temp-' + Date.now();
       const processResult = await this.processSpreadsheet(buffer, tempCostCenterId);
 
@@ -324,7 +406,7 @@ export class ExpenseItemService {
         throw new Error('Nenhum item válido encontrado na planilha');
       }
 
-      // 2. Buscar ou criar centro de custo
+      // 4. Buscar ou criar centro de custo
       const department = await prisma.department.findUnique({
         where: { id: departmentId },
       });
@@ -358,13 +440,84 @@ export class ExpenseItemService {
             description: `${departmentName} - Orçamento ${budgetYear}`,
             departmentId: department.id,
             budgetYear,
-            budgetTotal: new Prisma.Decimal(0),
+            budgetTotal,
+            metadata: monthlyData ? {
+              monthlyData,
+              lastUpload: new Date().toISOString(),
+              filename,
+            } : null,
           },
         });
         wasCreated = true;
+
+        // Criar balance se tiver orçamento
+        if (budgetTotal.gt(0)) {
+          await prisma.costCenterBalance.create({
+            data: {
+              costCenterId: costCenter.id,
+              budgetYear,
+              budgetTotal,
+              budgetCommitted: new Prisma.Decimal(0),
+              budgetSpent: new Prisma.Decimal(0),
+              budgetAvailable: budgetTotal,
+            },
+          });
+        }
+      } else {
+        // Atualizar centro existente com novo orçamento se fornecido
+        if (budgetTotal.gt(0)) {
+          await prisma.costCenter.update({
+            where: { id: costCenter.id },
+            data: {
+              budgetTotal,
+              metadata: monthlyData ? {
+                ...((costCenter.metadata as any) || {}),
+                monthlyData,
+                lastUpload: new Date().toISOString(),
+                filename,
+              } : costCenter.metadata,
+            },
+          });
+
+          // Atualizar ou criar balance
+          const existingBalance = await prisma.costCenterBalance.findUnique({
+            where: {
+              costCenterId_budgetYear: {
+                costCenterId: costCenter.id,
+                budgetYear,
+              },
+            },
+          });
+
+          if (existingBalance) {
+            await prisma.costCenterBalance.update({
+              where: {
+                costCenterId_budgetYear: {
+                  costCenterId: costCenter.id,
+                  budgetYear,
+                },
+              },
+              data: {
+                budgetTotal,
+                budgetAvailable: budgetTotal.minus(existingBalance.budgetCommitted).minus(existingBalance.budgetSpent),
+              },
+            });
+          } else {
+            await prisma.costCenterBalance.create({
+              data: {
+                costCenterId: costCenter.id,
+                budgetYear,
+                budgetTotal,
+                budgetCommitted: new Prisma.Decimal(0),
+                budgetSpent: new Prisma.Decimal(0),
+                budgetAvailable: budgetTotal,
+              },
+            });
+          }
+        }
       }
 
-      // 3. Salvar itens na tabela expense_items
+      // 5. Salvar itens na tabela expense_items
       const saveResult = await this.saveItemsFromSpreadsheet(
         processResult.items,
         costCenter.id,
