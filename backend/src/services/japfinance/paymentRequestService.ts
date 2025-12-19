@@ -735,6 +735,14 @@ export class JAPFinanceService {
             costCenterId = costCenter.id;
             const balance = costCenter.balances[0];
 
+            if (!balance) {
+              // Centro de custo existe mas não tem balance - bloquear criação
+              throw new Error(
+                `Centro de custo "${data.costCenter}" não possui orçamento configurado para o ano atual. ` +
+                `Entre em contato com o financeiro para configurar o orçamento.`
+              );
+            }
+
             if (balance) {
               const requestedAmount = (data as any).amount;
               const budgetTotal = Number(balance.budgetTotal);
@@ -834,17 +842,27 @@ export class JAPFinanceService {
               };
             }
           } else {
-            // Centro de custo não encontrado - logar aviso mas continuar
-            logger.warn('⚠️ Centro de custo não encontrado para validação orçamentária', {
-              costCenter: data.costCenter
-            });
+            // Centro de custo não encontrado - bloquear criação
+            throw new Error(
+              `Centro de custo "${data.costCenter}" não encontrado ou inativo. ` +
+              `É necessário um centro de custo válido com orçamento configurado para criar solicitações.`
+            );
           }
         } catch (error) {
+          // Relançar erros de validação de orçamento para bloquear criação
+          if (error instanceof Error && (
+            error.message.includes('Orçamento insuficiente') ||
+            error.message.includes('Centro de custo') ||
+            error.message.includes('orçamento configurado')
+          )) {
+            throw error; // Relançar o erro para bloquear a criação
+          }
+          
           logger.warn('⚠️ Erro ao validar orçamento automaticamente', {
             costCenter: data.costCenter,
             error: error instanceof Error ? error.message : 'Erro desconhecido'
           });
-          // Continua com status SUBMITTED se a validação falhar
+          // Continua com status SUBMITTED apenas se for erro técnico (não de validação de orçamento)
         }
       }
 
