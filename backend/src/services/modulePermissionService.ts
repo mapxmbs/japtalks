@@ -90,11 +90,27 @@ export class ModulePermissionService {
    */
   static invalidateCache(userId: string, moduleName?: 'japfinance' | 'jappay') {
     if (moduleName) {
-      permissionCache.delete(`${userId}:${moduleName}`);
+      const cacheKey = `${userId}:${moduleName}`;
+      const deleted = permissionCache.delete(cacheKey);
+      logger.info('🗑️ Cache invalidado', {
+        userId,
+        moduleName,
+        cacheKey,
+        wasDeleted: deleted,
+        cacheSize: permissionCache.size,
+      });
     } else {
       // Invalidar todos os módulos do usuário
-      permissionCache.delete(`${userId}:japfinance`);
-      permissionCache.delete(`${userId}:jappay`);
+      const japfinanceKey = `${userId}:japfinance`;
+      const jappayKey = `${userId}:jappay`;
+      const deleted1 = permissionCache.delete(japfinanceKey);
+      const deleted2 = permissionCache.delete(jappayKey);
+      logger.info('🗑️ Cache invalidado (todos os módulos)', {
+        userId,
+        japfinanceDeleted: deleted1,
+        jappayDeleted: deleted2,
+        cacheSize: permissionCache.size,
+      });
     }
   }
 
@@ -392,8 +408,15 @@ export class ModulePermissionService {
    * Criar ou atualizar permissões de módulo
    */
   static async upsertModulePermission(data: ModulePermissionData) {
-    // Invalidar cache antes de atualizar
+    // Invalidar cache ANTES de atualizar
     this.invalidateCache(data.userId, data.moduleName);
+    
+    logger.info('🔄 Invalidando cache e atualizando permissão', {
+      userId: data.userId,
+      moduleName: data.moduleName,
+      canCreateRequests: data.canCreateRequests,
+      canAccess: data.canAccess,
+    });
     
     const permission = await prisma.modulePermission.upsert({
       where: {
@@ -424,9 +447,20 @@ export class ModulePermissionService {
       },
     });
 
-    logger.info('Permissão de módulo atualizada', {
+    // Invalidar cache NOVAMENTE após atualizar (garantir que está limpo)
+    this.invalidateCache(data.userId, data.moduleName);
+    
+    logger.info('✅ Permissão de módulo atualizada', {
       userId: data.userId,
       moduleName: data.moduleName,
+      permission: {
+        canAccess: permission.canAccess,
+        canCreateRequests: permission.canCreateRequests,
+        canViewAllCostCenters: permission.canViewAllCostCenters,
+        canViewAllRequests: permission.canViewAllRequests,
+        canApprove: permission.canApprove,
+        canExecutePayments: permission.canExecutePayments,
+      },
     });
 
     return permission;

@@ -98,12 +98,13 @@ export const requireModuleAccess = (moduleName: 'japfinance' | 'jappay') => {
 
       // Calcular todas as permissões de uma vez (sem queries adicionais)
       authReq.modulePermissions = {
-        canAccess: permission?.canAccess ?? isAdmin,
-        canCreateRequests: permission?.canCreateRequests ?? isAdmin,
-        canViewAllCostCenters: permission?.canViewAllCostCenters ?? isAdmin,
-        canViewAllRequests: permission?.canViewAllRequests ?? (isAdmin || permission?.canApprove || permission?.canExecutePayments),
-        canApprove: permission?.canApprove ?? isAdmin,
-        canExecutePayments: permission?.canExecutePayments ?? isAdmin,
+        canAccess: isAdmin || (permission?.canAccess === true),
+        // CORREÇÃO: Verificar isAdmin primeiro
+        canCreateRequests: isAdmin || (permission?.canCreateRequests === true),
+        canViewAllCostCenters: isAdmin || (permission?.canViewAllCostCenters === true),
+        canViewAllRequests: (permission?.canViewAllRequests === true) || isAdmin || (permission?.canApprove === true) || (permission?.canExecutePayments === true),
+        canApprove: isAdmin || (permission?.canApprove === true),
+        canExecutePayments: isAdmin || (permission?.canExecutePayments === true),
         departmentIds: permission?.departmentIds || [],
       };
 
@@ -145,9 +146,34 @@ export const requireModulePermission = (
       const permission = await ModulePermissionService.getUserModulePermissions(authReq.user.id, moduleName);
       const isAdmin = authReq.user.role === 'admin';
 
+      // LOG DETALHADO PARA DEBUG
+      logger.info('🔍 DEBUG requireModulePermission', {
+        userId: authReq.user.id,
+        moduleName,
+        permissionKey,
+        isAdmin,
+        permissionExists: !!permission,
+        permissionData: permission ? {
+          canAccess: permission.canAccess,
+          canCreateRequests: permission.canCreateRequests,
+          canViewAllCostCenters: permission.canViewAllCostCenters,
+          canViewAllRequests: permission.canViewAllRequests,
+          canApprove: permission.canApprove,
+          canExecutePayments: permission.canExecutePayments,
+        } : null,
+      });
+
       // Verificar acesso ao módulo
-      const canAccess = permission?.canAccess ?? isAdmin;
+      const canAccess = isAdmin || (permission?.canAccess === true);
       if (!canAccess) {
+        logger.warn('❌ Acesso negado ao módulo (bloqueando antes de verificar permissão específica)', {
+          userId: authReq.user.id,
+          moduleName,
+          permissionKey,
+          isAdmin,
+          permissionCanAccess: permission?.canAccess,
+          calculatedCanAccess: canAccess,
+        });
         res.status(403).json({
           success: false,
           message: `Acesso negado ao módulo ${moduleName}`,
@@ -163,28 +189,41 @@ export const requireModulePermission = (
           hasPermission = canAccess;
           break;
         case 'canCreateRequests':
-          hasPermission = permission?.canCreateRequests ?? isAdmin;
+          // CORREÇÃO: Verificar isAdmin primeiro, depois verificar explicitamente se é true
+          hasPermission = isAdmin || (permission?.canCreateRequests === true);
+          logger.info('✅ DEBUG canCreateRequests check', {
+            userId: authReq.user.id,
+            moduleName,
+            isAdmin,
+            permissionCanCreateRequests: permission?.canCreateRequests,
+            hasPermission,
+            permissionExists: !!permission,
+          });
           break;
         case 'canViewAllCostCenters':
-          hasPermission = permission?.canViewAllCostCenters ?? isAdmin;
+          hasPermission = isAdmin || (permission?.canViewAllCostCenters === true);
           break;
         case 'canViewAllRequests':
-          hasPermission = permission?.canViewAllRequests ?? (isAdmin || permission?.canApprove || permission?.canExecutePayments);
+          hasPermission = (permission?.canViewAllRequests === true) || isAdmin || (permission?.canApprove === true) || (permission?.canExecutePayments === true);
           break;
         case 'canApprove':
-          hasPermission = permission?.canApprove ?? isAdmin;
+          hasPermission = isAdmin || (permission?.canApprove === true);
           break;
         case 'canExecutePayments':
-          hasPermission = permission?.canExecutePayments ?? isAdmin;
+          hasPermission = isAdmin || (permission?.canExecutePayments === true);
           break;
       }
 
       if (!hasPermission) {
-        logger.warn('Permissão negada', {
+        logger.warn('❌ Permissão negada', {
           userId: authReq.user.id,
           moduleName,
           permission: permissionKey,
           endpoint: req.path,
+          isAdmin,
+          permissionExists: !!permission,
+          permissionData: permission,
+          calculatedHasPermission: hasPermission,
         });
         res.status(403).json({
           success: false,
@@ -196,11 +235,12 @@ export const requireModulePermission = (
       // Calcular todas as permissões de uma vez (sem queries adicionais)
       authReq.modulePermissions = {
         canAccess,
-        canCreateRequests: permission?.canCreateRequests ?? isAdmin,
-        canViewAllCostCenters: permission?.canViewAllCostCenters ?? isAdmin,
-        canViewAllRequests: permission?.canViewAllRequests ?? (isAdmin || permission?.canApprove || permission?.canExecutePayments),
-        canApprove: permission?.canApprove ?? isAdmin,
-        canExecutePayments: permission?.canExecutePayments ?? isAdmin,
+        // CORREÇÃO: Verificar isAdmin primeiro
+        canCreateRequests: isAdmin || (permission?.canCreateRequests === true),
+        canViewAllCostCenters: isAdmin || (permission?.canViewAllCostCenters === true),
+        canViewAllRequests: (permission?.canViewAllRequests === true) || isAdmin || (permission?.canApprove === true) || (permission?.canExecutePayments === true),
+        canApprove: isAdmin || (permission?.canApprove === true),
+        canExecutePayments: isAdmin || (permission?.canExecutePayments === true),
         departmentIds: permission?.departmentIds || [],
       };
 
