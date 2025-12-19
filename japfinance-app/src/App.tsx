@@ -25,7 +25,7 @@ const App = () => {
   }
 
   return (
-    <ModulePermissionProvider moduleName="japfinance" userId={user.id}>
+    <ModulePermissionProvider moduleName="jappay" userId={user.id}>
       <Routes>
         {/* Rota da tabela sem sidebar - layout dedicado */}
         <Route
