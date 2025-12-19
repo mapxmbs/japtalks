@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   Wallet,
@@ -7,12 +7,14 @@ import {
   ChevronRight,
   CheckCircle2,
   LayoutGrid,
+  ChevronUp,
 } from 'lucide-react';
 import { redirectTo } from '@japhub/shared';
 import { Module } from '../../hooks/useModuleSidebar';
 import { useModuleExpansion } from '../../hooks/useModuleExpansion';
 import { ModuleDropdown } from './ModuleDropdown';
 import { SingleModuleView } from './SingleModuleView';
+import { Skeleton } from '../ui/Skeleton';
 
 interface ModuleSidebarContentProps {
   activeModule: string | null;
@@ -46,6 +48,8 @@ export const ModuleSidebarContent = ({
   japfinance,
   isLoading,
 }: ModuleSidebarContentProps) => {
+  const [isFooterExpanded, setIsFooterExpanded] = useState(false);
+  
   // Lógica adaptativa: determinar se deve usar dropdown
   const shouldUseDropdown = filteredModules.length > 1;
   const singleModule = filteredModules.length === 1 ? filteredModules[0] : null;
@@ -89,22 +93,21 @@ export const ModuleSidebarContent = ({
       <div className="pt-3 pb-3">
         <button
           onClick={handleReturnToApps}
-          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 hover:shadow-sm"
-          style={{ 
-            backgroundColor: '#F0EFEE',
-            color: '#3E3F40'
-          }}
+          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-japhub-gray-light text-japhub-gray-dark transition-all duration-200 hover:bg-japhub-gray-medium hover:text-japhub-black hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2"
           title="Voltar aos aplicativos"
+          aria-label="Voltar para todos os aplicativos"
         >
-          <LayoutGrid className="w-4 h-4" />
+          <LayoutGrid className="w-4 h-4" aria-hidden="true" />
           <span className="text-sm font-medium">Todos os Apps</span>
         </button>
       </div>
 
       {/* Conteúdo da Navegação - Lógica Adaptativa */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-8">
-          <p className="text-sm text-japhub-gray-medium">Carregando permissões...</p>
+        <div className="flex-1 py-6 space-y-3">
+          <Skeleton variant="rectangular" width="100%" height={80} className="rounded-lg" />
+          <Skeleton variant="rectangular" width="100%" height={80} className="rounded-lg" />
+          <Skeleton variant="rectangular" width="100%" height={60} className="rounded-lg" />
         </div>
       ) : filteredModules.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-8 text-center">
@@ -139,34 +142,48 @@ export const ModuleSidebarContent = ({
         />
       ) : null}
 
-      {/* Footer - Benefícios do fluxo */}
-      <div className="pt-6 border-t border-neutral-200 mt-auto">
-        <div className="rounded-xl border border-neutral-200 bg-gradient-to-br from-white to-neutral-50/50 p-4 shadow-sm">
-          <div className="flex items-center gap-2 mb-3">
+      {/* Footer - Benefícios do fluxo (Colapsável) */}
+      <div className="pt-4 border-t border-neutral-200 mt-auto">
+        <button
+          onClick={() => setIsFooterExpanded(!isFooterExpanded)}
+          className="w-full flex items-center justify-between p-3 rounded-lg bg-japhub-gray-light hover:bg-japhub-gray-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2"
+          aria-expanded={isFooterExpanded}
+          aria-label={isFooterExpanded ? "Recolher benefícios" : "Expandir benefícios"}
+        >
+          <div className="flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-japhub-gray-dark" aria-hidden="true" />
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-japhub-gray-medium">
+            <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-dark">
               Benefícios do fluxo
             </p>
           </div>
-          <ul className="space-y-2.5 text-sm" role="list">
-            <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="h-4 w-4 text-success-600 mt-0.5 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
-              <span className="text-japhub-gray-dark leading-relaxed">Centralização em um único sistema</span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="h-4 w-4 text-success-600 mt-0.5 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
-              <span className="text-japhub-gray-dark leading-relaxed">Validação orçamentária e compliance integrados</span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="h-4 w-4 text-success-600 mt-0.5 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
-              <span className="text-japhub-gray-dark leading-relaxed">Indicadores em tempo real e dashboards</span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="h-4 w-4 text-success-600 mt-0.5 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
-              <span className="text-japhub-gray-dark leading-relaxed">Transparência e governança financeira</span>
-            </li>
-          </ul>
-        </div>
+          {isFooterExpanded ? (
+            <ChevronUp className="h-4 w-4 text-japhub-gray-dark transition-transform duration-200" aria-hidden="true" />
+          ) : (
+            <ChevronRight className="h-4 w-4 text-japhub-gray-dark transition-transform duration-200" aria-hidden="true" />
+          )}
+        </button>
+        {isFooterExpanded && (
+          <div className="mt-2 rounded-lg border border-neutral-200 bg-white p-3 shadow-sm animate-fade-in">
+            <ul className="space-y-2 text-sm" role="list">
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="h-3.5 w-3.5 text-success-600 mt-0.5 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
+                <span className="text-japhub-gray-dark leading-relaxed text-xs">Centralização em um único sistema</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="h-3.5 w-3.5 text-success-600 mt-0.5 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
+                <span className="text-japhub-gray-dark leading-relaxed text-xs">Validação orçamentária e compliance integrados</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="h-3.5 w-3.5 text-success-600 mt-0.5 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
+                <span className="text-japhub-gray-dark leading-relaxed text-xs">Indicadores em tempo real e dashboards</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <CheckCircle2 className="h-3.5 w-3.5 text-success-600 mt-0.5 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
+                <span className="text-japhub-gray-dark leading-relaxed text-xs">Transparência e governança financeira</span>
+              </li>
+            </ul>
+          </div>
+        )}
       </div>
     </div>
   );

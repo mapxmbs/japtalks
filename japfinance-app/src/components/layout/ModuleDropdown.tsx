@@ -69,12 +69,12 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
         onClick={onToggle}
         className={clsx(
           'w-full flex items-center justify-between p-4 rounded-lg border-2 transition-all duration-200',
-          'hover:shadow-sm',
+          'hover:shadow-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2',
           hasActiveRoute && isExpanded
-            ? 'border-japhub-gray-medium bg-japhub-gray-light'
+            ? 'border-japhub-gray-dark bg-japhub-gray-light shadow-sm'
             : hasActiveRoute
-            ? 'border-japhub-gray-medium bg-japhub-gray-light/50'
-            : 'border-neutral-200 bg-white text-japhub-black hover:border-japhub-gray-medium hover:bg-japhub-gray-light'
+            ? 'border-japhub-gray-medium bg-japhub-gray-light/70 shadow-sm'
+            : 'border-neutral-200 bg-white text-japhub-black hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:shadow-sm active:scale-[0.98]'
         )}
         aria-expanded={isExpanded}
         aria-controls={`module-${module.id}-routes`}
@@ -116,7 +116,7 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
       {isExpanded && (
         <nav
           id={`module-${module.id}-routes`}
-          className="mt-2 ml-4 space-y-1 border-l-2 border-neutral-200 pl-4 transition-all duration-200"
+          className="mt-2 ml-4 space-y-1 border-l-2 border-neutral-200 pl-4 transition-all duration-300 animate-fade-in"
           aria-label={`Navegação do módulo ${module.label}`}
         >
           {availableRoutes.map((route) => {
@@ -129,11 +129,11 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
                 key={route.to}
                 to={route.to}
                 className={clsx(
-                  'flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors',
-                  'hover:bg-japhub-gray-light',
+                  'flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all duration-200',
+                  'hover:bg-japhub-gray-light hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-1',
                   isRouteActive
-                    ? 'bg-japhub-gray-light text-japhub-black font-medium'
-                    : 'text-japhub-gray-medium hover:text-japhub-black'
+                    ? 'bg-japhub-gray-light text-japhub-black font-medium shadow-sm'
+                    : 'text-japhub-gray-medium hover:text-japhub-black active:scale-[0.98]'
                 )}
                 aria-current={isRouteActive ? 'page' : undefined}
               >

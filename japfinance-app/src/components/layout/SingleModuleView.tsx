@@ -59,10 +59,11 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
             className={({ isActive: navIsActive }) =>
               clsx(
                 'group relative block w-full rounded-lg border-2 transition-all duration-200',
-                'hover:shadow-sm hover:scale-[1.02]',
+                'hover:shadow-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2',
+                'active:scale-[0.98]',
                 navIsActive || isActive
-                  ? 'border-japhub-black bg-japhub-black text-white shadow-md'
-                  : 'border-neutral-200 bg-white text-japhub-black hover:border-japhub-gray-medium hover:bg-japhub-gray-light',
+                  ? 'border-japhub-gray-dark bg-japhub-gray-dark text-white shadow-md'
+                  : 'border-neutral-200 bg-white text-japhub-black hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:shadow-sm',
               )
             }
           >

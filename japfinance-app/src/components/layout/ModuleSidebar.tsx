@@ -13,7 +13,7 @@ export const ModuleSidebar = () => {
       {/* Mobile Menu Button */}
       <button
         onClick={() => setIsMobileOpen(!isMobileOpen)}
-        className="lg:hidden fixed top-4 left-4 z-50 p-2 rounded-lg bg-white border border-neutral-200 shadow-md hover:shadow-lg transition-all focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2"
+        className="lg:hidden fixed top-4 left-4 z-50 p-2.5 rounded-lg bg-white border border-neutral-200 shadow-md hover:shadow-lg hover:bg-japhub-gray-light transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2 active:scale-95"
         aria-label={isMobileOpen ? "Fechar menu" : "Abrir menu"}
         aria-expanded={isMobileOpen}
       >
@@ -27,7 +27,7 @@ export const ModuleSidebar = () => {
       {/* Mobile Overlay */}
       {isMobileOpen && (
         <div
-          className="lg:hidden fixed inset-0 bg-black/50 z-40"
+          className="lg:hidden fixed inset-0 bg-black/50 z-40 animate-fade-in"
           onClick={() => setIsMobileOpen(false)}
           aria-hidden="true"
         />
@@ -39,6 +39,7 @@ export const ModuleSidebar = () => {
           'w-64 sm:w-72 lg:w-80 shrink-0 border-r border-neutral-200 bg-gradient-to-b from-white via-white to-japhub-gray-light/40',
           'fixed lg:static inset-y-0 left-0 z-40',
           'transform transition-transform duration-300 ease-in-out',
+          'shadow-lg lg:shadow-none',
           isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
         )}
         aria-label="Navegação principal"
