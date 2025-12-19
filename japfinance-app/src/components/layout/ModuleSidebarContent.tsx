@@ -1,12 +1,14 @@
 import React, { useCallback } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
   Wallet,
   Home,
   ChevronRight,
   LayoutGrid,
   AlertCircle,
+  LayoutDashboard,
 } from 'lucide-react';
+import clsx from 'clsx';
 import { redirectTo } from '@japhub/shared';
 import { Module } from '../../hooks/useModuleSidebar';
 import { useModuleExpansion } from '../../hooks/useModuleExpansion';
@@ -48,6 +50,9 @@ export const ModuleSidebarContent = ({
   isLoading,
   onNavigate,
 }: ModuleSidebarContentProps) => {
+  const location = useLocation();
+  const isDashboardActive = location.pathname === '/';
+  
   // Lógica adaptativa: determinar se deve usar dropdown
   const shouldUseDropdown = filteredModules.length > 1;
   const singleModule = filteredModules.length === 1 ? filteredModules[0] : null;
@@ -117,6 +122,42 @@ export const ModuleSidebarContent = ({
           <span className="text-sm font-medium">Todos os Apps</span>
         </button>
       </div>
+
+      {/* Link para Dashboard */}
+      <div className="pb-3">
+        <NavLink
+          to="/"
+          onClick={handleNavClick}
+          className={({ isActive }) =>
+            clsx(
+              'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200',
+              'hover:bg-japhub-gray-light hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2',
+              'active:scale-[0.98]',
+              isActive || isDashboardActive
+                ? 'bg-japhub-gray-light text-japhub-black font-semibold shadow-sm border-l-2 border-japhub-gray-dark'
+                : 'text-japhub-gray-medium hover:text-japhub-black'
+            )
+          }
+          aria-current={isDashboardActive ? 'page' : undefined}
+        >
+          <LayoutDashboard 
+            className="h-5 w-5 flex-shrink-0" 
+            strokeWidth={isDashboardActive ? 2 : 1.5} 
+            aria-hidden="true" 
+          />
+          <span className="text-sm font-medium flex-1">Dashboard</span>
+          {isDashboardActive && (
+            <div className="ml-auto h-2 w-2 rounded-full bg-japhub-gray-dark" aria-hidden="true" />
+          )}
+        </NavLink>
+      </div>
+
+      {/* Separador Visual */}
+      {filteredModules.length > 0 && (
+        <div className="py-2">
+          <div className="h-px bg-gradient-to-r from-transparent via-neutral-200 to-transparent" />
+        </div>
+      )}
 
       {/* Conteúdo da Navegação - Lógica Adaptativa */}
       {isLoading ? (
