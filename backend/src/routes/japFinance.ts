@@ -11,7 +11,8 @@ import {
   SchedulePaymentSchema,
   ExecutePaymentSchema,
   StatusTransitionSchema,
-  DashboardFiltersSchema
+  DashboardFiltersSchema,
+  ManualBudgetApprovalSchema
 } from '../validation/japFinanceSchemas';
 import { JAPFinanceService } from '../services/japfinance';
 import { getDashboardMetricsOptimized } from '../services/japfinance/optimizedMetrics';
@@ -278,6 +279,62 @@ router.post('/requests/:id/budget', requireModuleAccess('jappay'), async (req: R
     logger.error('Erro ao registrar validação orçamentária:', error);
     const message = error?.message ?? 'Erro interno ao registrar validação orçamentária';
     return res.status(message.includes('não encontrada') ? 404 : 500).json({
+      success: false,
+      message
+    });
+  }
+});
+
+// POST /api/japfinance/requests/:id/approve-manual
+router.post('/requests/:id/approve-manual', requireModulePermission('jappay', 'canApprove'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    if (!authReq.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da solicitação é obrigatório'
+      });
+    }
+
+    const userId = authReq.user.id;
+
+    const parseResult = ManualBudgetApprovalSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos para aprovação manual',
+        errors: formatZodError(parseResult.error)
+      });
+    }
+
+    const result = await JAPFinanceService.approveManuallyOverBudget(
+      id,
+      parseResult.data.justification,
+      userId,
+      parseResult.data.increaseBudgetAmount
+    );
+
+    // Invalidar cache
+    invalidatePaymentRequestCache();
+
+    return res.json({
+      success: true,
+      data: result.request,
+      budget: result.budget
+    });
+  } catch (error: any) {
+    logger.error('Erro ao aprovar solicitação manualmente:', error);
+    const message = error?.message ?? 'Erro interno ao aprovar solicitação manualmente';
+    return res.status(message.includes('não encontrada') || message.includes('não requer') ? 404 : 500).json({
       success: false,
       message
     });

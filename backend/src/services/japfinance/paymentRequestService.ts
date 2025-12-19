@@ -1416,6 +1416,170 @@ export class JAPFinanceService {
     });
   }
 
+  static async approveManuallyOverBudget(
+    requestId: string,
+    justification: string,
+    approverId: string,
+    increaseBudgetAmount?: number
+  ) {
+    return prisma.$transaction(async (tx) => {
+      const request = await tx.paymentRequest.findUnique({
+        where: { id: requestId },
+        include: {
+          costCenterRef: {
+            include: {
+              balances: {
+                where: {
+                  budgetYear: new Date().getFullYear()
+                },
+                take: 1
+              }
+            }
+          }
+        }
+      });
+
+      if (!request) {
+        throw new Error('Solicitação não encontrada.');
+      }
+
+      // Verificar se a solicitação pode ser aprovada manualmente
+      // Permitir aprovação manual para solicitações em SUBMITTED
+      // ou que não têm validação orçamentária completa
+      const hasBudgetChecks = (request as any).budgetChecks && (request as any).budgetChecks.length > 0;
+      const canApproveManually = request.status === PaymentRequestStatus.SUBMITTED ||
+        (request.budgetRequired && (!request.costCenterRef || !hasBudgetChecks));
+
+      if (!canApproveManually) {
+        throw new Error(
+          `Esta solicitação não pode ser aprovada manualmente. Status atual: ${request.status}. ` +
+          `Apenas solicitações em SUBMITTED ou sem validação orçamentária podem ser aprovadas manualmente.`
+        );
+      }
+
+      // Se foi fornecido valor para aumentar orçamento, atualizar o balance
+      if (increaseBudgetAmount && increaseBudgetAmount > 0 && request.costCenterRef?.balances?.[0]) {
+        const balance = request.costCenterRef.balances[0];
+        const newBudgetTotal = Number(balance.budgetTotal) + increaseBudgetAmount;
+        const newBudgetAvailable = Number(balance.budgetAvailable) + increaseBudgetAmount;
+
+        await (tx as any).costCenterBalance.update({
+          where: {
+            costCenterId_budgetYear: {
+              costCenterId: request.costCenterRef.id,
+              budgetYear: new Date().getFullYear()
+            }
+          },
+          data: {
+            budgetTotal: new Prisma.Decimal(newBudgetTotal.toFixed(2)),
+            budgetAvailable: new Prisma.Decimal(newBudgetAvailable.toFixed(2)),
+            updatedAt: new Date()
+          }
+        });
+
+        // Registrar transação de orçamento
+        await (tx as any).budgetTransaction.create({
+          data: {
+            costCenterId: request.costCenterRef.id,
+            requestId: request.id,
+            transactionType: 'budget_increase',
+            amount: new Prisma.Decimal(increaseBudgetAmount.toFixed(2)),
+            description: `Aumento de orçamento aprovado manualmente para solicitação ${request.id}`,
+          }
+        });
+      }
+
+      // Criar registro de validação orçamentária manual
+      const budgetCheck = await tx.paymentBudgetCheck.create({
+        data: {
+          requestId,
+          status: PaymentBudgetStatus.APPROVED,
+          availableBudget: request.costCenterRef?.balances?.[0]
+            ? new Prisma.Decimal(request.costCenterRef.balances[0].budgetTotal.toFixed(2))
+            : new Prisma.Decimal(0),
+          committedBudget: request.costCenterRef?.balances?.[0]
+            ? new Prisma.Decimal(request.costCenterRef.balances[0].budgetCommitted.toFixed(2))
+            : new Prisma.Decimal(0),
+          pendingBudget: new Prisma.Decimal(0),
+          requestedAmount: request.grossAmount,
+          thresholdExceeded: false,
+          notes: `Aprovação manual pelo financeiro. Justificativa: ${justification}${increaseBudgetAmount ? ` | Orçamento aumentado em R$ ${increaseBudgetAmount.toFixed(2)}` : ''}`,
+          checkedBy: approverId
+        }
+      });
+
+      // Atualizar status da solicitação para BUDGET_APPROVED e depois COMPLIANCE_PENDING
+      const updatedRequest = await tx.paymentRequest.update({
+        where: { id: requestId },
+        data: {
+          status: PaymentRequestStatus.COMPLIANCE_PENDING
+        },
+        include: PAYMENT_REQUEST_INCLUDE
+      });
+
+      // Atualizar saldo comprometido se houver centro de custo
+      if (request.costCenterRef?.balances?.[0]) {
+        const balance = request.costCenterRef.balances[0];
+        const newCommitted = Number(balance.budgetCommitted) + Number(request.grossAmount);
+        const newAvailable = Number(balance.budgetTotal) - newCommitted - Number(balance.budgetSpent);
+
+        await (tx as any).costCenterBalance.update({
+          where: {
+            costCenterId_budgetYear: {
+              costCenterId: request.costCenterRef.id,
+              budgetYear: new Date().getFullYear()
+            }
+          },
+          data: {
+            budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
+            budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+            updatedAt: new Date()
+          }
+        });
+
+        // Registrar transação de orçamento
+        await (tx as any).budgetTransaction.create({
+          data: {
+            costCenterId: request.costCenterRef.id,
+            requestId: request.id,
+            transactionType: 'created',
+            amount: request.grossAmount,
+            description: `Solicitação aprovada manualmente: ${request.expenseType || 'N/A'}`,
+          }
+        });
+      }
+
+      // Registrar histórico
+      await tx.paymentStatusHistory.create({
+        data: {
+          requestId,
+          fromStatus: request.status,
+          toStatus: PaymentRequestStatus.COMPLIANCE_PENDING,
+          changedBy: approverId,
+          notes: `Aprovação manual pelo financeiro. Justificativa: ${justification}${increaseBudgetAmount ? ` | Orçamento aumentado em R$ ${increaseBudgetAmount.toFixed(2)}` : ''}`
+        }
+      });
+
+      logger.info('✅ Solicitação aprovada manualmente pelo financeiro', {
+        requestId,
+        approverId,
+        increaseBudgetAmount,
+        newStatus: PaymentRequestStatus.COMPLIANCE_PENDING
+      });
+
+      return {
+        budget: {
+          ...budgetCheck,
+          availableBudget: Number(budgetCheck.availableBudget),
+          committedBudget: Number(budgetCheck.committedBudget),
+          pendingBudget: Number(budgetCheck.pendingBudget),
+          requestedAmount: Number(budgetCheck.requestedAmount)
+        },
+        request: mapPaymentRequest(updatedRequest)
+      };
+    });
+  }
+
   static async recordComplianceReview(requestId: string, input: ComplianceReviewInput, analystId: string) {
     return prisma.$transaction(async (tx) => {
       const request = await tx.paymentRequest.findUnique({
