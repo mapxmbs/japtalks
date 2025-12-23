@@ -363,6 +363,9 @@ export const Users: React.FC = () => {
                   Status
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider" style={{ color: '#827F7F' }}>
+                  Último Login
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider" style={{ color: '#827F7F' }}>
                   Criado em
                 </th>
                 <th className="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider" style={{ color: '#827F7F' }}>
@@ -410,6 +413,18 @@ export const Users: React.FC = () => {
                         </>
                       )}
                     </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm" style={{ color: '#827F7F' }}>
+                    {user.lastLoginAt 
+                      ? new Date(user.lastLoginAt).toLocaleString('pt-BR', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })
+                      : <span style={{ color: '#9CA3AF' }}>Nunca</span>
+                    }
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm" style={{ color: '#827F7F' }}>
                     {new Date(user.createdAt).toLocaleDateString('pt-BR')}

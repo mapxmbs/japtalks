@@ -170,7 +170,8 @@ router.post('/verify', async (req, res) => {
           department: null, // Pode ser preenchido posteriormente
           googleId: sub || null, // ID único do Google
           picture: picture || null, // Foto do perfil
-          locale: locale || null // Idioma preferido
+          locale: locale || null, // Idioma preferido
+          lastLoginAt: new Date()
         },
         include: {
           modulePermissions: true,
@@ -196,7 +197,8 @@ router.post('/verify', async (req, res) => {
             googleId: sub || null,
             picture: picture || null,
             locale: locale || null,
-            isActive: true
+            isActive: true,
+            lastLoginAt: new Date()
           },
           include: {
             modulePermissions: true,
@@ -219,7 +221,8 @@ router.post('/verify', async (req, res) => {
             googleId: sub || null,
             picture: picture || null,
             locale: locale || null,
-            isActive: true // Reativar se estava inativo
+            isActive: true, // Reativar se estava inativo
+            lastLoginAt: new Date()
           },
           include: {
             modulePermissions: true,
@@ -272,6 +275,7 @@ router.post('/verify', async (req, res) => {
           picture: user.picture,
           locale: user.locale,
           isActive: user.isActive,
+          lastLoginAt: user.lastLoginAt,
           createdAt: user.createdAt,
           updatedAt: user.updatedAt
         },

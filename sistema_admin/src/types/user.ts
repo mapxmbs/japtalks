@@ -5,6 +5,7 @@ export interface User {
   role: 'admin' | 'user';
   department?: string;
   isActive: boolean;
+  lastLoginAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }

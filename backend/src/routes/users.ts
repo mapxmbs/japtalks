@@ -21,6 +21,7 @@ const serializeUser = (user: any) => ({
   role: user.role as AllowedRole,
   department: user.department ?? undefined,
   isActive: user.isActive,
+  lastLoginAt: user.lastLoginAt instanceof Date ? user.lastLoginAt.toISOString() : user.lastLoginAt ?? null,
   createdAt: user.createdAt instanceof Date ? user.createdAt.toISOString() : user.createdAt,
   updatedAt: user.updatedAt instanceof Date ? user.updatedAt.toISOString() : user.updatedAt
 })

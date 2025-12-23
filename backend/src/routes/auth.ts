@@ -49,6 +49,12 @@ router.post('/login', async (req: Request, res: Response) => {
       });
     }
 
+    // Atualizar último login
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() }
+    });
+
     // Gerar JWT token
     const jwtSecret = process.env['JWT_SECRET'] || 'japhub-jwt-secret-key-2024';
     const token = jwt.sign(
@@ -61,16 +67,22 @@ router.post('/login', async (req: Request, res: Response) => {
       { expiresIn: '8h' }
     );
 
+    // Buscar usuário atualizado para pegar lastLoginAt
+    const updatedUser = await prisma.user.findUnique({
+      where: { id: user.id }
+    });
+
     // Retornar dados do usuário (sem senha)
     const userData = {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      department: user.department,
-      isActive: user.isActive,
-      createdAt: user.createdAt.toISOString(),
-      updatedAt: user.updatedAt.toISOString()
+      id: updatedUser!.id,
+      email: updatedUser!.email,
+      name: updatedUser!.name,
+      role: updatedUser!.role,
+      department: updatedUser!.department,
+      isActive: updatedUser!.isActive,
+      lastLoginAt: updatedUser!.lastLoginAt?.toISOString() || null,
+      createdAt: updatedUser!.createdAt.toISOString(),
+      updatedAt: updatedUser!.updatedAt.toISOString()
     };
 
     logger.info(`Usuário ${user.email} fez login com sucesso`);
