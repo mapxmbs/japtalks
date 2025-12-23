@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { X, User, Mail, Lock, Shield, Building } from 'lucide-react';
+import { X, User, Mail, Lock, Shield, Building, AlertCircle } from 'lucide-react';
 import { UserCreateRequest } from '../../types/user';
 
 interface UserCreateModalProps {
@@ -14,6 +14,8 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
   onClose,
   onSubmit
 }) => {
+  const [isPendingGoogleAuth, setIsPendingGoogleAuth] = useState(false);
+  
   const {
     register,
     handleSubmit,
@@ -22,13 +24,25 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
   } = useForm<UserCreateRequest>();
 
   const handleClose = () => {
+    setIsPendingGoogleAuth(false);
     reset();
     onClose();
   };
 
   const handleFormSubmit = (data: UserCreateRequest) => {
-    onSubmit(data);
+    const submitData: UserCreateRequest = {
+      ...data,
+      isPendingGoogleAuth: isPendingGoogleAuth
+    };
+    
+    // Se for usuário pendente, não enviar senha
+    if (isPendingGoogleAuth) {
+      delete submitData.password;
+    }
+    
+    onSubmit(submitData);
     reset();
+    setIsPendingGoogleAuth(false);
   };
 
   if (!isOpen) return null;
@@ -99,28 +113,65 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
             )}
           </div>
 
+          {/* Checkbox para usuário pendente */}
+          <div className="flex items-start space-x-3 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+            <input
+              type="checkbox"
+              id="isPendingGoogleAuth"
+              checked={isPendingGoogleAuth}
+              onChange={(e) => setIsPendingGoogleAuth(e.target.checked)}
+              className="mt-1 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+            />
+            <div className="flex-1">
+              <label htmlFor="isPendingGoogleAuth" className="text-sm font-medium text-gray-900 cursor-pointer">
+                Criar usuário pendente de autenticação Google
+              </label>
+              <p className="text-xs text-gray-600 mt-1">
+                Marque esta opção para criar um usuário que ainda não autenticou pelo Google. 
+                O usuário poderá fazer login normalmente quando autenticar pela primeira vez, 
+                e todas as permissões atribuídas serão preservadas.
+              </p>
+            </div>
+          </div>
+
           {/* Senha */}
           <div>
             <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-              Senha *
+              Senha {!isPendingGoogleAuth && '*'}
             </label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
               <input
                 {...register('password', {
-                  required: 'Senha é obrigatória',
-                  minLength: {
+                  required: !isPendingGoogleAuth ? 'Senha é obrigatória' : false,
+                  minLength: !isPendingGoogleAuth ? {
                     value: 6,
                     message: 'Senha deve ter pelo menos 6 caracteres'
+                  } : undefined,
+                  validate: (value) => {
+                    if (!isPendingGoogleAuth && !value) {
+                      return 'Senha é obrigatória';
+                    }
+                    if (!isPendingGoogleAuth && value && value.length < 6) {
+                      return 'Senha deve ter pelo menos 6 caracteres';
+                    }
+                    return true;
                   }
                 })}
                 type="password"
-                className="pl-10 input input-md w-full"
-                placeholder="Digite a senha"
+                disabled={isPendingGoogleAuth}
+                className={`pl-10 input input-md w-full ${isPendingGoogleAuth ? 'bg-gray-100 cursor-not-allowed' : ''}`}
+                placeholder={isPendingGoogleAuth ? 'Não necessário para usuário pendente' : 'Digite a senha'}
               />
             </div>
             {errors.password && (
               <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>
+            )}
+            {isPendingGoogleAuth && (
+              <p className="mt-1 text-xs text-blue-600 flex items-center gap-1">
+                <AlertCircle className="h-3 w-3" />
+                Senha não será necessária. O usuário fará login pelo Google.
+              </p>
             )}
           </div>
 
@@ -168,11 +219,28 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
             <h4 className="text-sm font-medium text-gray-900 mb-2">Descrição das Funções:</h4>
             <ul className="text-xs text-gray-600 space-y-1">
               <li><strong>Administrador:</strong> Acesso total ao sistema</li>
-              <li><strong>Gerente:</strong> Gerenciar usuários e formulários</li>
-              <li><strong>Usuário:</strong> Criar formulários e visualizar submissões</li>
-              <li><strong>Visualizador:</strong> Apenas visualizar dados</li>
+              <li><strong>Usuário:</strong> Acesso padrão ao sistema</li>
             </ul>
           </div>
+
+          {/* Informação sobre usuários pendentes */}
+          {isPendingGoogleAuth && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <h4 className="text-sm font-medium text-blue-900 mb-1">
+                    Usuário Pendente de Autenticação Google
+                  </h4>
+                  <p className="text-xs text-blue-800">
+                    Este usuário será criado sem senha e aguardará autenticação pelo Google. 
+                    Quando o usuário fizer login pela primeira vez, todas as permissões atribuídas 
+                    serão automaticamente preservadas.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Actions */}
           <div className="flex justify-end space-x-3 pt-4">

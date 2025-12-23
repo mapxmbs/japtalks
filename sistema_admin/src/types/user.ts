@@ -22,9 +22,10 @@ export interface LoginResponse {
 export interface UserCreateRequest {
   email: string;
   name: string;
-  password: string;
+  password?: string; // Opcional para usuários pendentes de autenticação Google
   role: 'admin' | 'user';
   department?: string;
+  isPendingGoogleAuth?: boolean; // Flag para indicar usuário pendente
 }
 
 export interface UserUpdateRequest {

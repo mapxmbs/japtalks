@@ -72,14 +72,31 @@ export const Users: React.FC = () => {
 
   const handleCreateUser = async (data: UserCreateRequest) => {
     try {
+      // Preparar dados para envio
+      const requestData: any = {
+        email: data.email,
+        name: data.name,
+        role: data.role,
+        department: data.department
+      };
+
+      // Se não for usuário pendente, incluir senha
+      if (!data.isPendingGoogleAuth && data.password) {
+        requestData.password = data.password;
+      }
+      // Se for usuário pendente, não enviar senha (backend criará com 'pending-google-auth')
+
       const response = await axios.post(
         buildApiUrl('/users'),
-        data,
+        requestData,
         { headers: { ...getAuthHeaders() } }
       );
       
       if (response.data.success) {
-        toast.success('Usuário criado com sucesso!');
+        const message = data.isPendingGoogleAuth 
+          ? 'Usuário pendente criado com sucesso! Aguardando autenticação Google.'
+          : 'Usuário criado com sucesso!';
+        toast.success(message);
         setIsCreateModalOpen(false);
         loadUsers(); // Recarregar lista
       } else {
