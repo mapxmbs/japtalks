@@ -1,12 +1,21 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { X, User, Mail, Lock, Shield, Building, AlertCircle } from 'lucide-react';
 import { UserCreateRequest } from '../../types/user';
+import axios from 'axios';
+import { buildApiUrl, getAuthHeaders } from '../../utils/apiConfig';
 
 interface UserCreateModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (data: UserCreateRequest) => void;
+}
+
+interface Department {
+  id: string;
+  name: string;
+  description?: string;
+  isActive: boolean;
 }
 
 export const UserCreateModal: React.FC<UserCreateModalProps> = ({
@@ -15,6 +24,8 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
   onSubmit
 }) => {
   const [isPendingGoogleAuth, setIsPendingGoogleAuth] = useState(false);
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [isLoadingDepartments, setIsLoadingDepartments] = useState(false);
   
   const {
     register,
@@ -22,6 +33,36 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
     formState: { errors },
     reset
   } = useForm<UserCreateRequest>();
+
+  // Carregar departamentos quando o modal abrir
+  useEffect(() => {
+    if (isOpen) {
+      loadDepartments();
+    }
+  }, [isOpen]);
+
+  const loadDepartments = async () => {
+    try {
+      setIsLoadingDepartments(true);
+      const response = await axios.get(buildApiUrl('/cost-centers/departments'), {
+        headers: getAuthHeaders(),
+      });
+      
+      if (response.data.success) {
+        // Filtrar apenas departamentos ativos e ordenar por nome
+        const activeDepartments = response.data.data
+          .filter((dept: Department) => dept.isActive)
+          .sort((a: Department, b: Department) => a.name.localeCompare(b.name));
+        setDepartments(activeDepartments);
+      }
+    } catch (error) {
+      console.error('Erro ao carregar departamentos:', error);
+      // Não mostrar erro ao usuário, apenas deixar campo vazio
+      setDepartments([]);
+    } finally {
+      setIsLoadingDepartments(false);
+    }
+  };
 
   const handleClose = () => {
     setIsPendingGoogleAuth(false);
@@ -204,14 +245,26 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
               Departamento
             </label>
             <div className="relative">
-              <Building className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-              <input
+              <Building className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4 z-10" />
+              <select
                 {...register('department')}
-                type="text"
                 className="pl-10 input input-md w-full"
-                placeholder="Digite o departamento (opcional)"
-              />
+                disabled={isLoadingDepartments}
+              >
+                <option value="">Selecione um departamento (opcional)</option>
+                {departments.map((dept) => (
+                  <option key={dept.id} value={dept.name}>
+                    {dept.name}
+                  </option>
+                ))}
+              </select>
             </div>
+            {isLoadingDepartments && (
+              <p className="mt-1 text-xs text-gray-500">Carregando departamentos...</p>
+            )}
+            {!isLoadingDepartments && departments.length === 0 && (
+              <p className="mt-1 text-xs text-gray-500">Nenhum departamento disponível</p>
+            )}
           </div>
 
           {/* Descrição das funções */}
