@@ -106,10 +106,11 @@ router.post('/', authenticateToken, async (req: AuthRequest, res: Response): Pro
 
     const { email, name, password, role, department } = req.body
 
-    if (!email || !name || !password) {
+    // Tornar senha opcional para usuários que ainda não autenticaram pelo Google
+    if (!email || !name) {
       res.status(400).json({
         success: false,
-        message: 'Email, nome e senha são obrigatórios'
+        message: 'Email e nome são obrigatórios'
       })
       return
     }
@@ -134,7 +135,10 @@ router.post('/', authenticateToken, async (req: AuthRequest, res: Response): Pro
       return
     }
 
-    const passwordHash = await hashPassword(password)
+    // Se não tiver senha, criar usuário pendente de autenticação Google
+    const passwordHash = password 
+      ? await hashPassword(password)
+      : 'pending-google-auth' // Marcador especial para usuários pendentes
 
     const newUser = await prisma.user.create({
       data: {
@@ -149,7 +153,9 @@ router.post('/', authenticateToken, async (req: AuthRequest, res: Response): Pro
 
     res.status(201).json({
       success: true,
-      message: 'Usuário criado com sucesso',
+      message: password 
+        ? 'Usuário criado com sucesso' 
+        : 'Usuário criado. Aguardando autenticação Google.',
       data: serializeUser(newUser)
     })
   } catch (error) {

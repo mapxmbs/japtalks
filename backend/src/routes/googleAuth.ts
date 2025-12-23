@@ -151,7 +151,11 @@ router.post('/verify', async (req, res) => {
 
     // Buscar ou criar usuário no banco de dados
     let user = await prisma.user.findUnique({
-      where: { email }
+      where: { email },
+      include: {
+        modulePermissions: true,
+        appAccess: true,
+      }
     })
 
     if (!user) {
@@ -167,6 +171,10 @@ router.post('/verify', async (req, res) => {
           googleId: sub || null, // ID único do Google
           picture: picture || null, // Foto do perfil
           locale: locale || null // Idioma preferido
+        },
+        include: {
+          modulePermissions: true,
+          appAccess: true,
         }
       })
       logger.info('✅ Novo usuário criado via Google OAuth', {
@@ -175,22 +183,55 @@ router.post('/verify', async (req, res) => {
         googleId: user.googleId
       })
     } else {
-      // Atualizar dados do usuário existente
-      user = await prisma.user.update({
-        where: { id: user.id },
-        data: {
-          name: fullName,
-          googleId: sub || null,
-          picture: picture || null,
-          locale: locale || null,
-          isActive: true // Reativar se estava inativo
-        }
-      })
-      logger.info('✅ Usuário atualizado via Google OAuth', {
-        email: user.email,
-        name: user.name,
-        googleId: user.googleId
-      })
+      // Verificar se é um usuário pendente (criado antes da autenticação Google)
+      const isPendingUser = user.passwordHash === 'pending-google-auth'
+      
+      if (isPendingUser) {
+        // Atualizar usuário pendente com dados do Google, preservando permissões existentes
+        user = await prisma.user.update({
+          where: { id: user.id },
+          data: {
+            name: fullName,
+            passwordHash: 'google-oauth-user', // Atualizar marcador para usuário autenticado
+            googleId: sub || null,
+            picture: picture || null,
+            locale: locale || null,
+            isActive: true
+          },
+          include: {
+            modulePermissions: true,
+            appAccess: true,
+          }
+        })
+        logger.info('✅ Usuário pendente atualizado com dados do Google', {
+          email: user.email,
+          name: user.name,
+          googleId: user.googleId,
+          hasModulePermissions: user.modulePermissions.length > 0,
+          hasAppAccess: user.appAccess.length > 0
+        })
+      } else {
+        // Atualizar dados do usuário existente (já autenticado anteriormente)
+        user = await prisma.user.update({
+          where: { id: user.id },
+          data: {
+            name: fullName,
+            googleId: sub || null,
+            picture: picture || null,
+            locale: locale || null,
+            isActive: true // Reativar se estava inativo
+          },
+          include: {
+            modulePermissions: true,
+            appAccess: true,
+          }
+        })
+        logger.info('✅ Usuário atualizado via Google OAuth', {
+          email: user.email,
+          name: user.name,
+          googleId: user.googleId
+        })
+      }
     }
 
     // Gerar JWT
