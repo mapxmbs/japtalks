@@ -129,6 +129,13 @@ export const PaymentRequestsPage = () => {
       paymentMethod: undefined,
       isUnaccountedExpense: false,
       installments: [],
+      // Campos bancários
+      bankName: '',
+      agency: '',
+      account: '',
+      pixKey: '',
+      beneficiaryName: '',
+      cardLastDigits: '',
     },
   });
 
@@ -503,12 +510,17 @@ export const PaymentRequestsPage = () => {
       let finalInstallments: PaymentInstallment[] = [];
       let finalDueDate = payload.dueDate;
       
+      // Para cartão, usar data atual se não tiver dueDate
+      if (payload.paymentMethod === 'CARD' && !finalDueDate) {
+        finalDueDate = new Date().toISOString().substring(0, 10);
+      }
+      
       if (installmentType === 'single') {
         // A vista - uma parcela única
         finalInstallments = [{
           installmentNumber: 1,
           amount: Number(totalAmount),
-          dueDate: payload.dueDate,
+          dueDate: finalDueDate || new Date().toISOString().substring(0, 10),
           isDownPayment: false,
         }];
       } else {
@@ -524,7 +536,7 @@ export const PaymentRequestsPage = () => {
       const prepared: CreatePaymentRequestPayload = {
         ...payload,
         amount: Number(payload.amount),
-        dueDate: new Date(finalDueDate).toISOString(),
+        dueDate: finalDueDate ? new Date(finalDueDate).toISOString() : new Date().toISOString(),
         supplierCnpj:
           payload.supplierCnpj?.replace(/[^\d]/g, '') ?? undefined,
         documentNumber: payload.documentNumber?.trim() || undefined,
@@ -541,6 +553,13 @@ export const PaymentRequestsPage = () => {
         paymentMethod: payload.paymentMethod,
         isUnaccountedExpense: payload.isUnaccountedExpense || false,
         installments: finalInstallments,
+        // Campos bancários
+        bankName: payload.bankName,
+        agency: payload.agency,
+        account: payload.account,
+        pixKey: payload.pixKey,
+        beneficiaryName: payload.beneficiaryName,
+        cardLastDigits: payload.cardLastDigits,
       };
 
       await japFinanceApi.createRequest(prepared);
@@ -1105,6 +1124,8 @@ export const PaymentRequestsPage = () => {
                   <option value="BOLETO">BOLETO</option>
                   <option value="CARD">CARTÃO</option>
                   <option value="TED">TED</option>
+                  <option value="TRANSFER">Transferência</option>
+                  <option value="TEF">TEF</option>
                 </select>
                 {errors.paymentMethod && (
                   <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
@@ -1114,6 +1135,175 @@ export const PaymentRequestsPage = () => {
                 )}
               </label>
             </div>
+
+            {/* Campos bancários conforme forma de pagamento */}
+            {selectedPaymentMethod && (
+              <>
+                {selectedPaymentMethod === 'PIX' && (
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <label className="flex flex-col gap-1 text-sm">
+                      <span className="flex items-center gap-2">
+                        Nome/Razão Social *
+                        <Tooltip content="Nome ou razão social do beneficiário" />
+                      </span>
+                      <input
+                        type="text"
+                        className={`rounded-xl border ${errors.beneficiaryName ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        placeholder="Nome completo ou razão social"
+                        {...register('beneficiaryName', { 
+                          required: selectedPaymentMethod === 'PIX' ? 'Nome/Razão Social é obrigatório' : false 
+                        })}
+                      />
+                      {errors.beneficiaryName && (
+                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3" />
+                          {errors.beneficiaryName.message as string}
+                        </span>
+                      )}
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                      <span className="flex items-center gap-2">
+                        Banco *
+                        <Tooltip content="Nome do banco" />
+                      </span>
+                      <input
+                        type="text"
+                        className={`rounded-xl border ${errors.bankName ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        placeholder="Ex: Banco do Brasil"
+                        {...register('bankName', { 
+                          required: selectedPaymentMethod === 'PIX' ? 'Banco é obrigatório' : false 
+                        })}
+                      />
+                      {errors.bankName && (
+                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3" />
+                          {errors.bankName.message as string}
+                        </span>
+                      )}
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                      <span className="flex items-center gap-2">
+                        Chave PIX *
+                        <Tooltip content="Chave PIX do beneficiário (CPF, CNPJ, e-mail, telefone ou chave aleatória)" />
+                      </span>
+                      <input
+                        type="text"
+                        className={`rounded-xl border ${errors.pixKey ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"
+                        {...register('pixKey', { 
+                          required: selectedPaymentMethod === 'PIX' ? 'Chave PIX é obrigatória' : false 
+                        })}
+                      />
+                      {errors.pixKey && (
+                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3" />
+                          {errors.pixKey.message as string}
+                        </span>
+                      )}
+                    </label>
+                  </div>
+                )}
+
+                {selectedPaymentMethod === 'CARD' && (
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span className="flex items-center gap-2">
+                      Últimos 4 dígitos do cartão *
+                      <Tooltip content="Últimos 4 dígitos do cartão de crédito/débito" />
+                    </span>
+                    <input
+                      type="text"
+                      maxLength={4}
+                      className={`rounded-xl border ${errors.cardLastDigits ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                      placeholder="1234"
+                      {...register('cardLastDigits', { 
+                        required: selectedPaymentMethod === 'CARD' ? 'Últimos 4 dígitos são obrigatórios' : false,
+                        pattern: {
+                          value: /^\d{4}$/,
+                          message: 'Digite exatamente 4 dígitos numéricos'
+                        },
+                        onChange: (e) => {
+                          // Permitir apenas números e limitar a 4 dígitos
+                          const value = e.target.value.replace(/\D/g, '').slice(0, 4);
+                          e.target.value = value;
+                          setValue('cardLastDigits', value);
+                        }
+                      })}
+                    />
+                    {errors.cardLastDigits && (
+                      <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                        <AlertCircle className="h-3 w-3" />
+                        {errors.cardLastDigits.message as string}
+                      </span>
+                    )}
+                  </label>
+                )}
+
+                {(selectedPaymentMethod === 'TED' || selectedPaymentMethod === 'TRANSFER' || selectedPaymentMethod === 'TEF') && (
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <label className="flex flex-col gap-1 text-sm">
+                      <span className="flex items-center gap-2">
+                        Banco *
+                        <Tooltip content="Nome do banco" />
+                      </span>
+                      <input
+                        type="text"
+                        className={`rounded-xl border ${errors.bankName ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        placeholder="Ex: Banco do Brasil"
+                        {...register('bankName', { 
+                          required: ['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '') ? 'Banco é obrigatório' : false 
+                        })}
+                      />
+                      {errors.bankName && (
+                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3" />
+                          {errors.bankName.message as string}
+                        </span>
+                      )}
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                      <span className="flex items-center gap-2">
+                        Agência *
+                        <Tooltip content="Número da agência bancária" />
+                      </span>
+                      <input
+                        type="text"
+                        className={`rounded-xl border ${errors.agency ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        placeholder="0000"
+                        {...register('agency', { 
+                          required: ['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '') ? 'Agência é obrigatória' : false 
+                        })}
+                      />
+                      {errors.agency && (
+                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3" />
+                          {errors.agency.message as string}
+                        </span>
+                      )}
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                      <span className="flex items-center gap-2">
+                        Conta *
+                        <Tooltip content="Número da conta bancária" />
+                      </span>
+                      <input
+                        type="text"
+                        className={`rounded-xl border ${errors.account ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        placeholder="00000-0"
+                        {...register('account', { 
+                          required: ['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '') ? 'Conta é obrigatória' : false 
+                        })}
+                      />
+                      {errors.account && (
+                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3" />
+                          {errors.account.message as string}
+                        </span>
+                      )}
+                    </label>
+                  </div>
+                )}
+              </>
+            )}
           </div>
 
           {/* Seção 5: Detalhes e Anexos */}
@@ -1349,8 +1539,8 @@ export const PaymentRequestsPage = () => {
             </div>
             )}
 
-            {/* Data limite para à vista */}
-            {installmentType === 'single' && (
+            {/* Data limite para à vista (não exibir para cartão) */}
+            {installmentType === 'single' && selectedPaymentMethod !== 'CARD' && (
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2">
                   Data limite *
@@ -1360,7 +1550,7 @@ export const PaymentRequestsPage = () => {
                   type="date"
                   min={new Date().toISOString().substring(0, 10)}
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                  {...register('dueDate', { required: true })}
+                  {...register('dueDate', { required: selectedPaymentMethod !== 'CARD' })}
                 />
               </label>
             )}

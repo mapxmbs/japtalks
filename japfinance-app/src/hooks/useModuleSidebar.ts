@@ -37,6 +37,12 @@ const MODULES: Module[] = [
         description: 'Execução e comprovantes',
         requiredPermission: 'canExecutePayments',
       },
+      {
+        to: '/jappay/card-expenses',
+        label: 'Despesas de Cartão',
+        description: 'Compras no cartão (não contabilizam em contas a pagar)',
+        requiredPermission: 'canAccess',
+      },
     ],
   },
   {

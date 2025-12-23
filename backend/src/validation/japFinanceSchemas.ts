@@ -42,16 +42,7 @@ export const CreatePaymentRequestSchema = z.object({
     .optional(),
   documentNumber: z.string().max(100).optional(),
   amount: z.coerce.number().positive(),
-  dueDate: z.coerce.date().refine((date) => {
-    // Permitir data do mesmo dia ou futura
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const dueDate = new Date(date);
-    dueDate.setHours(0, 0, 0, 0);
-    return dueDate >= today;
-  }, {
-    message: 'Data limite de pagamento não pode estar no passado. Selecione uma data de hoje ou futura.'
-  }),
+  dueDate: z.coerce.date().optional(),
   description: z.string().max(2000).optional(),
   budgetRequired: z.boolean().optional(),
   attachmentIds: z.array(z.string().uuid()).optional(),
@@ -66,6 +57,13 @@ export const CreatePaymentRequestSchema = z.object({
   paymentMethod: paymentMethodEnum.optional(),
   isUnaccountedExpense: z.boolean().optional().default(false),
   installments: z.array(InstallmentSchema).optional(),
+  // Campos bancários
+  bankName: z.string().max(120).optional(),
+  agency: z.string().max(20).optional(),
+  account: z.string().max(30).optional(),
+  pixKey: z.string().max(120).optional(),
+  beneficiaryName: z.string().max(150).optional(),
+  cardLastDigits: z.string().max(4).optional(),
 }).superRefine((data, ctx) => {
   if (data.requestType === 'SUPPLIER' || data.requestType === 'BILLS') {
     if (!data.supplierName) {
@@ -148,6 +146,79 @@ export const CreatePaymentRequestSchema = z.object({
       path: ['paymentMethod'],
       code: z.ZodIssueCode.custom,
       message: 'Forma de pagamento é obrigatória.'
+    });
+  }
+
+  // Validar dueDate (obrigatório exceto para cartão)
+  if (data.paymentMethod !== 'CARD' && !data.dueDate) {
+    ctx.addIssue({
+      path: ['dueDate'],
+      code: z.ZodIssueCode.custom,
+      message: 'Data limite de pagamento é obrigatória.'
+    });
+  }
+
+  // Validar que dueDate não está no passado (exceto para cartão)
+  if (data.dueDate && data.paymentMethod !== 'CARD') {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const dueDate = new Date(data.dueDate);
+    dueDate.setHours(0, 0, 0, 0);
+    if (dueDate < today) {
+      ctx.addIssue({
+        path: ['dueDate'],
+        code: z.ZodIssueCode.custom,
+        message: 'Data limite de pagamento não pode estar no passado. Selecione uma data de hoje ou futura.'
+      });
+    }
+  }
+
+  // Validar dados bancários conforme forma de pagamento
+  if (data.paymentMethod === 'PIX') {
+    if (!data.pixKey) {
+      ctx.addIssue({
+        path: ['pixKey'],
+        code: z.ZodIssueCode.custom,
+        message: 'Chave PIX é obrigatória para pagamentos via PIX.'
+      });
+    }
+    if (!data.beneficiaryName || !data.beneficiaryName.trim()) {
+      ctx.addIssue({
+        path: ['beneficiaryName'],
+        code: z.ZodIssueCode.custom,
+        message: 'Nome/Razão Social do beneficiário é obrigatório para pagamentos via PIX.'
+      });
+    }
+    if (!data.bankName || !data.bankName.trim()) {
+      ctx.addIssue({
+        path: ['bankName'],
+        code: z.ZodIssueCode.custom,
+        message: 'Banco é obrigatório para pagamentos via PIX.'
+      });
+    }
+  }
+
+  if (data.paymentMethod === 'CARD') {
+    if (!data.cardLastDigits || data.cardLastDigits.length !== 4) {
+      ctx.addIssue({
+        path: ['cardLastDigits'],
+        code: z.ZodIssueCode.custom,
+        message: 'Últimos 4 dígitos do cartão são obrigatórios para pagamentos via cartão.'
+      });
+    } else if (!/^\d{4}$/.test(data.cardLastDigits)) {
+      ctx.addIssue({
+        path: ['cardLastDigits'],
+        code: z.ZodIssueCode.custom,
+        message: 'Últimos 4 dígitos devem conter apenas números.'
+      });
+    }
+  }
+
+  if (['TED', 'TRANSFER', 'TEF'].includes(data.paymentMethod || '') && (!data.bankName || !data.account)) {
+    ctx.addIssue({
+      path: ['bankName'],
+      code: z.ZodIssueCode.custom,
+      message: 'Banco e conta são obrigatórios para transferências bancárias.'
     });
   }
 
@@ -261,6 +332,8 @@ export const ListPaymentRequestsSchema = z.object({
   limit: z.coerce.number().min(1).max(100).optional().default(10),
   status: z.union([paymentStatusEnum, z.array(paymentStatusEnum)]).optional(),
   requestType: z.union([paymentRequestTypeEnum, z.array(paymentRequestTypeEnum)]).optional(),
+  paymentMethod: paymentMethodEnum.optional(),
+  excludePaymentMethod: paymentMethodEnum.optional(), // Para excluir um método de pagamento
   search: z.string().max(200).optional(),
   costCenter: z.string().max(50).optional(),
   supplierName: z.string().max(150).optional(),

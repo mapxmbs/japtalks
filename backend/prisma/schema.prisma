@@ -361,6 +361,13 @@ model PaymentRequest {
   expenseUnitId        String?              @map("expense_unit_id")
   paymentMethod        PaymentMethod?       @map("payment_method")
   isUnaccountedExpense Boolean              @default(false) @map("is_unaccounted_expense")
+  // Campos bancários para preencher automaticamente na programação
+  bankName             String?              @map("bank_name")
+  agency               String?
+  account              String?
+  pixKey               String?              @map("pix_key")
+  beneficiaryName      String?              @map("beneficiary_name")
+  cardLastDigits       String?              @map("card_last_digits")
   createdAt            DateTime             @default(now()) @map("created_at")
   updatedAt            DateTime             @updatedAt @map("updated_at")
 

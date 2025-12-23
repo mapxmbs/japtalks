@@ -426,6 +426,16 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
     where.requesterId = filters.requesterId;
   }
 
+  // Filtro por paymentMethod
+  if ('paymentMethod' in filters && filters.paymentMethod) {
+    where.paymentMethod = filters.paymentMethod;
+  }
+
+  // Excluir paymentMethod específico (usado para excluir despesas de cartão das listagens normais)
+  if ('excludePaymentMethod' in filters && filters.excludePaymentMethod) {
+    where.paymentMethod = { not: filters.excludePaymentMethod };
+  }
+
   return where;
 };
 
@@ -459,7 +469,8 @@ export class JAPFinanceService {
   static async listPaymentRequests(
     filters: ListPaymentRequestsInput,
     userId?: string,
-    canViewAllRequests?: boolean
+    canViewAllRequests?: boolean,
+    excludeCardExpenses: boolean = true // Por padrão, excluir despesas de cartão das listagens normais
   ) {
     // Criar chave única para esta requisição (deduplicação)
     const requestKey = JSON.stringify({
@@ -487,6 +498,11 @@ export class JAPFinanceService {
         const skip = (page - 1) * limit;
 
         const where = buildBaseWhere(filters);
+
+        // Excluir despesas de cartão das listagens normais (a menos que seja explicitamente solicitado)
+        if (excludeCardExpenses && !filters.paymentMethod && !filters.excludePaymentMethod) {
+          where.paymentMethod = { not: 'CARD' };
+        }
 
     // Filtrar por requesterId se o usuário não pode ver todas as solicitações
     if (userId && !canViewAllRequests) {
@@ -649,9 +665,10 @@ export class JAPFinanceService {
       if (normalizedCnpj) {
         // Normalizar data para comparar apenas o dia (sem hora)
         // Isso permite detectar duplicatas mesmo se os horários forem diferentes
-        const dueDateStart = new Date(data.dueDate);
+        const dueDate = data.dueDate || (data.paymentMethod === 'CARD' ? new Date() : new Date());
+        const dueDateStart = new Date(dueDate);
         dueDateStart.setHours(0, 0, 0, 0);
-        const dueDateEnd = new Date(data.dueDate);
+        const dueDateEnd = new Date(dueDate);
         dueDateEnd.setHours(23, 59, 59, 999);
         
         duplicateConditions.push({
@@ -693,7 +710,8 @@ export class JAPFinanceService {
         if (data.documentNumber && duplicate.documentNumber === data.documentNumber) {
           duplicateReason = `documento "${data.documentNumber}"`;
         } else if (normalizedCnpj && duplicate.supplierCnpj === normalizedCnpj) {
-          const dueDateStr = new Date(data.dueDate).toLocaleDateString('pt-BR');
+          const dueDate = data.dueDate || (data.paymentMethod === 'CARD' ? new Date() : new Date());
+          const dueDateStr = new Date(dueDate).toLocaleDateString('pt-BR');
           duplicateReason = `fornecedor com CNPJ ${normalizedCnpj}, valor R$ ${(data as any).amount.toFixed(2)} e data de vencimento ${dueDateStr}`;
         }
         
@@ -888,7 +906,7 @@ export class JAPFinanceService {
           documentNumber: data.documentNumber ?? null,
           grossAmount: new Prisma.Decimal((data as any).amount.toFixed(2)),
           netAmount: null, // Removido: não usamos mais valor líquido
-          dueDate: data.dueDate,
+          dueDate: data.dueDate || (data.paymentMethod === 'CARD' ? new Date() : new Date()), // Para cartão sem dueDate, usar data atual
           description: data.description ?? null,
           budgetRequired: budgetRequired, // Sempre requer validação orçamentária
         status: initialStatus,
@@ -914,6 +932,13 @@ export class JAPFinanceService {
         } : {}),
         paymentMethod: data.paymentMethod ?? null,
         isUnaccountedExpense: data.isUnaccountedExpense ?? false,
+        // Campos bancários (só incluir se tiverem valores para evitar erros se migration não foi executada)
+        ...(data.bankName ? { bankName: data.bankName } : {}),
+        ...(data.agency ? { agency: data.agency } : {}),
+        ...(data.account ? { account: data.account } : {}),
+        ...(data.pixKey ? { pixKey: data.pixKey } : {}),
+        ...(data.beneficiaryName ? { beneficiaryName: data.beneficiaryName } : {}),
+        ...(data.cardLastDigits ? { cardLastDigits: data.cardLastDigits } : {}),
       };
 
       const created = await tx.paymentRequest.create({

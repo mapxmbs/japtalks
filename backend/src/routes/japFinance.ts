@@ -45,10 +45,14 @@ router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res:
     const userId = authReq.user?.id;
     const canViewAllRequests = authReq.modulePermissions?.canViewAllRequests ?? false;
 
+    // Excluir despesas de cartão das listagens normais (a menos que seja explicitamente solicitado)
+    const excludeCardExpenses = !parseResult.data.paymentMethod && !parseResult.data.excludePaymentMethod;
+    
     const result = await JAPFinanceService.listPaymentRequests(
       parseResult.data,
       userId,
-      canViewAllRequests
+      canViewAllRequests,
+      excludeCardExpenses
     );
 
     return res.json({

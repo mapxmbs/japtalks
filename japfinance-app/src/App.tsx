@@ -5,6 +5,7 @@ import { PaymentRequestsPage } from './modules/jappay/pages/PaymentRequestsPage'
 import { PaymentRequestsTablePage } from './modules/jappay/pages/PaymentRequestsTablePage';
 import { ComplianceReviewPage } from './modules/jappay/pages/ComplianceReviewPage';
 import { SchedulingPage } from './modules/jappay/pages/SchedulingPage';
+import { CardExpensesPage } from './modules/jappay/pages/CardExpensesPage';
 import { DepartmentsPage } from './modules/cost-centers/pages/DepartmentsPage';
 import { DepartmentDetailPage } from './modules/cost-centers/pages/DepartmentDetailPage';
 import { useAuthGuard } from './hooks/useAuthGuard';
@@ -77,6 +78,14 @@ const App = () => {
                     element={
                       <ModulePermissionGuard requiredPermission="canExecutePayments" moduleName="jappay">
                         <SchedulingPage />
+                      </ModulePermissionGuard>
+                    }
+                  />
+                  <Route
+                    path="/jappay/card-expenses"
+                    element={
+                      <ModulePermissionGuard requireAccess moduleName="jappay">
+                        <CardExpensesPage />
                       </ModulePermissionGuard>
                     }
                   />

@@ -22,6 +22,7 @@ import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { SearchBar } from '../../../components/ui/SearchBar';
 import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
 import { formatCurrencyBRL } from '../../../utils/transformers';
+import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 
 const SCHEDULING_STATUSES: PaymentRequestStatus[] = ['AWAITING_SCHEDULING', 'SCHEDULED', 'PAID'];
 
@@ -65,6 +66,7 @@ const METHOD_LABELS: Record<PaymentMethod, string> = {
 export const SchedulingPage = () => {
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [selectedRequest, setSelectedRequest] = useState<PaymentRequest | null>(null);
+  const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [scheduleToExecute, setScheduleToExecute] = useState<PaymentSchedule | null>(null);
   const [requestForExecution, setRequestForExecution] = useState<PaymentRequest | null>(null);
   const [executionAttachments, setExecutionAttachments] = useState<UploadedFile[]>([]);
@@ -136,13 +138,16 @@ export const SchedulingPage = () => {
   const onOpenSchedule = (request: PaymentRequest) => {
     setSelectedRequest(request);
     reset({
-      paymentMethod: 'PIX',
+      paymentMethod: request.paymentMethod || 'PIX',
       scheduledDate: new Date().toISOString().substring(0, 10),
       notes: '',
-      bankName: '',
-      account: '',
-      agency: '',
-      pixKey: '',
+      // Preencher com dados bancários da solicitação
+      bankName: request.bankName || '',
+      account: request.account || '',
+      agency: request.agency || '',
+      pixKey: request.pixKey || '',
+      // Nota: beneficiaryName e cardLastDigits não são usados na programação,
+      // apenas na criação da solicitação
     });
   };
 
@@ -349,7 +354,7 @@ export const SchedulingPage = () => {
           request={request}
           onSchedule={() => onOpenSchedule(request)}
           onExecute={() => openExecutionWithFetch(request)}
-          onOpenDetails={() => setSelectedRequest(request)}
+          onOpenDetails={() => setSelectedRequestForDetails(request)}
         />
       ))}
         </div>
@@ -546,6 +551,12 @@ export const SchedulingPage = () => {
           </form>
         )}
       </OverlayModal>
+
+      <PaymentRequestDetailsModal
+        request={selectedRequestForDetails}
+        isOpen={!!selectedRequestForDetails}
+        onClose={() => setSelectedRequestForDetails(null)}
+      />
     </div>
   );
 };

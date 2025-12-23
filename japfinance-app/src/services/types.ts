@@ -130,6 +130,13 @@ export interface PaymentRequest {
   expenseUnitId?: string | null;
   paymentMethod?: PaymentMethod | null;
   isUnaccountedExpense?: boolean;
+  // Campos bancários
+  bankName?: string | null;
+  agency?: string | null;
+  account?: string | null;
+  pixKey?: string | null;
+  beneficiaryName?: string | null;
+  cardLastDigits?: string | null;
   createdAt: string;
   updatedAt: string;
   requester?: {
@@ -236,6 +243,8 @@ export interface ListPaymentRequestsQuery {
   limit?: number;
   status?: PaymentRequestStatus | PaymentRequestStatus[];
   requestType?: PaymentRequestType | PaymentRequestType[];
+  paymentMethod?: PaymentMethod;
+  excludePaymentMethod?: PaymentMethod;
   search?: string;
   costCenter?: string;
   supplierName?: string;
@@ -279,6 +288,13 @@ export interface CreatePaymentRequestPayload {
   paymentMethod?: PaymentMethod;
   isUnaccountedExpense?: boolean;
   installments?: PaymentInstallment[];
+  // Campos bancários
+  bankName?: string;
+  agency?: string;
+  account?: string;
+  pixKey?: string;
+  beneficiaryName?: string;
+  cardLastDigits?: string;
 }
 
 export interface BudgetEvaluationPayload {
