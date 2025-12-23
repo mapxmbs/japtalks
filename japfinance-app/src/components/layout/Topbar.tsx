@@ -1,8 +1,9 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useState, useRef } from 'react';
 import { BellRing, LogOut, CalendarDays } from 'lucide-react';
 import { clearAuth, redirectTo } from '@japhub/shared';
 import toast from 'react-hot-toast';
 import { Button } from '../ui/Button';
+import { NotificationCard } from './NotificationCard';
 
 interface TopbarProps {
   user?: {
@@ -29,6 +30,8 @@ export const Topbar = ({
 }: TopbarProps) => {
   const [today, setToday] = useState<string>('');
   const [avatarError, setAvatarError] = useState(false);
+  const [isNotificationCardOpen, setIsNotificationCardOpen] = useState(false);
+  const notificationButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const formatter = new Intl.DateTimeFormat('pt-BR', {
@@ -94,10 +97,20 @@ export const Topbar = ({
 
           {/* Botão de Notificações - Alinhado ao Design System */}
           <button
+            ref={notificationButtonRef}
             type="button"
-            className="relative rounded-full border border-neutral-200 bg-white p-2 sm:p-2.5 text-japhub-gray-dark shadow-sm transition-all duration-200 hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-black hover:shadow-md active:scale-95 focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2"
+            className={`
+              relative rounded-full border border-neutral-200 bg-white p-2 sm:p-2.5 text-japhub-gray-dark shadow-sm transition-all duration-200 
+              hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-black hover:shadow-md 
+              active:scale-95 focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2
+              ${isNotificationCardOpen ? 'border-japhub-gray-medium bg-japhub-gray-light shadow-md' : ''}
+            `}
             aria-label={`Notificações${notificationCount > 0 ? `: ${notificationCount} não lidas` : ''}`}
-            onClick={onNotificationClick}
+            aria-expanded={isNotificationCardOpen}
+            onClick={() => {
+              setIsNotificationCardOpen(!isNotificationCardOpen);
+              onNotificationClick?.();
+            }}
           >
             <BellRing className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={1.6} aria-hidden="true" />
             {notificationCount > 0 && (
@@ -109,6 +122,13 @@ export const Topbar = ({
               </span>
             )}
           </button>
+
+          {/* Card de Notificações */}
+          <NotificationCard
+            isOpen={isNotificationCardOpen}
+            onClose={() => setIsNotificationCardOpen(false)}
+            anchorRef={notificationButtonRef}
+          />
 
           <div className="hidden sm:block h-8 w-px bg-gradient-to-b from-transparent via-neutral-200 to-transparent" />
 
