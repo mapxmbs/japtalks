@@ -45,7 +45,6 @@ export const TableToolbar = ({
   recentSearches = [],
   resultCount,
   statusCounts,
-  typeCounts,
   selectedCount = 0,
 }: TableToolbarProps) => {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
