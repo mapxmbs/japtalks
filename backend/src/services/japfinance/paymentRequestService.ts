@@ -40,6 +40,22 @@ const PAYMENT_REQUEST_LIST_INCLUDE = {
       // Removido department - não usado na tabela e causa query extra
     }
   },
+  expenseItem: {
+    select: {
+      id: true,
+      item: true,
+      code: true,
+      category: true,
+      company: true
+    }
+  },
+  // Incluir installments para mostrar parcelas nos cards
+  // Não usar select aqui - retornar todos os campos para compatibilidade com mapPaymentRequest
+  installments: {
+    orderBy: [
+      { installmentNumber: 'asc' }
+    ]
+  },
   // costCenterRef removido temporariamente para evitar erros de relação
   // O campo costCenter (string) já contém o código do centro de custo
   // costCenterRef: {
@@ -277,10 +293,24 @@ const mapPaymentRequest = (request: any) => {
         executedDate: schedule.executedDate ? new Date(schedule.executedDate).toISOString() : null,
         status: schedule.status,
         notes: schedule.notes,
+        installmentId: schedule.installmentId || null, // ID da parcela vinculada
         createdAt: schedule.createdAt ? new Date(schedule.createdAt).toISOString() : null,
         updatedAt: schedule.updatedAt ? new Date(schedule.updatedAt).toISOString() : null,
         responsible: schedule.responsible || null,
-      attachments: schedule.attachments || []
+      attachments: (schedule.attachments || []).map((attachment: any) => ({
+        ...attachment,
+        id: attachment.id,
+        filename: attachment.filename,
+        originalName: attachment.originalName,
+        path: attachment.path,
+        mimeType: attachment.mimeType,
+        size: attachment.size != null 
+          ? (typeof attachment.size === 'bigint' 
+              ? Number(attachment.size)
+              : Number(attachment.size))
+          : 0,
+        createdAt: attachment.createdAt ? new Date(attachment.createdAt).toISOString() : null
+      }))
     })),
     installments: (request.installments || []).map((installment: any) => ({
       ...installment,
@@ -289,6 +319,8 @@ const mapPaymentRequest = (request: any) => {
       amount: installment.amount != null ? Number(installment.amount) : 0,
       dueDate: installment.dueDate ? new Date(installment.dueDate).toISOString() : null,
       isDownPayment: installment.isDownPayment ?? false,
+      paidAt: installment.paidAt ? new Date(installment.paidAt).toISOString() : null,
+      paidAmount: installment.paidAmount != null ? Number(installment.paidAmount) : null,
       createdAt: installment.createdAt ? new Date(installment.createdAt).toISOString() : null,
       updatedAt: installment.updatedAt ? new Date(installment.updatedAt).toISOString() : null,
     })),
@@ -722,11 +754,14 @@ export class JAPFinanceService {
       // Garantir que budgetRequired seja sempre true
       const budgetRequired = data.budgetRequired ?? true;
       
+      // Para despesas de cartão, não validar orçamento na criação (será validado quando marcar como paga)
+      const isCardExpense = data.paymentMethod === 'CARD';
+      
       let initialStatus: PaymentRequestStatusEnum = PaymentRequestStatus.SUBMITTED;
       let costCenterId: string | null = null;
       let budgetCheckResult: any = null;
 
-      if (budgetRequired) {
+      if (budgetRequired && !isCardExpense) {
         try {
           // Buscar centro de custo por código
           const costCenter = await (tx as any).costCenter.findFirst({
@@ -983,6 +1018,7 @@ export class JAPFinanceService {
         });
 
         // Atualizar saldo comprometido do centro de custo
+        // Para despesas de cartão, também comprometer na criação (mas não validar orçamento)
         if (budgetCheckResult.status !== $Enums.PaymentBudgetStatus.REJECTED) {
           const balance = await (tx as any).costCenterBalance.findUnique({
             where: {
@@ -1024,11 +1060,62 @@ export class JAPFinanceService {
           }
         }
       }
+      
+      // Para despesas de cartão, comprometer orçamento na criação (sem validação orçamentária)
+      if (isCardExpense && costCenterId) {
+        const balance = await (tx as any).costCenterBalance.findUnique({
+          where: {
+            costCenterId_budgetYear: {
+              costCenterId,
+              budgetYear: new Date().getFullYear()
+            }
+          }
+        });
+
+        if (balance) {
+          const newCommitted = Number(balance.budgetCommitted) + (data as any).amount;
+          const newAvailable = Number(balance.budgetTotal) - newCommitted - Number(balance.budgetSpent);
+
+          await (tx as any).costCenterBalance.update({
+            where: {
+              costCenterId_budgetYear: {
+                costCenterId,
+                budgetYear: new Date().getFullYear()
+              }
+            },
+            data: {
+              budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
+              budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+              updatedAt: new Date()
+            }
+          });
+
+          // Registrar transação de orçamento
+          await (tx as any).budgetTransaction.create({
+            data: {
+              costCenterId,
+              requestId: created.id,
+              transactionType: 'created',
+              amount: new Prisma.Decimal((data as any).amount.toFixed(2)),
+              description: `Despesa de cartão criada: ${data.expenseType || data.item || 'Solicitação'}`,
+            }
+          });
+        }
+      }
 
       // Se aprovado orçamentariamente, o status deve ser COMPLIANCE_PENDING (não SCHEDULED)
       // Nota: Solicitações com orçamento insuficiente são bloqueadas antes da criação
+      // Para despesas de cartão, status inicial é SUBMITTED (não precisa de aprovação orçamentária)
       let finalStatus: PaymentRequestStatusEnum = initialStatus;
-      if (initialStatus === PaymentRequestStatus.BUDGET_APPROVED || initialStatus === PaymentRequestStatus.BUDGET_WARNING) {
+      if (isCardExpense) {
+        // Despesas de cartão começam como SUBMITTED e não precisam de aprovação
+        finalStatus = PaymentRequestStatus.SUBMITTED;
+        await tx.paymentRequest.update({
+          where: { id: created.id },
+          data: { status: PaymentRequestStatus.SUBMITTED }
+        });
+        created.status = PaymentRequestStatus.SUBMITTED;
+      } else if (initialStatus === PaymentRequestStatus.BUDGET_APPROVED || initialStatus === PaymentRequestStatus.BUDGET_WARNING) {
         // Aprovado orçamentariamente - deve passar por Compliance
         finalStatus = PaymentRequestStatus.COMPLIANCE_PENDING;
         await tx.paymentRequest.update({
@@ -1060,9 +1147,14 @@ export class JAPFinanceService {
         budgetValidated: !!budgetCheckResult
       });
 
-      // O objeto 'created' já foi criado com PAYMENT_REQUEST_INCLUDE na linha 569
-      // Não é necessário buscar novamente, evitando timeout na transação
-      return mapPaymentRequest(created);
+      // Buscar novamente para garantir que todas as relações estejam atualizadas
+      // (parcelas, status, etc.) - especialmente importante quando parcelas foram criadas
+      const finalRequest = await tx.paymentRequest.findUnique({
+        where: { id: created.id },
+        include: PAYMENT_REQUEST_INCLUDE
+      });
+      
+      return mapPaymentRequest(finalRequest);
     }, {
       maxWait: 10000, // 10 segundos para iniciar a transação
       timeout: 15000, // 15 segundos para completar a transação (aumentado de 5s padrão)
@@ -1533,80 +1625,289 @@ export class JAPFinanceService {
   }
 
   static async schedulePayment(requestId: string, input: SchedulePaymentInput, responsibleId: string) {
-    return prisma.$transaction(async (tx) => {
+    return prisma.$transaction(async (tx: any) => {
       const request = await tx.paymentRequest.findUnique({
-        where: { id: requestId }
+        where: { id: requestId },
+        include: {
+          installments: {
+            orderBy: { installmentNumber: 'asc' }
+          }
+        }
       });
 
       if (!request) {
         throw new Error('Solicitação não encontrada.');
       }
 
-      const schedule = await tx.paymentSchedule.create({
-        data: {
-          requestId,
-          paymentMethod: input.paymentMethod as PaymentMethodEnum,
-          bankName: input.bankName ?? null,
-          agency: input.agency ?? null,
-          account: input.account ?? null,
-          pixKey: input.pixKey ?? null,
-          scheduledDate: input.scheduledDate,
-          status: input.status ?? PaymentScheduleStatus.SCHEDULED,
-          responsibleId: responsibleId ?? null,
-          notes: input.notes ?? null
-        },
-        include: {
-          responsible: {
-            select: {
-              id: true,
-              name: true,
-              email: true
+      // Se a solicitação tem parcelas, criar um schedule para cada parcela pendente
+      if (request.installments && request.installments.length > 0) {
+        const unpaidInstallments = request.installments.filter((i: any) => !(i as any).paidAt);
+        
+        if (unpaidInstallments.length === 0) {
+          throw new Error('Todas as parcelas desta solicitação já foram pagas.');
+        }
+
+        // Se o input tem installments definidos, usar os dados fornecidos pelo usuário
+        if (input.installments && input.installments.length > 0) {
+          // Validar que todas as parcelas pendentes foram fornecidas
+          const providedInstallmentIds = new Set(input.installments.map(i => i.installmentId));
+          const missingInstallments = unpaidInstallments.filter((i: any) => !providedInstallmentIds.has(i.id));
+          
+          if (missingInstallments.length > 0) {
+            throw new Error(`Faltam dados para ${missingInstallments.length} parcela(s) pendente(s).`);
+          }
+
+          // Criar schedules usando os dados fornecidos pelo usuário
+          const schedules = await Promise.all(
+            input.installments.map(async (instSchedule) => {
+              const installment = unpaidInstallments.find((i: any) => i.id === instSchedule.installmentId);
+              if (!installment) {
+                throw new Error(`Parcela com ID ${instSchedule.installmentId} não encontrada ou já foi paga.`);
+              }
+
+              // Usar valor fornecido pelo usuário ou o valor original da parcela
+              const scheduleAmount = instSchedule.amount ?? Number(installment.amount);
+              
+              // Atualizar o valor da parcela se foi fornecido um valor diferente
+              if (instSchedule.amount && Math.abs(scheduleAmount - Number(installment.amount)) > 0.01) {
+                await tx.paymentInstallment.update({
+                  where: { id: installment.id },
+                  data: {
+                    amount: new Prisma.Decimal(scheduleAmount.toFixed(2))
+                  }
+                });
+              }
+
+              return tx.paymentSchedule.create({
+                data: {
+                  requestId,
+                  installmentId: installment.id,
+                  paymentMethod: input.paymentMethod as PaymentMethodEnum,
+                  bankName: input.bankName ?? null,
+                  agency: input.agency ?? null,
+                  account: input.account ?? null,
+                  pixKey: input.pixKey ?? null,
+                  scheduledDate: instSchedule.scheduledDate, // Usar data fornecida pelo usuário
+                  status: input.status ?? PaymentScheduleStatus.SCHEDULED,
+                  responsibleId: responsibleId ?? null,
+                  notes: input.notes 
+                    ? `${input.notes} - Parcela ${installment.installmentNumber}${installment.isDownPayment ? ' (Entrada)' : ''}`
+                    : `Parcela ${installment.installmentNumber}${installment.isDownPayment ? ' (Entrada)' : ''}`
+                } as any,
+                include: {
+                  installment: true,
+                  responsible: {
+                    select: {
+                      id: true,
+                      name: true,
+                      email: true
+                    }
+                  },
+                  attachments: true
+                }
+              });
+            })
+          );
+
+          await Promise.all(
+            schedules.map((schedule: any) => 
+              linkScheduleAttachments(input.attachmentIds, schedule.id, tx)
+            )
+          );
+
+          let nextStatus = request.status;
+
+          // Schedules recém-criados sempre começam como SCHEDULED, não PAID
+          // Verificar apenas se algum foi cancelado
+          if (schedules.some((s: any) => s.status === PaymentScheduleStatus.CANCELED)) {
+            nextStatus = PaymentRequestStatus.CANCELED;
+          } else {
+            // Se há parcelas pendentes (já verificado na linha 1624), definir como SCHEDULED
+            nextStatus = PaymentRequestStatus.SCHEDULED;
+          }
+
+          const updatedRequest = await tx.paymentRequest.update({
+            where: { id: requestId },
+            data: {
+              status: nextStatus
+            },
+            include: PAYMENT_REQUEST_INCLUDE
+          });
+
+          await tx.paymentStatusHistory.create({
+            data: {
+              requestId,
+              fromStatus: request.status,
+              toStatus: nextStatus,
+              changedBy: responsibleId ?? null,
+              notes: input.notes ?? `Pagamento programado - ${unpaidInstallments.length} parcela(s) pendente(s).`
             }
-          },
-          attachments: true
+          });
+
+          logger.info('💳 Pagamentos programados para parcelas', {
+            requestId,
+            schedulesCount: schedules.length,
+            status: nextStatus
+          });
+
+          return {
+            schedule: schedules[0], // Retornar o primeiro schedule para compatibilidade
+            schedules: schedules, // Retornar todos os schedules
+            request: mapPaymentRequest(updatedRequest)
+          };
+        } else {
+          // Se não tem installments no input, criar schedules usando as datas de vencimento das parcelas
+          const schedules = await Promise.all(
+            unpaidInstallments.map((installment: any) => {
+              return tx.paymentSchedule.create({
+                data: {
+                  requestId,
+                  installmentId: installment.id,
+                  paymentMethod: input.paymentMethod as PaymentMethodEnum,
+                  bankName: input.bankName ?? null,
+                  agency: input.agency ?? null,
+                  account: input.account ?? null,
+                  pixKey: input.pixKey ?? null,
+                  scheduledDate: installment.dueDate, // Usar data de vencimento da parcela
+                  status: input.status ?? PaymentScheduleStatus.SCHEDULED,
+                  responsibleId: responsibleId ?? null,
+                  notes: input.notes 
+                    ? `${input.notes} - Parcela ${installment.installmentNumber}${installment.isDownPayment ? ' (Entrada)' : ''}`
+                    : `Parcela ${installment.installmentNumber}${installment.isDownPayment ? ' (Entrada)' : ''}`
+                } as any,
+                include: {
+                  installment: true,
+                  responsible: {
+                    select: {
+                      id: true,
+                      name: true,
+                      email: true
+                    }
+                  },
+                  attachments: true
+                }
+              });
+            })
+          );
+
+          await Promise.all(
+            schedules.map((schedule: any) => 
+              linkScheduleAttachments(input.attachmentIds, schedule.id, tx)
+            )
+          );
+
+          let nextStatus = request.status;
+
+          // Schedules recém-criados sempre começam como SCHEDULED, não PAID
+          // Verificar apenas se algum foi cancelado
+          if (schedules.some((s: any) => s.status === PaymentScheduleStatus.CANCELED)) {
+            nextStatus = PaymentRequestStatus.CANCELED;
+          } else {
+            // Se há parcelas pendentes (já verificado na linha 1624), definir como SCHEDULED
+            nextStatus = PaymentRequestStatus.SCHEDULED;
+          }
+
+          const updatedRequest = await tx.paymentRequest.update({
+            where: { id: requestId },
+            data: {
+              status: nextStatus
+            },
+            include: PAYMENT_REQUEST_INCLUDE
+          });
+
+          await tx.paymentStatusHistory.create({
+            data: {
+              requestId,
+              fromStatus: request.status,
+              toStatus: nextStatus,
+              changedBy: responsibleId ?? null,
+              notes: input.notes ?? `Pagamento programado - ${unpaidInstallments.length} parcela(s) pendente(s).`
+            }
+          });
+
+          logger.info('💳 Pagamentos programados para parcelas', {
+            requestId,
+            schedulesCount: schedules.length,
+            status: nextStatus
+          });
+
+          return {
+            schedule: schedules[0],
+            schedules: schedules,
+            request: mapPaymentRequest(updatedRequest)
+          };
         }
-      });
-
-      await linkScheduleAttachments(input.attachmentIds, schedule.id, tx);
-
-      let nextStatus = request.status;
-
-      if (schedule.status === PaymentScheduleStatus.PAID) {
-        nextStatus = PaymentRequestStatus.PAID;
-      } else if (schedule.status === PaymentScheduleStatus.CANCELED) {
-        nextStatus = PaymentRequestStatus.CANCELED;
       } else {
-        nextStatus = PaymentRequestStatus.SCHEDULED;
-      }
+        // Comportamento antigo: sem parcelas, criar schedule único
+        const schedule = await tx.paymentSchedule.create({
+          data: {
+            requestId,
+            paymentMethod: input.paymentMethod as PaymentMethodEnum,
+            bankName: input.bankName ?? null,
+            agency: input.agency ?? null,
+            account: input.account ?? null,
+            pixKey: input.pixKey ?? null,
+            scheduledDate: input.scheduledDate ?? new Date(),
+            status: input.status ?? PaymentScheduleStatus.SCHEDULED,
+            responsibleId: responsibleId ?? null,
+            notes: input.notes ?? null
+          },
+          include: {
+            responsible: {
+              select: {
+                id: true,
+                name: true,
+                email: true
+              }
+            },
+            attachments: true
+          }
+        });
 
-      const updatedRequest = await tx.paymentRequest.update({
-        where: { id: requestId },
-        data: {
-          status: nextStatus
-        },
-        include: PAYMENT_REQUEST_INCLUDE
-      });
+        await linkScheduleAttachments(input.attachmentIds, schedule.id, tx);
 
-      await tx.paymentStatusHistory.create({
-        data: {
-          requestId,
-          fromStatus: request.status,
-          toStatus: nextStatus,
-          changedBy: responsibleId ?? null,
-          notes: input.notes ?? 'Pagamento programado.'
+        let nextStatus = request.status;
+
+        if (schedule.status === PaymentScheduleStatus.PAID) {
+          nextStatus = PaymentRequestStatus.PAID;
+        } else if (schedule.status === PaymentScheduleStatus.CANCELED) {
+          nextStatus = PaymentRequestStatus.CANCELED;
+        } else {
+          nextStatus = PaymentRequestStatus.SCHEDULED;
         }
-      });
 
-      logger.info('💳 Pagamento programado', {
-        requestId,
-        scheduleId: schedule.id,
-        status: schedule.status
-      });
+        const updatedRequest = await tx.paymentRequest.update({
+          where: { id: requestId },
+          data: {
+            status: nextStatus
+          },
+          include: PAYMENT_REQUEST_INCLUDE
+        });
 
-      return {
-        schedule,
-        request: mapPaymentRequest(updatedRequest)
-      };
+        await tx.paymentStatusHistory.create({
+          data: {
+            requestId,
+            fromStatus: request.status,
+            toStatus: nextStatus,
+            changedBy: responsibleId ?? null,
+            notes: input.notes ?? 'Pagamento programado.'
+          }
+        });
+
+        logger.info('💳 Pagamento programado', {
+          requestId,
+          scheduleId: schedule.id,
+          status: schedule.status
+        });
+
+        return {
+          schedule,
+          request: mapPaymentRequest(updatedRequest)
+        };
+      }
+    }, {
+      maxWait: 10000, // 10 segundos para iniciar a transação
+      timeout: 30000, // 30 segundos para completar a transação (aumentado para suportar múltiplas parcelas)
     });
   }
 
@@ -1615,6 +1916,7 @@ export class JAPFinanceService {
     const schedule = await prisma.paymentSchedule.findUnique({
       where: { id: scheduleId },
       include: {
+        installment: true,
         request: {
           include: {
             ...PAYMENT_REQUEST_INCLUDE,
@@ -1644,11 +1946,7 @@ export class JAPFinanceService {
     }
 
     const costCenterId = (request as any).costCenterId as string | undefined;
-    const costCenter = (request as any).costCenterRef as any;
-    const balance =
-      costCenter && costCenter.balances && costCenter.balances.length > 0
-        ? costCenter.balances[0]
-        : null;
+    const requestBudgetRequired = (request as any).budgetRequired as boolean | undefined;
 
     const { updatedSchedule, updatedRequest, nextStatus } = await prisma.$transaction(
       async (tx) => {
@@ -1660,6 +1958,7 @@ export class JAPFinanceService {
             notes: input.notes ?? null
           },
           include: {
+            installment: true,
             responsible: {
               select: {
                 id: true,
@@ -1676,50 +1975,184 @@ export class JAPFinanceService {
         let nextStatus: PaymentRequestStatusEnum = request.status;
 
         if (updatedSchedule.status === PaymentScheduleStatus.PAID) {
-          nextStatus = PaymentRequestStatus.PAID;
+          // Se o schedule está vinculado a uma parcela específica, marcar apenas ela como paga
+          const scheduleInstallmentId = (updatedSchedule as any).installmentId;
+          const scheduleInstallment = (updatedSchedule as any).installment;
+          if (scheduleInstallmentId && scheduleInstallment) {
+            const installment = scheduleInstallment;
+            
+            // Marcar parcela como paga
+            await tx.paymentInstallment.update({
+              where: { id: installment.id },
+              data: {
+                paidAt: input.executedDate ?? new Date(),
+                paidAmount: installment.amount
+              } as any
+            });
 
-          // Atualizar saldo do centro de custo: mover de comprometido para gasto
-          if (costCenterId && request.budgetRequired && balance) {
-            const currentCommitted = Number(balance.budgetCommitted);
-            const currentSpent = Number(balance.budgetSpent);
+            // Atualizar saldo do centro de custo: mover apenas o valor da parcela de comprometido para gasto
+            if (costCenterId && requestBudgetRequired) {
+              // Buscar balance dentro da transação para garantir valores atualizados
+              const currentBalance = await (tx as any).costCenterBalance.findUnique({
+                where: {
+                  costCenterId_budgetYear: {
+                    costCenterId: costCenterId,
+                    budgetYear: new Date().getFullYear()
+                  }
+                }
+              });
+
+              if (!currentBalance) {
+                logger.warn('⚠️ Balance não encontrado ao executar pagamento de parcela', {
+                  costCenterId: costCenterId,
+                  requestId: request.id,
+                  installmentNumber: installment.installmentNumber
+                });
+                // Continuar sem atualizar o balance se não existir (pode ser despesa sem orçamento)
+              } else {
+                const currentCommitted = Number(currentBalance.budgetCommitted);
+                const currentSpent = Number(currentBalance.budgetSpent);
+                const installmentAmount = Number(installment.amount);
+
+                // Validar que o valor comprometido não fique negativo
+                const newCommitted = Math.max(0, currentCommitted - installmentAmount);
+                const newSpent = currentSpent + installmentAmount;
+                const newAvailable = Number(currentBalance.budgetTotal) - newCommitted - newSpent;
+
+                await (tx as any).costCenterBalance.update({
+                  where: {
+                    costCenterId_budgetYear: {
+                      costCenterId: costCenterId,
+                      budgetYear: new Date().getFullYear()
+                    }
+                  },
+                  data: {
+                    budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
+                    budgetSpent: new Prisma.Decimal(newSpent.toFixed(2)),
+                    budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+                    updatedAt: new Date()
+                  }
+                });
+
+                await (tx as any).budgetTransaction.create({
+                  data: {
+                    costCenterId: costCenterId,
+                    requestId: request.id,
+                    transactionType: 'approved',
+                    amount: new Prisma.Decimal(installmentAmount.toFixed(2)),
+                    description: `Pagamento executado - Parcela ${installment.installmentNumber}${installment.isDownPayment ? ' (Entrada)' : ''}: ${request.expenseType || request.item || 'Solicitação'}`,
+                  }
+                });
+
+                logger.info('💰 Saldo do centro de custo atualizado após execução de parcela', {
+                  costCenterId: costCenterId,
+                  requestId: request.id,
+                  installmentNumber: installment.installmentNumber,
+                  installmentAmount,
+                  previousCommitted: currentCommitted,
+                  previousSpent: currentSpent,
+                  newCommitted,
+                  newSpent,
+                  newAvailable
+                });
+              }
+            }
+
+            // Verificar se todas as parcelas foram pagas
+            const unpaidInstallments = await tx.paymentInstallment.findMany({
+              where: {
+                paymentRequestId: request.id,
+                paidAt: null
+              } as any
+            });
+
+            if (unpaidInstallments.length === 0) {
+              // Todas as parcelas foram pagas
+              nextStatus = PaymentRequestStatus.PAID;
+            } else {
+              // Ainda há parcelas pendentes - manter como SCHEDULED
+              nextStatus = PaymentRequestStatus.SCHEDULED;
+            }
+          } else {
+            // Comportamento antigo: pagamento único (sem parcelas ou schedule sem parcela específica)
+            // AVISO: Se a solicitação tem parcelas mas o schedule não está vinculado, isso pode ser um erro
+            if (request.installments && request.installments.length > 0) {
+              logger.warn('⚠️ Schedule sem installmentId para solicitação com parcelas', {
+                requestId: request.id,
+                scheduleId: updatedSchedule.id,
+                installmentsCount: request.installments.length
+              });
+              // Continuar com comportamento antigo para compatibilidade, mas logar o aviso
+            }
+            
             const amount = Number(request.grossAmount);
 
-            const newCommitted = Math.max(0, currentCommitted - amount);
-            const newSpent = currentSpent + amount;
-            const newAvailable = Number(balance.budgetTotal) - newCommitted - newSpent;
-
-            await (tx as any).costCenterBalance.update({
-              where: {
-                costCenterId_budgetYear: {
-                  costCenterId: costCenterId,
-                  budgetYear: new Date().getFullYear()
+            // Atualizar saldo do centro de custo: mover de comprometido para gasto
+            if (costCenterId && requestBudgetRequired) {
+              // Buscar balance dentro da transação para garantir valores atualizados
+              const currentBalance = await (tx as any).costCenterBalance.findUnique({
+                where: {
+                  costCenterId_budgetYear: {
+                    costCenterId: costCenterId,
+                    budgetYear: new Date().getFullYear()
+                  }
                 }
-              },
-              data: {
-                budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
-                budgetSpent: new Prisma.Decimal(newSpent.toFixed(2)),
-                budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
-                updatedAt: new Date()
-              }
-            });
+              });
 
-            await (tx as any).budgetTransaction.create({
-              data: {
-                costCenterId: costCenterId,
-                requestId: request.id,
-                transactionType: 'approved',
-                amount: new Prisma.Decimal(amount.toFixed(2)),
-                description: `Pagamento executado: ${request.expenseType}`,
-              }
-            });
+              if (!currentBalance) {
+                logger.warn('⚠️ Balance não encontrado ao executar pagamento', {
+                  costCenterId: costCenterId,
+                  requestId: request.id
+                });
+                // Continuar sem atualizar o balance se não existir (pode ser despesa sem orçamento)
+              } else {
+                const currentCommitted = Number(currentBalance.budgetCommitted);
+                const currentSpent = Number(currentBalance.budgetSpent);
 
-            logger.info('💰 Saldo do centro de custo atualizado após execução', {
-              costCenterId: costCenterId,
-              amount,
-              newCommitted,
-              newSpent,
-              newAvailable
-            });
+                // Validar que o valor comprometido não fique negativo
+                const newCommitted = Math.max(0, currentCommitted - amount);
+                const newSpent = currentSpent + amount;
+                const newAvailable = Number(currentBalance.budgetTotal) - newCommitted - newSpent;
+
+                await (tx as any).costCenterBalance.update({
+                  where: {
+                    costCenterId_budgetYear: {
+                      costCenterId: costCenterId,
+                      budgetYear: new Date().getFullYear()
+                    }
+                  },
+                  data: {
+                    budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
+                    budgetSpent: new Prisma.Decimal(newSpent.toFixed(2)),
+                    budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+                    updatedAt: new Date()
+                  }
+                });
+
+                await (tx as any).budgetTransaction.create({
+                  data: {
+                    costCenterId: costCenterId,
+                    requestId: request.id,
+                    transactionType: 'approved',
+                    amount: new Prisma.Decimal(amount.toFixed(2)),
+                    description: `Pagamento executado: ${request.expenseType || request.item || 'Solicitação'}`,
+                  }
+                });
+
+                logger.info('💰 Saldo do centro de custo atualizado após execução', {
+                  costCenterId: costCenterId,
+                  requestId: request.id,
+                  amount,
+                  previousCommitted: currentCommitted,
+                  previousSpent: currentSpent,
+                  newCommitted,
+                  newSpent,
+                  newAvailable
+                });
+              }
+            }
+
+            nextStatus = PaymentRequestStatus.PAID;
           }
         } else if (updatedSchedule.status === PaymentScheduleStatus.CANCELED) {
           nextStatus = PaymentRequestStatus.CANCELED;
@@ -1889,6 +2322,296 @@ export class JAPFinanceService {
     }, userId);
   }
 
+  /**
+   * Marca uma despesa de cartão como paga
+   * Move o valor de budgetCommitted para budgetSpent
+   * (O orçamento já deve estar comprometido na criação da despesa)
+   */
+  static async markCardExpenseAsPaid(requestId: string, userId: string) {
+    return prisma.$transaction(async (tx) => {
+      const request = await tx.paymentRequest.findUnique({
+        where: { id: requestId },
+        include: {
+          costCenterRef: {
+            include: {
+              balances: {
+                where: {
+                  budgetYear: new Date().getFullYear()
+                },
+                take: 1
+              }
+            }
+          }
+        }
+      });
+
+      if (!request) {
+        throw new Error('Solicitação não encontrada.');
+      }
+
+      if (request.paymentMethod !== 'CARD') {
+        throw new Error('Esta função é apenas para despesas de cartão.');
+      }
+
+      if (request.status === PaymentRequestStatus.PAID || request.status === PaymentRequestStatus.CLOSED) {
+        throw new Error('Esta despesa já foi marcada como paga.');
+      }
+
+      const costCenter = (request as any).costCenterRef;
+      if (!costCenter || !costCenter.balances || costCenter.balances.length === 0) {
+        throw new Error('Centro de custo não encontrado ou sem orçamento configurado.');
+      }
+
+      const balance = costCenter.balances[0];
+      const amount = Number(request.grossAmount);
+      const currentCommitted = Number(balance.budgetCommitted);
+      const currentSpent = Number(balance.budgetSpent);
+      const budgetTotal = Number(balance.budgetTotal);
+
+      // Verificar se o orçamento já está comprometido para esta solicitação
+      // Despesas de cartão devem estar comprometidas na criação
+      const budgetTransactions = await tx.budgetTransaction.findMany({
+        where: {
+          requestId: requestId,
+          transactionType: 'created'
+        }
+      });
+
+      const isAlreadyCommitted = budgetTransactions.length > 0;
+
+      if (!isAlreadyCommitted) {
+        throw new Error('Esta despesa de cartão não está comprometida no orçamento. Entre em contato com o suporte.');
+      }
+
+      // Mover de comprometido para gasto (já está comprometido na criação)
+      const newCommitted = Math.max(0, currentCommitted - amount);
+      const newSpent = currentSpent + amount;
+      const newAvailable = budgetTotal - newCommitted - newSpent;
+
+      // Atualizar saldo do centro de custo
+      await tx.costCenterBalance.update({
+        where: {
+          costCenterId_budgetYear: {
+            costCenterId: costCenter.id,
+            budgetYear: new Date().getFullYear()
+          }
+        },
+        data: {
+          budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
+          budgetSpent: new Prisma.Decimal(newSpent.toFixed(2)),
+          budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+          updatedAt: new Date()
+        }
+      });
+
+      // Registrar transação de pagamento
+      await tx.budgetTransaction.create({
+        data: {
+          costCenterId: costCenter.id,
+          requestId: requestId,
+          transactionType: 'approved',
+          amount: new Prisma.Decimal(amount.toFixed(2)),
+          description: `Despesa de cartão paga: ${request.expenseType || request.item || 'Solicitação'}`,
+        }
+      });
+
+      // Atualizar status da solicitação
+      const updated = await tx.paymentRequest.update({
+        where: { id: requestId },
+        data: {
+          status: PaymentRequestStatus.PAID
+        },
+        include: PAYMENT_REQUEST_INCLUDE
+      });
+
+      // Registrar histórico
+      await tx.paymentStatusHistory.create({
+        data: {
+          requestId,
+          fromStatus: request.status,
+          toStatus: PaymentRequestStatus.PAID,
+          changedBy: userId,
+          notes: 'Despesa de cartão marcada como paga'
+        }
+      });
+
+      logger.info('💳 Despesa de cartão marcada como paga', {
+        requestId,
+        amount,
+        costCenterId: costCenter.id
+      });
+
+      return mapPaymentRequest(updated);
+    });
+  }
+
+  /**
+   * Marca uma fatura de cartão como paga (todas as despesas com a mesma data de vencimento)
+   * Move o valor total da fatura de budgetCommitted para budgetSpent
+   */
+  static async markCardInvoiceAsPaid(dueDate: string, userId: string, paymentDate?: Date) {
+    return prisma.$transaction(async (tx) => {
+      // Buscar todas as despesas de cartão com a mesma data de vencimento que ainda não foram pagas
+      const dueDateStart = new Date(dueDate);
+      dueDateStart.setHours(0, 0, 0, 0);
+      const dueDateEnd = new Date(dueDate);
+      dueDateEnd.setHours(23, 59, 59, 999);
+
+      const unpaidExpenses = await tx.paymentRequest.findMany({
+        where: {
+          paymentMethod: 'CARD',
+          dueDate: {
+            gte: dueDateStart,
+            lte: dueDateEnd
+          },
+          status: {
+            notIn: [PaymentRequestStatus.PAID, PaymentRequestStatus.CLOSED]
+          }
+        },
+        include: {
+          costCenterRef: {
+            include: {
+              balances: {
+                where: {
+                  budgetYear: new Date().getFullYear()
+                },
+                take: 1
+              }
+            }
+          }
+        }
+      });
+
+      if (unpaidExpenses.length === 0) {
+        throw new Error('Nenhuma despesa pendente encontrada para esta fatura.');
+      }
+
+      // Agrupar por centro de custo para atualizar o orçamento corretamente
+      const expensesByCostCenter = new Map<string, typeof unpaidExpenses>();
+      
+      unpaidExpenses.forEach(expense => {
+        const costCenter = (expense as any).costCenterRef;
+        if (costCenter && costCenter.id) {
+          if (!expensesByCostCenter.has(costCenter.id)) {
+            expensesByCostCenter.set(costCenter.id, []);
+          }
+          expensesByCostCenter.get(costCenter.id)!.push(expense);
+        }
+      });
+
+      // Atualizar cada centro de custo
+      for (const [, expenses] of expensesByCostCenter.entries()) {
+        const costCenter = (expenses[0] as any).costCenterRef;
+        if (!costCenter || !costCenter.balances || costCenter.balances.length === 0) {
+          throw new Error(`Centro de custo não encontrado ou sem orçamento configurado para uma das despesas.`);
+        }
+
+        const balance = costCenter.balances[0];
+        const totalAmount = expenses.reduce((sum, exp) => sum + Number(exp.grossAmount), 0);
+        const currentCommitted = Number(balance.budgetCommitted);
+        const currentSpent = Number(balance.budgetSpent);
+        const budgetTotal = Number(balance.budgetTotal);
+
+        // Verificar se todas as despesas estão comprometidas
+        const expenseIds = expenses.map(e => e.id);
+        const budgetTransactions = await tx.budgetTransaction.findMany({
+          where: {
+            requestId: { in: expenseIds },
+            transactionType: 'created'
+          }
+        });
+
+        if (budgetTransactions.length < expenses.length) {
+          throw new Error('Algumas despesas desta fatura não estão comprometidas no orçamento. Entre em contato com o suporte.');
+        }
+
+        // Mover de comprometido para gasto
+        const newCommitted = Math.max(0, currentCommitted - totalAmount);
+        const newSpent = currentSpent + totalAmount;
+        const newAvailable = budgetTotal - newCommitted - newSpent;
+
+        // Atualizar saldo do centro de custo
+        await tx.costCenterBalance.update({
+          where: {
+            costCenterId_budgetYear: {
+              costCenterId: costCenter.id,
+              budgetYear: new Date().getFullYear()
+            }
+          },
+          data: {
+            budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
+            budgetSpent: new Prisma.Decimal(newSpent.toFixed(2)),
+            budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+            updatedAt: new Date()
+          }
+        });
+
+        // Registrar transação de pagamento da fatura
+        if (expenses.length > 0 && expenses[0]) {
+          await tx.budgetTransaction.create({
+            data: {
+              costCenterId: costCenter.id,
+              requestId: expenses[0].id, // Usar primeira despesa como referência
+              transactionType: 'approved',
+              amount: new Prisma.Decimal(totalAmount.toFixed(2)),
+              description: `Fatura de cartão paga (${expenses.length} despesa(s)): ${dueDate}`,
+            }
+          });
+        }
+      }
+
+      const actualPaymentDate = paymentDate || new Date();
+
+      // Atualizar status de todas as despesas para PAID e criar schedules
+      const updatedExpenses = await Promise.all(
+        unpaidExpenses.map(async (expense) => {
+          // Criar schedule de pagamento para manter histórico
+          await tx.paymentSchedule.create({
+            data: {
+              requestId: expense.id,
+              paymentMethod: 'CARD',
+              scheduledDate: actualPaymentDate,
+              executedDate: actualPaymentDate,
+              status: PaymentScheduleStatus.PAID,
+              responsibleId: userId,
+              notes: `Fatura de cartão marcada como paga (vencimento: ${dueDate})`
+            } as any
+          });
+
+          // Atualizar status da despesa
+          return tx.paymentRequest.update({
+            where: { id: expense.id },
+            data: { status: PaymentRequestStatus.PAID },
+            include: PAYMENT_REQUEST_INCLUDE
+          });
+        })
+      );
+
+      // Registrar histórico para cada despesa
+      await Promise.all(
+        unpaidExpenses.map(expense =>
+          tx.paymentStatusHistory.create({
+            data: {
+              requestId: expense.id,
+              fromStatus: expense.status,
+              toStatus: PaymentRequestStatus.PAID,
+              changedBy: userId,
+              notes: `Fatura de cartão marcada como paga (vencimento: ${dueDate}, paga em: ${actualPaymentDate.toISOString().split('T')[0]})`
+            }
+          })
+        )
+      );
+
+      logger.info('💳 Fatura de cartão marcada como paga', {
+        dueDate,
+        expensesCount: unpaidExpenses.length,
+        totalAmount: unpaidExpenses.reduce((sum, exp) => sum + Number(exp.grossAmount), 0)
+      });
+
+      return updatedExpenses.map(mapPaymentRequest);
+    });
+  }
+
   static async getDashboardMetrics(
     filters: DashboardFiltersInput,
     userId?: string,
@@ -2011,7 +2734,7 @@ export class JAPFinanceService {
           grossAmount: true
         }
       }),
-      // Valor total pago
+      // Valor total pago (solicitações com status PAID/CLOSED)
       prisma.paymentRequest.aggregate({
         where: {
           ...where,
@@ -2219,11 +2942,39 @@ export class JAPFinanceService {
           ...where,
           status: PaymentRequestStatus.BUDGET_WARNING
         }
-      })
+      }),
     ]);
 
     // Buscar distribuição por método de pagamento após obter os IDs das requests
-    const requestIds = requestIdsForPaymentMethod.map(r => r.id);
+    // requestIdsForPaymentMethod já é um findMany que retorna array de { id: string }
+    const requestIds = (requestIdsForPaymentMethod as Array<{ id: string }>).map((r) => r.id);
+    
+    // Buscar valor total de parcelas pagas (incluindo solicitações parciais)
+    // Usar os IDs das requests que correspondem ao filtro
+    // Usar query raw SQL porque Prisma não suporta bem filtros aninhados em aggregate
+    // IMPORTANTE: Excluir parcelas de solicitações que já estão totalmente pagas (PAID/CLOSED)
+    // pois o valor total já está sendo contado em paidAmounts
+    const paidInstallmentsResult = requestIds.length > 0 ? await prisma.$queryRaw<Array<{ total: number }>>`
+      SELECT COALESCE(SUM(pi.amount), 0) as total
+      FROM payment_installments pi
+      INNER JOIN payment_requests pr ON pi.payment_request_id = pr.id
+      WHERE pi.paid_at IS NOT NULL
+        AND pr.status NOT IN ('PAID', 'CLOSED')
+        AND pi.payment_request_id = ANY(ARRAY[${Prisma.join(requestIds.map(id => Prisma.sql`${id}`))}]::uuid[])
+    ` : [{ total: 0 }];
+    const paidInstallmentsAmount = { _sum: { amount: paidInstallmentsResult[0]?.total ?? 0 } };
+    
+    // Buscar valor pago das parcelas especificamente para solicitações pendentes (AWAITING_SCHEDULING ou SCHEDULED)
+    // Isso será usado para subtrair do valor pendente
+    const paidInstallmentsForPendingResult = requestIds.length > 0 ? await prisma.$queryRaw<Array<{ total: number }>>`
+      SELECT COALESCE(SUM(pi.amount), 0) as total
+      FROM payment_installments pi
+      INNER JOIN payment_requests pr ON pi.payment_request_id = pr.id
+      WHERE pi.paid_at IS NOT NULL
+        AND pr.status IN ('AWAITING_SCHEDULING', 'SCHEDULED')
+        AND pr.id = ANY(ARRAY[${Prisma.join(requestIds.map(id => Prisma.sql`${id}`))}]::uuid[])
+    ` : [{ total: 0 }];
+    const paidInstallmentsForPending = paidInstallmentsForPendingResult[0]?.total ?? 0;
     const paymentMethodData = requestIds.length > 0 ? await prisma.paymentSchedule.findMany({
       where: {
         requestId: { in: requestIds },
@@ -2383,8 +3134,13 @@ export class JAPFinanceService {
       amounts: {
         gross: Number(sumAmounts._sum.grossAmount ?? 0),
         net: Number(sumAmounts._sum.grossAmount ?? 0), // Usar grossAmount como net agora
-        paid: Number(paidAmounts._sum.grossAmount ?? 0),
-        pending: Number(pendingAmounts._sum.grossAmount ?? 0),
+        // Valor pago: solicitações PAID/CLOSED + parcelas pagas de solicitações parciais
+        paid: Number(paidAmounts._sum.grossAmount ?? 0) + Number(paidInstallmentsAmount._sum.amount ?? 0), // Mantido para compatibilidade
+        // Valores separados
+        paidFromStatus: Number(paidAmounts._sum.grossAmount ?? 0), // Solicitações completamente concluídas
+        paidFromInstallments: Number(paidInstallmentsAmount._sum.amount ?? 0), // Parcelas pagas de solicitações parciais
+        // Valor pendente: gross_amount das solicitações pendentes menos o valor já pago das parcelas
+        pending: Math.max(0, Number(pendingAmounts._sum.grossAmount ?? 0) - Number(paidInstallmentsForPending)),
         inApproval: Number(inApprovalAmounts._sum.grossAmount ?? 0),
         submitted: Number(submittedAmounts._sum.grossAmount ?? 0),
         rejected: Number(rejectedAmounts._sum.grossAmount ?? 0)

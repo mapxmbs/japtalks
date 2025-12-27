@@ -8,6 +8,8 @@ import {
   FileText,
   ShieldCheck,
   CreditCard,
+  Clock,
+  Receipt,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { Module } from '../../hooks/useModuleSidebar';
@@ -21,6 +23,8 @@ const ROUTE_ICONS: Record<string, React.ComponentType<any>> = {
   '/jappay/requests': FileText,
   '/jappay/compliance': ShieldCheck,
   '/jappay/scheduling': CreditCard,
+  '/jappay/accounts-payable': Clock,
+  '/jappay/accounts-paid': Receipt,
   '/cost-centers': Building2,
 };
 

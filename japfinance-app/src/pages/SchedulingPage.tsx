@@ -148,8 +148,13 @@ export const SchedulingPage = () => {
     try {
       await japFinanceApi.schedulePayment(selectedRequest.id, {
         ...payload,
-        scheduledDate: new Date(payload.scheduledDate).toISOString(),
+        scheduledDate: payload.scheduledDate ? new Date(payload.scheduledDate).toISOString() : undefined,
       });
+      
+      // Disparar evento para atualizar outras páginas
+      localStorage.setItem('payment-request-updated', Date.now().toString());
+      window.dispatchEvent(new Event('payment-request-updated'));
+      
       toast.success('Pagamento programado com sucesso.');
       setSelectedRequest(null);
       fetchRequests();
@@ -168,6 +173,12 @@ export const SchedulingPage = () => {
           ? new Date(payload.executedDate).toISOString()
           : undefined,
       });
+      
+      // Disparar evento para atualizar dashboard em outras abas/páginas
+      localStorage.setItem('payment-executed', Date.now().toString());
+      // Disparar evento customizado para mesma aba
+      window.dispatchEvent(new Event('payment-executed'));
+      
       toast.success('Pagamento executado.');
       setScheduleToExecute(null);
       fetchRequests();

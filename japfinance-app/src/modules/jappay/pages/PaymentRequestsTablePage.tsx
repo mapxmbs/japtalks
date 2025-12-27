@@ -27,21 +27,22 @@ import { TablePageLayout } from '../../../components/layout/TablePageLayout';
 import { useAuthGuard } from '../../../hooks/useAuthGuard';
 import { useSearchHistory } from '../../../hooks/useSearchHistory';
 
-type StatusFilterKey = 'all' | 'pending' | 'scheduled' | 'paid' | 'rejected';
-type TypeFilterKey = 'all' | PaymentRequestType;
+import {
+  isRequestCompleted,
+  isRequestPending,
+  isRequestRejected,
+} from '../../../utils/status';
+
+type StatusFilterKey = 'all' | 'pending' | 'completed' | 'rejected';
 
 const STATUS_FILTERS: Record<StatusFilterKey, { label: string; statuses?: PaymentRequestStatus[] }> = {
   all: { label: 'Todas' },
   pending: {
     label: 'Pendentes',
-    statuses: ['SUBMITTED', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'COMPLIANCE_PENDING', 'AWAITING_SCHEDULING'],
+    statuses: ['SUBMITTED', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'COMPLIANCE_PENDING', 'AWAITING_SCHEDULING', 'SCHEDULED'],
   },
-  scheduled: {
-    label: 'Programadas',
-    statuses: ['SCHEDULED'],
-  },
-  paid: {
-    label: 'Pagas',
+  completed: {
+    label: 'Concluídas',
     statuses: ['PAID', 'CLOSED'],
   },
   rejected: {
@@ -56,7 +57,6 @@ export const PaymentRequestsTablePage = () => {
   const { user } = useAuthGuard();
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilterKey>('all');
-  const [typeFilter, setTypeFilter] = useState<TypeFilterKey>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
@@ -71,18 +71,11 @@ export const PaymentRequestsTablePage = () => {
   const [statusCounts, setStatusCounts] = useState<Record<StatusFilterKey, number>>({
     all: 0,
     pending: 0,
-    scheduled: 0,
-    paid: 0,
+    completed: 0,
     rejected: 0,
   });
-  const [typeCounts, setTypeCounts] = useState<Record<TypeFilterKey, number>>({
-    all: 0,
-    INTERNAL: 0,
-    SUPPLIER: 0,
-    BILLS: 0,
-  });
   const [isLoadingCounts, setIsLoadingCounts] = useState(false);
-  const countsCacheRef = useRef<Map<string, { statusCounts: Record<StatusFilterKey, number>; typeCounts: Record<TypeFilterKey, number>; timestamp: number }>>(new Map());
+  const countsCacheRef = useRef<Map<string, { statusCounts: Record<StatusFilterKey, number>; timestamp: number }>>(new Map());
   const isFetchingCountsRef = useRef(false);
   const countsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -116,7 +109,6 @@ export const PaymentRequestsTablePage = () => {
     // Criar chave de cache baseada nos parâmetros
     const cacheKey = JSON.stringify({
       statusFilter,
-      typeFilter,
       debouncedSearchTerm,
       page,
       limit,
@@ -161,13 +153,11 @@ export const PaymentRequestsTablePage = () => {
 
       setIsLoading(true);
       const filters = STATUS_FILTERS[statusFilter].statuses;
-      const type = typeFilter === 'all' ? undefined : typeFilter;
 
       const response = await japFinanceApi.listRequests({
         page,
         limit,
         status: filters,
-        requestType: type,
         search: debouncedSearchTerm || undefined,
         sortBy: sortBy || undefined,
         sortOrder: sortBy ? sortOrder : undefined,
@@ -235,7 +225,7 @@ export const PaymentRequestsTablePage = () => {
       setIsLoading(false);
       abortControllerRef.current = null;
     }
-  }, [statusFilter, typeFilter, debouncedSearchTerm, advancedFilters, page, limit, sortBy, sortOrder]);
+  }, [statusFilter, debouncedSearchTerm, advancedFilters, page, limit, sortBy, sortOrder]);
 
   // Função separada para buscar contadores (otimizada e com cache)
   // IMPORTANTE: Esta função faz múltiplas requisições, então deve ser chamada com cuidado
@@ -256,7 +246,6 @@ export const PaymentRequestsTablePage = () => {
     const now = Date.now();
     if (cached && (now - cached.timestamp) < 120000) {
       setStatusCounts(cached.statusCounts);
-      setTypeCounts(cached.typeCounts);
       return;
     }
 
@@ -285,28 +274,18 @@ export const PaymentRequestsTablePage = () => {
 
       // Atualizar "all" imediatamente
       setStatusCounts((prev) => ({ ...prev, all: totalAll }));
-      setTypeCounts((prev) => ({ ...prev, all: totalAll }));
 
       // Se não houver resultados, não precisa buscar os outros
       if (totalAll === 0) {
         const emptyCounts: Record<StatusFilterKey, number> = {
           all: 0,
           pending: 0,
-          scheduled: 0,
-          paid: 0,
+          completed: 0,
           rejected: 0,
         };
-        const emptyTypeCounts: Record<TypeFilterKey, number> = {
-          all: 0,
-          INTERNAL: 0,
-          SUPPLIER: 0,
-          BILLS: 0,
-        };
         setStatusCounts(emptyCounts);
-        setTypeCounts(emptyTypeCounts);
         countsCacheRef.current.set(countsCacheKey, {
           statusCounts: emptyCounts,
-          typeCounts: emptyTypeCounts,
           timestamp: now,
         });
         return;
@@ -324,9 +303,8 @@ export const PaymentRequestsTablePage = () => {
       
       await new Promise(resolve => setTimeout(resolve, 50));
       
-      const [scheduledResponse, paidResponse, rejectedResponse] = await Promise.all([
-        japFinanceApi.listRequests({ page: 1, limit: 1, status: STATUS_FILTERS.scheduled.statuses, search: debouncedSearchTerm || undefined, ...advancedFilters }),
-        japFinanceApi.listRequests({ page: 1, limit: 1, status: STATUS_FILTERS.paid.statuses, search: debouncedSearchTerm || undefined, ...advancedFilters }),
+      const [completedResponse, rejectedResponse] = await Promise.all([
+        japFinanceApi.listRequests({ page: 1, limit: 1, status: STATUS_FILTERS.completed.statuses, search: debouncedSearchTerm || undefined, ...advancedFilters }),
         japFinanceApi.listRequests({ page: 1, limit: 1, status: STATUS_FILTERS.rejected.statuses, search: debouncedSearchTerm || undefined, ...advancedFilters }),
       ]);
 
@@ -334,8 +312,7 @@ export const PaymentRequestsTablePage = () => {
       const newStatusCounts: Record<StatusFilterKey, number> = {
         all: totalAll,
         pending: pendingResponse.pagination?.total || 0,
-        scheduled: scheduledResponse.pagination?.total || 0,
-        paid: paidResponse.pagination?.total || 0,
+        completed: completedResponse.pagination?.total || 0,
         rejected: rejectedResponse.pagination?.total || 0,
       };
       setStatusCounts(newStatusCounts);
@@ -348,33 +325,9 @@ export const PaymentRequestsTablePage = () => {
         return;
       }
 
-      const internalResponse = await japFinanceApi.listRequests({ 
-        page: 1, 
-        limit: 1, 
-        requestType: 'INTERNAL', 
-        search: debouncedSearchTerm || undefined, 
-        ...advancedFilters 
-      });
-      
-      await new Promise(resolve => setTimeout(resolve, 50));
-      
-      const [supplierResponse, billsResponse] = await Promise.all([
-        japFinanceApi.listRequests({ page: 1, limit: 1, requestType: 'SUPPLIER', search: debouncedSearchTerm || undefined, ...advancedFilters }),
-        japFinanceApi.listRequests({ page: 1, limit: 1, requestType: 'BILLS', search: debouncedSearchTerm || undefined, ...advancedFilters }),
-      ]);
-
-      const newTypeCounts: Record<TypeFilterKey, number> = {
-        all: totalAll,
-        INTERNAL: internalResponse.pagination?.total || 0,
-        SUPPLIER: supplierResponse.pagination?.total || 0,
-        BILLS: billsResponse.pagination?.total || 0,
-      };
-      setTypeCounts(newTypeCounts);
-
       // Salvar no cache
       countsCacheRef.current.set(countsCacheKey, {
         statusCounts: newStatusCounts,
-        typeCounts: newTypeCounts,
         timestamp: now,
       });
 
@@ -418,11 +371,9 @@ export const PaymentRequestsTablePage = () => {
     try {
       prefetchingRef.current.add(targetPage);
       const filters = STATUS_FILTERS[statusFilter].statuses;
-      const type = typeFilter === 'all' ? undefined : typeFilter;
 
       const cacheKey = JSON.stringify({
         statusFilter,
-        typeFilter,
         debouncedSearchTerm,
         page: targetPage,
         limit,
@@ -435,7 +386,6 @@ export const PaymentRequestsTablePage = () => {
         page: targetPage,
         limit,
         status: filters,
-        requestType: type,
         search: debouncedSearchTerm || undefined,
         ...advancedFilters,
       });
@@ -453,7 +403,7 @@ export const PaymentRequestsTablePage = () => {
     } finally {
       prefetchingRef.current.delete(targetPage);
     }
-  }, [statusFilter, typeFilter, debouncedSearchTerm, advancedFilters, limit, sortBy, sortOrder]);
+  }, [statusFilter, debouncedSearchTerm, advancedFilters, limit, sortBy, sortOrder]);
 
   // Prefetch próxima página quando a página atual carregar
   useEffect(() => {
@@ -522,6 +472,43 @@ export const PaymentRequestsTablePage = () => {
     };
   }, [fetchRequests]);
 
+  // Listener para atualizar quando pagamento é executado ou outras ações são realizadas
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'payment-executed' && e.newValue) {
+        // Pagamento foi executado, recarregar dados
+        fetchRequests();
+        localStorage.removeItem('payment-executed');
+      } else if (e.key === 'payment-request-updated' && e.newValue) {
+        // Solicitação foi atualizada (status, cancelamento, etc), recarregar dados
+        fetchRequests();
+        localStorage.removeItem('payment-request-updated');
+      }
+    };
+
+    const handlePaymentExecuted = () => {
+      // Pagamento foi executado na mesma aba, recarregar dados
+      fetchRequests();
+      localStorage.removeItem('payment-executed');
+    };
+
+    const handleRequestUpdated = () => {
+      // Solicitação foi atualizada na mesma aba, recarregar dados
+      fetchRequests();
+      localStorage.removeItem('payment-request-updated');
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('payment-executed', handlePaymentExecuted);
+    window.addEventListener('payment-request-updated', handleRequestUpdated);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('payment-executed', handlePaymentExecuted);
+      window.removeEventListener('payment-request-updated', handleRequestUpdated);
+    };
+  }, [fetchRequests]);
+
   // Buscar contadores separadamente (com debounce mais longo para evitar muitas requisições)
   // Só buscar quando não houver busca ativa ou filtros avançados (para não sobrecarregar)
   useEffect(() => {
@@ -538,7 +525,6 @@ export const PaymentRequestsTablePage = () => {
     if (hasActiveSearch || hasActiveAdvancedFilters) {
       // Atualizar apenas o "all" com o total atual
       setStatusCounts((prev) => ({ ...prev, all: total }));
-      setTypeCounts((prev) => ({ ...prev, all: total }));
       return;
     }
 
@@ -654,42 +640,6 @@ export const PaymentRequestsTablePage = () => {
     }, 100);
   }, [isLoading]);
 
-  const handleTypeFilterChange = useCallback((filter: TypeFilterKey) => {
-    // Prevenir mudanças muito rápidas (< 200ms)
-    const now = Date.now();
-    if (lastFilterChangeRef.current && 
-        lastFilterChangeRef.current.type === 'type' &&
-        lastFilterChangeRef.current.value === filter &&
-        (now - lastFilterChangeRef.current.timestamp) < 200) {
-      return; // Ignorar clique muito rápido no mesmo filtro
-    }
-    lastFilterChangeRef.current = { type: 'type', value: filter, timestamp: now };
-
-    // Prevenir mudanças durante carregamento
-    if (isLoading || isFetchingRef.current) {
-      return;
-    }
-
-    // Limpar timeout anterior
-    if (filterChangeTimeoutRef.current) {
-      clearTimeout(filterChangeTimeoutRef.current);
-    }
-
-    // Throttle de 100ms para evitar múltiplas mudanças rápidas
-    filterChangeTimeoutRef.current = setTimeout(() => {
-      // Cancelar busca de contadores em andamento
-      if (countsTimeoutRef.current) {
-        clearTimeout(countsTimeoutRef.current);
-        countsTimeoutRef.current = null;
-      }
-      
-      setTypeFilter(filter);
-      setPage(1);
-      // Limpar cache ao mudar filtro
-      cacheRef.current.clear();
-    }, 100);
-  }, [isLoading]);
-
   const handlePageChange = useCallback((newPage: number) => {
     // Prevenir mudanças muito rápidas (< 300ms) ou durante carregamento
     const now = Date.now();
@@ -748,13 +698,11 @@ export const PaymentRequestsTablePage = () => {
       } else {
         // Exportar todos (buscar sem paginação)
         const filters = STATUS_FILTERS[statusFilter].statuses;
-        const type = typeFilter === 'all' ? undefined : typeFilter;
 
         const response = await japFinanceApi.listRequests({
           page: 1,
           limit: 10000, // Limite alto para pegar todos
           status: filters,
-          requestType: type,
           search: debouncedSearchTerm || undefined,
           ...advancedFilters,
         });
@@ -773,7 +721,7 @@ export const PaymentRequestsTablePage = () => {
       console.error('Erro ao exportar:', error);
       toast.error('Não foi possível exportar os dados.');
     }
-  }, [statusFilter, typeFilter, debouncedSearchTerm, advancedFilters, selectedIds, requests]);
+  }, [statusFilter, debouncedSearchTerm, advancedFilters, selectedIds, requests]);
 
   const handleBulkCancel = useCallback(async (reason: string) => {
     try {
@@ -817,8 +765,6 @@ export const PaymentRequestsTablePage = () => {
                 onSearchChange={setSearchTerm}
                 statusFilter={statusFilter}
                 onStatusFilterChange={handleStatusFilterChange}
-                typeFilter={typeFilter}
-                onTypeFilterChange={handleTypeFilterChange}
                 advancedFilters={advancedFilters}
                 onAdvancedFiltersChange={(filters) => {
                   // Cancelar busca de contadores em andamento
@@ -837,7 +783,6 @@ export const PaymentRequestsTablePage = () => {
                 recentSearches={recentSearches}
                 resultCount={total}
                 statusCounts={statusCounts}
-                typeCounts={typeCounts}
                 selectedCount={selectedIds.size}
               />
             </div>

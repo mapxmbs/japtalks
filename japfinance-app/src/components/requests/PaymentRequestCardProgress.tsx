@@ -44,11 +44,7 @@ export const PaymentRequestCardProgress = ({ request }: PaymentRequestCardProgre
   }
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between text-xs">
-        <span className="font-medium text-japhub-gray-medium">Progresso do fluxo</span>
-      </div>
-      <div className="relative flex items-start">
+    <div className="relative flex items-start">
         {flowSteps.map((step, index) => (
           <div key={step.id} className="flex flex-col items-center flex-1 relative">
             {/* Container do círculo e linha */}
@@ -97,7 +93,6 @@ export const PaymentRequestCardProgress = ({ request }: PaymentRequestCardProgre
             </span>
           </div>
         ))}
-      </div>
     </div>
   );
 };

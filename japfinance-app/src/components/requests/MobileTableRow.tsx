@@ -195,10 +195,6 @@ const MobileTableRowComponent = ({
               <div className="text-sm text-japhub-black">{formatDate(request.createdAt)}</div>
             </div>
             <div>
-              <div className="text-xs text-japhub-gray-medium mb-1">Tipo</div>
-              <TableTypeBadge type={request.requestType} />
-            </div>
-            <div>
               <div className="text-xs text-japhub-gray-medium mb-1">Vencimento</div>
               <div className="text-sm text-japhub-black">
                 {new Date(request.dueDate).toLocaleDateString('pt-BR')}

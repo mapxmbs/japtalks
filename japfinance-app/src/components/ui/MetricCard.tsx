@@ -17,6 +17,7 @@ interface MetricCardProps {
   };
   layout?: 'default' | 'compact';
   className?: string;
+  isLoading?: boolean;
 }
 
 const variantTokens: Record<MetricVariant, { background: string; border: string; iconBg: string; iconColor: string }> = {
@@ -67,22 +68,34 @@ export const MetricCard = ({
   trend,
   layout = 'default',
   className,
+  isLoading = false,
 }: MetricCardProps) => {
   const tokens = variantTokens[variant];
 
   return (
     <div
       className={clsx(
-        'relative overflow-hidden rounded-2xl border shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl',
+        'rounded-xl border shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden',
+        'flex flex-col',
+        'animate-fade-in',
         layout === 'default' ? 'p-6' : 'p-5',
-        'flex flex-col items-center justify-center text-center h-full min-h-[180px]',
         className,
       )}
-      style={{ background: tokens.background, borderColor: tokens.border }}
+      style={{
+        background: tokens.background,
+        borderColor: tokens.border,
+      }}
+      role="region"
+      aria-label={`${title}: ${value}`}
+      title={caption || title}
     >
-      <div className="flex flex-col items-center justify-center gap-4 w-full">
+      {/* Header com ícone e título */}
+      <div className="flex items-start justify-between mb-4">
+        <div className="flex-1 min-w-0">
+          <p className="text-xs font-medium text-neutral-500 uppercase tracking-wide mb-1">{title}</p>
+        </div>
         <div
-          className="rounded-2xl p-3 shadow-md flex items-center justify-center"
+          className="rounded-full p-3 flex items-center justify-center flex-shrink-0 shadow-sm"
           style={{
             backgroundColor: tokens.iconBg,
             color: tokens.iconColor,
@@ -91,7 +104,7 @@ export const MetricCard = ({
           {(() => {
             if (typeof Icon === 'function') {
               const IconComponent = Icon as LucideIcon;
-              return <IconComponent className="h-6 w-6" strokeWidth={1.5} />;
+              return <IconComponent className="h-6 w-6" strokeWidth={2.5} />;
             }
             if (isValidElement(Icon)) {
               return Icon;
@@ -99,32 +112,41 @@ export const MetricCard = ({
             return null;
           })()}
         </div>
-        <div className="flex flex-col items-center justify-center gap-2 w-full px-2">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-japhub-gray-medium leading-tight">{title}</p>
+      </div>
+
+      {/* Valor - Hero Element */}
+      <div className="mb-3">
+        {isLoading ? (
+          <div className="h-10 bg-neutral-200 rounded animate-pulse" aria-hidden="true" />
+        ) : (
           <p className={clsx(
-            'font-sans text-japhub-black font-bold break-words text-center w-full leading-tight',
-            layout === 'default' ? 'text-2xl' : 'text-xl'
+            'font-bold text-japhub-black leading-none tracking-tight',
+            layout === 'default' ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl'
           )}>
             {value}
           </p>
-          {caption && <p className="mt-1 text-xs text-japhub-gray-medium max-w-xs leading-relaxed">{caption}</p>}
-        </div>
+        )}
       </div>
-      {trend && (
-        <div
-          className={clsx(
-            'mt-4 inline-flex items-center justify-center gap-2 rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.15em]',
-            trendStyles[trend.tone],
-          )}
-        >
-          {trend.value}
-          {trend.description && (
-            <span className="font-normal normal-case text-japhub-gray-medium text-[9px]">{trend.description}</span>
-          )}
-        </div>
-      )}
-      <span className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/40 blur-3xl" />
-      <span className="pointer-events-none absolute -bottom-16 -left-12 h-32 w-32 rounded-full bg-white/50 blur-2xl" />
+
+      {/* Caption e Trend */}
+      <div className="flex items-center justify-between gap-2 mt-auto">
+        {caption && (
+          <p className="text-xs text-neutral-600 leading-relaxed flex-1">{caption}</p>
+        )}
+        {trend && (
+          <div
+            className={clsx(
+              'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap',
+              trendStyles[trend.tone],
+            )}
+          >
+            {trend.tone === 'up' && '↑'}
+            {trend.tone === 'down' && '↓'}
+            {trend.tone === 'neutral' && '→'}
+            {trend.value}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

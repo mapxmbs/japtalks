@@ -15,6 +15,7 @@ import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { MetricCard } from '../../../components/ui/MetricCard';
+import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
 import { getComplianceStatusStyle } from '../../../utils/status';
 
 const TARGET_STATUSES: PaymentRequestStatus[] = [
@@ -24,10 +25,14 @@ const TARGET_STATUSES: PaymentRequestStatus[] = [
   'AWAITING_SCHEDULING',
 ];
 
+type ComplianceTabKey = 'pending' | 'completed';
+
 export const ComplianceReviewPage = () => {
+  const [allRequests, setAllRequests] = useState<PaymentRequest[]>([]);
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [selectedRequest, setSelectedRequest] = useState<PaymentRequest | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [tabFilter, setTabFilter] = useState<ComplianceTabKey>('pending');
 
   const {
     register,
@@ -54,16 +59,44 @@ export const ComplianceReviewPage = () => {
       setIsLoading(true);
       const { data } = await japFinanceApi.listRequests({
         status: TARGET_STATUSES,
-        limit: 20,
+        limit: 100,
       });
-      setRequests(data.filter((item) => item.status === 'COMPLIANCE_PENDING' || item.status === 'AWAITING_SCHEDULING'));
+      
+      setAllRequests(data);
+      
+      // Filtrar por aba selecionada
+      if (tabFilter === 'pending') {
+        setRequests(data.filter((item) => item.status === 'COMPLIANCE_PENDING'));
+      } else {
+        setRequests(data.filter((item) => 
+          item.status === 'COMPLIANCE_APPROVED' || 
+          item.status === 'COMPLIANCE_REJECTED' || 
+          item.status === 'AWAITING_SCHEDULING'
+        ));
+      }
     } catch (error) {
       console.error(error);
       toast.error('Erro ao carregar solicitações para revisão de compliance.');
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [tabFilter]);
+
+  // Calcular totais para as abas
+  const tabCounts = useMemo(() => {
+    const pending = allRequests.filter((item) => item.status === 'COMPLIANCE_PENDING').length;
+    const completed = allRequests.filter((item) => 
+      item.status === 'COMPLIANCE_APPROVED' || 
+      item.status === 'COMPLIANCE_REJECTED' || 
+      item.status === 'AWAITING_SCHEDULING'
+    ).length;
+    return { pending, completed };
+  }, [allRequests]);
+
+  const complianceTabsWithCounts: FilterTab[] = useMemo(() => [
+    { id: 'pending', label: 'Pendente', variant: 'warning', count: tabCounts.pending },
+    { id: 'completed', label: 'Concluído', variant: 'success', count: tabCounts.completed },
+  ], [tabCounts]);
 
   useEffect(() => {
     fetchRequests();
@@ -105,8 +138,25 @@ export const ComplianceReviewPage = () => {
   }, [requests]);
 
   return (
-    <div className="space-y-8">
-      <section className="grid gap-6 md:grid-cols-3">
+    <div className="space-y-6">
+      <section className="space-y-4 rounded-lg border border-neutral-200 bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-xl font-semibold text-japhub-black">Revisão de Compliance</h1>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4">
+          <FilterTabs
+            tabs={complianceTabsWithCounts}
+            activeTab={tabFilter}
+            onChange={(id) => setTabFilter(id as ComplianceTabKey)}
+            className="flex-1 min-w-[200px]"
+          />
+        </div>
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-3">
         <MetricCard
           title="Revisões pendentes"
           value={`${summary.pending}`}
@@ -138,7 +188,7 @@ export const ComplianceReviewPage = () => {
       }
     />
   ) : (
-    <div className="grid gap-6">
+    <div className="space-y-4">
       {requests.map((request) => (
         <PaymentRequestCard
           key={request.id}

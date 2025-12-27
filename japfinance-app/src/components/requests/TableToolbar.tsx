@@ -4,18 +4,15 @@ import { Button } from '../ui/Button';
 import { SearchBar } from '../ui/SearchBar';
 import { FilterTabs, FilterTab } from '../ui/FilterTabs';
 import { AdvancedFilters } from '../filters/AdvancedFilters';
-import { ListPaymentRequestsQuery, PaymentRequestType } from '../../services/types';
+import { ListPaymentRequestsQuery } from '../../services/types';
 
-type StatusFilterKey = 'all' | 'pending' | 'scheduled' | 'paid' | 'rejected';
-type TypeFilterKey = 'all' | PaymentRequestType;
+type StatusFilterKey = 'all' | 'pending' | 'completed' | 'rejected';
 
 interface TableToolbarProps {
   searchTerm: string;
   onSearchChange: (value: string) => void;
   statusFilter: StatusFilterKey;
   onStatusFilterChange: (filter: StatusFilterKey) => void;
-  typeFilter: TypeFilterKey;
-  onTypeFilterChange: (filter: TypeFilterKey) => void;
   advancedFilters: Partial<ListPaymentRequestsQuery>;
   onAdvancedFiltersChange: (filters: Partial<ListPaymentRequestsQuery>) => void;
   onExport: (format: 'excel' | 'csv', scope?: 'selected' | 'current' | 'all') => void;
@@ -24,32 +21,22 @@ interface TableToolbarProps {
   recentSearches?: string[];
   resultCount?: number;
   statusCounts?: Record<StatusFilterKey, number>;
-  typeCounts?: Record<TypeFilterKey, number>;
   selectedCount?: number;
 }
 
 const STATUS_TABS: FilterTab[] = [
   { id: 'all', label: 'Todas' },
   { id: 'pending', label: 'Pendentes', variant: 'info' },
-  { id: 'scheduled', label: 'Programadas', variant: 'warning' },
-  { id: 'paid', label: 'Pagas', variant: 'success' },
+  { id: 'completed', label: 'Concluídas', variant: 'success' },
   { id: 'rejected', label: 'Reprovadas', variant: 'danger' },
 ];
 
-const TYPE_TABS: FilterTab[] = [
-  { id: 'all', label: 'Todos' },
-  { id: 'INTERNAL', label: 'Internos' },
-  { id: 'SUPPLIER', label: 'Fornecedores' },
-  { id: 'BILLS', label: 'Contas' },
-];
 
 export const TableToolbar = ({
   searchTerm,
   onSearchChange,
   statusFilter,
   onStatusFilterChange,
-  typeFilter,
-  onTypeFilterChange,
   advancedFilters,
   onAdvancedFiltersChange,
   onExport,
@@ -221,16 +208,6 @@ export const TableToolbar = ({
               }))}
               activeTab={statusFilter}
               onChange={(id) => onStatusFilterChange(id as StatusFilterKey)}
-            />
-          </div>
-          <div className="flex-1 min-w-0">
-            <FilterTabs
-              tabs={TYPE_TABS.map((tab) => ({
-                ...tab,
-                count: typeCounts?.[tab.id as TypeFilterKey],
-              }))}
-              activeTab={typeFilter}
-              onChange={(id) => onTypeFilterChange(id as TypeFilterKey)}
             />
           </div>
         </div>

@@ -50,7 +50,7 @@ export const ModuleSidebarContent = ({
   onNavigate,
 }: ModuleSidebarContentProps) => {
   const location = useLocation();
-  const isDashboardActive = location.pathname === '/';
+  const isDashboardActive = location.pathname === '/jappay/dashboard' || location.pathname === '/dashboard';
   
   // Lógica adaptativa: determinar se deve usar dropdown
   const shouldUseDropdown = filteredModules.length > 1;
@@ -85,7 +85,7 @@ export const ModuleSidebarContent = ({
       <div className="space-y-3 pb-4 border-b border-neutral-200">
         <div className="flex items-center justify-between gap-2">
           <NavLink 
-            to="/" 
+            to="/jappay/dashboard" 
             className="block group" 
             aria-label="Ir para dashboard principal"
             onClick={handleNavClick}
@@ -120,31 +120,33 @@ export const ModuleSidebarContent = ({
         </div>
       </div>
 
-      {/* Dashboard como item especial */}
-      <div className="pb-3">
-        <NavLink
-          to="/"
-          onClick={handleNavClick}
-          className={({ isActive }) =>
-            clsx(
-              'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200',
-              'hover:bg-japhub-gray-light hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2',
-              'active:scale-[0.98]',
-              isActive || isDashboardActive
-                ? 'bg-japhub-gray-light text-japhub-black font-medium shadow-sm'
-                : 'text-japhub-gray-medium hover:text-japhub-black'
-            )
-          }
-          aria-current={isDashboardActive ? 'page' : undefined}
-        >
-          <Home 
-            className="h-4 w-4 flex-shrink-0" 
-            strokeWidth={isDashboardActive ? 2 : 1.5}
-            aria-hidden="true" 
-          />
-          <span className="text-sm">Dashboard</span>
-        </NavLink>
-      </div>
+      {/* Dashboard como item especial - apenas quando estiver no módulo JAPPAY */}
+      {activeModule === 'jappay' && (
+        <div className="pb-3">
+          <NavLink
+            to="/jappay/dashboard"
+            onClick={handleNavClick}
+            className={({ isActive }) =>
+              clsx(
+                'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200',
+                'hover:bg-japhub-gray-light hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2',
+                'active:scale-[0.98]',
+                isActive || isDashboardActive
+                  ? 'bg-japhub-gray-light text-japhub-black font-medium shadow-sm'
+                  : 'text-japhub-gray-medium hover:text-japhub-black'
+              )
+            }
+            aria-current={isDashboardActive ? 'page' : undefined}
+          >
+            <Home 
+              className="h-4 w-4 flex-shrink-0" 
+              strokeWidth={isDashboardActive ? 2 : 1.5}
+              aria-hidden="true" 
+            />
+            <span className="text-sm">Dashboard</span>
+          </NavLink>
+        </div>
+      )}
 
       {/* Separador Visual */}
       {filteredModules.length > 0 && (

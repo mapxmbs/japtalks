@@ -25,6 +25,18 @@ const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
     title: 'Programação de Pagamentos',
     subtitle: 'Priorize por data limite, acompanhe status e dispare comprovantes automaticamente.',
   },
+  '/jappay/card-expenses': {
+    title: 'Despesas de Cartão',
+    subtitle: 'Gerencie todas as compras registradas no cartão, organizadas por data de vencimento.',
+  },
+  '/jappay/accounts-payable': {
+    title: 'Pendentes de Pagamento',
+    subtitle: 'Visualize programação e dados, e marque pagamentos como realizados.',
+  },
+  '/jappay/accounts-paid': {
+    title: 'Pagamentos Realizados',
+    subtitle: 'Visualize pagamentos concluídos e insira comprovantes.',
+  },
   '/cost-centers': {
     title: 'Centro de Custo por Gestor',
     subtitle: 'Visão do gestor por departamento, saldos e orçamentos.',

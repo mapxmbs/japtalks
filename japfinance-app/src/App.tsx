@@ -1,11 +1,14 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { FinanceLayout } from './components/layout/FinanceLayout';
 import { DashboardPage } from './pages/DashboardPage';
+import { ModuleSelectorPage } from './pages/ModuleSelectorPage';
 import { PaymentRequestsPage } from './modules/jappay/pages/PaymentRequestsPage';
 import { PaymentRequestsTablePage } from './modules/jappay/pages/PaymentRequestsTablePage';
 import { ComplianceReviewPage } from './modules/jappay/pages/ComplianceReviewPage';
 import { SchedulingPage } from './modules/jappay/pages/SchedulingPage';
 import { CardExpensesPage } from './modules/jappay/pages/CardExpensesPage';
+import { AccountsPayablePage } from './modules/jappay/pages/AccountsPayablePage';
+import { AccountsPaidPage } from './modules/jappay/pages/AccountsPaidPage';
 import { DepartmentsPage } from './modules/cost-centers/pages/DepartmentsPage';
 import { DepartmentDetailPage } from './modules/cost-centers/pages/DepartmentDetailPage';
 import { useAuthGuard } from './hooks/useAuthGuard';
@@ -39,6 +42,16 @@ const App = () => {
             }
           />
           
+          {/* Rota de seleção de módulos - sem sidebar */}
+          <Route
+            path="/modules"
+            element={
+              <ModulePermissionGuard requireAccess moduleName="japfinance">
+                <ModuleSelectorPage />
+              </ModulePermissionGuard>
+            }
+          />
+          
           {/* Demais rotas com FinanceLayout */}
           <Route
             path="*"
@@ -49,14 +62,24 @@ const App = () => {
                     path="/" 
                     element={
                       <ModulePermissionGuard requireAccess moduleName="japfinance">
+                        <Navigate to="/modules" replace />
+                      </ModulePermissionGuard>
+                    } 
+                  />
+                  {/* Redirecionar /dashboard antigo para /jappay/dashboard */}
+                  <Route path="/dashboard" element={<Navigate to="/jappay/dashboard" replace />} />
+                  
+                  {/* JAPPay Module Routes */}
+                  {/* Redirecionar /jappay para o dashboard do JAPPAY */}
+                  <Route path="/jappay" element={<Navigate to="/jappay/dashboard" replace />} />
+                  <Route 
+                    path="/jappay/dashboard" 
+                    element={
+                      <ModulePermissionGuard requireAccess moduleName="jappay">
                         <DashboardPage />
                       </ModulePermissionGuard>
                     } 
                   />
-                  
-                  {/* JAPPay Module Routes */}
-                  {/* Redirecionar /jappay para o dashboard principal */}
-                  <Route path="/jappay" element={<Navigate to="/" replace />} />
                   <Route
                     path="/jappay/requests"
                     element={
@@ -86,6 +109,22 @@ const App = () => {
                     element={
                       <ModulePermissionGuard requireAccess moduleName="jappay">
                         <CardExpensesPage />
+                      </ModulePermissionGuard>
+                    }
+                  />
+                  <Route
+                    path="/jappay/accounts-payable"
+                    element={
+                      <ModulePermissionGuard requiredPermission="canExecutePayments" moduleName="jappay">
+                        <AccountsPayablePage />
+                      </ModulePermissionGuard>
+                    }
+                  />
+                  <Route
+                    path="/jappay/accounts-paid"
+                    element={
+                      <ModulePermissionGuard requiredPermission="canExecutePayments" moduleName="jappay">
+                        <AccountsPaidPage />
                       </ModulePermissionGuard>
                     }
                   />

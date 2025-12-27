@@ -1,6 +1,7 @@
 import {
   PaymentBudgetStatus,
   PaymentComplianceStatus,
+  PaymentRequest,
   PaymentRequestStatus,
   PaymentScheduleStatus,
 } from '../services/types';
@@ -131,5 +132,40 @@ export const getScheduleStatusStyle = (status: PaymentScheduleStatus): StatusSty
     ...entry,
     className: TONE_STYLES[entry.tone],
   };
+};
+
+/**
+ * Verifica se uma solicitação está totalmente concluída (paga ou encerrada).
+ * Para solicitações com parcelas, garante que todas as parcelas foram pagas.
+ */
+export const isRequestCompleted = (request: PaymentRequest): boolean => {
+  const isPaidStatus = request.status === 'PAID' || request.status === 'CLOSED';
+  
+  if (request.installments && request.installments.length > 0) {
+    const allInstallmentsPaid = request.installments.every(i => i.paidAt !== null);
+    // Se todas as parcelas estão pagas, consideramos concluída mesmo que o status ainda não tenha sido atualizado para PAID
+    // Mas geralmente o backend já faz essa atualização.
+    return allInstallmentsPaid && (isPaidStatus || request.status === 'SCHEDULED');
+  }
+  
+  return isPaidStatus;
+};
+
+/**
+ * Verifica se uma solicitação está pendente.
+ * Considera solicitações que não estão concluídas e não foram canceladas/rejeitadas.
+ */
+export const isRequestPending = (request: PaymentRequest): boolean => {
+  const isInactive = ['CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED'].includes(request.status);
+  if (isInactive) return false;
+  
+  return !isRequestCompleted(request);
+};
+
+/**
+ * Verifica se uma solicitação foi rejeitada ou cancelada.
+ */
+export const isRequestRejected = (request: PaymentRequest): boolean => {
+  return ['CANCELED', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED'].includes(request.status);
 };
 

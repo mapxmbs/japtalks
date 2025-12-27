@@ -1,0 +1,116 @@
+import { memo, useState } from 'react';
+import { PaymentRequest } from '../../../../services/types';
+import { Package, Building2, User, FileText, Calendar, CreditCard, ChevronDown, ChevronUp } from 'lucide-react';
+import { usePaymentRequestDisplay } from '../hooks/usePaymentRequestDisplay';
+import { useInstallmentInfo } from '../../hooks/useInstallmentInfo';
+import { InstallmentTable } from './InstallmentTable';
+
+interface CardBodyProps {
+  request: PaymentRequest;
+  display: ReturnType<typeof usePaymentRequestDisplay>;
+}
+
+export const CardBody = memo(({ request, display }: CardBodyProps) => {
+  const [showInstallments, setShowInstallments] = useState(false);
+  const installmentInfo = useInstallmentInfo(request);
+
+  // Garantir que o nome do item seja exibido (prioridade: item direto > expenseItem.item > fallbacks)
+  const itemName = request.item || request.expenseItem?.item || display.title || 'Solicitação de pagamento';
+
+  return (
+    <section className="flex-1 min-w-0">
+      {/* Layout Horizontal Compacto - Lista */}
+      <div className="flex items-start justify-between gap-4">
+        {/* Lado Esquerdo - Informações Principais */}
+        <div className="flex-1 min-w-0 space-y-2">
+          {/* Item */}
+          <div className="flex items-start gap-2">
+            <Package className="h-4 w-4 text-neutral-400 mt-0.5 flex-shrink-0" />
+            <div className="flex-1 min-w-0">
+              <h3
+                className="text-base font-semibold text-japhub-black leading-snug truncate"
+                title={itemName}
+                id={`request-${request.id}-title`}
+              >
+                {itemName}
+              </h3>
+              {display.description && display.description !== itemName && (
+                <p
+                  className="text-xs text-neutral-500 line-clamp-1 mt-0.5"
+                  title={display.description}
+                >
+                  {display.description}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Informações Secundárias - Horizontal Compacto */}
+          <div className="flex items-center gap-4 flex-wrap text-xs text-neutral-600">
+            {request.supplierName && (
+              <div className="flex items-center gap-1.5">
+                <Building2 className="h-3.5 w-3.5 text-neutral-400" />
+                <span className="truncate max-w-[150px]">{request.supplierName}</span>
+              </div>
+            )}
+            {request.costCenter && (
+              <div className="flex items-center gap-1.5">
+                <Building2 className="h-3.5 w-3.5 text-neutral-400" />
+                <span>{request.costCenter}</span>
+              </div>
+            )}
+            {request.requester?.name && (
+              <div className="flex items-center gap-1.5">
+                <User className="h-3.5 w-3.5 text-neutral-400" />
+                <span className="truncate max-w-[120px]">{request.requester.name}</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Lado Direito - Valor Total (Destaque) */}
+        <div className="flex-shrink-0 text-right pl-4 border-l border-neutral-200">
+          <div className="text-2xl font-bold text-japhub-black leading-none">
+            {display.amount}
+          </div>
+          <div className="text-xs text-neutral-500 mt-0.5">Total</div>
+        </div>
+      </div>
+
+      {/* Parcelas - Compacto */}
+      {installmentInfo && installmentInfo.total > 1 && (
+        <div className="flex items-center gap-2 mt-2 pt-2 border-t border-neutral-100">
+          <CreditCard className="h-3.5 w-3.5 text-neutral-400" />
+          <span className="text-xs text-neutral-600">
+            {installmentInfo.paid}/{installmentInfo.total} parcelas
+          </span>
+          {installmentInfo.nextInstallment && (
+            <>
+              <span className="text-xs text-neutral-400">•</span>
+              <span className="text-xs text-neutral-600">
+                Próxima: {new Date(installmentInfo.nextInstallment.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+              </span>
+            </>
+          )}
+          <button
+            onClick={() => setShowInstallments(!showInstallments)}
+            className="ml-auto text-xs text-blue-600 hover:text-blue-700 font-medium transition-colors"
+            type="button"
+          >
+            {showInstallments ? 'Ocultar' : 'Ver todas'}
+          </button>
+        </div>
+      )}
+
+      {/* Lista de parcelas expandível */}
+      {showInstallments && installmentInfo && installmentInfo.allInstallments && (
+        <InstallmentTable installments={installmentInfo.allInstallments} />
+      )}
+    </section>
+  );
+}, (prevProps, nextProps) => {
+  return prevProps.request.id === nextProps.request.id;
+});
+
+CardBody.displayName = 'CardBody';
+

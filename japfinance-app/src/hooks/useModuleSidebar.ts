@@ -20,6 +20,12 @@ const MODULES: Module[] = [
     label: 'JAPPay',
     routes: [
       {
+        to: '/jappay/dashboard',
+        label: 'Dashboard',
+        description: 'Visão geral e métricas financeiras',
+        requiredPermission: 'canAccess',
+      },
+      {
         to: '/jappay/requests',
         label: 'Solicitações',
         description: 'Fluxo digitalizado de requisições',
@@ -35,6 +41,18 @@ const MODULES: Module[] = [
         to: '/jappay/scheduling',
         label: 'Programação de Pagamentos',
         description: 'Execução e comprovantes',
+        requiredPermission: 'canExecutePayments',
+      },
+      {
+        to: '/jappay/accounts-payable',
+        label: 'Pendentes de Pagamento',
+        description: 'Visualizar programação/dados e marcar como pago',
+        requiredPermission: 'canExecutePayments',
+      },
+      {
+        to: '/jappay/accounts-paid',
+        label: 'Pagamentos Realizados',
+        description: 'Visualizar pagamentos e inserir comprovantes',
         requiredPermission: 'canExecutePayments',
       },
       {
@@ -65,7 +83,7 @@ export const useModuleSidebar = () => {
 
   const getActiveModule = () => {
     if (location.pathname === '/') return null;
-    if (location.pathname.startsWith('/jappay')) return 'jappay';
+    if (location.pathname.startsWith('/jappay') || location.pathname === '/dashboard') return 'jappay';
     if (location.pathname.startsWith('/cost-centers')) return 'cost-centers';
     return null;
   };
@@ -73,10 +91,21 @@ export const useModuleSidebar = () => {
   const activeModule = getActiveModule();
 
   // Filtrar módulos baseado em permissões
+  // Quando estiver dentro de um módulo, não mostrar o outro (para não aparecer dropdown)
   const filteredModules = useMemo(() => {
     if (isLoading) return MODULES;
 
     return MODULES.filter((module) => {
+      // Se estiver dentro do módulo JAPPAY, não mostrar cost-centers
+      if (activeModule === 'jappay' && module.id === 'cost-centers') {
+        return false;
+      }
+      
+      // Se estiver dentro do módulo cost-centers, não mostrar JAPPAY
+      if (activeModule === 'cost-centers' && module.id === 'jappay') {
+        return false;
+      }
+
       if (module.requiredPermission) {
         if (module.id === 'jappay') {
           return jappay.hasPermission(module.requiredPermission as any);
@@ -97,7 +126,7 @@ export const useModuleSidebar = () => {
       
       return true;
     });
-  }, [isLoading, jappay, japfinance]);
+  }, [isLoading, jappay, japfinance, activeModule]);
 
   const currentModule = activeModule ? MODULES.find((m) => m.id === activeModule) : null;
 
@@ -108,7 +137,7 @@ export const useModuleSidebar = () => {
         if (!route.requiredPermission) return true;
         return jappay.hasPermission(route.requiredPermission as any);
       });
-      return availableRoute?.to || '/jappay/requests';
+      return availableRoute?.to || '/jappay/dashboard';
     }
     
     if (module.routes.length > 0) {

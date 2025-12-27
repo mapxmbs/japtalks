@@ -17,6 +17,33 @@ import { JAPFinanceService } from '../services/japfinance';
 import { getDashboardMetricsOptimized } from '../services/japfinance/optimizedMetrics';
 import { invalidatePaymentRequestCache } from '../utils/cache';
 
+// Função utilitária para converter BigInt recursivamente
+const convertBigIntToString = (obj: any): any => {
+  if (obj === null || obj === undefined) {
+    return obj;
+  }
+  
+  if (typeof obj === 'bigint') {
+    return Number(obj);
+  }
+  
+  if (Array.isArray(obj)) {
+    return obj.map(convertBigIntToString);
+  }
+  
+  if (typeof obj === 'object') {
+    const converted: any = {};
+    for (const key in obj) {
+      if (Object.prototype.hasOwnProperty.call(obj, key)) {
+        converted[key] = convertBigIntToString(obj[key]);
+      }
+    }
+    return converted;
+  }
+  
+  return obj;
+};
+
 
 const formatZodError = (error: any) => {
   return error.issues?.map((issue: any) => ({
@@ -55,9 +82,12 @@ router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res:
       excludeCardExpenses
     );
 
+    // Converter BigInt antes de serializar (camada extra de segurança)
+    const sanitizedData = convertBigIntToString(result.data);
+
     return res.json({
       success: true,
-      data: result.data,
+      data: sanitizedData,
       pagination: result.pagination
     });
   } catch (error: any) {
@@ -99,9 +129,12 @@ router.get('/requests/:id', requireModuleAccess('jappay'), async (req: Request, 
       });
     }
 
+    // Converter BigInt antes de serializar
+    const sanitizedRequest = convertBigIntToString(request);
+
     return res.json({
       success: true,
-      data: request
+      data: sanitizedRequest
     });
   } catch (error) {
     logger.error('Erro ao buscar solicitação JAPFinance:', error);
@@ -360,17 +393,41 @@ router.post('/requests/:id/schedule', requireModulePermission('jappay', 'canExec
 
     const parseResult = SchedulePaymentSchema.safeParse(req.body);
     if (!parseResult.success) {
+      const formattedErrors = formatZodError(parseResult.error);
+      logger.warn('Erro de validação ao programar pagamento:', {
+        requestId: id,
+        userId,
+        errors: formattedErrors,
+        body: req.body
+      });
       return res.status(400).json({
         success: false,
         message: 'Dados inválidos para programação de pagamento',
-        errors: formatZodError(parseResult.error)
+        errors: formattedErrors
       });
     }
 
-    const result = await JAPFinanceService.schedulePayment(id, parseResult.data, userId);
+    const result = await (JAPFinanceService as any).schedulePayment(id, parseResult.data, userId);
 
     // Invalidar cache de métricas e listagens
     invalidatePaymentRequestCache(id);
+
+    if (!result) {
+      return res.status(500).json({
+        success: false,
+        message: 'Erro ao programar pagamento: resultado não retornado'
+      });
+    }
+
+    // Verificar se result é um array (caso de múltiplos schedules) ou um objeto
+    if (Array.isArray(result)) {
+      return res.json({
+        success: true,
+        data: result[0]?.request,
+        schedule: result[0]?.schedule,
+        schedules: result
+      });
+    }
 
     return res.json({
       success: true,
@@ -416,7 +473,7 @@ router.patch('/requests/:id/cancel', requireModuleAccess('jappay'), async (req: 
     }
 
     const userId = authReq.user.id;
-    const result = await JAPFinanceService.cancelRequest(id, reason, userId);
+    const result = await (JAPFinanceService as any).cancelRequest(id, reason, userId);
 
     // Invalidar cache de métricas e listagens
     invalidatePaymentRequestCache(id);
@@ -466,7 +523,23 @@ router.post('/schedules/:scheduleId/execute', requireModulePermission('jappay', 
       });
     }
 
-    const result = await JAPFinanceService.executePayment(scheduleId, parseResult.data, userId);
+    const result = await (JAPFinanceService as any).executePayment(scheduleId, parseResult.data, userId);
+
+    // Invalidar cache de métricas e listagens após executar pagamento
+    // Isso garante que o dashboard seja atualizado quando parcelas são pagas
+    if (result?.request?.id) {
+      logger.info('🔄 Invalidando cache após execução de pagamento', {
+        requestId: result.request.id,
+        scheduleId
+      });
+      invalidatePaymentRequestCache(result.request.id);
+      // Também invalidar cache geral de métricas para garantir atualização do dashboard
+      invalidatePaymentRequestCache();
+    } else {
+      // Se não tem requestId, invalidar tudo mesmo assim
+      logger.info('🔄 Invalidando todos os caches após execução de pagamento (sem requestId)');
+      invalidatePaymentRequestCache();
+    }
 
     return res.json({
       success: true,
@@ -477,6 +550,50 @@ router.post('/schedules/:scheduleId/execute', requireModulePermission('jappay', 
     logger.error('Erro ao executar pagamento:', error);
     const message = error?.message ?? 'Erro interno ao executar pagamento';
     return res.status(message.includes('não encontrada') ? 404 : 500).json({
+      success: false,
+      message
+    });
+  }
+});
+
+// PATCH /api/japfinance/card-invoices/:dueDate/mark-paid
+router.patch('/card-invoices/:dueDate/mark-paid', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    if (!authReq.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+
+    const { dueDate } = req.params;
+
+    if (!dueDate) {
+      return res.status(400).json({
+        success: false,
+        message: 'Data de vencimento é obrigatória'
+      });
+    }
+
+    const userId = authReq.user.id;
+    const paymentDate = req.body?.paymentDate ? new Date(req.body.paymentDate) : new Date();
+
+    const result = await (JAPFinanceService as any).markCardInvoiceAsPaid(dueDate, userId, paymentDate);
+
+    // Invalidar cache de métricas e listagens para todas as despesas atualizadas
+    result.forEach((expense: any) => {
+      invalidatePaymentRequestCache(expense.id);
+    });
+
+    return res.json({
+      success: true,
+      data: result
+    });
+  } catch (error: any) {
+    logger.error('Erro ao marcar fatura de cartão como paga:', error);
+    const message = error?.message ?? 'Erro interno ao marcar fatura como paga';
+    return res.status(message.includes('não encontrada') || message.includes('já foi') || message.includes('Nenhuma') ? 400 : 500).json({
       success: false,
       message
     });
@@ -514,7 +631,7 @@ router.patch('/requests/:id/status', requireModuleAccess('jappay'), async (req: 
       });
     }
 
-    const result = await JAPFinanceService.updateStatus(id, parseResult.data, userId);
+    const result = await (JAPFinanceService as any).updateStatus(id, parseResult.data, userId);
 
     // Invalidar cache de métricas e listagens
     invalidatePaymentRequestCache(id);
@@ -570,7 +687,7 @@ router.get('/dashboard/pipeline', requireModuleAccess('japfinance'), async (req:
     const startDate = req.query['startDate'] ? new Date(req.query['startDate'] as string) : new Date(Date.now() - 90 * 24 * 60 * 60 * 1000); // Últimos 90 dias
     const endDate = req.query['endDate'] ? new Date(req.query['endDate'] as string) : new Date();
 
-    const pipeline = await JAPFinanceService.getPipelineData(startDate, endDate);
+    const pipeline = await (JAPFinanceService as any).getPipelineData(startDate, endDate);
 
     return res.json({
       success: true,
@@ -592,7 +709,7 @@ router.get('/dashboard/consumption', requireModuleAccess('japfinance'), async (r
     const departmentId = req.query['departmentId'] as string | undefined;
     const year = req.query['year'] ? Number(req.query['year']) : new Date().getFullYear();
 
-    const consumption = await JAPFinanceService.getConsumptionData(costCenterId, departmentId, year);
+    const consumption = await (JAPFinanceService as any).getConsumptionData(costCenterId, departmentId, year);
 
     return res.json({
       success: true,
@@ -617,7 +734,7 @@ router.get('/dashboard/timeline', requireModuleAccess('japfinance'), async (req:
     const userId = authReq.user?.id;
     const canViewAllRequests = authReq.modulePermissions?.canViewAllRequests ?? false;
 
-    const timelineData = await JAPFinanceService.getTimelineData(filters, userId, canViewAllRequests);
+    const timelineData = await (JAPFinanceService as any).getTimelineData(filters, userId, canViewAllRequests);
 
     return res.json({
       success: true,

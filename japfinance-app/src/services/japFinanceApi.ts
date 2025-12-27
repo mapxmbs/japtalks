@@ -210,6 +210,14 @@ export const japFinanceApi = {
     return data.data;
   },
 
+  async markCardInvoiceAsPaid(dueDate: string, paymentDate?: string) {
+    const { data } = await api.patch<{ success: boolean; data: PaymentRequest[] }>(
+      `/api/japfinance/card-invoices/${dueDate}/mark-paid`,
+      paymentDate ? { paymentDate } : undefined
+    );
+    return data.data;
+  },
+
   getAuthHeaders,
 };
 

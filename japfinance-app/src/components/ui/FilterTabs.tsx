@@ -99,7 +99,16 @@ export const FilterTabs = ({
             <span className="inline-flex items-center gap-1">
               {tab.label}
               {typeof tab.count !== 'undefined' && tab.count !== null && (
-                <span className="text-xs text-japhub-gray-medium">({tab.count.toLocaleString('pt-BR')})</span>
+                <span 
+                  className={clsx(
+                    'text-xs',
+                    isActive 
+                      ? 'text-white/80' 
+                      : 'text-japhub-gray-medium'
+                  )}
+                >
+                  ({tab.count.toLocaleString('pt-BR')})
+                </span>
               )}
             </span>
           </button>

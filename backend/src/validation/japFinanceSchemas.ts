@@ -276,13 +276,20 @@ export const ComplianceReviewSchema = z.object({
   bankDataVerified: z.boolean().optional()
 });
 
+const InstallmentScheduleSchema = z.object({
+  installmentId: z.string().uuid(),
+  scheduledDate: z.coerce.date(),
+  amount: z.coerce.number().positive().optional(), // Opcional: se não fornecido, usa o valor da parcela
+});
+
 export const SchedulePaymentSchema = z.object({
   paymentMethod: paymentMethodEnum,
   bankName: z.string().max(120).optional(),
   agency: z.string().max(20).optional(),
   account: z.string().max(30).optional(),
   pixKey: z.string().max(120).optional(),
-  scheduledDate: z.coerce.date(),
+  scheduledDate: z.coerce.date().optional(), // Opcional quando há installments
+  installments: z.array(InstallmentScheduleSchema).optional(), // Array de parcelas com data e valor
   notes: z.string().max(500).optional(),
   status: scheduleStatusEnum.default('SCHEDULED'),
   attachmentIds: z.array(z.string().uuid()).optional()
@@ -290,11 +297,69 @@ export const SchedulePaymentSchema = z.object({
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  if (data.scheduledDate < today) {
+  // Se tem parcelas, validar cada uma
+  if (data.installments && data.installments.length > 0) {
+    data.installments.forEach((installment, index) => {
+      // Converter para Date se ainda não for
+      const scheduledDate = installment.scheduledDate instanceof Date 
+        ? new Date(installment.scheduledDate)
+        : new Date(installment.scheduledDate);
+      
+      // Verificar se a data é válida
+      if (isNaN(scheduledDate.getTime())) {
+        ctx.addIssue({
+          path: ['installments', index, 'scheduledDate'],
+          code: z.ZodIssueCode.custom,
+          message: 'Data programada inválida.'
+        });
+        return;
+      }
+      
+      // Zerar horas da data programada para comparar apenas a data (no timezone local)
+      const scheduledDateOnly = new Date(scheduledDate.getFullYear(), scheduledDate.getMonth(), scheduledDate.getDate());
+      
+      // Permitir hoje ou futuro (não pode ser anterior a hoje)
+      if (scheduledDateOnly < today) {
+        ctx.addIssue({
+          path: ['installments', index, 'scheduledDate'],
+          code: z.ZodIssueCode.custom,
+          message: 'Data programada não pode estar no passado. Selecione uma data de hoje ou futura.'
+        });
+      }
+    });
+  } else if (data.scheduledDate) {
+    // Validação para pagamento único (sem parcelas)
+    // Converter para Date se ainda não for
+    const scheduledDate = data.scheduledDate instanceof Date 
+      ? new Date(data.scheduledDate)
+      : new Date(data.scheduledDate);
+    
+    // Verificar se a data é válida
+    if (isNaN(scheduledDate.getTime())) {
+      ctx.addIssue({
+        path: ['scheduledDate'],
+        code: z.ZodIssueCode.custom,
+        message: 'Data programada inválida.'
+      });
+    } else {
+      // Zerar horas da data programada para comparar apenas a data (no timezone local)
+      const scheduledDateOnly = new Date(scheduledDate.getFullYear(), scheduledDate.getMonth(), scheduledDate.getDate());
+      
+      // Permitir hoje ou futuro (não pode ser anterior a hoje)
+      if (scheduledDateOnly < today) {
+        ctx.addIssue({
+          path: ['scheduledDate'],
+          code: z.ZodIssueCode.custom,
+          message: 'Data programada não pode estar no passado. Selecione uma data de hoje ou futura.'
+        });
+      }
+    }
+  } else {
+    // Se não tem parcelas nem scheduledDate, é obrigatório ter um dos dois
     ctx.addIssue({
       path: ['scheduledDate'],
       code: z.ZodIssueCode.custom,
-      message: 'Data programada não pode estar no passado.'
+      message: 'Data programada é obrigatória ou deve fornecer parcelas.'
     });
   }
 

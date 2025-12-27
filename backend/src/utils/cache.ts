@@ -113,9 +113,13 @@ export function invalidatePaymentRequestCache(requestId?: string): void {
     invalidateCache(metricsCache, requestId);
     invalidateCache(requestsCache, requestId);
     invalidateCache(timelineCache, requestId);
+    // Também invalidar todas as métricas de dashboard (pois podem incluir esta solicitação)
+    invalidateCache(metricsCache, 'dashboard-metrics');
   } else {
     // Invalidar todos os caches de payment requests
-    metricsCache.flushAll();
+    // Para métricas, invalidar todas as chaves que começam com 'dashboard-metrics'
+    invalidateCache(metricsCache, 'dashboard-metrics');
+    metricsCache.flushAll(); // Também limpar tudo para garantir
     requestsCache.flushAll();
     timelineCache.flushAll();
     logger.info('🗑️ Todos os caches de payment requests invalidados');

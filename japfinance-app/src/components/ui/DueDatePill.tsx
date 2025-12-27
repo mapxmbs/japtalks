@@ -2,10 +2,12 @@ import { differenceInCalendarDays, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 interface DueDatePillProps {
-  date: string;
+  date: string | null | undefined;
 }
 
 export const DueDatePill = ({ date }: DueDatePillProps) => {
+  if (!date) return null;
+  
   const dueDate = new Date(date);
   const today = new Date();
   const diff = differenceInCalendarDays(dueDate, today);

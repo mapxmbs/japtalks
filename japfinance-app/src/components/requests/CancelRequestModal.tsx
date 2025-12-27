@@ -33,6 +33,11 @@ export const CancelRequestModal = ({ request, isOpen, onClose, onCanceled }: Can
     try {
       await japFinanceApi.cancelRequest(request.id, reason);
       toast.success('Solicitação cancelada com sucesso');
+      
+      // Disparar evento para atualizar outras páginas
+      localStorage.setItem('payment-request-updated', Date.now().toString());
+      window.dispatchEvent(new Event('payment-request-updated'));
+      
       setReason('');
       onCanceled();
       onClose();
@@ -111,7 +116,6 @@ export const CancelRequestModal = ({ request, isOpen, onClose, onCanceled }: Can
             <div className="text-sm text-japhub-gray-medium">
               <p className="font-medium mb-1">Informações da solicitação:</p>
               <ul className="list-disc list-inside space-y-1">
-                <li>Tipo: {request.requestType === 'INTERNAL' ? 'Pagamento interno' : 'Fornecedor'}</li>
                 <li>Valor: {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(request.amount ?? request.grossAmount)}</li>
                 <li>Status atual: {request.status}</li>
               </ul>

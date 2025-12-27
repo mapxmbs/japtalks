@@ -65,8 +65,6 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
           {format(new Date(request.createdAt), "dd/MM/yyyy", { locale: ptBR })}
         </span>
       );
-    case 'type':
-      return <TableTypeBadge type={request.requestType} />;
     case 'status':
       return <TableStatusBadge status={request.status} />;
     case 'amount':

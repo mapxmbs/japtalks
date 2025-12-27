@@ -1,0 +1,793 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import toast from 'react-hot-toast';
+import { Filter, CheckCircle2, Receipt, FileText, Upload } from 'lucide-react';
+import { japFinanceApi, filesApi } from '../../../services/japFinanceApi';
+import { PaymentRequest, PaymentRequestStatus, PaymentSchedule } from '../../../services/types';
+import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { OverlayModal } from '../../../components/ui/OverlayModal';
+import { Button } from '../../../components/ui/Button';
+import { EmptyState } from '../../../components/ui/EmptyState';
+import { MetricCard } from '../../../components/ui/MetricCard';
+import { SearchBar } from '../../../components/ui/SearchBar';
+import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
+import { formatCurrencyBRL } from '../../../utils/transformers';
+import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
+import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
+import { FileAttachment } from '../../../services/types';
+
+import { isRequestCompleted } from '../../../utils/status';
+
+const ACCOUNTS_PAID_STATUSES: PaymentRequestStatus[] = ['PAID', 'CLOSED', 'SCHEDULED'];
+
+type AccountsPaidFilterKey = 'all' | 'completed' | 'in_progress';
+
+const ACCOUNTS_PAID_TABS: FilterTab[] = [
+  { id: 'all', label: 'Todas' },
+  { id: 'completed', label: 'Concluídas', variant: 'success' },
+  { id: 'in_progress', label: 'Em Andamento', variant: 'info' },
+];
+
+export const AccountsPaidPage = () => {
+  const [requests, setRequests] = useState<PaymentRequest[]>([]);
+  const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
+  const [selectedRequestForHistory, setSelectedRequestForHistory] = useState<PaymentRequest | null>(null);
+  const [selectedRequestForReceipt, setSelectedRequestForReceipt] = useState<PaymentRequest | null>(null);
+  const [selectedSchedule, setSelectedSchedule] = useState<PaymentSchedule | null>(null);
+  const [receiptFiles, setReceiptFiles] = useState<File[]>([]);
+  // Estado para armazenar arquivos por parcela (installmentId -> File[])
+  const [receiptFilesByInstallment, setReceiptFilesByInstallment] = useState<Record<string, File[]>>({});
+  const [existingReceipts, setExistingReceipts] = useState<FileAttachment[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isLoadingReceipts, setIsLoadingReceipts] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<AccountsPaidFilterKey>('all');
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [paidStart, setPaidStart] = useState<string>('');
+  const [paidEnd, setPaidEnd] = useState<string>('');
+  const [createdStart, setCreatedStart] = useState<string>('');
+  const [createdEnd, setCreatedEnd] = useState<string>('');
+
+  const fetchRequests = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      
+      // Sempre buscar todos os status permitidos nesta página para filtrar no frontend
+      const { data } = await japFinanceApi.listRequests({
+        status: ACCOUNTS_PAID_STATUSES,
+        limit: 100,
+        search: searchTerm || undefined,
+        createdStart: createdStart || undefined,
+        createdEnd: createdEnd || undefined,
+        dueStart: paidStart || undefined,
+        dueEnd: paidEnd || undefined,
+        excludePaymentMethod: 'CARD', // Excluir despesas de cartão (são faturas mensais, não entram no fluxo de pagamento)
+      });
+      
+      // Filtrar no frontend para garantir que "Em Andamento" só mostre o que tem pagamentos
+      const filteredData = data.filter(req => {
+        const hasInstallments = req.installments && req.installments.length > 0;
+        const hasPaidInstallments = hasInstallments && req.installments!.some(i => i.paidAt !== null);
+        
+        // Se for SCHEDULED, deve ter pelo menos uma parcela paga para aparecer aqui
+        if (req.status === 'SCHEDULED') {
+          return hasPaidInstallments;
+        }
+        
+        return true;
+      });
+
+      setRequests(filteredData);
+    } catch (error) {
+      console.error(error);
+      toast.error('Erro ao carregar contas pagas.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [searchTerm, createdStart, createdEnd, paidStart, paidEnd]);
+
+  useEffect(() => {
+    fetchRequests();
+  }, [fetchRequests]);
+
+  // Listener para atualizar quando pagamento é executado ou outras ações são realizadas
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'payment-executed' && e.newValue) {
+        // Pagamento foi executado, recarregar dados
+        fetchRequests();
+        localStorage.removeItem('payment-executed');
+      } else if (e.key === 'payment-request-updated' && e.newValue) {
+        // Solicitação foi atualizada (status, cancelamento, etc), recarregar dados
+        fetchRequests();
+        localStorage.removeItem('payment-request-updated');
+      }
+    };
+
+    const handlePaymentExecuted = () => {
+      // Pagamento foi executado na mesma aba, recarregar dados
+      fetchRequests();
+      localStorage.removeItem('payment-executed');
+    };
+
+    const handleRequestUpdated = () => {
+      // Solicitação foi atualizada na mesma aba, recarregar dados
+      fetchRequests();
+      localStorage.removeItem('payment-request-updated');
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('payment-executed', handlePaymentExecuted);
+    window.addEventListener('payment-request-updated', handleRequestUpdated);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('payment-executed', handlePaymentExecuted);
+      window.removeEventListener('payment-request-updated', handleRequestUpdated);
+    };
+  }, [fetchRequests]);
+
+  const displayRequests = useMemo(() => {
+    if (statusFilter === 'all') return requests;
+
+    return requests.filter(req => {
+      if (statusFilter === 'completed') {
+        return isRequestCompleted(req);
+      }
+      if (statusFilter === 'in_progress') {
+        const hasInstallments = req.installments && req.installments.length > 0;
+        return hasInstallments && !isRequestCompleted(req);
+      }
+      return true;
+    });
+  }, [requests, statusFilter]);
+
+  const loadReceipts = useCallback(async (request: PaymentRequest) => {
+    try {
+      setIsLoadingReceipts(true);
+      
+      // Buscar schedule pago
+      let schedule: PaymentSchedule | undefined;
+      if (request.schedules && request.schedules.length > 0) {
+        schedule = request.schedules.find((s) => s.status === 'PAID') || 
+                   request.schedules[0];
+      } else {
+        // Buscar detalhes completos
+        const full = await japFinanceApi.getRequest(request.id);
+        schedule = full.schedules?.find((s: PaymentSchedule) => s.status === 'PAID') ||
+                   (full.schedules && full.schedules.length > 0 ? full.schedules[0] : undefined);
+      }
+
+      setSelectedSchedule(schedule || null);
+
+      // Carregar comprovantes existentes
+      const receipts: FileAttachment[] = [];
+      
+      // Comprovantes do schedule
+      if (schedule?.id) {
+        try {
+          const scheduleFiles = await filesApi.getFilesByPaymentSchedule(schedule.id);
+          receipts.push(...(scheduleFiles || []));
+        } catch (error) {
+          console.error('Erro ao carregar comprovantes do schedule:', error);
+        }
+      }
+
+      // Comprovantes da solicitação
+      try {
+        const requestFiles = await filesApi.getFilesByPaymentRequest(request.id);
+        // Filtrar apenas arquivos que não são do schedule
+        const requestOnlyFiles = (requestFiles || []).filter(
+          (file: any) => !file.paymentScheduleId || file.paymentScheduleId === schedule?.id
+        );
+        receipts.push(...requestOnlyFiles);
+      } catch (error) {
+        console.error('Erro ao carregar comprovantes da solicitação:', error);
+      }
+
+      setExistingReceipts(receipts);
+    } catch (error) {
+      console.error(error);
+      toast.error('Erro ao carregar comprovantes.');
+    } finally {
+      setIsLoadingReceipts(false);
+    }
+  }, []);
+
+  const openReceiptUpload = async (request: PaymentRequest) => {
+    try {
+      // Buscar dados completos da solicitação para garantir que temos as parcelas
+      const fullRequest = await japFinanceApi.getRequest(request.id);
+      if (!fullRequest) {
+        toast.error('Não foi possível carregar os dados da solicitação.');
+        return;
+      }
+      
+      setSelectedRequestForReceipt(fullRequest);
+      setReceiptFiles([]);
+      setReceiptFilesByInstallment({});
+      await loadReceipts(fullRequest);
+    } catch (error) {
+      console.error(error);
+      toast.error('Erro ao carregar dados da solicitação.');
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      const newFiles = Array.from(e.target.files);
+      setReceiptFiles((prev) => [...prev, ...newFiles]);
+    }
+  };
+
+  const handleFileSelectForInstallment = (installmentId: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      const newFiles = Array.from(e.target.files);
+      setReceiptFilesByInstallment((prev) => ({
+        ...prev,
+        [installmentId]: [...(prev[installmentId] || []), ...newFiles],
+      }));
+    }
+  };
+
+  const removeFile = (index: number) => {
+    setReceiptFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const removeFileFromInstallment = (installmentId: string, index: number) => {
+    setReceiptFilesByInstallment((prev) => ({
+      ...prev,
+      [installmentId]: (prev[installmentId] || []).filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleUploadReceipts = async () => {
+    if (!selectedRequestForReceipt) return;
+
+    const hasInstallments = selectedRequestForReceipt.installments && selectedRequestForReceipt.installments.length > 0;
+    const paidInstallments = hasInstallments 
+      ? selectedRequestForReceipt.installments!.filter(i => i.paidAt !== null)
+      : [];
+
+    // Verificar se há arquivos para upload
+    const hasFilesForSingle = receiptFiles.length > 0;
+    const hasFilesForInstallments = Object.values(receiptFilesByInstallment).some(files => files.length > 0);
+    
+    if (!hasFilesForSingle && !hasFilesForInstallments) {
+      toast.error('Selecione pelo menos um arquivo para upload.');
+      return;
+    }
+
+    try {
+      setIsUploading(true);
+
+      const uploadPromises: Promise<any>[] = [];
+
+      // Se for pagamento parcelado, fazer upload por parcela
+      if (hasInstallments && paidInstallments.length > 0) {
+        // Buscar schedules associados às parcelas
+        const schedulesByInstallmentId = new Map<string, PaymentSchedule>();
+        if (selectedRequestForReceipt.schedules) {
+          selectedRequestForReceipt.schedules.forEach(schedule => {
+            if ((schedule as any).installmentId) {
+              schedulesByInstallmentId.set((schedule as any).installmentId, schedule);
+            }
+          });
+        }
+
+        // Upload de arquivos por parcela
+        paidInstallments.forEach(installment => {
+          if (!installment.id) return;
+          const files = receiptFilesByInstallment[installment.id] || [];
+          const schedule = schedulesByInstallmentId.get(installment.id);
+          
+          files.forEach((file: File) => {
+            uploadPromises.push(
+              filesApi.upload(file, {
+                paymentRequestId: selectedRequestForReceipt.id,
+                paymentScheduleId: schedule?.id,
+              })
+            );
+          });
+        });
+      } else {
+        // Pagamento único - upload normal
+        let schedule = selectedSchedule;
+        if (!schedule && selectedRequestForReceipt.schedules && selectedRequestForReceipt.schedules.length > 0) {
+          schedule = selectedRequestForReceipt.schedules.find((s) => s.status === 'PAID') ||
+                     selectedRequestForReceipt.schedules[0];
+        }
+
+        receiptFiles.forEach((file: File) => {
+          uploadPromises.push(
+            filesApi.upload(file, {
+              paymentRequestId: selectedRequestForReceipt.id,
+              paymentScheduleId: schedule?.id,
+            })
+          );
+        });
+      }
+
+      await Promise.all(uploadPromises);
+
+      toast.success('Comprovantes inseridos com sucesso.');
+      setSelectedRequestForReceipt(null);
+      setSelectedSchedule(null);
+      setReceiptFiles([]);
+      setReceiptFilesByInstallment({});
+      setExistingReceipts([]);
+      fetchRequests();
+    } catch (error) {
+      console.error(error);
+      toast.error('Não foi possível inserir os comprovantes.');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const tabCounts = useMemo(() => {
+    return {
+      all: requests.length,
+      completed: requests.filter(isRequestCompleted).length,
+      in_progress: requests.filter(req => {
+        const hasInstallments = req.installments && req.installments.length > 0;
+        return hasInstallments && !isRequestCompleted(req);
+      }).length,
+    };
+  }, [requests]);
+
+  const tabsWithCounts = useMemo(() => 
+    ACCOUNTS_PAID_TABS.map(tab => ({
+      ...tab,
+      count: tabCounts[tab.id as keyof typeof tabCounts]
+    })), [tabCounts]);
+
+  const summary = useMemo(() => {
+    const fullyPaid = tabCounts.completed;
+    const partiallyPaid = tabCounts.in_progress;
+    
+    // Valor total pago (apenas o que já saiu do caixa, não o bruto da solicitação)
+    const totalPaidValue = requests.reduce((acc, req) => {
+      if (req.installments && req.installments.length > 0) {
+        const paidInstallmentsSum = req.installments
+          .filter(i => i.paidAt !== null)
+          .reduce((sum, inst) => sum + inst.amount, 0);
+        return acc + paidInstallmentsSum;
+      }
+      return req.status === 'PAID' || req.status === 'CLOSED' ? acc + (req.amount || req.grossAmount) : acc;
+    }, 0);
+
+    return { fullyPaid, partiallyPaid, totalPaidValue };
+  }, [requests, tabCounts]);
+
+  return (
+    <div className="space-y-6">
+      {/* Cabeçalho Padronizado */}
+      <section className="space-y-4 rounded-lg border border-neutral-200 bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-xl font-semibold text-japhub-black">Pagamentos Realizados</h1>
+            <p className="text-sm text-japhub-gray-medium">Visualize pagamentos concluídos e insira comprovantes.</p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4">
+          <FilterTabs
+            tabs={tabsWithCounts}
+            activeTab={statusFilter}
+            onChange={(id) => setStatusFilter(id as AccountsPaidFilterKey)}
+            className="flex-1 min-w-[200px]"
+          />
+          <SearchBar
+            value={searchTerm}
+            onChange={setSearchTerm}
+            placeholder="Buscar por fornecedor ou descrição..."
+            className="flex-1 min-w-[200px]"
+          />
+          <Button
+            variant={showAdvancedFilters ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+          >
+            <Filter className="h-4 w-4 mr-2" />
+            Datas
+          </Button>
+        </div>
+
+        {/* Filtros de Data Compactos/Retráteis */}
+        {showAdvancedFilters && (
+          <div className="grid gap-4 md:grid-cols-4 pt-4 border-t border-neutral-100 animate-in fade-in slide-in-from-top-2">
+            <label className="flex flex-col gap-1 text-xs font-medium text-japhub-gray-medium">
+              Pagamento Inicial
+              <input
+                type="date"
+                value={paidStart}
+                onChange={(e) => setPaidStart(e.target.value)}
+                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-japhub-gray-medium">
+              Pagamento Final
+              <input
+                type="date"
+                value={paidEnd}
+                onChange={(e) => setPaidEnd(e.target.value)}
+                min={paidStart || undefined}
+                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-japhub-gray-medium">
+              Criação Inicial
+              <input
+                type="date"
+                value={createdStart}
+                onChange={(e) => setCreatedStart(e.target.value)}
+                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-japhub-gray-medium">
+              Criação Final
+              <input
+                type="date"
+                value={createdEnd}
+                onChange={(e) => setCreatedEnd(e.target.value)}
+                min={createdStart || undefined}
+                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+              />
+            </label>
+          </div>
+        )}
+      </section>
+
+      {/* Métricas */}
+      <section className="grid gap-6 md:grid-cols-3">
+        <MetricCard
+          title="Totalmente pagas"
+          value={`${summary.fullyPaid}`}
+          caption="Pagamentos 100% concluídos."
+          icon={<CheckCircle2 className="h-8 w-8" />}
+        />
+        <MetricCard
+          title="Em andamento"
+          value={`${summary.partiallyPaid}`}
+          caption="Parcelamentos com pagamentos parciais."
+          icon={<Receipt className="h-8 w-8" />}
+        />
+        <MetricCard
+          title="Valor total pago"
+          value={formatCurrencyBRL(summary.totalPaidValue)}
+          caption="Total efetivamente pago (saída de caixa)."
+          icon={<FileText className="h-8 w-8" />}
+        />
+      </section>
+
+      {/* Lista de solicitações */}
+      {displayRequests.length === 0 ? (
+        <EmptyState
+          icon={CheckCircle2}
+          title={isLoading ? 'Carregando contas pagas...' : 'Nenhuma conta paga encontrada'}
+          description={
+            isLoading
+              ? 'Buscando solicitações pagas ou fechadas.'
+              : 'Não há contas pagas no momento.'
+          }
+        />
+      ) : (
+        <div className="space-y-4">
+          {displayRequests.map((request) => {
+            // Encontrar schedule pago para mostrar data
+            const paidSchedule = request.schedules?.find((s) => s.status === 'PAID');
+            const hasInstallments = request.installments && request.installments.length > 0;
+            const paidInstallments = hasInstallments 
+              ? request.installments!.filter(i => i.paidAt !== null) 
+              : [];
+            
+            return (
+              <div key={request.id} className="relative">
+                <PaymentRequestCard
+                  request={request}
+                  onSchedule={() => openReceiptUpload(request)}
+                  onExecute={() => openReceiptUpload(request)}
+                  onOpenDetails={() => setSelectedRequestForDetails(request)}
+                  onViewHistory={() => setSelectedRequestForHistory(request)}
+                  hidePrimaryAction={false}
+                  primaryActionLabel="Inserir Comprovantes"
+                />
+                
+                {/* Indicador de progresso de parcelas */}
+                {hasInstallments && !isRequestCompleted(request) && (
+                  <div className="absolute top-4 right-20 flex items-center gap-2">
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-info-100 text-info-700 border border-info-200">
+                      {paidInstallments.length} de {request.installments!.length} parcelas pagas
+                    </span>
+                  </div>
+                )}
+
+                {paidSchedule && (
+                  <div className="absolute top-4 right-4 text-xs text-japhub-gray-medium">
+                    Pago em: {new Date(paidSchedule.executedDate || paidSchedule.scheduledDate).toLocaleDateString('pt-BR')}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Modal para inserir comprovantes */}
+      <OverlayModal
+        isOpen={!!selectedRequestForReceipt}
+        onClose={() => {
+          setSelectedRequestForReceipt(null);
+          setSelectedSchedule(null);
+          setReceiptFiles([]);
+          setReceiptFilesByInstallment({});
+          setExistingReceipts([]);
+        }}
+        title="Inserir Comprovantes"
+      >
+        {selectedRequestForReceipt && (
+          <div className="space-y-6">
+            <div className="space-y-4">
+              <div>
+                <p className="text-sm font-medium text-japhub-black mb-1">Solicitação</p>
+                <p className="text-sm text-japhub-gray-medium">
+                  {selectedRequestForReceipt.expenseType || selectedRequestForReceipt.itemCategory || 'Solicitação'}
+                </p>
+                <p className="text-xs text-japhub-gray-medium">
+                  {formatCurrencyBRL(selectedRequestForReceipt.amount || 0)} • {selectedRequestForReceipt.costCenter}
+                </p>
+              </div>
+
+              {selectedSchedule && (
+                <div>
+                  <p className="text-sm font-medium text-japhub-black mb-1">Informações do Pagamento</p>
+                  <p className="text-sm text-japhub-gray-medium">
+                    Data de pagamento: {selectedSchedule.executedDate 
+                      ? new Date(selectedSchedule.executedDate).toLocaleDateString('pt-BR')
+                      : selectedSchedule.scheduledDate 
+                      ? new Date(selectedSchedule.scheduledDate).toLocaleDateString('pt-BR')
+                      : 'N/A'}
+                  </p>
+                  <p className="text-sm text-japhub-gray-medium">
+                    Método: {selectedSchedule.paymentMethod}
+                  </p>
+                </div>
+              )}
+
+              {/* Comprovantes existentes */}
+              {isLoadingReceipts ? (
+                <div className="text-sm text-japhub-gray-medium">Carregando comprovantes...</div>
+              ) : existingReceipts.length > 0 ? (
+                <div>
+                  <p className="text-sm font-medium text-japhub-black mb-2">Comprovantes existentes</p>
+                  <div className="space-y-2">
+                    {existingReceipts.map((receipt) => (
+                      <div
+                        key={receipt.id}
+                        className="flex items-center justify-between p-2 border border-neutral-200 rounded-lg"
+                      >
+                        <div className="flex items-center gap-2">
+                          <FileText className="h-4 w-4 text-japhub-gray-medium" />
+                          <span className="text-sm text-japhub-black">{receipt.originalName || receipt.filename}</span>
+                        </div>
+                        <a
+                          href={`/api/files/${receipt.id}/download`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-info-600 hover:text-info-700"
+                        >
+                          Baixar
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="text-sm text-japhub-gray-medium">Nenhum comprovante encontrado.</div>
+              )}
+
+              {/* Upload de novos comprovantes */}
+              <div>
+                <label className="block text-sm font-medium text-japhub-black mb-2">
+                  Adicionar comprovantes
+                </label>
+                <div className="space-y-4">
+                  {(() => {
+                    const hasInstallments = selectedRequestForReceipt.installments && selectedRequestForReceipt.installments.length > 0;
+                    // Verificar parcelas pagas: paidAt não é null, undefined ou string vazia
+                    const paidInstallments = hasInstallments 
+                      ? selectedRequestForReceipt.installments!.filter(i => i.paidAt != null && i.paidAt !== '')
+                      : [];
+
+                    console.log('[AccountsPaidPage] Debug upload:', {
+                      hasInstallments,
+                      totalInstallments: selectedRequestForReceipt.installments?.length || 0,
+                      allInstallments: selectedRequestForReceipt.installments?.map(i => ({
+                        id: i.id,
+                        installmentNumber: i.installmentNumber,
+                        paidAt: i.paidAt,
+                        paidAtType: typeof i.paidAt,
+                        isDownPayment: i.isDownPayment,
+                      })),
+                      paidInstallmentsCount: paidInstallments.length,
+                      paidInstallments: paidInstallments.map(i => ({
+                        id: i.id,
+                        installmentNumber: i.installmentNumber,
+                        paidAt: i.paidAt,
+                      })),
+                    });
+
+                    // Se for pagamento parcelado e houver parcelas pagas, mostrar upload por parcela
+                    if (hasInstallments && paidInstallments.length > 0) {
+                      return (
+                        <div className="space-y-4">
+                          {paidInstallments.map((installment) => {
+                            if (!installment.id) return null;
+                            const files = receiptFilesByInstallment[installment.id] || [];
+                            const installmentNumber = installment.installmentNumber || 0;
+                            const isDownPayment = installment.isDownPayment || false;
+                            const installmentLabel = isDownPayment ? 'Entrada' : `${installmentNumber}ª`;
+                            const dueDate = installment.dueDate 
+                              ? new Date(installment.dueDate).toLocaleDateString('pt-BR')
+                              : 'N/A';
+                            
+                            return (
+                              <div key={installment.id} className="border border-neutral-200 rounded-lg p-4 space-y-2">
+                                <div className="flex items-center justify-between mb-2">
+                                  <div>
+                                    <p className="text-sm font-medium text-japhub-black">
+                                      {installmentLabel}
+                                    </p>
+                                    <p className="text-xs text-japhub-gray-medium">
+                                      {formatCurrencyBRL(installment.amount)} • Vencimento: {dueDate}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="rounded-xl border-2 border-dashed border-neutral-300 bg-white p-3">
+                                  <input
+                                    type="file"
+                                    multiple
+                                    accept="image/*,.pdf"
+                                    onChange={(e) => handleFileSelectForInstallment(installment.id!, e)}
+                                    className="w-full text-sm text-japhub-black file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-info-50 file:text-info-700 hover:file:bg-info-100"
+                                  />
+                                  <p className="text-xs text-japhub-gray-medium mt-2">
+                                    Formatos aceitos: imagens e PDF.
+                                  </p>
+                                </div>
+                                {files.length > 0 && (
+                                  <div className="space-y-2 mt-2">
+                                    {files.map((file: File, index: number) => (
+                                      <div
+                                        key={index}
+                                        className="flex items-center justify-between p-2 border border-neutral-200 rounded-lg bg-neutral-50"
+                                      >
+                                        <div className="flex items-center gap-2">
+                                          <FileText className="h-4 w-4 text-japhub-gray-medium" />
+                                          <span className="text-sm text-japhub-black">{file.name}</span>
+                                          <span className="text-xs text-japhub-gray-medium">
+                                            ({(file.size / 1024 / 1024).toFixed(2)} MB)
+                                          </span>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() => removeFileFromInstallment(installment.id!, index)}
+                                          className="text-xs text-error-600 hover:text-error-700"
+                                        >
+                                          Remover
+                                        </button>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    } else {
+                      // Pagamento único - campo de upload simples
+                      return (
+                        <div className="space-y-3">
+                          <div className="rounded-xl border-2 border-dashed border-neutral-300 bg-white p-4">
+                            <input
+                              type="file"
+                              multiple
+                              accept="image/*,.pdf"
+                              onChange={handleFileSelect}
+                              className="w-full text-sm text-japhub-black file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-info-50 file:text-info-700 hover:file:bg-info-100"
+                            />
+                            <p className="text-xs text-japhub-gray-medium mt-2">
+                              Máximo 10 arquivos. Formatos aceitos: imagens e PDF.
+                            </p>
+                          </div>
+                          
+                          {receiptFiles.length > 0 && (
+                            <div className="space-y-2">
+                              {receiptFiles.map((file, index) => (
+                                <div
+                                  key={index}
+                                  className="flex items-center justify-between p-2 border border-neutral-200 rounded-lg"
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <FileText className="h-4 w-4 text-japhub-gray-medium" />
+                                    <span className="text-sm text-japhub-black">{file.name}</span>
+                                    <span className="text-xs text-japhub-gray-medium">
+                                      ({(file.size / 1024 / 1024).toFixed(2)} MB)
+                                    </span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => removeFile(index)}
+                                    className="text-xs text-error-600 hover:text-error-700"
+                                  >
+                                    Remover
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
+                  })()}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-3 justify-end">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setSelectedRequestForReceipt(null);
+                  setSelectedSchedule(null);
+                  setReceiptFiles([]);
+                  setExistingReceipts([]);
+                }}
+              >
+                Cancelar
+              </Button>
+              <Button
+                onClick={handleUploadReceipts}
+                disabled={isUploading || (receiptFiles.length === 0 && Object.values(receiptFilesByInstallment).every(files => files.length === 0))}
+              >
+                {isUploading ? (
+                  <>
+                    <Upload className="mr-2 h-4 w-4 animate-spin" />
+                    Enviando...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="mr-2 h-4 w-4" />
+                    Inserir Comprovantes
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        )}
+      </OverlayModal>
+
+      {/* Modal de detalhes */}
+      {selectedRequestForDetails && (
+        <PaymentRequestDetailsModal
+          request={selectedRequestForDetails}
+          isOpen={!!selectedRequestForDetails}
+          onClose={() => setSelectedRequestForDetails(null)}
+        />
+      )}
+
+      {/* Modal de histórico */}
+      {selectedRequestForHistory && (
+        <PaymentRequestHistoryModal
+          request={selectedRequestForHistory}
+          isOpen={!!selectedRequestForHistory}
+          onClose={() => setSelectedRequestForHistory(null)}
+        />
+      )}
+    </div>
+  );
+};
+

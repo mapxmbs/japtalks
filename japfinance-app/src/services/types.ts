@@ -30,6 +30,7 @@ export interface FileAttachment {
   mimeType: string;
   size: number;
   createdAt: string;
+  paymentScheduleId?: string | null; // ID do schedule vinculado (se houver)
 }
 
 export interface BudgetCheck {
@@ -80,6 +81,7 @@ export interface PaymentSchedule {
   notes?: string | null;
   createdAt: string;
   updatedAt: string;
+  installmentId?: string | null; // ID da parcela vinculada a este schedule
   responsible?: {
     id: string;
     name: string;
@@ -191,7 +193,9 @@ export interface DashboardMetrics {
   amounts: {
     gross: number;
     net: number; // Usar grossAmount como net agora
-    paid: number; // Valor total pago (status PAID/CLOSED)
+    paid: number; // Valor total pago (paidFromStatus + paidFromInstallments) - mantido para compatibilidade
+    paidFromStatus: number; // Valor de solicitações completamente concluídas (PAID/CLOSED)
+    paidFromInstallments: number; // Valor de parcelas pagas de solicitações parciais
     pending: number; // Valor pendente de pagamento (AWAITING_SCHEDULING/SCHEDULED)
     inApproval: number; // Valor em aprovação (COMPLIANCE_PENDING/BUDGET_APPROVED/BUDGET_WARNING)
     submitted: number; // Valor aguardando avaliação orçamentária (SUBMITTED)
@@ -259,10 +263,13 @@ export interface ListPaymentRequestsQuery {
 }
 
 export interface PaymentInstallment {
+  id?: string;
   installmentNumber: number;
   amount: number;
   dueDate: string;
   isDownPayment?: boolean;
+  paidAt?: string | null;
+  paidAmount?: number | null;
 }
 
 export interface CreatePaymentRequestPayload {
@@ -317,13 +324,20 @@ export interface ComplianceReviewPayload {
   bankDataVerified?: boolean;
 }
 
+export interface InstallmentSchedule {
+  installmentId: string;
+  scheduledDate: string;
+  amount?: number; // Opcional: se não fornecido, usa o valor da parcela
+}
+
 export interface SchedulePaymentPayload {
   paymentMethod: PaymentMethod;
   bankName?: string;
   agency?: string;
   account?: string;
   pixKey?: string;
-  scheduledDate: string;
+  scheduledDate?: string; // Opcional quando há installments
+  installments?: InstallmentSchedule[]; // Array de parcelas com data e valor
   notes?: string;
   status?: PaymentScheduleStatus;
   attachmentIds?: string[];

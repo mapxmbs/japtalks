@@ -1,13 +1,17 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { CheckCircle2, FileText, ShieldCheck, CreditCard, Building2, Wallet } from 'lucide-react';
+import { CheckCircle2, FileText, ShieldCheck, CreditCard, Building2, Wallet, Clock, Receipt, Home } from 'lucide-react';
 import clsx from 'clsx';
 import { Module } from '../../hooks/useModuleSidebar';
 
 const ROUTE_ICONS: Record<string, React.ComponentType<any>> = {
+  '/jappay/dashboard': Home,
   '/jappay/requests': FileText,
   '/jappay/compliance': ShieldCheck,
   '/jappay/scheduling': CreditCard,
+  '/jappay/accounts-payable': Clock,
+  '/jappay/accounts-paid': Receipt,
+  '/jappay/card-expenses': CreditCard,
   '/cost-centers': Building2,
 };
 

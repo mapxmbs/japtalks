@@ -19,7 +19,6 @@ export const renderTableHeader = (
     id: { label: 'ID', sortKey: 'id' },
     requester: { label: 'Solicitante', sortKey: 'requester' },
     createdAt: { label: 'Data', sortKey: 'createdAt' },
-    requestType: { label: 'Tipo', sortKey: 'requestType' },
     status: { label: 'Status', sortKey: 'status' },
     amount: { label: 'Valor', sortKey: 'amount', align: 'right' },
     dueDate: { label: 'Vencimento', sortKey: 'dueDate' },
@@ -185,20 +184,6 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
         </td>
       );
 
-    case 'requestType':
-      const isStickyType = !!(column.pinned && column.id === 'requestType');
-      const stickyTypeClasses = isStickyType 
-        ? `sticky left-0 ${getStickyBackground()} z-20` 
-        : '';
-      const stickyTypeStyle = isStickyType 
-        ? { boxShadow: '2px 0 0 0 rgb(212 212 212)' } 
-        : {};
-      const borderTypeClass = getBorderClasses(isStickyType);
-      return (
-        <td key={column.id} className={`px-3 py-1 ${stickyTypeClasses} ${borderTypeClass}`} style={stickyTypeStyle}>
-          <TableTypeBadge type={req.requestType} />
-        </td>
-      );
 
     case 'status':
       const isStickyStatus = !!(column.pinned && column.id === 'status');

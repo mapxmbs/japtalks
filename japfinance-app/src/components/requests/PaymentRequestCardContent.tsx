@@ -1,146 +1,178 @@
 import { PaymentRequest } from '../../services/types';
-import { User, Building2, PenTool, FileText, Calendar } from 'lucide-react';
+import { Calendar, CreditCard, ChevronDown, ChevronUp, Check } from 'lucide-react';
+import { useState, memo } from 'react';
+import { useInstallmentInfo } from './hooks/useInstallmentInfo';
+import {
+  formatPaymentRequestTitle,
+  formatPaymentRequestAmount,
+  formatPaymentRequestScheduledDate,
+  formatSecondaryInfo,
+} from './utils/paymentRequestFormatters';
 import { formatCurrencyBRL } from '../../utils/transformers';
-import { useMemo } from 'react';
 
 interface PaymentRequestCardContentProps {
   request: PaymentRequest;
 }
 
-export const PaymentRequestCardContent = ({ request }: PaymentRequestCardContentProps) => {
-  const formattedAmount = useMemo(
-    () => formatCurrencyBRL(request.amount ?? request.grossAmount),
-    [request.amount, request.grossAmount]
-  );
-
-  const formattedScheduledDate = useMemo(
-    () => request.schedules?.[0] ? new Date(request.schedules[0].scheduledDate).toLocaleDateString('pt-BR') : null,
-    [request.schedules]
-  );
-
-  const lastBudget = request.budgetChecks?.[0];
-  const lastCompliance = request.complianceReviews?.[0];
-
-  const displayTitle = request.expenseType || request.itemCategory || request.description?.substring(0, 50) || 'Solicitação de pagamento';
+const PaymentRequestCardContentComponent = ({ request }: PaymentRequestCardContentProps) => {
+  const [showInstallments, setShowInstallments] = useState(false);
+  
+  // Usar hooks e utilitários
+  const installmentInfo = useInstallmentInfo(request);
+  const displayTitle = formatPaymentRequestTitle(request);
+  const formattedAmount = formatPaymentRequestAmount(request);
+  const formattedScheduledDate = formatPaymentRequestScheduledDate(request);
+  const secondaryInfo = formatSecondaryInfo(request);
 
   return (
-    <section className="space-y-4">
-      <div className="space-y-2">
-        <h3 
-          className="font-sans text-lg font-bold text-japhub-black leading-tight md:text-xl truncate"
-          title={displayTitle}
-        >
-          {displayTitle}
-        </h3>
-        {request.description && (
-          <p 
-            className="text-sm leading-relaxed text-japhub-gray-medium line-clamp-2 cursor-help"
-            title={request.description}
-          >
-            {request.description}
-          </p>
-        )}
-      </div>
-
-      {/* Informações Principais - Grid Responsivo */}
-      <div className="grid gap-4 md:gap-5 md:grid-cols-2">
-        {/* Coluna Esquerda - Metadados */}
-        <div className="space-y-3">
-          <div className="flex flex-wrap gap-2">
-            <span 
-              className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-xs font-medium text-japhub-gray-medium shadow-sm transition-colors hover:border-neutral-300 hover:bg-neutral-50 md:gap-1.5 md:px-2.5 md:py-1.5 md:text-sm cursor-help"
-              title={request.requester?.name ?? 'Solicitante'}
+    <section className="space-y-2">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start gap-3 mb-1.5">
+            <h3 
+              className="font-semibold text-base text-japhub-black leading-tight flex-1 min-w-0"
+              title={displayTitle}
             >
-              <User className="h-3 w-3 flex-shrink-0 md:h-3.5 md:w-3.5" aria-hidden="true" />
-              <span className="truncate max-w-[100px] md:max-w-[120px]">{request.requester?.name ?? 'Solicitante'}</span>
-            </span>
-            <span 
-              className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-xs font-medium text-japhub-gray-medium shadow-sm transition-colors hover:border-neutral-300 hover:bg-neutral-50 md:gap-1.5 md:px-2.5 md:py-1.5 md:text-sm"
-              title={`Centro de custo: ${request.costCenter}`}
+              {displayTitle}
+            </h3>
+            {/* Valor destacado - lado direito */}
+            <div className="flex-shrink-0 text-right">
+              <div className="text-lg font-semibold text-japhub-black">
+                {formattedAmount}
+              </div>
+            </div>
+          </div>
+          
+          {request.description && (
+            <p 
+              className="text-sm text-japhub-gray-medium line-clamp-1 mb-1.5"
+              title={request.description}
             >
-              <Building2 className="h-3 w-3 flex-shrink-0 md:h-3.5 md:w-3.5" aria-hidden="true" />
-              {request.costCenter}
-            </span>
-            {request.documentNumber && (
-              <span 
-                className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-xs font-medium text-japhub-gray-medium shadow-sm transition-colors hover:border-neutral-300 hover:bg-neutral-50 md:gap-1.5 md:px-2.5 md:py-1.5 md:text-sm"
-                title={`Documento: ${request.documentNumber}`}
+              {request.description}
+            </p>
+          )}
+          
+          {/* Informações secundárias em linha compacta */}
+          {secondaryInfo.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-japhub-gray-medium">
+              {secondaryInfo.map((info, index) => (
+                <span key={index}>
+                  <span className="truncate max-w-[140px]" title={info}>
+                    {info}
+                  </span>
+                  {index < secondaryInfo.length - 1 && <span className="mx-1">•</span>}
+                </span>
+              ))}
+            </div>
+          )}
+          
+          {/* Indicador de parcelas - mais compacto */}
+          {installmentInfo && installmentInfo.total > 1 && (
+            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+              <div className="inline-flex items-center gap-1 rounded border border-info-200 bg-info-50 px-1.5 py-0.5 text-xs text-info-700">
+                <CreditCard className="h-3 w-3" />
+                <span>{installmentInfo.paid}/{installmentInfo.total}</span>
+              </div>
+              {installmentInfo.nextInstallment && (
+                <div className="inline-flex items-center gap-1 rounded border border-warning-200 bg-warning-50 px-1.5 py-0.5 text-xs text-warning-700">
+                  <Calendar className="h-3 w-3" />
+                  <span>
+                    {installmentInfo.nextInstallment.isDownPayment ? 'Entrada' : `${installmentInfo.nextInstallment.installmentNumber}ª`}
+                    {installmentInfo.nextInstallment.dueDate && (
+                      <> • {new Date(installmentInfo.nextInstallment.dueDate).toLocaleDateString('pt-BR')}</>
+                    )}
+                  </span>
+                </div>
+              )}
+              <button
+                onClick={() => setShowInstallments(!showInstallments)}
+                className="inline-flex items-center gap-1 rounded border border-neutral-200 bg-white px-1.5 py-0.5 text-xs text-japhub-gray-medium hover:bg-neutral-50 transition-colors"
+                type="button"
               >
-                <PenTool className="h-3 w-3 flex-shrink-0 md:h-3.5 md:w-3.5" aria-hidden="true" />
-                {request.documentNumber}
-              </span>
-            )}
-            {request.attachments && request.attachments.length > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-lg border border-info-200 bg-info-50 px-2 py-1 text-xs font-semibold text-info-700 shadow-sm transition-colors hover:bg-info-100 hover:border-info-300 md:gap-1.5 md:px-2.5 md:py-1.5 md:text-sm">
-                <FileText className="h-3 w-3 flex-shrink-0 md:h-3.5 md:w-3.5" aria-hidden="true" />
-                {request.attachments.length} anexo{request.attachments.length > 1 ? 's' : ''}
-              </span>
-            )}
+                {showInstallments ? (
+                  <>
+                    <ChevronUp className="h-3 w-3" />
+                    Ocultar
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="h-3 w-3" />
+                    Ver todas ({installmentInfo.total})
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+      
+      {/* Lista de parcelas expandível */}
+      {showInstallments && installmentInfo && installmentInfo.allInstallments && (
+        <div className="mt-2 rounded border border-neutral-200 bg-neutral-50 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-neutral-100 border-b border-neutral-200">
+                <tr>
+                  <th className="px-2 py-1.5 text-left text-xs font-semibold text-japhub-gray-medium uppercase">Parcela</th>
+                  <th className="px-2 py-1.5 text-left text-xs font-semibold text-japhub-gray-medium uppercase">Valor</th>
+                  <th className="px-2 py-1.5 text-left text-xs font-semibold text-japhub-gray-medium uppercase">Vencimento</th>
+                  <th className="px-2 py-1.5 text-left text-xs font-semibold text-japhub-gray-medium uppercase">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-200 bg-white">
+                {installmentInfo.allInstallments.map((inst, idx) => {
+                  const isPaid = !!inst.paidAt;
+                  const dueDate = inst.dueDate ? new Date(inst.dueDate) : null;
+                  const today = new Date();
+                  today.setHours(0, 0, 0, 0);
+                  const dueDateOnly = dueDate ? new Date(dueDate) : null;
+                  if (dueDateOnly) {
+                    dueDateOnly.setHours(0, 0, 0, 0);
+                  }
+                  const isOverdue = dueDateOnly && dueDateOnly < today && !isPaid;
+                  
+                  return (
+                    <tr key={idx} className={isOverdue ? 'bg-red-50/50' : isPaid ? 'bg-success-50/30' : 'hover:bg-neutral-50/50 transition-colors'}>
+                      <td className="px-2 py-1.5 text-xs font-medium text-japhub-black">
+                        {inst.isDownPayment ? 'Entrada' : `${inst.installmentNumber}ª`}
+                      </td>
+                      <td className="px-2 py-1.5 text-xs font-semibold text-japhub-black">
+                        {formatCurrencyBRL(inst.amount)}
+                      </td>
+                      <td className={`px-2 py-1.5 text-xs ${isOverdue ? 'text-red-600 font-semibold' : 'text-japhub-black'}`}>
+                        {dueDate ? dueDate.toLocaleDateString('pt-BR') : '—'}
+                      </td>
+                      <td className="px-2 py-1.5">
+                        {isPaid ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-success-100 px-1.5 py-0.5 text-xs font-medium text-success-700">
+                            <Check className="h-3 w-3" />
+                            Paga
+                          </span>
+                        ) : isOverdue ? (
+                          <span className="inline-flex items-center rounded-full bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700">
+                            Vencida
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center rounded-full bg-warning-100 px-1.5 py-0.5 text-xs font-medium text-warning-700">
+                            Pendente
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
-
-        {/* Coluna Direita - Valores e Status */}
-        <div className="relative overflow-hidden rounded-lg border-2 border-neutral-200 bg-gradient-to-br from-white via-white to-neutral-50/60 p-3 shadow-md md:rounded-xl md:p-4">
-          {/* Decorações sutis nos cantos */}
-          <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-info-100/30 blur-2xl md:-right-6 md:-top-6 md:h-20 md:w-20" aria-hidden="true" />
-          <div className="absolute -left-3 -bottom-3 h-12 w-12 rounded-full bg-japhub-gray-light/20 blur-xl md:h-16 md:w-16" aria-hidden="true" />
-          
-          <dl className="relative space-y-3">
-            {/* Valor Principal - Destacado */}
-            <div className="space-y-1 border-b border-neutral-100 pb-3">
-              <dt className="text-xs font-semibold uppercase tracking-wider text-japhub-gray-medium">Valor</dt>
-              <dd className="text-xl font-bold text-japhub-black md:text-2xl">
-                {formattedAmount}
-              </dd>
-            </div>
-            
-            {/* Informações Secundárias */}
-            <div className="space-y-2">
-              {request.supplierName && (
-                <div className="flex items-center justify-between rounded-lg bg-white/60 px-2 py-1 md:px-2.5 md:py-1.5">
-                  <dt className="flex items-center gap-1 text-xs font-medium text-japhub-gray-medium md:gap-1.5">
-                    <Building2 className="h-3 w-3 md:h-3.5 md:w-3.5" aria-hidden="true" />
-                    Fornecedor
-                  </dt>
-                  <dd className="text-xs font-semibold text-japhub-black truncate max-w-[100px] md:max-w-[120px]" title={request.supplierName}>
-                    {request.supplierName}
-                  </dd>
-                </div>
-              )}
-              {formattedScheduledDate && (
-                <div className="flex items-center justify-between rounded-lg bg-white/60 px-2 py-1 md:px-2.5 md:py-1.5">
-                  <dt className="flex items-center gap-1 text-xs font-medium text-japhub-gray-medium md:gap-1.5">
-                    <Calendar className="h-3 w-3 md:h-3.5 md:w-3.5" aria-hidden="true" />
-                    Programado
-                  </dt>
-                  <dd className="text-xs font-semibold text-japhub-black">
-                    {formattedScheduledDate}
-                  </dd>
-                </div>
-              )}
-            </div>
-            
-            {/* Status de Aprovação */}
-            {(lastBudget || lastCompliance) && (
-              <div className="space-y-2 border-t border-neutral-100 pt-3">
-                {lastBudget && (
-                  <div className="flex items-center justify-between rounded-lg bg-neutral-50/80 px-2 py-1 text-xs md:px-2.5 md:py-1.5">
-                    <span className="font-medium text-japhub-gray-medium">Orçamento</span>
-                    <span className="font-semibold text-japhub-black">{lastBudget.status}</span>
-                  </div>
-                )}
-                {lastCompliance && (
-                  <div className="flex items-center justify-between rounded-lg bg-neutral-50/80 px-2 py-1 text-xs md:px-2.5 md:py-1.5">
-                    <span className="font-medium text-japhub-gray-medium">Compliance</span>
-                    <span className="font-semibold text-japhub-black">{lastCompliance.status}</span>
-                  </div>
-                )}
-              </div>
-            )}
-          </dl>
-        </div>
-      </div>
+      )}
     </section>
   );
 };
+
+PaymentRequestCardContentComponent.displayName = 'PaymentRequestCardContent';
+
+export const PaymentRequestCardContent = memo(PaymentRequestCardContentComponent, (prevProps, nextProps) => {
+  return prevProps.request.id === nextProps.request.id;
+});
 

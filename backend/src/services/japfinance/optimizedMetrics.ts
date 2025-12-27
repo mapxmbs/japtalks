@@ -24,7 +24,9 @@ interface MetricsResult {
   amounts: {
     gross: number;
     net: number;
-    paid: number;
+    paid: number; // Mantido para compatibilidade (paidFromStatus + paidFromInstallments)
+    paidFromStatus: number; // Solicitações completamente concluídas (PAID/CLOSED)
+    paidFromInstallments: number; // Parcelas pagas de solicitações parciais
     pending: number;
     inApproval: number;
     submitted: number;
@@ -136,6 +138,26 @@ async function getConsolidatedMetrics(whereClause: string): Promise<any> {
       FROM payment_requests pr
       WHERE ${Prisma.raw(whereClause)}
     ),
+    paid_installments AS (
+      SELECT 
+        COALESCE(SUM(pi.amount), 0) as total_paid_installments
+      FROM payment_installments pi
+      INNER JOIN payment_requests pr ON pi.payment_request_id = pr.id
+      WHERE pi.paid_at IS NOT NULL
+        -- Excluir parcelas de solicitações que já estão totalmente pagas (PAID/CLOSED)
+        -- pois o valor total já está sendo contado em paid_amount_from_status
+        AND pr.status NOT IN ('PAID', 'CLOSED')
+        AND ${Prisma.raw(whereClause)}
+    ),
+    paid_installments_for_pending AS (
+      SELECT 
+        COALESCE(SUM(pi.amount), 0) as total_paid_for_pending
+      FROM payment_installments pi
+      INNER JOIN payment_requests pr ON pi.payment_request_id = pr.id
+      WHERE pi.paid_at IS NOT NULL
+        AND pr.status IN ('AWAITING_SCHEDULING', 'SCHEDULED')
+        AND ${Prisma.raw(whereClause)}
+    ),
     aggregated AS (
       SELECT
         COUNT(*) as total_requests,
@@ -158,8 +180,10 @@ async function getConsolidatedMetrics(whereClause: string): Promise<any> {
         ) as due_soon_count,
         -- Valores agregados
         COALESCE(SUM(gross_amount), 0) as total_amount,
-        COALESCE(SUM(gross_amount) FILTER (WHERE status IN ('PAID', 'CLOSED')), 0) as paid_amount,
-        COALESCE(SUM(gross_amount) FILTER (WHERE status IN ('AWAITING_SCHEDULING', 'SCHEDULED')), 0) as pending_amount,
+        -- Valor pago: soma de solicitações PAID/CLOSED + parcelas pagas de solicitações parciais
+        COALESCE(SUM(gross_amount) FILTER (WHERE status IN ('PAID', 'CLOSED')), 0) as paid_amount_from_status,
+        -- Valor pendente: soma do gross_amount menos o valor já pago das parcelas (será ajustado depois)
+        COALESCE(SUM(gross_amount) FILTER (WHERE status IN ('AWAITING_SCHEDULING', 'SCHEDULED')), 0) as pending_amount_raw,
         COALESCE(SUM(gross_amount) FILTER (WHERE status IN ('COMPLIANCE_PENDING', 'BUDGET_APPROVED', 'BUDGET_WARNING')), 0) as in_approval_amount,
         COALESCE(SUM(gross_amount) FILTER (WHERE status = 'SUBMITTED'), 0) as submitted_amount,
         COALESCE(SUM(gross_amount) FILTER (WHERE status IN ('BUDGET_REJECTED', 'COMPLIANCE_REJECTED', 'CANCELED')), 0) as rejected_amount,
@@ -233,11 +257,15 @@ async function getConsolidatedMetrics(whereClause: string): Promise<any> {
       a.*,
       COALESCE(bs.status_data, '[]'::json) as status_data,
       COALESCE(bt.type_data, '[]'::json) as type_data,
-      COALESCE(ts.supplier_data, '[]'::json) as supplier_data
+      COALESCE(ts.supplier_data, '[]'::json) as supplier_data,
+      COALESCE(pi.total_paid_installments, 0) as total_paid_installments,
+      COALESCE(pip.total_paid_for_pending, 0) as total_paid_for_pending
     FROM aggregated a
     LEFT JOIN by_status bs ON true
     LEFT JOIN by_type bt ON true
-    LEFT JOIN top_suppliers ts ON true;
+    LEFT JOIN top_suppliers ts ON true
+    LEFT JOIN paid_installments pi ON true
+    LEFT JOIN paid_installments_for_pending pip ON true;
   `;
 
   return result[0];
@@ -406,6 +434,16 @@ export async function getDashboardMetricsOptimized(
       };
     });
 
+    // Calcular valor pago: solicitações PAID/CLOSED + parcelas pagas de solicitações parciais
+    const paidFromStatus = Number(mainMetrics.paid_amount_from_status || 0);
+    const paidFromInstallments = Number(mainMetrics.total_paid_installments || 0);
+    const totalPaid = paidFromStatus + paidFromInstallments;
+
+    // Calcular valor pendente: gross_amount das solicitações pendentes menos o valor já pago das parcelas
+    const pendingAmountRaw = Number(mainMetrics.pending_amount_raw || 0);
+    const paidForPending = Number(mainMetrics.total_paid_for_pending || 0);
+    const pendingAmount = Math.max(0, pendingAmountRaw - paidForPending);
+
     const result: MetricsResult = {
       totalRequests,
       totalsByType: mainMetrics.type_data || [],
@@ -415,8 +453,10 @@ export async function getDashboardMetricsOptimized(
       amounts: {
         gross: Number(mainMetrics.total_amount),
         net: Number(mainMetrics.total_amount),
-        paid: Number(mainMetrics.paid_amount),
-        pending: Number(mainMetrics.pending_amount),
+        paid: totalPaid, // Mantido para compatibilidade
+        paidFromStatus: paidFromStatus,
+        paidFromInstallments: paidFromInstallments,
+        pending: pendingAmount,
         inApproval: Number(mainMetrics.in_approval_amount),
         submitted: Number(mainMetrics.submitted_amount),
         rejected: Number(mainMetrics.rejected_amount)

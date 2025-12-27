@@ -104,6 +104,14 @@ export const DashboardPage = () => {
     return metrics?.amounts.paid || 0;
   }, [metrics]);
 
+  const paidFromStatus = useMemo(() => {
+    return metrics?.amounts.paidFromStatus || 0;
+  }, [metrics]);
+
+  const paidFromInstallments = useMemo(() => {
+    return metrics?.amounts.paidFromInstallments || 0;
+  }, [metrics]);
+
   const pendingAmount = useMemo(() => {
     return metrics?.amounts.pending || 0;
   }, [metrics]);
@@ -224,7 +232,9 @@ export const DashboardPage = () => {
             amounts: { 
               gross: 0, 
               net: 0, 
-              paid: 0, 
+              paid: 0,
+              paidFromStatus: 0,
+              paidFromInstallments: 0,
               pending: 0, 
               inApproval: 0, 
               submitted: 0, 
@@ -290,7 +300,9 @@ export const DashboardPage = () => {
           amounts: { 
             gross: 0, 
             net: 0, 
-            paid: 0, 
+            paid: 0,
+            paidFromStatus: 0,
+            paidFromInstallments: 0,
             pending: 0, 
             inApproval: 0, 
             submitted: 0, 
@@ -410,6 +422,36 @@ export const DashboardPage = () => {
       setIsRefreshing(false);
     }
   }, [isRequesterOnly, dateRange, advancedFilters, getPreviousPeriodDates, isRefreshing]);
+
+  // Listener para atualizar dashboard quando pagamento é executado em outras páginas
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'payment-executed' && e.newValue) {
+        // Pagamento foi executado, recarregar métricas
+        if (!isRequesterOnly && !isLoadingPermissions) {
+          handleRefresh();
+        }
+        // Limpar o evento
+        localStorage.removeItem('payment-executed');
+      }
+    };
+
+    const handlePaymentExecuted = () => {
+      // Pagamento foi executado na mesma aba, recarregar métricas
+      if (!isRequesterOnly && !isLoadingPermissions) {
+        handleRefresh();
+      }
+      localStorage.removeItem('payment-executed');
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('payment-executed', handlePaymentExecuted);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('payment-executed', handlePaymentExecuted);
+    };
+  }, [isRequesterOnly, isLoadingPermissions, handleRefresh]);
 
   // Atualizar timestamp relativo a cada minuto
   useEffect(() => {
@@ -874,13 +916,22 @@ export const DashboardPage = () => {
         </div>
         
         <div className="grid gap-4 sm:gap-6 grid-cols-1 md:grid-cols-2 xl:grid-cols-3 auto-rows-fr">
-          <Tooltip content="Valor total efetivamente pago no período (status PAID/CLOSED)">
+          <Tooltip content="Valor de solicitações completamente concluídas (status PAID/CLOSED)">
             <MetricCard
-              title="Valor Total Pago"
-              value={formatCurrencyBRL(paidAmount)}
-              caption="Pagamentos efetivamente realizados"
+              title="Solicitações Completas Concluídas"
+              value={formatCurrencyBRL(paidFromStatus)}
+              caption="Solicitações totalmente pagas"
               icon={CheckCircle2}
               variant="success"
+            />
+          </Tooltip>
+          <Tooltip content="Valor de parcelas pagas de solicitações parciais">
+            <MetricCard
+              title="Parcelas Pagas"
+              value={formatCurrencyBRL(paidFromInstallments)}
+              caption="Parcelas pagas de solicitações em andamento"
+              icon={CheckCircle2}
+              variant="info"
             />
           </Tooltip>
           <Tooltip content="Valor aguardando programação ou execução de pagamento (status AWAITING_SCHEDULING/SCHEDULED)">

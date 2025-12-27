@@ -239,6 +239,11 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
 
       await japFinanceApi.updateRequest(request.id, prepared);
       toast.success('Solicitação atualizada com sucesso!');
+      
+      // Disparar evento para atualizar outras páginas
+      localStorage.setItem('payment-request-updated', Date.now().toString());
+      window.dispatchEvent(new Event('payment-request-updated'));
+      
       onUpdated();
       onClose();
     } catch (error: any) {

@@ -450,13 +450,17 @@ model PaymentInstallment {
   amount            Decimal        @db.Decimal(14, 2)
   dueDate           DateTime       @map("due_date")
   isDownPayment     Boolean        @default(false) @map("is_down_payment")
+  paidAt            DateTime?      @map("paid_at")
+  paidAmount        Decimal?       @map("paid_amount") @db.Decimal(14, 2)
   createdAt         DateTime       @default(now()) @map("created_at")
   updatedAt         DateTime       @updatedAt @map("updated_at")
   paymentRequest    PaymentRequest @relation(fields: [paymentRequestId], references: [id], onDelete: Cascade)
+  schedules         PaymentSchedule[] @relation("ScheduleInstallment")
 
   @@unique([paymentRequestId, installmentNumber])
   @@index([paymentRequestId])
   @@index([dueDate])
+  @@index([paidAt])
   @@map("payment_installments")
 }
 
@@ -505,6 +509,7 @@ model PaymentComplianceReview {
 model PaymentSchedule {
   id            String                @id @default(uuid())
   requestId     String                @map("request_id")
+  installmentId String?               @map("installment_id")
   paymentMethod PaymentMethod         @map("payment_method")
   bankName      String?               @map("bank_name")
   agency        String?
@@ -519,10 +524,12 @@ model PaymentSchedule {
   updatedAt     DateTime              @updatedAt @map("updated_at")
 
   request     PaymentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  installment PaymentInstallment? @relation("ScheduleInstallment", fields: [installmentId], references: [id], onDelete: SetNull)
   responsible User?          @relation("ScheduleResponsible", fields: [responsibleId], references: [id])
   attachments File[]         @relation("PaymentScheduleFiles")
 
   @@index([requestId])
+  @@index([installmentId])
   @@index([status])
   @@index([requestId, status]) // Para buscar schedules por request - OTIMIZAÇÃO
   @@index([status, scheduledDate]) // Para previsão de caixa - OTIMIZAÇÃO

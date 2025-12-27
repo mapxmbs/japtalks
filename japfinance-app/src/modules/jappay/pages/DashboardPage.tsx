@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { Wallet, AlertTriangle, CalendarClock, CheckCircle2 } from 'lucide-react';
 import { Pie, PieChart, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { japFinanceApi } from '../../../services/japFinanceApi';
@@ -15,22 +15,48 @@ export const JAPPayDashboardPage = () => {
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  const fetchMetrics = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const data = await japFinanceApi.getDashboardMetrics();
+      setMetrics(data);
+    } catch (error) {
+      console.error(error);
+      toast.error('Não foi possível carregar as métricas.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    const fetchMetrics = async () => {
-      try {
-        setIsLoading(true);
-        const data = await japFinanceApi.getDashboardMetrics();
-        setMetrics(data);
-      } catch (error) {
-        console.error(error);
-        toast.error('Não foi possível carregar as métricas.');
-      } finally {
-        setIsLoading(false);
+    fetchMetrics();
+  }, [fetchMetrics]);
+
+  // Listener para atualizar dashboard quando pagamento é executado em outras páginas
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'payment-executed' && e.newValue) {
+        // Pagamento foi executado, recarregar métricas
+        fetchMetrics();
+        // Limpar o evento
+        localStorage.removeItem('payment-executed');
       }
     };
 
-    fetchMetrics();
-  }, []);
+    const handlePaymentExecuted = () => {
+      // Pagamento foi executado na mesma aba, recarregar métricas
+      fetchMetrics();
+      localStorage.removeItem('payment-executed');
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('payment-executed', handlePaymentExecuted);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('payment-executed', handlePaymentExecuted);
+    };
+  }, [fetchMetrics]);
 
   const requestStatusData = useMemo(() => metrics?.totalsByStatus ?? [], [metrics]);
   const typeData = useMemo(() => metrics?.totalsByType ?? [], [metrics]);
