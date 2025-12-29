@@ -23,6 +23,15 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
     ? new Date(request.dueDate)
     : null;
 
+  // Formatar data para exibição
+  const formattedDate = dueDate 
+    ? dueDate.toLocaleDateString('pt-BR', { 
+        day: '2-digit', 
+        month: '2-digit',
+        year: 'numeric'
+      })
+    : null;
+
   return (
     <header className="flex items-center gap-2 flex-wrap">
       <StatusBadge value={request.status} />
@@ -32,8 +41,15 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
           {urgency.label}
         </span>
       )}
-      {/* Data de vencimento - Compacta */}
-      {dueDate && (
+      {/* Badge especial para entrada */}
+      {nextInstallment && nextInstallment.isDownPayment && formattedDate && (
+        <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-700">
+          <Calendar className="h-3 w-3" aria-hidden="true" />
+          Entrada vence em {formattedDate}
+        </span>
+      )}
+      {/* Data de vencimento - Compacta (apenas se não for entrada) */}
+      {dueDate && (!nextInstallment || !nextInstallment.isDownPayment) && (
         <div className="flex items-center gap-1 text-xs text-neutral-500">
           <Calendar className="h-3 w-3" />
           <span>

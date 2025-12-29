@@ -109,8 +109,8 @@ export interface PaymentRequest {
   requestType: PaymentRequestType;
   expenseType: string;
   costCenter: string;
-  supplierName?: string | null;
-  supplierCnpj?: string | null;
+  supplierName?: string | null; // Opcional
+  supplierCnpj?: string | null; // Opcional
   documentNumber?: string | null;
   amount: number;
   grossAmount: number; // Manter para compatibilidade
@@ -276,8 +276,8 @@ export interface CreatePaymentRequestPayload {
   requestType: PaymentRequestType;
   expenseType?: string;
   costCenter: string;
-  supplierName?: string;
-  supplierCnpj?: string;
+  supplierName?: string; // Opcional
+  supplierCnpj?: string; // Opcional
   documentNumber?: string;
   amount: number;
   dueDate: string;
@@ -353,8 +353,8 @@ export interface ExecutePaymentPayload {
 export interface UpdatePaymentRequestPayload {
   expenseType?: string;
   costCenter?: string;
-  supplierName?: string;
-  supplierCnpj?: string;
+  supplierName?: string; // Opcional
+  supplierCnpj?: string; // Opcional
   documentNumber?: string;
   amount?: number;
   dueDate?: string;

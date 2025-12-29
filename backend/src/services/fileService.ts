@@ -9,13 +9,31 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const ALLOWED_MIME_TYPES = [
   'application/pdf',
   'image/jpeg',
+  'image/jpg', // Alguns sistemas enviam jpg em vez de jpeg
   'image/png',
   'image/gif',
+  'image/webp', // Adicionar suporte a WebP
+  'image/bmp', // Adicionar suporte a BMP
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
   'application/vnd.ms-excel', // .xls
   'application/msword', // .doc
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // .docx
 ];
+
+// Mapeamento de extensões para mimetypes (fallback para validação)
+const EXTENSION_TO_MIME_TYPE: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.bmp': 'image/bmp',
+  '.pdf': 'application/pdf',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.xls': 'application/vnd.ms-excel',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+};
 
 // Garantir que o diretório de upload existe
 const ensureUploadDirectory = () => {
@@ -52,13 +70,44 @@ export class FileService {
         throw new Error(`Arquivo excede o tamanho máximo de ${MAX_FILE_SIZE / 1024 / 1024}MB`);
       }
 
-      // Validar tipo
-      if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
-        throw new Error(`Tipo de arquivo não permitido: ${file.mimetype}`);
+      // Validar tipo - normalizar mimetype (remover espaços, converter para lowercase)
+      const normalizedMimeType = file.mimetype.toLowerCase().trim();
+      const normalizedAllowedTypes = ALLOWED_MIME_TYPES.map(type => type.toLowerCase().trim());
+      const fileExtension = path.extname(file.originalname).toLowerCase();
+      
+      // Verificar se o mimetype está na lista permitida
+      let isValidMimeType = normalizedAllowedTypes.includes(normalizedMimeType);
+      let finalMimeType = file.mimetype;
+      
+      // Se não estiver, tentar validar pela extensão do arquivo
+      if (!isValidMimeType) {
+        const expectedMimeType = EXTENSION_TO_MIME_TYPE[fileExtension];
+        
+        if (expectedMimeType && normalizedAllowedTypes.includes(expectedMimeType.toLowerCase())) {
+          // Se a extensão corresponde a um tipo permitido, aceitar mesmo com mimetype diferente
+          logger.info('✅ Arquivo aceito pela extensão', {
+            originalName: file.originalname,
+            extension: fileExtension,
+            receivedMimeType: file.mimetype,
+            expectedMimeType: expectedMimeType
+          });
+          isValidMimeType = true;
+          finalMimeType = expectedMimeType; // Usar o mimetype correto baseado na extensão
+        }
+      }
+      
+      if (!isValidMimeType) {
+        logger.warn('❌ Tipo de arquivo rejeitado', {
+          received: file.mimetype,
+          normalized: normalizedMimeType,
+          originalName: file.originalname,
+          extension: fileExtension,
+          allowed: ALLOWED_MIME_TYPES,
+        });
+        throw new Error(`Tipo de arquivo não permitido: ${file.mimetype}. Tipos permitidos: ${ALLOWED_MIME_TYPES.join(', ')}`);
       }
 
       // Gerar nome único
-      const fileExtension = path.extname(file.originalname);
       const uniqueFilename = `${uuidv4()}${fileExtension}`;
       const filePath = path.join(UPLOAD_PATH, uniqueFilename);
 
@@ -70,7 +119,7 @@ export class FileService {
         data: {
           filename: uniqueFilename,
           originalName: file.originalname,
-          mimeType: file.mimetype,
+          mimeType: finalMimeType,
           size: BigInt(file.size),
           path: filePath,
           uploadedBy,

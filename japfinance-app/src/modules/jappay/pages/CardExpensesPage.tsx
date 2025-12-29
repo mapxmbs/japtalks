@@ -22,16 +22,16 @@ import { Button } from '../../../components/ui/Button';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import clsx from 'clsx';
 
-type StatusFilterKey = 'all' | 'pending' | 'completed' | 'rejected';
+type StatusFilterKey = 'all' | 'pending' | 'paid' | 'rejected';
 
 const STATUS_FILTERS: Record<StatusFilterKey, { label: string; statuses?: PaymentRequestStatus[] }> = {
   all: { label: 'Todas' },
   pending: {
     label: 'Pendentes',
-    statuses: ['SUBMITTED', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'COMPLIANCE_PENDING', 'AWAITING_SCHEDULING', 'SCHEDULED'],
+    statuses: ['SUBMITTED', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'COMPLIANCE_PENDING', 'AWAITING_SCHEDULING'],
   },
-  completed: {
-    label: 'Concluídas',
+  paid: {
+    label: 'Pagas',
     statuses: ['PAID', 'CLOSED'],
   },
   rejected: {
@@ -43,7 +43,7 @@ const STATUS_FILTERS: Record<StatusFilterKey, { label: string; statuses?: Paymen
 const STATUS_TABS: FilterTab[] = [
   { id: 'all', label: 'Todas' },
   { id: 'pending', label: 'Pendentes', variant: 'info' },
-  { id: 'completed', label: 'Concluídas', variant: 'success' },
+  { id: 'paid', label: 'Pagas', variant: 'success' },
   { id: 'rejected', label: 'Reprovadas', variant: 'danger' },
 ];
 
@@ -58,7 +58,7 @@ export const CardExpensesPage = () => {
   const [selectedRequestForHistory, setSelectedRequestForHistory] = useState<PaymentRequest | null>(null);
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
   const [markingInvoiceAsPaid, setMarkingInvoiceAsPaid] = useState<string | null>(null);
-  const [invoiceToMarkAsPaid, setInvoiceToMarkAsPaid] = useState<{ dueDate: string; expenses: PaymentRequest[] } | null>(null);
+  const [invoiceToMarkAsPaid, setInvoiceToMarkAsPaid] = useState<{ dueDate: string; expenses: PaymentRequest[]; cardId?: string; cardLastDigits?: string } | null>(null);
   const [paymentDate, setPaymentDate] = useState<string>('');
 
   const fetchRequests = useCallback(async () => {
@@ -92,34 +92,75 @@ export const CardExpensesPage = () => {
   const summary = useMemo(() => {
     const total = requests.length;
     const pending = requests.filter((r) => 
-      ['SUBMITTED', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'COMPLIANCE_PENDING', 'AWAITING_SCHEDULING', 'SCHEDULED'].includes(r.status)
+      ['SUBMITTED', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'COMPLIANCE_PENDING', 'AWAITING_SCHEDULING'].includes(r.status)
     ).length;
-    const completed = requests.filter((r) => ['PAID', 'CLOSED'].includes(r.status)).length;
+    const paid = requests.filter((r) => ['PAID', 'CLOSED'].includes(r.status)).length;
     const totalValue = requests.reduce((sum, r) => sum + r.grossAmount, 0);
-    const completedValue = requests
+    const paidValue = requests
       .filter((r) => ['PAID', 'CLOSED'].includes(r.status))
       .reduce((sum, r) => sum + r.grossAmount, 0);
 
-    return { total, pending, completed, totalValue, completedValue };
+    return { total, pending, paid, totalValue, paidValue };
   }, [requests]);
 
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
   const [sortBy, setSortBy] = useState<'date' | 'value' | 'supplier'>('date');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-  // Agrupar despesas por data de vencimento do cartão
-  // Por enquanto usando dueDate, mas preparado para cardDueDate quando for adicionado
-  const groupedByDueDate = useMemo(() => {
+  // Agrupar despesas por cartão + mês da transação
+  const groupedByCardAndDate = useMemo(() => {
     const groups: Record<string, PaymentRequest[]> = {};
     
     requests.forEach((request) => {
-      // Usar dueDate por enquanto, mas pode ser substituído por cardDueDate quando disponível
-      const dueDate = request.dueDate ? new Date(request.dueDate).toISOString().split('T')[0] : 'Sem data';
+      // Identificar o cartão: usar cardLastDigits como identificador principal
+      const cardIdentifier = request.cardLastDigits || 'Sem cartão';
       
-      if (!groups[dueDate]) {
-        groups[dueDate] = [];
+      // Calcular mês/ano baseado na data de vencimento da fatura ou data da transação
+      let dateForGrouping: Date;
+      if (request.cardInvoiceDueDate) {
+        dateForGrouping = new Date(request.cardInvoiceDueDate);
+        if (isNaN(dateForGrouping.getTime())) {
+          // Se cardInvoiceDueDate for inválido, tentar usar dueDate
+          if (request.dueDate) {
+            const transactionDate = new Date(request.dueDate);
+            if (!isNaN(transactionDate.getTime())) {
+              dateForGrouping = new Date(transactionDate.getFullYear(), transactionDate.getMonth() + 1, 0);
+            } else {
+              dateForGrouping = new Date();
+            }
+          } else {
+            dateForGrouping = new Date();
+          }
+        }
+      } else if (request.dueDate) {
+        // Se não tiver cardInvoiceDueDate, calcular baseado no mês da transação
+        const transactionDate = new Date(request.dueDate);
+        if (!isNaN(transactionDate.getTime())) {
+          dateForGrouping = new Date(transactionDate.getFullYear(), transactionDate.getMonth() + 1, 0); // Último dia do mês seguinte
+        } else {
+          dateForGrouping = new Date();
+        }
+      } else {
+        dateForGrouping = new Date();
       }
-      groups[dueDate].push(request);
+      
+      // Garantir que a data é válida antes de extrair mês/ano
+      if (isNaN(dateForGrouping.getTime())) {
+        dateForGrouping = new Date();
+      }
+      
+      const year = dateForGrouping.getFullYear();
+      const month = dateForGrouping.getMonth() + 1; // getMonth() retorna 0-11
+      const monthYear = `${year}-${String(month).padStart(2, '0')}`;
+      
+      // Criar chave única: cardLastDigits + ano-mês
+      // Isso agrupa todas as despesas do mesmo cartão no mesmo mês
+      const groupKey = `${cardIdentifier}|${monthYear}`;
+      
+      if (!groups[groupKey]) {
+        groups[groupKey] = [];
+      }
+      groups[groupKey].push(request);
     });
 
     // Ordenar despesas dentro de cada grupo
@@ -143,8 +184,21 @@ export const CardExpensesPage = () => {
       });
     });
 
-    // Ordenar grupos por data (mais recente primeiro)
-    const sortedGroups = Object.entries(groups).sort(([dateA], [dateB]) => {
+    // Ordenar grupos por cartão (últimos 4 dígitos) e depois por data (mais recente primeiro)
+    const sortedGroups = Object.entries(groups).sort(([keyA], [keyB]) => {
+      const partsA = keyA.split('|');
+      const partsB = keyB.split('|');
+      const cardDigitsA = partsA[0]; // cardLastDigits
+      const cardDigitsB = partsB[0];
+      const dateA = partsA[2]; // invoiceDueDate
+      const dateB = partsB[2];
+      
+      // Primeiro ordenar por cartão (últimos 4 dígitos)
+      if (cardDigitsA !== cardDigitsB) {
+        return cardDigitsA.localeCompare(cardDigitsB);
+      }
+      
+      // Depois ordenar por data
       if (dateA === 'Sem data') return 1;
       if (dateB === 'Sem data') return -1;
       return new Date(dateB).getTime() - new Date(dateA).getTime();
@@ -155,30 +209,97 @@ export const CardExpensesPage = () => {
 
   // Expandir todos os grupos por padrão
   useEffect(() => {
-    if (groupedByDueDate.length > 0 && expandedGroups.size === 0) {
-      setExpandedGroups(new Set(groupedByDueDate.map(([date]) => date)));
+    if (groupedByCardAndDate.length > 0 && expandedGroups.size === 0) {
+      setExpandedGroups(new Set(groupedByCardAndDate.map(([key]) => key)));
     }
-  }, [groupedByDueDate]);
+  }, [groupedByCardAndDate]);
 
-  const toggleGroup = (date: string) => {
+  const toggleGroup = (key: string) => {
     setExpandedGroups((prev) => {
       const newSet = new Set(prev);
-      if (newSet.has(date)) {
-        newSet.delete(date);
+      if (newSet.has(key)) {
+        newSet.delete(key);
       } else {
-        newSet.add(date);
+        newSet.add(key);
       }
       return newSet;
     });
   };
 
-  const isGroupExpanded = (date: string) => expandedGroups.has(date);
+  const isGroupExpanded = (key: string) => expandedGroups.has(key);
 
-  // Verificar status da fatura (não usar "vencida" para despesas de cartão)
-  // Despesas de cartão são faturas mensais, não devem ser marcadas como vencidas
-  const getDateStatus = (dateString: string): 'current' | 'upcoming' | 'past' | 'no-date' => {
+  // Obter informações do grupo a partir da chave
+  const parseGroupKey = (key: string) => {
+    const parts = key.split('|');
+    const cardLastDigits = parts[0] || 'Sem cartão';
+    const monthYear = parts[1] || null;
+    
+    // Garantir que monthYear está no formato correto
+    let dateString = 'Sem data';
+    if (monthYear && /^\d{4}-\d{2}$/.test(monthYear)) {
+      dateString = monthYear;
+    } else if (monthYear) {
+      // Tentar extrair mês/ano de outros formatos
+      const match = monthYear.match(/(\d{4})[-\/](\d{1,2})/);
+      if (match) {
+        const year = match[1];
+        const month = match[2].padStart(2, '0');
+        dateString = `${year}-${month}`;
+      } else {
+        dateString = 'Sem data';
+      }
+    }
+    
+    return { 
+      cardLastDigits, 
+      monthYear: dateString !== 'Sem data' ? dateString : null,
+      dateString
+    };
+  };
+
+  // Verificar status da fatura usando cardInvoiceStatus se disponível
+  const getInvoiceStatus = (expenses: PaymentRequest[]): 'PENDING' | 'PAID' | 'OVERDUE' => {
+    // Se todas as despesas têm o mesmo status de fatura, usar ele
+    const statuses = expenses.map(e => e.cardInvoiceStatus).filter(Boolean);
+    if (statuses.length > 0 && statuses.every(s => s === statuses[0])) {
+      return statuses[0] as 'PENDING' | 'PAID' | 'OVERDUE';
+    }
+    
+    // Se todas estão pagas, retornar PAID
+    const allPaid = expenses.every(e => e.status === 'PAID' || e.status === 'CLOSED');
+    if (allPaid) return 'PAID';
+    
+    // Verificar se está vencida baseado na data
+    const firstExpense = expenses[0];
+    const invoiceDueDate = firstExpense.cardInvoiceDueDate || firstExpense.dueDate;
+    if (invoiceDueDate) {
+      const dueDate = new Date(invoiceDueDate);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      dueDate.setHours(0, 0, 0, 0);
+      
+      if (dueDate < today) return 'OVERDUE';
+    }
+    
+    return 'PENDING';
+  };
+
+  // Verificar status da fatura para exibição visual
+  // Usa invoiceStatus se fornecido, senão calcula baseado na data
+  const getDateStatus = (dateString: string, invoiceStatus?: 'PENDING' | 'PAID' | 'OVERDUE'): 'current' | 'upcoming' | 'past' | 'no-date' | 'paid' => {
+    if (invoiceStatus === 'PAID') return 'paid';
     if (dateString === 'Sem data') return 'no-date';
-    const date = new Date(dateString);
+    if (invoiceStatus === 'OVERDUE') return 'past';
+    
+    // Se for formato YYYY-MM, calcular baseado no último dia do mês
+    let date: Date;
+    if (/^\d{4}-\d{2}$/.test(dateString)) {
+      const [year, month] = dateString.split('-').map(Number);
+      date = new Date(year, month, 0); // Último dia do mês
+    } else {
+      date = new Date(dateString);
+    }
+    
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     date.setHours(0, 0, 0, 0);
@@ -192,9 +313,45 @@ export const CardExpensesPage = () => {
     return 'upcoming'; // Fatura futura
   };
 
-  const formatDate = (dateString: string): string => {
-    if (dateString === 'Sem data') return 'Sem data';
+  const formatDate = (dateString: string | null | undefined): string => {
+    if (!dateString || dateString === 'Sem data' || dateString === 'null' || dateString === 'undefined') {
+      return 'Sem data';
+    }
+    
+    // Se for formato YYYY-MM (mês/ano), formatar como mês/ano
+    if (/^\d{4}-\d{2}$/.test(dateString)) {
+      const [year, month] = dateString.split('-').map(Number);
+      if (isNaN(year) || isNaN(month) || month < 1 || month > 12) {
+        return 'Data inválida';
+      }
+      const date = new Date(year, month - 1, 1); // Mês é 0-indexed, então month - 1
+      if (isNaN(date.getTime())) {
+        return 'Data inválida';
+      }
+      return date.toLocaleDateString('pt-BR', { 
+        year: 'numeric', 
+        month: 'long'
+      }).replace(/^\w/, (c) => c.toUpperCase());
+    }
+    
+    // Caso contrário, formatar como data completa
     const date = new Date(dateString);
+    if (isNaN(date.getTime())) {
+      // Tentar extrair mês/ano de outros formatos
+      const dateMatch = dateString.match(/(\d{4})[-\/](\d{1,2})/);
+      if (dateMatch) {
+        const year = parseInt(dateMatch[1]);
+        const month = parseInt(dateMatch[2]);
+        if (!isNaN(year) && !isNaN(month) && month >= 1 && month <= 12) {
+          const newDate = new Date(year, month - 1, 1);
+          return newDate.toLocaleDateString('pt-BR', { 
+            year: 'numeric', 
+            month: 'long'
+          }).replace(/^\w/, (c) => c.toUpperCase());
+        }
+      }
+      return 'Data inválida';
+    }
     return date.toLocaleDateString('pt-BR', { 
       weekday: 'long', 
       year: 'numeric', 
@@ -214,7 +371,7 @@ export const CardExpensesPage = () => {
     return `**** **** **** ${lastDigits}`;
   };
 
-  const handleMarkInvoiceAsPaid = (dueDate: string, expenses: PaymentRequest[]) => {
+  const handleMarkInvoiceAsPaid = (monthYear: string, expenses: PaymentRequest[]) => {
     const unpaidExpenses = expenses.filter(e => e.status !== 'PAID' && e.status !== 'CLOSED');
     if (unpaidExpenses.length === 0) return;
     
@@ -223,7 +380,11 @@ export const CardExpensesPage = () => {
     const todayString = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     setPaymentDate(todayString);
     
-    setInvoiceToMarkAsPaid({ dueDate, expenses });
+    // Usar o monthYear diretamente (formato "YYYY-MM") ao invés de calcular data
+    // Isso evita problemas de timezone
+    // Usar apenas cardLastDigits (não precisamos mais de cardId)
+    const cardLastDigits = expenses[0]?.cardLastDigits || undefined;
+    setInvoiceToMarkAsPaid({ dueDate: monthYear, expenses, cardId: undefined, cardLastDigits });
   };
 
   const handleConfirmMarkAsPaid = async () => {
@@ -236,8 +397,27 @@ export const CardExpensesPage = () => {
     const unpaidExpenses = expenses.filter(e => e.status !== 'PAID' && e.status !== 'CLOSED');
 
     try {
-      setMarkingInvoiceAsPaid(dueDate);
-      await japFinanceApi.markCardInvoiceAsPaid(dueDate, paymentDate);
+      // Garantir que dueDate está no formato YYYY-MM
+      // Se for uma data ISO, extrair apenas o mês/ano
+      let monthYear = dueDate;
+      if (dueDate.includes('T') || dueDate.includes('Z')) {
+        // É uma data ISO, extrair YYYY-MM
+        const date = new Date(dueDate);
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        monthYear = `${year}-${month}`;
+      } else if (!/^\d{4}-\d{2}$/.test(dueDate)) {
+        // Se não for YYYY-MM, tentar converter
+        const date = new Date(dueDate);
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        monthYear = `${year}-${month}`;
+      }
+
+      setMarkingInvoiceAsPaid(monthYear);
+      const cardLastDigits = invoiceToMarkAsPaid.cardLastDigits;
+      // Usar o monthYear no formato YYYY-MM
+      await japFinanceApi.markCardInvoiceAsPaid(monthYear, paymentDate, undefined, cardLastDigits);
       toast.success(`Fatura de cartão marcada como paga com sucesso! ${unpaidExpenses.length} despesa(s) atualizada(s).`);
       setInvoiceToMarkAsPaid(null);
       setPaymentDate('');
@@ -255,42 +435,40 @@ export const CardExpensesPage = () => {
     if (statusFilter === 'pending') {
       return 'Nenhuma despesa de cartão pendente.';
     }
-    if (statusFilter === 'completed') {
-      return 'Nenhuma despesa de cartão concluída encontrada.';
+    if (statusFilter === 'paid') {
+      return 'Nenhuma despesa de cartão paga encontrada.';
     }
     return 'Nenhuma despesa de cartão encontrada para o filtro atual.';
   }, [statusFilter, isLoading]);
 
   return (
-    <div className="space-y-6">
-      <section className="space-y-4 rounded-lg border border-neutral-200 bg-white p-4">
+    <div className="space-y-8">
+      <section className="space-y-4 rounded-3xl border border-neutral-200 bg-white/85 p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold text-japhub-black">Despesas de Cartão</h1>
+            <h1 className="text-2xl font-bold text-japhub-black">Despesas de Cartão</h1>
             <p className="text-sm text-japhub-gray-medium mt-1">
               Gerencie todas as compras registradas no cartão. Estas despesas não contabilizam em contas a pagar.
             </p>
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4">
           <FilterTabs
             tabs={STATUS_TABS}
             activeTab={statusFilter}
             onChange={(tabId) => setStatusFilter(tabId as StatusFilterKey)}
-            className="flex-1 min-w-[200px]"
-          />
-          <SearchBar
-            value={searchTerm}
-            onChange={setSearchTerm}
-            placeholder="Buscar por centro de custo, fornecedor ou descrição..."
-            className="flex-1 min-w-[200px]"
+            className="w-full md:w-auto"
           />
         </div>
+
+        <SearchBar
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Buscar por centro de custo, fornecedor ou descrição..."
+          className="w-full"
+        />
       </section>
 
       {!canViewAllRequests() && (
-        <div className="rounded-lg border border-info-200 bg-info-50 p-3">
+        <div className="rounded-2xl border border-info-200 bg-info-50 p-4">
           <p className="text-sm text-info-800">
             <strong>Mostrando apenas suas despesas de cartão.</strong> Você só tem acesso às despesas que você criou.
           </p>
@@ -298,7 +476,7 @@ export const CardExpensesPage = () => {
       )}
 
       {/* Métricas */}
-      <section className="grid gap-4 md:grid-cols-4">
+      <section className="grid gap-6 md:grid-cols-4">
         <MetricCard
           title="Total de Despesas"
           value={`${summary.total}`}
@@ -318,8 +496,8 @@ export const CardExpensesPage = () => {
           icon={<CreditCard className="h-8 w-8" />}
         />
         <MetricCard
-          title="Concluídas"
-          value={formatCurrencyBRL(summary.completedValue)}
+          title="Valor Pago"
+          value={formatCurrencyBRL(summary.paidValue)}
           caption="Despesas já processadas"
           icon={<CreditCard className="h-8 w-8" />}
         />
@@ -327,7 +505,7 @@ export const CardExpensesPage = () => {
 
       {/* Controles de ordenação */}
       {requests.length > 0 && (
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-neutral-200 bg-white p-4">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-neutral-200 bg-white/85 p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium text-japhub-gray-medium">Ordenar por:</span>
             <select
@@ -349,7 +527,7 @@ export const CardExpensesPage = () => {
             </Button>
           </div>
           <div className="text-sm text-japhub-gray-medium">
-            {groupedByDueDate.length} {groupedByDueDate.length === 1 ? 'grupo' : 'grupos'} de vencimento
+            {groupedByCardAndDate.length} {groupedByCardAndDate.length === 1 ? 'fatura' : 'faturas'}
           </div>
         </section>
       )}
@@ -362,14 +540,16 @@ export const CardExpensesPage = () => {
         />
       ) : (
         <div className="space-y-6">
-          {groupedByDueDate.map(([dueDate, expenses]) => {
+          {groupedByCardAndDate.map(([groupKey, expenses]) => {
+            const { cardLastDigits, monthYear, dateString } = parseGroupKey(groupKey);
             const groupTotal = expenses.reduce((sum, r) => sum + r.grossAmount, 0);
-            const formattedDate = formatDate(dueDate);
-            const dateStatus = getDateStatus(dueDate);
-            const isExpanded = isGroupExpanded(dueDate);
+            const formattedDate = formatDate(dateString);
+            const invoiceStatus = getInvoiceStatus(expenses);
+            const dateStatus = getDateStatus(dateString, invoiceStatus);
+            const isExpanded = isGroupExpanded(groupKey);
             const unpaidExpenses = expenses.filter(e => e.status !== 'PAID' && e.status !== 'CLOSED');
             const hasUnpaidExpenses = unpaidExpenses.length > 0;
-            const isInvoicePaid = !hasUnpaidExpenses && expenses.length > 0;
+            const isInvoicePaid = invoiceStatus === 'PAID';
             
             // Encontrar a data de pagamento mais recente
             const paidExpenses = expenses.filter(e => e.status === 'PAID' || e.status === 'CLOSED');
@@ -385,32 +565,35 @@ export const CardExpensesPage = () => {
             const mostRecentPaidDate = paidDates[0] ? new Date(paidDates[0]) : null;
             
             const statusColors = {
-              past: isInvoicePaid ? 'border-success-300 bg-success-50' : 'border-neutral-300 bg-neutral-50',
-              current: isInvoicePaid ? 'border-success-300 bg-success-50' : 'border-info-300 bg-info-50',
-              upcoming: isInvoicePaid ? 'border-success-300 bg-success-50' : 'border-info-200 bg-info-50/50',
-              'no-date': isInvoicePaid ? 'border-success-300 bg-success-50' : 'border-neutral-300 bg-neutral-50',
+              paid: 'border-success-300 bg-success-50',
+              past: 'border-error-300 bg-error-50',
+              current: 'border-warning-300 bg-warning-50',
+              upcoming: 'border-info-200 bg-info-50/50',
+              'no-date': 'border-neutral-300 bg-neutral-50',
             };
 
             const statusLabels = {
-              past: 'Fatura passada',
-              current: 'Fatura atual',
-              upcoming: 'Fatura futura',
+              paid: 'Fatura Paga',
+              past: 'Fatura Vencida',
+              current: 'Fatura Atual',
+              upcoming: 'Fatura Futura',
               'no-date': 'Sem data',
             };
             
             return (
-              <div key={dueDate} className="space-y-3">
+              <div key={groupKey} className="space-y-3">
                 {/* Cabeçalho do grupo */}
                 <button
-                  onClick={() => toggleGroup(dueDate)}
+                  onClick={() => toggleGroup(groupKey)}
                   className={clsx(
-                    'w-full flex items-center justify-between rounded-lg border p-4 transition-colors hover:bg-neutral-50',
+                    'w-full flex items-center justify-between rounded-xl border-2 p-4 shadow-sm transition-all hover:shadow-md',
                     statusColors[dateStatus]
                   )}
                 >
                   <div className="flex items-center gap-4 flex-1 text-left">
                     <div className={clsx(
                       'rounded-lg p-2',
+                      dateStatus === 'paid' ? 'bg-success-100 text-success-700' :
                       dateStatus === 'past' ? 'bg-error-100 text-error-700' :
                       dateStatus === 'current' ? 'bg-warning-100 text-warning-700' :
                       dateStatus === 'upcoming' ? 'bg-info-100 text-info-700' :
@@ -421,24 +604,21 @@ export const CardExpensesPage = () => {
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
                         <h3 className="text-lg font-semibold text-japhub-black">
-                          {formattedDate}
+                          {cardLastDigits && cardLastDigits !== 'Sem cartão' 
+                            ? `Cartão ****${cardLastDigits} - ` 
+                            : ''}{formattedDate}
                         </h3>
-                        {isInvoicePaid ? (
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-success-200 text-success-800 flex items-center gap-1">
-                            <Check className="h-3 w-3" />
-                            Fatura Paga
-                          </span>
-                        ) : (
-                          <span className={clsx(
-                            'text-xs font-semibold px-2 py-0.5 rounded-full',
-                            dateStatus === 'past' ? 'bg-error-200 text-error-800' :
-                            dateStatus === 'current' ? 'bg-warning-200 text-warning-800' :
-                            dateStatus === 'upcoming' ? 'bg-info-200 text-info-800' :
-                            'bg-neutral-200 text-neutral-800'
-                          )}>
-                            {statusLabels[dateStatus]}
-                          </span>
-                        )}
+                        <span className={clsx(
+                          'text-xs font-semibold px-2 py-0.5 rounded-full flex items-center gap-1',
+                          dateStatus === 'paid' ? 'bg-success-200 text-success-800' :
+                          dateStatus === 'past' ? 'bg-error-200 text-error-800' :
+                          dateStatus === 'current' ? 'bg-warning-200 text-warning-800' :
+                          dateStatus === 'upcoming' ? 'bg-info-200 text-info-800' :
+                          'bg-neutral-200 text-neutral-800'
+                        )}>
+                          {dateStatus === 'paid' && <Check className="h-3 w-3" />}
+                          {statusLabels[dateStatus]}
+                        </span>
                       </div>
                       <p className="text-sm text-japhub-gray-medium">
                         {expenses.length} {expenses.length === 1 ? 'despesa' : 'despesas'} • Total: <span className="font-semibold text-japhub-black">{formatCurrencyBRL(groupTotal)}</span>
@@ -462,10 +642,11 @@ export const CardExpensesPage = () => {
                         size="sm"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleMarkInvoiceAsPaid(dueDate, expenses);
+                          // dateString agora é o monthYear (formato YYYY-MM)
+                          handleMarkInvoiceAsPaid(dateString, expenses);
                         }}
-                        disabled={markingInvoiceAsPaid === dueDate}
-                        isLoading={markingInvoiceAsPaid === dueDate}
+                        disabled={markingInvoiceAsPaid === dateString}
+                        isLoading={markingInvoiceAsPaid === dateString}
                         title="Marcar fatura como paga"
                       >
                         <Check className="h-4 w-4 mr-1" />
@@ -482,7 +663,7 @@ export const CardExpensesPage = () => {
 
                 {/* Tabela de despesas */}
                 {isExpanded && (
-                  <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
+                  <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
                     <table className="w-full">
                       <thead className="bg-japhub-gray-light border-b border-neutral-200">
                         <tr>

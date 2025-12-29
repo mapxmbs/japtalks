@@ -376,24 +376,23 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
             {(selectedRequestType === 'SUPPLIER' || selectedRequestType === 'BILLS') && (
               <div className="grid gap-3 md:grid-cols-2">
                 <label className="flex flex-col gap-1 text-sm">
-                  {selectedRequestType === 'SUPPLIER' ? 'Fornecedor *' : 'Empresa *'}
+                  {selectedRequestType === 'SUPPLIER' ? 'Fornecedor' : 'Empresa'}
                   <input
                     type="text"
                     className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                     placeholder={selectedRequestType === 'SUPPLIER' ? 'Razão social do fornecedor' : 'Razão social da empresa'}
-                    {...register('supplierName', { required: selectedRequestType === 'SUPPLIER' || selectedRequestType === 'BILLS' })}
+                    {...register('supplierName')}
                   />
                 </label>
 
                 <label className="flex flex-col gap-1 text-sm">
-                  CNPJ *
+                  CNPJ
                   <input
                     type="text"
                     className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                     placeholder="00.000.000/0000-00"
                     maxLength={18}
                     {...register('supplierCnpj', { 
-                      required: selectedRequestType === 'SUPPLIER' || selectedRequestType === 'BILLS',
                       onChange: (e) => {
                         const maskedValue = applyCnpjMask(e.target.value);
                         e.target.value = maskedValue;

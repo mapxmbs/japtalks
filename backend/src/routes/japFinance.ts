@@ -17,39 +17,39 @@ import { JAPFinanceService } from '../services/japfinance';
 import { getDashboardMetricsOptimized } from '../services/japfinance/optimizedMetrics';
 import { invalidatePaymentRequestCache } from '../utils/cache';
 
-// Função utilitária para converter BigInt recursivamente
-const convertBigIntToString = (obj: any): any => {
-  if (obj === null || obj === undefined) {
-    return obj;
-  }
-  
-  if (typeof obj === 'bigint') {
-    return Number(obj);
-  }
-  
-  if (Array.isArray(obj)) {
-    return obj.map(convertBigIntToString);
-  }
-  
-  if (typeof obj === 'object') {
-    const converted: any = {};
-    for (const key in obj) {
-      if (Object.prototype.hasOwnProperty.call(obj, key)) {
-        converted[key] = convertBigIntToString(obj[key]);
-      }
-    }
-    return converted;
-  }
-  
-  return obj;
-};
-
 
 const formatZodError = (error: any) => {
   return error.issues?.map((issue: any) => ({
     path: issue.path.join('.'),
     message: issue.message
   })) ?? [{ message: 'Payload inválido' }];
+};
+
+// Helper para converter BigInt para string antes de serializar JSON
+const serializeBigInt = (obj: any): any => {
+  if (obj === null || obj === undefined) {
+    return obj;
+  }
+  
+  if (typeof obj === 'bigint') {
+    return obj.toString();
+  }
+  
+  if (Array.isArray(obj)) {
+    return obj.map(serializeBigInt);
+  }
+  
+  if (typeof obj === 'object') {
+    const result: any = {};
+    for (const key in obj) {
+      if (Object.prototype.hasOwnProperty.call(obj, key)) {
+        result[key] = serializeBigInt(obj[key]);
+      }
+    }
+    return result;
+  }
+  
+  return obj;
 };
 
 const router = Router();
@@ -82,13 +82,10 @@ router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res:
       excludeCardExpenses
     );
 
-    // Converter BigInt antes de serializar (camada extra de segurança)
-    const sanitizedData = convertBigIntToString(result.data);
-
     return res.json({
       success: true,
-      data: sanitizedData,
-      pagination: result.pagination
+      data: serializeBigInt(result.data),
+      pagination: serializeBigInt(result.pagination)
     });
   } catch (error: any) {
     logger.error('Erro ao listar solicitações JAPFinance:', {
@@ -129,12 +126,9 @@ router.get('/requests/:id', requireModuleAccess('jappay'), async (req: Request, 
       });
     }
 
-    // Converter BigInt antes de serializar
-    const sanitizedRequest = convertBigIntToString(request);
-
     return res.json({
       success: true,
-      data: sanitizedRequest
+      data: serializeBigInt(request)
     });
   } catch (error) {
     logger.error('Erro ao buscar solicitação JAPFinance:', error);
@@ -181,7 +175,7 @@ router.put('/requests/:id', requireModuleAccess('jappay'), async (req: Request, 
 
     return res.json({
       success: true,
-      data: result
+      data: serializeBigInt(result)
     });
   } catch (error: any) {
     logger.error('Erro ao atualizar solicitação:', error);
@@ -308,8 +302,8 @@ router.post('/requests/:id/budget', requireModuleAccess('jappay'), async (req: R
 
     return res.json({
       success: true,
-      data: result.request,
-      budget: result.budget
+      data: serializeBigInt(result.request),
+      budget: serializeBigInt(result.budget)
     });
   } catch (error: any) {
     logger.error('Erro ao registrar validação orçamentária:', error);
@@ -356,8 +350,8 @@ router.post('/requests/:id/compliance', requireModulePermission('jappay', 'canAp
 
     return res.json({
       success: true,
-      data: result.request,
-      review: result.review
+      data: serializeBigInt(result.request),
+      review: serializeBigInt(result.review)
     });
   } catch (error: any) {
     logger.error('Erro ao registrar revisão de compliance:', error);
@@ -393,17 +387,10 @@ router.post('/requests/:id/schedule', requireModulePermission('jappay', 'canExec
 
     const parseResult = SchedulePaymentSchema.safeParse(req.body);
     if (!parseResult.success) {
-      const formattedErrors = formatZodError(parseResult.error);
-      logger.warn('Erro de validação ao programar pagamento:', {
-        requestId: id,
-        userId,
-        errors: formattedErrors,
-        body: req.body
-      });
       return res.status(400).json({
         success: false,
         message: 'Dados inválidos para programação de pagamento',
-        errors: formattedErrors
+        errors: formatZodError(parseResult.error)
       });
     }
 
@@ -423,16 +410,16 @@ router.post('/requests/:id/schedule', requireModulePermission('jappay', 'canExec
     if (Array.isArray(result)) {
       return res.json({
         success: true,
-        data: result[0]?.request,
-        schedule: result[0]?.schedule,
-        schedules: result
+        data: serializeBigInt(result[0]?.request),
+        schedule: serializeBigInt(result[0]?.schedule),
+        schedules: serializeBigInt(result)
       });
     }
 
     return res.json({
       success: true,
-      data: result.request,
-      schedule: result.schedule
+      data: serializeBigInt(result.request),
+      schedule: serializeBigInt(result.schedule)
     });
   } catch (error: any) {
     logger.error('Erro ao programar pagamento:', error);
@@ -480,7 +467,7 @@ router.patch('/requests/:id/cancel', requireModuleAccess('jappay'), async (req: 
 
     return res.json({
       success: true,
-      data: result
+      data: serializeBigInt(result)
     });
   } catch (error: any) {
     logger.error('Erro ao cancelar solicitação:', error);
@@ -525,22 +512,6 @@ router.post('/schedules/:scheduleId/execute', requireModulePermission('jappay', 
 
     const result = await (JAPFinanceService as any).executePayment(scheduleId, parseResult.data, userId);
 
-    // Invalidar cache de métricas e listagens após executar pagamento
-    // Isso garante que o dashboard seja atualizado quando parcelas são pagas
-    if (result?.request?.id) {
-      logger.info('🔄 Invalidando cache após execução de pagamento', {
-        requestId: result.request.id,
-        scheduleId
-      });
-      invalidatePaymentRequestCache(result.request.id);
-      // Também invalidar cache geral de métricas para garantir atualização do dashboard
-      invalidatePaymentRequestCache();
-    } else {
-      // Se não tem requestId, invalidar tudo mesmo assim
-      logger.info('🔄 Invalidando todos os caches após execução de pagamento (sem requestId)');
-      invalidatePaymentRequestCache();
-    }
-
     return res.json({
       success: true,
       data: result.request,
@@ -567,7 +538,7 @@ router.patch('/card-invoices/:dueDate/mark-paid', requireModuleAccess('jappay'),
       });
     }
 
-    const { dueDate } = req.params;
+    let { dueDate } = req.params;
 
     if (!dueDate) {
       return res.status(400).json({
@@ -576,10 +547,14 @@ router.patch('/card-invoices/:dueDate/mark-paid', requireModuleAccess('jappay'),
       });
     }
 
+    // Decodificar dueDate caso tenha sido codificado na URL
+    dueDate = decodeURIComponent(dueDate);
+
     const userId = authReq.user.id;
     const paymentDate = req.body?.paymentDate ? new Date(req.body.paymentDate) : new Date();
+    const { cardLastDigits } = req.body || {};
 
-    const result = await (JAPFinanceService as any).markCardInvoiceAsPaid(dueDate, userId, paymentDate);
+    const result = await (JAPFinanceService as any).markCardInvoiceAsPaid(dueDate, userId, paymentDate, cardLastDigits);
 
     // Invalidar cache de métricas e listagens para todas as despesas atualizadas
     result.forEach((expense: any) => {
@@ -588,7 +563,7 @@ router.patch('/card-invoices/:dueDate/mark-paid', requireModuleAccess('jappay'),
 
     return res.json({
       success: true,
-      data: result
+      data: serializeBigInt(result)
     });
   } catch (error: any) {
     logger.error('Erro ao marcar fatura de cartão como paga:', error);
@@ -638,7 +613,7 @@ router.patch('/requests/:id/status', requireModuleAccess('jappay'), async (req: 
 
     return res.json({
       success: true,
-      data: result
+      data: serializeBigInt(result)
     });
   } catch (error: any) {
     logger.error('Erro ao atualizar status da solicitação:', error);
@@ -668,7 +643,7 @@ router.get('/dashboard/metrics', requireModuleAccess('japfinance'), async (req: 
 
     return res.json({
       success: true,
-      data: metrics
+      data: serializeBigInt(metrics)
     });
   } catch (error: any) {
     logger.error('Erro ao carregar métricas do JAPFinance:', error);
@@ -691,7 +666,7 @@ router.get('/dashboard/pipeline', requireModuleAccess('japfinance'), async (req:
 
     return res.json({
       success: true,
-      data: pipeline
+      data: serializeBigInt(pipeline)
     });
   } catch (error) {
     logger.error('Erro ao carregar dados de pipeline:', error);
@@ -713,7 +688,7 @@ router.get('/dashboard/consumption', requireModuleAccess('japfinance'), async (r
 
     return res.json({
       success: true,
-      data: consumption
+      data: serializeBigInt(consumption)
     });
   } catch (error) {
     logger.error('Erro ao carregar dados de consumo:', error);
@@ -738,7 +713,7 @@ router.get('/dashboard/timeline', requireModuleAccess('japfinance'), async (req:
 
     return res.json({
       success: true,
-      data: timelineData
+      data: serializeBigInt(timelineData)
     });
   } catch (error: any) {
     logger.error('Erro ao carregar dados de timeline:', error);

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
-import { CreditCard, Clock4, Receipt, Filter } from 'lucide-react';
+import { CreditCard, Clock4, Receipt } from 'lucide-react';
 import { japFinanceApi } from '../../../services/japFinanceApi';
 import { useModulePermissions } from '../../../contexts/ModulePermissionContext';
 import { FileUpload, UploadedFile } from '../../../components/ui/FileUpload';
@@ -19,7 +19,6 @@ import { MetricCard } from '../../../components/ui/MetricCard';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { SearchBar } from '../../../components/ui/SearchBar';
 import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
-import { DateRangePicker } from '../../../components/ui/DateRangePicker';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import { CurrencyInput } from '../../../components/ui/CurrencyInput';
 import { InstallmentSchedule } from '../../../services/types';
@@ -88,16 +87,10 @@ export const SchedulingPage = () => {
       
       // Filtrar para incluir solicitações com parcelas pendentes que têm schedules ou estão próximas do vencimento
       const filteredData = allData.filter((request) => {
-        // Se tem parcelas, verificar se há parcelas pendentes
+        // Se tem parcelas, verificar se há schedules pendentes ou parcelas próximas do vencimento
         if (request.installments && request.installments.length > 0) {
           const unpaidInstallments = request.installments.filter(i => !i.paidAt);
           if (unpaidInstallments.length > 0) {
-            // Se o status é SCHEDULED ou AWAITING_SCHEDULING e há parcelas pendentes, sempre incluir
-            // Isso garante que solicitações com pagamentos parciais continuem visíveis
-            if (request.status === 'SCHEDULED' || request.status === 'AWAITING_SCHEDULING') {
-              return true;
-            }
-            
             // Verificar se há schedules pendentes para essas parcelas
             const pendingSchedules = request.schedules?.filter(s => 
               (s.status === 'SCHEDULED' || s.status === 'PENDING') &&
@@ -198,12 +191,11 @@ export const SchedulingPage = () => {
   const localDateStringToISO = (dateString: string): string => {
     // Se já está no formato YYYY-MM-DD, cria uma data local e converte para ISO
     const localDate = createLocalDate(dateString);
-    // Usa meio-dia (12:00:00) para evitar problemas de timezone
-    // Isso garante que mesmo em timezones diferentes, a data não mude de dia
+    // Usa UTC para evitar problemas de timezone
     const year = localDate.getFullYear();
     const month = String(localDate.getMonth() + 1).padStart(2, '0');
     const day = String(localDate.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}T12:00:00.000Z`;
+    return `${year}-${month}-${day}T00:00:00.000Z`;
   };
 
   const onOpenSchedule = async (request: PaymentRequest) => {
@@ -327,11 +319,6 @@ export const SchedulingPage = () => {
         console.log('Enviando payload para pagamento único:', JSON.stringify(singlePayload, null, 2));
         await japFinanceApi.schedulePayment(selectedRequest.id, singlePayload);
       }
-      
-      // Disparar evento para atualizar outras páginas
-      localStorage.setItem('payment-request-updated', Date.now().toString());
-      window.dispatchEvent(new Event('payment-request-updated'));
-      
       toast.success('Pagamento programado com sucesso.');
       setSelectedRequest(null);
       setInstallmentSchedules([]);
@@ -368,100 +355,85 @@ export const SchedulingPage = () => {
   }, [requests]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Abas de filtro */}
-      <section className="space-y-4 rounded-lg border border-neutral-200 bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-semibold text-japhub-black">Programação de Pagamentos</h1>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4">
-          <FilterTabs
-            tabs={schedulingTabsWithCounts}
-            activeTab={tabFilter}
-            onChange={(id) => setTabFilter(id as SchedulingTabKey)}
-            className="flex-1 min-w-[200px]"
-          />
+      <section className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex-1">
           <SearchBar
             placeholder="Buscar por tipo de despesa ou fornecedor..."
             value={searchTerm}
             onChange={setSearchTerm}
-            className="flex-1 min-w-[200px]"
+          />
+        </div>
+        <div className="w-full md:w-auto">
+          <FilterTabs
+            tabs={schedulingTabsWithCounts}
+            activeTab={tabFilter}
+            onChange={(id) => setTabFilter(id as SchedulingTabKey)}
           />
         </div>
       </section>
 
-      {/* Filtros de Data - Moderno e Compacto */}
-      <section className="rounded-lg border border-neutral-200 bg-white p-4">
-        <div className="space-y-3">
-          <DateRangePicker
-            dueDateRange={dueStart && dueEnd ? { startDate: dueStart, endDate: dueEnd } : undefined}
-            createdDateRange={createdStart && createdEnd ? { startDate: createdStart, endDate: createdEnd } : undefined}
-            onDueDateRangeChange={(range) => {
-              if (range) {
-                setDueStart(range.startDate);
-                setDueEnd(range.endDate);
-              } else {
-                setDueStart('');
-                setDueEnd('');
-              }
-            }}
-            onCreatedDateRangeChange={(range) => {
-              if (range) {
-                setCreatedStart(range.startDate);
-                setCreatedEnd(range.endDate);
-              } else {
-                setCreatedStart('');
-                setCreatedEnd('');
-              }
-            }}
+      {/* Filtros adicionais (datas) */}
+      <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <label className="flex flex-col gap-1 text-sm">
+          Data de vencimento inicial
+          <input
+            type="date"
+            value={dueStart}
+            onChange={(e) => setDueStart(e.target.value)}
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
           />
-          {/* Indicador de Filtros Ativos */}
-          {(dueStart || dueEnd || createdStart || createdEnd) && (
-            <div className="flex items-center gap-2 text-xs text-blue-600 bg-blue-50 px-3 py-2 rounded-lg border border-blue-200">
-              <Filter className="h-3.5 w-3.5" />
-              <span className="font-medium">Filtros de data ativos</span>
-              <button
-                onClick={() => {
-                  setDueStart('');
-                  setDueEnd('');
-                  setCreatedStart('');
-                  setCreatedEnd('');
-                }}
-                className="ml-auto text-blue-600 hover:text-blue-700 underline font-medium transition-colors"
-                aria-label="Limpar todos os filtros de data"
-              >
-                Limpar todos
-              </button>
-            </div>
-          )}
-        </div>
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Data de vencimento final
+          <input
+            type="date"
+            value={dueEnd}
+            onChange={(e) => setDueEnd(e.target.value)}
+            min={dueStart || undefined}
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Data de criação inicial
+          <input
+            type="date"
+            value={createdStart}
+            onChange={(e) => setCreatedStart(e.target.value)}
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Data de criação final
+          <input
+            type="date"
+            value={createdEnd}
+            onChange={(e) => setCreatedEnd(e.target.value)}
+            min={createdStart || undefined}
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+          />
+        </label>
       </section>
 
-      {/* Métricas - Redesenhadas com Hierarquia Visual */}
-      <section className="grid gap-4 md:grid-cols-3">
+      <section className="grid gap-6 md:grid-cols-3">
         <MetricCard
           title="Aguardando programação"
           value={`${summary.awaiting}`}
           caption="Solicitações prontas para definir forma de pagamento e data."
-          icon={Clock4}
-          variant="warning"
+          icon={<Clock4 className="h-8 w-8" />}
         />
         <MetricCard
           title="Pagamentos programados"
           value={`${summary.scheduled}`}
           caption="Pagamentos com data definida aguardando execução."
-          icon={CreditCard}
-          variant="info"
+          icon={<CreditCard className="h-8 w-8" />}
         />
         <MetricCard
           title="Valor programado"
           value={formatCurrencyBRL(summary.totalScheduledValue)}
           caption="Somatório de pagamentos já em fila."
-          icon={Receipt}
-          variant="success"
+          icon={<Receipt className="h-8 w-8" />}
         />
       </section>
 
@@ -476,7 +448,7 @@ export const SchedulingPage = () => {
           }
         />
       ) : (
-        <div className="space-y-4">
+        <div className="grid gap-6">
       {requests.map((request) => (
         <PaymentRequestCard
           key={request.id}

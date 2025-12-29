@@ -30,17 +30,25 @@ export const CreatePaymentRequestSchema = z.object({
   requestType: paymentRequestTypeEnum,
   expenseType: z.string().max(150).optional().or(z.literal('')).optional(),
   costCenter: z.string().min(2).max(50),
-  supplierName: z.string().max(150).optional(),
-  supplierCnpj: z
-    .string()
-    .refine((val) => {
-      if (!val) return true; // Opcional quando não fornecido
-      // Aceita CNPJ com ou sem formatação (apenas dígitos ou formatado)
-      const digitsOnly = val.replace(/[^\d]/g, '');
-      return digitsOnly.length === 14;
-    }, 'CNPJ deve ter 14 dígitos')
-    .optional(),
-  documentNumber: z.string().max(100).optional(),
+  supplierName: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(150).optional()
+  ),
+  supplierCnpj: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string()
+      .optional()
+      .refine((val) => {
+        if (!val) return true; // Opcional quando não fornecido
+        // Aceita CNPJ com ou sem formatação (apenas dígitos ou formatado)
+        const digitsOnly = val.replace(/[^\d]/g, '');
+        return digitsOnly.length === 14;
+      }, 'CNPJ deve ter 14 dígitos')
+  ),
+  documentNumber: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(100).optional()
+  ),
   amount: z.coerce.number().positive(),
   dueDate: z.coerce.date().optional(),
   description: z.string().max(2000).optional(),
@@ -65,31 +73,14 @@ export const CreatePaymentRequestSchema = z.object({
   beneficiaryName: z.string().max(150).optional(),
   cardLastDigits: z.string().max(4).optional(),
 }).superRefine((data, ctx) => {
-  if (data.requestType === 'SUPPLIER' || data.requestType === 'BILLS') {
-    if (!data.supplierName) {
-      ctx.addIssue({
-        path: ['supplierName'],
-        code: z.ZodIssueCode.custom,
-        message: 'Nome do fornecedor/empresa é obrigatório para este tipo de pagamento.'
-      });
-    }
-
-    if (!data.supplierCnpj) {
-      ctx.addIssue({
-        path: ['supplierCnpj'],
-        code: z.ZodIssueCode.custom,
-        message: 'CNPJ é obrigatório para este tipo de pagamento.'
-      });
-    }
-
-    // Número NF obrigatório exceto se despesa não contabilizada
-    if (!data.documentNumber && !data.isUnaccountedExpense) {
-      ctx.addIssue({
-        path: ['documentNumber'],
-        code: z.ZodIssueCode.custom,
-        message: 'Número do documento é obrigatório para fornecedores.'
-      });
-    }
+  // Número NF obrigatório apenas se houver fornecedor preenchido e não for despesa não contabilizada
+  const hasSupplier = data.supplierName && typeof data.supplierName === 'string' && data.supplierName.trim().length > 0;
+  if (hasSupplier && (!data.documentNumber || (typeof data.documentNumber === 'string' && !data.documentNumber.trim())) && !data.isUnaccountedExpense) {
+    ctx.addIssue({
+      path: ['documentNumber'],
+      code: z.ZodIssueCode.custom,
+      message: 'Número do documento é obrigatório quando há fornecedor.'
+    });
   }
 
   // Validar que soma das parcelas = valor total
@@ -128,15 +119,6 @@ export const CreatePaymentRequestSchema = z.object({
       path: ['description'],
       code: z.ZodIssueCode.custom,
       message: 'Descrição é obrigatória.'
-    });
-  }
-
-  // Validar que fornecedor é obrigatório (exceto para INTERNAL)
-  if (data.requestType !== 'INTERNAL' && (!data.supplierName || !data.supplierName.trim())) {
-    ctx.addIssue({
-      path: ['supplierName'],
-      code: z.ZodIssueCode.custom,
-      message: 'Fornecedor é obrigatório.'
     });
   }
 
@@ -294,32 +276,70 @@ export const SchedulePaymentSchema = z.object({
   status: scheduleStatusEnum.default('SCHEDULED'),
   attachmentIds: z.array(z.string().uuid()).optional()
 }).superRefine((data, ctx) => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  // Função auxiliar para extrair YYYY-MM-DD de uma string ISO
+  const extractDateFromISO = (isoString: string): string | null => {
+    // Se for formato ISO (YYYY-MM-DDTHH:mm:ss.sssZ ou similar)
+    const match = isoString.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (match) {
+      return `${match[1]}-${match[2]}-${match[3]}`;
+    }
+    return null;
+  };
+
+  // Função auxiliar para normalizar data para YYYY-MM-DD
+  const normalizeDate = (date: Date | string): string => {
+    // Se for string, tentar extrair diretamente
+    if (typeof date === 'string') {
+      const extracted = extractDateFromISO(date);
+      if (extracted) return extracted;
+      // Se não conseguir extrair, converter para Date
+      date = new Date(date);
+    }
+    
+    // Para Date, usar métodos locais (já está no timezone do servidor)
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  // Criar data de hoje no timezone local
+  const now = new Date();
+  const todayStr = normalizeDate(now);
 
   // Se tem parcelas, validar cada uma
   if (data.installments && data.installments.length > 0) {
     data.installments.forEach((installment, index) => {
-      // Converter para Date se ainda não for
-      const scheduledDate = installment.scheduledDate instanceof Date 
-        ? new Date(installment.scheduledDate)
-        : new Date(installment.scheduledDate);
+      // Normalizar a data para string YYYY-MM-DD
+      // Se for string ISO, extrair diretamente a parte da data antes de converter
+      let scheduledDateStr: string;
       
-      // Verificar se a data é válida
-      if (isNaN(scheduledDate.getTime())) {
-        ctx.addIssue({
-          path: ['installments', index, 'scheduledDate'],
-          code: z.ZodIssueCode.custom,
-          message: 'Data programada inválida.'
-        });
-        return;
+      if (installment.scheduledDate instanceof Date) {
+        scheduledDateStr = normalizeDate(installment.scheduledDate);
+      } else {
+        const dateStr = String(installment.scheduledDate);
+        // Tentar extrair diretamente da string ISO primeiro
+        const extracted = extractDateFromISO(dateStr);
+        if (extracted) {
+          scheduledDateStr = extracted;
+        } else {
+          // Se não conseguir extrair, converter para Date e normalizar
+          const scheduledDate = new Date(dateStr);
+          if (isNaN(scheduledDate.getTime())) {
+            ctx.addIssue({
+              path: ['installments', index, 'scheduledDate'],
+              code: z.ZodIssueCode.custom,
+              message: 'Data programada inválida.'
+            });
+            return;
+          }
+          scheduledDateStr = normalizeDate(scheduledDate);
+        }
       }
       
-      // Zerar horas da data programada para comparar apenas a data (no timezone local)
-      const scheduledDateOnly = new Date(scheduledDate.getFullYear(), scheduledDate.getMonth(), scheduledDate.getDate());
-      
       // Permitir hoje ou futuro (não pode ser anterior a hoje)
-      if (scheduledDateOnly < today) {
+      // Comparar strings YYYY-MM-DD (ordem lexicográfica funciona para datas)
+      if (scheduledDateStr < todayStr) {
         ctx.addIssue({
           path: ['installments', index, 'scheduledDate'],
           code: z.ZodIssueCode.custom,
@@ -329,24 +349,44 @@ export const SchedulePaymentSchema = z.object({
     });
   } else if (data.scheduledDate) {
     // Validação para pagamento único (sem parcelas)
-    // Converter para Date se ainda não for
-    const scheduledDate = data.scheduledDate instanceof Date 
-      ? new Date(data.scheduledDate)
-      : new Date(data.scheduledDate);
+    // Normalizar a data para string YYYY-MM-DD
+    let scheduledDateStr: string;
     
-    // Verificar se a data é válida
-    if (isNaN(scheduledDate.getTime())) {
+    if (data.scheduledDate instanceof Date) {
+      scheduledDateStr = normalizeDate(data.scheduledDate);
+    } else {
+      const dateStr = String(data.scheduledDate);
+      // Tentar extrair diretamente da string ISO primeiro
+      const extracted = extractDateFromISO(dateStr);
+      if (extracted) {
+        scheduledDateStr = extracted;
+      } else {
+        // Se não conseguir extrair, converter para Date e normalizar
+        const scheduledDate = new Date(dateStr);
+        if (isNaN(scheduledDate.getTime())) {
+          ctx.addIssue({
+            path: ['scheduledDate'],
+            code: z.ZodIssueCode.custom,
+            message: 'Data programada inválida.'
+          });
+          return;
+        }
+        scheduledDateStr = normalizeDate(scheduledDate);
+      }
+    }
+    
+    // Verificar se a data é válida (já normalizada)
+    if (!scheduledDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(scheduledDateStr)) {
       ctx.addIssue({
         path: ['scheduledDate'],
         code: z.ZodIssueCode.custom,
         message: 'Data programada inválida.'
       });
     } else {
-      // Zerar horas da data programada para comparar apenas a data (no timezone local)
-      const scheduledDateOnly = new Date(scheduledDate.getFullYear(), scheduledDate.getMonth(), scheduledDate.getDate());
       
       // Permitir hoje ou futuro (não pode ser anterior a hoje)
-      if (scheduledDateOnly < today) {
+      // Comparar strings YYYY-MM-DD (ordem lexicográfica funciona para datas)
+      if (scheduledDateStr < todayStr) {
         ctx.addIssue({
           path: ['scheduledDate'],
           code: z.ZodIssueCode.custom,

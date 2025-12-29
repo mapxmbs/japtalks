@@ -85,6 +85,7 @@ export const PaymentRequestsPage = () => {
   });
 
   const selectedRequestType = watch('requestType');
+  const [hasSupplier, setHasSupplier] = useState(false);
 
   // Debounce do searchTerm para evitar requisições excessivas
   useEffect(() => {
@@ -157,15 +158,18 @@ export const PaymentRequestsPage = () => {
         ...payload,
         amount: Number(payload.amount),
         dueDate: new Date(payload.dueDate).toISOString(),
-        supplierCnpj:
-          payload.supplierCnpj?.replace(/[^\d]/g, '') ?? undefined,
-        documentNumber: payload.documentNumber?.trim() || undefined,
+        supplierName: hasSupplier ? (payload.supplierName?.trim() || undefined) : undefined,
+        supplierCnpj: hasSupplier
+          ? (payload.supplierCnpj?.replace(/[^\d]/g, '') || undefined)
+          : undefined,
+        documentNumber: hasSupplier ? (payload.documentNumber?.trim() || undefined) : undefined,
       };
 
       await japFinanceApi.createRequest(prepared);
       toast.success('Solicitação criada com sucesso!');
       setShowCreateModal(false);
       reset();
+      setHasSupplier(false);
       fetchRequests();
     } catch (error: any) {
       console.error(error);
@@ -246,12 +250,20 @@ export const PaymentRequestsPage = () => {
 
       <OverlayModal
         isOpen={showCreateModal}
-        onClose={() => setShowCreateModal(false)}
+        onClose={() => {
+          setShowCreateModal(false);
+          reset();
+          setHasSupplier(false);
+        }}
         title="Nova solicitação de pagamento"
         description="Preencha os dados obrigatórios para iniciar o fluxo de aprovação."
         footer={
           <>
-            <Button variant="ghost" onClick={() => setShowCreateModal(false)}>
+            <Button variant="ghost" onClick={() => {
+              setShowCreateModal(false);
+              reset();
+              setHasSupplier(false);
+            }}>
               Cancelar
             </Button>
             <Button onClick={onCreateRequest} isLoading={isSubmitting}>
@@ -283,6 +295,10 @@ export const PaymentRequestsPage = () => {
                       supplierCnpj: newType === 'INTERNAL' ? undefined : current.supplierCnpj,
                       budgetRequired: newType === 'INTERNAL' ? true : false,
                     });
+                    // Resetar checkbox se mudar para INTERNAL
+                    if (newType === 'INTERNAL') {
+                      setHasSupplier(false);
+                    }
                   }}
                 >
                   <option value="INTERNAL">Pagamento interno</option>
@@ -306,36 +322,59 @@ export const PaymentRequestsPage = () => {
           </section>
 
           {/* Seção 2: Dados do Fornecedor (Condicional) */}
-          {selectedRequestType === 'SUPPLIER' && (
+          {(selectedRequestType === 'SUPPLIER' || selectedRequestType === 'BILLS') && (
             <section className="space-y-4">
-              <div className="border-b border-neutral-100 pb-2">
+              <div className="border-b border-neutral-100 pb-2 flex items-center justify-between">
                 <h3 className="text-sm font-semibold uppercase tracking-wider text-japhub-gray-medium">Dados do Fornecedor</h3>
-              </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                <label className="flex flex-col gap-2">
-                  <span className="text-sm font-medium text-japhub-black">
-                    Fornecedor <span className="text-error-600">*</span>
-                  </span>
+                <div className="flex items-center gap-2">
                   <input
-                    type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-japhub-black shadow-sm transition-all focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                    placeholder="Razão social do fornecedor"
-                    {...register('supplierName', { required: selectedRequestType === 'SUPPLIER' })}
+                    type="checkbox"
+                    id="hasSupplier"
+                    checked={hasSupplier}
+                    onChange={(e) => {
+                      setHasSupplier(e.target.checked);
+                      if (!e.target.checked) {
+                        reset({
+                          ...getValues(),
+                          supplierName: undefined,
+                          supplierCnpj: undefined,
+                        });
+                      }
+                    }}
+                    className="h-4 w-4 rounded border-japhub-gray-medium text-info-600 focus:ring-2 focus:ring-info-200"
                   />
-                </label>
+                  <label htmlFor="hasSupplier" className="text-sm font-medium text-japhub-black cursor-pointer">
+                    Tem fornecedor
+                  </label>
+                </div>
+              </div>
+              {hasSupplier && (
+                <div className="grid gap-4 md:grid-cols-2">
+                  <label className="flex flex-col gap-2">
+                    <span className="text-sm font-medium text-japhub-black">
+                      Fornecedor
+                    </span>
+                    <input
+                      type="text"
+                      className="rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-japhub-black shadow-sm transition-all focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      placeholder="Razão social do fornecedor"
+                      {...register('supplierName')}
+                    />
+                  </label>
 
-                <label className="flex flex-col gap-2">
-                  <span className="text-sm font-medium text-japhub-black">
-                    CNPJ <span className="text-error-600">*</span>
-                  </span>
-                  <input
-                    type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-japhub-black shadow-sm transition-all focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                    placeholder="00.000.000/0000-00"
-                    {...register('supplierCnpj', { required: selectedRequestType === 'SUPPLIER' })}
-                  />
-                </label>
-              </div>
+                  <label className="flex flex-col gap-2">
+                    <span className="text-sm font-medium text-japhub-black">
+                      CNPJ
+                    </span>
+                    <input
+                      type="text"
+                      className="rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm text-japhub-black shadow-sm transition-all focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      placeholder="00.000.000/0000-00"
+                      {...register('supplierCnpj')}
+                    />
+                  </label>
+                </div>
+              )}
             </section>
           )}
 

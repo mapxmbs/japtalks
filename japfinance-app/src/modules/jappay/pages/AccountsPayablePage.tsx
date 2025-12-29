@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
-import { flushSync } from 'react-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
-import { Clock4, CreditCard, Receipt, CheckCircle2, Filter } from 'lucide-react';
+import { Clock4, CreditCard, Receipt, CheckCircle2 } from 'lucide-react';
 import { japFinanceApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule, ExecutePaymentPayload } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
@@ -13,7 +12,6 @@ import { MetricCard } from '../../../components/ui/MetricCard';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { SearchBar } from '../../../components/ui/SearchBar';
 import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
-import { DateRangePicker } from '../../../components/ui/DateRangePicker';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
@@ -32,8 +30,6 @@ export const AccountsPayablePage = () => {
   const [scheduleToExecute, setScheduleToExecute] = useState<PaymentSchedule | null>(null);
   const [paymentAttachments, setPaymentAttachments] = useState<UploadedFile[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isOpeningPaymentModal, setIsOpeningPaymentModal] = useState<string | null>(null); // ID da request sendo carregada
-  const openingModalRef = useRef<string | null>(null); // Ref para prevenir múltiplas chamadas (não causa re-render)
   const [searchTerm, setSearchTerm] = useState('');
   const [tabFilter, setTabFilter] = useState<AccountsPayableTabKey>('pending');
   const [dueStart, setDueStart] = useState<string>('');
@@ -69,45 +65,17 @@ export const AccountsPayablePage = () => {
         excludePaymentMethod: 'CARD', // Excluir despesas de cartão (são faturas mensais, não entram no fluxo de pagamento)
       });
       
-      // Filtrar para incluir solicitações com parcelas pendentes
+      // Filtrar para incluir solicitações com parcelas pendentes que têm schedules ou estão próximas do vencimento
       const filteredData = allData.filter((request) => {
-        // Se tem parcelas, verificar se há parcelas pendentes
+        // Se tem parcelas, verificar se há parcelas não pagas
         if (request.installments && request.installments.length > 0) {
           const unpaidInstallments = request.installments.filter(i => !i.paidAt);
+          // Se tem parcelas não pagas, sempre incluir (independente de schedule ou data de vencimento)
           if (unpaidInstallments.length > 0) {
-            // Se o status é SCHEDULED ou AWAITING_SCHEDULING e há parcelas pendentes, sempre incluir
-            // Isso garante que solicitações com pagamentos parciais continuem visíveis
-            if (request.status === 'SCHEDULED' || request.status === 'AWAITING_SCHEDULING') {
-              return true;
-            }
-            
-            // Verificar se há schedules pendentes para essas parcelas
-            const pendingSchedules = request.schedules?.filter(s => 
-              (s.status === 'SCHEDULED' || s.status === 'PENDING') &&
-              unpaidInstallments.some(inst => inst.id === (s as any).installmentId)
-            ) || [];
-            
-            // Incluir se tem schedule pendente
-            if (pendingSchedules.length > 0) {
-              return true;
-            }
-            
-            // Verificar se próxima parcela está próxima do vencimento (30 dias)
-            const nextInstallment = unpaidInstallments
-              .sort((a, b) => {
-                const dateA = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
-                const dateB = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
-                return dateA - dateB;
-              })[0];
-            
-            if (nextInstallment && nextInstallment.dueDate) {
-              const daysUntilDue = Math.ceil(
-                (new Date(nextInstallment.dueDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
-              );
-              // Incluir se está dentro de 30 dias do vencimento
-              return daysUntilDue <= 30;
-            }
+            return true;
           }
+          // Se todas as parcelas foram pagas, não incluir aqui (vai para "Concluídas")
+          return false;
         }
         
         // Comportamento padrão para solicitações sem parcelas
@@ -118,11 +86,26 @@ export const AccountsPayablePage = () => {
       
       // Filtrar por aba selecionada
       if (tabFilter === 'pending') {
-        setRequests(filteredData.filter((item) => 
-          item.status === 'AWAITING_SCHEDULING' || item.status === 'SCHEDULED'
-        ));
+        setRequests(filteredData.filter((item) => {
+          // Se tem parcelas, verificar se há parcelas não pagas
+          if (item.installments && item.installments.length > 0) {
+            const unpaidInstallments = item.installments.filter(i => !i.paidAt);
+            // Incluir se tem parcelas não pagas (independente do status)
+            return unpaidInstallments.length > 0;
+          }
+          // Para solicitações sem parcelas, usar filtro de status padrão
+          return item.status === 'AWAITING_SCHEDULING' || item.status === 'SCHEDULED';
+        }));
       } else {
-        setRequests(filteredData.filter((item) => item.status === 'PAID'));
+        setRequests(filteredData.filter((item) => {
+          // Se tem parcelas, só mostrar se TODAS foram pagas
+          if (item.installments && item.installments.length > 0) {
+            const unpaidInstallments = item.installments.filter(i => !i.paidAt);
+            return unpaidInstallments.length === 0 && item.status === 'PAID';
+          }
+          // Para solicitações sem parcelas, usar filtro de status padrão
+          return item.status === 'PAID';
+        }));
       }
     } catch (error) {
       console.error(error);
@@ -134,10 +117,26 @@ export const AccountsPayablePage = () => {
 
   // Calcular totais para as abas
   const tabCounts = useMemo(() => {
-    const pending = allRequests.filter((item) => 
-      item.status === 'AWAITING_SCHEDULING' || item.status === 'SCHEDULED'
-    ).length;
-    const completed = allRequests.filter((item) => item.status === 'PAID').length;
+    const pending = allRequests.filter((item) => {
+      // Se tem parcelas, verificar se há parcelas não pagas
+      if (item.installments && item.installments.length > 0) {
+        const unpaidInstallments = item.installments.filter(i => !i.paidAt);
+        return unpaidInstallments.length > 0;
+      }
+      // Para solicitações sem parcelas, usar filtro de status padrão
+      return item.status === 'AWAITING_SCHEDULING' || item.status === 'SCHEDULED';
+    }).length;
+    
+    const completed = allRequests.filter((item) => {
+      // Se tem parcelas, só contar como concluído se TODAS foram pagas
+      if (item.installments && item.installments.length > 0) {
+        const unpaidInstallments = item.installments.filter(i => !i.paidAt);
+        return unpaidInstallments.length === 0 && item.status === 'PAID';
+      }
+      // Para solicitações sem parcelas, usar filtro de status padrão
+      return item.status === 'PAID';
+    }).length;
+    
     return { pending, completed };
   }, [allRequests]);
 
@@ -150,64 +149,12 @@ export const AccountsPayablePage = () => {
     fetchRequests();
   }, [fetchRequests]);
 
-  // Listener para atualizar quando pagamento é executado ou outras ações são realizadas
-  useEffect(() => {
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'payment-executed' && e.newValue) {
-        // Pagamento foi executado, recarregar dados
-        fetchRequests();
-        localStorage.removeItem('payment-executed');
-      } else if (e.key === 'payment-request-updated' && e.newValue) {
-        // Solicitação foi atualizada (status, cancelamento, etc), recarregar dados
-        fetchRequests();
-        localStorage.removeItem('payment-request-updated');
-      }
-    };
-
-    const handlePaymentExecuted = () => {
-      // Pagamento foi executado na mesma aba, recarregar dados
-      fetchRequests();
-      localStorage.removeItem('payment-executed');
-    };
-
-    const handleRequestUpdated = () => {
-      // Solicitação foi atualizada na mesma aba, recarregar dados
-      fetchRequests();
-      localStorage.removeItem('payment-request-updated');
-    };
-
-    window.addEventListener('storage', handleStorageChange);
-    window.addEventListener('payment-executed', handlePaymentExecuted);
-    window.addEventListener('payment-request-updated', handleRequestUpdated);
-
-    return () => {
-      window.removeEventListener('storage', handleStorageChange);
-      window.removeEventListener('payment-executed', handlePaymentExecuted);
-      window.removeEventListener('payment-request-updated', handleRequestUpdated);
-    };
-  }, [fetchRequests]);
-
   const openMarkAsPaid = async (request: PaymentRequest) => {
-    // Prevenir múltiplas chamadas simultâneas usando ref (não causa re-render)
-    if (openingModalRef.current === request.id) {
-      console.log('[AccountsPayablePage] openMarkAsPaid já em execução, ignorando chamada duplicada');
-      return;
-    }
-    
-    // Definir loading imediatamente antes de qualquer operação assíncrona
-    // Usar flushSync para garantir que o estado seja atualizado de forma síncrona e force re-render
-    openingModalRef.current = request.id;
-    flushSync(() => {
-      setIsOpeningPaymentModal(request.id);
-    });
-    
     try {
       // Buscar dados completos para garantir que temos todas as schedules e parcelas
       const full = await japFinanceApi.getRequest(request.id);
       if (!full) {
         toast.error('Não foi possível carregar a solicitação.');
-        setIsOpeningPaymentModal(null);
-        openingModalRef.current = null;
         return;
       }
 
@@ -218,8 +165,6 @@ export const AccountsPayablePage = () => {
 
       if (pendingSchedules.length === 0) {
         toast.error('Nenhuma programação pendente encontrada para executar.');
-        setIsOpeningPaymentModal(null);
-        openingModalRef.current = null;
         return;
       }
 
@@ -258,15 +203,9 @@ export const AccountsPayablePage = () => {
         notes: '',
       });
       setPaymentAttachments([]);
-      
-      // Limpar loading após abrir o modal com sucesso
-      setIsOpeningPaymentModal(null);
-      openingModalRef.current = null;
     } catch (error) {
       console.error(error);
       toast.error('Não foi possível carregar a programação.');
-      setIsOpeningPaymentModal(null);
-      openingModalRef.current = null;
     }
   };
 
@@ -309,17 +248,12 @@ export const AccountsPayablePage = () => {
       }
       
       toast.success('Pagamento marcado como pago com sucesso.');
-      
-      // Disparar evento para atualizar dashboard em outras abas/páginas
-      localStorage.setItem('payment-executed', Date.now().toString());
-      // Disparar evento customizado para mesma aba
-      window.dispatchEvent(new Event('payment-executed'));
-      
       setSelectedRequestForPayment(null);
       setScheduleToExecute(null);
       setPaymentAttachments([]);
       resetPayment();
-      fetchRequests();
+      // Recarregar lista para atualizar status e parcelas pagas
+      await fetchRequests();
     } catch (error) {
       console.error(error);
       toast.error('Não foi possível marcar como pago.');
@@ -334,99 +268,86 @@ export const AccountsPayablePage = () => {
   }, [requests]);
 
   return (
-    <div className="space-y-6">
-      <section className="space-y-4 rounded-lg border border-neutral-200 bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-semibold text-japhub-black">Contas a Pagar</h1>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4">
-          <FilterTabs
-            tabs={accountsPayableTabsWithCounts}
-            activeTab={tabFilter}
-            onChange={(id) => setTabFilter(id as AccountsPayableTabKey)}
-            className="flex-1 min-w-[200px]"
-          />
+    <div className="space-y-8">
+      {/* Abas de filtro */}
+      <section className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex-1">
           <SearchBar
             placeholder="Buscar por tipo de despesa ou fornecedor..."
             value={searchTerm}
             onChange={setSearchTerm}
-            className="flex-1 min-w-[200px]"
+          />
+        </div>
+        <div className="w-full md:w-auto">
+          <FilterTabs
+            tabs={accountsPayableTabsWithCounts}
+            activeTab={tabFilter}
+            onChange={(id) => setTabFilter(id as AccountsPayableTabKey)}
           />
         </div>
       </section>
 
-      {/* Filtros de Data - Moderno e Compacto */}
-      <section className="rounded-lg border border-neutral-200 bg-white p-4">
-        <div className="space-y-3">
-          <DateRangePicker
-            dueDateRange={dueStart && dueEnd ? { startDate: dueStart, endDate: dueEnd } : undefined}
-            createdDateRange={createdStart && createdEnd ? { startDate: createdStart, endDate: createdEnd } : undefined}
-            onDueDateRangeChange={(range) => {
-              if (range) {
-                setDueStart(range.startDate);
-                setDueEnd(range.endDate);
-              } else {
-                setDueStart('');
-                setDueEnd('');
-              }
-            }}
-            onCreatedDateRangeChange={(range) => {
-              if (range) {
-                setCreatedStart(range.startDate);
-                setCreatedEnd(range.endDate);
-              } else {
-                setCreatedStart('');
-                setCreatedEnd('');
-              }
-            }}
+      {/* Filtros adicionais */}
+      <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <label className="flex flex-col gap-1 text-sm">
+          Data de vencimento inicial
+          <input
+            type="date"
+            value={dueStart}
+            onChange={(e) => setDueStart(e.target.value)}
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
           />
-          {/* Indicador de Filtros Ativos */}
-          {(dueStart || dueEnd || createdStart || createdEnd) && (
-            <div className="flex items-center gap-2 text-xs text-blue-600 bg-blue-50 px-3 py-2 rounded-lg border border-blue-200">
-              <Filter className="h-3.5 w-3.5" />
-              <span className="font-medium">Filtros de data ativos</span>
-              <button
-                onClick={() => {
-                  setDueStart('');
-                  setDueEnd('');
-                  setCreatedStart('');
-                  setCreatedEnd('');
-                }}
-                className="ml-auto text-blue-600 hover:text-blue-700 underline font-medium transition-colors"
-                aria-label="Limpar todos os filtros de data"
-              >
-                Limpar todos
-              </button>
-            </div>
-          )}
-        </div>
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Data de vencimento final
+          <input
+            type="date"
+            value={dueEnd}
+            onChange={(e) => setDueEnd(e.target.value)}
+            min={dueStart || undefined}
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Data de criação inicial
+          <input
+            type="date"
+            value={createdStart}
+            onChange={(e) => setCreatedStart(e.target.value)}
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Data de criação final
+          <input
+            type="date"
+            value={createdEnd}
+            onChange={(e) => setCreatedEnd(e.target.value)}
+            min={createdStart || undefined}
+            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+          />
+        </label>
       </section>
 
-      {/* Métricas - Redesenhadas com Hierarquia Visual */}
-      <section className="grid gap-4 md:grid-cols-3">
+      {/* Métricas */}
+      <section className="grid gap-6 md:grid-cols-3">
         <MetricCard
           title="Aguardando programação"
           value={`${summary.awaiting}`}
           caption="Solicitações prontas para definir forma de pagamento e data."
-          icon={Clock4}
-          variant="warning"
+          icon={<Clock4 className="h-8 w-8" />}
         />
         <MetricCard
           title="Pagamentos programados"
           value={`${summary.scheduled}`}
           caption="Pagamentos com data definida aguardando execução."
-          icon={CreditCard}
-          variant="info"
+          icon={<CreditCard className="h-8 w-8" />}
         />
         <MetricCard
           title="Valor total"
           value={formatCurrencyBRL(summary.totalValue)}
           caption="Somatório de todas as contas a pagar."
-          icon={Receipt}
-          variant="success"
+          icon={<Receipt className="h-8 w-8" />}
         />
       </section>
 
@@ -442,24 +363,20 @@ export const AccountsPayablePage = () => {
           }
         />
       ) : (
-        <div className="space-y-4">
-          {requests.map((request) => {
-            const isLoading = isOpeningPaymentModal === request.id;
-            return (
-              <PaymentRequestCard
-                key={request.id}
-                request={request}
-                onSchedule={() => openMarkAsPaid(request)}
-                onExecute={(schedule, req) => openMarkAsPaid(req || request)}
-                onOpenDetails={() => setSelectedRequestForDetails(request)}
-                onViewHistory={(req) => {
-                  setSelectedRequestForHistory(req);
-                }}
-                hidePrimaryAction={false}
-                isPrimaryActionLoading={isLoading}
-              />
-            );
-          })}
+        <div className="grid gap-6">
+          {requests.map((request) => (
+            <PaymentRequestCard
+              key={request.id}
+              request={request}
+              onSchedule={() => openMarkAsPaid(request)}
+              onExecute={() => openMarkAsPaid(request)}
+              onOpenDetails={() => setSelectedRequestForDetails(request)}
+              onViewHistory={(req) => {
+                setSelectedRequestForHistory(req);
+              }}
+              hidePrimaryAction={false}
+            />
+          ))}
         </div>
       )}
 
@@ -470,8 +387,6 @@ export const AccountsPayablePage = () => {
           setSelectedRequestForPayment(null);
           setScheduleToExecute(null);
           setPaymentAttachments([]);
-          setIsOpeningPaymentModal(null);
-          openingModalRef.current = null;
           resetPayment();
         }}
         title="Marcar como Pago"
@@ -585,8 +500,8 @@ export const AccountsPayablePage = () => {
               >
                 Cancelar
               </Button>
-              <Button type="submit" isLoading={isMarkingAsPaid}>
-                Marcar como Pago
+              <Button type="submit" disabled={isMarkingAsPaid}>
+                {isMarkingAsPaid ? 'Marcando...' : 'Marcar como Pago'}
               </Button>
             </div>
           </form>

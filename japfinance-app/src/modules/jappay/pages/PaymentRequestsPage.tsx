@@ -75,6 +75,22 @@ const STATUS_TABS: FilterTab[] = [
   { id: 'rejected', label: 'Reprovadas', variant: 'danger' },
 ];
 
+// Padrões de parcelamento pré-definidos para PIX e Boleto
+type InstallmentPattern = '30/60' | '30/60/90' | '28/56' | '30/60/90/120';
+
+interface InstallmentPatternConfig {
+  id: InstallmentPattern;
+  label: string;
+  days: number[]; // Dias após a entrada para cada parcela
+}
+
+const INSTALLMENT_PATTERNS: InstallmentPatternConfig[] = [
+  { id: '30/60', label: '30/60 dias', days: [30, 60] },
+  { id: '30/60/90', label: '30/60/90 dias', days: [30, 60, 90] },
+  { id: '28/56', label: '28/56 dias', days: [28, 56] },
+  { id: '30/60/90/120', label: '30/60/90/120 dias', days: [30, 60, 90, 120] },
+];
+
 export const PaymentRequestsPage = () => {
   const navigate = useNavigate();
   const { canCreateRequests, canViewAllRequests, canApprove, canExecutePayments } = useModulePermissions();
@@ -91,10 +107,12 @@ export const PaymentRequestsPage = () => {
   const [expenseUnits, setExpenseUnits] = useState<Array<{ id: string; name: string; code?: string }>>([]);
   const [isLoadingExpenseItems, setIsLoadingExpenseItems] = useState(false);
   const [selectedExpenseItem, setSelectedExpenseItem] = useState<any>(null);
-  const [installmentType, setInstallmentType] = useState<'single' | 'installments'>('single');
+  const [installmentType, setInstallmentType] = useState<'single' | 'installments' | 'down_payment_installments'>('single');
   const [installments, setInstallments] = useState<PaymentInstallment[]>([]);
   const [installmentsCount, setInstallmentsCount] = useState<number>(1);
   const [firstInstallmentDate, setFirstInstallmentDate] = useState<string>('');
+  const [downPaymentAmount, setDownPaymentAmount] = useState<number>(0);
+  const [installmentPattern, setInstallmentPattern] = useState<InstallmentPattern | ''>('');
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [selectedRequestForHistory, setSelectedRequestForHistory] = useState<PaymentRequest | null>(null);
   const [selectedRequestForCancel, setSelectedRequestForCancel] = useState<PaymentRequest | null>(null);
@@ -138,6 +156,7 @@ export const PaymentRequestsPage = () => {
   const totalAmount = watch('amount');
   const isUnaccountedExpense = watch('isUnaccountedExpense');
   const selectedPaymentMethod = watch('paymentMethod');
+  const [hasSupplier, setHasSupplier] = useState(false);
   const [cnpjError, setCnpjError] = useState<string>('');
   const [installmentsError, setInstallmentsError] = useState<string>('');
 
@@ -280,8 +299,11 @@ export const PaymentRequestsPage = () => {
     setInstallments([]);
     setInstallmentsCount(1);
     setFirstInstallmentDate('');
+    setDownPaymentAmount(0);
+    setInstallmentPattern('');
     setCnpjError('');
     setInstallmentsError('');
+    setHasSupplier(false);
   };
 
   // Carregar itens quando centro de custo mudar (carregar todos inicialmente)
@@ -308,6 +330,8 @@ export const PaymentRequestsPage = () => {
       setInstallments([]);
       setInstallmentsCount(1);
       setFirstInstallmentDate('');
+      setDownPaymentAmount(0);
+      setInstallmentPattern('');
     }
   }, [selectedPaymentMethod]);
 
@@ -420,9 +444,62 @@ export const PaymentRequestsPage = () => {
         });
       }
       setInstallments(installments);
+    } else if (installmentType === 'down_payment_installments') {
+      // Entrada + parcelas (para PIX e BOLETO com padrões de dias)
+      if (!installmentPattern || !firstInstallmentDate || downPaymentAmount <= 0) {
+        setInstallments([]);
+        return;
+      }
+
+      const pattern = INSTALLMENT_PATTERNS.find(p => p.id === installmentPattern);
+      if (!pattern) {
+        setInstallments([]);
+        return;
+      }
+
+      const remainingAmount = amount - downPaymentAmount;
+      if (remainingAmount <= 0) {
+        setInstallments([]);
+        return;
+      }
+
+      const installments: PaymentInstallment[] = [];
+      const entryDate = createLocalDate(firstInstallmentDate);
+      
+      // Adicionar entrada (installmentNumber: 1, mas marcada como isDownPayment: true)
+      installments.push({
+        installmentNumber: 1,
+        amount: downPaymentAmount,
+        dueDate: formatLocalDate(entryDate),
+        isDownPayment: true,
+      });
+
+      // Calcular valor de cada parcela (dividir igualmente o valor restante)
+      const parcelAmount = remainingAmount / pattern.days.length;
+      
+      // Adicionar parcelas baseadas nos dias do padrão (começando em 2, pois 1 é a entrada)
+      pattern.days.forEach((days, index) => {
+        const dueDate = new Date(entryDate);
+        dueDate.setDate(dueDate.getDate() + days);
+        
+        // Ajustar última parcela para garantir soma exata
+        const isLastParcel = index === pattern.days.length - 1;
+        const finalAmount = isLastParcel 
+          ? remainingAmount - (parcelAmount * (pattern.days.length - 1))
+          : parcelAmount;
+
+        installments.push({
+          installmentNumber: index + 2, // Começar em 2 (1 é a entrada)
+          amount: finalAmount,
+          dueDate: formatLocalDate(dueDate),
+          isDownPayment: false,
+        });
+      });
+
+      setInstallments(installments);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [installmentType, totalAmount, installmentsCount, firstInstallmentDate]);
+  }, [installmentType, totalAmount, installmentsCount, firstInstallmentDate, downPaymentAmount, installmentPattern]);
 
   // Gerar parcelas quando parâmetros mudarem
   useEffect(() => {
@@ -430,9 +507,11 @@ export const PaymentRequestsPage = () => {
       generateInstallments();
     } else if (installmentType === 'installments' && installmentsCount > 0 && firstInstallmentDate) {
       generateInstallments();
+    } else if (installmentType === 'down_payment_installments' && installmentPattern && downPaymentAmount > 0 && firstInstallmentDate) {
+      generateInstallments();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [installmentType, installmentsCount, firstInstallmentDate, totalAmount]); // generateInstallments removido das dependências para evitar loop
+  }, [installmentType, installmentsCount, firstInstallmentDate, totalAmount, downPaymentAmount, installmentPattern]); // generateInstallments removido das dependências para evitar loop
 
   const onCreateRequest = handleSubmit(async (payload) => {
     try {
@@ -474,6 +553,22 @@ export const PaymentRequestsPage = () => {
         setInstallmentsError('Preencha as parcelas antes de enviar ou selecione pagamento à vista.');
         toast.error('Preencha as parcelas antes de enviar ou selecione pagamento à vista.');
         return;
+      }
+
+      // Validar entrada vs valor total (para entrada + parcelas)
+      if (installmentType === 'down_payment_installments') {
+        if (downPaymentAmount >= Number(totalAmount)) {
+          toast.error('O valor da entrada deve ser menor que o valor total');
+          return;
+        }
+        if (downPaymentAmount <= 0) {
+          toast.error('O valor da entrada deve ser maior que zero');
+          return;
+        }
+        if (!installmentPattern) {
+          toast.error('Selecione um padrão de parcelamento');
+          return;
+        }
       }
 
       // Validar soma das parcelas
@@ -523,9 +618,11 @@ export const PaymentRequestsPage = () => {
         ...payload,
         amount: Number(payload.amount),
         dueDate: finalDueDate ? localDateStringToISO(finalDueDate) : new Date().toISOString(),
-        supplierCnpj:
-          payload.supplierCnpj?.replace(/[^\d]/g, '') ?? undefined,
-        documentNumber: payload.documentNumber?.trim() || undefined,
+        supplierName: hasSupplier ? (payload.supplierName?.trim() || undefined) : undefined,
+        supplierCnpj: hasSupplier
+          ? (payload.supplierCnpj?.replace(/[^\d]/g, '') || undefined)
+          : undefined,
+        documentNumber: hasSupplier ? (payload.documentNumber?.trim() || undefined) : undefined,
         attachmentIds: uploadedFiles.map((f) => f.id),
         budgetRequired: true, // Sempre requer validação orçamentária
         // Novos campos
@@ -956,28 +1053,51 @@ export const PaymentRequestsPage = () => {
           </div>
 
           {/* Seção 3: Dados do Fornecedor */}
-          {(
-            <div className="space-y-4 pb-4 border-b border-neutral-200">
+          <div className="space-y-4 pb-4 border-b border-neutral-200">
+            <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider flex items-center gap-2">
                 🏢 Dados do Fornecedor
               </h3>
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="flex items-center gap-2">
-                  Fornecedor *
-                  <Tooltip content="Razão social completa do fornecedor ou empresa" />
-                </span>
+              <div className="flex items-center gap-2">
                 <input
-                  type="text"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-              placeholder="Razão social do fornecedor"
-              {...register('supplierName', { required: true })}
+                  type="checkbox"
+                  id="hasSupplier"
+                  checked={hasSupplier}
+                  onChange={(e) => {
+                    setHasSupplier(e.target.checked);
+                    if (!e.target.checked) {
+                      setValue('supplierName', '');
+                      setValue('supplierCnpj', '');
+                      setCnpjError('');
+                    }
+                  }}
+                  className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
                 />
-              </label>
+                <label htmlFor="hasSupplier" className="text-sm text-gray-900 cursor-pointer">
+                  Tem fornecedor
+                </label>
+              </div>
+            </div>
+            
+            {hasSupplier && (
+              <>
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="flex items-center gap-2">
+                    Fornecedor
+                    <Tooltip content="Razão social completa do fornecedor ou empresa" />
+                  </span>
+                  <input
+                    type="text"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                placeholder="Razão social do fornecedor"
+                {...register('supplierName')}
+                  />
+                </label>
 
               <div className="grid gap-3 md:grid-cols-2">
                 <label className="flex flex-col gap-1 text-sm">
                   <span className="flex items-center gap-2">
-                    CNPJ *
+                    CNPJ
                     <Tooltip content="CNPJ com dígitos verificadores válidos" />
                   </span>
                   <input
@@ -986,7 +1106,6 @@ export const PaymentRequestsPage = () => {
                     placeholder="00.000.000/0000-00"
                     maxLength={18}
                     {...register('supplierCnpj', { 
-                      required: true,
                       onChange: (e) => {
                         const maskedValue = applyCnpjMaskUtil(e.target.value);
                         e.target.value = maskedValue;
@@ -1032,21 +1151,22 @@ export const PaymentRequestsPage = () => {
                 </label>
               </div>
 
-              {/* Despesa não contabilizada */}
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="isUnaccountedExpense"
-                  {...register('isUnaccountedExpense')}
-                  className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                />
-                <label htmlFor="isUnaccountedExpense" className="flex items-center gap-2 text-sm text-gray-900">
-                  Despesa não contabilizada
-                  <Tooltip content="Marque se esta é uma despesa sem nota fiscal ou documento contábil" />
-                </label>
-              </div>
-            </div>
-          )}
+                {/* Despesa não contabilizada */}
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="isUnaccountedExpense"
+                    {...register('isUnaccountedExpense')}
+                    className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                  />
+                  <label htmlFor="isUnaccountedExpense" className="flex items-center gap-2 text-sm text-gray-900">
+                    Despesa não contabilizada
+                    <Tooltip content="Marque se esta é uma despesa sem nota fiscal ou documento contábil" />
+                  </label>
+                </div>
+              </>
+            )}
+          </div>
 
           {/* Seção 4: Valores e Pagamento */}
           <div className="space-y-4 pb-4 border-b border-neutral-200">
@@ -1333,9 +1453,25 @@ export const PaymentRequestsPage = () => {
                     </label>
                   )}
 
+                  {(selectedPaymentMethod === 'PIX' || selectedPaymentMethod === 'BOLETO') && (
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="installmentType"
+                        value="down_payment_installments"
+                        checked={installmentType === 'down_payment_installments'}
+                        onChange={(e) => {
+                          setInstallmentType(e.target.value as any);
+                        }}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500"
+                      />
+                      <span className="text-sm text-gray-900">Entrada + Parcela(s)</span>
+                    </label>
+                  )}
+
                 </div>
 
-                {/* Campos para parcelado */}
+                {/* Campos para parcelado (CARD) */}
                 {installmentType === 'installments' && (
                   <div className="grid gap-3 md:grid-cols-2">
                     <label className="flex flex-col gap-1 text-sm">
@@ -1367,6 +1503,50 @@ export const PaymentRequestsPage = () => {
                   </div>
                 )}
 
+                {/* Campos para entrada + parcelas (PIX/BOLETO) */}
+                {installmentType === 'down_payment_installments' && (
+                  <div className="space-y-4">
+                    <div className="grid gap-3 md:grid-cols-3">
+                      <label className="flex flex-col gap-1 text-sm">
+                        Valor da entrada *
+                        <CurrencyInput
+                          value={downPaymentAmount}
+                          onChange={(value) => {
+                            setDownPaymentAmount(value || 0);
+                          }}
+                          className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1 text-sm">
+                        Data da entrada *
+                        <input
+                          type="date"
+                          value={firstInstallmentDate}
+                          required
+                          onChange={(e) => setFirstInstallmentDate(e.target.value)}
+                          min={new Date().toISOString().substring(0, 10)}
+                          className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1 text-sm">
+                        Padrão de parcelamento *
+                        <select
+                          value={installmentPattern}
+                          required
+                          onChange={(e) => setInstallmentPattern(e.target.value as InstallmentPattern)}
+                          className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        >
+                          <option value="">Selecione...</option>
+                          {INSTALLMENT_PATTERNS.map((pattern) => (
+                            <option key={pattern.id} value={pattern.id}>
+                              {pattern.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  </div>
+                )}
 
                 {/* Tabela de parcelas */}
                 {installments.length > 0 && (
@@ -1458,6 +1638,22 @@ export const PaymentRequestsPage = () => {
                 <span className="flex items-center gap-2">
                   Data limite *
                   <Tooltip content="Data máxima para realizar este pagamento" />
+                </span>
+                <input
+                  type="date"
+                  min={new Date().toISOString().substring(0, 10)}
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  {...register('dueDate', { required: true })}
+                />
+              </label>
+            )}
+
+            {/* Data de pagamento para cartão à vista */}
+            {installmentType === 'single' && selectedPaymentMethod === 'CARD' && (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2">
+                  Data de pagamento *
+                  <Tooltip content="Data em que o pagamento será realizado" />
                 </span>
                 <input
                   type="date"

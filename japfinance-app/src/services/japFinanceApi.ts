@@ -210,10 +210,12 @@ export const japFinanceApi = {
     return data.data;
   },
 
-  async markCardInvoiceAsPaid(dueDate: string, paymentDate?: string) {
+  async markCardInvoiceAsPaid(dueDate: string, paymentDate?: string, cardId?: string, cardLastDigits?: string) {
+    // Codificar dueDate para URL (pode ser formato YYYY-MM ou data ISO)
+    const encodedDueDate = encodeURIComponent(dueDate);
     const { data } = await api.patch<{ success: boolean; data: PaymentRequest[] }>(
-      `/api/japfinance/card-invoices/${dueDate}/mark-paid`,
-      paymentDate ? { paymentDate } : undefined
+      `/api/japfinance/card-invoices/${encodedDueDate}/mark-paid`,
+      { paymentDate, cardLastDigits }
     );
     return data.data;
   },

@@ -146,46 +146,82 @@ export const AccountsPaidPage = () => {
     try {
       setIsLoadingReceipts(true);
       
-      // Buscar schedule pago
-      let schedule: PaymentSchedule | undefined;
-      if (request.schedules && request.schedules.length > 0) {
-        schedule = request.schedules.find((s) => s.status === 'PAID') || 
-                   request.schedules[0];
-      } else {
-        // Buscar detalhes completos
-        const full = await japFinanceApi.getRequest(request.id);
-        schedule = full.schedules?.find((s: PaymentSchedule) => s.status === 'PAID') ||
-                   (full.schedules && full.schedules.length > 0 ? full.schedules[0] : undefined);
-      }
-
-      setSelectedSchedule(schedule || null);
-
-      // Carregar comprovantes existentes
-      const receipts: FileAttachment[] = [];
-      
-      // Comprovantes do schedule
-      if (schedule?.id) {
-        try {
-          const scheduleFiles = await filesApi.getFilesByPaymentSchedule(schedule.id);
-          receipts.push(...(scheduleFiles || []));
-        } catch (error) {
-          console.error('Erro ao carregar comprovantes do schedule:', error);
+      // Se tem parcelas, carregar comprovantes por parcela
+      if (request.installments && request.installments.length > 0) {
+        const receipts: FileAttachment[] = [];
+        
+        // Buscar todos os schedules da solicitação
+        const allSchedules = request.schedules || [];
+        
+        // Para cada parcela paga, buscar comprovantes do schedule associado
+        const paidInstallments = request.installments.filter(i => i.paidAt);
+        
+        for (const installment of paidInstallments) {
+          if (!installment.id) continue;
+          
+          // Encontrar schedule associado a esta parcela
+          const schedule = allSchedules.find(s => (s as any).installmentId === installment.id);
+          
+          if (schedule?.id) {
+            try {
+              const scheduleFiles = await filesApi.getFilesByPaymentSchedule(schedule.id);
+              // Adicionar informação da parcela aos arquivos
+              const filesWithInstallment = (scheduleFiles || []).map((file: any) => ({
+                ...file,
+                installmentId: installment.id,
+                installmentNumber: installment.installmentNumber,
+                isDownPayment: installment.isDownPayment,
+              }));
+              receipts.push(...filesWithInstallment);
+            } catch (error) {
+              console.error(`Erro ao carregar comprovantes da parcela ${installment.installmentNumber}:`, error);
+            }
+          }
         }
-      }
+        
+        setExistingReceipts(receipts);
+      } else {
+        // Sem parcelas - comportamento antigo
+        let schedule: PaymentSchedule | undefined;
+        if (request.schedules && request.schedules.length > 0) {
+          schedule = request.schedules.find((s) => s.status === 'PAID') || 
+                     request.schedules[0];
+        } else {
+          // Buscar detalhes completos
+          const full = await japFinanceApi.getRequest(request.id);
+          schedule = full.schedules?.find((s: PaymentSchedule) => s.status === 'PAID') ||
+                     (full.schedules && full.schedules.length > 0 ? full.schedules[0] : undefined);
+        }
 
-      // Comprovantes da solicitação
-      try {
-        const requestFiles = await filesApi.getFilesByPaymentRequest(request.id);
-        // Filtrar apenas arquivos que não são do schedule
-        const requestOnlyFiles = (requestFiles || []).filter(
-          (file: any) => !file.paymentScheduleId || file.paymentScheduleId === schedule?.id
-        );
-        receipts.push(...requestOnlyFiles);
-      } catch (error) {
-        console.error('Erro ao carregar comprovantes da solicitação:', error);
-      }
+        setSelectedSchedule(schedule || null);
 
-      setExistingReceipts(receipts);
+        // Carregar comprovantes existentes
+        const receipts: FileAttachment[] = [];
+        
+        // Comprovantes do schedule
+        if (schedule?.id) {
+          try {
+            const scheduleFiles = await filesApi.getFilesByPaymentSchedule(schedule.id);
+            receipts.push(...(scheduleFiles || []));
+          } catch (error) {
+            console.error('Erro ao carregar comprovantes do schedule:', error);
+          }
+        }
+
+        // Comprovantes da solicitação
+        try {
+          const requestFiles = await filesApi.getFilesByPaymentRequest(request.id);
+          // Filtrar apenas arquivos que não são do schedule
+          const requestOnlyFiles = (requestFiles || []).filter(
+            (file: any) => !file.paymentScheduleId || file.paymentScheduleId === schedule?.id
+          );
+          receipts.push(...requestOnlyFiles);
+        } catch (error) {
+          console.error('Erro ao carregar comprovantes da solicitação:', error);
+        }
+
+        setExistingReceipts(receipts);
+      }
     } catch (error) {
       console.error(error);
       toast.error('Erro ao carregar comprovantes.');
@@ -276,20 +312,63 @@ export const AccountsPaidPage = () => {
         }
 
         // Upload de arquivos por parcela
-        paidInstallments.forEach(installment => {
-          if (!installment.id) return;
+        for (const installment of paidInstallments) {
+          if (!installment.id) continue;
           const files = receiptFilesByInstallment[installment.id] || [];
-          const schedule = schedulesByInstallmentId.get(installment.id);
+          let schedule = schedulesByInstallmentId.get(installment.id);
           
-          files.forEach((file: File) => {
+          // Se não tem schedule mas a parcela está paga, criar um schedule automaticamente
+          if (!schedule && installment.paidAt) {
+            try {
+              // Criar schedule para esta parcela usando o formato de installments
+              const scheduleResult = await japFinanceApi.schedulePayment(selectedRequestForReceipt.id, {
+                paymentMethod: selectedRequestForReceipt.paymentMethod || 'PIX',
+                notes: `Schedule criado automaticamente para comprovante da parcela ${installment.installmentNumber || ''}`,
+                bankName: selectedRequestForReceipt.bankName || undefined,
+                account: selectedRequestForReceipt.account || undefined,
+                agency: selectedRequestForReceipt.agency || undefined,
+                pixKey: selectedRequestForReceipt.pixKey || undefined,
+                installments: [{
+                  installmentId: installment.id,
+                  scheduledDate: installment.paidAt ? new Date(installment.paidAt).toISOString() : new Date().toISOString(),
+                  amount: installment.amount,
+                }],
+              });
+              
+              // Encontrar o schedule criado para esta parcela
+              const createdSchedule = scheduleResult.schedules?.find((s: any) => s.installmentId === installment.id);
+              
+              if (createdSchedule) {
+                // Executar o pagamento do schedule automaticamente
+                await japFinanceApi.executePayment(createdSchedule.id, {
+                  executedDate: installment.paidAt ? new Date(installment.paidAt).toISOString() : undefined,
+                  status: 'PAID',
+                  notes: `Pagamento executado automaticamente ao inserir comprovante`,
+                });
+                
+                schedule = createdSchedule;
+              } else {
+                console.error('Schedule criado mas não encontrado no resultado');
+                toast.error(`Erro ao criar programação para a parcela. Tente novamente.`);
+                continue;
+              }
+            } catch (error) {
+              console.error(`Erro ao criar schedule para parcela ${installment.installmentNumber}:`, error);
+              toast.error(`Erro ao criar programação para a parcela. Tente novamente.`);
+              continue;
+            }
+          }
+          
+          // Fazer upload dos arquivos
+          for (const file of files) {
             uploadPromises.push(
               filesApi.upload(file, {
                 paymentRequestId: selectedRequestForReceipt.id,
                 paymentScheduleId: schedule?.id,
               })
             );
-          });
-        });
+          }
+        }
       } else {
         // Pagamento único - upload normal
         let schedule = selectedSchedule;
@@ -561,27 +640,87 @@ export const AccountsPaidPage = () => {
               ) : existingReceipts.length > 0 ? (
                 <div>
                   <p className="text-sm font-medium text-japhub-black mb-2">Comprovantes existentes</p>
-                  <div className="space-y-2">
-                    {existingReceipts.map((receipt) => (
-                      <div
-                        key={receipt.id}
-                        className="flex items-center justify-between p-2 border border-neutral-200 rounded-lg"
-                      >
-                        <div className="flex items-center gap-2">
-                          <FileText className="h-4 w-4 text-japhub-gray-medium" />
-                          <span className="text-sm text-japhub-black">{receipt.originalName || receipt.filename}</span>
+                  {(() => {
+                    const hasInstallments = selectedRequestForReceipt.installments && selectedRequestForReceipt.installments.length > 0;
+                    
+                    if (hasInstallments) {
+                      // Agrupar comprovantes por parcela
+                      const receiptsByInstallment = new Map<string, FileAttachment[]>();
+                      
+                      existingReceipts.forEach((receipt: any) => {
+                        const installmentId = receipt.installmentId || 'other';
+                        if (!receiptsByInstallment.has(installmentId)) {
+                          receiptsByInstallment.set(installmentId, []);
+                        }
+                        receiptsByInstallment.get(installmentId)!.push(receipt);
+                      });
+                      
+                      return (
+                        <div className="space-y-4">
+                          {Array.from(receiptsByInstallment.entries()).map(([installmentId, receipts]) => {
+                            const firstReceipt = receipts[0] as any;
+                            const installmentNumber = firstReceipt.installmentNumber || 0;
+                            const isDownPayment = firstReceipt.isDownPayment || false;
+                            const installmentLabel = isDownPayment ? 'Entrada' : `${installmentNumber}ª parcela`;
+                            
+                            return (
+                              <div key={installmentId} className="border border-neutral-200 rounded-lg p-3 space-y-2">
+                                <p className="text-xs font-medium text-japhub-gray-medium mb-2">
+                                  {installmentLabel}
+                                </p>
+                                <div className="space-y-2">
+                                  {receipts.map((receipt) => (
+                                    <div
+                                      key={receipt.id}
+                                      className="flex items-center justify-between p-2 border border-neutral-200 rounded-lg bg-neutral-50"
+                                    >
+                                      <div className="flex items-center gap-2">
+                                        <FileText className="h-4 w-4 text-japhub-gray-medium" />
+                                        <span className="text-sm text-japhub-black">{receipt.originalName || receipt.filename}</span>
+                                      </div>
+                                      <a
+                                        href={`/api/files/${receipt.id}/download`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-xs text-info-600 hover:text-info-700"
+                                      >
+                                        Baixar
+                                      </a>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
-                        <a
-                          href={`/api/files/${receipt.id}/download`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs text-info-600 hover:text-info-700"
-                        >
-                          Baixar
-                        </a>
-                      </div>
-                    ))}
-                  </div>
+                      );
+                    } else {
+                      // Sem parcelas - exibição simples
+                      return (
+                        <div className="space-y-2">
+                          {existingReceipts.map((receipt) => (
+                            <div
+                              key={receipt.id}
+                              className="flex items-center justify-between p-2 border border-neutral-200 rounded-lg"
+                            >
+                              <div className="flex items-center gap-2">
+                                <FileText className="h-4 w-4 text-japhub-gray-medium" />
+                                <span className="text-sm text-japhub-black">{receipt.originalName || receipt.filename}</span>
+                              </div>
+                              <a
+                                href={`/api/files/${receipt.id}/download`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs text-info-600 hover:text-info-700"
+                              >
+                                Baixar
+                              </a>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    }
+                  })()}
                 </div>
               ) : (
                 <div className="text-sm text-japhub-gray-medium">Nenhum comprovante encontrado.</div>

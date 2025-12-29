@@ -82,13 +82,13 @@ export const CardBody = memo(({ request, display }: CardBodyProps) => {
         <div className="flex items-center gap-2 mt-2 pt-2 border-t border-neutral-100">
           <CreditCard className="h-3.5 w-3.5 text-neutral-400" />
           <span className="text-xs text-neutral-600">
-            {installmentInfo.paid}/{installmentInfo.total} parcelas
+            {installmentInfo.paid}/{installmentInfo.total} parcelas {installmentInfo.paid === installmentInfo.total ? 'pagas' : 'pagas'}
           </span>
           {installmentInfo.nextInstallment && (
             <>
               <span className="text-xs text-neutral-400">•</span>
               <span className="text-xs text-neutral-600">
-                Próxima: {new Date(installmentInfo.nextInstallment.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+                Próxima: {installmentInfo.nextInstallment.isDownPayment ? 'Entrada' : `${installmentInfo.nextInstallment.installmentNumber}ª`} • {new Date(installmentInfo.nextInstallment.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
               </span>
             </>
           )}
@@ -97,7 +97,7 @@ export const CardBody = memo(({ request, display }: CardBodyProps) => {
             className="ml-auto text-xs text-blue-600 hover:text-blue-700 font-medium transition-colors"
             type="button"
           >
-            {showInstallments ? 'Ocultar' : 'Ver todas'}
+            {showInstallments ? 'Ocultar' : `Ver todas as parcelas (${installmentInfo.total})`}
           </button>
         </div>
       )}
