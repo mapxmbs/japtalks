@@ -107,7 +107,7 @@ export const PaymentRequestsPage = () => {
   const [expenseUnits, setExpenseUnits] = useState<Array<{ id: string; name: string; code?: string }>>([]);
   const [isLoadingExpenseItems, setIsLoadingExpenseItems] = useState(false);
   const [selectedExpenseItem, setSelectedExpenseItem] = useState<any>(null);
-  const [installmentType, setInstallmentType] = useState<'single' | 'installments' | 'down_payment_installments'>('single');
+  const [installmentType, setInstallmentType] = useState<'single' | 'installments' | 'down_payment_installments' | 'installments_no_down_payment'>('single');
   const [installments, setInstallments] = useState<PaymentInstallment[]>([]);
   const [installmentsCount, setInstallmentsCount] = useState<number>(1);
   const [firstInstallmentDate, setFirstInstallmentDate] = useState<string>('');
@@ -323,9 +323,9 @@ export const PaymentRequestsPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCostCenter]);
 
-  // Zerar parcelas quando a forma de pagamento mudar (mas permitir PIX e BOLETO terem parcelas)
+  // Zerar parcelas quando a forma de pagamento mudar (mas permitir CARD, PIX, BOLETO e TRANSFER terem parcelas)
   useEffect(() => {
-    if (!selectedPaymentMethod || !['CARD', 'PIX', 'BOLETO'].includes(selectedPaymentMethod)) {
+    if (!selectedPaymentMethod || !['CARD', 'PIX', 'BOLETO', 'TRANSFER'].includes(selectedPaymentMethod)) {
       setInstallmentType('single');
       setInstallments([]);
       setInstallmentsCount(1);
@@ -445,7 +445,7 @@ export const PaymentRequestsPage = () => {
       }
       setInstallments(installments);
     } else if (installmentType === 'down_payment_installments') {
-      // Entrada + parcelas (para PIX e BOLETO com padrões de dias)
+      // Entrada + parcelas (para PIX, BOLETO e TRANSFER com padrões de dias)
       if (!installmentPattern || !firstInstallmentDate || downPaymentAmount <= 0) {
         setInstallments([]);
         return;
@@ -497,6 +497,45 @@ export const PaymentRequestsPage = () => {
       });
 
       setInstallments(installments);
+    } else if (installmentType === 'installments_no_down_payment') {
+      // Parcelas sem entrada (para PIX, BOLETO e TRANSFER com padrões de dias)
+      if (!installmentPattern || !firstInstallmentDate) {
+        setInstallments([]);
+        return;
+      }
+
+      const pattern = INSTALLMENT_PATTERNS.find(p => p.id === installmentPattern);
+      if (!pattern) {
+        setInstallments([]);
+        return;
+      }
+
+      const installments: PaymentInstallment[] = [];
+      const startDate = createLocalDate(firstInstallmentDate);
+      
+      // Calcular valor de cada parcela (dividir igualmente o valor total)
+      const parcelAmount = amount / pattern.days.length;
+      
+      // Adicionar parcelas baseadas nos dias do padrão (sem entrada)
+      pattern.days.forEach((days, index) => {
+        const dueDate = new Date(startDate);
+        dueDate.setDate(dueDate.getDate() + days);
+        
+        // Ajustar última parcela para garantir soma exata
+        const isLastParcel = index === pattern.days.length - 1;
+        const finalAmount = isLastParcel 
+          ? amount - (parcelAmount * (pattern.days.length - 1))
+          : parcelAmount;
+
+        installments.push({
+          installmentNumber: index + 1, // Começar em 1 (sem entrada)
+          amount: finalAmount,
+          dueDate: formatLocalDate(dueDate),
+          isDownPayment: false,
+        });
+      });
+
+      setInstallments(installments);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [installmentType, totalAmount, installmentsCount, firstInstallmentDate, downPaymentAmount, installmentPattern]);
@@ -508,6 +547,8 @@ export const PaymentRequestsPage = () => {
     } else if (installmentType === 'installments' && installmentsCount > 0 && firstInstallmentDate) {
       generateInstallments();
     } else if (installmentType === 'down_payment_installments' && installmentPattern && downPaymentAmount > 0 && firstInstallmentDate) {
+      generateInstallments();
+    } else if (installmentType === 'installments_no_down_payment' && installmentPattern && firstInstallmentDate) {
       generateInstallments();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -565,6 +606,21 @@ export const PaymentRequestsPage = () => {
           toast.error('O valor da entrada deve ser maior que zero');
           return;
         }
+      }
+      
+      // Validar padrão de parcelamento (para parcelas sem entrada)
+      if (installmentType === 'installments_no_down_payment') {
+        if (!installmentPattern) {
+          toast.error('Selecione um padrão de parcelamento');
+          return;
+        }
+        if (!firstInstallmentDate) {
+          toast.error('Informe a data da primeira parcela');
+          return;
+        }
+      }
+      
+      if (installmentType === 'down_payment_installments' || installmentType === 'installments_no_down_payment') {
         if (!installmentPattern) {
           toast.error('Selecione um padrão de parcelamento');
           return;
@@ -1412,10 +1468,15 @@ export const PaymentRequestsPage = () => {
             </label>
 
             {/* Seção de Parcelas */}
-            {['CARD', 'PIX', 'BOLETO'].includes(selectedPaymentMethod || '') && (
+            {['CARD', 'PIX', 'BOLETO', 'TRANSFER'].includes(selectedPaymentMethod || '') && (
             <div className="border-t border-gray-200 pt-4">
               <h3 className="text-sm font-medium text-gray-900 mb-4 flex items-center gap-2">
-                Parcelamento {selectedPaymentMethod === 'CARD' ? '(Cartão)' : selectedPaymentMethod === 'PIX' ? '(PIX)' : '(Boleto)'}
+                Parcelamento {
+                  selectedPaymentMethod === 'CARD' ? '(Cartão)' : 
+                  selectedPaymentMethod === 'PIX' ? '(PIX)' : 
+                  selectedPaymentMethod === 'BOLETO' ? '(Boleto)' : 
+                  selectedPaymentMethod === 'TRANSFER' ? '(Transferência)' : ''
+                }
                 <Tooltip content="Configure as parcelas do pagamento. A soma deve igualar o valor total" />
               </h3>
               
@@ -1453,20 +1514,35 @@ export const PaymentRequestsPage = () => {
                     </label>
                   )}
 
-                  {(selectedPaymentMethod === 'PIX' || selectedPaymentMethod === 'BOLETO') && (
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="installmentType"
-                        value="down_payment_installments"
-                        checked={installmentType === 'down_payment_installments'}
-                        onChange={(e) => {
-                          setInstallmentType(e.target.value as any);
-                        }}
-                        className="h-4 w-4 text-primary-600 focus:ring-primary-500"
-                      />
-                      <span className="text-sm text-gray-900">Entrada + Parcela(s)</span>
-                    </label>
+                  {(selectedPaymentMethod === 'PIX' || selectedPaymentMethod === 'BOLETO' || selectedPaymentMethod === 'TRANSFER') && (
+                    <>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="installmentType"
+                          value="down_payment_installments"
+                          checked={installmentType === 'down_payment_installments'}
+                          onChange={(e) => {
+                            setInstallmentType(e.target.value as any);
+                          }}
+                          className="h-4 w-4 text-primary-600 focus:ring-primary-500"
+                        />
+                        <span className="text-sm text-gray-900">Entrada + Parcela(s)</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="installmentType"
+                          value="installments_no_down_payment"
+                          checked={installmentType === 'installments_no_down_payment'}
+                          onChange={(e) => {
+                            setInstallmentType(e.target.value as any);
+                          }}
+                          className="h-4 w-4 text-primary-600 focus:ring-primary-500"
+                        />
+                        <span className="text-sm text-gray-900">Sem Entrada</span>
+                      </label>
+                    </>
                   )}
 
                 </div>
@@ -1503,7 +1579,7 @@ export const PaymentRequestsPage = () => {
                   </div>
                 )}
 
-                {/* Campos para entrada + parcelas (PIX/BOLETO) */}
+                {/* Campos para entrada + parcelas (PIX/BOLETO/TRANSFER) */}
                 {installmentType === 'down_payment_installments' && (
                   <div className="space-y-4">
                     <div className="grid gap-3 md:grid-cols-3">
@@ -1519,6 +1595,41 @@ export const PaymentRequestsPage = () => {
                       </label>
                       <label className="flex flex-col gap-1 text-sm">
                         Data da entrada *
+                        <input
+                          type="date"
+                          value={firstInstallmentDate}
+                          required
+                          onChange={(e) => setFirstInstallmentDate(e.target.value)}
+                          min={new Date().toISOString().substring(0, 10)}
+                          className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1 text-sm">
+                        Padrão de parcelamento *
+                        <select
+                          value={installmentPattern}
+                          required
+                          onChange={(e) => setInstallmentPattern(e.target.value as InstallmentPattern)}
+                          className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        >
+                          <option value="">Selecione...</option>
+                          {INSTALLMENT_PATTERNS.map((pattern) => (
+                            <option key={pattern.id} value={pattern.id}>
+                              {pattern.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  </div>
+                )}
+
+                {/* Campos para parcelas sem entrada (PIX/BOLETO/TRANSFER) */}
+                {installmentType === 'installments_no_down_payment' && (
+                  <div className="space-y-4">
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <label className="flex flex-col gap-1 text-sm">
+                        Data da primeira parcela *
                         <input
                           type="date"
                           value={firstInstallmentDate}
