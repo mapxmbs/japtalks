@@ -915,7 +915,16 @@ export const DashboardPage = () => {
           </p>
         </div>
         
-        <div className="grid gap-4 sm:gap-6 grid-cols-1 md:grid-cols-2 xl:grid-cols-3 auto-rows-fr">
+        <div className="grid gap-4 sm:gap-6 grid-cols-1 md:grid-cols-2 xl:grid-cols-4 auto-rows-fr">
+          <Tooltip content="Valor total efetivamente pago (solicitações completas + parcelas pagas)">
+            <MetricCard
+              title="Valor Total Pago"
+              value={formatCurrencyBRL(paidFromStatus + paidFromInstallments)}
+              caption="Total efetivamente pago (saída de caixa)"
+              icon={CheckCircle2}
+              variant="success"
+            />
+          </Tooltip>
           <Tooltip content="Valor de solicitações completamente concluídas (status PAID/CLOSED)">
             <MetricCard
               title="Solicitações Completas Concluídas"

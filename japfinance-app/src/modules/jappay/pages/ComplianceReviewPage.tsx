@@ -20,9 +20,11 @@ import { getComplianceStatusStyle } from '../../../utils/status';
 
 const TARGET_STATUSES: PaymentRequestStatus[] = [
   'COMPLIANCE_PENDING',
-  'COMPLIANCE_APPROVED',
   'COMPLIANCE_REJECTED',
   'AWAITING_SCHEDULING',
+  'SCHEDULED',
+  'PAID',
+  'CLOSED',
 ];
 
 type ComplianceTabKey = 'pending' | 'completed';
@@ -62,17 +64,40 @@ export const ComplianceReviewPage = () => {
         limit: 100,
       });
       
+      // Log temporário para depuração
+      console.log('🔍 Compliance - Solicitações buscadas:', {
+        total: data.length,
+        statuses: data.map(r => ({ id: r.id, status: r.status })),
+        targetStatuses: TARGET_STATUSES
+      });
+      
       setAllRequests(data);
       
       // Filtrar por aba selecionada
       if (tabFilter === 'pending') {
-        setRequests(data.filter((item) => item.status === 'COMPLIANCE_PENDING'));
+        const pending = data.filter((item) => item.status === 'COMPLIANCE_PENDING');
+        console.log('📋 Compliance - Pendentes:', pending.length, pending.map(r => ({ id: r.id, status: r.status })));
+        setRequests(pending);
       } else {
-        setRequests(data.filter((item) => 
-          item.status === 'COMPLIANCE_APPROVED' || 
-          item.status === 'COMPLIANCE_REJECTED' || 
-          item.status === 'AWAITING_SCHEDULING'
-        ));
+        // Filtrar apenas solicitações que têm compliance reviews (passaram pelo processo de compliance)
+        const completed = data.filter((item) => {
+          const hasComplianceReview = item.complianceReviews && item.complianceReviews.length > 0;
+          const isCompletedStatus = 
+            item.status === 'COMPLIANCE_REJECTED' || 
+            item.status === 'AWAITING_SCHEDULING' ||
+            item.status === 'SCHEDULED' ||
+            item.status === 'PAID' ||
+            item.status === 'CLOSED';
+          
+          // Incluir se tem compliance review E está em um status concluído
+          return hasComplianceReview && isCompletedStatus;
+        });
+        console.log('✅ Compliance - Concluídas:', completed.length, completed.map(r => ({ 
+          id: r.id, 
+          status: r.status, 
+          hasReview: !!(r.complianceReviews && r.complianceReviews.length > 0)
+        })));
+        setRequests(completed);
       }
     } catch (error) {
       console.error(error);
@@ -85,11 +110,17 @@ export const ComplianceReviewPage = () => {
   // Calcular totais para as abas
   const tabCounts = useMemo(() => {
     const pending = allRequests.filter((item) => item.status === 'COMPLIANCE_PENDING').length;
-    const completed = allRequests.filter((item) => 
-      item.status === 'COMPLIANCE_APPROVED' || 
-      item.status === 'COMPLIANCE_REJECTED' || 
-      item.status === 'AWAITING_SCHEDULING'
-    ).length;
+    const completed = allRequests.filter((item) => {
+      const hasComplianceReview = item.complianceReviews && item.complianceReviews.length > 0;
+      const isCompletedStatus = 
+        item.status === 'COMPLIANCE_REJECTED' || 
+        item.status === 'AWAITING_SCHEDULING' ||
+        item.status === 'SCHEDULED' ||
+        item.status === 'PAID' ||
+        item.status === 'CLOSED';
+      
+      return hasComplianceReview && isCompletedStatus;
+    }).length;
     return { pending, completed };
   }, [allRequests]);
 

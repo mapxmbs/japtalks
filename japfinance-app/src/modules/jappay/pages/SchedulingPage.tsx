@@ -128,8 +128,10 @@ export const SchedulingPage = () => {
       
       // Filtrar por aba selecionada
       if (tabFilter === 'pending') {
+        // Mostrar apenas AWAITING_SCHEDULING (aguardando programação)
+        // SCHEDULED deve aparecer apenas em "Pendentes de Pagamento"
         setRequests(filteredData.filter((item) => 
-          item.status === 'AWAITING_SCHEDULING' || item.status === 'SCHEDULED'
+          item.status === 'AWAITING_SCHEDULING'
         ));
       } else {
         setRequests(filteredData.filter((item) => item.status === 'PAID'));
@@ -144,8 +146,10 @@ export const SchedulingPage = () => {
 
   // Calcular totais para as abas
   const tabCounts = useMemo(() => {
+    // Contar apenas AWAITING_SCHEDULING como pendente
+    // SCHEDULED deve aparecer apenas em "Pendentes de Pagamento"
     const pending = allRequests.filter((item) => 
-      item.status === 'AWAITING_SCHEDULING' || item.status === 'SCHEDULED'
+      item.status === 'AWAITING_SCHEDULING'
     ).length;
     const completed = allRequests.filter((item) => item.status === 'PAID').length;
     return { pending, completed };

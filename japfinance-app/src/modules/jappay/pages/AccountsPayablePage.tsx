@@ -17,7 +17,7 @@ import { PaymentRequestDetailsModal } from '../../../components/requests/Payment
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
 import { FileUpload, UploadedFile } from '../../../components/ui/FileUpload';
 
-const ACCOUNTS_PAYABLE_STATUSES: PaymentRequestStatus[] = ['AWAITING_SCHEDULING', 'SCHEDULED', 'PAID'];
+const ACCOUNTS_PAYABLE_STATUSES: PaymentRequestStatus[] = ['SCHEDULED', 'PAID', 'CLOSED'];
 
 type AccountsPayableTabKey = 'pending' | 'completed';
 
@@ -65,20 +65,23 @@ export const AccountsPayablePage = () => {
         excludePaymentMethod: 'CARD', // Excluir despesas de cartão (são faturas mensais, não entram no fluxo de pagamento)
       });
       
-      // Filtrar para incluir solicitações com parcelas pendentes que têm schedules ou estão próximas do vencimento
+      // Filtrar para incluir solicitações já programadas (SCHEDULED) ou concluídas (PAID/CLOSED)
+      // AWAITING_SCHEDULING deve aparecer apenas em "Programação de Pagamentos"
       const filteredData = allData.filter((request) => {
-        // Se tem parcelas, verificar se há parcelas não pagas
+        // Se tem parcelas, verificar se há parcelas não pagas ou se todas foram pagas
         if (request.installments && request.installments.length > 0) {
           const unpaidInstallments = request.installments.filter(i => !i.paidAt);
-          // Se tem parcelas não pagas, sempre incluir (independente de schedule ou data de vencimento)
+          // Incluir se tem parcelas não pagas E está em SCHEDULED (já programado) OU se todas foram pagas (concluídas)
           if (unpaidInstallments.length > 0) {
-            return true;
+            // Só incluir se já está programado (SCHEDULED), não se ainda está aguardando programação
+            return request.status === 'SCHEDULED';
           }
-          // Se todas as parcelas foram pagas, não incluir aqui (vai para "Concluídas")
-          return false;
+          // Se todas as parcelas foram pagas, incluir se estiver em PAID ou CLOSED (concluídas)
+          return request.status === 'PAID' || request.status === 'CLOSED';
         }
         
         // Comportamento padrão para solicitações sem parcelas
+        // Apenas SCHEDULED (já programado), PAID ou CLOSED (concluídas)
         return ACCOUNTS_PAYABLE_STATUSES.includes(request.status);
       });
       
@@ -90,21 +93,22 @@ export const AccountsPayablePage = () => {
           // Se tem parcelas, verificar se há parcelas não pagas
           if (item.installments && item.installments.length > 0) {
             const unpaidInstallments = item.installments.filter(i => !i.paidAt);
-            // Incluir se tem parcelas não pagas (independente do status)
-            return unpaidInstallments.length > 0;
+            // Incluir se tem parcelas não pagas E está em SCHEDULED (já programado)
+            return unpaidInstallments.length > 0 && item.status === 'SCHEDULED';
           }
-          // Para solicitações sem parcelas, usar filtro de status padrão
-          return item.status === 'AWAITING_SCHEDULING' || item.status === 'SCHEDULED';
+          // Para solicitações sem parcelas, apenas SCHEDULED (já programado)
+          // AWAITING_SCHEDULING deve aparecer apenas em "Programação de Pagamentos"
+          return item.status === 'SCHEDULED';
         }));
       } else {
         setRequests(filteredData.filter((item) => {
           // Se tem parcelas, só mostrar se TODAS foram pagas
           if (item.installments && item.installments.length > 0) {
             const unpaidInstallments = item.installments.filter(i => !i.paidAt);
-            return unpaidInstallments.length === 0 && item.status === 'PAID';
+            return unpaidInstallments.length === 0 && (item.status === 'PAID' || item.status === 'CLOSED');
           }
           // Para solicitações sem parcelas, usar filtro de status padrão
-          return item.status === 'PAID';
+          return item.status === 'PAID' || item.status === 'CLOSED';
         }));
       }
     } catch (error) {
@@ -121,20 +125,22 @@ export const AccountsPayablePage = () => {
       // Se tem parcelas, verificar se há parcelas não pagas
       if (item.installments && item.installments.length > 0) {
         const unpaidInstallments = item.installments.filter(i => !i.paidAt);
-        return unpaidInstallments.length > 0;
+        // Só contar como pendente se tem parcelas não pagas E está em SCHEDULED (já programado)
+        return unpaidInstallments.length > 0 && item.status === 'SCHEDULED';
       }
-      // Para solicitações sem parcelas, usar filtro de status padrão
-      return item.status === 'AWAITING_SCHEDULING' || item.status === 'SCHEDULED';
+      // Para solicitações sem parcelas, apenas SCHEDULED (já programado)
+      // AWAITING_SCHEDULING deve aparecer apenas em "Programação de Pagamentos"
+      return item.status === 'SCHEDULED';
     }).length;
     
     const completed = allRequests.filter((item) => {
       // Se tem parcelas, só contar como concluído se TODAS foram pagas
       if (item.installments && item.installments.length > 0) {
         const unpaidInstallments = item.installments.filter(i => !i.paidAt);
-        return unpaidInstallments.length === 0 && item.status === 'PAID';
+        return unpaidInstallments.length === 0 && (item.status === 'PAID' || item.status === 'CLOSED');
       }
       // Para solicitações sem parcelas, usar filtro de status padrão
-      return item.status === 'PAID';
+      return item.status === 'PAID' || item.status === 'CLOSED';
     }).length;
     
     return { pending, completed };
