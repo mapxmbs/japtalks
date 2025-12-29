@@ -757,7 +757,10 @@ export class JAPFinanceService {
       let costCenterId: string | null = null;
       let budgetCheckResult: any = null;
 
-      if (budgetRequired && !isCardExpense) {
+      // Buscar centro de custo para todas as solicitações (incluindo despesas de cartão)
+      // Para despesas de cartão, apenas buscar o costCenterId (sem validação orçamentária)
+      // Para outras despesas, fazer validação orçamentária completa
+      if (budgetRequired && data.costCenter) {
         try {
           // Buscar centro de custo por código
           const costCenter = await (tx as any).costCenter.findFirst({
@@ -792,7 +795,9 @@ export class JAPFinanceService {
               );
             }
 
-            if (balance) {
+            // Para despesas de cartão, apenas buscar o costCenterId (sem validação orçamentária)
+            // Para outras despesas, fazer validação orçamentária completa
+            if (!isCardExpense && balance) {
               const requestedAmount = (data as any).amount;
               const budgetTotal = Number(balance.budgetTotal);
               const budgetCommitted = Number(balance.budgetCommitted);
