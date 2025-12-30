@@ -23,6 +23,8 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
   if (viewContext === 'compliance') {
     const lastCompliance = request.complianceReviews?.[0];
     const attachmentsCount = request.attachments?.length || 0;
+    const hasBasicInfo = request.supplierName || request.supplierCnpj || request.documentNumber || 
+                         request.expenseType || request.itemCategory || request.paymentMethod;
     
     return (
       <div className="mt-3 pt-3 border-t border-neutral-200 bg-neutral-50 rounded-lg p-3 space-y-2">
@@ -33,47 +35,113 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
           </span>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
-          {request.supplierCnpj && (
-            <div>
-              <span className="text-neutral-500">CNPJ: </span>
-              <span className="font-medium text-japhub-black">{request.supplierCnpj}</span>
-            </div>
-          )}
-          
-          {request.documentNumber && (
-            <div>
-              <span className="text-neutral-500">Documento: </span>
-              <span className="font-medium text-japhub-black">{request.documentNumber}</span>
-            </div>
-          )}
-          
-          {lastCompliance && (
-            <div>
-              <span className="text-neutral-500">Última revisão: </span>
-              <span className={`font-medium ${
-                lastCompliance.status === 'APPROVED' ? 'text-success-600' :
-                lastCompliance.status === 'REJECTED' ? 'text-error-600' :
-                'text-warning-600'
-              }`}>
-                {lastCompliance.status === 'APPROVED' ? 'Aprovado' :
-                 lastCompliance.status === 'REJECTED' ? 'Rejeitado' :
-                 'Pendente'}
-              </span>
-            </div>
-          )}
-          
-          {attachmentsCount > 0 && (
-            <div>
-              <span className="text-neutral-500">Anexos: </span>
-              <span className="font-medium text-japhub-black">{attachmentsCount} arquivo(s)</span>
-            </div>
-          )}
-        </div>
+        {/* Informações básicas - sempre exibidas quando disponíveis */}
+        {hasBasicInfo && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+            {request.supplierName && (
+              <div>
+                <span className="text-neutral-500">Fornecedor: </span>
+                <span className="font-medium text-japhub-black">{request.supplierName}</span>
+              </div>
+            )}
+            
+            {request.supplierCnpj && (
+              <div>
+                <span className="text-neutral-500">CNPJ: </span>
+                <span className="font-medium text-japhub-black">{request.supplierCnpj}</span>
+              </div>
+            )}
+            
+            {request.documentNumber && (
+              <div>
+                <span className="text-neutral-500">Documento: </span>
+                <span className="font-medium text-japhub-black">{request.documentNumber}</span>
+              </div>
+            )}
+            
+            {(request.expenseType || request.itemCategory) && (
+              <div>
+                <span className="text-neutral-500">Tipo de Despesa: </span>
+                <span className="font-medium text-japhub-black">
+                  {request.expenseType || request.itemCategory || '—'}
+                </span>
+              </div>
+            )}
+            
+            {request.paymentMethod && (
+              <div>
+                <span className="text-neutral-500">Método de Pagamento: </span>
+                <span className="font-medium text-japhub-black">
+                  {request.paymentMethod === 'PIX' ? 'PIX' :
+                   request.paymentMethod === 'BOLETO' ? 'Boleto' :
+                   request.paymentMethod === 'TED' ? 'TED' :
+                   request.paymentMethod === 'TRANSFER' ? 'Transferência' :
+                   request.paymentMethod === 'TEF' ? 'TEF' :
+                   request.paymentMethod === 'CARD' ? 'Cartão' :
+                   request.paymentMethod}
+                </span>
+              </div>
+            )}
+            
+            {request.bankName && (
+              <div>
+                <span className="text-neutral-500">Banco: </span>
+                <span className="font-medium text-japhub-black">{request.bankName}</span>
+              </div>
+            )}
+            
+            {(request.agency || request.account) && (
+              <div>
+                <span className="text-neutral-500">Agência/Conta: </span>
+                <span className="font-medium text-japhub-black">
+                  {request.agency && request.account ? `${request.agency} / ${request.account}` :
+                   request.agency || request.account || '—'}
+                </span>
+              </div>
+            )}
+            
+            {request.pixKey && (
+              <div>
+                <span className="text-neutral-500">Chave PIX: </span>
+                <span className="font-medium text-japhub-black">{request.pixKey}</span>
+              </div>
+            )}
+            
+            {attachmentsCount > 0 && (
+              <div>
+                <span className="text-neutral-500">Anexos: </span>
+                <span className="font-medium text-japhub-black">{attachmentsCount} arquivo(s)</span>
+              </div>
+            )}
+            
+            {lastCompliance && (
+              <div>
+                <span className="text-neutral-500">Última revisão: </span>
+                <span className={`font-medium ${
+                  lastCompliance.status === 'APPROVED' ? 'text-success-600' :
+                  lastCompliance.status === 'REJECTED' ? 'text-error-600' :
+                  'text-warning-600'
+                }`}>
+                  {lastCompliance.status === 'APPROVED' ? 'Aprovado' :
+                   lastCompliance.status === 'REJECTED' ? 'Rejeitado' :
+                   'Pendente'}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
         
+        {/* Mensagem quando não há informações básicas */}
+        {!hasBasicInfo && !lastCompliance && attachmentsCount === 0 && (
+          <div className="text-xs text-neutral-500 italic">
+            Nenhuma informação adicional disponível para esta solicitação.
+          </div>
+        )}
+        
+        {/* Checklist de compliance - apenas quando há revisão */}
         {lastCompliance && (
           <div className="mt-2 pt-2 border-t border-neutral-200">
-            <div className="text-xs text-neutral-600 mb-1 font-medium">Checklist:</div>
+            <div className="text-xs text-neutral-600 mb-1 font-medium">Checklist de Compliance:</div>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-1.5 text-xs">
               {lastCompliance.invoiceValid && (
                 <div className="flex items-center gap-1.5">
@@ -112,13 +180,29 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
                 </div>
               )}
             </div>
+            {!lastCompliance.invoiceValid && !lastCompliance.cnpjValid && 
+             !lastCompliance.contractAttached && !lastCompliance.documentsComplete && 
+             !lastCompliance.policyCompliant && !lastCompliance.bankDataVerified && (
+              <div className="text-xs text-neutral-500 italic mt-1">
+                Nenhum item do checklist foi marcado ainda.
+              </div>
+            )}
           </div>
         )}
         
+        {/* Notas de compliance */}
         {request.complianceNotes && (
           <div className="mt-2 pt-2 border-t border-neutral-200">
             <div className="text-xs text-neutral-600 mb-1 font-medium">Notas:</div>
             <p className="text-xs text-japhub-black">{request.complianceNotes}</p>
+          </div>
+        )}
+        
+        {/* Notas da última revisão (se diferente de complianceNotes) */}
+        {lastCompliance?.notes && lastCompliance.notes !== request.complianceNotes && (
+          <div className="mt-2 pt-2 border-t border-neutral-200">
+            <div className="text-xs text-neutral-600 mb-1 font-medium">Observações da Revisão:</div>
+            <p className="text-xs text-japhub-black">{lastCompliance.notes}</p>
           </div>
         )}
       </div>
