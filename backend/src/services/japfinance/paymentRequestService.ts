@@ -22,16 +22,9 @@ const {
   PaymentBudgetStatus,
   PaymentComplianceStatus,
   PaymentRequestStatus,
-  PaymentScheduleStatus
+  PaymentScheduleStatus,
+  CardInvoiceStatus
 } = $Enums;
-
-// CardInvoiceStatus pode não estar no schema do Prisma ainda
-// Usar string literal como fallback
-const CardInvoiceStatus = ($Enums as any).CardInvoiceStatus || {
-  PENDING: 'PENDING',
-  PAID: 'PAID',
-  OVERDUE: 'OVERDUE'
-};
 
 type PaymentRequestStatusEnum = $Enums.PaymentRequestStatus;
 type PaymentRequestTypeEnum = $Enums.PaymentRequestType;
@@ -2673,7 +2666,7 @@ export class JAPFinanceService {
             where: { id: expense.id },
             data: { 
               status: PaymentRequestStatus.PAID,
-              cardInvoiceStatus: CardInvoiceStatus.PAID as any
+              cardInvoiceStatus: CardInvoiceStatus.PAID
             },
             include: PAYMENT_REQUEST_INCLUDE
           });

@@ -332,6 +332,12 @@ enum PaymentMethod {
   TEF
 }
 
+enum CardInvoiceStatus {
+  PENDING
+  PAID
+  OVERDUE
+}
+
 model PaymentRequest {
   id                   String               @id @default(uuid())
   requesterId          String               @map("requester_id")
@@ -368,6 +374,12 @@ model PaymentRequest {
   pixKey               String?              @map("pix_key")
   beneficiaryName      String?              @map("beneficiary_name")
   cardLastDigits       String?              @map("card_last_digits")
+  // Campos específicos para despesas de cartão
+  cardId               String?              @map("card_id")
+  cardName             String?              @map("card_name")
+  cardInvoiceDueDate   DateTime?            @map("card_invoice_due_date")
+  cardInvoiceStatus    CardInvoiceStatus?   @map("card_invoice_status")
+  validateBudgetOnCreate Boolean            @default(false) @map("validate_budget_on_create")
   createdAt            DateTime             @default(now()) @map("created_at")
   updatedAt            DateTime             @updatedAt @map("updated_at")
 
