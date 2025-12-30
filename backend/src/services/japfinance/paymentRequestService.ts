@@ -1502,6 +1502,9 @@ export class JAPFinanceService {
 
       logger.info('ℹ️ Solicitação de pagamento atualizada', { id, userId });
     return mapPaymentRequest(updated);
+    }, {
+      timeout: 15000, // 15 seconds - increased from default 5s to handle complex operations
+      maxWait: 10000 // 10 seconds max wait to acquire transaction
     });
   }
 
@@ -2732,6 +2735,9 @@ export class JAPFinanceService {
       });
 
       return updatedExpenses.map(mapPaymentRequest);
+    }, {
+      timeout: 15000, // 15 seconds - increased from default 5s to handle complex operations
+      maxWait: 10000 // 10 seconds max wait to acquire transaction
     });
   }
 
