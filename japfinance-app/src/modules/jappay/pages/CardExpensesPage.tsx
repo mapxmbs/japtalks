@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CreditCard, FileText, Search, Eye, ChevronDown, ChevronUp, Calendar, Clock, Check } from 'lucide-react';
+import { CreditCard, FileText, Search, Eye, ChevronDown, ChevronUp, Calendar, Clock, Check, Package } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { japFinanceApi } from '../../../services/japFinanceApi';
 import { useModulePermissions } from '../../../contexts/ModulePermissionContext';
@@ -114,10 +114,10 @@ export const CardExpensesPage = () => {
     return invoiceDueDate;
   };
 
-  // Agrupar despesas por cartão + mês da fatura
-  // Para despesas parceladas, cada parcela pode pertencer a uma fatura diferente
-  const groupedByCardAndDate = useMemo(() => {
-    const groups: Record<string, { request: PaymentRequest; installments?: any[] }[]> = {};
+  // Agrupar despesas primeiro por mês/ano da fatura, depois por cartão
+  // Estrutura: { monthYear: { cardIdentifier: expenses[] } }
+  const groupedByDateAndCard = useMemo(() => {
+    const groupsByMonth: Record<string, Record<string, { request: PaymentRequest; installments?: any[] }[]>> = {};
     
     requests.forEach((request) => {
       // Identificar o cartão: usar cardLastDigits como identificador principal
@@ -135,14 +135,16 @@ export const CardExpensesPage = () => {
           const month = invoiceDueDate.getMonth() + 1;
           const monthYear = `${year}-${String(month).padStart(2, '0')}`;
           
-          const groupKey = `${cardIdentifier}|${monthYear}`;
-          
-          if (!groups[groupKey]) {
-            groups[groupKey] = [];
+          // Inicializar estrutura se necessário
+          if (!groupsByMonth[monthYear]) {
+            groupsByMonth[monthYear] = {};
+          }
+          if (!groupsByMonth[monthYear][cardIdentifier]) {
+            groupsByMonth[monthYear][cardIdentifier] = [];
           }
           
           // Verificar se a despesa já está no grupo
-          const existingEntry = groups[groupKey].find(entry => entry.request.id === request.id);
+          const existingEntry = groupsByMonth[monthYear][cardIdentifier].find(entry => entry.request.id === request.id);
           if (existingEntry) {
             // Adicionar parcela à lista de parcelas do grupo
             if (!existingEntry.installments) {
@@ -151,7 +153,7 @@ export const CardExpensesPage = () => {
             existingEntry.installments.push(installment);
           } else {
             // Adicionar nova entrada com apenas esta parcela
-            groups[groupKey].push({
+            groupsByMonth[monthYear][cardIdentifier].push({
               request,
               installments: [installment]
             });
@@ -193,64 +195,68 @@ export const CardExpensesPage = () => {
         const month = dateForGrouping.getMonth() + 1;
         const monthYear = `${year}-${String(month).padStart(2, '0')}`;
         
-        const groupKey = `${cardIdentifier}|${monthYear}`;
-        
-        if (!groups[groupKey]) {
-          groups[groupKey] = [];
+        // Inicializar estrutura se necessário
+        if (!groupsByMonth[monthYear]) {
+          groupsByMonth[monthYear] = {};
         }
-        groups[groupKey].push({
+        if (!groupsByMonth[monthYear][cardIdentifier]) {
+          groupsByMonth[monthYear][cardIdentifier] = [];
+        }
+        
+        groupsByMonth[monthYear][cardIdentifier].push({
           request,
           installments: undefined // Sem parcelas
         });
       }
     });
 
-    // Ordenar despesas dentro de cada grupo
-    Object.keys(groups).forEach((date) => {
-      groups[date].sort((a, b) => {
-        const requestA = a.request;
-        const requestB = b.request;
-        if (sortBy === 'date') {
-          const dateA = new Date(requestA.createdAt).getTime();
-          const dateB = new Date(requestB.createdAt).getTime();
-          return sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
-        } else if (sortBy === 'value') {
-          // Para despesas com parcelas, somar apenas as parcelas do grupo
-          const valueA = a.installments 
-            ? a.installments.reduce((sum, inst) => sum + (inst.amount || 0), 0)
-            : (requestA.amount || requestA.grossAmount);
-          const valueB = b.installments 
-            ? b.installments.reduce((sum, inst) => sum + (inst.amount || 0), 0)
-            : (requestB.amount || requestB.grossAmount);
-          return sortOrder === 'asc' ? valueA - valueB : valueB - valueA;
-        } else {
-          const supplierA = (requestA.supplierName || '').toLowerCase();
-          const supplierB = (requestB.supplierName || '').toLowerCase();
-          return sortOrder === 'asc' 
-            ? supplierA.localeCompare(supplierB)
-            : supplierB.localeCompare(supplierA);
-        }
+    // Ordenar despesas dentro de cada grupo de cartão
+    Object.keys(groupsByMonth).forEach((monthYear) => {
+      Object.keys(groupsByMonth[monthYear]).forEach((cardIdentifier) => {
+        groupsByMonth[monthYear][cardIdentifier].sort((a, b) => {
+          const requestA = a.request;
+          const requestB = b.request;
+          if (sortBy === 'date') {
+            const dateA = new Date(requestA.createdAt).getTime();
+            const dateB = new Date(requestB.createdAt).getTime();
+            return sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
+          } else if (sortBy === 'value') {
+            // Para despesas com parcelas, somar apenas as parcelas do grupo
+            const valueA = a.installments 
+              ? a.installments.reduce((sum, inst) => sum + (inst.amount || 0), 0)
+              : (requestA.amount || requestA.grossAmount);
+            const valueB = b.installments 
+              ? b.installments.reduce((sum, inst) => sum + (inst.amount || 0), 0)
+              : (requestB.amount || requestB.grossAmount);
+            return sortOrder === 'asc' ? valueA - valueB : valueB - valueA;
+          } else {
+            const supplierA = (requestA.supplierName || '').toLowerCase();
+            const supplierB = (requestB.supplierName || '').toLowerCase();
+            return sortOrder === 'asc' 
+              ? supplierA.localeCompare(supplierB)
+              : supplierB.localeCompare(supplierA);
+          }
+        });
       });
     });
 
-    // Ordenar grupos por cartão (últimos 4 dígitos) e depois por data (mais recente primeiro)
-    const sortedGroups = Object.entries(groups).sort(([keyA], [keyB]) => {
-      const partsA = keyA.split('|');
-      const partsB = keyB.split('|');
-      const cardDigitsA = partsA[0]; // cardLastDigits
-      const cardDigitsB = partsB[0];
-      const dateA = partsA[2]; // invoiceDueDate
-      const dateB = partsB[2];
-      
-      // Primeiro ordenar por cartão (últimos 4 dígitos)
-      if (cardDigitsA !== cardDigitsB) {
-        return cardDigitsA.localeCompare(cardDigitsB);
-      }
-      
-      // Depois ordenar por data
-      if (dateA === 'Sem data') return 1;
-      if (dateB === 'Sem data') return -1;
-      return new Date(dateB).getTime() - new Date(dateA).getTime();
+    // Converter para estrutura plana: [monthYear, cardIdentifier, expenses][]
+    // Ordenar primeiro por mês (mais recente primeiro), depois por cartão
+    const sortedGroups: Array<[string, string, { request: PaymentRequest; installments?: any[] }[]]> = [];
+    
+    // Ordenar meses (mais recente primeiro)
+    const sortedMonths = Object.keys(groupsByMonth).sort((a, b) => {
+      if (a === 'Sem data') return 1;
+      if (b === 'Sem data') return -1;
+      return new Date(b).getTime() - new Date(a).getTime();
+    });
+    
+    sortedMonths.forEach((monthYear) => {
+      // Ordenar cartões dentro de cada mês
+      const sortedCards = Object.keys(groupsByMonth[monthYear]).sort();
+      sortedCards.forEach((cardIdentifier) => {
+        sortedGroups.push([monthYear, cardIdentifier, groupsByMonth[monthYear][cardIdentifier]]);
+      });
     });
 
     return sortedGroups;
@@ -258,10 +264,10 @@ export const CardExpensesPage = () => {
 
   // Expandir todos os grupos por padrão
   useEffect(() => {
-    if (groupedByCardAndDate.length > 0 && expandedGroups.size === 0) {
-      setExpandedGroups(new Set(groupedByCardAndDate.map(([key]) => key)));
+    if (groupedByDateAndCard.length > 0 && expandedGroups.size === 0) {
+      setExpandedGroups(new Set(groupedByDateAndCard.map(([monthYear, cardIdentifier]) => `${monthYear}|${cardIdentifier}`)));
     }
-  }, [groupedByCardAndDate]);
+  }, [groupedByDateAndCard]);
 
   const toggleGroup = (key: string) => {
     setExpandedGroups((prev) => {
@@ -277,11 +283,9 @@ export const CardExpensesPage = () => {
 
   const isGroupExpanded = (key: string) => expandedGroups.has(key);
 
-  // Obter informações do grupo a partir da chave
-  const parseGroupKey = (key: string) => {
-    const parts = key.split('|');
-    const cardLastDigits = parts[0] || 'Sem cartão';
-    const monthYear = parts[1] || null;
+  // Obter informações do grupo a partir da chave (agora formato: monthYear|cardIdentifier)
+  const parseGroupKey = (monthYear: string, cardIdentifier: string) => {
+    const cardLastDigits = cardIdentifier || 'Sem cartão';
     
     // Garantir que monthYear está no formato correto
     let dateString = 'Sem data';
@@ -511,92 +515,103 @@ export const CardExpensesPage = () => {
   }, [statusFilter, isLoading]);
 
   return (
-    <div className="space-y-8">
-      <section className="space-y-4 rounded-3xl border border-neutral-200 bg-white/85 p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-japhub-black">Despesas de Cartão</h1>
-            <p className="text-sm text-japhub-gray-medium mt-1">
-              Gerencie todas as compras registradas no cartão. Estas despesas não contabilizam em contas a pagar.
-            </p>
-          </div>
-          <FilterTabs
-            tabs={STATUS_TABS}
-            activeTab={statusFilter}
-            onChange={(tabId) => setStatusFilter(tabId as StatusFilterKey)}
-            className="w-full md:w-auto"
-          />
+    <div className="space-y-6">
+      {/* Header Principal */}
+      <div className="flex flex-col gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-japhub-black">Despesas de Cartão</h1>
+          <p className="text-sm text-japhub-gray-medium mt-1.5">
+            Gerencie todas as compras registradas no cartão. Estas despesas não contabilizam em contas a pagar.
+          </p>
         </div>
 
-        <SearchBar
-          value={searchTerm}
-          onChange={setSearchTerm}
-          placeholder="Buscar por centro de custo, fornecedor ou descrição..."
+        {/* Filtros de Status */}
+        <FilterTabs
+          tabs={STATUS_TABS}
+          activeTab={statusFilter}
+          onChange={(tabId) => setStatusFilter(tabId as StatusFilterKey)}
           className="w-full"
         />
-      </section>
+      </div>
 
+      {/* Aviso de Permissão */}
       {!canViewAllRequests() && (
-        <div className="rounded-2xl border border-info-200 bg-info-50 p-4">
+        <div className="rounded-xl border border-info-200 bg-info-50 p-4">
           <p className="text-sm text-info-800">
             <strong>Mostrando apenas suas despesas de cartão.</strong> Você só tem acesso às despesas que você criou.
           </p>
         </div>
       )}
 
-      {/* Métricas */}
-      <section className="grid gap-6 md:grid-cols-4">
+      {/* Métricas Resumidas */}
+      <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           title="Total de Despesas"
           value={`${summary.total}`}
-          caption="Despesas de cartão registradas"
-          icon={<CreditCard className="h-8 w-8" />}
+          caption="Despesas registradas"
+          icon={<CreditCard className="h-6 w-6" />}
         />
         <MetricCard
           title="Pendentes"
           value={`${summary.pending}`}
-          caption="Aguardando aprovação ou processamento"
-          icon={<FileText className="h-8 w-8" />}
+          caption="Aguardando processamento"
+          icon={<FileText className="h-6 w-6" />}
         />
         <MetricCard
           title="Valor Total"
           value={formatCurrencyBRL(summary.totalValue)}
           caption="Soma de todas as despesas"
-          icon={<CreditCard className="h-8 w-8" />}
+          icon={<CreditCard className="h-6 w-6" />}
         />
         <MetricCard
           title="Valor Pago"
           value={formatCurrencyBRL(summary.paidValue)}
-          caption="Despesas já processadas"
-          icon={<CreditCard className="h-8 w-8" />}
+          caption="Despesas processadas"
+          icon={<CreditCard className="h-6 w-6" />}
         />
       </section>
 
-      {/* Controles de ordenação */}
+      {/* Barra de Busca e Controles */}
       {requests.length > 0 && (
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-neutral-200 bg-white/85 p-4 shadow-sm">
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-medium text-japhub-gray-medium">Ordenar por:</span>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as 'date' | 'value' | 'supplier')}
-              className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-sm text-japhub-black focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-            >
-              <option value="date">Data</option>
-              <option value="value">Valor</option>
-              <option value="supplier">Fornecedor</option>
-            </select>
+        <section className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+          <div className="flex-1 w-full sm:max-w-md">
+            <SearchBar
+              value={searchTerm}
+              onChange={setSearchTerm}
+              placeholder="Buscar por centro de custo, fornecedor ou descrição..."
+              className="w-full"
+            />
+          </div>
+          
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium text-japhub-gray-medium whitespace-nowrap">Ordenar:</span>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as 'date' | 'value' | 'supplier')}
+                className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-sm text-japhub-black focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+              >
+                <option value="date">Data</option>
+                <option value="value">Valor</option>
+                <option value="supplier">Fornecedor</option>
+              </select>
+            </div>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
-              className="text-japhub-gray-medium"
+              className="text-japhub-gray-medium whitespace-nowrap"
             >
               {sortOrder === 'asc' ? '↑ Crescente' : '↓ Decrescente'}
             </Button>
-          </div>
-          <div className="text-sm text-japhub-gray-medium">
-            {groupedByCardAndDate.length} {groupedByCardAndDate.length === 1 ? 'fatura' : 'faturas'}
+            <div className="text-sm text-japhub-gray-medium whitespace-nowrap">
+              {(() => {
+                // Contar meses únicos
+                const uniqueMonths = new Set(groupedByDateAndCard.map(([monthYear]) => monthYear));
+                const totalFaturas = groupedByDateAndCard.length;
+                return `${totalFaturas} ${totalFaturas === 1 ? 'fatura' : 'faturas'} em ${uniqueMonths.size} ${uniqueMonths.size === 1 ? 'mês' : 'meses'}`;
+              })()}
+            </div>
           </div>
         </section>
       )}
@@ -608,250 +623,321 @@ export const CardExpensesPage = () => {
           description={emptyDescription}
         />
       ) : (
-        <div className="space-y-6">
-          {groupedByCardAndDate.map(([groupKey, expenses]) => {
-            const { cardLastDigits, monthYear, dateString } = parseGroupKey(groupKey);
-            const groupTotal = getTotalAmount(expenses);
-            const formattedDate = formatDate(dateString);
-            const invoiceStatus = getInvoiceStatus(expenses);
-            const dateStatus = getDateStatus(dateString, invoiceStatus);
-            const isExpanded = isGroupExpanded(groupKey);
-            const requests = getRequestsFromGroup(expenses);
-            const unpaidExpenses = requests.filter(e => e.status !== 'PAID' && e.status !== 'CLOSED');
-            const hasUnpaidExpenses = unpaidExpenses.length > 0;
-            const isInvoicePaid = invoiceStatus === 'PAID';
-            
-            // Encontrar a data de pagamento mais recente
-            const paidExpenses = requests.filter(e => e.status === 'PAID' || e.status === 'CLOSED');
-            const paidDates = paidExpenses
-              .map(e => {
-                // Tentar encontrar a data de execução do schedule mais recente
-                const paidSchedule = e.schedules?.find(s => s.status === 'PAID');
-                return paidSchedule?.executedDate || null;
-              })
-              .filter(Boolean)
-              .sort()
-              .reverse();
-            const mostRecentPaidDate = paidDates[0] ? new Date(paidDates[0]) : null;
-            
-            const statusColors = {
-              paid: 'border-success-300 bg-success-50',
-              past: 'border-error-300 bg-error-50',
-              current: 'border-warning-300 bg-warning-50',
-              upcoming: 'border-info-200 bg-info-50/50',
-              'no-date': 'border-neutral-300 bg-neutral-50',
-            };
+        <div className="space-y-8">
+          {/* Agrupar por mês primeiro */}
+          {(() => {
+            // Agrupar por mês
+            const byMonth: Record<string, Array<[string, string, { request: PaymentRequest; installments?: any[] }[]]>> = {};
+            groupedByDateAndCard.forEach(([monthYear, cardIdentifier, expenses]) => {
+              if (!byMonth[monthYear]) {
+                byMonth[monthYear] = [];
+              }
+              byMonth[monthYear].push([monthYear, cardIdentifier, expenses]);
+            });
 
-            const statusLabels = {
-              paid: 'Fatura Paga',
-              past: 'Fatura Vencida',
-              current: 'Fatura Atual',
-              upcoming: 'Fatura Futura',
-              'no-date': 'Sem data',
-            };
-            
-            return (
-              <div key={groupKey} className="space-y-3">
-                {/* Cabeçalho do grupo */}
-                <button
-                  onClick={() => toggleGroup(groupKey)}
-                  className={clsx(
-                    'w-full flex items-center justify-between rounded-xl border-2 p-4 shadow-sm transition-all hover:shadow-md',
-                    statusColors[dateStatus]
-                  )}
-                >
-                  <div className="flex items-center gap-4 flex-1 text-left">
-                    <div className={clsx(
-                      'rounded-lg p-2',
-                      dateStatus === 'paid' ? 'bg-success-100 text-success-700' :
-                      dateStatus === 'past' ? 'bg-error-100 text-error-700' :
-                      dateStatus === 'current' ? 'bg-warning-100 text-warning-700' :
-                      dateStatus === 'upcoming' ? 'bg-info-100 text-info-700' :
-                      'bg-neutral-100 text-neutral-700'
-                    )}>
-                      <Calendar className="h-5 w-5" />
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <h3 className="text-lg font-semibold text-japhub-black">
-                          {cardLastDigits && cardLastDigits !== 'Sem cartão' 
-                            ? `Cartão ****${cardLastDigits} - ` 
-                            : ''}{formattedDate}
-                        </h3>
-                        <span className={clsx(
-                          'text-xs font-semibold px-2 py-0.5 rounded-full flex items-center gap-1',
-                          dateStatus === 'paid' ? 'bg-success-200 text-success-800' :
-                          dateStatus === 'past' ? 'bg-error-200 text-error-800' :
-                          dateStatus === 'current' ? 'bg-warning-200 text-warning-800' :
-                          dateStatus === 'upcoming' ? 'bg-info-200 text-info-800' :
-                          'bg-neutral-200 text-neutral-800'
-                        )}>
-                          {dateStatus === 'paid' && <Check className="h-3 w-3" />}
-                          {statusLabels[dateStatus]}
-                        </span>
-                      </div>
-                      <p className="text-sm text-japhub-gray-medium">
-                        {expenses.length} {expenses.length === 1 ? 'despesa' : 'despesas'} • Total: <span className="font-semibold text-japhub-black">{formatCurrencyBRL(groupTotal)}</span>
-                        {isInvoicePaid && mostRecentPaidDate && (
-                          <span className="ml-2 text-success-700 font-medium">
-                            • Paga em {mostRecentPaidDate.toLocaleDateString('pt-BR')}
-                          </span>
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {isInvoicePaid ? (
-                      <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-success-100 text-success-700">
-                        <Check className="h-4 w-4" />
-                        <span className="text-sm font-medium">Fatura Paga</span>
-                      </div>
-                    ) : hasUnpaidExpenses ? (
-                      <Button
-                        variant="success"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          // dateString agora é o monthYear (formato YYYY-MM)
-                          handleMarkInvoiceAsPaid(dateString, expenses);
-                        }}
-                        disabled={markingInvoiceAsPaid === dateString}
-                        isLoading={markingInvoiceAsPaid === dateString}
-                        title="Marcar fatura como paga"
-                      >
-                        <Check className="h-4 w-4 mr-1" />
-                        Marcar como paga
-                      </Button>
-                    ) : null}
-                    {isExpanded ? (
-                      <ChevronUp className="h-5 w-5 text-japhub-gray-medium" />
-                    ) : (
-                      <ChevronDown className="h-5 w-5 text-japhub-gray-medium" />
-                    )}
-                  </div>
-                </button>
+            // Ordenar meses (mais recente primeiro)
+            const sortedMonths = Object.keys(byMonth).sort((a, b) => {
+              if (a === 'Sem data') return 1;
+              if (b === 'Sem data') return -1;
+              return new Date(b).getTime() - new Date(a).getTime();
+            });
 
-                {/* Tabela de despesas */}
-                {isExpanded && (
-                  <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
-                    <table className="w-full">
-                      <thead className="bg-japhub-gray-light border-b border-neutral-200">
-                        <tr>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-japhub-gray-medium">
-                            Data
-                          </th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-japhub-gray-medium">
-                            Descrição/Item
-                          </th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-japhub-gray-medium">
-                            Cartão
-                          </th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-japhub-gray-medium">
-                            Fornecedor
-                          </th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-japhub-gray-medium">
-                            Centro de Custo
-                          </th>
-                          <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-japhub-gray-medium">
-                            Valor
-                          </th>
-                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-japhub-gray-medium">
-                            Status
-                          </th>
-                          <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-japhub-gray-medium">
-                            Ações
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-neutral-200">
-                        {expenses.map((entry) => {
-                          const request = entry.request;
-                          const installmentsForInvoice = entry.installments || [];
-                          const displayAmount = installmentsForInvoice.length > 0
-                            ? installmentsForInvoice.reduce((sum, inst) => sum + (inst.amount || 0), 0)
-                            : (request.amount || request.grossAmount || 0);
-                          
-                          return (
-                          <tr
-                            key={request.id}
-                            className="hover:bg-japhub-gray-light/50 transition-colors"
-                          >
-                            <td className="px-4 py-3 whitespace-nowrap text-sm text-japhub-black">
-                              {formatShortDate(request.createdAt)}
-                            </td>
-                            <td className="px-4 py-3 text-sm text-japhub-black">
-                              <div className="max-w-xs">
-                                <p className="font-medium truncate">
-                                  {request.expenseType || request.itemCategory || request.item || 'Sem descrição'}
-                                </p>
-                                {request.description && (
-                                  <p className="text-xs text-japhub-gray-medium truncate mt-1">
-                                    {request.description}
-                                  </p>
-                                )}
-                              </div>
-                            </td>
-                            <td className="px-4 py-3 whitespace-nowrap text-sm text-japhub-black">
-                              <div className="flex items-center gap-2">
-                                <CreditCard className="h-4 w-4 text-japhub-gray-medium" />
-                                <span className="font-mono text-xs">
-                                  {formatCardNumber(request.cardLastDigits)}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="px-4 py-3 text-sm text-japhub-black">
-                              {request.supplierName || '-'}
-                            </td>
-                            <td className="px-4 py-3 text-sm text-japhub-black">
-                              {request.costCenter}
-                            </td>
-                            <td className="px-4 py-3 whitespace-nowrap text-sm font-semibold text-right text-japhub-black">
-                              {formatCurrencyBRL(displayAmount)}
-                              {installmentsForInvoice.length > 0 && (
-                                <span className="text-xs text-japhub-gray-medium ml-1">
-                                  ({installmentsForInvoice.length} parcela{installmentsForInvoice.length > 1 ? 's' : ''})
-                                </span>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 whitespace-nowrap">
-                              <StatusBadge value={request.status} />
-                            </td>
-                            <td className="px-4 py-3 whitespace-nowrap text-center">
-                              <div className="flex items-center justify-center gap-2">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => setSelectedRequestForDetails(request)}
-                                  className="text-info-600 hover:text-info-700"
-                                  aria-label="Ver detalhes"
-                                  title="Ver detalhes"
-                                >
-                                  <Eye className="h-4 w-4" />
-                                </Button>
-                                {request.statusHistory && request.statusHistory.length > 0 && (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setSelectedRequestForHistory(request)}
-                                    className="text-japhub-gray-medium hover:text-japhub-black"
-                                    aria-label="Ver histórico"
-                                    title="Ver histórico"
+            return sortedMonths.map((monthYear) => {
+              const monthExpenses = byMonth[monthYear];
+              const formattedMonth = formatDate(monthYear);
+              
+              return (
+                <div key={monthYear} className="space-y-5 mb-8">
+                  {/* Header do Mês */}
+                  <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm border-b-2 border-neutral-300 pt-4 pb-4 mb-5 px-4">
+                    <h2 className="text-xl font-bold text-japhub-black flex items-center gap-2.5 mb-2">
+                      <Calendar className="h-5 w-5 text-info-600" />
+                      {formattedMonth}
+                    </h2>
+                    <p className="text-sm text-japhub-gray-medium">
+                      {monthExpenses.length} {monthExpenses.length === 1 ? 'cartão' : 'cartões'} • {monthExpenses.reduce((sum, [, , expenses]) => sum + expenses.length, 0)} {monthExpenses.reduce((sum, [, , expenses]) => sum + expenses.length, 0) === 1 ? 'despesa' : 'despesas'}
+                    </p>
+                  </div>
+
+                  {/* Cards de Fatura por Cartão */}
+                  <div className="space-y-4 pl-5 border-l-2 border-neutral-200 ml-2">
+                    {monthExpenses.map(([monthYearItem, cardIdentifier, expenses]) => {
+                      const { cardLastDigits, monthYear: monthYearParsed, dateString } = parseGroupKey(monthYearItem, cardIdentifier);
+                      const groupKey = `${monthYearItem}|${cardIdentifier}`;
+                      const groupTotal = getTotalAmount(expenses);
+                      const formattedDate = formatDate(dateString);
+                      const invoiceStatus = getInvoiceStatus(expenses);
+                      const dateStatus = getDateStatus(dateString, invoiceStatus);
+                      const isExpanded = isGroupExpanded(groupKey);
+                      const requests = getRequestsFromGroup(expenses);
+                      const unpaidExpenses = requests.filter(e => e.status !== 'PAID' && e.status !== 'CLOSED');
+                      const hasUnpaidExpenses = unpaidExpenses.length > 0;
+                      const isInvoicePaid = invoiceStatus === 'PAID';
+                      
+                      // Encontrar a data de pagamento mais recente
+                      const paidExpenses = requests.filter(e => e.status === 'PAID' || e.status === 'CLOSED');
+                      const paidDates = paidExpenses
+                        .map(e => {
+                          // Tentar encontrar a data de execução do schedule mais recente
+                          const paidSchedule = e.schedules?.find(s => s.status === 'PAID');
+                          return paidSchedule?.executedDate || null;
+                        })
+                        .filter(Boolean)
+                        .sort()
+                        .reverse();
+                      const mostRecentPaidDate = paidDates[0] ? new Date(paidDates[0]) : null;
+                      
+                      const statusColors = {
+                        paid: 'border-success-300 bg-success-50',
+                        past: 'border-error-300 bg-error-50',
+                        current: 'border-warning-300 bg-warning-50',
+                        upcoming: 'border-info-200 bg-info-50/50',
+                        'no-date': 'border-neutral-300 bg-neutral-50',
+                      };
+
+                      const statusLabels = {
+                        paid: 'Fatura Paga',
+                        past: 'Fatura Vencida',
+                        current: 'Fatura Atual',
+                        upcoming: 'Fatura Futura',
+                        'no-date': 'Sem data',
+                      };
+                      
+                      return (
+                        <div key={groupKey} className="mb-4">
+                          {/* Card de Fatura - Redesenhado */}
+                          <div className={clsx(
+                            'rounded-2xl border-2 shadow-lg transition-all hover:shadow-xl',
+                            statusColors[dateStatus]
+                          )}>
+                            {/* Header da Fatura */}
+                            <div className="p-5">
+                              <div className="flex items-start justify-between gap-4">
+                                {/* Informações Principais */}
+                                <div className="flex items-start gap-4 flex-1">
+                                  {/* Ícone de Status */}
+                                  <div className={clsx(
+                                    'rounded-xl p-3 flex-shrink-0',
+                                    dateStatus === 'paid' ? 'bg-success-100 text-success-700' :
+                                    dateStatus === 'past' ? 'bg-error-100 text-error-700' :
+                                    dateStatus === 'current' ? 'bg-warning-100 text-warning-700' :
+                                    dateStatus === 'upcoming' ? 'bg-info-100 text-info-700' :
+                                    'bg-neutral-100 text-neutral-700'
+                                  )}>
+                                    <Calendar className="h-6 w-6" />
+                                  </div>
+
+                                  {/* Informações da Fatura */}
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-3 mb-2 flex-wrap">
+                                      <h3 className="text-xl font-bold text-japhub-black">
+                                        {cardLastDigits && cardLastDigits !== 'Sem cartão' 
+                                          ? `Cartão ****${cardLastDigits}` 
+                                          : 'Cartão não identificado'}
+                                      </h3>
+                                      <span className={clsx(
+                                        'text-sm font-semibold px-3 py-1 rounded-full flex items-center gap-1.5',
+                                        dateStatus === 'paid' ? 'bg-success-200 text-success-800' :
+                                        dateStatus === 'past' ? 'bg-error-200 text-error-800' :
+                                        dateStatus === 'current' ? 'bg-warning-200 text-warning-800' :
+                                        dateStatus === 'upcoming' ? 'bg-info-200 text-info-800' :
+                                        'bg-neutral-200 text-neutral-800'
+                                      )}>
+                                        {dateStatus === 'paid' && <Check className="h-3.5 w-3.5" />}
+                                        {statusLabels[dateStatus]}
+                                      </span>
+                                    </div>
+                                    
+                                    <div className="flex items-center gap-4 flex-wrap">
+                                      <div className="flex items-center gap-2">
+                                        <span className="text-sm text-japhub-gray-medium">Vencimento:</span>
+                                        <span className="text-sm font-semibold text-japhub-black">{formattedDate}</span>
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        <span className="text-sm text-japhub-gray-medium">Despesas:</span>
+                                        <span className="text-sm font-semibold text-japhub-black">{expenses.length}</span>
+                                      </div>
+                                      {isInvoicePaid && mostRecentPaidDate && (
+                                        <div className="flex items-center gap-2">
+                                          <span className="text-sm text-success-700 font-medium">
+                                            Paga em {mostRecentPaidDate.toLocaleDateString('pt-BR')}
+                                          </span>
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {/* Valor Total - Destaque */}
+                                  <div className="text-right flex-shrink-0">
+                                    <div className="text-xs text-japhub-gray-medium mb-1">Total da Fatura</div>
+                                    <div className="text-2xl font-bold text-japhub-black">
+                                      {formatCurrencyBRL(groupTotal)}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                {/* Ações */}
+                                <div className="flex items-center gap-3 flex-shrink-0">
+                                  {isInvoicePaid ? (
+                                    <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-success-100 text-success-700">
+                                      <Check className="h-4 w-4" />
+                                      <span className="text-sm font-semibold">Paga</span>
+                                    </div>
+                                  ) : hasUnpaidExpenses ? (
+                                    <Button
+                                      variant="success"
+                                      size="md"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleMarkInvoiceAsPaid(dateString, expenses);
+                                      }}
+                                      disabled={markingInvoiceAsPaid === dateString}
+                                      isLoading={markingInvoiceAsPaid === dateString}
+                                      title="Marcar fatura como paga"
+                                    >
+                                      <Check className="h-4 w-4 mr-2" />
+                                      Marcar como Paga
+                                    </Button>
+                                  ) : null}
+                                  
+                                  <button
+                                    onClick={() => toggleGroup(groupKey)}
+                                    className="p-2 rounded-lg hover:bg-white/50 transition-colors"
+                                    aria-label={isExpanded ? 'Recolher' : 'Expandir'}
                                   >
-                                    <Clock className="h-4 w-4" />
-                                  </Button>
-                                )}
+                                    {isExpanded ? (
+                                      <ChevronUp className="h-5 w-5 text-japhub-gray-medium" />
+                                    ) : (
+                                      <ChevronDown className="h-5 w-5 text-japhub-gray-medium" />
+                                    )}
+                                  </button>
+                                </div>
                               </div>
-                            </td>
-                          </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
+                            </div>
+
+                            {/* Lista de Despesas - Cards ao invés de Tabela */}
+                            {isExpanded && (
+                              <div className="border-t border-neutral-200 bg-neutral-50/50">
+                                <div className="p-5">
+                                  <div className="flex items-center justify-between mb-4">
+                                    <h4 className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                                      Despesas da Fatura
+                                    </h4>
+                                    <span className="text-xs font-medium text-japhub-gray-medium bg-white px-2 py-1 rounded-full">
+                                      {expenses.length} {expenses.length === 1 ? 'despesa' : 'despesas'}
+                                    </span>
+                                  </div>
+                                  <div className="grid gap-3">
+                                    {expenses.map((entry) => {
+                                      const request = entry.request;
+                                      const installmentsForInvoice = entry.installments || [];
+                                      const displayAmount = installmentsForInvoice.length > 0
+                                        ? installmentsForInvoice.reduce((sum, inst) => sum + (inst.amount || 0), 0)
+                                        : (request.amount || request.grossAmount || 0);
+                                      
+                                      return (
+                                        <div
+                                          key={request.id}
+                                          className="bg-white rounded-xl border border-neutral-200 p-5 hover:shadow-md transition-all hover:border-info-300"
+                                        >
+                                          <div className="flex items-start justify-between gap-4">
+                                            {/* Informações Principais */}
+                                            <div className="flex-1 min-w-0">
+                                              <div className="flex items-start gap-3 mb-2">
+                                                <div className="flex-shrink-0 mt-0.5">
+                                                  <StatusBadge value={request.status} />
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                  <h5 className="font-semibold text-japhub-black mb-1">
+                                                    {request.expenseType || request.itemCategory || request.item || 'Sem descrição'}
+                                                  </h5>
+                                                  {request.description && (
+                                                    <p className="text-sm text-japhub-gray-medium line-clamp-2">
+                                                      {request.description}
+                                                    </p>
+                                                  )}
+                                                </div>
+                                              </div>
+
+                                              {/* Metadados */}
+                                              <div className="flex flex-wrap items-center gap-4 mt-3 text-sm">
+                                                <div className="flex items-center gap-1.5">
+                                                  <Calendar className="h-3.5 w-3.5 text-japhub-gray-medium" />
+                                                  <span className="text-japhub-gray-medium">{formatShortDate(request.createdAt)}</span>
+                                                </div>
+                                                {request.supplierName && (
+                                                  <div className="flex items-center gap-1.5">
+                                                    <span className="text-japhub-gray-medium">Fornecedor:</span>
+                                                    <span className="font-medium text-japhub-black">{request.supplierName}</span>
+                                                  </div>
+                                                )}
+                                                {request.costCenter && (
+                                                  <div className="flex items-center gap-1.5">
+                                                    <span className="text-japhub-gray-medium">Centro:</span>
+                                                    <span className="font-medium text-japhub-black">{request.costCenter}</span>
+                                                  </div>
+                                                )}
+                                                {installmentsForInvoice.length > 0 && (
+                                                  <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-info-100 text-info-700">
+                                                    <Package className="h-3.5 w-3.5" />
+                                                    <span className="text-xs font-medium">
+                                                      {installmentsForInvoice.length} parcela{installmentsForInvoice.length > 1 ? 's' : ''} nesta fatura
+                                                    </span>
+                                                  </div>
+                                                )}
+                                              </div>
+                                            </div>
+
+                                            {/* Valor e Ações */}
+                                            <div className="flex items-start gap-4 flex-shrink-0">
+                                              <div className="text-right">
+                                                <div className="text-xs text-japhub-gray-medium mb-1">Valor</div>
+                                                <div className="text-lg font-bold text-japhub-black">
+                                                  {formatCurrencyBRL(displayAmount)}
+                                                </div>
+                                              </div>
+                                              <div className="flex items-center gap-1">
+                                                <Button
+                                                  variant="ghost"
+                                                  size="sm"
+                                                  onClick={() => setSelectedRequestForDetails(request)}
+                                                  className="text-info-600 hover:text-info-700 hover:bg-info-50"
+                                                  aria-label="Ver detalhes"
+                                                  title="Ver detalhes"
+                                                >
+                                                  <Eye className="h-4 w-4" />
+                                                </Button>
+                                                {request.statusHistory && request.statusHistory.length > 0 && (
+                                                  <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => setSelectedRequestForHistory(request)}
+                                                    className="text-japhub-gray-medium hover:text-japhub-black hover:bg-neutral-100"
+                                                    aria-label="Ver histórico"
+                                                    title="Ver histórico"
+                                                  >
+                                                    <Clock className="h-4 w-4" />
+                                                  </Button>
+                                                )}
+                                              </div>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
-                )}
-              </div>
-            );
-          })}
+                </div>
+              );
+            });
+          })()}
         </div>
       )}
 
