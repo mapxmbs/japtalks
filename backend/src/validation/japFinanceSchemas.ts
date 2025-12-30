@@ -1,5 +1,56 @@
 import { z } from 'zod';
 
+// Funções auxiliares de validação
+const validateAgencyFormat = (agency: string | undefined | null): boolean => {
+  if (!agency) return false;
+  
+  const cleaned = agency.trim();
+  
+  // Aceita apenas números e hífen
+  if (!/^[\d-]+$/.test(cleaned)) return false;
+  
+  // Remove hífen para contar dígitos
+  const digits = cleaned.replace(/-/g, '');
+  
+  // Deve ter pelo menos 4 dígitos e no máximo 6 dígitos
+  if (digits.length < 4 || digits.length > 6) return false;
+  
+  // Se tiver hífen, deve ter formato XXXX-X (4 dígitos, hífen, 1 dígito)
+  if (cleaned.includes('-')) {
+    const parts = cleaned.split('-');
+    if (parts.length !== 2) return false;
+    if (parts[0].length !== 4 || parts[1].length !== 1) return false;
+  }
+  
+  return true;
+};
+
+const validateAccountFormat = (account: string | undefined | null): boolean => {
+  if (!account) return false;
+  
+  const cleaned = account.trim();
+  
+  // Aceita apenas números, hífen e barra
+  if (!/^[\d/-]+$/.test(cleaned)) return false;
+  
+  // Remove caracteres especiais para contar dígitos
+  const digits = cleaned.replace(/[-\/]/g, '');
+  
+  // Deve ter pelo menos 5 dígitos e no máximo 12 dígitos
+  if (digits.length < 5 || digits.length > 12) return false;
+  
+  // Se tiver hífen ou barra, deve ter formato válido (números-separador-dígito verificador)
+  if (cleaned.includes('-') || cleaned.includes('/')) {
+    const separator = cleaned.includes('-') ? '-' : '/';
+    const parts = cleaned.split(separator);
+    if (parts.length !== 2) return false;
+    // Primeira parte deve ter pelo menos 4 dígitos, segunda parte deve ter 1 dígito
+    if (parts[0].length < 4 || parts[1].length !== 1) return false;
+  }
+  
+  return true;
+};
+
 const paymentRequestTypeEnum = z.enum(['INTERNAL', 'SUPPLIER', 'BILLS']);
 const paymentStatusEnum = z.enum([
   'SUBMITTED',
@@ -196,12 +247,42 @@ export const CreatePaymentRequestSchema = z.object({
     }
   }
 
-  if (['TED', 'TRANSFER', 'TEF'].includes(data.paymentMethod || '') && (!data.bankName || !data.account)) {
-    ctx.addIssue({
-      path: ['bankName'],
-      code: z.ZodIssueCode.custom,
-      message: 'Banco e conta são obrigatórios para transferências bancárias.'
-    });
+  if (['TED', 'TRANSFER', 'TEF'].includes(data.paymentMethod || '')) {
+    if (!data.bankName || !data.bankName.trim()) {
+      ctx.addIssue({
+        path: ['bankName'],
+        code: z.ZodIssueCode.custom,
+        message: 'Banco é obrigatório para transferências bancárias.'
+      });
+    }
+    
+    if (!data.agency || !data.agency.trim()) {
+      ctx.addIssue({
+        path: ['agency'],
+        code: z.ZodIssueCode.custom,
+        message: 'Agência é obrigatória para transferências bancárias.'
+      });
+    } else if (!validateAgencyFormat(data.agency)) {
+      ctx.addIssue({
+        path: ['agency'],
+        code: z.ZodIssueCode.custom,
+        message: 'Agência inválida. Use o formato 0000 ou 0000-0'
+      });
+    }
+    
+    if (!data.account || !data.account.trim()) {
+      ctx.addIssue({
+        path: ['account'],
+        code: z.ZodIssueCode.custom,
+        message: 'Conta é obrigatória para transferências bancárias.'
+      });
+    } else if (!validateAccountFormat(data.account)) {
+      ctx.addIssue({
+        path: ['account'],
+        code: z.ZodIssueCode.custom,
+        message: 'Conta inválida. Use o formato 00000-0 ou 00000/0'
+      });
+    }
   }
 
 });
@@ -411,12 +492,42 @@ export const SchedulePaymentSchema = z.object({
     });
   }
 
-  if (['TED', 'TRANSFER', 'TEF'].includes(data.paymentMethod) && (!data.bankName || !data.account)) {
-    ctx.addIssue({
-      path: ['bankName'],
-      code: z.ZodIssueCode.custom,
-      message: 'Banco e conta são obrigatórios para transferências bancárias.'
-    });
+  if (['TED', 'TRANSFER', 'TEF'].includes(data.paymentMethod)) {
+    if (!data.bankName || !data.bankName.trim()) {
+      ctx.addIssue({
+        path: ['bankName'],
+        code: z.ZodIssueCode.custom,
+        message: 'Banco é obrigatório para transferências bancárias.'
+      });
+    }
+    
+    if (!data.agency || !data.agency.trim()) {
+      ctx.addIssue({
+        path: ['agency'],
+        code: z.ZodIssueCode.custom,
+        message: 'Agência é obrigatória para transferências bancárias.'
+      });
+    } else if (!validateAgencyFormat(data.agency)) {
+      ctx.addIssue({
+        path: ['agency'],
+        code: z.ZodIssueCode.custom,
+        message: 'Agência inválida. Use o formato 0000 ou 0000-0'
+      });
+    }
+    
+    if (!data.account || !data.account.trim()) {
+      ctx.addIssue({
+        path: ['account'],
+        code: z.ZodIssueCode.custom,
+        message: 'Conta é obrigatória para transferências bancárias.'
+      });
+    } else if (!validateAccountFormat(data.account)) {
+      ctx.addIssue({
+        path: ['account'],
+        code: z.ZodIssueCode.custom,
+        message: 'Conta inválida. Use o formato 00000-0 ou 00000/0'
+      });
+    }
   }
 });
 

@@ -24,6 +24,8 @@ import { CurrencyInput } from '../../../components/ui/CurrencyInput';
 import { InstallmentSchedule } from '../../../services/types';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
+import { validateAgency, validateAccount } from '../../../utils/validators';
+import { AlertCircle } from 'lucide-react';
 
 const SCHEDULING_STATUSES: PaymentRequestStatus[] = ['AWAITING_SCHEDULING', 'SCHEDULED', 'PAID'];
 
@@ -60,7 +62,7 @@ export const SchedulingPage = () => {
     reset,
     watch,
     setValue,
-    formState: { isSubmitting },
+    formState: { isSubmitting, errors },
   } = useForm<SchedulePaymentPayload>({
     defaultValues: {
       paymentMethod: 'PIX',
@@ -695,20 +697,52 @@ export const SchedulingPage = () => {
                 {(method === 'TED' || method === 'TRANSFER' || method === 'TEF') && (
                   <div className="grid gap-3 md:grid-cols-3">
                     <label className="flex flex-col gap-1 text-sm">
-                      Agência
+                      Agência *
                       <input
                         type="text"
-                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                        {...register('agency')}
+                        className={`rounded-xl border ${errors.agency ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        placeholder="0000"
+                        {...register('agency', {
+                          required: 'Agência é obrigatória',
+                          validate: (value) => {
+                            if (!value) return true; // required já trata isso
+                            if (!validateAgency(value)) {
+                              return 'Agência inválida. Use o formato 0000 ou 0000-0';
+                            }
+                            return true;
+                          }
+                        })}
                       />
+                      {errors.agency && (
+                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3" />
+                          {errors.agency.message as string}
+                        </span>
+                      )}
                     </label>
                     <label className="flex flex-col gap-1 text-sm">
-                      Conta
+                      Conta *
                       <input
                         type="text"
-                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                        {...register('account')}
+                        className={`rounded-xl border ${errors.account ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        placeholder="00000-0"
+                        {...register('account', {
+                          required: 'Conta é obrigatória',
+                          validate: (value) => {
+                            if (!value) return true; // required já trata isso
+                            if (!validateAccount(value)) {
+                              return 'Conta inválida. Use o formato 00000-0 ou 00000/0';
+                            }
+                            return true;
+                          }
+                        })}
                       />
+                      {errors.account && (
+                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3" />
+                          {errors.account.message as string}
+                        </span>
+                      )}
                     </label>
                     <label className="flex flex-col gap-1 text-sm">
                       Observações

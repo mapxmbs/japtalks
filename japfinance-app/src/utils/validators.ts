@@ -99,3 +99,67 @@ export const hasUnsavedChanges = (dirtyFields: Record<string, any>): boolean => 
   return Object.keys(dirtyFields).length > 0;
 };
 
+/**
+ * Valida formato de agência bancária
+ * Aceita: 4 dígitos ou formato com hífen (ex: 1234-5)
+ * @param agency - Agência bancária
+ * @returns true se o formato é válido, false caso contrário
+ */
+export const validateAgency = (agency: string): boolean => {
+  if (!agency) return false;
+  
+  // Remove espaços
+  const cleaned = agency.trim();
+  
+  // Aceita apenas números e hífen
+  if (!/^[\d-]+$/.test(cleaned)) return false;
+  
+  // Remove hífen para contar dígitos
+  const digits = cleaned.replace(/-/g, '');
+  
+  // Deve ter pelo menos 4 dígitos e no máximo 6 dígitos
+  if (digits.length < 4 || digits.length > 6) return false;
+  
+  // Se tiver hífen, deve ter formato XXXX-X (4 dígitos, hífen, 1 dígito)
+  if (cleaned.includes('-')) {
+    const parts = cleaned.split('-');
+    if (parts.length !== 2) return false;
+    if (parts[0].length !== 4 || parts[1].length !== 1) return false;
+  }
+  
+  return true;
+};
+
+/**
+ * Valida formato de conta bancária
+ * Aceita: números, hífen e barra (ex: 12345-6, 12345/6, 123456)
+ * @param account - Conta bancária
+ * @returns true se o formato é válido, false caso contrário
+ */
+export const validateAccount = (account: string): boolean => {
+  if (!account) return false;
+  
+  // Remove espaços
+  const cleaned = account.trim();
+  
+  // Aceita apenas números, hífen e barra
+  if (!/^[\d/-]+$/.test(cleaned)) return false;
+  
+  // Remove caracteres especiais para contar dígitos
+  const digits = cleaned.replace(/[-\/]/g, '');
+  
+  // Deve ter pelo menos 5 dígitos e no máximo 12 dígitos
+  if (digits.length < 5 || digits.length > 12) return false;
+  
+  // Se tiver hífen ou barra, deve ter formato válido (números-separador-dígito verificador)
+  if (cleaned.includes('-') || cleaned.includes('/')) {
+    const separator = cleaned.includes('-') ? '-' : '/';
+    const parts = cleaned.split(separator);
+    if (parts.length !== 2) return false;
+    // Primeira parte deve ter pelo menos 4 dígitos, segunda parte deve ter 1 dígito
+    if (parts[0].length < 4 || parts[1].length !== 1) return false;
+  }
+  
+  return true;
+};
+

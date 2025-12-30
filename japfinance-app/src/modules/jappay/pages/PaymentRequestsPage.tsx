@@ -10,7 +10,7 @@ import { useModulePermissions } from '../../../contexts/ModulePermissionContext'
 import { FileUpload, UploadedFile } from '../../../components/ui/FileUpload';
 import { CurrencyInput } from '../../../components/ui/CurrencyInput';
 import { Tooltip } from '../../../components/ui/Tooltip';
-import { validateCNPJ, applyCnpjMask as applyCnpjMaskUtil, debounce } from '../../../utils/validators';
+import { validateCNPJ, applyCnpjMask as applyCnpjMaskUtil, debounce, validateAgency, validateAccount } from '../../../utils/validators';
 import {
   CreatePaymentRequestPayload,
   ListPaymentRequestsQuery,
@@ -1397,7 +1397,15 @@ export const PaymentRequestsPage = () => {
                         className={`rounded-xl border ${errors.agency ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                         placeholder="0000"
                         {...register('agency', { 
-                          required: ['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '') ? 'Agência é obrigatória' : false 
+                          required: ['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '') ? 'Agência é obrigatória' : false,
+                          validate: (value) => {
+                            if (!['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '')) return true;
+                            if (!value) return true; // required já trata isso
+                            if (!validateAgency(value)) {
+                              return 'Agência inválida. Use o formato 0000 ou 0000-0';
+                            }
+                            return true;
+                          }
                         })}
                       />
                       {errors.agency && (
@@ -1417,7 +1425,15 @@ export const PaymentRequestsPage = () => {
                         className={`rounded-xl border ${errors.account ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                         placeholder="00000-0"
                         {...register('account', { 
-                          required: ['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '') ? 'Conta é obrigatória' : false 
+                          required: ['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '') ? 'Conta é obrigatória' : false,
+                          validate: (value) => {
+                            if (!['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '')) return true;
+                            if (!value) return true; // required já trata isso
+                            if (!validateAccount(value)) {
+                              return 'Conta inválida. Use o formato 00000-0 ou 00000/0';
+                            }
+                            return true;
+                          }
                         })}
                       />
                       {errors.account && (
