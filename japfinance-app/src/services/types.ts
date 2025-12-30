@@ -174,6 +174,7 @@ export interface PaymentRequest {
   installments?: PaymentInstallment[];
   attachments: FileAttachment[];
   statusHistory: StatusHistory[];
+  complianceViewed?: boolean; // Indica se o usuário já visualizou a solicitação com compliance pendente/rejeitado
 }
 
 export interface ListPaymentRequestsResponse {

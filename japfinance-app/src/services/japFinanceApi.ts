@@ -222,6 +222,13 @@ export const japFinanceApi = {
     return data.data;
   },
 
+  async markComplianceAsViewed(id: string) {
+    const { data } = await api.post<{ success: boolean; data: { viewed: boolean; viewedAt: string } }>(
+      `/api/japfinance/requests/${id}/compliance/view`
+    );
+    return data.data;
+  },
+
   async markCardInvoiceAsPaid(dueDate: string, paymentDate?: string, cardId?: string, cardLastDigits?: string) {
     // Codificar dueDate para URL (pode ser formato YYYY-MM ou data ISO)
     const encodedDueDate = encodeURIComponent(dueDate);

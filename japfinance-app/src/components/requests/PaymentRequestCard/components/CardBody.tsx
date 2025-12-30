@@ -5,6 +5,7 @@ import { usePaymentRequestDisplay } from '../hooks/usePaymentRequestDisplay';
 import { useInstallmentInfo } from '../../hooks/useInstallmentInfo';
 import { InstallmentTable } from './InstallmentTable';
 import { ContextualInfoSection, ViewContext } from './ContextualInfoSection';
+import { ComplianceFeedbackSection } from './ComplianceFeedbackSection';
 
 interface CardBodyProps {
   request: PaymentRequest;
@@ -111,6 +112,9 @@ export const CardBody = memo(({ request, display, viewContext }: CardBodyProps) 
 
       {/* Seção de informações contextuais */}
       <ContextualInfoSection request={request} viewContext={viewContext} />
+      
+      {/* Seção de feedback de compliance (para usuários quando rejeitado/pendente) */}
+      <ComplianceFeedbackSection request={request} />
     </section>
   );
 }, (prevProps, nextProps) => {
