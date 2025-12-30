@@ -1,11 +1,11 @@
 import { differenceInCalendarDays } from 'date-fns';
-import { PaymentRequestStatus } from '../../services/types';
+import { PaymentRequestStatus, PaymentInstallment, PaymentMethod } from '../../services/types';
 
 interface TableDueDatePillProps {
   date: string;
   status?: PaymentRequestStatus;
-  installments?: Array<{ paidAt: string | null; dueDate: string | null }>;
-  paymentMethod?: string;
+  installments?: PaymentInstallment[];
+  paymentMethod?: PaymentMethod | null;
 }
 
 export const TableDueDatePill = ({ date, status, installments, paymentMethod }: TableDueDatePillProps) => {
@@ -27,7 +27,7 @@ export const TableDueDatePill = ({ date, status, installments, paymentMethod }: 
         const dateB = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
         return dateA - dateB;
       })[0];
-      if (nextInstallment.dueDate) {
+      if (nextInstallment?.dueDate) {
         displayDate = nextInstallment.dueDate;
       }
     }
