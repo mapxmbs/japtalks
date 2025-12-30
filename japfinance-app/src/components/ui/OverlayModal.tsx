@@ -1,4 +1,5 @@
 import { ReactNode, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface OverlayModalProps {
@@ -32,18 +33,36 @@ export const OverlayModal = ({
       }
     };
 
+    // Salvar a posição de scroll atual
+    const scrollY = window.scrollY;
+    
+    // Bloquear scroll do body e manter posição
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.width = '100%';
     document.body.style.overflow = 'hidden';
+    
     document.addEventListener('keydown', handler);
 
     return () => {
+      // Restaurar scroll do body
+      document.body.style.position = '';
+      document.body.style.top = '';
+      document.body.style.width = '';
       document.body.style.overflow = '';
+      
       document.removeEventListener('keydown', handler);
+      
+      // Restaurar posição de scroll após um pequeno delay para garantir que os estilos foram removidos
+      requestAnimationFrame(() => {
+        window.scrollTo(0, scrollY);
+      });
     };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div 
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm px-4"
       onClick={(e) => {
@@ -80,7 +99,8 @@ export const OverlayModal = ({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
