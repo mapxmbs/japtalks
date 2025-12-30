@@ -343,7 +343,10 @@ export const CardExpensesPage = () => {
     
     // Verificar se está vencida baseado na data
     const firstExpense = expenses[0];
-    const invoiceDueDate = firstExpense.cardInvoiceDueDate || firstExpense.dueDate;
+    if (!firstExpense) return 'PENDING';
+    
+    const request = firstExpense.request;
+    const invoiceDueDate = request.cardInvoiceDueDate || request.dueDate;
     if (invoiceDueDate) {
       const dueDate = new Date(invoiceDueDate);
       const today = new Date();
