@@ -102,10 +102,26 @@ function buildWhereClause(filters: DashboardFiltersInput, userId?: string, canVi
 
   // Filtro por datas de criação
   if (filters.startDate) {
-    conditions.push(`pr.created_at >= '${filters.startDate.toISOString()}'`);
+    // Garantir que startDate seja o início do dia (00:00:00) no timezone local
+    // Converter para UTC para comparação com o banco de dados
+    const startDate = new Date(filters.startDate);
+    // Se a data foi criada a partir de uma string YYYY-MM-DD, pode estar em UTC
+    // Vamos garantir que seja interpretada como meia-noite local
+    const year = startDate.getFullYear();
+    const month = startDate.getMonth();
+    const day = startDate.getDate();
+    const startDateLocal = new Date(year, month, day, 0, 0, 0, 0);
+    conditions.push(`pr.created_at >= '${startDateLocal.toISOString()}'`);
   }
   if (filters.endDate) {
-    conditions.push(`pr.created_at <= '${filters.endDate.toISOString()}'`);
+    // Garantir que endDate seja o final do dia (23:59:59.999) no timezone local
+    // Converter para UTC para comparação com o banco de dados
+    const endDate = new Date(filters.endDate);
+    const year = endDate.getFullYear();
+    const month = endDate.getMonth();
+    const day = endDate.getDate();
+    const endDateLocal = new Date(year, month, day, 23, 59, 59, 999);
+    conditions.push(`pr.created_at <= '${endDateLocal.toISOString()}'`);
   }
 
   // Filtro por valor
