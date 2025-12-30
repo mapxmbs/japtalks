@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken'
 import { OAuth2Client } from 'google-auth-library'
 import { prisma } from '../lib/prisma'
 import { logger } from '../utils/logger'
+import { ModulePermissionService } from '../services/modulePermissionService'
 
 const router = express.Router()
 
@@ -183,6 +184,22 @@ router.post('/verify', async (req, res) => {
         name: user.name,
         googleId: user.googleId
       })
+
+      // Criar permissão padrão do JAPPAY para o novo usuário
+      try {
+        await ModulePermissionService.createDefaultJappayPermission(user.id)
+        logger.info('✅ Permissão padrão do JAPPAY criada para novo usuário via Google OAuth', {
+          email: user.email,
+          userId: user.id
+        })
+      } catch (error) {
+        logger.error('Erro ao criar permissão padrão do JAPPAY para novo usuário', {
+          email: user.email,
+          userId: user.id,
+          error
+        })
+        // Não falhar o login se houver erro na permissão
+      }
     } else {
       // Verificar se é um usuário pendente (criado antes da autenticação Google)
       const isPendingUser = user.passwordHash === 'pending-google-auth'
@@ -212,6 +229,26 @@ router.post('/verify', async (req, res) => {
           hasModulePermissions: user.modulePermissions.length > 0,
           hasAppAccess: user.appAccess.length > 0
         })
+
+        // Verificar se já tem permissão do JAPPAY, caso contrário criar
+        const hasJappayPermission = user.modulePermissions.some(
+          p => p.moduleName === 'jappay'
+        )
+        if (!hasJappayPermission) {
+          try {
+            await ModulePermissionService.createDefaultJappayPermission(user.id)
+            logger.info('✅ Permissão padrão do JAPPAY criada para usuário pendente no primeiro login', {
+              email: user.email,
+              userId: user.id
+            })
+          } catch (error) {
+            logger.error('Erro ao criar permissão padrão do JAPPAY para usuário pendente', {
+              email: user.email,
+              userId: user.id,
+              error
+            })
+          }
+        }
       } else {
         // Atualizar dados do usuário existente (já autenticado anteriormente)
         user = await prisma.user.update({

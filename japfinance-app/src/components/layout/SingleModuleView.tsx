@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { CheckCircle2, FileText, ShieldCheck, CreditCard, Building2, Wallet, Clock, Receipt, Home } from 'lucide-react';
+import { CheckCircle2, FileText, ShieldCheck, CreditCard, Building2, Wallet, Clock, Receipt, Home, Lock } from 'lucide-react';
 import clsx from 'clsx';
 import { Module } from '../../hooks/useModuleSidebar';
 
@@ -26,6 +26,7 @@ interface SingleModuleViewProps {
     to: string;
     label: string;
     description: string;
+    hasAccess?: boolean;
   }>;
   onNavigate?: () => void; // Callback para fechar sidebar mobile ao navegar
 }
@@ -56,6 +57,45 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
         const RouteIcon = ROUTE_ICONS[route.to] || FileText;
         const isActive = location.pathname === route.to || 
           (route.to !== `/${module.id}` && location.pathname.startsWith(route.to));
+        const hasAccess = route.hasAccess !== false; // Default true se não especificado
+
+        if (!hasAccess) {
+          // Rota sem acesso - mostrar como desabilitada
+          return (
+            <div
+              key={route.to}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              className={clsx(
+                'group relative block w-full rounded-lg border-2 transition-all duration-200 p-4',
+                'opacity-60 cursor-not-allowed',
+                'border-neutral-200 bg-white text-japhub-gray-medium',
+              )}
+              title="Acesso Restrito - Entre em contato com o administrador"
+            >
+              <div className="flex items-center gap-3">
+                <div className="rounded-lg p-2 bg-japhub-gray-light text-japhub-gray-medium flex-shrink-0">
+                  <Lock className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h2 className="font-semibold text-sm text-japhub-gray-medium">
+                      {route.label}
+                    </h2>
+                    <span className="text-xs bg-japhub-gray-light text-japhub-gray-dark px-2 py-0.5 rounded font-medium">
+                      Acesso Restrito
+                    </span>
+                  </div>
+                  <p className="text-xs leading-relaxed mt-0.5 text-japhub-gray-medium">
+                    {route.description}
+                  </p>
+                </div>
+              </div>
+            </div>
+          );
+        }
 
         return (
           <NavLink

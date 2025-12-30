@@ -23,6 +23,7 @@ interface ModuleSidebarContentProps {
     to: string;
     label: string;
     description: string;
+    hasAccess?: boolean;
   }>;
   getFirstAvailableRoute: (module: Module) => string;
   getModuleRoutes: (module: Module) => Array<{
@@ -30,6 +31,7 @@ interface ModuleSidebarContentProps {
     label: string;
     description: string;
     requiredPermission?: string;
+    hasAccess?: boolean;
   }>;
   jappay: any;
   japfinance: any;

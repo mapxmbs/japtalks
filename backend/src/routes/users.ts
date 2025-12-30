@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client'
 import { authenticateToken } from '../middleware/auth'
 import { prisma } from '../lib/prisma'
 import { hashPassword } from '../utils/passwordHash'
+import { ModulePermissionService } from '../services/modulePermissionService'
 
 const router = Router()
 
@@ -151,6 +152,14 @@ router.post('/', authenticateToken, async (req: AuthRequest, res: Response): Pro
         isActive: true
       }
     })
+
+    // Criar permissão padrão do JAPPAY para o novo usuário
+    try {
+      await ModulePermissionService.createDefaultJappayPermission(newUser.id)
+    } catch (error) {
+      console.error('Erro ao criar permissão padrão do JAPPAY:', error)
+      // Não falhar a criação do usuário se houver erro na permissão
+    }
 
     res.status(201).json({
       success: true,

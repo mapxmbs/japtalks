@@ -11,7 +11,9 @@ export interface Module {
     label: string;
     description: string;
     requiredPermission?: string;
+    hasAccess?: boolean; // Indica se o usuário tem acesso a esta rota
   }>;
+  hasAccess?: boolean; // Indica se o usuário tem acesso a este módulo
 }
 
 const MODULES: Module[] = [
@@ -90,40 +92,72 @@ export const useModuleSidebar = () => {
 
   const activeModule = getActiveModule();
 
-  // Filtrar módulos baseado em permissões
+  // Marcar módulos com informações de acesso (não filtrar)
   // Quando estiver dentro de um módulo, não mostrar o outro (para não aparecer dropdown)
   const filteredModules = useMemo(() => {
-    if (isLoading) return MODULES;
+    if (isLoading) {
+      return MODULES.map(m => ({ ...m, hasAccess: false }));
+    }
 
-    return MODULES.filter((module) => {
+    return MODULES.map((module) => {
       // Se estiver dentro do módulo JAPPAY, não mostrar cost-centers
       if (activeModule === 'jappay' && module.id === 'cost-centers') {
-        return false;
+        return { ...module, hasAccess: false };
       }
       
       // Se estiver dentro do módulo cost-centers, não mostrar JAPPAY
       if (activeModule === 'cost-centers' && module.id === 'jappay') {
-        return false;
+        return { ...module, hasAccess: false };
       }
+
+      let hasAccess = false;
 
       if (module.requiredPermission) {
         if (module.id === 'jappay') {
-          return jappay.hasPermission(module.requiredPermission as any);
+          hasAccess = jappay.hasPermission(module.requiredPermission as any);
+        } else if (module.id === 'cost-centers') {
+          hasAccess = japfinance?.canViewAllCostCenters || false;
+        } else {
+          hasAccess = jappay.hasPermission(module.requiredPermission as any);
         }
-        if (module.id === 'cost-centers') {
-          return japfinance?.canViewAllCostCenters || false;
+      } else {
+        if (module.id === 'jappay') {
+          hasAccess = jappay.canAccessModule();
+        } else if (module.id === 'cost-centers') {
+          hasAccess = japfinance?.canViewAllCostCenters || false;
+        } else {
+          hasAccess = true;
         }
-        return jappay.hasPermission(module.requiredPermission as any);
       }
-      
-      if (module.id === 'jappay') {
-        return jappay.canAccessModule();
+
+      // Marcar rotas com informações de acesso
+      const routesWithAccess = module.routes.map((route) => {
+        let routeHasAccess = false;
+
+        if (!route.requiredPermission) {
+          routeHasAccess = true;
+        } else {
+          if (module.id === 'jappay') {
+            routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
+          } else if (module.id === 'cost-centers') {
+            routeHasAccess = japfinance?.canViewAllCostCenters || false;
+          } else {
+            routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
+          }
+        }
+
+        return { ...route, hasAccess: routeHasAccess };
+      });
+
+      return { ...module, hasAccess, routes: routesWithAccess };
+    }).filter((module) => {
+      // Ainda filtrar quando estiver dentro de um módulo específico
+      if (activeModule === 'jappay' && module.id === 'cost-centers') {
+        return false;
       }
-      
-      if (module.id === 'cost-centers') {
-        return japfinance?.canViewAllCostCenters || false;
+      if (activeModule === 'cost-centers' && module.id === 'jappay') {
+        return false;
       }
-      
       return true;
     });
   }, [isLoading, jappay, japfinance, activeModule]);
@@ -153,39 +187,47 @@ export const useModuleSidebar = () => {
     return `/${module.id}`;
   };
 
-  // Filtrar rotas do módulo ativo baseado em permissões
+  // Retornar todas as rotas do módulo ativo com informações de acesso (não filtrar)
   const filteredRoutes = useMemo(() => {
     if (!currentModule) return [];
     
-    return currentModule.routes.filter((route) => {
-      if (!route.requiredPermission) return true;
-      
-      if (activeModule === 'jappay') {
-        return jappay.hasPermission(route.requiredPermission as any);
+    return currentModule.routes.map((route) => {
+      let hasAccess = false;
+
+      if (!route.requiredPermission) {
+        hasAccess = true;
+      } else {
+        if (activeModule === 'jappay') {
+          hasAccess = jappay.hasPermission(route.requiredPermission as any);
+        } else if (activeModule === 'cost-centers') {
+          hasAccess = japfinance?.canViewAllCostCenters || false;
+        } else {
+          hasAccess = jappay.hasPermission(route.requiredPermission as any);
+        }
       }
-      
-      if (activeModule === 'cost-centers') {
-        return japfinance?.canViewAllCostCenters || false;
-      }
-      
-      return jappay.hasPermission(route.requiredPermission as any);
+
+      return { ...route, hasAccess };
     });
   }, [currentModule, activeModule, jappay, japfinance]);
 
-  // Função para obter rotas filtradas de um módulo específico
+  // Função para obter todas as rotas de um módulo específico com informações de acesso (não filtrar)
   const getModuleRoutes = (module: Module) => {
-    return module.routes.filter((route) => {
-      if (!route.requiredPermission) return true;
-      
-      if (module.id === 'jappay') {
-        return jappay.hasPermission(route.requiredPermission as any);
+    return module.routes.map((route) => {
+      let hasAccess = false;
+
+      if (!route.requiredPermission) {
+        hasAccess = true;
+      } else {
+        if (module.id === 'jappay') {
+          hasAccess = jappay.hasPermission(route.requiredPermission as any);
+        } else if (module.id === 'cost-centers') {
+          hasAccess = japfinance?.canViewAllCostCenters || false;
+        } else {
+          hasAccess = jappay.hasPermission(route.requiredPermission as any);
+        }
       }
-      
-      if (module.id === 'cost-centers') {
-        return japfinance?.canViewAllCostCenters || false;
-      }
-      
-      return jappay.hasPermission(route.requiredPermission as any);
+
+      return { ...route, hasAccess };
     });
   };
 

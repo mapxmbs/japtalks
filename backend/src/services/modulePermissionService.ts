@@ -696,5 +696,64 @@ export class ModulePermissionService {
 
     logger.info('Permissão de módulo deletada', { userId, moduleName });
   }
+
+  /**
+   * Criar permissão padrão do JAPPAY para novos usuários
+   * Concede acesso ao módulo e permissão para criar solicitações
+   */
+  static async createDefaultJappayPermission(userId: string) {
+    try {
+      // Verificar se já existe permissão para evitar duplicatas
+      const existing = await prisma.modulePermission.findUnique({
+        where: {
+          userId_moduleName: {
+            userId,
+            moduleName: 'jappay',
+          },
+        },
+      });
+
+      if (existing) {
+        logger.info('Permissão JAPPAY já existe para o usuário', { userId });
+        return existing;
+      }
+
+      // Criar permissão padrão: acesso ao módulo e criar solicitações
+      const permission = await this.upsertModulePermission({
+        userId,
+        moduleName: 'jappay',
+        canAccess: true,
+        canCreateRequests: true,
+        // Todas as outras permissões ficam como false (padrão)
+        canViewAllCostCenters: false,
+        canViewAllRequests: false,
+        canApprove: false,
+        canExecutePayments: false,
+        canAccessDashboard: false,
+        canAccessCompliance: false,
+        canAccessScheduling: false,
+        canAccessAccountsPayable: false,
+        canAccessAccountsPaid: false,
+        canAccessCardExpenses: false,
+        departmentIds: [],
+      });
+
+      logger.info('✅ Permissão padrão do JAPPAY criada para novo usuário', {
+        userId,
+        canAccess: permission.canAccess,
+        canCreateRequests: permission.canCreateRequests,
+      });
+
+      return permission;
+    } catch (error: any) {
+      logger.error('Erro ao criar permissão padrão do JAPPAY', {
+        userId,
+        error: error?.message,
+      });
+      // Não lançar erro para não quebrar o fluxo de criação de usuário
+      // A permissão pode ser criada manualmente depois
+      return null;
+    }
+  }
 }
 

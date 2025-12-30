@@ -10,6 +10,7 @@ import {
   CreditCard,
   Clock,
   Receipt,
+  Lock,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { Module } from '../../hooks/useModuleSidebar';
@@ -59,14 +60,17 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
   
   const isModuleActive = activeModule === module.id;
   
-  // Filtrar rotas do módulo por permissões
+  // Obter todas as rotas do módulo (com informações de acesso)
   const availableRoutes = useMemo(() => {
     return getModuleRoutes(module);
   }, [module, getModuleRoutes]);
 
   const hasActiveRoute = availableRoutes.some(route => 
-    location.pathname === route.to || location.pathname.startsWith(route.to)
+    route.hasAccess !== false && (location.pathname === route.to || location.pathname.startsWith(route.to))
   );
+
+  // Verificar se o módulo tem acesso
+  const moduleHasAccess = module.hasAccess !== false;
 
   return (
     <div className="mb-2">
@@ -97,12 +101,19 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
             <Icon className="h-5 w-5" strokeWidth={hasActiveRoute ? 2 : 1.5} aria-hidden="true" />
           </div>
           <div className="flex-1 min-w-0 text-left">
-            <h3 className={clsx(
-              'font-semibold text-sm truncate',
-              hasActiveRoute ? 'text-japhub-black' : 'text-japhub-black'
-            )}>
-              {module.label}
-            </h3>
+            <div className="flex items-center gap-2">
+              <h3 className={clsx(
+                'font-semibold text-sm truncate',
+                hasActiveRoute ? 'text-japhub-black' : 'text-japhub-black'
+              )}>
+                {module.label}
+              </h3>
+              {!moduleHasAccess && (
+                <span className="text-xs bg-japhub-gray-light text-japhub-gray-dark px-2 py-0.5 rounded font-medium flex-shrink-0">
+                  Acesso Restrito
+                </span>
+              )}
+            </div>
             <p className="text-xs text-japhub-gray-medium truncate">
               {module.id === 'jappay' ? 'Módulo de pagamentos' : 'Área de centro de custo por gestor'}
             </p>
@@ -129,6 +140,32 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
             const RouteIcon = ROUTE_ICONS[route.to] || FileText;
             const isRouteActive = location.pathname === route.to || 
               (route.to !== `/${module.id}` && location.pathname.startsWith(route.to));
+            const hasAccess = route.hasAccess !== false; // Default true se não especificado
+            
+            if (!hasAccess) {
+              // Rota sem acesso - mostrar como desabilitada
+              return (
+                <div
+                  key={route.to}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  className={clsx(
+                    'flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all duration-200',
+                    'opacity-60 cursor-not-allowed',
+                    'text-japhub-gray-medium'
+                  )}
+                  title="Acesso Restrito - Entre em contato com o administrador"
+                >
+                  <Lock className="h-4 w-4 flex-shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                  <span className="flex-1">{route.label}</span>
+                  <span className="text-xs bg-japhub-gray-light text-japhub-gray-dark px-2 py-0.5 rounded font-medium">
+                    Acesso Restrito
+                  </span>
+                </div>
+              );
+            }
             
             return (
               <NavLink
