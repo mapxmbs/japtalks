@@ -53,7 +53,7 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
         <div className="flex items-center gap-1 text-xs text-neutral-500">
           <Calendar className="h-3 w-3" />
           <span>
-            {dueDate.toLocaleDateString('pt-BR', { 
+            Vence em {dueDate.toLocaleDateString('pt-BR', { 
               day: '2-digit', 
               month: '2-digit'
             })}

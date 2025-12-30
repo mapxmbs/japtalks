@@ -67,7 +67,7 @@ export const usePaymentRequestUrgency = (request: PaymentRequest): UrgencyInfo |
     if (diffDays <= 3) {
       return {
         level: 'urgent',
-        label: 'Urgente',
+        label: 'Próximo do vencimento',
         className: 'bg-warning-50 text-warning-700 border-warning-200',
         daysUntilDue: diffDays,
       };

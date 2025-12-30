@@ -51,7 +51,7 @@ export const TableDueDatePill = ({ date, status, installments, paymentMethod }: 
     label = 'Hoje';
     style = 'bg-warning-50 text-warning-700 border-warning-200';
   } else if (diff <= 3) {
-    label = 'Urgente';
+    label = 'Próximo do vencimento';
     style = 'bg-warning-50 text-warning-700 border-warning-200';
   } else {
     label = dueDate.toLocaleDateString('pt-BR');
