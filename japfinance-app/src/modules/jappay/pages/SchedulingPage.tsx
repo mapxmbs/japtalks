@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
-import { CreditCard, Clock4, Receipt } from 'lucide-react';
+import { CreditCard, Clock4, Receipt, Edit, Check, X } from 'lucide-react';
 import { japFinanceApi } from '../../../services/japFinanceApi';
 import { useModulePermissions } from '../../../contexts/ModulePermissionContext';
 import { FileUpload, UploadedFile } from '../../../components/ui/FileUpload';
@@ -52,12 +52,14 @@ export const SchedulingPage = () => {
   const [dueEnd, setDueEnd] = useState<string>('');
   const [createdStart, setCreatedStart] = useState<string>('');
   const [createdEnd, setCreatedEnd] = useState<string>('');
+  const [isEditingPaymentData, setIsEditingPaymentData] = useState(false);
 
   const {
     register,
     handleSubmit,
     reset,
     watch,
+    setValue,
     formState: { isSubmitting },
   } = useForm<SchedulePaymentPayload>({
     defaultValues: {
@@ -212,6 +214,7 @@ export const SchedulingPage = () => {
       }
       
       setSelectedRequest(fullRequest);
+      setIsEditingPaymentData(false); // Resetar modo de edição ao abrir
       
       // Se tem parcelas, inicializar com dados das parcelas pendentes
       if (fullRequest.installments && fullRequest.installments.length > 0) {
@@ -460,6 +463,7 @@ export const SchedulingPage = () => {
           onSchedule={() => onOpenSchedule(request)}
           onOpenDetails={() => setSelectedRequestForDetails(request)}
           onViewHistory={() => setSelectedRequestForHistory(request)}
+          viewContext="scheduling"
         />
       ))}
         </div>
@@ -470,6 +474,7 @@ export const SchedulingPage = () => {
         onClose={() => {
           setSelectedRequest(null);
           setInstallmentSchedules([]);
+          setIsEditingPaymentData(false);
         }}
         title="Programar pagamento"
         description="Defina a forma de pagamento, dados bancários e data de execução."
@@ -504,40 +509,119 @@ export const SchedulingPage = () => {
               </p>
             </div>
 
-            <label className="flex flex-col gap-1 text-sm">
-              Forma de pagamento
-              <select
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                {...register('paymentMethod')}
-              >
-                {Object.entries(METHOD_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <div className="grid gap-3 md:grid-cols-2">
-              <label className="flex flex-col gap-1 text-sm">
-                Instituição / Banco
-                <input
-                  type="text"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                  {...register('bankName')}
-                />
-              </label>
-              {(!selectedRequest.installments || selectedRequest.installments.length === 0) && (
-                <label className="flex flex-col gap-1 text-sm">
-                  Data programada
-                  <input
-                    type="date"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                    {...register('scheduledDate', { required: !selectedRequest.installments || selectedRequest.installments.length === 0 })}
-                  />
+            {/* Seção de Forma de Pagamento */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium text-japhub-black">
+                  Forma de pagamento
                 </label>
+                {!isEditingPaymentData && (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingPaymentData(true)}
+                    className="flex items-center gap-1.5 text-xs text-info-600 hover:text-info-700 transition-colors"
+                    title="Editar dados de pagamento"
+                  >
+                    <Edit className="h-3.5 w-3.5" />
+                    <span>Editar</span>
+                  </button>
+                )}
+                {isEditingPaymentData && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsEditingPaymentData(false);
+                        // Restaurar valores originais do solicitante
+                        reset({
+                          paymentMethod: selectedRequest.paymentMethod || 'PIX',
+                          bankName: selectedRequest.bankName || '',
+                          account: selectedRequest.account || '',
+                          agency: selectedRequest.agency || '',
+                          pixKey: selectedRequest.pixKey || '',
+                          scheduledDate: watch('scheduledDate'),
+                          notes: watch('notes'),
+                        });
+                      }}
+                      className="flex items-center gap-1.5 text-xs text-neutral-600 hover:text-neutral-700 transition-colors"
+                      title="Cancelar edição"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      <span>Cancelar</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingPaymentData(false)}
+                      className="flex items-center gap-1.5 text-xs text-success-600 hover:text-success-700 transition-colors"
+                      title="Confirmar alterações"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      <span>Confirmar</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+              
+              {!isEditingPaymentData ? (
+                <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-japhub-black">
+                  <span className="font-medium">{METHOD_LABELS[selectedRequest.paymentMethod || watch('paymentMethod') || 'PIX']}</span>
+                  {(selectedRequest.paymentMethod || watch('paymentMethod')) && 
+                   (selectedRequest.paymentMethod || watch('paymentMethod')) !== 'CARD' && (
+                    <div className="mt-2 space-y-1 text-xs text-neutral-600">
+                      {(selectedRequest.bankName || watch('bankName')) && (
+                        <p>Banco: <span className="font-medium text-japhub-black">{selectedRequest.bankName || watch('bankName') || '—'}</span></p>
+                      )}
+                      {(selectedRequest.agency || watch('agency')) && (
+                        <p>Agência: <span className="font-medium text-japhub-black">{selectedRequest.agency || watch('agency') || '—'}</span></p>
+                      )}
+                      {(selectedRequest.account || watch('account')) && (
+                        <p>Conta: <span className="font-medium text-japhub-black">{selectedRequest.account || watch('account') || '—'}</span></p>
+                      )}
+                      {(selectedRequest.pixKey || watch('pixKey')) && (
+                        <p>Chave PIX: <span className="font-medium text-japhub-black">{selectedRequest.pixKey || watch('pixKey') || '—'}</span></p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <select
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  {...register('paymentMethod')}
+                >
+                  {Object.entries(METHOD_LABELS).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
               )}
             </div>
+
+            {/* Dados Bancários - Só mostrar se estiver editando */}
+            {isEditingPaymentData && (
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="flex flex-col gap-1 text-sm">
+                  Instituição / Banco
+                  <input
+                    type="text"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    {...register('bankName')}
+                  />
+                </label>
+              </div>
+            )}
+            
+            {/* Data programada sempre visível se não houver parcelas */}
+            {(!selectedRequest.installments || selectedRequest.installments.length === 0) && (
+              <label className="flex flex-col gap-1 text-sm">
+                Data programada
+                <input
+                  type="date"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  {...register('scheduledDate', { required: !selectedRequest.installments || selectedRequest.installments.length === 0 })}
+                />
+              </label>
+            )}
 
             {/* Tabela de parcelas se houver */}
             {selectedRequest.installments && selectedRequest.installments.length > 0 && installmentSchedules.length > 0 && (
@@ -605,42 +689,60 @@ export const SchedulingPage = () => {
               </div>
             )}
 
-            {(method === 'TED' || method === 'TRANSFER' || method === 'TEF') && (
-              <div className="grid gap-3 md:grid-cols-3">
-                <label className="flex flex-col gap-1 text-sm">
-                  Agência
-                  <input
-                    type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                    {...register('agency')}
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                  Conta
-                  <input
-                    type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                    {...register('account')}
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                  Observações
-                  <input
-                    type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                    {...register('notes')}
-                  />
-                </label>
-              </div>
-            )}
+            {/* Campos de dados bancários - Só mostrar quando estiver editando */}
+            {isEditingPaymentData && (
+              <>
+                {(method === 'TED' || method === 'TRANSFER' || method === 'TEF') && (
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <label className="flex flex-col gap-1 text-sm">
+                      Agência
+                      <input
+                        type="text"
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        {...register('agency')}
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                      Conta
+                      <input
+                        type="text"
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        {...register('account')}
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                      Observações
+                      <input
+                        type="text"
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        {...register('notes')}
+                      />
+                    </label>
+                  </div>
+                )}
 
-            {method === 'PIX' && (
+                {method === 'PIX' && (
+                  <label className="flex flex-col gap-1 text-sm">
+                    Chave PIX
+                    <input
+                      type="text"
+                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      {...register('pixKey')}
+                    />
+                  </label>
+                )}
+              </>
+            )}
+            
+            {/* Campo de observações sempre visível */}
+            {!isEditingPaymentData && (
               <label className="flex flex-col gap-1 text-sm">
-                Chave PIX
+                Observações
                 <input
                   type="text"
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                  {...register('pixKey')}
+                  {...register('notes')}
+                  placeholder="Adicione observações sobre o pagamento..."
                 />
               </label>
             )}

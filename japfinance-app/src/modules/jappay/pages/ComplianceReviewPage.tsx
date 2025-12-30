@@ -11,6 +11,7 @@ import {
   PaymentRequestStatus,
 } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -33,6 +34,7 @@ export const ComplianceReviewPage = () => {
   const [allRequests, setAllRequests] = useState<PaymentRequest[]>([]);
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [selectedRequest, setSelectedRequest] = useState<PaymentRequest | null>(null);
+  const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [tabFilter, setTabFilter] = useState<ComplianceTabKey>('pending');
 
@@ -151,7 +153,18 @@ export const ComplianceReviewPage = () => {
   const onSubmitCompliance = handleSubmit(async (payload) => {
     if (!selectedRequest) return;
     try {
-      await japFinanceApi.recordCompliance(selectedRequest.id, payload);
+      // Garantir que valores booleanos sejam enviados explicitamente
+      const compliancePayload = {
+        ...payload,
+        invoiceValid: payload.invoiceValid ?? false,
+        cnpjValid: payload.cnpjValid ?? false,
+        contractAttached: payload.contractAttached ?? false,
+        documentsComplete: payload.documentsComplete ?? false,
+        policyCompliant: payload.policyCompliant ?? false,
+        bankDataVerified: payload.bankDataVerified ?? false,
+      };
+      
+      await japFinanceApi.recordCompliance(selectedRequest.id, compliancePayload);
       toast.success('Revisão de compliance registrada.');
       setSelectedRequest(null);
       fetchRequests();
@@ -225,7 +238,8 @@ export const ComplianceReviewPage = () => {
           key={request.id}
           request={request}
           onCompliance={openComplianceModal}
-          onOpenDetails={() => openComplianceModal(request)}
+          onOpenDetails={() => setSelectedRequestForDetails(request)}
+          viewContext="compliance"
         />
       ))}
     </div>
@@ -303,6 +317,15 @@ export const ComplianceReviewPage = () => {
           </form>
         )}
       </OverlayModal>
+
+      {/* Modal de detalhes */}
+      {selectedRequestForDetails && (
+        <PaymentRequestDetailsModal
+          request={selectedRequestForDetails}
+          isOpen={!!selectedRequestForDetails}
+          onClose={() => setSelectedRequestForDetails(null)}
+        />
+      )}
     </div>
   );
 };

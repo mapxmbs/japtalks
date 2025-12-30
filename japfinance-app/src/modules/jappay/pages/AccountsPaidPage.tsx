@@ -571,6 +571,7 @@ export const AccountsPaidPage = () => {
                   onViewHistory={() => setSelectedRequestForHistory(request)}
                   hidePrimaryAction={false}
                   primaryActionLabel="Inserir Comprovantes"
+                  viewContext="paid"
                 />
                 
                 {/* Indicador de progresso de parcelas */}
