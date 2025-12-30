@@ -516,13 +516,11 @@ export const AccountsPayablePage = () => {
       </OverlayModal>
 
       {/* Modal de detalhes */}
-      {selectedRequestForDetails && (
-        <PaymentRequestDetailsModal
-          request={selectedRequestForDetails}
-          isOpen={!!selectedRequestForDetails}
-          onClose={() => setSelectedRequestForDetails(null)}
-        />
-      )}
+      <PaymentRequestDetailsModal
+        request={selectedRequestForDetails}
+        isOpen={!!selectedRequestForDetails}
+        onClose={() => setSelectedRequestForDetails(null)}
+      />
 
       {/* Modal de histórico */}
       {selectedRequestForHistory && (

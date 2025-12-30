@@ -113,7 +113,12 @@ export const japFinanceApi = {
   },
 
   async createRequest(payload: CreatePaymentRequestPayload): Promise<PaymentRequest> {
-    const { data } = await api.post<{ success: boolean; data: PaymentRequest }>('/api/japfinance/requests', payload);
+    // Aumentar timeout para criação de solicitações (pode demorar mais devido a validações e transações)
+    const { data } = await api.post<{ success: boolean; data: PaymentRequest }>(
+      '/api/japfinance/requests', 
+      payload,
+      { timeout: 30000 } // 30 segundos para criação
+    );
     return data.data;
   },
 

@@ -856,13 +856,11 @@ export const PaymentRequestsTablePage = () => {
         </div>
       </div>
 
-      {selectedRequestForDetails && (
-        <PaymentRequestDetailsModal
-          request={selectedRequestForDetails}
-          isOpen={!!selectedRequestForDetails}
-          onClose={() => setSelectedRequestForDetails(null)}
-        />
-      )}
+      <PaymentRequestDetailsModal
+        request={selectedRequestForDetails}
+        isOpen={!!selectedRequestForDetails}
+        onClose={() => setSelectedRequestForDetails(null)}
+      />
 
       {selectedRequestForEdit && (
         <EditRequestModal

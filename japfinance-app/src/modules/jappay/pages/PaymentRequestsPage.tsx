@@ -730,6 +730,12 @@ export const PaymentRequestsPage = () => {
           duration: isBudgetError ? 10000 : 6000
         });
       }
+      // Erro de timeout
+      else if (error?.code === 'ECONNABORTED' || error?.message?.includes('timeout')) {
+        toast.error('A operação está demorando mais que o esperado. Verifique sua conexão e tente novamente. Se o problema persistir, entre em contato com o suporte.', {
+          duration: 8000
+        });
+      }
       // Erro genérico
       else {
         toast.error('Não foi possível criar a solicitação. Tente novamente ou entre em contato com o suporte.', {

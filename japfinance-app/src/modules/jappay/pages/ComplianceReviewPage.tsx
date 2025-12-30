@@ -319,13 +319,11 @@ export const ComplianceReviewPage = () => {
       </OverlayModal>
 
       {/* Modal de detalhes */}
-      {selectedRequestForDetails && (
-        <PaymentRequestDetailsModal
-          request={selectedRequestForDetails}
-          isOpen={!!selectedRequestForDetails}
-          onClose={() => setSelectedRequestForDetails(null)}
-        />
-      )}
+      <PaymentRequestDetailsModal
+        request={selectedRequestForDetails}
+        isOpen={!!selectedRequestForDetails}
+        onClose={() => setSelectedRequestForDetails(null)}
+      />
     </div>
   );
 };
