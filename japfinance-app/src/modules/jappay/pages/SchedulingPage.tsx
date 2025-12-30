@@ -27,7 +27,7 @@ import { PaymentRequestHistoryModal } from '../../../components/requests/Payment
 import { validateAgency, validateAccount } from '../../../utils/validators';
 import { AlertCircle } from 'lucide-react';
 
-const SCHEDULING_STATUSES: PaymentRequestStatus[] = ['AWAITING_SCHEDULING', 'SCHEDULED', 'PAID'];
+const SCHEDULING_STATUSES: PaymentRequestStatus[] = ['AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
 
 type SchedulingTabKey = 'pending' | 'completed';
 
@@ -138,7 +138,19 @@ export const SchedulingPage = () => {
           item.status === 'AWAITING_SCHEDULING'
         ));
       } else {
-        setRequests(filteredData.filter((item) => item.status === 'PAID'));
+        // Aba "Concluído": mostrar PAID, CLOSED e solicitações com todas as parcelas pagas
+        setRequests(filteredData.filter((item) => {
+          // Status concluídos
+          if (item.status === 'PAID' || item.status === 'CLOSED') {
+            return true;
+          }
+          // Se tem parcelas, verificar se todas foram pagas
+          if (item.installments && item.installments.length > 0) {
+            const allInstallmentsPaid = item.installments.every(i => i.paidAt !== null);
+            return allInstallmentsPaid;
+          }
+          return false;
+        }));
       }
     } catch (error) {
       console.error(error);
@@ -155,7 +167,18 @@ export const SchedulingPage = () => {
     const pending = allRequests.filter((item) => 
       item.status === 'AWAITING_SCHEDULING'
     ).length;
-    const completed = allRequests.filter((item) => item.status === 'PAID').length;
+    // Contar concluídas: PAID, CLOSED e solicitações com todas as parcelas pagas
+    const completed = allRequests.filter((item) => {
+      if (item.status === 'PAID' || item.status === 'CLOSED') {
+        return true;
+      }
+      // Se tem parcelas, verificar se todas foram pagas
+      if (item.installments && item.installments.length > 0) {
+        const allInstallmentsPaid = item.installments.every(i => i.paidAt !== null);
+        return allInstallmentsPaid;
+      }
+      return false;
+    }).length;
     return { pending, completed };
   }, [allRequests]);
 
@@ -166,6 +189,43 @@ export const SchedulingPage = () => {
 
   useEffect(() => {
     fetchRequests();
+  }, [fetchRequests]);
+
+  // Listener para atualizar quando pagamento é executado ou outras ações são realizadas
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'payment-executed' && e.newValue) {
+        // Pagamento foi executado, recarregar dados
+        fetchRequests();
+        localStorage.removeItem('payment-executed');
+      } else if (e.key === 'payment-request-updated' && e.newValue) {
+        // Solicitação foi atualizada (status, cancelamento, etc), recarregar dados
+        fetchRequests();
+        localStorage.removeItem('payment-request-updated');
+      }
+    };
+
+    const handlePaymentExecuted = () => {
+      // Pagamento foi executado na mesma aba, recarregar dados
+      fetchRequests();
+      localStorage.removeItem('payment-executed');
+    };
+
+    const handleRequestUpdated = () => {
+      // Solicitação foi atualizada na mesma aba, recarregar dados
+      fetchRequests();
+      localStorage.removeItem('payment-request-updated');
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('payment-executed', handlePaymentExecuted);
+    window.addEventListener('payment-request-updated', handleRequestUpdated);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('payment-executed', handlePaymentExecuted);
+      window.removeEventListener('payment-request-updated', handleRequestUpdated);
+    };
   }, [fetchRequests]);
 
   const [installmentSchedules, setInstallmentSchedules] = useState<InstallmentSchedule[]>([]);

@@ -2164,7 +2164,25 @@ export class JAPFinanceService {
                 scheduleId: updatedSchedule.id,
                 installmentsCount: request.installments.length
               });
-              // Continuar com comportamento antigo para compatibilidade, mas logar o aviso
+              
+              // Mesmo sem installmentId, verificar se todas as parcelas foram pagas antes de atualizar status
+              const unpaidInstallments = await tx.paymentInstallment.findMany({
+                where: {
+                  paymentRequestId: request.id,
+                  paidAt: null
+                } as any
+              });
+
+              if (unpaidInstallments.length === 0) {
+                // Todas as parcelas foram pagas (mesmo sem schedule vinculado)
+                nextStatus = PaymentRequestStatus.PAID;
+              } else {
+                // Ainda há parcelas pendentes - manter como SCHEDULED
+                nextStatus = PaymentRequestStatus.SCHEDULED;
+              }
+            } else {
+              // Solicitação sem parcelas: atualizar diretamente para PAID
+              nextStatus = PaymentRequestStatus.PAID;
             }
             
             const amount = Number(request.grossAmount);
@@ -2211,8 +2229,6 @@ export class JAPFinanceService {
                 newAvailable
               });
             }
-
-            nextStatus = PaymentRequestStatus.PAID;
           }
         } else if (updatedSchedule.status === PaymentScheduleStatus.CANCELED) {
           nextStatus = PaymentRequestStatus.CANCELED;
