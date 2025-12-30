@@ -111,7 +111,12 @@ function buildWhereClause(filters: DashboardFiltersInput, userId?: string, canVi
     const month = startDate.getMonth();
     const day = startDate.getDate();
     const startDateLocal = new Date(year, month, day, 0, 0, 0, 0);
-    conditions.push(`pr.created_at >= '${startDateLocal.toISOString()}'`);
+    const startDateISO = startDateLocal.toISOString();
+    conditions.push(`pr.created_at >= '${startDateISO}'`);
+    logger.debug('🔍 Filtro startDate aplicado', { 
+      original: filters.startDate, 
+      parsed: startDateISO 
+    });
   }
   if (filters.endDate) {
     // Garantir que endDate seja o final do dia (23:59:59.999) no timezone local
@@ -121,7 +126,12 @@ function buildWhereClause(filters: DashboardFiltersInput, userId?: string, canVi
     const month = endDate.getMonth();
     const day = endDate.getDate();
     const endDateLocal = new Date(year, month, day, 23, 59, 59, 999);
-    conditions.push(`pr.created_at <= '${endDateLocal.toISOString()}'`);
+    const endDateISO = endDateLocal.toISOString();
+    conditions.push(`pr.created_at <= '${endDateISO}'`);
+    logger.debug('🔍 Filtro endDate aplicado', { 
+      original: filters.endDate, 
+      parsed: endDateISO 
+    });
   }
 
   // Filtro por valor
@@ -421,8 +431,19 @@ export async function getDashboardMetricsOptimized(
     const whereClause = buildWhereClause(filters, userId, canViewAllRequests);
     
     logger.info('🔍 Executando getDashboardMetrics otimizado', {
-      whereClause: whereClause.substring(0, 100),
-      canViewAllRequests
+      filters: {
+        startDate: filters.startDate,
+        endDate: filters.endDate,
+        status: filters.status,
+        requestType: filters.requestType,
+        costCenter: filters.costCenter,
+        departmentId: filters.departmentId,
+        amountMin: filters.amountMin,
+        amountMax: filters.amountMax,
+      },
+      whereClause: whereClause.substring(0, 200),
+      canViewAllRequests,
+      userId
     });
 
     // Executar queries em paralelo

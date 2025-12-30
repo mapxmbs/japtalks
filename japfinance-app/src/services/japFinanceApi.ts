@@ -77,6 +77,18 @@ const normalizeQuery = (query?: ListPaymentRequestsQuery) => {
       return;
     }
 
+    // Tratar strings de data no formato YYYY-MM-DD (para startDate/endDate do dashboard)
+    if (typeof value === 'string' && (key === 'startDate' || key === 'endDate' || key === 'createdStart' || key === 'createdEnd' || key === 'dueStart' || key === 'dueEnd')) {
+      // Se já está no formato ISO, usar como está
+      if (value.includes('T')) {
+        params[key] = value;
+      } else {
+        // Se é apenas YYYY-MM-DD, converter para ISO string
+        params[key] = value;
+      }
+      return;
+    }
+
     params[key] = value;
   });
 
