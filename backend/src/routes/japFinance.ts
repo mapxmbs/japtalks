@@ -629,13 +629,6 @@ router.patch('/requests/:id/status', requireModuleAccess('jappay'), async (req: 
 router.get('/dashboard/metrics', requireModuleAccess('japfinance'), async (req: Request, res: Response) => {
   const authReq = req as ModulePermissionRequest;
   try {
-    // Log dos query params recebidos
-    logger.info('📥 Dashboard metrics request', {
-      queryParams: req.query,
-      startDate: req.query['startDate'],
-      endDate: req.query['endDate'],
-    });
-
     // Parse com valores padrão se não fornecido
     const parseResult = DashboardFiltersSchema.safeParse(req.query);
     
@@ -648,15 +641,17 @@ router.get('/dashboard/metrics', requireModuleAccess('japfinance'), async (req: 
     
     const filters = parseResult.success ? parseResult.data : {};
 
-    logger.info('✅ Filtros parseados', {
-      filters: {
-        startDate: filters.startDate,
-        endDate: filters.endDate,
-        status: filters.status,
-        requestType: filters.requestType,
-      },
-      startDateType: typeof filters.startDate,
-      endDateType: typeof filters.endDate,
+    // Logs de debug apenas quando necessário (não poluem logs em produção)
+    logger.debug('📥 Dashboard metrics request', {
+      startDate: req.query['startDate'],
+      endDate: req.query['endDate'],
+    });
+
+    logger.debug('✅ Filtros parseados', {
+      startDate: filters.startDate,
+      endDate: filters.endDate,
+      status: filters.status,
+      requestType: filters.requestType,
     });
 
     const userId = authReq.user?.id;
