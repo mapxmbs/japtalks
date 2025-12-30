@@ -80,12 +80,12 @@ export async function withCache<T>(
 export function generateCacheKey(prefix: string, data: any): string {
   // Normalizar objeto para gerar chave consistente
   // Converter datas para ISO string para garantir consistência
-  const normalized = JSON.stringify(data, (key, value) => {
+  const normalized = JSON.stringify(data, (_key, value) => {
     if (value instanceof Date) {
       return value.toISOString();
     }
     return value;
-  }, Object.keys(data).sort());
+  });
   return `${prefix}:${normalized}`;
 }
 

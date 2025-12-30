@@ -632,8 +632,8 @@ router.get('/dashboard/metrics', requireModuleAccess('japfinance'), async (req: 
     // Log dos query params recebidos
     logger.info('📥 Dashboard metrics request', {
       queryParams: req.query,
-      startDate: req.query.startDate,
-      endDate: req.query.endDate,
+      startDate: req.query['startDate'],
+      endDate: req.query['endDate'],
     });
 
     // Parse com valores padrão se não fornecido
