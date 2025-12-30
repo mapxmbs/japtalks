@@ -44,12 +44,29 @@ export const FileUpload = ({
     return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
   };
 
+  const isFileTypeAccepted = (fileType: string, acceptedTypes: string[]): boolean => {
+    if (acceptedTypes.length === 0) return true;
+    
+    return acceptedTypes.some((acceptedType) => {
+      // Se for exatamente igual, aceita
+      if (acceptedType === fileType) return true;
+      
+      // Se o tipo aceito termina com /*, verifica se o prefixo corresponde
+      if (acceptedType.endsWith('/*')) {
+        const prefix = acceptedType.slice(0, -2);
+        return fileType.startsWith(prefix + '/');
+      }
+      
+      return false;
+    });
+  };
+
   const validateFile = (file: File): string | null => {
     if (file.size > maxSizeMB * 1024 * 1024) {
       return `Arquivo excede o tamanho máximo de ${maxSizeMB}MB`;
     }
 
-    if (acceptedTypes.length > 0 && !acceptedTypes.includes(file.type)) {
+    if (acceptedTypes.length > 0 && !isFileTypeAccepted(file.type, acceptedTypes)) {
       return `Tipo de arquivo não permitido: ${file.type}`;
     }
 
