@@ -884,38 +884,42 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       <p className="text-sm text-japhub-gray-medium mt-2">{review.notes}</p>
                     )}
                     <div className="grid grid-cols-2 gap-2 mt-3 text-xs">
-                      <div className="flex items-center gap-1">
-                        {review.invoiceValid ? (
+                      {review.invoiceValid && (
+                        <div className="flex items-center gap-1">
                           <CheckCircle2 className="h-3 w-3 text-success-600" />
-                        ) : (
-                          <XCircle className="h-3 w-3 text-error-600" />
-                        )}
-                        <span>NF válida</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        {review.cnpjValid ? (
+                          <span className="text-success-700">NF válida</span>
+                        </div>
+                      )}
+                      {review.cnpjValid && (
+                        <div className="flex items-center gap-1">
                           <CheckCircle2 className="h-3 w-3 text-success-600" />
-                        ) : (
-                          <XCircle className="h-3 w-3 text-error-600" />
-                        )}
-                        <span>CNPJ válido</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        {review.contractAttached ? (
+                          <span className="text-success-700">CNPJ válido</span>
+                        </div>
+                      )}
+                      {review.contractAttached && (
+                        <div className="flex items-center gap-1">
                           <CheckCircle2 className="h-3 w-3 text-success-600" />
-                        ) : (
-                          <XCircle className="h-3 w-3 text-error-600" />
-                        )}
-                        <span>Contrato anexado</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        {review.documentsComplete ? (
+                          <span className="text-success-700">Contrato anexado</span>
+                        </div>
+                      )}
+                      {review.documentsComplete && (
+                        <div className="flex items-center gap-1">
                           <CheckCircle2 className="h-3 w-3 text-success-600" />
-                        ) : (
-                          <XCircle className="h-3 w-3 text-error-600" />
-                        )}
-                        <span>Documentos completos</span>
-                      </div>
+                          <span className="text-success-700">Documentos completos</span>
+                        </div>
+                      )}
+                      {review.policyCompliant && (
+                        <div className="flex items-center gap-1">
+                          <CheckCircle2 className="h-3 w-3 text-success-600" />
+                          <span className="text-success-700">Políticas</span>
+                        </div>
+                      )}
+                      {review.bankDataVerified && (
+                        <div className="flex items-center gap-1">
+                          <CheckCircle2 className="h-3 w-3 text-success-600" />
+                          <span className="text-success-700">Dados bancários</span>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );

@@ -381,6 +381,7 @@ export const AccountsPayablePage = () => {
                 setSelectedRequestForHistory(req);
               }}
               hidePrimaryAction={false}
+              viewContext="payable"
             />
           ))}
         </div>

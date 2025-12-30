@@ -6,6 +6,7 @@ import { usePaymentRequestActions } from '../hooks/usePaymentRequestActions';
 import { CardHeader } from './components/CardHeader';
 import { CardBody } from './components/CardBody';
 import { CardFooter } from './components/CardFooter';
+import { ViewContext } from './components/ContextualInfoSection';
 
 export interface PaymentRequestCardProps {
   request: PaymentRequest;
@@ -19,6 +20,7 @@ export interface PaymentRequestCardProps {
   hidePrimaryAction?: boolean;
   isPrimaryActionLoading?: boolean;
   primaryActionLabel?: string; // Label customizado para o botão primário (sobrescreve o gerado pelo hook)
+  viewContext?: ViewContext; // Contexto de visualização para exibir informações relevantes
 }
 
 /**
@@ -48,6 +50,7 @@ const PaymentRequestCardComponent = ({
   hidePrimaryAction = false,
   isPrimaryActionLoading = false,
   primaryActionLabel: customPrimaryActionLabel,
+  viewContext,
 }: PaymentRequestCardProps) => {
   // Hooks consolidados para estado e display
   const state = usePaymentRequestState(request);
@@ -103,7 +106,7 @@ const PaymentRequestCardComponent = ({
       <div className="flex flex-col gap-3">
         <CardHeader request={request} />
 
-        <CardBody request={request} display={display} />
+        <CardBody request={request} display={display} viewContext={viewContext} />
 
         <CardFooter
           request={request}
@@ -138,9 +141,10 @@ export const PaymentRequestCard = memo(
     const requestChanged = prevProps.request.id !== nextProps.request.id;
     const hideActionChanged = prevProps.hidePrimaryAction !== nextProps.hidePrimaryAction;
     const labelChanged = prevProps.primaryActionLabel !== nextProps.primaryActionLabel;
+    const viewContextChanged = prevProps.viewContext !== nextProps.viewContext;
     
-    // Se loading ou label mudou, SEMPRE re-renderizar
-    if (loadingChanged || labelChanged) {
+    // Se loading, label ou viewContext mudou, SEMPRE re-renderizar
+    if (loadingChanged || labelChanged || viewContextChanged) {
       return false; // false = props diferentes = re-renderizar
     }
     

@@ -109,7 +109,7 @@ export const CardFooter = memo(({
               </Button>
               {showActionsMenu && (
                 <div
-                  className="absolute left-0 bottom-full mb-2 z-10 w-48 rounded-lg border border-neutral-200 bg-white shadow-lg py-1 animate-fade-in"
+                  className="absolute right-0 bottom-full mb-2 z-10 w-48 rounded-lg border border-neutral-200 bg-white shadow-lg py-1 animate-fade-in"
                   role="menu"
                 >
                   <button

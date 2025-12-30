@@ -4,13 +4,15 @@ import { Package, Building2, User, FileText, Calendar, CreditCard, ChevronDown, 
 import { usePaymentRequestDisplay } from '../hooks/usePaymentRequestDisplay';
 import { useInstallmentInfo } from '../../hooks/useInstallmentInfo';
 import { InstallmentTable } from './InstallmentTable';
+import { ContextualInfoSection, ViewContext } from './ContextualInfoSection';
 
 interface CardBodyProps {
   request: PaymentRequest;
   display: ReturnType<typeof usePaymentRequestDisplay>;
+  viewContext?: ViewContext;
 }
 
-export const CardBody = memo(({ request, display }: CardBodyProps) => {
+export const CardBody = memo(({ request, display, viewContext }: CardBodyProps) => {
   const [showInstallments, setShowInstallments] = useState(false);
   const installmentInfo = useInstallmentInfo(request);
 
@@ -106,10 +108,16 @@ export const CardBody = memo(({ request, display }: CardBodyProps) => {
       {showInstallments && installmentInfo && installmentInfo.allInstallments && (
         <InstallmentTable installments={installmentInfo.allInstallments} />
       )}
+
+      {/* Seção de informações contextuais */}
+      <ContextualInfoSection request={request} viewContext={viewContext} />
     </section>
   );
 }, (prevProps, nextProps) => {
-  return prevProps.request.id === nextProps.request.id;
+  return (
+    prevProps.request.id === nextProps.request.id &&
+    prevProps.viewContext === nextProps.viewContext
+  );
 });
 
 CardBody.displayName = 'CardBody';
