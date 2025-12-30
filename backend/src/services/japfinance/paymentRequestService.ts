@@ -370,6 +370,32 @@ const buildTypeArray = (requestType?: ListPaymentRequestsInput['requestType']) =
   return Array.isArray(requestType) ? requestType : [requestType];
 };
 
+/**
+ * Calcula a data de vencimento da fatura do cartão baseado na data da transação
+ * Fórmula: último dia do mês seguinte à transação
+ * Exemplo: transação em 15/01 → fatura vence em 28/02
+ */
+const calculateCardInvoiceDueDate = (transactionDate: Date): Date => {
+  const invoiceDueDate = new Date(transactionDate.getFullYear(), transactionDate.getMonth() + 2, 0);
+  invoiceDueDate.setHours(23, 59, 59, 999);
+  return invoiceDueDate;
+};
+
+/**
+ * Verifica se uma data de parcela pertence a uma fatura específica
+ * @param installmentDueDate Data de vencimento da parcela
+ * @param invoiceMonthStart Início do mês da fatura
+ * @param invoiceMonthEnd Fim do mês da fatura
+ */
+const installmentBelongsToInvoice = (
+  installmentDueDate: Date,
+  invoiceMonthStart: Date,
+  invoiceMonthEnd: Date
+): boolean => {
+  const installmentInvoiceDueDate = calculateCardInvoiceDueDate(installmentDueDate);
+  return installmentInvoiceDueDate >= invoiceMonthStart && installmentInvoiceDueDate <= invoiceMonthEnd;
+};
+
 const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInput): Prisma.PaymentRequestWhereInput => {
   const where: Prisma.PaymentRequestWhereInput = {};
 
@@ -2521,8 +2547,10 @@ export class JAPFinanceService {
       const transactionMonthEnd = new Date(transactionYear, transactionMonth + 1, 0, 23, 59, 59, 999);
 
       // Buscar todas as despesas de cartão que ainda não foram pagas
-      // Buscar por cardInvoiceDueDate no mês da fatura OU por dueDate no mês da transação
-      // Também considerar despesas com cardInvoiceDueDate no mês anterior (caso tenham sido criadas antes da correção)
+      // Incluir despesas que:
+      // 1. Têm cardInvoiceDueDate no mês da fatura (despesas sem parcelas ou primeira parcela)
+      // 2. Têm dueDate no mês da transação (fallback para compatibilidade)
+      // 3. Têm parcelas não pagas que pertencem à fatura (será verificado depois)
       const allConditions: any[] = [
         { paymentMethod: 'CARD' },
         {
@@ -2558,6 +2586,14 @@ export class JAPFinanceService {
                 gte: transactionMonthStart,
                 lte: transactionMonthEnd
               }
+            },
+            // Despesas com parcelas (será verificado depois se alguma parcela pertence à fatura)
+            {
+              installments: {
+                some: {
+                  paidAt: null // Tem pelo menos uma parcela não paga
+                }
+              }
             }
           ]
         }
@@ -2581,8 +2617,40 @@ export class JAPFinanceService {
                 take: 1
               }
             }
+          },
+          installments: {
+            where: {
+              paidAt: null // Apenas parcelas não pagas
+            },
+            orderBy: {
+              installmentNumber: 'asc'
+            }
           }
         }
+      });
+
+      // Filtrar despesas que realmente pertencem à fatura:
+      // 1. Despesas sem parcelas: verificar cardInvoiceDueDate ou dueDate
+      // 2. Despesas com parcelas: verificar se alguma parcela não paga pertence à fatura
+      const expensesForInvoice = unpaidExpenses.filter((expense) => {
+        // Se não tem parcelas, usar lógica antiga
+        if (!expense.installments || expense.installments.length === 0) {
+          const expenseInvoiceDueDate = expense.cardInvoiceDueDate 
+            ? new Date(expense.cardInvoiceDueDate)
+            : expense.dueDate 
+              ? calculateCardInvoiceDueDate(new Date(expense.dueDate))
+              : null;
+          
+          if (!expenseInvoiceDueDate) return false;
+          
+          return expenseInvoiceDueDate >= invoiceMonthStart && expenseInvoiceDueDate <= invoiceMonthEnd;
+        }
+        
+        // Se tem parcelas, verificar se alguma parcela não paga pertence à fatura
+        return expense.installments.some((installment: any) => {
+          const installmentDate = new Date(installment.dueDate);
+          return installmentBelongsToInvoice(installmentDate, invoiceMonthStart, invoiceMonthEnd);
+        });
       });
 
       // Log temporário para debug
@@ -2596,10 +2664,11 @@ export class JAPFinanceService {
         transactionMonthEnd: transactionMonthEnd.toISOString(),
         cardLastDigits,
         conditionsCount: allConditions.length,
-        foundExpenses: unpaidExpenses.length
+        foundExpenses: unpaidExpenses.length,
+        filteredExpenses: expensesForInvoice.length
       });
 
-      if (unpaidExpenses.length === 0) {
+      if (expensesForInvoice.length === 0) {
         // Buscar todas as despesas de cartão para debug
         const allCardExpenses = await tx.paymentRequest.findMany({
           where: {
@@ -2631,33 +2700,60 @@ export class JAPFinanceService {
       }
 
       // Agrupar por centro de custo para atualizar o orçamento corretamente
-      const expensesByCostCenter = new Map<string, typeof unpaidExpenses>();
+      // Calcular valor total considerando apenas parcelas que pertencem à fatura
+      const expensesByCostCenter = new Map<string, { expense: any; amount: number; installments: any[] }[]>();
       
-      unpaidExpenses.forEach(expense => {
+      expensesForInvoice.forEach(expense => {
         const costCenter = (expense as any).costCenterRef;
         if (costCenter && costCenter.id) {
           if (!expensesByCostCenter.has(costCenter.id)) {
             expensesByCostCenter.set(costCenter.id, []);
           }
-          expensesByCostCenter.get(costCenter.id)!.push(expense);
+          
+          // Calcular valor e parcelas que pertencem à fatura
+          let amount = 0;
+          const installmentsForInvoice: any[] = [];
+          
+          if (expense.installments && expense.installments.length > 0) {
+            // Se tem parcelas, calcular apenas das parcelas que pertencem à fatura
+            expense.installments.forEach((installment: any) => {
+              const installmentDate = new Date(installment.dueDate);
+              if (installmentBelongsToInvoice(installmentDate, invoiceMonthStart, invoiceMonthEnd)) {
+                amount += Number(installment.amount);
+                installmentsForInvoice.push(installment);
+              }
+            });
+          } else {
+            // Se não tem parcelas, usar valor total da despesa
+            amount = Number(expense.grossAmount);
+          }
+          
+          expensesByCostCenter.get(costCenter.id)!.push({
+            expense,
+            amount,
+            installments: installmentsForInvoice
+          });
         }
       });
 
       // Atualizar cada centro de custo
-      for (const [, expenses] of expensesByCostCenter.entries()) {
-        const costCenter = (expenses[0] as any).costCenterRef;
+      for (const [, expenseData] of expensesByCostCenter.entries()) {
+        if (!expenseData || expenseData.length === 0) continue;
+        const firstExpense = expenseData[0]?.expense;
+        if (!firstExpense) continue;
+        const costCenter = (firstExpense as any).costCenterRef;
         if (!costCenter || !costCenter.balances || costCenter.balances.length === 0) {
           throw new Error(`Centro de custo não encontrado ou sem orçamento configurado para uma das despesas.`);
         }
 
         const balance = costCenter.balances[0];
-        const totalAmount = expenses.reduce((sum, exp) => sum + Number(exp.grossAmount), 0);
+        const totalAmount = expenseData.reduce((sum, ed) => sum + ed.amount, 0);
         const currentCommitted = Number(balance.budgetCommitted);
         const currentSpent = Number(balance.budgetSpent);
         const budgetTotal = Number(balance.budgetTotal);
 
         // Verificar se todas as despesas estão comprometidas
-        const expenseIds = expenses.map(e => e.id);
+        const expenseIds = expenseData.map(ed => ed.expense.id);
         const budgetTransactions = await tx.budgetTransaction.findMany({
           where: {
             requestId: { in: expenseIds },
@@ -2665,7 +2761,7 @@ export class JAPFinanceService {
           }
         });
 
-        if (budgetTransactions.length < expenses.length) {
+        if (budgetTransactions.length < expenseData.length) {
           throw new Error('Algumas despesas desta fatura não estão comprometidas no orçamento. Entre em contato com o suporte.');
         }
 
@@ -2691,14 +2787,15 @@ export class JAPFinanceService {
         });
 
         // Registrar transação de pagamento da fatura
-        if (expenses.length > 0 && expenses[0]) {
+        if (expenseData.length > 0 && expenseData[0]?.expense) {
+          const totalInstallments = expenseData.reduce((sum, ed) => sum + (ed.installments?.length || 0), 0);
           await tx.budgetTransaction.create({
             data: {
               costCenterId: costCenter.id,
-              requestId: expenses[0].id, // Usar primeira despesa como referência
+              requestId: expenseData[0].expense.id, // Usar primeira despesa como referência
               transactionType: 'approved',
               amount: new Prisma.Decimal(totalAmount.toFixed(2)),
-              description: `Fatura de cartão paga (${expenses.length} despesa(s)): ${dueDate}`,
+              description: `Fatura de cartão paga (${expenseData.length} despesa(s), ${totalInstallments} parcela(s)): ${dueDate}`,
             }
           });
         }
@@ -2706,53 +2803,127 @@ export class JAPFinanceService {
 
       const actualPaymentDate = paymentDate || new Date();
 
-      // Atualizar status de todas as despesas para PAID e criar schedules
+      // Atualizar parcelas e despesas
       const updatedExpenses = await Promise.all(
-        unpaidExpenses.map(async (expense) => {
-          // Criar schedule de pagamento para manter histórico
-          await tx.paymentSchedule.create({
-            data: {
-              requestId: expense.id,
-              paymentMethod: 'CARD',
-              scheduledDate: actualPaymentDate,
-              executedDate: actualPaymentDate,
-              status: PaymentScheduleStatus.PAID,
-              responsibleId: userId,
-              notes: `Fatura de cartão marcada como paga (vencimento: ${dueDate})`
-            } as any
-          });
+        expensesForInvoice.map(async (expense) => {
+          const expenseData = Array.from(expensesByCostCenter.values())
+            .flat()
+            .find(ed => ed.expense.id === expense.id);
+          
+          if (!expenseData) {
+            throw new Error(`Dados da despesa ${expense.id} não encontrados`);
+          }
 
-          // Atualizar status da despesa e status da fatura
-          return tx.paymentRequest.update({
-            where: { id: expense.id },
-            data: { 
-              status: PaymentRequestStatus.PAID,
-              cardInvoiceStatus: CardInvoiceStatus.PAID
-            },
-            include: PAYMENT_REQUEST_INCLUDE
-          });
+          // Se tem parcelas, marcar apenas as que pertencem à fatura
+          if (expenseData.installments.length > 0) {
+            // Marcar parcelas como pagas
+            await Promise.all(
+              expenseData.installments.map(async (installment: any) => {
+                await tx.paymentInstallment.update({
+                  where: { id: installment.id },
+                  data: {
+                    paidAt: actualPaymentDate,
+                    paidAmount: installment.amount
+                  }
+                });
+
+                // Criar schedule para cada parcela
+                await tx.paymentSchedule.create({
+                  data: {
+                    requestId: expense.id,
+                    installmentId: installment.id,
+                    paymentMethod: 'CARD',
+                    scheduledDate: actualPaymentDate,
+                    executedDate: actualPaymentDate,
+                    status: PaymentScheduleStatus.PAID,
+                    responsibleId: userId,
+                    notes: `Parcela ${installment.installmentNumber} - Fatura de cartão marcada como paga (vencimento: ${dueDate})`
+                  } as any
+                });
+              })
+            );
+
+            // Verificar se todas as parcelas foram pagas
+            const allInstallments = await tx.paymentInstallment.findMany({
+              where: { paymentRequestId: expense.id }
+            });
+            
+            const allPaid = allInstallments.every((inst: any) => inst.paidAt !== null);
+            
+            // Atualizar status da despesa apenas se todas as parcelas foram pagas
+            return tx.paymentRequest.update({
+              where: { id: expense.id },
+              data: { 
+                status: allPaid ? PaymentRequestStatus.PAID : expense.status,
+                cardInvoiceStatus: allPaid ? CardInvoiceStatus.PAID : expense.cardInvoiceStatus
+              },
+              include: PAYMENT_REQUEST_INCLUDE
+            });
+          } else {
+            // Despesa sem parcelas: criar schedule e marcar como paga
+            await tx.paymentSchedule.create({
+              data: {
+                requestId: expense.id,
+                paymentMethod: 'CARD',
+                scheduledDate: actualPaymentDate,
+                executedDate: actualPaymentDate,
+                status: PaymentScheduleStatus.PAID,
+                responsibleId: userId,
+                notes: `Fatura de cartão marcada como paga (vencimento: ${dueDate})`
+              } as any
+            });
+
+            // Atualizar status da despesa e status da fatura
+            return tx.paymentRequest.update({
+              where: { id: expense.id },
+              data: { 
+                status: PaymentRequestStatus.PAID,
+                cardInvoiceStatus: CardInvoiceStatus.PAID
+              },
+              include: PAYMENT_REQUEST_INCLUDE
+            });
+          }
         })
       );
 
       // Registrar histórico para cada despesa
       await Promise.all(
-        unpaidExpenses.map(expense =>
-          tx.paymentStatusHistory.create({
+        expensesForInvoice.map(expense => {
+          const expenseData = Array.from(expensesByCostCenter.values())
+            .flat()
+            .find(ed => ed.expense.id === expense.id);
+          
+          const installmentsCount = expenseData?.installments.length || 0;
+          const notes = installmentsCount > 0
+            ? `Fatura de cartão marcada como paga (vencimento: ${dueDate}, ${installmentsCount} parcela(s), paga em: ${actualPaymentDate.toISOString().split('T')[0]})`
+            : `Fatura de cartão marcada como paga (vencimento: ${dueDate}, paga em: ${actualPaymentDate.toISOString().split('T')[0]})`;
+          
+          return tx.paymentStatusHistory.create({
             data: {
               requestId: expense.id,
               fromStatus: expense.status,
-              toStatus: PaymentRequestStatus.PAID,
+              toStatus: expense.installments && expense.installments.length > 0 && (expenseData?.installments?.length || 0) < expense.installments.length
+                ? expense.status // Manter status se nem todas as parcelas foram pagas
+                : PaymentRequestStatus.PAID,
               changedBy: userId,
-              notes: `Fatura de cartão marcada como paga (vencimento: ${dueDate}, paga em: ${actualPaymentDate.toISOString().split('T')[0]})`
+              notes
             }
-          })
-        )
+          });
+        })
       );
+
+      const totalAmount = Array.from(expensesByCostCenter.values())
+        .flat()
+        .reduce((sum, ed) => sum + ed.amount, 0);
+      const totalInstallments = Array.from(expensesByCostCenter.values())
+        .flat()
+        .reduce((sum, ed) => sum + ed.installments.length, 0);
 
       logger.info('💳 Fatura de cartão marcada como paga', {
         dueDate,
-        expensesCount: unpaidExpenses.length,
-        totalAmount: unpaidExpenses.reduce((sum, exp) => sum + Number(exp.grossAmount), 0)
+        expensesCount: expensesForInvoice.length,
+        totalInstallments,
+        totalAmount
       });
 
       return updatedExpenses.map(mapPaymentRequest);

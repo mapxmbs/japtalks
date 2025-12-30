@@ -107,76 +107,125 @@ export const CardExpensesPage = () => {
   const [sortBy, setSortBy] = useState<'date' | 'value' | 'supplier'>('date');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-  // Agrupar despesas por cartão + mês da transação
+  // Função helper para calcular data de vencimento da fatura baseado na data da transação
+  const calculateCardInvoiceDueDate = (transactionDate: Date): Date => {
+    const invoiceDueDate = new Date(transactionDate.getFullYear(), transactionDate.getMonth() + 2, 0);
+    invoiceDueDate.setHours(23, 59, 59, 999);
+    return invoiceDueDate;
+  };
+
+  // Agrupar despesas por cartão + mês da fatura
+  // Para despesas parceladas, cada parcela pode pertencer a uma fatura diferente
   const groupedByCardAndDate = useMemo(() => {
-    const groups: Record<string, PaymentRequest[]> = {};
+    const groups: Record<string, { request: PaymentRequest; installments?: any[] }[]> = {};
     
     requests.forEach((request) => {
       // Identificar o cartão: usar cardLastDigits como identificador principal
       const cardIdentifier = request.cardLastDigits || 'Sem cartão';
       
-      // Calcular mês/ano baseado na data de vencimento da fatura ou data da transação
-      let dateForGrouping: Date;
-      if (request.cardInvoiceDueDate) {
-        dateForGrouping = new Date(request.cardInvoiceDueDate);
-        if (isNaN(dateForGrouping.getTime())) {
-          // Se cardInvoiceDueDate for inválido, tentar usar dueDate
-          if (request.dueDate) {
-            const transactionDate = new Date(request.dueDate);
-            if (!isNaN(transactionDate.getTime())) {
-              dateForGrouping = new Date(transactionDate.getFullYear(), transactionDate.getMonth() + 1, 0);
+      // Se a despesa tem parcelas, agrupar cada parcela na sua fatura correspondente
+      if (request.installments && request.installments.length > 0) {
+        request.installments.forEach((installment) => {
+          // Calcular fatura baseado na data da parcela
+          const installmentDate = new Date(installment.dueDate);
+          if (isNaN(installmentDate.getTime())) return;
+          
+          const invoiceDueDate = calculateCardInvoiceDueDate(installmentDate);
+          const year = invoiceDueDate.getFullYear();
+          const month = invoiceDueDate.getMonth() + 1;
+          const monthYear = `${year}-${String(month).padStart(2, '0')}`;
+          
+          const groupKey = `${cardIdentifier}|${monthYear}`;
+          
+          if (!groups[groupKey]) {
+            groups[groupKey] = [];
+          }
+          
+          // Verificar se a despesa já está no grupo
+          const existingEntry = groups[groupKey].find(entry => entry.request.id === request.id);
+          if (existingEntry) {
+            // Adicionar parcela à lista de parcelas do grupo
+            if (!existingEntry.installments) {
+              existingEntry.installments = [];
+            }
+            existingEntry.installments.push(installment);
+          } else {
+            // Adicionar nova entrada com apenas esta parcela
+            groups[groupKey].push({
+              request,
+              installments: [installment]
+            });
+          }
+        });
+      } else {
+        // Despesa sem parcelas: usar lógica antiga
+        let dateForGrouping: Date;
+        if (request.cardInvoiceDueDate) {
+          dateForGrouping = new Date(request.cardInvoiceDueDate);
+          if (isNaN(dateForGrouping.getTime())) {
+            if (request.dueDate) {
+              const transactionDate = new Date(request.dueDate);
+              if (!isNaN(transactionDate.getTime())) {
+                dateForGrouping = calculateCardInvoiceDueDate(transactionDate);
+              } else {
+                dateForGrouping = new Date();
+              }
             } else {
               dateForGrouping = new Date();
             }
+          }
+        } else if (request.dueDate) {
+          const transactionDate = new Date(request.dueDate);
+          if (!isNaN(transactionDate.getTime())) {
+            dateForGrouping = calculateCardInvoiceDueDate(transactionDate);
           } else {
             dateForGrouping = new Date();
           }
-        }
-      } else if (request.dueDate) {
-        // Se não tiver cardInvoiceDueDate, calcular baseado no mês da transação
-        const transactionDate = new Date(request.dueDate);
-        if (!isNaN(transactionDate.getTime())) {
-          dateForGrouping = new Date(transactionDate.getFullYear(), transactionDate.getMonth() + 1, 0); // Último dia do mês seguinte
         } else {
           dateForGrouping = new Date();
         }
-      } else {
-        dateForGrouping = new Date();
+        
+        if (isNaN(dateForGrouping.getTime())) {
+          dateForGrouping = new Date();
+        }
+        
+        const year = dateForGrouping.getFullYear();
+        const month = dateForGrouping.getMonth() + 1;
+        const monthYear = `${year}-${String(month).padStart(2, '0')}`;
+        
+        const groupKey = `${cardIdentifier}|${monthYear}`;
+        
+        if (!groups[groupKey]) {
+          groups[groupKey] = [];
+        }
+        groups[groupKey].push({
+          request,
+          installments: undefined // Sem parcelas
+        });
       }
-      
-      // Garantir que a data é válida antes de extrair mês/ano
-      if (isNaN(dateForGrouping.getTime())) {
-        dateForGrouping = new Date();
-      }
-      
-      const year = dateForGrouping.getFullYear();
-      const month = dateForGrouping.getMonth() + 1; // getMonth() retorna 0-11
-      const monthYear = `${year}-${String(month).padStart(2, '0')}`;
-      
-      // Criar chave única: cardLastDigits + ano-mês
-      // Isso agrupa todas as despesas do mesmo cartão no mesmo mês
-      const groupKey = `${cardIdentifier}|${monthYear}`;
-      
-      if (!groups[groupKey]) {
-        groups[groupKey] = [];
-      }
-      groups[groupKey].push(request);
     });
 
     // Ordenar despesas dentro de cada grupo
     Object.keys(groups).forEach((date) => {
       groups[date].sort((a, b) => {
+        const requestA = a.request;
+        const requestB = b.request;
         if (sortBy === 'date') {
-          const dateA = new Date(a.createdAt).getTime();
-          const dateB = new Date(b.createdAt).getTime();
+          const dateA = new Date(requestA.createdAt).getTime();
+          const dateB = new Date(requestB.createdAt).getTime();
           return sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
         } else if (sortBy === 'value') {
-          const valueA = a.amount || a.grossAmount;
-          const valueB = b.amount || b.grossAmount;
+          // Para despesas com parcelas, somar apenas as parcelas do grupo
+          const valueA = a.installments 
+            ? a.installments.reduce((sum, inst) => sum + (inst.amount || 0), 0)
+            : (requestA.amount || requestA.grossAmount);
+          const valueB = b.installments 
+            ? b.installments.reduce((sum, inst) => sum + (inst.amount || 0), 0)
+            : (requestB.amount || requestB.grossAmount);
           return sortOrder === 'asc' ? valueA - valueB : valueB - valueA;
         } else {
-          const supplierA = (a.supplierName || '').toLowerCase();
-          const supplierB = (b.supplierName || '').toLowerCase();
+          const supplierA = (requestA.supplierName || '').toLowerCase();
+          const supplierB = (requestB.supplierName || '').toLowerCase();
           return sortOrder === 'asc' 
             ? supplierA.localeCompare(supplierB)
             : supplierB.localeCompare(supplierA);
@@ -257,16 +306,35 @@ export const CardExpensesPage = () => {
     };
   };
 
+  // Helper para extrair requests do formato agrupado
+  const getRequestsFromGroup = (expenses: { request: PaymentRequest; installments?: any[] }[]): PaymentRequest[] => {
+    return expenses.map(e => e.request);
+  };
+
+  // Helper para calcular valor total considerando parcelas
+  const getTotalAmount = (expenses: { request: PaymentRequest; installments?: any[] }[]): number => {
+    return expenses.reduce((sum, entry) => {
+      if (entry.installments && entry.installments.length > 0) {
+        // Somar apenas parcelas não pagas do grupo
+        return sum + entry.installments
+          .filter(inst => !inst.paidAt)
+          .reduce((instSum, inst) => instSum + (inst.amount || 0), 0);
+      }
+      return sum + (entry.request.amount || entry.request.grossAmount || 0);
+    }, 0);
+  };
+
   // Verificar status da fatura usando cardInvoiceStatus se disponível
-  const getInvoiceStatus = (expenses: PaymentRequest[]): 'PENDING' | 'PAID' | 'OVERDUE' => {
+  const getInvoiceStatus = (expenses: { request: PaymentRequest; installments?: any[] }[]): 'PENDING' | 'PAID' | 'OVERDUE' => {
+    const requests = getRequestsFromGroup(expenses);
     // Se todas as despesas têm o mesmo status de fatura, usar ele
-    const statuses = expenses.map(e => e.cardInvoiceStatus).filter(Boolean);
+    const statuses = requests.map(e => e.cardInvoiceStatus).filter(Boolean);
     if (statuses.length > 0 && statuses.every(s => s === statuses[0])) {
       return statuses[0] as 'PENDING' | 'PAID' | 'OVERDUE';
     }
     
     // Se todas estão pagas, retornar PAID
-    const allPaid = expenses.every(e => e.status === 'PAID' || e.status === 'CLOSED');
+    const allPaid = requests.every(e => e.status === 'PAID' || e.status === 'CLOSED');
     if (allPaid) return 'PAID';
     
     // Verificar se está vencida baseado na data
@@ -371,8 +439,9 @@ export const CardExpensesPage = () => {
     return `**** **** **** ${lastDigits}`;
   };
 
-  const handleMarkInvoiceAsPaid = (monthYear: string, expenses: PaymentRequest[]) => {
-    const unpaidExpenses = expenses.filter(e => e.status !== 'PAID' && e.status !== 'CLOSED');
+  const handleMarkInvoiceAsPaid = (monthYear: string, expenses: { request: PaymentRequest; installments?: any[] }[]) => {
+    const requests = getRequestsFromGroup(expenses);
+    const unpaidExpenses = requests.filter(e => e.status !== 'PAID' && e.status !== 'CLOSED');
     if (unpaidExpenses.length === 0) return;
     
     // Definir data padrão como hoje
@@ -383,8 +452,8 @@ export const CardExpensesPage = () => {
     // Usar o monthYear diretamente (formato "YYYY-MM") ao invés de calcular data
     // Isso evita problemas de timezone
     // Usar apenas cardLastDigits (não precisamos mais de cardId)
-    const cardLastDigits = expenses[0]?.cardLastDigits || undefined;
-    setInvoiceToMarkAsPaid({ dueDate: monthYear, expenses, cardId: undefined, cardLastDigits });
+    const cardLastDigits = requests[0]?.cardLastDigits || undefined;
+    setInvoiceToMarkAsPaid({ dueDate: monthYear, expenses: requests, cardId: undefined, cardLastDigits });
   };
 
   const handleConfirmMarkAsPaid = async () => {
@@ -542,17 +611,18 @@ export const CardExpensesPage = () => {
         <div className="space-y-6">
           {groupedByCardAndDate.map(([groupKey, expenses]) => {
             const { cardLastDigits, monthYear, dateString } = parseGroupKey(groupKey);
-            const groupTotal = expenses.reduce((sum, r) => sum + r.grossAmount, 0);
+            const groupTotal = getTotalAmount(expenses);
             const formattedDate = formatDate(dateString);
             const invoiceStatus = getInvoiceStatus(expenses);
             const dateStatus = getDateStatus(dateString, invoiceStatus);
             const isExpanded = isGroupExpanded(groupKey);
-            const unpaidExpenses = expenses.filter(e => e.status !== 'PAID' && e.status !== 'CLOSED');
+            const requests = getRequestsFromGroup(expenses);
+            const unpaidExpenses = requests.filter(e => e.status !== 'PAID' && e.status !== 'CLOSED');
             const hasUnpaidExpenses = unpaidExpenses.length > 0;
             const isInvoicePaid = invoiceStatus === 'PAID';
             
             // Encontrar a data de pagamento mais recente
-            const paidExpenses = expenses.filter(e => e.status === 'PAID' || e.status === 'CLOSED');
+            const paidExpenses = requests.filter(e => e.status === 'PAID' || e.status === 'CLOSED');
             const paidDates = paidExpenses
               .map(e => {
                 // Tentar encontrar a data de execução do schedule mais recente
@@ -694,7 +764,14 @@ export const CardExpensesPage = () => {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-neutral-200">
-                        {expenses.map((request) => (
+                        {expenses.map((entry) => {
+                          const request = entry.request;
+                          const installmentsForInvoice = entry.installments || [];
+                          const displayAmount = installmentsForInvoice.length > 0
+                            ? installmentsForInvoice.reduce((sum, inst) => sum + (inst.amount || 0), 0)
+                            : (request.amount || request.grossAmount || 0);
+                          
+                          return (
                           <tr
                             key={request.id}
                             className="hover:bg-japhub-gray-light/50 transition-colors"
@@ -729,7 +806,12 @@ export const CardExpensesPage = () => {
                               {request.costCenter}
                             </td>
                             <td className="px-4 py-3 whitespace-nowrap text-sm font-semibold text-right text-japhub-black">
-                              {formatCurrencyBRL(request.amount || request.grossAmount)}
+                              {formatCurrencyBRL(displayAmount)}
+                              {installmentsForInvoice.length > 0 && (
+                                <span className="text-xs text-japhub-gray-medium ml-1">
+                                  ({installmentsForInvoice.length} parcela{installmentsForInvoice.length > 1 ? 's' : ''})
+                                </span>
+                              )}
                             </td>
                             <td className="px-4 py-3 whitespace-nowrap">
                               <StatusBadge value={request.status} />
@@ -761,7 +843,8 @@ export const CardExpensesPage = () => {
                               </div>
                             </td>
                           </tr>
-                        ))}
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
