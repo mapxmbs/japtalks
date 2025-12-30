@@ -423,6 +423,16 @@ export async function getDashboardMetricsOptimized(
     canViewAllRequests
   });
 
+  logger.debug('🔑 Chave de cache gerada', {
+    cacheKey: cacheKey.substring(0, 100),
+    filters: {
+      startDate: filters.startDate,
+      endDate: filters.endDate,
+      status: filters.status,
+      requestType: filters.requestType,
+    }
+  });
+
   // Usar cache
   return withCache(metricsCache, cacheKey, async () => {
     const startTime = Date.now();

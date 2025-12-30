@@ -76,17 +76,41 @@ export async function withCache<T>(
 
 /**
  * Gera chave de cache normalizada a partir de objeto
+ * Normaliza datas para garantir que a mesma chave seja gerada para os mesmos filtros
  */
 export function generateCacheKey(prefix: string, data: any): string {
-  // Normalizar objeto para gerar chave consistente
-  // Converter datas para ISO string para garantir consistência
-  const normalized = JSON.stringify(data, (_key, value) => {
+  // Função recursiva para normalizar datas
+  const normalizeValue = (value: any): any => {
     if (value instanceof Date) {
       return value.toISOString();
     }
+    if (value && typeof value === 'object' && !Array.isArray(value) && value.constructor === Object) {
+      const normalized: any = {};
+      for (const [k, v] of Object.entries(value)) {
+        normalized[k] = normalizeValue(v);
+      }
+      return normalized;
+    }
+    if (Array.isArray(value)) {
+      return value.map(normalizeValue);
+    }
     return value;
-  });
-  return `${prefix}:${normalized}`;
+  };
+
+  const normalizedData = normalizeValue(data);
+  const normalized = JSON.stringify(normalizedData);
+  const key = `${prefix}:${normalized}`;
+  
+  // Log apenas para debug (pode ser removido depois)
+  if (prefix === 'dashboard-metrics' && normalizedData.filters) {
+    logger.debug('🔑 Chave de cache gerada (dashboard)', {
+      startDate: normalizedData.filters.startDate,
+      endDate: normalizedData.filters.endDate,
+      keyPreview: key.substring(0, 150)
+    });
+  }
+  
+  return key;
 }
 
 /**
