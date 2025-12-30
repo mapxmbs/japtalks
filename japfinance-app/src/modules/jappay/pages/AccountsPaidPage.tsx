@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Filter, CheckCircle2, Receipt, FileText, Upload, CheckSquare } from 'lucide-react';
+import { Filter, CheckCircle2, Receipt, FileText, Upload, CheckSquare2, Square } from 'lucide-react';
 import { japFinanceApi, filesApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
@@ -52,14 +52,32 @@ export const AccountsPaidPage = () => {
   const handleToggleInvoiceLaunched = async (requestId: string, currentValue: boolean) => {
     try {
       setUpdatingInvoiceLaunched(requestId);
+      const newValue = !currentValue;
+      
+      // Atualizar estado local imediatamente para feedback visual
+      if (selectedRequestForReceipt && selectedRequestForReceipt.id === requestId) {
+        setSelectedRequestForReceipt({
+          ...selectedRequestForReceipt,
+          invoiceLaunched: newValue
+        });
+      }
+      
       await japFinanceApi.updateRequest(requestId, {
-        invoiceLaunched: !currentValue
+        invoiceLaunched: newValue
       });
       toast.success('Status da NF lançada atualizado com sucesso.');
       fetchRequests();
     } catch (error) {
       console.error(error);
       toast.error('Erro ao atualizar status da NF lançada.');
+      
+      // Reverter estado local em caso de erro
+      if (selectedRequestForReceipt && selectedRequestForReceipt.id === requestId) {
+        setSelectedRequestForReceipt({
+          ...selectedRequestForReceipt,
+          invoiceLaunched: currentValue
+        });
+      }
     } finally {
       setUpdatingInvoiceLaunched(null);
     }
@@ -605,25 +623,6 @@ export const AccountsPaidPage = () => {
                     Pago em: {new Date(paidSchedule.executedDate || paidSchedule.scheduledDate).toLocaleDateString('pt-BR')}
                   </div>
                 )}
-
-                {/* Checkbox NF Lançada */}
-                <div className="absolute bottom-4 right-4 flex items-center gap-2">
-                  <label className="flex items-center gap-2 cursor-pointer group">
-                    <input
-                      type="checkbox"
-                      checked={request.invoiceLaunched || false}
-                      onChange={() => handleToggleInvoiceLaunched(request.id, request.invoiceLaunched || false)}
-                      disabled={updatingInvoiceLaunched === request.id}
-                      className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded disabled:opacity-50 disabled:cursor-not-allowed"
-                    />
-                    <span className="text-xs font-medium text-japhub-gray-medium group-hover:text-japhub-black transition-colors">
-                      NF Lançada
-                    </span>
-                    {updatingInvoiceLaunched === request.id && (
-                      <span className="text-xs text-japhub-gray-medium">Atualizando...</span>
-                    )}
-                  </label>
-                </div>
               </div>
             );
           })}
@@ -670,6 +669,42 @@ export const AccountsPaidPage = () => {
                   </p>
                 </div>
               )}
+
+              {/* Seção NF Lançada */}
+              <div className="border border-neutral-200 rounded-lg p-4 bg-gradient-to-r from-neutral-50 to-white">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className={`p-2 rounded-lg ${selectedRequestForReceipt.invoiceLaunched ? 'bg-success-100' : 'bg-neutral-100'}`}>
+                      {selectedRequestForReceipt.invoiceLaunched ? (
+                        <CheckSquare2 className={`h-5 w-5 ${selectedRequestForReceipt.invoiceLaunched ? 'text-success-600' : 'text-neutral-400'}`} />
+                      ) : (
+                        <Square className="h-5 w-5 text-neutral-400" />
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-japhub-black">Nota Fiscal Lançada</p>
+                      <p className="text-xs text-japhub-gray-medium">
+                        {selectedRequestForReceipt.invoiceLaunched 
+                          ? 'NF já foi lançada no sistema contábil' 
+                          : 'Marque quando a NF for lançada no sistema contábil'}
+                      </p>
+                    </div>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={selectedRequestForReceipt.invoiceLaunched || false}
+                      onChange={() => handleToggleInvoiceLaunched(selectedRequestForReceipt.id, selectedRequestForReceipt.invoiceLaunched || false)}
+                      disabled={updatingInvoiceLaunched === selectedRequestForReceipt.id}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-success-500 disabled:opacity-50 disabled:cursor-not-allowed"></div>
+                    {updatingInvoiceLaunched === selectedRequestForReceipt.id && (
+                      <span className="ml-3 text-xs text-japhub-gray-medium">Atualizando...</span>
+                    )}
+                  </label>
+                </div>
+              </div>
 
               {/* Comprovantes existentes */}
               {isLoadingReceipts ? (

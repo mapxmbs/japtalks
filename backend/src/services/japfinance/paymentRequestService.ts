@@ -1267,20 +1267,21 @@ export class JAPFinanceService {
         PaymentRequestStatus.CANCELED
       ];
 
-      // Permitir atualizar apenas invoiceLaunched quando status é PAID ou CLOSED
-      const onlyInvoiceLaunchedUpdate = nonEditableStatuses.includes(existing.status as PaymentRequestStatusEnum) &&
-        Object.keys(data).length === 1 && 
+      // Verificar se é apenas atualização de invoiceLaunched
+      const isOnlyInvoiceLaunchedUpdate = Object.keys(data).filter(key => key !== 'invoiceLaunched').length === 0 && 
         'invoiceLaunched' in data;
 
-      if (nonEditableStatuses.includes(existing.status as PaymentRequestStatusEnum) && !onlyInvoiceLaunchedUpdate) {
+      // Permitir atualizar apenas invoiceLaunched quando status é PAID ou CLOSED
+      if (nonEditableStatuses.includes(existing.status as PaymentRequestStatusEnum) && !isOnlyInvoiceLaunchedUpdate) {
         throw new Error(`Não é possível editar uma solicitação com status ${existing.status}.`);
       }
 
       // Não permitir editar após compliance aprovado e schedule criado
+      // EXCETO para invoiceLaunched que pode ser atualizado mesmo nesses casos
       const lastCompliance = existing.complianceReviews?.[0];
       const hasActiveSchedule = existing.schedules && existing.schedules.length > 0;
 
-      if (lastCompliance?.status === PaymentComplianceStatus.APPROVED && hasActiveSchedule) {
+      if (lastCompliance?.status === PaymentComplianceStatus.APPROVED && hasActiveSchedule && !isOnlyInvoiceLaunchedUpdate) {
         throw new Error('Não é possível editar uma solicitação após compliance aprovado e pagamento programado.');
       }
 
