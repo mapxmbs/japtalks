@@ -139,6 +139,9 @@ export interface PaymentRequest {
   pixKey?: string | null;
   beneficiaryName?: string | null;
   cardLastDigits?: string | null;
+  // Campos de fatura de cartão
+  cardInvoiceDueDate?: string | null;
+  cardInvoiceStatus?: 'PENDING' | 'PAID' | 'OVERDUE' | null;
   createdAt: string;
   updatedAt: string;
   requester?: {

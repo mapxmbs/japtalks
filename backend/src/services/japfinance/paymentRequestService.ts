@@ -250,6 +250,16 @@ const mapPaymentRequest = (request: any) => {
       expenseUnitId: request.expenseUnitId || null,
       paymentMethod: request.paymentMethod || null,
       isUnaccountedExpense: request.isUnaccountedExpense ?? false,
+      // Campos bancários
+      bankName: request.bankName || null,
+      agency: request.agency || null,
+      account: request.account || null,
+      pixKey: request.pixKey || null,
+      beneficiaryName: request.beneficiaryName || null,
+      cardLastDigits: request.cardLastDigits || null,
+      // Campos de fatura de cartão
+      cardInvoiceDueDate: request.cardInvoiceDueDate ? new Date(request.cardInvoiceDueDate).toISOString() : null,
+      cardInvoiceStatus: request.cardInvoiceStatus || null,
       requester: request.requester || null,
       costCenterRef: (request as any).costCenterRef || null, // Pode não estar no include
       department: null, // Temporariamente null
