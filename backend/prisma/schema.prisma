@@ -390,6 +390,7 @@ model PaymentRequest {
   cardInvoiceDueDate   DateTime?            @map("card_invoice_due_date")
   cardInvoiceStatus    CardInvoiceStatus?   @map("card_invoice_status")
   validateBudgetOnCreate Boolean            @default(false) @map("validate_budget_on_create")
+  invoiceLaunched      Boolean              @default(false) @map("invoice_launched")
   createdAt            DateTime             @default(now()) @map("created_at")
   updatedAt            DateTime             @updatedAt @map("updated_at")
 

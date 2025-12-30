@@ -142,6 +142,7 @@ export interface PaymentRequest {
   // Campos de fatura de cartão
   cardInvoiceDueDate?: string | null;
   cardInvoiceStatus?: 'PENDING' | 'PAID' | 'OVERDUE' | null;
+  invoiceLaunched?: boolean; // Indica se a NF foi lançada no sistema contábil
   createdAt: string;
   updatedAt: string;
   requester?: {
@@ -355,6 +356,7 @@ export interface ExecutePaymentPayload {
 }
 
 export interface UpdatePaymentRequestPayload {
+  invoiceLaunched?: boolean;
   expenseType?: string;
   costCenter?: string;
   supplierName?: string; // Opcional

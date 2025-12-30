@@ -260,6 +260,7 @@ const mapPaymentRequest = (request: any) => {
       // Campos de fatura de cartão
       cardInvoiceDueDate: request.cardInvoiceDueDate ? new Date(request.cardInvoiceDueDate).toISOString() : null,
       cardInvoiceStatus: request.cardInvoiceStatus || null,
+      invoiceLaunched: request.invoiceLaunched ?? false,
       requester: request.requester || null,
       costCenterRef: (request as any).costCenterRef || null, // Pode não estar no include
       department: null, // Temporariamente null
@@ -1254,13 +1255,19 @@ export class JAPFinanceService {
       }
 
       // Validações de negócio: não permitir editar em certos status
+      // EXCETO para invoiceLaunched que pode ser atualizado mesmo em PAID/CLOSED
       const nonEditableStatuses: PaymentRequestStatusEnum[] = [
         PaymentRequestStatus.PAID,
         PaymentRequestStatus.CLOSED,
         PaymentRequestStatus.CANCELED
       ];
 
-      if (nonEditableStatuses.includes(existing.status as PaymentRequestStatusEnum)) {
+      // Permitir atualizar apenas invoiceLaunched quando status é PAID ou CLOSED
+      const onlyInvoiceLaunchedUpdate = nonEditableStatuses.includes(existing.status as PaymentRequestStatusEnum) &&
+        Object.keys(data).length === 1 && 
+        'invoiceLaunched' in data;
+
+      if (nonEditableStatuses.includes(existing.status as PaymentRequestStatusEnum) && !onlyInvoiceLaunchedUpdate) {
         throw new Error(`Não é possível editar uma solicitação com status ${existing.status}.`);
       }
 
@@ -1313,6 +1320,7 @@ export class JAPFinanceService {
     }
     if ((data as any).paymentMethod !== undefined) updateData.paymentMethod = (data as any).paymentMethod ?? null;
     if ((data as any).isUnaccountedExpense !== undefined) updateData.isUnaccountedExpense = (data as any).isUnaccountedExpense ?? false;
+    if (data.invoiceLaunched !== undefined) (updateData as any).invoiceLaunched = data.invoiceLaunched ?? false;
 
       // Se o valor ou centro de custo mudou e há orçamento comprometido, precisa revalidar
       const amountChanged = (data as any).amount !== undefined && 

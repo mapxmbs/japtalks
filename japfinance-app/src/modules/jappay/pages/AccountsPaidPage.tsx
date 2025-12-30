@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Filter, CheckCircle2, Receipt, FileText, Upload } from 'lucide-react';
+import { Filter, CheckCircle2, Receipt, FileText, Upload, CheckSquare } from 'lucide-react';
 import { japFinanceApi, filesApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
@@ -47,6 +47,23 @@ export const AccountsPaidPage = () => {
   const [paidEnd, setPaidEnd] = useState<string>('');
   const [createdStart, setCreatedStart] = useState<string>('');
   const [createdEnd, setCreatedEnd] = useState<string>('');
+  const [updatingInvoiceLaunched, setUpdatingInvoiceLaunched] = useState<string | null>(null);
+
+  const handleToggleInvoiceLaunched = async (requestId: string, currentValue: boolean) => {
+    try {
+      setUpdatingInvoiceLaunched(requestId);
+      await japFinanceApi.updateRequest(requestId, {
+        invoiceLaunched: !currentValue
+      });
+      toast.success('Status da NF lançada atualizado com sucesso.');
+      fetchRequests();
+    } catch (error) {
+      console.error(error);
+      toast.error('Erro ao atualizar status da NF lançada.');
+    } finally {
+      setUpdatingInvoiceLaunched(null);
+    }
+  };
 
   const fetchRequests = useCallback(async () => {
     try {
@@ -588,6 +605,25 @@ export const AccountsPaidPage = () => {
                     Pago em: {new Date(paidSchedule.executedDate || paidSchedule.scheduledDate).toLocaleDateString('pt-BR')}
                   </div>
                 )}
+
+                {/* Checkbox NF Lançada */}
+                <div className="absolute bottom-4 right-4 flex items-center gap-2">
+                  <label className="flex items-center gap-2 cursor-pointer group">
+                    <input
+                      type="checkbox"
+                      checked={request.invoiceLaunched || false}
+                      onChange={() => handleToggleInvoiceLaunched(request.id, request.invoiceLaunched || false)}
+                      disabled={updatingInvoiceLaunched === request.id}
+                      className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded disabled:opacity-50 disabled:cursor-not-allowed"
+                    />
+                    <span className="text-xs font-medium text-japhub-gray-medium group-hover:text-japhub-black transition-colors">
+                      NF Lançada
+                    </span>
+                    {updatingInvoiceLaunched === request.id && (
+                      <span className="text-xs text-japhub-gray-medium">Atualizando...</span>
+                    )}
+                  </label>
+                </div>
               </div>
             );
           })}

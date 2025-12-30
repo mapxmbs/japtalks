@@ -345,7 +345,8 @@ export const UpdatePaymentRequestSchema = z.object({
   itemCompany: z.string().max(150).optional(),
   expenseUnitId: z.string().uuid().optional(),
   paymentMethod: paymentMethodEnum.optional(),
-  isUnaccountedExpense: z.boolean().optional()
+  isUnaccountedExpense: z.boolean().optional(),
+  invoiceLaunched: z.boolean().optional()
 });
 
 export const BudgetEvaluationSchema = z.object({
