@@ -35,6 +35,12 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     canViewAllRequests: boolean;
     canApprove: boolean;
     canExecutePayments: boolean;
+    canAccessDashboard: boolean;
+    canAccessCompliance: boolean;
+    canAccessScheduling: boolean;
+    canAccessAccountsPayable: boolean;
+    canAccessAccountsPaid: boolean;
+    canAccessCardExpenses: boolean;
   } | null>(null);
   const [isLoadingJapfinance, setIsLoadingJapfinance] = useState(targetModule === 'japfinance');
   const [isLoadingJappay, setIsLoadingJappay] = useState(targetModule === 'jappay');
@@ -131,6 +137,12 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
               canViewAllRequests: response.data.data.canViewAllRequests,
               canApprove: response.data.data.canApprove,
               canExecutePayments: response.data.data.canExecutePayments,
+              canAccessDashboard: response.data.data.canAccessDashboard,
+              canAccessCompliance: response.data.data.canAccessCompliance,
+              canAccessScheduling: response.data.data.canAccessScheduling,
+              canAccessAccountsPayable: response.data.data.canAccessAccountsPayable,
+              canAccessAccountsPaid: response.data.data.canAccessAccountsPaid,
+              canAccessCardExpenses: response.data.data.canAccessCardExpenses,
             });
           } else if (isAdmin) {
             // Se for admin e a resposta não foi bem-sucedida, conceder acesso total
@@ -140,6 +152,12 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
               canViewAllRequests: true,
               canApprove: true,
               canExecutePayments: true,
+              canAccessDashboard: true,
+              canAccessCompliance: true,
+              canAccessScheduling: true,
+              canAccessAccountsPayable: true,
+              canAccessAccountsPaid: true,
+              canAccessCardExpenses: true,
             });
           }
         } catch (err: any) {
@@ -154,6 +172,12 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
             canViewAllRequests: isAdmin,
             canApprove: isAdmin,
             canExecutePayments: isAdmin,
+            canAccessDashboard: isAdmin,
+            canAccessCompliance: isAdmin,
+            canAccessScheduling: isAdmin,
+            canAccessAccountsPayable: isAdmin,
+            canAccessAccountsPaid: isAdmin,
+            canAccessCardExpenses: isAdmin,
           });
         } finally {
           setIsLoadingJappay(false);
@@ -173,6 +197,12 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
         canViewAllRequests: japfinanceContextPermissions.permissions?.canViewAllRequests || false,
         canApprove: japfinanceContextPermissions.permissions?.canApprove || false,
         canExecutePayments: japfinanceContextPermissions.permissions?.canExecutePayments || false,
+        canAccessDashboard: japfinanceContextPermissions.permissions?.canAccessDashboard || false,
+        canAccessCompliance: japfinanceContextPermissions.permissions?.canAccessCompliance || false,
+        canAccessScheduling: japfinanceContextPermissions.permissions?.canAccessScheduling || false,
+        canAccessAccountsPayable: japfinanceContextPermissions.permissions?.canAccessAccountsPayable || false,
+        canAccessAccountsPaid: japfinanceContextPermissions.permissions?.canAccessAccountsPaid || false,
+        canAccessCardExpenses: japfinanceContextPermissions.permissions?.canAccessCardExpenses || false,
       });
   const isLoading = targetModule === 'japfinance' 
     ? isLoadingJapfinance 
@@ -231,6 +261,24 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
             break;
           case 'canExecutePayments':
             hasPermission = jappayPermissions.canExecutePayments || isAdmin;
+            break;
+          case 'canAccessDashboard':
+            hasPermission = jappayPermissions.canAccessDashboard || isAdmin;
+            break;
+          case 'canAccessCompliance':
+            hasPermission = jappayPermissions.canAccessCompliance || isAdmin;
+            break;
+          case 'canAccessScheduling':
+            hasPermission = jappayPermissions.canAccessScheduling || isAdmin;
+            break;
+          case 'canAccessAccountsPayable':
+            hasPermission = jappayPermissions.canAccessAccountsPayable || isAdmin;
+            break;
+          case 'canAccessAccountsPaid':
+            hasPermission = jappayPermissions.canAccessAccountsPaid || isAdmin;
+            break;
+          case 'canAccessCardExpenses':
+            hasPermission = jappayPermissions.canAccessCardExpenses || isAdmin;
             break;
           default:
             hasPermission = isAdmin;

@@ -50,6 +50,12 @@ interface ModulePermission {
   canViewAllRequests: boolean;
   canApprove: boolean;
   canExecutePayments: boolean;
+  canAccessDashboard: boolean;
+  canAccessCompliance: boolean;
+  canAccessScheduling: boolean;
+  canAccessAccountsPayable: boolean;
+  canAccessAccountsPaid: boolean;
+  canAccessCardExpenses: boolean;
   departmentIds: string[];
 }
 
@@ -199,11 +205,17 @@ export const Permissions: React.FC = () => {
           userId: selectedUserId,
           moduleName: 'japfinance' as const,
           canAccess: isAdmin,
-          canCreateRequests: false,
+          canCreateRequests: false, // Será inferido automaticamente
           canViewAllCostCenters: isAdmin,
-          canViewAllRequests: false,
-          canApprove: false,
-          canExecutePayments: false,
+          canViewAllRequests: false, // Será inferido automaticamente
+          canApprove: false, // Será inferido automaticamente
+          canExecutePayments: false, // Será inferido automaticamente
+          canAccessDashboard: false,
+          canAccessCompliance: false,
+          canAccessScheduling: false,
+          canAccessAccountsPayable: false,
+          canAccessAccountsPaid: false,
+          canAccessCardExpenses: false,
           departmentIds: [],
         };
         
@@ -212,11 +224,17 @@ export const Permissions: React.FC = () => {
           userId: selectedUserId,
           moduleName: 'jappay' as const,
           canAccess: isAdmin,
-          canCreateRequests: isAdmin,
+          canCreateRequests: false, // Será inferido automaticamente (se tem acesso ao módulo)
           canViewAllCostCenters: isAdmin,
-          canViewAllRequests: isAdmin,
-          canApprove: isAdmin,
-          canExecutePayments: isAdmin,
+          canViewAllRequests: false, // Será inferido automaticamente (se tem acesso a Compliance/Scheduling/etc)
+          canApprove: false, // Será inferido automaticamente (se tem acesso a Compliance)
+          canExecutePayments: false, // Será inferido automaticamente (se tem acesso a Scheduling/Accounts Payable/etc)
+          canAccessDashboard: isAdmin,
+          canAccessCompliance: isAdmin,
+          canAccessScheduling: isAdmin,
+          canAccessAccountsPayable: isAdmin,
+          canAccessAccountsPaid: isAdmin,
+          canAccessCardExpenses: isAdmin,
           departmentIds: [],
         };
 
@@ -412,11 +430,15 @@ export const Permissions: React.FC = () => {
               userId: modulePermissions.japfinance.userId,
               moduleName: 'japfinance',
               canAccess: modulePermissions.japfinance.canAccess,
-              canCreateRequests: modulePermissions.japfinance.canCreateRequests,
+              // Campos funcionais não são enviados - serão inferidos automaticamente pelo backend
               canViewAllCostCenters: modulePermissions.japfinance.canViewAllCostCenters,
-              canViewAllRequests: modulePermissions.japfinance.canViewAllRequests,
-              canApprove: modulePermissions.japfinance.canApprove,
-              canExecutePayments: modulePermissions.japfinance.canExecutePayments,
+              // Permissões por rota
+              canAccessDashboard: modulePermissions.japfinance.canAccessDashboard,
+              canAccessCompliance: modulePermissions.japfinance.canAccessCompliance,
+              canAccessScheduling: modulePermissions.japfinance.canAccessScheduling,
+              canAccessAccountsPayable: modulePermissions.japfinance.canAccessAccountsPayable,
+              canAccessAccountsPaid: modulePermissions.japfinance.canAccessAccountsPaid,
+              canAccessCardExpenses: modulePermissions.japfinance.canAccessCardExpenses,
               departmentIds: modulePermissions.japfinance.departmentIds,
             },
             {
@@ -437,11 +459,15 @@ export const Permissions: React.FC = () => {
               userId: modulePermissions.jappay.userId,
               moduleName: 'jappay',
               canAccess: modulePermissions.jappay.canAccess,
-              canCreateRequests: modulePermissions.jappay.canCreateRequests,
+              // Campos funcionais não são enviados - serão inferidos automaticamente pelo backend
               canViewAllCostCenters: modulePermissions.jappay.canViewAllCostCenters,
-              canViewAllRequests: modulePermissions.jappay.canViewAllRequests,
-              canApprove: modulePermissions.jappay.canApprove,
-              canExecutePayments: modulePermissions.jappay.canExecutePayments,
+              // Permissões por rota
+              canAccessDashboard: modulePermissions.jappay.canAccessDashboard,
+              canAccessCompliance: modulePermissions.jappay.canAccessCompliance,
+              canAccessScheduling: modulePermissions.jappay.canAccessScheduling,
+              canAccessAccountsPayable: modulePermissions.jappay.canAccessAccountsPayable,
+              canAccessAccountsPaid: modulePermissions.jappay.canAccessAccountsPaid,
+              canAccessCardExpenses: modulePermissions.jappay.canAccessCardExpenses,
               departmentIds: modulePermissions.jappay.departmentIds,
             },
             {
@@ -913,36 +939,52 @@ export const Permissions: React.FC = () => {
 
                             {/* Permissões específicas do JAPPay (Pagamentos) */}
                             {selectedModule === 'jappay' && (
-                              <>
-                                {[
-                                  {
-                                    key: 'canCreateRequests',
-                                    label: 'Criar Solicitações',
-                                    description: 'Permite criar solicitações de pagamento',
-                                  },
-                                  {
-                                    key: 'canViewAllRequests',
-                                    label: 'Ver Todas as Solicitações',
-                                    description: 'Permite visualizar todas as solicitações, não apenas as próprias',
-                                  },
-                                  {
-                                    key: 'canApprove',
-                                    label: 'Aprovar Solicitações',
-                                    description: 'Permite aprovar solicitações de pagamento (compliance)',
-                                  },
-                                  {
-                                    key: 'canExecutePayments',
-                                    label: 'Executar Pagamentos',
-                                    description: 'Permite executar pagamentos programados',
-                                  },
-                                ].map(({ key, label, description }) => {
+                              <div>
+                                <h4 className="text-xs font-semibold text-slate-700 uppercase tracking-wide mb-3">
+                                  Permissões por Rota
+                                </h4>
+                                <p className="text-xs text-slate-500 mb-4">
+                                  Controle de acesso específico para cada página do módulo JAPPay. As permissões funcionais (criar, aprovar, executar) são inferidas automaticamente a partir do acesso às rotas.
+                                </p>
+                                  {[
+                                    {
+                                      key: 'canAccessDashboard',
+                                      label: 'Dashboard',
+                                      description: 'Acesso à página de dashboard e métricas',
+                                    },
+                                    {
+                                      key: 'canAccessCompliance',
+                                      label: 'Compliance',
+                                      description: 'Acesso à página de compliance e aprovações',
+                                    },
+                                    {
+                                      key: 'canAccessScheduling',
+                                      label: 'Programação de Pagamentos',
+                                      description: 'Acesso à página de programação de pagamentos',
+                                    },
+                                    {
+                                      key: 'canAccessAccountsPayable',
+                                      label: 'Pendentes de Pagamento',
+                                      description: 'Acesso à página de contas a pagar',
+                                    },
+                                    {
+                                      key: 'canAccessAccountsPaid',
+                                      label: 'Pagamentos Realizados',
+                                      description: 'Acesso à página de pagamentos realizados',
+                                    },
+                                    {
+                                      key: 'canAccessCardExpenses',
+                                      label: 'Despesas de Cartão',
+                                      description: 'Acesso à página de despesas de cartão',
+                                    },
+                                  ].map(({ key, label, description }) => {
                                   const permission = modulePermissions[selectedModule]!;
                                   const isEnabled = permission[key as keyof ModulePermission] as boolean;
 
                                   return (
                                     <label
                                       key={key}
-                                      className={`flex items-center justify-between rounded-lg border p-4 transition-colors ${
+                                      className={`flex items-center justify-between rounded-lg border p-4 transition-colors mb-3 ${
                                         isEnabled
                                           ? 'border-slate-900 bg-slate-900/5'
                                           : 'border-gray-200 hover:border-slate-300'
@@ -968,7 +1010,7 @@ export const Permissions: React.FC = () => {
                                     </label>
                                   );
                                 })}
-                              </>
+                              </div>
                             )}
                           </div>
 

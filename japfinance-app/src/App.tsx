@@ -75,7 +75,7 @@ const App = () => {
                   <Route 
                     path="/jappay/dashboard" 
                     element={
-                      <ModulePermissionGuard requireAccess moduleName="jappay">
+                      <ModulePermissionGuard requiredPermission="canAccessDashboard" moduleName="jappay">
                         <DashboardPage />
                       </ModulePermissionGuard>
                     } 
@@ -91,7 +91,7 @@ const App = () => {
                   <Route
                     path="/jappay/compliance"
                     element={
-                      <ModulePermissionGuard requiredPermission="canApprove" moduleName="jappay">
+                      <ModulePermissionGuard requiredPermission="canAccessCompliance" moduleName="jappay">
                         <ComplianceReviewPage />
                       </ModulePermissionGuard>
                     }
@@ -99,7 +99,7 @@ const App = () => {
                   <Route
                     path="/jappay/scheduling"
                     element={
-                      <ModulePermissionGuard requiredPermission="canExecutePayments" moduleName="jappay">
+                      <ModulePermissionGuard requiredPermission="canAccessScheduling" moduleName="jappay">
                         <SchedulingPage />
                       </ModulePermissionGuard>
                     }
@@ -107,7 +107,7 @@ const App = () => {
                   <Route
                     path="/jappay/card-expenses"
                     element={
-                      <ModulePermissionGuard requireAccess moduleName="jappay">
+                      <ModulePermissionGuard requiredPermission="canAccessCardExpenses" moduleName="jappay">
                         <CardExpensesPage />
                       </ModulePermissionGuard>
                     }
@@ -115,7 +115,7 @@ const App = () => {
                   <Route
                     path="/jappay/accounts-payable"
                     element={
-                      <ModulePermissionGuard requiredPermission="canExecutePayments" moduleName="jappay">
+                      <ModulePermissionGuard requiredPermission="canAccessAccountsPayable" moduleName="jappay">
                         <AccountsPayablePage />
                       </ModulePermissionGuard>
                     }
@@ -123,7 +123,7 @@ const App = () => {
                   <Route
                     path="/jappay/accounts-paid"
                     element={
-                      <ModulePermissionGuard requiredPermission="canExecutePayments" moduleName="jappay">
+                      <ModulePermissionGuard requiredPermission="canAccessAccountsPaid" moduleName="jappay">
                         <AccountsPaidPage />
                       </ModulePermissionGuard>
                     }

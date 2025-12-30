@@ -9,6 +9,12 @@ export interface ModulePermissions {
   canViewAllRequests: boolean;
   canApprove: boolean;
   canExecutePayments: boolean;
+  canAccessDashboard: boolean;
+  canAccessCompliance: boolean;
+  canAccessScheduling: boolean;
+  canAccessAccountsPayable: boolean;
+  canAccessAccountsPaid: boolean;
+  canAccessCardExpenses: boolean;
   departmentIds: string[];
 }
 
@@ -91,6 +97,12 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
             canViewAllRequests: response.data.data.canViewAllRequests,
             canApprove: response.data.data.canApprove,
             canExecutePayments: response.data.data.canExecutePayments,
+            canAccessDashboard: response.data.data.canAccessDashboard,
+            canAccessCompliance: response.data.data.canAccessCompliance,
+            canAccessScheduling: response.data.data.canAccessScheduling,
+            canAccessAccountsPayable: response.data.data.canAccessAccountsPayable,
+            canAccessAccountsPaid: response.data.data.canAccessAccountsPaid,
+            canAccessCardExpenses: response.data.data.canAccessCardExpenses,
           });
           setPermissions(response.data.data);
         } else {
@@ -120,6 +132,12 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
           canViewAllRequests: false,
           canApprove: false,
           canExecutePayments: false,
+          canAccessDashboard: false,
+          canAccessCompliance: false,
+          canAccessScheduling: false,
+          canAccessAccountsPayable: false,
+          canAccessAccountsPaid: false,
+          canAccessCardExpenses: false,
           departmentIds: [],
         });
       } finally {
@@ -215,6 +233,12 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
         canViewAllRequests: false,
         canApprove: false,
         canExecutePayments: false,
+        canAccessDashboard: false,
+        canAccessCompliance: false,
+        canAccessScheduling: false,
+        canAccessAccountsPayable: false,
+        canAccessAccountsPaid: false,
+        canAccessCardExpenses: false,
         departmentIds: [],
       });
     } finally {
