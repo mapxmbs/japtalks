@@ -74,7 +74,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
         </span>
       );
     case 'dueDate':
-      return <TableDueDatePill date={request.dueDate} />;
+      return <TableDueDatePill date={request.dueDate} status={request.status} installments={request.installments} paymentMethod={request.paymentMethod} />;
     case 'supplier':
       return (
         <div className="flex flex-col min-w-0">

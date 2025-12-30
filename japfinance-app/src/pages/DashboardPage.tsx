@@ -598,11 +598,44 @@ export const DashboardPage = () => {
   }, [isLoadingPermissions, hasApprovePermission, hasExecutePermission]);
 
   // Calcular urgência de uma solicitação
-  const calculateUrgency = useCallback((dueDate?: string) => {
-    if (!dueDate) return null;
-    const due = new Date(dueDate);
+  const calculateUrgency = useCallback((request: PaymentRequest) => {
+    // Não mostrar urgência para despesas de cartão
+    if (request.paymentMethod === 'CARD') return null;
+    
+    // Não mostrar urgência se a solicitação já foi concluída (paga ou fechada)
+    if (request.status === 'PAID' || request.status === 'CLOSED') return null;
+    
+    // Se tem parcelas e todas foram pagas, não mostrar urgência
+    if (request.installments && request.installments.length > 0) {
+      const unpaidInstallments = request.installments.filter(i => !i.paidAt);
+      if (unpaidInstallments.length === 0) return null;
+    }
+    
+    // Determinar data de vencimento para verificação
+    let displayDate: string | null = null;
+    
+    if (request.installments && request.installments.length > 0) {
+      const unpaidInstallments = request.installments.filter(i => !i.paidAt);
+      if (unpaidInstallments.length > 0) {
+        const nextInstallment = unpaidInstallments.sort((a, b) => {
+          const dateA = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
+          const dateB = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
+          return dateA - dateB;
+        })[0];
+        displayDate = nextInstallment.dueDate || null;
+      }
+    }
+    
+    if (!displayDate) {
+      displayDate = request.dueDate || null;
+    }
+    
+    if (!displayDate) return null;
+    
+    const due = new Date(displayDate);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    due.setHours(0, 0, 0, 0);
     const diffDays = Math.ceil((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
     
     if (diffDays < 0) return { level: 'overdue', label: 'Vencido', className: 'bg-error-50 text-error-700 border-error-200' };
@@ -747,7 +780,7 @@ export const DashboardPage = () => {
           ) : (
             <div className="space-y-4">
               {myRequests.slice(0, REQUEST_LIMITS.DASHBOARD_REQUESTS).map((request) => {
-                const urgency = calculateUrgency(request.dueDate);
+                const urgency = calculateUrgency(request);
                 const displayTitle = request.expenseType || request.itemCategory || 'Solicitação';
                 return (
                 <Link
@@ -1225,7 +1258,7 @@ export const DashboardPage = () => {
                 ) : (
                   <div className="space-y-3">
                     {compliancePendingRequests.slice(0, 3).map((request) => {
-                      const urgency = calculateUrgency(request.dueDate);
+                      const urgency = calculateUrgency(request);
                       const displayTitle = request.expenseType || request.itemCategory || 'Solicitação';
                       return (
                         <div
@@ -1306,7 +1339,7 @@ export const DashboardPage = () => {
                 ) : (
                   <div className="space-y-3">
                     {paymentPendingRequests.slice(0, 3).map((request) => {
-                      const urgency = calculateUrgency(request.dueDate);
+                      const urgency = calculateUrgency(request);
                       const displayTitle = request.expenseType || request.itemCategory || 'Solicitação';
                       return (
                         <div

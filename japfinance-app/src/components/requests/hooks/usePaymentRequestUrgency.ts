@@ -17,11 +17,18 @@ export const usePaymentRequestUrgency = (request: PaymentRequest): UrgencyInfo |
     // Não mostrar urgência para despesas de cartão (são faturas mensais)
     if (request.paymentMethod === 'CARD') return null;
     
+    // Não mostrar urgência se a solicitação já foi concluída (paga ou fechada)
+    if (request.status === 'PAID' || request.status === 'CLOSED') return null;
+    
     // Verificar se tem parcelas pendentes primeiro
     let displayDate: string | null = null;
     
     if (request.installments && request.installments.length > 0) {
       const unpaidInstallments = request.installments.filter(i => !i.paidAt);
+      
+      // Se todas as parcelas foram pagas, não mostrar urgência
+      if (unpaidInstallments.length === 0) return null;
+      
       if (unpaidInstallments.length > 0) {
         const nextInstallment = unpaidInstallments.sort((a, b) => {
           const dateA = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
@@ -67,6 +74,6 @@ export const usePaymentRequestUrgency = (request: PaymentRequest): UrgencyInfo |
     }
     
     return null;
-  }, [request.dueDate, request.paymentMethod, request.installments]);
+  }, [request.dueDate, request.paymentMethod, request.installments, request.status]);
 };
 

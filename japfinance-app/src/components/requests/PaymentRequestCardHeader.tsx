@@ -42,6 +42,15 @@ export const PaymentRequestCardHeader = ({
     // Não mostrar urgência para despesas de cartão
     if (request.paymentMethod === 'CARD') return null;
     
+    // Não mostrar urgência se a solicitação já foi concluída (paga ou fechada)
+    if (request.status === 'PAID' || request.status === 'CLOSED') return null;
+    
+    // Se tem parcelas e todas foram pagas, não mostrar urgência
+    if (request.installments && request.installments.length > 0) {
+      const unpaidInstallments = request.installments.filter(i => !i.paidAt);
+      if (unpaidInstallments.length === 0) return null;
+    }
+    
     if (!displayDate) return null;
     const dueDate = new Date(displayDate);
     const today = new Date();
@@ -50,7 +59,7 @@ export const PaymentRequestCardHeader = ({
     if (diffDays < 0) return { level: 'overdue', label: 'Vencido', className: 'bg-error-50 text-error-700 border-error-200' };
     if (diffDays <= 3) return { level: 'urgent', label: 'Urgente', className: 'bg-warning-50 text-warning-700 border-warning-200' };
     return null;
-  }, [displayDate, request.paymentMethod]);
+  }, [displayDate, request.paymentMethod, request.status, request.installments]);
 
   return (
     <header className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 pb-4">

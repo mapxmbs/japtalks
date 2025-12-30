@@ -228,7 +228,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       const borderDueClass = getBorderClasses(isStickyDue);
       return (
         <td key={column.id} className={`px-3 py-1 ${stickyDueClasses} ${borderDueClass}`} style={stickyDueStyle}>
-          <TableDueDatePill date={req.dueDate} />
+          <TableDueDatePill date={req.dueDate} status={req.status} installments={req.installments} paymentMethod={req.paymentMethod} />
         </td>
       );
 
