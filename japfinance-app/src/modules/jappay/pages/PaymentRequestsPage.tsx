@@ -417,13 +417,8 @@ export const PaymentRequestsPage = () => {
     const currentDueDate = watch('dueDate') || formatLocalDate(new Date());
 
     if (installmentType === 'single') {
-      // A vista - uma única parcela
-      setInstallments([{
-        installmentNumber: 1,
-        amount: amount,
-        dueDate: currentDueDate,
-        isDownPayment: false,
-      }]);
+      // A vista - não criar parcelas
+      setInstallments([]);
     } else if (installmentType === 'installments') {
       // Parcelado - parcelas iguais (apenas para CARD)
       if (installmentsCount <= 0 || !firstInstallmentDate) {
@@ -649,14 +644,8 @@ export const PaymentRequestsPage = () => {
       }
       
       if (installmentType === 'single') {
-        // A vista - uma parcela única
-        const singleDueDate = finalDueDate || formatLocalDate(new Date());
-        finalInstallments = [{
-          installmentNumber: 1,
-          amount: Number(totalAmount),
-          dueDate: localDateStringToISO(singleDueDate),
-          isDownPayment: false,
-        }];
+        // A vista - não criar parcelas, usar apenas a data limite
+        finalInstallments = [];
       } else {
         // Usar parcelas geradas - converter datas para ISO para evitar problemas de timezone
         finalInstallments = installments.map(inst => ({
@@ -691,7 +680,8 @@ export const PaymentRequestsPage = () => {
         expenseUnitId: payload.expenseUnitId,
         paymentMethod: payload.paymentMethod,
         isUnaccountedExpense: payload.isUnaccountedExpense || false,
-        installments: finalInstallments,
+        // Incluir parcelas apenas se houver (não incluir para pagamento à vista)
+        ...(finalInstallments.length > 0 ? { installments: finalInstallments } : {}),
         // Campos bancários
         bankName: payload.bankName,
         agency: payload.agency,
