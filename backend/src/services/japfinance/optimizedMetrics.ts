@@ -289,6 +289,7 @@ async function getConsolidatedMetrics(whereClause: string): Promise<any> {
 
 /**
  * Busca previsão de caixa (queries com schedules)
+ * Usa o valor da parcela quando há installmentId, senão usa o gross_amount da solicitação
  */
 async function getCashFlowProjection(whereClause: string): Promise<any> {
   const now = new Date().toISOString();
@@ -299,7 +300,8 @@ async function getCashFlowProjection(whereClause: string): Promise<any> {
         CASE 
           WHEN ps.scheduled_date BETWEEN ${now}::timestamp AND (${now}::timestamp + INTERVAL '7 days')
             AND pr.status IN ('SCHEDULED', 'AWAITING_SCHEDULING')
-          THEN pr.gross_amount 
+            AND ps.status IN ('SCHEDULED', 'PAID')
+          THEN COALESCE(pi.amount, pr.gross_amount)
           ELSE 0 
         END
       ), 0) as next_7_days,
@@ -307,12 +309,14 @@ async function getCashFlowProjection(whereClause: string): Promise<any> {
         CASE 
           WHEN ps.scheduled_date BETWEEN ${now}::timestamp AND (${now}::timestamp + INTERVAL '30 days')
             AND pr.status IN ('SCHEDULED', 'AWAITING_SCHEDULING')
-          THEN pr.gross_amount 
+            AND ps.status IN ('SCHEDULED', 'PAID')
+          THEN COALESCE(pi.amount, pr.gross_amount)
           ELSE 0 
         END
       ), 0) as next_30_days
     FROM payment_requests pr
-    LEFT JOIN payment_schedules ps ON ps.request_id = pr.id AND ps.status IN ('SCHEDULED', 'PAID')
+    INNER JOIN payment_schedules ps ON ps.request_id = pr.id AND ps.status IN ('SCHEDULED', 'PAID')
+    LEFT JOIN payment_installments pi ON pi.id = ps.installment_id
     WHERE ${Prisma.raw(whereClause)};
   `;
 
@@ -321,15 +325,17 @@ async function getCashFlowProjection(whereClause: string): Promise<any> {
 
 /**
  * Busca distribuição por método de pagamento
+ * Usa o valor da parcela quando há installmentId, senão usa o gross_amount da solicitação
  */
 async function getPaymentMethodDistribution(whereClause: string): Promise<any[]> {
   const result = await prisma.$queryRaw<any[]>`
     SELECT 
       ps.payment_method as method,
       COUNT(*) as count,
-      COALESCE(SUM(pr.gross_amount), 0) as total_amount
+      COALESCE(SUM(COALESCE(pi.amount, pr.gross_amount)), 0) as total_amount
     FROM payment_schedules ps
     INNER JOIN payment_requests pr ON pr.id = ps.request_id
+    LEFT JOIN payment_installments pi ON pi.id = ps.installment_id
     WHERE ps.status IN ('SCHEDULED', 'PAID')
       AND ${Prisma.raw(whereClause)}
     GROUP BY ps.payment_method
