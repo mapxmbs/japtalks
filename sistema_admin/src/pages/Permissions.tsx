@@ -430,7 +430,8 @@ export const Permissions: React.FC = () => {
               userId: modulePermissions.japfinance.userId,
               moduleName: 'japfinance',
               canAccess: modulePermissions.japfinance.canAccess,
-              // Campos funcionais não são enviados - serão inferidos automaticamente pelo backend
+              // Controle de visualização de solicitações
+              canViewAllRequests: modulePermissions.japfinance.canViewAllRequests,
               canViewAllCostCenters: modulePermissions.japfinance.canViewAllCostCenters,
               // Permissões por rota
               canAccessDashboard: modulePermissions.japfinance.canAccessDashboard,
@@ -459,7 +460,8 @@ export const Permissions: React.FC = () => {
               userId: modulePermissions.jappay.userId,
               moduleName: 'jappay',
               canAccess: modulePermissions.jappay.canAccess,
-              // Campos funcionais não são enviados - serão inferidos automaticamente pelo backend
+              // Controle de visualização de solicitações
+              canViewAllRequests: modulePermissions.jappay.canViewAllRequests,
               canViewAllCostCenters: modulePermissions.jappay.canViewAllCostCenters,
               // Permissões por rota
               canAccessDashboard: modulePermissions.jappay.canAccessDashboard,
@@ -1012,6 +1014,52 @@ export const Permissions: React.FC = () => {
                                 })}
                               </div>
                             )}
+                          </div>
+
+                          {/* Visualização de Solicitações */}
+                          <div className="mb-4">
+                            <label
+                              className={`flex items-center justify-between rounded-lg border p-4 transition-colors ${
+                                modulePermissions[selectedModule]!.canViewAllRequests
+                                  ? 'border-slate-900 bg-slate-900/5'
+                                  : 'border-gray-200 hover:border-slate-300'
+                              }`}
+                            >
+                              <div>
+                                <p className="text-sm font-medium text-slate-900">Ver Todas as Solicitações</p>
+                                <p className="text-xs text-slate-500">
+                                  {(() => {
+                                    const canViewAllRequests = modulePermissions[selectedModule]!.canViewAllRequests;
+                                    const canViewAllCostCenters = modulePermissions[selectedModule]!.canViewAllCostCenters;
+                                    
+                                    if (!canViewAllRequests) {
+                                      return 'Ver apenas suas próprias solicitações';
+                                    } else if (canViewAllRequests && !canViewAllCostCenters) {
+                                      return 'Ver solicitações dos seus departamentos';
+                                    } else {
+                                      return 'Ver todas as solicitações do sistema';
+                                    }
+                                  })()}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleToggleModulePermission(selectedModule, 'canViewAllRequests')
+                                }
+                                className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
+                                  modulePermissions[selectedModule]!.canViewAllRequests
+                                    ? 'border-slate-900 bg-slate-900 text-white'
+                                    : 'border-gray-300 text-slate-500 hover:border-slate-400'
+                                }`}
+                              >
+                                {modulePermissions[selectedModule]!.canViewAllRequests ? (
+                                  <Check className="h-4 w-4" />
+                                ) : (
+                                  <X className="h-4 w-4" />
+                                )}
+                              </button>
+                            </label>
                           </div>
 
                           {/* Visualização de Centros de Custo */}

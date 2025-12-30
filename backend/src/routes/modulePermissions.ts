@@ -246,7 +246,14 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
     // Inferir permissões funcionais a partir das rotas
     const canCreateRequests = canAccess; // Se tem acesso ao módulo, pode criar
     const canViewAllCostCenters = isAdmin || permission?.canViewAllCostCenters || false;
-    const canViewAllRequests = isAdmin || canAccessCompliance || canAccessScheduling || canAccessAccountsPayable || canAccessAccountsPaid;
+    
+    // canViewAllRequests: usar valor explícito do banco se disponível, senão inferir das rotas
+    const explicitCanViewAllRequests = permission?.canViewAllRequests;
+    const inferredCanViewAllRequests = isAdmin || canAccessCompliance || canAccessScheduling || canAccessAccountsPayable || canAccessAccountsPaid;
+    const canViewAllRequests = explicitCanViewAllRequests !== undefined 
+      ? (isAdmin || explicitCanViewAllRequests) 
+      : inferredCanViewAllRequests;
+    
     const canApprove = canAccessCompliance; // Se tem acesso à Compliance, pode aprovar
     const canExecutePayments = canAccessScheduling || canAccessAccountsPayable || canAccessAccountsPaid; // Se tem acesso a qualquer uma dessas rotas, pode executar
 

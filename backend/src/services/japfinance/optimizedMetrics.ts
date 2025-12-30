@@ -63,13 +63,28 @@ interface MetricsResult {
  * antes de chegarem aqui. UUIDs, enums, números e datas são tipados e validados.
  * costCenter tem limite de 50 caracteres no schema.
  */
-function buildWhereClause(filters: DashboardFiltersInput, userId?: string, canViewAllRequests?: boolean): string {
+function buildWhereClause(
+  filters: DashboardFiltersInput, 
+  userId?: string, 
+  canViewAllRequests?: boolean,
+  canViewAllCostCenters?: boolean,
+  departmentIds?: string[]
+): string {
   const conditions: string[] = ['1=1']; // Sempre verdadeiro para simplificar
 
-  // Filtro por requesterId
+  // Lógica de filtragem por permissões:
+  // 1. Se canViewAllRequests = false → ver apenas próprias (requesterId)
+  // 2. Se canViewAllRequests = true E canViewAllCostCenters = false → ver dos departamentos
+  // 3. Se canViewAllRequests = true E canViewAllCostCenters = true → ver todas (sem filtro)
   if (userId && !canViewAllRequests) {
+    // Caso 1: Ver apenas próprias solicitações
     conditions.push(`pr.requester_id = '${userId}'`);
+  } else if (userId && canViewAllRequests && !canViewAllCostCenters && departmentIds && departmentIds.length > 0) {
+    // Caso 2: Ver solicitações dos departamentos do usuário
+    const departmentIdsList = departmentIds.map(id => `'${id}'`).join(', ');
+    conditions.push(`pr.department_id IN (${departmentIdsList})`);
   }
+  // Caso 3: canViewAllRequests = true E canViewAllCostCenters = true → sem filtro (ver todas)
 
   // Filtro por status
   if (filters.status) {
@@ -414,13 +429,17 @@ async function getBudgetMetrics(): Promise<any> {
 export async function getDashboardMetricsOptimized(
   filters: DashboardFiltersInput,
   userId?: string,
-  canViewAllRequests?: boolean
+  canViewAllRequests?: boolean,
+  canViewAllCostCenters?: boolean,
+  departmentIds?: string[]
 ): Promise<MetricsResult> {
   // Gerar chave de cache
   const cacheKey = generateCacheKey('dashboard-metrics', {
     filters,
     userId,
-    canViewAllRequests
+    canViewAllRequests,
+    canViewAllCostCenters,
+    departmentIds
   });
 
   logger.debug('🔑 Chave de cache gerada', {
@@ -438,7 +457,7 @@ export async function getDashboardMetricsOptimized(
     const startTime = Date.now();
     
     // Construir WHERE clause
-    const whereClause = buildWhereClause(filters, userId, canViewAllRequests);
+    const whereClause = buildWhereClause(filters, userId, canViewAllRequests, canViewAllCostCenters, departmentIds);
     
     logger.info('🔍 Executando getDashboardMetrics otimizado', {
       filters: {
@@ -453,6 +472,8 @@ export async function getDashboardMetricsOptimized(
       },
       whereClause: whereClause.substring(0, 200),
       canViewAllRequests,
+      canViewAllCostCenters,
+      departmentIdsCount: departmentIds?.length || 0,
       userId
     });
 

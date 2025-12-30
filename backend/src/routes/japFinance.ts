@@ -71,6 +71,7 @@ router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res:
 
     const userId = authReq.user?.id;
     const canViewAllRequests = authReq.modulePermissions?.canViewAllRequests ?? false;
+    const canViewAllCostCenters = authReq.modulePermissions?.canViewAllCostCenters ?? false;
 
     // Excluir despesas de cartão das listagens normais (a menos que seja explicitamente solicitado)
     const excludeCardExpenses = !parseResult.data.paymentMethod && !parseResult.data.excludePaymentMethod;
@@ -79,7 +80,9 @@ router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res:
       parseResult.data,
       userId,
       canViewAllRequests,
-      excludeCardExpenses
+      excludeCardExpenses,
+      canViewAllCostCenters,
+      'japfinance' // Módulo JAPFinance
     );
 
     return res.json({
@@ -655,12 +658,18 @@ router.get('/dashboard/metrics', requireRoutePermission('jappay', 'canAccessDash
     });
 
     const userId = authReq.user?.id;
-    // O middleware já calcula canViewAllRequests considerando canApprove e canExecutePayments
-    // Ver: backend/src/middleware/modulePermission.ts linha 72
     const canViewAllRequests = authReq.modulePermissions?.canViewAllRequests ?? false;
+    const canViewAllCostCenters = authReq.modulePermissions?.canViewAllCostCenters ?? false;
+    
+    // Buscar departmentIds se necessário (quando canViewAllRequests = true mas canViewAllCostCenters = false)
+    let departmentIds: string[] | undefined;
+    if (userId && canViewAllRequests && !canViewAllCostCenters) {
+      const { ModulePermissionService } = await import('../services/modulePermissionService');
+      departmentIds = await ModulePermissionService.getUserDepartmentIds(userId, 'japfinance');
+    }
 
     // Usar versão otimizada com cache e raw SQL
-    const metrics = await getDashboardMetricsOptimized(filters, userId, canViewAllRequests);
+    const metrics = await getDashboardMetricsOptimized(filters, userId, canViewAllRequests, canViewAllCostCenters, departmentIds);
 
     return res.json({
       success: true,
@@ -729,8 +738,16 @@ router.get('/dashboard/timeline', requireRoutePermission('jappay', 'canAccessDas
 
     const userId = authReq.user?.id;
     const canViewAllRequests = authReq.modulePermissions?.canViewAllRequests ?? false;
-
-    const timelineData = await (JAPFinanceService as any).getTimelineData(filters, userId, canViewAllRequests);
+    const canViewAllCostCenters = authReq.modulePermissions?.canViewAllCostCenters ?? false;
+    
+    // Buscar departmentIds se necessário (quando canViewAllRequests = true mas canViewAllCostCenters = false)
+    let departmentIds: string[] | undefined;
+    if (userId && canViewAllRequests && !canViewAllCostCenters) {
+      const { ModulePermissionService } = await import('../services/modulePermissionService');
+      departmentIds = await ModulePermissionService.getUserDepartmentIds(userId, 'japfinance');
+    }
+    
+    const timelineData = await (JAPFinanceService as any).getTimelineData(filters, userId, canViewAllRequests, canViewAllCostCenters, departmentIds);
 
     return res.json({
       success: true,

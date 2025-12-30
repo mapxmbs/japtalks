@@ -508,7 +508,9 @@ export class JAPFinanceService {
     filters: ListPaymentRequestsInput,
     userId?: string,
     canViewAllRequests?: boolean,
-    excludeCardExpenses: boolean = true // Por padrão, excluir despesas de cartão das listagens normais
+    excludeCardExpenses: boolean = true, // Por padrão, excluir despesas de cartão das listagens normais
+    canViewAllCostCenters?: boolean,
+    moduleName?: 'japfinance' | 'jappay'
   ) {
     // Criar chave única para esta requisição (deduplicação)
     const requestKey = JSON.stringify({
@@ -519,6 +521,7 @@ export class JAPFinanceService {
       },
       userId,
       canViewAllRequests,
+      canViewAllCostCenters,
     });
 
     // Verificar se já existe uma requisição idêntica em andamento
@@ -542,11 +545,29 @@ export class JAPFinanceService {
           where.paymentMethod = { not: 'CARD' };
         }
 
-    // Filtrar por requesterId se o usuário não pode ver todas as solicitações
-    if (userId && !canViewAllRequests) {
-      where.requesterId = userId;
-      logger.info('Filtrando solicitações por requesterId', { userId });
-    }
+        // Lógica de filtragem por permissões:
+        // 1. Se canViewAllRequests = false → ver apenas próprias (requesterId)
+        // 2. Se canViewAllRequests = true E canViewAllCostCenters = false → ver dos departamentos
+        // 3. Se canViewAllRequests = true E canViewAllCostCenters = true → ver todas (sem filtro)
+        if (userId && !canViewAllRequests) {
+          // Caso 1: Ver apenas próprias solicitações
+          where.requesterId = userId;
+          logger.info('Filtrando solicitações por requesterId', { userId });
+        } else if (userId && canViewAllRequests && !canViewAllCostCenters && moduleName) {
+          // Caso 2: Ver solicitações dos departamentos do usuário
+          const { ModulePermissionService } = await import('../modulePermissionService');
+          const departmentIds = await ModulePermissionService.getUserDepartmentIds(userId, moduleName);
+          
+          if (departmentIds.length > 0) {
+            where.departmentId = { in: departmentIds };
+            logger.info('Filtrando solicitações por departamentos do usuário', { userId, departmentIds });
+          } else {
+            // Se não tem departamentos, ver apenas próprias
+            where.requesterId = userId;
+            logger.info('Usuário sem departamentos, filtrando por requesterId', { userId });
+          }
+        }
+        // Caso 3: canViewAllRequests = true E canViewAllCostCenters = true → sem filtro (ver todas)
 
     // Mapear colunas do frontend para campos do banco
     const columnMapping: Record<string, string> = {
@@ -3426,7 +3447,9 @@ export class JAPFinanceService {
   static async getTimelineData(
     filters: DashboardFiltersInput,
     userId?: string,
-    canViewAllRequests?: boolean
+    canViewAllRequests?: boolean,
+    canViewAllCostCenters?: boolean,
+    departmentIds?: string[]
   ) {
     // Determinar período de datas PRIMEIRO (antes de buildBaseWhere para evitar conflito)
     let startDate: Date;
@@ -3458,10 +3481,18 @@ export class JAPFinanceService {
 
     const where = buildBaseWhere(filtersWithoutDate);
 
-    // Filtrar por requesterId se o usuário não pode ver todas as solicitações
+    // Lógica de filtragem por permissões:
+    // 1. Se canViewAllRequests = false → ver apenas próprias (requesterId)
+    // 2. Se canViewAllRequests = true E canViewAllCostCenters = false → ver dos departamentos
+    // 3. Se canViewAllRequests = true E canViewAllCostCenters = true → ver todas (sem filtro)
     if (userId && !canViewAllRequests) {
+      // Caso 1: Ver apenas próprias solicitações
       where.requesterId = userId;
+    } else if (userId && canViewAllRequests && !canViewAllCostCenters && departmentIds && departmentIds.length > 0) {
+      // Caso 2: Ver solicitações dos departamentos do usuário
+      where.departmentId = { in: departmentIds };
     }
+    // Caso 3: canViewAllRequests = true E canViewAllCostCenters = true → sem filtro (ver todas)
 
     // Aplicar filtro de data (sobrescrever qualquer filtro de data anterior)
     where.createdAt = {

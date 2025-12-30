@@ -224,13 +224,18 @@ export const requireModulePermission = (
           hasPermission = isAdmin || (permission?.canViewAllCostCenters === true);
           break;
         case 'canViewAllRequests':
-          // Se tem acesso a Compliance, Scheduling, Accounts Payable ou Accounts Paid, pode ver todas
-          hasPermission = isAdmin ||
-            (permission?.canAccessCompliance === true) ||
-            (permission?.canAccessScheduling === true) ||
-            (permission?.canAccessAccountsPayable === true) ||
-            (permission?.canAccessAccountsPaid === true) ||
-            false;
+          // Usar valor explícito do banco se disponível, senão inferir das rotas
+          if (permission?.canViewAllRequests !== undefined) {
+            hasPermission = isAdmin || (permission.canViewAllRequests === true);
+          } else {
+            // Inferir: se tem acesso a Compliance, Scheduling, Accounts Payable ou Accounts Paid, pode ver todas
+            hasPermission = isAdmin ||
+              (permission?.canAccessCompliance === true) ||
+              (permission?.canAccessScheduling === true) ||
+              (permission?.canAccessAccountsPayable === true) ||
+              (permission?.canAccessAccountsPaid === true) ||
+              false;
+          }
           break;
         case 'canApprove':
           // Se tem acesso à Compliance, pode aprovar
@@ -271,12 +276,19 @@ export const requireModulePermission = (
       const canAccessAccountsPayable = isAdmin || (permission?.canAccessAccountsPayable === true);
       const canAccessAccountsPaid = isAdmin || (permission?.canAccessAccountsPaid === true);
       
+      // canViewAllRequests: usar valor explícito do banco se disponível, senão inferir das rotas
+      const explicitCanViewAllRequests = permission?.canViewAllRequests;
+      const inferredCanViewAllRequests = isAdmin || canAccessCompliance || canAccessScheduling || canAccessAccountsPayable || canAccessAccountsPaid;
+      const canViewAllRequests = explicitCanViewAllRequests !== undefined 
+        ? (isAdmin || explicitCanViewAllRequests) 
+        : inferredCanViewAllRequests;
+      
       authReq.modulePermissions = {
         canAccess,
         // Inferir permissões funcionais a partir das rotas
         canCreateRequests: isAdmin || (permission?.canAccess === true), // Se tem acesso ao módulo, pode criar
         canViewAllCostCenters: isAdmin || (permission?.canViewAllCostCenters === true),
-        canViewAllRequests: isAdmin || canAccessCompliance || canAccessScheduling || canAccessAccountsPayable || canAccessAccountsPaid,
+        canViewAllRequests,
         canApprove: canAccessCompliance, // Se tem acesso à Compliance, pode aprovar
         canExecutePayments: canAccessScheduling || canAccessAccountsPayable || canAccessAccountsPaid, // Se tem acesso a qualquer uma dessas rotas, pode executar
         canAccessDashboard: isAdmin || (permission?.canAccessDashboard === true),
