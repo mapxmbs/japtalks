@@ -24,6 +24,13 @@ export interface ModulePermissionData {
   canViewAllRequests?: boolean;
   canApprove?: boolean;
   canExecutePayments?: boolean;
+  // Permissões específicas por rota do JAPPAY
+  canAccessDashboard?: boolean;
+  canAccessCompliance?: boolean;
+  canAccessScheduling?: boolean;
+  canAccessAccountsPayable?: boolean;
+  canAccessAccountsPaid?: boolean;
+  canAccessCardExpenses?: boolean;
   departmentIds?: string[];
 }
 
@@ -405,6 +412,168 @@ export class ModulePermissionService {
   }
 
   /**
+   * Verificar se usuário pode acessar Dashboard
+   */
+  static async canAccessDashboard(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      });
+      
+      const isAdmin = user?.role === 'admin';
+      if (isAdmin) {
+        return true;
+      }
+      
+      const permission = await this.getUserModulePermissions(userId, moduleName);
+      return permission?.canAccessDashboard || false;
+    } catch (error: any) {
+      logger.error('Erro ao verificar permissão de acesso ao Dashboard:', {
+        userId,
+        moduleName,
+        error: error?.message,
+      });
+      return false;
+    }
+  }
+
+  /**
+   * Verificar se usuário pode acessar Compliance
+   */
+  static async canAccessCompliance(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      });
+      
+      const isAdmin = user?.role === 'admin';
+      if (isAdmin) {
+        return true;
+      }
+      
+      const permission = await this.getUserModulePermissions(userId, moduleName);
+      return permission?.canAccessCompliance || false;
+    } catch (error: any) {
+      logger.error('Erro ao verificar permissão de acesso à Compliance:', {
+        userId,
+        moduleName,
+        error: error?.message,
+      });
+      return false;
+    }
+  }
+
+  /**
+   * Verificar se usuário pode acessar Scheduling
+   */
+  static async canAccessScheduling(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      });
+      
+      const isAdmin = user?.role === 'admin';
+      if (isAdmin) {
+        return true;
+      }
+      
+      const permission = await this.getUserModulePermissions(userId, moduleName);
+      return permission?.canAccessScheduling || false;
+    } catch (error: any) {
+      logger.error('Erro ao verificar permissão de acesso ao Scheduling:', {
+        userId,
+        moduleName,
+        error: error?.message,
+      });
+      return false;
+    }
+  }
+
+  /**
+   * Verificar se usuário pode acessar Accounts Payable
+   */
+  static async canAccessAccountsPayable(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      });
+      
+      const isAdmin = user?.role === 'admin';
+      if (isAdmin) {
+        return true;
+      }
+      
+      const permission = await this.getUserModulePermissions(userId, moduleName);
+      return permission?.canAccessAccountsPayable || false;
+    } catch (error: any) {
+      logger.error('Erro ao verificar permissão de acesso a Accounts Payable:', {
+        userId,
+        moduleName,
+        error: error?.message,
+      });
+      return false;
+    }
+  }
+
+  /**
+   * Verificar se usuário pode acessar Accounts Paid
+   */
+  static async canAccessAccountsPaid(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      });
+      
+      const isAdmin = user?.role === 'admin';
+      if (isAdmin) {
+        return true;
+      }
+      
+      const permission = await this.getUserModulePermissions(userId, moduleName);
+      return permission?.canAccessAccountsPaid || false;
+    } catch (error: any) {
+      logger.error('Erro ao verificar permissão de acesso a Accounts Paid:', {
+        userId,
+        moduleName,
+        error: error?.message,
+      });
+      return false;
+    }
+  }
+
+  /**
+   * Verificar se usuário pode acessar Card Expenses
+   */
+  static async canAccessCardExpenses(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      });
+      
+      const isAdmin = user?.role === 'admin';
+      if (isAdmin) {
+        return true;
+      }
+      
+      const permission = await this.getUserModulePermissions(userId, moduleName);
+      return permission?.canAccessCardExpenses || false;
+    } catch (error: any) {
+      logger.error('Erro ao verificar permissão de acesso a Card Expenses:', {
+        userId,
+        moduleName,
+        error: error?.message,
+      });
+      return false;
+    }
+  }
+
+  /**
    * Criar ou atualizar permissões de módulo
    */
   static async upsertModulePermission(data: ModulePermissionData) {
@@ -432,6 +601,12 @@ export class ModulePermissionService {
         canViewAllRequests: data.canViewAllRequests ?? false,
         canApprove: data.canApprove ?? false,
         canExecutePayments: data.canExecutePayments ?? false,
+        canAccessDashboard: data.canAccessDashboard ?? false,
+        canAccessCompliance: data.canAccessCompliance ?? false,
+        canAccessScheduling: data.canAccessScheduling ?? false,
+        canAccessAccountsPayable: data.canAccessAccountsPayable ?? false,
+        canAccessAccountsPaid: data.canAccessAccountsPaid ?? false,
+        canAccessCardExpenses: data.canAccessCardExpenses ?? false,
         departmentIds: data.departmentIds ?? [],
       },
       create: {
@@ -443,6 +618,12 @@ export class ModulePermissionService {
         canViewAllRequests: data.canViewAllRequests ?? false,
         canApprove: data.canApprove ?? false,
         canExecutePayments: data.canExecutePayments ?? false,
+        canAccessDashboard: data.canAccessDashboard ?? false,
+        canAccessCompliance: data.canAccessCompliance ?? false,
+        canAccessScheduling: data.canAccessScheduling ?? false,
+        canAccessAccountsPayable: data.canAccessAccountsPayable ?? false,
+        canAccessAccountsPaid: data.canAccessAccountsPaid ?? false,
+        canAccessCardExpenses: data.canAccessCardExpenses ?? false,
         departmentIds: data.departmentIds ?? [],
       },
     });
@@ -460,6 +641,12 @@ export class ModulePermissionService {
         canViewAllRequests: permission.canViewAllRequests,
         canApprove: permission.canApprove,
         canExecutePayments: permission.canExecutePayments,
+        canAccessDashboard: permission.canAccessDashboard,
+        canAccessCompliance: permission.canAccessCompliance,
+        canAccessScheduling: permission.canAccessScheduling,
+        canAccessAccountsPayable: permission.canAccessAccountsPayable,
+        canAccessAccountsPaid: permission.canAccessAccountsPaid,
+        canAccessCardExpenses: permission.canAccessCardExpenses,
       },
     });
 

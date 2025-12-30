@@ -11,6 +11,12 @@ export interface ModulePermissionRequest extends AuthRequest {
     canViewAllRequests: boolean;
     canApprove: boolean;
     canExecutePayments: boolean;
+    canAccessDashboard: boolean;
+    canAccessCompliance: boolean;
+    canAccessScheduling: boolean;
+    canAccessAccountsPayable: boolean;
+    canAccessAccountsPaid: boolean;
+    canAccessCardExpenses: boolean;
     departmentIds: string[];
   };
 }
@@ -97,14 +103,26 @@ export const requireModuleAccess = (moduleName: 'japfinance' | 'jappay') => {
       }
 
       // Calcular todas as permissões de uma vez (sem queries adicionais)
+      // Inferir permissões funcionais a partir das rotas
+      const canAccessCompliance = isAdmin || (permission?.canAccessCompliance === true);
+      const canAccessScheduling = isAdmin || (permission?.canAccessScheduling === true);
+      const canAccessAccountsPayable = isAdmin || (permission?.canAccessAccountsPayable === true);
+      const canAccessAccountsPaid = isAdmin || (permission?.canAccessAccountsPaid === true);
+      
       authReq.modulePermissions = {
         canAccess: isAdmin || (permission?.canAccess === true),
-        // CORREÇÃO: Verificar isAdmin primeiro
-        canCreateRequests: isAdmin || (permission?.canCreateRequests === true),
+        // Inferir permissões funcionais a partir das rotas
+        canCreateRequests: isAdmin || (permission?.canAccess === true), // Se tem acesso ao módulo, pode criar
         canViewAllCostCenters: isAdmin || (permission?.canViewAllCostCenters === true),
-        canViewAllRequests: (permission?.canViewAllRequests === true) || isAdmin || (permission?.canApprove === true) || (permission?.canExecutePayments === true),
-        canApprove: isAdmin || (permission?.canApprove === true),
-        canExecutePayments: isAdmin || (permission?.canExecutePayments === true),
+        canViewAllRequests: isAdmin || canAccessCompliance || canAccessScheduling || canAccessAccountsPayable || canAccessAccountsPaid,
+        canApprove: canAccessCompliance, // Se tem acesso à Compliance, pode aprovar
+        canExecutePayments: canAccessScheduling || canAccessAccountsPayable || canAccessAccountsPaid, // Se tem acesso a qualquer uma dessas rotas, pode executar
+        canAccessDashboard: isAdmin || (permission?.canAccessDashboard === true),
+        canAccessCompliance,
+        canAccessScheduling,
+        canAccessAccountsPayable,
+        canAccessAccountsPaid,
+        canAccessCardExpenses: isAdmin || (permission?.canAccessCardExpenses === true),
         departmentIds: permission?.departmentIds || [],
       };
 
@@ -199,28 +217,32 @@ export const requireModulePermission = (
           hasPermission = canAccess;
           break;
         case 'canCreateRequests':
-          // CORREÇÃO: Verificar isAdmin primeiro, depois verificar explicitamente se é true
-          hasPermission = isAdmin || (permission?.canCreateRequests === true);
-          logger.info('✅ DEBUG canCreateRequests check', {
-            userId: authReq.user.id,
-            moduleName,
-            isAdmin,
-            permissionCanCreateRequests: permission?.canCreateRequests,
-            hasPermission,
-            permissionExists: !!permission,
-          });
+          // Se tem acesso ao módulo, pode criar (rota /jappay/requests é sempre acessível)
+          hasPermission = isAdmin || (permission?.canAccess === true);
           break;
         case 'canViewAllCostCenters':
           hasPermission = isAdmin || (permission?.canViewAllCostCenters === true);
           break;
         case 'canViewAllRequests':
-          hasPermission = (permission?.canViewAllRequests === true) || isAdmin || (permission?.canApprove === true) || (permission?.canExecutePayments === true);
+          // Se tem acesso a Compliance, Scheduling, Accounts Payable ou Accounts Paid, pode ver todas
+          hasPermission = isAdmin ||
+            (permission?.canAccessCompliance === true) ||
+            (permission?.canAccessScheduling === true) ||
+            (permission?.canAccessAccountsPayable === true) ||
+            (permission?.canAccessAccountsPaid === true) ||
+            false;
           break;
         case 'canApprove':
-          hasPermission = isAdmin || (permission?.canApprove === true);
+          // Se tem acesso à Compliance, pode aprovar
+          hasPermission = isAdmin || (permission?.canAccessCompliance === true);
           break;
         case 'canExecutePayments':
-          hasPermission = isAdmin || (permission?.canExecutePayments === true);
+          // Se tem acesso a Scheduling, Accounts Payable ou Accounts Paid, pode executar
+          hasPermission = isAdmin ||
+            (permission?.canAccessScheduling === true) ||
+            (permission?.canAccessAccountsPayable === true) ||
+            (permission?.canAccessAccountsPaid === true) ||
+            false;
           break;
       }
 
@@ -243,14 +265,26 @@ export const requireModulePermission = (
       }
 
       // Calcular todas as permissões de uma vez (sem queries adicionais)
+      // Inferir permissões funcionais a partir das rotas
+      const canAccessCompliance = isAdmin || (permission?.canAccessCompliance === true);
+      const canAccessScheduling = isAdmin || (permission?.canAccessScheduling === true);
+      const canAccessAccountsPayable = isAdmin || (permission?.canAccessAccountsPayable === true);
+      const canAccessAccountsPaid = isAdmin || (permission?.canAccessAccountsPaid === true);
+      
       authReq.modulePermissions = {
         canAccess,
-        // CORREÇÃO: Verificar isAdmin primeiro
-        canCreateRequests: isAdmin || (permission?.canCreateRequests === true),
+        // Inferir permissões funcionais a partir das rotas
+        canCreateRequests: isAdmin || (permission?.canAccess === true), // Se tem acesso ao módulo, pode criar
         canViewAllCostCenters: isAdmin || (permission?.canViewAllCostCenters === true),
-        canViewAllRequests: (permission?.canViewAllRequests === true) || isAdmin || (permission?.canApprove === true) || (permission?.canExecutePayments === true),
-        canApprove: isAdmin || (permission?.canApprove === true),
-        canExecutePayments: isAdmin || (permission?.canExecutePayments === true),
+        canViewAllRequests: isAdmin || canAccessCompliance || canAccessScheduling || canAccessAccountsPayable || canAccessAccountsPaid,
+        canApprove: canAccessCompliance, // Se tem acesso à Compliance, pode aprovar
+        canExecutePayments: canAccessScheduling || canAccessAccountsPayable || canAccessAccountsPaid, // Se tem acesso a qualquer uma dessas rotas, pode executar
+        canAccessDashboard: isAdmin || (permission?.canAccessDashboard === true),
+        canAccessCompliance,
+        canAccessScheduling,
+        canAccessAccountsPayable,
+        canAccessAccountsPaid,
+        canAccessCardExpenses: isAdmin || (permission?.canAccessCardExpenses === true),
         departmentIds: permission?.departmentIds || [],
       };
 
@@ -265,6 +299,106 @@ export const requireModulePermission = (
       res.status(500).json({
         success: false,
         message: 'Erro ao verificar permissão',
+      });
+      return;
+    }
+  };
+};
+
+/**
+ * Middleware para verificar permissão específica de rota do JAPPAY
+ */
+export const requireRoutePermission = (
+  moduleName: 'japfinance' | 'jappay',
+  routePermission: 'canAccessDashboard' | 'canAccessCompliance' | 'canAccessScheduling' | 
+                   'canAccessAccountsPayable' | 'canAccessAccountsPaid' | 'canAccessCardExpenses'
+) => {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const authReq = req as ModulePermissionRequest;
+    try {
+      if (!authReq.user?.id) {
+        res.status(401).json({
+          success: false,
+          message: 'Usuário não autenticado',
+        });
+        return;
+      }
+
+      // Buscar permissões (com cache)
+      const permission = await ModulePermissionService.getUserModulePermissions(authReq.user.id, moduleName);
+      const isAdmin = authReq.user.role === 'admin';
+
+      // Verificar permissão específica da rota
+      let hasPermission = false;
+      
+      if (isAdmin) {
+        hasPermission = true;
+      } else {
+        switch (routePermission) {
+          case 'canAccessDashboard':
+            hasPermission = permission?.canAccessDashboard || false;
+            break;
+          case 'canAccessCompliance':
+            hasPermission = permission?.canAccessCompliance || false;
+            break;
+          case 'canAccessScheduling':
+            hasPermission = permission?.canAccessScheduling || false;
+            break;
+          case 'canAccessAccountsPayable':
+            hasPermission = permission?.canAccessAccountsPayable || false;
+            break;
+          case 'canAccessAccountsPaid':
+            hasPermission = permission?.canAccessAccountsPaid || false;
+            break;
+          case 'canAccessCardExpenses':
+            hasPermission = permission?.canAccessCardExpenses || false;
+            break;
+        }
+      }
+
+      if (!hasPermission) {
+        logger.warn('❌ Acesso negado à rota', {
+          userId: authReq.user.id,
+          moduleName,
+          routePermission,
+          endpoint: req.path,
+          isAdmin,
+        });
+        res.status(403).json({
+          success: false,
+          message: `Acesso negado à rota: ${routePermission}`,
+        });
+        return;
+      }
+
+      // Adicionar permissões ao request para uso posterior
+      authReq.modulePermissions = {
+        canAccess: isAdmin || (permission?.canAccess === true),
+        canCreateRequests: isAdmin || (permission?.canCreateRequests === true),
+        canViewAllCostCenters: isAdmin || (permission?.canViewAllCostCenters === true),
+        canViewAllRequests: (permission?.canViewAllRequests === true) || isAdmin || (permission?.canApprove === true) || (permission?.canExecutePayments === true),
+        canApprove: isAdmin || (permission?.canApprove === true),
+        canExecutePayments: isAdmin || (permission?.canExecutePayments === true),
+        canAccessDashboard: isAdmin || (permission?.canAccessDashboard === true),
+        canAccessCompliance: isAdmin || (permission?.canAccessCompliance === true),
+        canAccessScheduling: isAdmin || (permission?.canAccessScheduling === true),
+        canAccessAccountsPayable: isAdmin || (permission?.canAccessAccountsPayable === true),
+        canAccessAccountsPaid: isAdmin || (permission?.canAccessAccountsPaid === true),
+        canAccessCardExpenses: isAdmin || (permission?.canAccessCardExpenses === true),
+        departmentIds: permission?.departmentIds || [],
+      };
+
+      next();
+    } catch (error: any) {
+      logger.error('Erro ao verificar permissão de rota:', {
+        error: error?.message,
+        moduleName,
+        routePermission,
+        userId: authReq.user?.id,
+      });
+      res.status(500).json({
+        success: false,
+        message: 'Erro ao verificar permissão de rota',
       });
       return;
     }

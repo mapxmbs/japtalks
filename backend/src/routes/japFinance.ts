@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { authenticateToken } from '../middleware/auth';
-import { requireModuleAccess, requireModulePermission, ModulePermissionRequest } from '../middleware/modulePermission';
+import { requireModuleAccess, requireModulePermission, requireRoutePermission, ModulePermissionRequest } from '../middleware/modulePermission';
 import { logger } from '../utils/logger';
 import {
   CreatePaymentRequestSchema,
@@ -626,7 +626,7 @@ router.patch('/requests/:id/status', requireModuleAccess('jappay'), async (req: 
 });
 
 // GET /api/japfinance/dashboard/metrics
-router.get('/dashboard/metrics', requireModuleAccess('japfinance'), async (req: Request, res: Response) => {
+router.get('/dashboard/metrics', requireRoutePermission('jappay', 'canAccessDashboard'), async (req: Request, res: Response) => {
   const authReq = req as ModulePermissionRequest;
   try {
     // Parse com valores padrão se não fornecido
@@ -678,7 +678,7 @@ router.get('/dashboard/metrics', requireModuleAccess('japfinance'), async (req: 
 });
 
 // GET /api/japfinance/dashboard/pipeline
-router.get('/dashboard/pipeline', requireModuleAccess('japfinance'), async (req: Request, res: Response) => {
+router.get('/dashboard/pipeline', requireRoutePermission('jappay', 'canAccessDashboard'), async (req: Request, res: Response) => {
   try {
     const startDate = req.query['startDate'] ? new Date(req.query['startDate'] as string) : new Date(Date.now() - 90 * 24 * 60 * 60 * 1000); // Últimos 90 dias
     const endDate = req.query['endDate'] ? new Date(req.query['endDate'] as string) : new Date();
@@ -699,7 +699,7 @@ router.get('/dashboard/pipeline', requireModuleAccess('japfinance'), async (req:
 });
 
 // GET /api/japfinance/dashboard/consumption
-router.get('/dashboard/consumption', requireModuleAccess('japfinance'), async (req: Request, res: Response) => {
+router.get('/dashboard/consumption', requireRoutePermission('jappay', 'canAccessDashboard'), async (req: Request, res: Response) => {
   try {
     const costCenterId = req.query['costCenterId'] as string | undefined;
     const departmentId = req.query['departmentId'] as string | undefined;
@@ -721,7 +721,7 @@ router.get('/dashboard/consumption', requireModuleAccess('japfinance'), async (r
 });
 
 // GET /api/japfinance/dashboard/timeline
-router.get('/dashboard/timeline', requireModuleAccess('japfinance'), async (req: Request, res: Response) => {
+router.get('/dashboard/timeline', requireRoutePermission('jappay', 'canAccessDashboard'), async (req: Request, res: Response) => {
   const authReq = req as ModulePermissionRequest;
   try {
     const parseResult = DashboardFiltersSchema.safeParse(req.query);
@@ -748,7 +748,7 @@ router.get('/dashboard/timeline', requireModuleAccess('japfinance'), async (req:
 });
 
 // POST /api/japfinance/requests/:id/compliance/view
-router.post('/requests/:id/compliance/view', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
+router.post('/requests/:id/compliance/view', requireRoutePermission('jappay', 'canAccessCompliance'), async (req: Request, res: Response) => {
   const authReq = req as ModulePermissionRequest;
   try {
     if (!authReq.user?.id) {

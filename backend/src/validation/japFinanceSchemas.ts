@@ -19,7 +19,7 @@ const validateAgencyFormat = (agency: string | undefined | null): boolean => {
   if (cleaned.includes('-')) {
     const parts = cleaned.split('-');
     if (parts.length !== 2) return false;
-    if (parts[0].length !== 4 || parts[1].length !== 1) return false;
+    if (!parts[0] || !parts[1] || parts[0].length !== 4 || parts[1].length !== 1) return false;
   }
   
   return true;
@@ -45,7 +45,7 @@ const validateAccountFormat = (account: string | undefined | null): boolean => {
     const parts = cleaned.split(separator);
     if (parts.length !== 2) return false;
     // Primeira parte deve ter pelo menos 4 dígitos, segunda parte deve ter 1 dígito
-    if (parts[0].length < 4 || parts[1].length !== 1) return false;
+    if (!parts[0] || !parts[1] || parts[0].length < 4 || parts[1].length !== 1) return false;
   }
   
   return true;

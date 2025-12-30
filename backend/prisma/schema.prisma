@@ -272,6 +272,15 @@ model ModulePermission {
   canViewAllRequests    Boolean  @default(false) @map("can_view_all_requests") // Ver todas as solicitações (não apenas as próprias)
   canApprove            Boolean  @default(false) @map("can_approve") // Aprovar solicitações
   canExecutePayments    Boolean  @default(false) @map("can_execute_payments") // Executar pagamentos
+  
+  // Permissões específicas por rota do JAPPAY
+  canAccessDashboard        Boolean  @default(false) @map("can_access_dashboard") // Acesso ao Dashboard
+  canAccessCompliance       Boolean  @default(false) @map("can_access_compliance") // Acesso à Compliance
+  canAccessScheduling       Boolean  @default(false) @map("can_access_scheduling") // Acesso à Programação de Pagamentos
+  canAccessAccountsPayable  Boolean  @default(false) @map("can_access_accounts_payable") // Acesso a Pendentes de Pagamento
+  canAccessAccountsPaid     Boolean  @default(false) @map("can_access_accounts_paid") // Acesso a Pagamentos Realizados
+  canAccessCardExpenses     Boolean  @default(false) @map("can_access_card_expenses") // Acesso a Despesas de Cartão
+  
   departmentIds         String[] @default([]) @map("department_ids") // IDs dos departamentos que o usuário pode gerenciar (se canViewAllCostCenters = false)
   createdAt             DateTime @default(now()) @map("created_at")
   updatedAt             DateTime @updatedAt @map("updated_at")

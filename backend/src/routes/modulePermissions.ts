@@ -90,6 +90,12 @@ router.post('/', authenticateToken, requireRole(['admin']), async (req: Authenti
       canViewAllRequests: z.boolean().optional(),
       canApprove: z.boolean().optional(),
       canExecutePayments: z.boolean().optional(),
+      canAccessDashboard: z.boolean().optional(),
+      canAccessCompliance: z.boolean().optional(),
+      canAccessScheduling: z.boolean().optional(),
+      canAccessAccountsPayable: z.boolean().optional(),
+      canAccessAccountsPaid: z.boolean().optional(),
+      canAccessCardExpenses: z.boolean().optional(),
       departmentIds: z.array(z.string().uuid()).optional(),
     });
 
@@ -118,6 +124,12 @@ router.post('/', authenticateToken, requireRole(['admin']), async (req: Authenti
       canViewAllRequests: parseResult.data.canViewAllRequests ?? false,
       canApprove: parseResult.data.canApprove ?? false,
       canExecutePayments: parseResult.data.canExecutePayments ?? false,
+      canAccessDashboard: parseResult.data.canAccessDashboard ?? false,
+      canAccessCompliance: parseResult.data.canAccessCompliance ?? false,
+      canAccessScheduling: parseResult.data.canAccessScheduling ?? false,
+      canAccessAccountsPayable: parseResult.data.canAccessAccountsPayable ?? false,
+      canAccessAccountsPaid: parseResult.data.canAccessAccountsPaid ?? false,
+      canAccessCardExpenses: parseResult.data.canAccessCardExpenses ?? false,
       departmentIds: parseResult.data.departmentIds ?? [],
     });
 
@@ -222,11 +234,21 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
     // Calcular todas as permissões de uma vez (sem queries adicionais)
     // Para admin, sempre conceder todas as permissões
     const canAccess = isAdmin || permission?.canAccess || false;
-    const canCreateRequests = isAdmin || permission?.canCreateRequests || false;
+    
+    // Permissões por rota
+    const canAccessDashboard = isAdmin || permission?.canAccessDashboard || false;
+    const canAccessCompliance = isAdmin || permission?.canAccessCompliance || false;
+    const canAccessScheduling = isAdmin || permission?.canAccessScheduling || false;
+    const canAccessAccountsPayable = isAdmin || permission?.canAccessAccountsPayable || false;
+    const canAccessAccountsPaid = isAdmin || permission?.canAccessAccountsPaid || false;
+    const canAccessCardExpenses = isAdmin || permission?.canAccessCardExpenses || false;
+    
+    // Inferir permissões funcionais a partir das rotas
+    const canCreateRequests = canAccess; // Se tem acesso ao módulo, pode criar
     const canViewAllCostCenters = isAdmin || permission?.canViewAllCostCenters || false;
-    const canViewAllRequests = isAdmin || permission?.canViewAllRequests || permission?.canApprove || permission?.canExecutePayments || false;
-    const canApprove = isAdmin || permission?.canApprove || false;
-    const canExecutePayments = isAdmin || permission?.canExecutePayments || false;
+    const canViewAllRequests = isAdmin || canAccessCompliance || canAccessScheduling || canAccessAccountsPayable || canAccessAccountsPaid;
+    const canApprove = canAccessCompliance; // Se tem acesso à Compliance, pode aprovar
+    const canExecutePayments = canAccessScheduling || canAccessAccountsPayable || canAccessAccountsPaid; // Se tem acesso a qualquer uma dessas rotas, pode executar
 
     logger.info('✅ DEBUG: Permissões calculadas', {
       canAccess,
@@ -235,6 +257,12 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
       canViewAllRequests,
       canApprove,
       canExecutePayments,
+      canAccessDashboard,
+      canAccessCompliance,
+      canAccessScheduling,
+      canAccessAccountsPayable,
+      canAccessAccountsPaid,
+      canAccessCardExpenses,
       isAdmin,
       permissionFromDB: {
         canAccess: permission?.canAccess,
@@ -249,6 +277,12 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
       canViewAllRequests,
       canApprove,
       canExecutePayments,
+      canAccessDashboard,
+      canAccessCompliance,
+      canAccessScheduling,
+      canAccessAccountsPayable,
+      canAccessAccountsPaid,
+      canAccessCardExpenses,
       departmentIds,
     };
 
@@ -269,6 +303,12 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
         canViewAllRequests: permission.canViewAllRequests,
         canApprove: permission.canApprove,
         canExecutePayments: permission.canExecutePayments,
+        canAccessDashboard: permission.canAccessDashboard,
+        canAccessCompliance: permission.canAccessCompliance,
+        canAccessScheduling: permission.canAccessScheduling,
+        canAccessAccountsPayable: permission.canAccessAccountsPayable,
+        canAccessAccountsPaid: permission.canAccessAccountsPaid,
+        canAccessCardExpenses: permission.canAccessCardExpenses,
       } : null,
       calculatedCanAccess: canAccess,
       timestamp: new Date().toISOString(),
