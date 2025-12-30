@@ -569,6 +569,18 @@ export const SchedulingPage = () => {
               <p className="text-japhub-gray-medium">
                 Solicitante: <span className="font-semibold text-japhub-black">{selectedRequest.requester?.name ?? '—'}</span>
               </p>
+              {selectedRequest.dueDate && (
+                <p className="text-japhub-gray-medium mt-2">
+                  <span className="font-semibold text-warning-600">Data limite (vencimento): </span>
+                  <span className="font-semibold text-japhub-black">
+                    {new Date(selectedRequest.dueDate).toLocaleDateString('pt-BR', {
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric'
+                    })}
+                  </span>
+                </p>
+              )}
             </div>
 
             {/* Seção de Forma de Pagamento */}
@@ -676,7 +688,18 @@ export const SchedulingPage = () => {
             {/* Data programada sempre visível se não houver parcelas */}
             {(!selectedRequest.installments || selectedRequest.installments.length === 0) && (
               <label className="flex flex-col gap-1 text-sm">
-                Data programada
+                <div className="flex items-center justify-between">
+                  <span>Data programada</span>
+                  {selectedRequest.dueDate && (
+                    <span className="text-xs text-neutral-500">
+                      Vence em: {new Date(selectedRequest.dueDate).toLocaleDateString('pt-BR', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric'
+                      })}
+                    </span>
+                  )}
+                </div>
                 <input
                   type="date"
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
