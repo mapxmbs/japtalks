@@ -631,41 +631,9 @@ export class JAPFinanceService {
       total
     });
 
-      // Buscar visualizações de compliance se houver userId
-      let complianceViews: Record<string, boolean> = {};
-      if (userId) {
-        const requestIds = requests
-          .filter(r => r.status === PaymentRequestStatus.COMPLIANCE_PENDING || 
-                      r.status === PaymentRequestStatus.COMPLIANCE_REJECTED)
-          .map(r => r.id);
-        
-        if (requestIds.length > 0) {
-          const views = await prisma.paymentComplianceView.findMany({
-            where: {
-              requestId: { in: requestIds },
-              userId
-            },
-            select: {
-              requestId: true
-            }
-          });
-          
-          complianceViews = views.reduce((acc, view) => {
-            acc[view.requestId] = true;
-            return acc;
-          }, {} as Record<string, boolean>);
-        }
-      }
-
       const mappedRequests = requests.map((request) => {
         try {
-          const mapped = mapPaymentRequest(request);
-          // Adicionar informação de visualização se aplicável
-          if (userId && (request.status === PaymentRequestStatus.COMPLIANCE_PENDING || 
-                         request.status === PaymentRequestStatus.COMPLIANCE_REJECTED)) {
-            (mapped as any).complianceViewed = complianceViews[request.id] || false;
-          }
-          return mapped;
+          return mapPaymentRequest(request);
         } catch (error) {
           logger.error('Erro ao mapear solicitação:', { requestId: request?.id, error });
           return null;
