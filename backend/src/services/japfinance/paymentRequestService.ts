@@ -217,6 +217,11 @@ const mapPaymentRequest = (request: any) => {
     const grossAmount = request.grossAmount != null 
       ? Number(request.grossAmount)
       : 0;
+    
+    // Verificar se invoiceLaunched existe (pode não existir se migration não foi executada)
+    const invoiceLaunched = request.hasOwnProperty('invoiceLaunched') 
+      ? (request.invoiceLaunched !== undefined && request.invoiceLaunched !== null ? request.invoiceLaunched : false)
+      : false;
 
   return {
     ...request,
@@ -260,7 +265,7 @@ const mapPaymentRequest = (request: any) => {
       // Campos de fatura de cartão
       cardInvoiceDueDate: request.cardInvoiceDueDate ? new Date(request.cardInvoiceDueDate).toISOString() : null,
       cardInvoiceStatus: request.cardInvoiceStatus || null,
-      invoiceLaunched: request.invoiceLaunched ?? false,
+      invoiceLaunched: invoiceLaunched,
       requester: request.requester || null,
       costCenterRef: (request as any).costCenterRef || null, // Pode não estar no include
       department: null, // Temporariamente null
