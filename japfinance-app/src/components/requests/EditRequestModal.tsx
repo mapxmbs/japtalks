@@ -8,6 +8,7 @@ import { CurrencyInput } from '../ui/CurrencyInput';
 import toast from 'react-hot-toast';
 import { japFinanceApi, costCentersApi } from '../../services/japFinanceApi';
 import { PaymentRequest, UpdatePaymentRequestPayload, PaymentRequestType } from '../../services/types';
+import { getDueDateLabel } from '../../utils/transformers';
 
 interface CostCenter {
   id: string;
@@ -423,7 +424,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                 />
               </label>
               <label className="flex flex-col gap-1 text-sm">
-                Data limite *
+                {getDueDateLabel(watch('paymentMethod') || null)} *
                 <input
                   type="date"
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"

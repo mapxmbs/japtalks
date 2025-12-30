@@ -1743,8 +1743,24 @@ export const PaymentRequestsPage = () => {
             </div>
             )}
 
-            {/* Data limite para à vista (não exibir para cartão) */}
-            {installmentType === 'single' && selectedPaymentMethod && !['CARD'].includes(selectedPaymentMethod) && (
+            {/* Data de vencimento do boleto para BOLETO à vista */}
+            {installmentType === 'single' && selectedPaymentMethod === 'BOLETO' && (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2">
+                  Data de vencimento do boleto *
+                  <Tooltip content="Data de vencimento do boleto" />
+                </span>
+                <input
+                  type="date"
+                  min={new Date().toISOString().substring(0, 10)}
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  {...register('dueDate', { required: true })}
+                />
+              </label>
+            )}
+
+            {/* Data limite para à vista (não exibir para cartão e boleto) */}
+            {installmentType === 'single' && selectedPaymentMethod && !['CARD', 'BOLETO'].includes(selectedPaymentMethod) && (
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2">
                   Data limite *

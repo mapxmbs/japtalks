@@ -4,7 +4,7 @@ import { PaymentRequest, FileAttachment } from '../../services/types';
 import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
 import { StatusBadge } from '../ui/StatusBadge';
-import { formatCurrencyBRL, formatCNPJ } from '../../utils/transformers';
+import { formatCurrencyBRL, formatCNPJ, getDueDateLabel } from '../../utils/transformers';
 import { filesApi } from '../../services/japFinanceApi';
 import toast from 'react-hot-toast';
 import { getBudgetStatusStyle, getComplianceStatusStyle } from '../../utils/status';
@@ -349,11 +349,11 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 </p>
               </div>
               
-              {/* Data Limite */}
+              {/* Data Limite / Vencimento */}
               <div className="flex items-start gap-3">
                 <Calendar className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Data Limite</p>
+                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">{getDueDateLabel(request.paymentMethod || null)}</p>
                   <p className="text-sm font-semibold text-japhub-black">{formatShortDate(request.dueDate)}</p>
                 </div>
               </div>

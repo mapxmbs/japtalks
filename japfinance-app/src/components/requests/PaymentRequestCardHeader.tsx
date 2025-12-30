@@ -66,7 +66,7 @@ export const PaymentRequestCardHeader = ({
             </span>
           </div>
         ) : (
-          <DueDatePill date={request.dueDate} />
+          <DueDatePill date={request.dueDate} paymentMethod={request.paymentMethod || null} />
         )}
         {urgency && (
           <div className="inline-flex flex-col items-start">
@@ -75,7 +75,7 @@ export const PaymentRequestCardHeader = ({
               {urgency.label}
             </span>
             <span className="text-[11px] text-japhub-gray-medium leading-tight mt-1 invisible">
-              {isInstallmentDate ? 'Próxima parcela' : 'Data limite'}
+              {isInstallmentDate ? 'Próxima parcela' : (request.paymentMethod === 'BOLETO' ? 'Vencimento do boleto' : 'Data limite')}
             </span>
           </div>
         )}

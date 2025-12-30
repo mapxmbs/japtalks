@@ -1,11 +1,13 @@
 import { differenceInCalendarDays, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { getDueDateLabel } from '../../utils/transformers';
 
 interface DueDatePillProps {
   date: string | null | undefined;
+  paymentMethod?: 'PIX' | 'BOLETO' | 'CARD' | 'TED' | 'TRANSFER' | 'TEF' | null;
 }
 
-export const DueDatePill = ({ date }: DueDatePillProps) => {
+export const DueDatePill = ({ date, paymentMethod }: DueDatePillProps) => {
   if (!date) return null;
   
   const dueDate = new Date(date);
@@ -30,13 +32,14 @@ export const DueDatePill = ({ date }: DueDatePillProps) => {
   }
 
   const formattedDate = format(dueDate, "dd 'de' MMM", { locale: ptBR });
+  const dateLabel = getDueDateLabel(paymentMethod);
 
   return (
     <div className="inline-flex flex-col items-start gap-1">
       <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide ${style}`}>
         {label}
       </span>
-      <span className="text-xs text-japhub-gray-medium">Data limite: {formattedDate}</span>
+      <span className="text-xs text-japhub-gray-medium">{dateLabel}: {formattedDate}</span>
     </div>
   );
 };

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, memo, useCallback } from 'react';
 import { MoreVertical, Eye, Edit, X, ChevronDown, ChevronUp } from 'lucide-react';
 import { PaymentRequest } from '../../services/types';
-import { formatCurrencyBRL } from '../../utils/transformers';
+import { formatCurrencyBRL, getDueDateLabel } from '../../utils/transformers';
 import { TableStatusBadge } from './TableStatusBadge';
 import { TableTypeBadge } from './TableTypeBadge';
 import { Tooltip } from '../ui/Tooltip';
@@ -195,7 +195,7 @@ const MobileTableRowComponent = ({
               <div className="text-sm text-japhub-black">{formatDate(request.createdAt)}</div>
             </div>
             <div>
-              <div className="text-xs text-japhub-gray-medium mb-1">Vencimento</div>
+              <div className="text-xs text-japhub-gray-medium mb-1">{getDueDateLabel(request.paymentMethod || null)}</div>
               <div className="text-sm text-japhub-black">
                 {new Date(request.dueDate).toLocaleDateString('pt-BR')}
               </div>

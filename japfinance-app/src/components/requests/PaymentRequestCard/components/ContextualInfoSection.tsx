@@ -7,7 +7,7 @@ import {
   AlertCircle,
   Clock
 } from 'lucide-react';
-import { formatCurrencyBRL } from '../../../../utils/transformers';
+import { formatCurrencyBRL, getDueDateLabel } from '../../../../utils/transformers';
 
 export type ViewContext = 'compliance' | 'scheduling' | 'payable' | 'paid';
 
@@ -145,7 +145,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
           {request.dueDate && (
             <div>
-              <span className="text-neutral-500">Vencimento: </span>
+              <span className="text-neutral-500">{getDueDateLabel(request.paymentMethod || null)}: </span>
               <span className="font-medium text-japhub-black">
                 {new Date(request.dueDate).toLocaleDateString('pt-BR')}
               </span>
