@@ -40,6 +40,7 @@ model User {
   paymentRequests            PaymentRequest[]          @relation("PaymentRequester")
   budgetChecks               PaymentBudgetCheck[]      @relation("BudgetChecker")
   complianceReviews          PaymentComplianceReview[] @relation("ComplianceAnalyst")
+  complianceViews            PaymentComplianceView[]   @relation("ComplianceViewer")
   paymentSchedules           PaymentSchedule[]         @relation("ScheduleResponsible")
   statusChanges              PaymentStatusHistory[]    @relation("StatusChangedBy")
   managedDepartments         Department[]              @relation("DepartmentManager")
@@ -390,6 +391,7 @@ model PaymentRequest {
   expenseUnit        ExpenseUnit?              @relation(fields: [expenseUnitId], references: [id], onDelete: SetNull)
   budgetChecks       PaymentBudgetCheck[]
   complianceReviews  PaymentComplianceReview[]
+  complianceViews    PaymentComplianceView[]
   schedules          PaymentSchedule[]
   attachments        File[]                    @relation("PaymentRequestFiles")
   statusHistory      PaymentStatusHistory[]
@@ -516,6 +518,21 @@ model PaymentComplianceReview {
   @@index([requestId])
   @@index([status])
   @@map("payment_compliance_reviews")
+}
+
+model PaymentComplianceView {
+  id        String   @id @default(uuid())
+  requestId String   @map("request_id")
+  userId    String   @map("user_id")
+  viewedAt  DateTime @default(now()) @map("viewed_at")
+
+  request PaymentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  user    User          @relation("ComplianceViewer", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, userId])
+  @@index([requestId])
+  @@index([userId])
+  @@map("payment_compliance_views")
 }
 
 model PaymentSchedule {

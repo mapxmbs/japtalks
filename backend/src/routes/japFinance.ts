@@ -747,5 +747,42 @@ router.get('/dashboard/timeline', requireModuleAccess('japfinance'), async (req:
   }
 });
 
+// POST /api/japfinance/requests/:id/compliance/view
+router.post('/requests/:id/compliance/view', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    if (!authReq.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+
+    const { id } = req.params;
+    const userId = authReq.user.id;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da solicitação é obrigatório'
+      });
+    }
+
+    const result = await (JAPFinanceService as any).markComplianceAsViewed(id, userId);
+
+    return res.json({
+      success: true,
+      data: result
+    });
+  } catch (error: any) {
+    logger.error('Erro ao marcar compliance como visualizado:', error);
+    const message = error?.message ?? 'Erro interno ao marcar como visualizado';
+    return res.status(message.includes('não encontrada') ? 404 : 500).json({
+      success: false,
+      message
+    });
+  }
+});
+
 export default router;
 

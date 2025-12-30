@@ -55,7 +55,14 @@ const PAYMENT_REQUEST_LIST_INCLUDE = {
     select: {
       id: true,
       status: true,
-      reviewedAt: true
+      reviewedAt: true,
+      invoiceValid: true,
+      cnpjValid: true,
+      contractAttached: true,
+      documentsComplete: true,
+      policyCompliant: true,
+      bankDataVerified: true,
+      notes: true
     }
   },
   // costCenterRef removido temporariamente para evitar erros de relação
@@ -624,9 +631,41 @@ export class JAPFinanceService {
       total
     });
 
+      // Buscar visualizações de compliance se houver userId
+      let complianceViews: Record<string, boolean> = {};
+      if (userId) {
+        const requestIds = requests
+          .filter(r => r.status === PaymentRequestStatus.COMPLIANCE_PENDING || 
+                      r.status === PaymentRequestStatus.COMPLIANCE_REJECTED)
+          .map(r => r.id);
+        
+        if (requestIds.length > 0) {
+          const views = await prisma.paymentComplianceView.findMany({
+            where: {
+              requestId: { in: requestIds },
+              userId
+            },
+            select: {
+              requestId: true
+            }
+          });
+          
+          complianceViews = views.reduce((acc, view) => {
+            acc[view.requestId] = true;
+            return acc;
+          }, {} as Record<string, boolean>);
+        }
+      }
+
       const mappedRequests = requests.map((request) => {
         try {
-          return mapPaymentRequest(request);
+          const mapped = mapPaymentRequest(request);
+          // Adicionar informação de visualização se aplicável
+          if (userId && (request.status === PaymentRequestStatus.COMPLIANCE_PENDING || 
+                         request.status === PaymentRequestStatus.COMPLIANCE_REJECTED)) {
+            (mapped as any).complianceViewed = complianceViews[request.id] || false;
+          }
+          return mapped;
         } catch (error) {
           logger.error('Erro ao mapear solicitação:', { requestId: request?.id, error });
           return null;
@@ -1433,6 +1472,29 @@ export class JAPFinanceService {
         await linkAttachments(data.attachmentIds, id, tx);
       }
 
+      // Se a solicitação estava rejeitada ou pendente em compliance e foi editada,
+      // reenviar automaticamente para compliance (mudar status para COMPLIANCE_PENDING)
+      const wasRejectedOrPending = existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED || 
+                                   existing.status === PaymentRequestStatus.COMPLIANCE_PENDING;
+      const statusNotExplicitlySet = data.status === undefined;
+      const hasSignificantChanges = amountChanged || costCenterChanged || 
+                                    data.supplierName !== undefined || 
+                                    data.supplierCnpj !== undefined ||
+                                    data.documentNumber !== undefined ||
+                                    data.description !== undefined ||
+                                    (data as any).item !== undefined ||
+                                    (data as any).paymentMethod !== undefined ||
+                                    data.attachmentIds !== undefined;
+
+      if (wasRejectedOrPending && statusNotExplicitlySet && hasSignificantChanges) {
+        updateData.status = PaymentRequestStatus.COMPLIANCE_PENDING;
+        logger.info('🔄 Reenviando solicitação para compliance após edição', { 
+          id, 
+          previousStatus: existing.status,
+          newStatus: PaymentRequestStatus.COMPLIANCE_PENDING
+        });
+      }
+
       const updated = await tx.paymentRequest.update({
       where: { id },
       data: updateData,
@@ -1440,17 +1502,24 @@ export class JAPFinanceService {
     });
 
       // Registrar histórico de status se o status mudou
-      if (data.status !== undefined && data.status !== existing.status) {
+      const finalStatus = updateData.status || existing.status;
+      const statusChanged = finalStatus !== existing.status;
+      
+      if (statusChanged) {
+        const notes = wasRejectedOrPending && statusNotExplicitlySet && hasSignificantChanges
+          ? 'Solicitação corrigida e reenviada para compliance automaticamente.'
+          : 'Solicitação atualizada pelo usuário.';
+        
         await tx.paymentStatusHistory.create({
           data: {
             requestId: id,
             fromStatus: existing.status,
-            toStatus: data.status,
+            toStatus: finalStatus as PaymentRequestStatusEnum,
             changedBy: userId,
-            notes: 'Solicitação atualizada pelo usuário.'
+            notes
           }
         });
-      } else if (amountChanged || costCenterChanged) {
+      } else if (amountChanged || costCenterChanged || hasSignificantChanges) {
         // Registrar histórico mesmo sem mudança de status se valores importantes mudaram
         await tx.paymentStatusHistory.create({
           data: {
@@ -1458,7 +1527,7 @@ export class JAPFinanceService {
             fromStatus: existing.status,
             toStatus: existing.status,
             changedBy: userId,
-            notes: `Solicitação editada: ${amountChanged ? 'valor alterado' : ''} ${costCenterChanged ? 'centro de custo alterado' : ''}.`
+            notes: `Solicitação editada: ${amountChanged ? 'valor alterado' : ''} ${costCenterChanged ? 'centro de custo alterado' : ''} ${hasSignificantChanges ? 'dados atualizados' : ''}.`
           }
         });
       }
@@ -3491,7 +3560,7 @@ export class JAPFinanceService {
         };
       }
 
-      // Usar variável intermediária para evitar problemas de tipo
+      // Processar dados da solicitação
       const dayData = timelineByDay[dateKey];
       const amount = Number(request.grossAmount);
       
@@ -3516,6 +3585,61 @@ export class JAPFinanceService {
         endDate: end.toISOString().split('T')[0],
       },
     };
+  }
+
+  /**
+   * Marca uma solicitação de compliance como visualizada pelo usuário
+   */
+  static async markComplianceAsViewed(requestId: string, userId: string) {
+    return prisma.$transaction(async (tx) => {
+      // Verificar se a solicitação existe e tem status de compliance pendente/rejeitado
+      const request = await tx.paymentRequest.findUnique({
+        where: { id: requestId },
+        select: {
+          id: true,
+          status: true,
+          requesterId: true
+        }
+      });
+
+      if (!request) {
+        throw new Error('Solicitação não encontrada.');
+      }
+
+      // Verificar se o status é de compliance pendente ou rejeitado
+      const isComplianceStatus = request.status === PaymentRequestStatus.COMPLIANCE_PENDING ||
+                                 request.status === PaymentRequestStatus.COMPLIANCE_REJECTED;
+
+      if (!isComplianceStatus) {
+        throw new Error('Esta solicitação não está em status de compliance pendente ou rejeitado.');
+      }
+
+      // Verificar se o usuário é o criador da solicitação
+      if (request.requesterId !== userId) {
+        throw new Error('Você só pode marcar como visualizada suas próprias solicitações.');
+      }
+
+      // Criar ou atualizar registro de visualização
+      const view = await tx.paymentComplianceView.upsert({
+        where: {
+          requestId_userId: {
+            requestId,
+            userId
+          }
+        },
+        create: {
+          requestId,
+          userId,
+          viewedAt: new Date()
+        },
+        update: {
+          viewedAt: new Date()
+        }
+      });
+
+      logger.info('✅ Compliance marcado como visualizado', { requestId, userId });
+      return { viewed: true, viewedAt: view.viewedAt };
+    });
   }
 }
 
