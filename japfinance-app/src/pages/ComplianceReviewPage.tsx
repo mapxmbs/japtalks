@@ -169,10 +169,10 @@ export const ComplianceReviewPage = () => {
           <form className="space-y-4">
             <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-sm">
               <p className="text-japhub-gray-medium">
-                Fornecedor: <span className="font-semibold text-japhub-black">{selectedRequest.supplierName ?? '—'}</span>
+                CNPJ: <span className="font-semibold text-japhub-black">{selectedRequest.supplierCnpj ?? 'Não informado'}</span>
               </p>
               <p className="text-japhub-gray-medium">
-                Documento: <span className="font-semibold text-japhub-black">{selectedRequest.documentNumber ?? '—'}</span>
+                Tipo de Despesa: <span className="font-semibold text-japhub-black">{selectedRequest.expenseType || selectedRequest.itemCategory || '—'}</span>
               </p>
             </div>
 
