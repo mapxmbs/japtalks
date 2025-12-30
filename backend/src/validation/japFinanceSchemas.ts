@@ -124,6 +124,35 @@ export const CreatePaymentRequestSchema = z.object({
   beneficiaryName: z.string().max(150).optional(),
   cardLastDigits: z.string().max(4).optional(),
 }).superRefine((data, ctx) => {
+  // No JAPPAY (requestType === 'SUPPLIER'), fornecedor é obrigatório
+  if (data.requestType === 'SUPPLIER') {
+    if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
+      ctx.addIssue({
+        path: ['supplierName'],
+        code: z.ZodIssueCode.custom,
+        message: 'Fornecedor é obrigatório no JAPPAY.'
+      });
+    }
+    
+    if (!data.supplierCnpj || (typeof data.supplierCnpj === 'string' && !data.supplierCnpj.trim())) {
+      ctx.addIssue({
+        path: ['supplierCnpj'],
+        code: z.ZodIssueCode.custom,
+        message: 'CNPJ é obrigatório no JAPPAY.'
+      });
+    } else if (data.supplierCnpj) {
+      // Validar formato do CNPJ quando fornecido
+      const digitsOnly = data.supplierCnpj.replace(/[^\d]/g, '');
+      if (digitsOnly.length !== 14) {
+        ctx.addIssue({
+          path: ['supplierCnpj'],
+          code: z.ZodIssueCode.custom,
+          message: 'CNPJ deve ter 14 dígitos.'
+        });
+      }
+    }
+  }
+  
   // Número NF obrigatório apenas se houver fornecedor preenchido e não for despesa não contabilizada
   const hasSupplier = data.supplierName && typeof data.supplierName === 'string' && data.supplierName.trim().length > 0;
   if (hasSupplier && (!data.documentNumber || (typeof data.documentNumber === 'string' && !data.documentNumber.trim())) && !data.isUnaccountedExpense) {

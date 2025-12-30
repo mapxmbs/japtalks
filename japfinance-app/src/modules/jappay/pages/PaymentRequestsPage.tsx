@@ -156,7 +156,6 @@ export const PaymentRequestsPage = () => {
   const totalAmount = watch('amount');
   const isUnaccountedExpense = watch('isUnaccountedExpense');
   const selectedPaymentMethod = watch('paymentMethod');
-  const [hasSupplier, setHasSupplier] = useState(false);
   const [cnpjError, setCnpjError] = useState<string>('');
   const [installmentsError, setInstallmentsError] = useState<string>('');
 
@@ -303,7 +302,6 @@ export const PaymentRequestsPage = () => {
     setInstallmentPattern('');
     setCnpjError('');
     setInstallmentsError('');
-    setHasSupplier(false);
   };
 
   // Carregar itens quando centro de custo mudar (carregar todos inicialmente)
@@ -573,14 +571,23 @@ export const PaymentRequestsPage = () => {
         return;
       }
 
-      // Validar CNPJ se fornecido
-      if (payload.supplierCnpj) {
-        if (!validateCNPJ(payload.supplierCnpj)) {
-          setCnpjError('CNPJ inválido. Verifique os dígitos verificadores.');
-          toast.error('CNPJ inválido. Verifique os dígitos verificadores.');
-          return;
-        }
-        setCnpjError('');
+      // Validar CNPJ (obrigatório no JAPPAY)
+      if (!payload.supplierCnpj || !payload.supplierCnpj.trim()) {
+        toast.error('CNPJ é obrigatório');
+        return;
+      }
+      
+      if (!validateCNPJ(payload.supplierCnpj)) {
+        setCnpjError('CNPJ inválido. Verifique os dígitos verificadores.');
+        toast.error('CNPJ inválido. Verifique os dígitos verificadores.');
+        return;
+      }
+      setCnpjError('');
+      
+      // Validar fornecedor (obrigatório no JAPPAY)
+      if (!payload.supplierName || !payload.supplierName.trim()) {
+        toast.error('Fornecedor é obrigatório');
+        return;
       }
 
 
@@ -663,11 +670,9 @@ export const PaymentRequestsPage = () => {
         ...payload,
         amount: Number(payload.amount),
         dueDate: finalDueDate ? localDateStringToISO(finalDueDate) : new Date().toISOString(),
-        supplierName: hasSupplier ? (payload.supplierName?.trim() || undefined) : undefined,
-        supplierCnpj: hasSupplier
-          ? (payload.supplierCnpj?.replace(/[^\d]/g, '') || undefined)
-          : undefined,
-        documentNumber: hasSupplier ? (payload.documentNumber?.trim() || undefined) : undefined,
+        supplierName: payload.supplierName?.trim() || undefined,
+        supplierCnpj: payload.supplierCnpj?.replace(/[^\d]/g, '') || undefined,
+        documentNumber: payload.documentNumber?.trim() || undefined,
         attachmentIds: uploadedFiles.map((f) => f.id),
         budgetRequired: true, // Sempre requer validação orçamentária
         // Novos campos
@@ -1110,85 +1115,67 @@ export const PaymentRequestsPage = () => {
               <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider flex items-center gap-2">
                 🏢 Dados do Fornecedor
               </h3>
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="hasSupplier"
-                  checked={hasSupplier}
-                  onChange={(e) => {
-                    setHasSupplier(e.target.checked);
-                    if (!e.target.checked) {
-                      setValue('supplierName', '');
-                      setValue('supplierCnpj', '');
-                      setCnpjError('');
-                    }
-                  }}
-                  className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                />
-                <label htmlFor="hasSupplier" className="text-sm text-gray-900 cursor-pointer">
-                  Tem fornecedor
-                </label>
-              </div>
             </div>
             
-            {hasSupplier && (
-              <>
-                <label className="flex flex-col gap-1 text-sm">
-                  <span className="flex items-center gap-2">
-                    Fornecedor
-                    <Tooltip content="Razão social completa do fornecedor ou empresa" />
-                  </span>
-                  <input
-                    type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="flex items-center gap-2">
+                Fornecedor *
+                <Tooltip content="Razão social completa do fornecedor ou empresa" />
+              </span>
+              <input
+                type="text"
+                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                 placeholder="Razão social do fornecedor"
-                {...register('supplierName')}
-                  />
-                </label>
+                {...register('supplierName', { 
+                  required: 'Fornecedor é obrigatório'
+                })}
+              />
+            </label>
 
-              <div className="grid gap-3 md:grid-cols-2">
-                <label className="flex flex-col gap-1 text-sm">
-                  <span className="flex items-center gap-2">
-                    CNPJ
-                    <Tooltip content="CNPJ com dígitos verificadores válidos" />
-                  </span>
-                  <input
-                    type="text"
-                    className={`rounded-xl border ${cnpjError ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
-                    placeholder="00.000.000/0000-00"
-                    maxLength={18}
-                    {...register('supplierCnpj', { 
-                      onChange: (e) => {
-                        const maskedValue = applyCnpjMaskUtil(e.target.value);
-                        e.target.value = maskedValue;
-                        setValue('supplierCnpj', maskedValue);
-                        // Validar CNPJ ao digitar
-                        if (maskedValue.length === 18) {
-                          if (!validateCNPJ(maskedValue)) {
-                            setCnpjError('CNPJ inválido');
-                          } else {
-                            setCnpjError('');
-                          }
+            <div className="grid gap-3 md:grid-cols-2">
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2">
+                  CNPJ *
+                  <Tooltip content="CNPJ com dígitos verificadores válidos" />
+                </span>
+                <input
+                  type="text"
+                  className={`rounded-xl border ${cnpjError ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                  placeholder="00.000.000/0000-00"
+                  maxLength={18}
+                  {...register('supplierCnpj', { 
+                    required: 'CNPJ é obrigatório',
+                    onChange: (e) => {
+                      const maskedValue = applyCnpjMaskUtil(e.target.value);
+                      e.target.value = maskedValue;
+                      setValue('supplierCnpj', maskedValue);
+                      // Validar CNPJ ao digitar
+                      if (maskedValue.length === 18) {
+                        if (!validateCNPJ(maskedValue)) {
+                          setCnpjError('CNPJ inválido');
                         } else {
                           setCnpjError('');
                         }
+                      } else {
+                        setCnpjError('');
                       }
-                    })}
-                  />
-                  {cnpjError && (
-                    <span className="flex items-center gap-1 text-xs text-error-600">
-                      <AlertCircle className="h-3 w-3" />
-                      {cnpjError}
-                    </span>
-                  )}
-                </label>
-
-                <label className="flex flex-col gap-1 text-sm">
-                  <span className="flex items-center gap-2">
-                    Número do documento {!isUnaccountedExpense && '*'}
-                    <Tooltip content="Número da nota fiscal, contrato ou recibo" />
+                    }
+                  })}
+                />
+                {cnpjError && (
+                  <span className="flex items-center gap-1 text-xs text-error-600">
+                    <AlertCircle className="h-3 w-3" />
+                    {cnpjError}
                   </span>
-                  <input
+                )}
+              </label>
+
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2">
+                  Número do documento {!isUnaccountedExpense && '*'}
+                  <Tooltip content="Número da nota fiscal, contrato ou recibo" />
+                </span>
+                <input
                   type="text"
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   placeholder="NF, contrato, recibo..."
@@ -1197,27 +1184,25 @@ export const PaymentRequestsPage = () => {
                   })}
                   disabled={isUnaccountedExpense}
                 />
-                  {isUnaccountedExpense && (
-                    <p className="text-xs text-gray-500 mt-1">Não obrigatório para despesa não contabilizada</p>
-                  )}
-                </label>
-              </div>
+                {isUnaccountedExpense && (
+                  <p className="text-xs text-gray-500 mt-1">Não obrigatório para despesa não contabilizada</p>
+                )}
+              </label>
+            </div>
 
-                {/* Despesa não contabilizada */}
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="isUnaccountedExpense"
-                    {...register('isUnaccountedExpense')}
-                    className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                  />
-                  <label htmlFor="isUnaccountedExpense" className="flex items-center gap-2 text-sm text-gray-900">
-                    Despesa não contabilizada
-                    <Tooltip content="Marque se esta é uma despesa sem nota fiscal ou documento contábil" />
-                  </label>
-                </div>
-              </>
-            )}
+            {/* Despesa não contabilizada */}
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="isUnaccountedExpense"
+                {...register('isUnaccountedExpense')}
+                className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+              />
+              <label htmlFor="isUnaccountedExpense" className="flex items-center gap-2 text-sm text-gray-900">
+                Despesa não contabilizada
+                <Tooltip content="Marque se esta é uma despesa sem nota fiscal ou documento contábil" />
+              </label>
+            </div>
           </div>
 
           {/* Seção 4: Valores e Pagamento */}
