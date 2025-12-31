@@ -202,6 +202,14 @@ export const PaymentRequestsPage = () => {
     fetchCostCenters(selectedDepartmentId);
   }, [selectedDepartmentId, fetchCostCenters, setValue]);
 
+  // Auto-selecionar centro de custo quando houver apenas um disponível
+  useEffect(() => {
+    if (costCenters.length === 1 && !selectedCostCenter && !isLoadingCostCenters) {
+      const singleCostCenter = costCenters[0];
+      setValue('costCenter', singleCostCenter.code, { shouldValidate: true });
+    }
+  }, [costCenters, selectedCostCenter, isLoadingCostCenters, setValue]);
+
   // Buscar departamentos
   const fetchDepartments = useCallback(async () => {
     try {

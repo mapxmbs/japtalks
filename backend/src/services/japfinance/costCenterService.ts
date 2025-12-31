@@ -429,6 +429,17 @@ export class CostCenterService {
       throw new Error('Departamento não encontrado.');
     }
 
+    // Verificar se o departamento já possui um centro de custo
+    const existingCostCenterForDepartment = await prisma.costCenter.findFirst({
+      where: {
+        departmentId: data.departmentId,
+      },
+    });
+
+    if (existingCostCenterForDepartment) {
+      throw new Error('Este departamento já possui um centro de custo vinculado. Cada departamento pode ter apenas um centro de custo.');
+    }
+
     const costCenter = await prisma.costCenter.create({
       data: {
         code: data.code,
@@ -512,6 +523,18 @@ export class CostCenterService {
 
       if (!department) {
         throw new Error('Departamento não encontrado.');
+      }
+
+      // Verificar se o novo departamento já possui um centro de custo
+      const existingCostCenterForDepartment = await prisma.costCenter.findFirst({
+        where: {
+          departmentId: data.departmentId,
+          NOT: { id }, // Excluir o próprio centro de custo que está sendo atualizado
+        },
+      });
+
+      if (existingCostCenterForDepartment) {
+        throw new Error('Este departamento já possui um centro de custo vinculado. Cada departamento pode ter apenas um centro de custo.');
       }
     }
 

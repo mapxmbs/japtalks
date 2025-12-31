@@ -12,19 +12,19 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  passwordHash String   @map("password_hash")
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String    @map("password_hash")
   name         String
-  role         String   @default("user")
+  role         String    @default("user")
   department   String?
-  isActive     Boolean  @default(true) @map("is_active")
-  googleId     String?  @map("google_id")
+  isActive     Boolean   @default(true) @map("is_active")
+  googleId     String?   @map("google_id")
   picture      String?
   locale       String?
-  lastLoginAt DateTime? @map("last_login_at")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  lastLoginAt  DateTime? @map("last_login_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
 
   // Relacionamentos
   createdForms               Form[]                    @relation("FormCreator")
@@ -51,7 +51,7 @@ model User {
   liquidityPoliciesUpdated   LiquidityPolicy[]         @relation("LiquidityPolicyUpdater")
   governanceRequestsCreated  GovernanceRequest[]       @relation("GovernanceRequestRequester")
   governanceRequestsApproved GovernanceRequest[]       @relation("GovernanceRequestApprover")
-  maintenancesPerformed       Maintenance[]            @relation("MaintenancePerformedBy")
+  maintenancesPerformed      Maintenance[]             @relation("MaintenancePerformedBy")
 
   @@map("users")
 }
@@ -263,27 +263,27 @@ model AppAccess {
 
 // Permissões de módulos (JAPFinance/JAPPay)
 model ModulePermission {
-  id                    String   @id @default(uuid())
-  userId                String   @map("user_id")
-  moduleName            String   @map("module_name") // 'japfinance' ou 'jappay'
-  canAccess             Boolean  @default(false) @map("can_access") // Acesso ao módulo
-  canCreateRequests     Boolean  @default(false) @map("can_create_requests") // Criar solicitações de pagamento
-  canViewAllCostCenters Boolean  @default(false) @map("can_view_all_cost_centers") // Ver todos os centros (CFO/controller) ou apenas do próprio departamento
-  canViewAllRequests    Boolean  @default(false) @map("can_view_all_requests") // Ver todas as solicitações (não apenas as próprias)
-  canApprove            Boolean  @default(false) @map("can_approve") // Aprovar solicitações
-  canExecutePayments    Boolean  @default(false) @map("can_execute_payments") // Executar pagamentos
-  
+  id                    String  @id @default(uuid())
+  userId                String  @map("user_id")
+  moduleName            String  @map("module_name") // 'japfinance' ou 'jappay'
+  canAccess             Boolean @default(false) @map("can_access") // Acesso ao módulo
+  canCreateRequests     Boolean @default(false) @map("can_create_requests") // Criar solicitações de pagamento
+  canViewAllCostCenters Boolean @default(false) @map("can_view_all_cost_centers") // Ver todos os centros (CFO/controller) ou apenas do próprio departamento
+  canViewAllRequests    Boolean @default(false) @map("can_view_all_requests") // Ver todas as solicitações (não apenas as próprias)
+  canApprove            Boolean @default(false) @map("can_approve") // Aprovar solicitações
+  canExecutePayments    Boolean @default(false) @map("can_execute_payments") // Executar pagamentos
+
   // Permissões específicas por rota do JAPPAY
-  canAccessDashboard        Boolean  @default(false) @map("can_access_dashboard") // Acesso ao Dashboard
-  canAccessCompliance       Boolean  @default(false) @map("can_access_compliance") // Acesso à Compliance
-  canAccessScheduling       Boolean  @default(false) @map("can_access_scheduling") // Acesso à Programação de Pagamentos
-  canAccessAccountsPayable  Boolean  @default(false) @map("can_access_accounts_payable") // Acesso a Pendentes de Pagamento
-  canAccessAccountsPaid     Boolean  @default(false) @map("can_access_accounts_paid") // Acesso a Pagamentos Realizados
-  canAccessCardExpenses     Boolean  @default(false) @map("can_access_card_expenses") // Acesso a Despesas de Cartão
-  
-  departmentIds         String[] @default([]) @map("department_ids") // IDs dos departamentos que o usuário pode gerenciar (se canViewAllCostCenters = false)
-  createdAt             DateTime @default(now()) @map("created_at")
-  updatedAt             DateTime @updatedAt @map("updated_at")
+  canAccessDashboard       Boolean @default(false) @map("can_access_dashboard") // Acesso ao Dashboard
+  canAccessCompliance      Boolean @default(false) @map("can_access_compliance") // Acesso à Compliance
+  canAccessScheduling      Boolean @default(false) @map("can_access_scheduling") // Acesso à Programação de Pagamentos
+  canAccessAccountsPayable Boolean @default(false) @map("can_access_accounts_payable") // Acesso a Pendentes de Pagamento
+  canAccessAccountsPaid    Boolean @default(false) @map("can_access_accounts_paid") // Acesso a Pagamentos Realizados
+  canAccessCardExpenses    Boolean @default(false) @map("can_access_card_expenses") // Acesso a Despesas de Cartão
+
+  departmentIds String[] @default([]) @map("department_ids") // IDs dos departamentos que o usuário pode gerenciar (se canViewAllCostCenters = false)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
 
   user User @relation("UserModulePermissions", fields: [userId], references: [id], onDelete: Cascade)
 
@@ -349,50 +349,50 @@ enum CardInvoiceStatus {
 }
 
 model PaymentRequest {
-  id                   String               @id @default(uuid())
-  requesterId          String               @map("requester_id")
-  requestType          PaymentRequestType   @map("request_type")
-  expenseType          String?              @map("expense_type")
-  costCenter           String               @map("cost_center")
-  costCenterId         String?              @map("cost_center_id")
-  supplierName         String?              @map("supplier_name")
-  supplierCnpj         String?              @map("supplier_cnpj")
-  documentNumber       String?              @map("document_number")
-  grossAmount          Decimal              @map("gross_amount") @db.Decimal(14, 2)
-  netAmount            Decimal?             @map("net_amount") @db.Decimal(14, 2)
-  dueDate              DateTime             @map("due_date")
-  description          String?
-  status               PaymentRequestStatus @default(SUBMITTED)
-  priority             String?              @default("normal")
-  budgetRequired       Boolean              @default(true) @map("budget_required")
-  complianceNotes      String?              @map("compliance_notes")
-  cancellationReason   String?              @map("cancellation_reason")
+  id                     String               @id @default(uuid())
+  requesterId            String               @map("requester_id")
+  requestType            PaymentRequestType   @map("request_type")
+  expenseType            String?              @map("expense_type")
+  costCenter             String               @map("cost_center")
+  costCenterId           String?              @map("cost_center_id")
+  supplierName           String?              @map("supplier_name")
+  supplierCnpj           String?              @map("supplier_cnpj")
+  documentNumber         String?              @map("document_number")
+  grossAmount            Decimal              @map("gross_amount") @db.Decimal(14, 2)
+  netAmount              Decimal?             @map("net_amount") @db.Decimal(14, 2)
+  dueDate                DateTime             @map("due_date")
+  description            String?
+  status                 PaymentRequestStatus @default(SUBMITTED)
+  priority               String?              @default("normal")
+  budgetRequired         Boolean              @default(true) @map("budget_required")
+  complianceNotes        String?              @map("compliance_notes")
+  cancellationReason     String?              @map("cancellation_reason")
   // Novos campos adicionados pela migration
-  departmentId         String?              @map("department_id")
-  item                 String?
-  itemId               String?              @map("item_id")
-  itemCode             String?              @map("item_code")
-  itemCategory         String?              @map("item_category")
-  itemCompany          String?              @map("item_company")
-  expenseUnitId        String?              @map("expense_unit_id")
-  paymentMethod        PaymentMethod?       @map("payment_method")
-  isUnaccountedExpense Boolean              @default(false) @map("is_unaccounted_expense")
+  departmentId           String?              @map("department_id")
+  item                   String?
+  itemId                 String?              @map("item_id")
+  itemCode               String?              @map("item_code")
+  itemCategory           String?              @map("item_category")
+  itemCompany            String?              @map("item_company")
+  expenseUnitId          String?              @map("expense_unit_id")
+  paymentMethod          PaymentMethod?       @map("payment_method")
+  isUnaccountedExpense   Boolean              @default(false) @map("is_unaccounted_expense")
   // Campos bancários para preencher automaticamente na programação
-  bankName             String?              @map("bank_name")
-  agency               String?
-  account              String?
-  pixKey               String?              @map("pix_key")
-  beneficiaryName      String?              @map("beneficiary_name")
-  cardLastDigits       String?              @map("card_last_digits")
+  bankName               String?              @map("bank_name")
+  agency                 String?
+  account                String?
+  pixKey                 String?              @map("pix_key")
+  beneficiaryName        String?              @map("beneficiary_name")
+  cardLastDigits         String?              @map("card_last_digits")
   // Campos específicos para despesas de cartão
-  cardId               String?              @map("card_id")
-  cardName             String?              @map("card_name")
-  cardInvoiceDueDate   DateTime?            @map("card_invoice_due_date")
-  cardInvoiceStatus    CardInvoiceStatus?   @map("card_invoice_status")
-  validateBudgetOnCreate Boolean            @default(false) @map("validate_budget_on_create")
-  invoiceLaunched      Boolean              @default(false) @map("invoice_launched")
-  createdAt            DateTime             @default(now()) @map("created_at")
-  updatedAt            DateTime             @updatedAt @map("updated_at")
+  cardId                 String?              @map("card_id")
+  cardName               String?              @map("card_name")
+  cardInvoiceDueDate     DateTime?            @map("card_invoice_due_date")
+  cardInvoiceStatus      CardInvoiceStatus?   @map("card_invoice_status")
+  validateBudgetOnCreate Boolean              @default(false) @map("validate_budget_on_create")
+  invoiceLaunched        Boolean              @default(false) @map("invoice_launched")
+  createdAt              DateTime             @default(now()) @map("created_at")
+  updatedAt              DateTime             @updatedAt @map("updated_at")
 
   requester          User                      @relation("PaymentRequester", fields: [requesterId], references: [id])
   costCenterRef      CostCenter?               @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
@@ -468,17 +468,17 @@ model ExpenseUnit {
 }
 
 model PaymentInstallment {
-  id                String         @id @default(uuid())
-  paymentRequestId  String         @map("payment_request_id")
-  installmentNumber Int            @map("installment_number")
-  amount            Decimal        @db.Decimal(14, 2)
-  dueDate           DateTime       @map("due_date")
-  isDownPayment     Boolean        @default(false) @map("is_down_payment")
-  paidAt            DateTime?      @map("paid_at")
-  paidAmount        Decimal?       @map("paid_amount") @db.Decimal(14, 2)
-  createdAt         DateTime       @default(now()) @map("created_at")
-  updatedAt         DateTime       @updatedAt @map("updated_at")
-  paymentRequest    PaymentRequest @relation(fields: [paymentRequestId], references: [id], onDelete: Cascade)
+  id                String            @id @default(uuid())
+  paymentRequestId  String            @map("payment_request_id")
+  installmentNumber Int               @map("installment_number")
+  amount            Decimal           @db.Decimal(14, 2)
+  dueDate           DateTime          @map("due_date")
+  isDownPayment     Boolean           @default(false) @map("is_down_payment")
+  paidAt            DateTime?         @map("paid_at")
+  paidAmount        Decimal?          @map("paid_amount") @db.Decimal(14, 2)
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+  paymentRequest    PaymentRequest    @relation(fields: [paymentRequestId], references: [id], onDelete: Cascade)
   schedules         PaymentSchedule[] @relation("ScheduleInstallment")
 
   @@unique([paymentRequestId, installmentNumber])
@@ -537,7 +537,7 @@ model PaymentComplianceView {
   viewedAt  DateTime @default(now()) @map("viewed_at")
 
   request PaymentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  user    User          @relation("ComplianceViewer", fields: [userId], references: [id], onDelete: Cascade)
+  user    User           @relation("ComplianceViewer", fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([requestId, userId])
   @@index([requestId])
@@ -562,10 +562,10 @@ model PaymentSchedule {
   createdAt     DateTime              @default(now()) @map("created_at")
   updatedAt     DateTime              @updatedAt @map("updated_at")
 
-  request     PaymentRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  request     PaymentRequest      @relation(fields: [requestId], references: [id], onDelete: Cascade)
   installment PaymentInstallment? @relation("ScheduleInstallment", fields: [installmentId], references: [id], onDelete: SetNull)
-  responsible User?          @relation("ScheduleResponsible", fields: [responsibleId], references: [id])
-  attachments File[]         @relation("PaymentScheduleFiles")
+  responsible User?               @relation("ScheduleResponsible", fields: [responsibleId], references: [id])
+  attachments File[]              @relation("PaymentScheduleFiles")
 
   @@index([requestId])
   @@index([installmentId])
@@ -611,7 +611,7 @@ model Department {
   alerts          BudgetAlert[]
   paymentRequests PaymentRequest[]
   expenseItems    ExpenseItem[]
-  vehicles        Vehicle[]         @relation("VehicleDepartment")
+  vehicles        Vehicle[]        @relation("VehicleDepartment")
 
   @@index([managerId])
   @@map("departments")
@@ -659,6 +659,7 @@ model CostCenter {
   expenseItems         ExpenseItem[]
   itemsSpreadsheetFile File?               @relation("CostCenterItemsSpreadsheet", fields: [itemsSpreadsheetFileId], references: [id], onDelete: SetNull)
 
+  @@unique([departmentId]) // Garantir que cada departamento tenha apenas um centro de custo
   @@index([departmentId])
   @@index([code])
   @@index([budgetYear])
@@ -814,24 +815,24 @@ model GovernanceRequest {
 // ===== VEHICLE MAINTENANCE MODULE =====
 
 model Vehicle {
-  id            String   @id @default(uuid())
-  plate         String   @unique // Placa do veículo
-  brand         String   // Marca
-  model         String   // Modelo
-  year          Int      // Ano
-  color         String?  // Cor
-  chassisNumber String?  @unique @map("chassis_number") // Número do chassi
-  renavam       String?  @unique // RENAVAM
-  fuelType      String?  @map("fuel_type") // Tipo de combustível (gasolina, diesel, flex, elétrico)
+  id             String   @id @default(uuid())
+  plate          String   @unique // Placa do veículo
+  brand          String // Marca
+  model          String // Modelo
+  year           Int // Ano
+  color          String? // Cor
+  chassisNumber  String?  @unique @map("chassis_number") // Número do chassi
+  renavam        String?  @unique // RENAVAM
+  fuelType       String?  @map("fuel_type") // Tipo de combustível (gasolina, diesel, flex, elétrico)
   currentMileage Decimal? @map("current_mileage") @db.Decimal(10, 2) // Quilometragem atual
-  departmentId  String?  @map("department_id") // Departamento responsável
-  isActive      Boolean  @default(true) @map("is_active")
-  notes         String?  // Observações gerais
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  departmentId   String?  @map("department_id") // Departamento responsável
+  isActive       Boolean  @default(true) @map("is_active")
+  notes          String? // Observações gerais
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
 
   // Relacionamentos
-  department  Department?    @relation("VehicleDepartment", fields: [departmentId], references: [id], onDelete: SetNull)
+  department   Department?   @relation("VehicleDepartment", fields: [departmentId], references: [id], onDelete: SetNull)
   maintenances Maintenance[]
 
   @@index([plate])
@@ -855,31 +856,31 @@ enum MaintenanceStatus {
 }
 
 model Maintenance {
-  id              String            @id @default(uuid())
-  vehicleId       String            @map("vehicle_id")
-  maintenanceType MaintenanceType  @map("maintenance_type")
-  status          MaintenanceStatus @default(SCHEDULED)
-  scheduledDate   DateTime?         @map("scheduled_date") // Data agendada
-  startDate       DateTime?         @map("start_date") // Data de início
-  completedDate   DateTime?         @map("completed_date") // Data de conclusão
-  mileageAtService Decimal?         @map("mileage_at_service") @db.Decimal(10, 2) // Quilometragem no momento do serviço
-  serviceProvider String?           @map("service_provider") // Prestador de serviço/oficina
-  serviceProviderCnpj String?       @map("service_provider_cnpj") // CNPJ do prestador
-  totalCost       Decimal           @map("total_cost") @db.Decimal(14, 2) // Custo total
-  laborCost      Decimal?           @map("labor_cost") @db.Decimal(14, 2) // Custo de mão de obra
-  partsCost      Decimal?           @map("parts_cost") @db.Decimal(14, 2) // Custo de peças
-  description    String?            // Descrição do serviço realizado
-  performedBy    String?            @map("performed_by") // Usuário que registrou
-  notes          String?            // Observações adicionais
-  createdAt      DateTime           @default(now()) @map("created_at")
-  updatedAt      DateTime           @updatedAt @map("updated_at")
+  id                  String            @id @default(uuid())
+  vehicleId           String            @map("vehicle_id")
+  maintenanceType     MaintenanceType   @map("maintenance_type")
+  status              MaintenanceStatus @default(SCHEDULED)
+  scheduledDate       DateTime?         @map("scheduled_date") // Data agendada
+  startDate           DateTime?         @map("start_date") // Data de início
+  completedDate       DateTime?         @map("completed_date") // Data de conclusão
+  mileageAtService    Decimal?          @map("mileage_at_service") @db.Decimal(10, 2) // Quilometragem no momento do serviço
+  serviceProvider     String?           @map("service_provider") // Prestador de serviço/oficina
+  serviceProviderCnpj String?           @map("service_provider_cnpj") // CNPJ do prestador
+  totalCost           Decimal           @map("total_cost") @db.Decimal(14, 2) // Custo total
+  laborCost           Decimal?          @map("labor_cost") @db.Decimal(14, 2) // Custo de mão de obra
+  partsCost           Decimal?          @map("parts_cost") @db.Decimal(14, 2) // Custo de peças
+  description         String? // Descrição do serviço realizado
+  performedBy         String?           @map("performed_by") // Usuário que registrou
+  notes               String? // Observações adicionais
+  createdAt           DateTime          @default(now()) @map("created_at")
+  updatedAt           DateTime          @updatedAt @map("updated_at")
 
   // Relacionamentos
-  vehicle         Vehicle            @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  vehicle         Vehicle               @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
   items           MaintenanceItem[]
   warranties      MaintenanceWarranty[]
-  attachments     File[]             @relation("MaintenanceFiles")
-  performedByUser User?              @relation("MaintenancePerformedBy", fields: [performedBy], references: [id])
+  attachments     File[]                @relation("MaintenanceFiles")
+  performedByUser User?                 @relation("MaintenancePerformedBy", fields: [performedBy], references: [id])
 
   @@index([vehicleId])
   @@index([status])
@@ -894,20 +895,20 @@ model MaintenanceItem {
   id            String   @id @default(uuid())
   maintenanceId String   @map("maintenance_id")
   itemType      String   @map("item_type") // 'part' ou 'service'
-  name          String   // Nome da peça ou serviço
-  description   String?  // Descrição detalhada
+  name          String // Nome da peça ou serviço
+  description   String? // Descrição detalhada
   quantity      Decimal  @default(1) @db.Decimal(10, 2) // Quantidade
   unitPrice     Decimal  @map("unit_price") @db.Decimal(14, 2) // Preço unitário
   totalPrice    Decimal  @map("total_price") @db.Decimal(14, 2) // Preço total (quantity * unitPrice)
   partNumber    String?  @map("part_number") // Número da peça (se aplicável)
-  brand         String?  // Marca da peça
-  warrantyDays Int?     @map("warranty_days") // Garantia em dias
+  brand         String? // Marca da peça
+  warrantyDays  Int?     @map("warranty_days") // Garantia em dias
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
   // Relacionamentos
-  maintenance Maintenance            @relation(fields: [maintenanceId], references: [id], onDelete: Cascade)
-  warranties  MaintenanceWarranty[]  @relation("MaintenanceWarrantyItem")
+  maintenance Maintenance           @relation(fields: [maintenanceId], references: [id], onDelete: Cascade)
+  warranties  MaintenanceWarranty[] @relation("MaintenanceWarrantyItem")
 
   @@index([maintenanceId])
   @@index([itemType])
@@ -915,21 +916,21 @@ model MaintenanceItem {
 }
 
 model MaintenanceWarranty {
-  id            String    @id @default(uuid())
-  maintenanceId String    @map("maintenance_id")
-  itemId        String?   @map("item_id") // ID do item específico (se aplicável)
-  warrantyType  String    @map("warranty_type") // 'service' ou 'part'
-  description   String?   // Descrição da garantia
-  startDate     DateTime  @map("start_date") // Data de início da garantia
-  endDate       DateTime  @map("end_date") // Data de término da garantia
-  warrantyDays  Int       @map("warranty_days") // Duração em dias
-  isActive      Boolean   @default(true) @map("is_active")
-  notes         String?   // Observações sobre a garantia
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
+  id            String   @id @default(uuid())
+  maintenanceId String   @map("maintenance_id")
+  itemId        String?  @map("item_id") // ID do item específico (se aplicável)
+  warrantyType  String   @map("warranty_type") // 'service' ou 'part'
+  description   String? // Descrição da garantia
+  startDate     DateTime @map("start_date") // Data de início da garantia
+  endDate       DateTime @map("end_date") // Data de término da garantia
+  warrantyDays  Int      @map("warranty_days") // Duração em dias
+  isActive      Boolean  @default(true) @map("is_active")
+  notes         String? // Observações sobre a garantia
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
 
   // Relacionamentos
-  maintenance Maintenance @relation(fields: [maintenanceId], references: [id], onDelete: Cascade)
+  maintenance Maintenance      @relation(fields: [maintenanceId], references: [id], onDelete: Cascade)
   item        MaintenanceItem? @relation("MaintenanceWarrantyItem", fields: [itemId], references: [id], onDelete: Cascade)
 
   @@index([maintenanceId])
