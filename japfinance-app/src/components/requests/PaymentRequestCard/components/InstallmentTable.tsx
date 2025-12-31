@@ -101,3 +101,5 @@ export const InstallmentTable = memo(({ installments }: InstallmentTableProps) =
 
 InstallmentTable.displayName = 'InstallmentTable';
 
+
+

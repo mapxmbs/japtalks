@@ -39,6 +39,7 @@ interface ModuleDropdownProps {
     label: string;
     description: string;
     requiredPermission?: string;
+    hasAccess?: boolean;
   }>;
   jappay: any;
   japfinance: any;

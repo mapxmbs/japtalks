@@ -295,3 +295,5 @@ A refatoração incremental implementada já traz **melhorias significativas** e
 3. Documentar componentes
 4. Considerar variantes se necessário
 
+
+

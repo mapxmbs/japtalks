@@ -138,3 +138,5 @@ import { PaymentRequestCard } from '@/components/requests/PaymentRequestCard';
 - Hooks reutilizam lógica dos hooks base (`usePaymentRequestUrgency`, etc.)
 - Formatação centralizada em `utils/paymentRequestFormatters.ts`
 
+
+
