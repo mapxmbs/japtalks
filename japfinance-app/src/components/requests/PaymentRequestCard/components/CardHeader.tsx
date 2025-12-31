@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { PaymentRequest } from '../../../../services/types';
 import { StatusBadge } from '../../../ui/StatusBadge';
-import { Calendar, Clock, CreditCard } from 'lucide-react';
+import { Calendar, Clock, CreditCard, FileCheck } from 'lucide-react';
 import { useInstallmentInfo } from '../../hooks/useInstallmentInfo';
 import { usePaymentRequestUrgency } from '../../hooks/usePaymentRequestUrgency';
 
@@ -60,12 +60,20 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
           </span>
         </div>
       )}
+      {/* Badge NF Lançada */}
+      {request.invoiceLaunched && (
+        <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium bg-success-100 text-success-700 border border-success-200">
+          <FileCheck className="h-3 w-3" aria-hidden="true" />
+          NF Lançada
+        </span>
+      )}
     </header>
   );
 }, (prevProps, nextProps) => {
   return (
     prevProps.request.id === nextProps.request.id &&
-    prevProps.request.status === nextProps.request.status
+    prevProps.request.status === nextProps.request.status &&
+    prevProps.request.invoiceLaunched === nextProps.request.invoiceLaunched
   );
 });
 

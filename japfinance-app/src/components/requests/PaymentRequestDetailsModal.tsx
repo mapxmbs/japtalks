@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
-import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye } from 'lucide-react';
+import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt } from 'lucide-react';
 import { PaymentRequest, FileAttachment } from '../../services/types';
 import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
@@ -441,6 +441,35 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               </div>
             )}
             </div>
+            
+            {/* Status NF Lançada */}
+            {request.invoiceLaunched !== undefined && (
+              <div className="mt-4 pt-4 border-t border-neutral-200">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className={`p-2 rounded-lg ${request.invoiceLaunched ? 'bg-success-100' : 'bg-neutral-100'}`}>
+                      {request.invoiceLaunched ? (
+                        <FileCheck className="h-5 w-5 text-success-600" />
+                      ) : (
+                        <Receipt className="h-5 w-5 text-neutral-400" />
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Status da Nota Fiscal</p>
+                      <p className={`text-sm font-semibold ${request.invoiceLaunched ? 'text-success-700' : 'text-japhub-gray-medium'}`}>
+                        {request.invoiceLaunched ? 'NF Lançada no Sistema Contábil' : 'NF Pendente de Lançamento'}
+                      </p>
+                    </div>
+                  </div>
+                  {request.invoiceLaunched && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium bg-success-100 text-success-700 border border-success-200">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Lançada
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
               </div>
             )}
 
