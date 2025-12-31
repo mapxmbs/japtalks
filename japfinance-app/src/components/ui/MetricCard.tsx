@@ -76,7 +76,7 @@ export const MetricCard = ({
     <div
       className={clsx(
         'rounded-xl border shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden',
-        'flex flex-col',
+        'flex flex-col min-w-0',
         'animate-fade-in',
         layout === 'default' ? 'p-6' : 'p-5',
         className,
@@ -115,13 +115,14 @@ export const MetricCard = ({
       </div>
 
       {/* Valor - Hero Element */}
-      <div className="mb-3">
+      <div className="mb-3 min-w-0 w-full flex items-center justify-center">
         {isLoading ? (
           <div className="h-10 bg-neutral-200 rounded animate-pulse" aria-hidden="true" />
         ) : (
           <p className={clsx(
-            'font-bold text-japhub-black leading-none tracking-tight',
-            layout === 'default' ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl'
+            'font-bold text-japhub-black leading-none tracking-tight whitespace-nowrap text-center',
+            'overflow-hidden max-w-full',
+            layout === 'default' ? 'text-xl sm:text-2xl md:text-3xl' : 'text-lg sm:text-xl md:text-2xl'
           )}>
             {value}
           </p>
