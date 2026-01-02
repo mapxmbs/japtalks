@@ -1143,11 +1143,53 @@ export class CostCenterService {
         ? aggregatedTotalAnual
         : aggregatedMonthlyValues.reduce((sum, val) => sum + val, 0);
 
-    const costCenterCode = departmentName
+    // Gerar código base a partir do nome do departamento
+    const baseCode = departmentName
       .substring(0, 10)
       .toUpperCase()
       .replace(/\s+/g, '-')
       .replace(/[^A-Z0-9-]/g, '');
+
+    // Função para gerar código único
+    const generateUniqueCode = async (tx: any, base: string, year: number): Promise<string> => {
+      let code = base;
+      let suffix = 1;
+      
+      // Tentar código base primeiro
+      const existing = await tx.costCenter.findUnique({
+        where: { code },
+      });
+      
+      if (!existing) {
+        return code;
+      }
+      
+      // Se código existe, adicionar sufixo numérico até encontrar um único
+      while (suffix < 1000) {
+        code = `${base}-${year}`;
+        const exists = await tx.costCenter.findUnique({
+          where: { code },
+        });
+        
+        if (!exists) {
+          return code;
+        }
+        
+        code = `${base}-${year}-${suffix}`;
+        const existsWithSuffix = await tx.costCenter.findUnique({
+          where: { code },
+        });
+        
+        if (!existsWithSuffix) {
+          return code;
+        }
+        
+        suffix++;
+      }
+      
+      // Se não conseguir gerar código único, usar UUID como fallback
+      return `${base}-${Date.now()}`;
+    };
 
     return prisma.$transaction(async (tx) => {
       const existingCostCenter = await tx.costCenter.findFirst({
@@ -1157,6 +1199,11 @@ export class CostCenterService {
         },
         include: { balances: { where: { budgetYear }, take: 1 } },
       });
+
+      // Gerar código único apenas se for criar novo centro de custo
+      const costCenterCode = existingCostCenter 
+        ? existingCostCenter.code 
+        : await generateUniqueCode(tx, baseCode, budgetYear);
 
       const monthlyData = {
         janeiro: aggregatedMonthlyValues[0],
