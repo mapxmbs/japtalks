@@ -755,5 +755,99 @@ export class ModulePermissionService {
       return null;
     }
   }
+
+  /**
+   * Criar permissão padrão do JAPFINANCE para novos usuários
+   * Concede acesso ao módulo e permissão básica para visualizar centros de custo
+   */
+  static async createDefaultJapfinancePermission(userId: string) {
+    try {
+      // Verificar se já existe permissão para evitar duplicatas
+      const existing = await prisma.modulePermission.findUnique({
+        where: {
+          userId_moduleName: {
+            userId,
+            moduleName: 'japfinance',
+          },
+        },
+      });
+
+      if (existing) {
+        logger.info('Permissão JAPFINANCE já existe para o usuário', { userId });
+        return existing;
+      }
+
+      // Criar permissão padrão: acesso ao módulo
+      const permission = await this.upsertModulePermission({
+        userId,
+        moduleName: 'japfinance',
+        canAccess: true,
+        // Todas as outras permissões ficam como false (padrão)
+        canCreateRequests: false,
+        canViewAllCostCenters: false,
+        canViewAllRequests: false,
+        canApprove: false,
+        canExecutePayments: false,
+        canAccessDashboard: false,
+        canAccessCompliance: false,
+        canAccessScheduling: false,
+        canAccessAccountsPayable: false,
+        canAccessAccountsPaid: false,
+        canAccessCardExpenses: false,
+        departmentIds: [],
+      });
+
+      logger.info('✅ Permissão padrão do JAPFINANCE criada para novo usuário', {
+        userId,
+        canAccess: permission.canAccess,
+      });
+
+      return permission;
+    } catch (error: any) {
+      logger.error('Erro ao criar permissão padrão do JAPFINANCE', {
+        userId,
+        error: error?.message,
+      });
+      // Não lançar erro para não quebrar o fluxo de criação de usuário
+      // A permissão pode ser criada manualmente depois
+      return null;
+    }
+  }
+
+  /**
+   * Criar permissões padrão para ambos os módulos (JAPPAY e JAPFINANCE) para novos usuários
+   * Esta é a função recomendada para criar permissões padrão
+   */
+  static async createDefaultModulePermissions(userId: string) {
+    try {
+      const results = await Promise.allSettled([
+        this.createDefaultJappayPermission(userId),
+        this.createDefaultJapfinancePermission(userId),
+      ]);
+
+      const jappayResult = results[0].status === 'fulfilled' ? results[0].value : null;
+      const japfinanceResult = results[1].status === 'fulfilled' ? results[1].value : null;
+
+      logger.info('✅ Permissões padrão criadas para novo usuário', {
+        userId,
+        jappay: !!jappayResult,
+        japfinance: !!japfinanceResult,
+      });
+
+      return {
+        jappay: jappayResult,
+        japfinance: japfinanceResult,
+      };
+    } catch (error: any) {
+      logger.error('Erro ao criar permissões padrão dos módulos', {
+        userId,
+        error: error?.message,
+      });
+      return {
+        jappay: null,
+        japfinance: null,
+      };
+    }
+  }
 }
 

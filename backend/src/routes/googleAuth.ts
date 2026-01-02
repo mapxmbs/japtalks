@@ -185,15 +185,15 @@ router.post('/verify', async (req, res) => {
         googleId: user.googleId
       })
 
-      // Criar permissão padrão do JAPPAY para o novo usuário
+      // Criar permissões padrão dos módulos (JAPPAY e JAPFINANCE) para o novo usuário
       try {
-        await ModulePermissionService.createDefaultJappayPermission(user.id)
-        logger.info('✅ Permissão padrão do JAPPAY criada para novo usuário via Google OAuth', {
+        await ModulePermissionService.createDefaultModulePermissions(user.id)
+        logger.info('✅ Permissões padrão dos módulos criadas para novo usuário via Google OAuth', {
           email: user.email,
           userId: user.id
         })
       } catch (error) {
-        logger.error('Erro ao criar permissão padrão do JAPPAY para novo usuário', {
+        logger.error('Erro ao criar permissões padrão dos módulos para novo usuário', {
           email: user.email,
           userId: user.id,
           error
@@ -230,19 +230,22 @@ router.post('/verify', async (req, res) => {
           hasAppAccess: user.appAccess.length > 0
         })
 
-        // Verificar se já tem permissão do JAPPAY, caso contrário criar
+        // Verificar se já tem permissões dos módulos, caso contrário criar
         const hasJappayPermission = user.modulePermissions.some(
           p => p.moduleName === 'jappay'
         )
-        if (!hasJappayPermission) {
+        const hasJapfinancePermission = user.modulePermissions.some(
+          p => p.moduleName === 'japfinance'
+        )
+        if (!hasJappayPermission || !hasJapfinancePermission) {
           try {
-            await ModulePermissionService.createDefaultJappayPermission(user.id)
-            logger.info('✅ Permissão padrão do JAPPAY criada para usuário pendente no primeiro login', {
+            await ModulePermissionService.createDefaultModulePermissions(user.id)
+            logger.info('✅ Permissões padrão dos módulos criadas para usuário pendente no primeiro login', {
               email: user.email,
               userId: user.id
             })
           } catch (error) {
-            logger.error('Erro ao criar permissão padrão do JAPPAY para usuário pendente', {
+            logger.error('Erro ao criar permissões padrão dos módulos para usuário pendente', {
               email: user.email,
               userId: user.id,
               error

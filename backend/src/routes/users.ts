@@ -153,11 +153,11 @@ router.post('/', authenticateToken, async (req: AuthRequest, res: Response): Pro
       }
     })
 
-    // Criar permissão padrão do JAPPAY para o novo usuário
+    // Criar permissões padrão dos módulos (JAPPAY e JAPFINANCE) para o novo usuário
     try {
-      await ModulePermissionService.createDefaultJappayPermission(newUser.id)
+      await ModulePermissionService.createDefaultModulePermissions(newUser.id)
     } catch (error) {
-      console.error('Erro ao criar permissão padrão do JAPPAY:', error)
+      console.error('Erro ao criar permissões padrão dos módulos:', error)
       // Não falhar a criação do usuário se houver erro na permissão
     }
 
