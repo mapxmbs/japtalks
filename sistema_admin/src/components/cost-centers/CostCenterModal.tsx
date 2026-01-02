@@ -1203,16 +1203,6 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
       </div>
 
       {/* Modal de Revisão da Planilha - Renderizado via Portal */}
-      {(() => {
-        const shouldRender = showReviewModal && reviewData && typeof window !== 'undefined';
-        console.log('🎨 Renderização do modal de revisão:', {
-          showReviewModal,
-          hasReviewData: !!reviewData,
-          hasWindow: typeof window !== 'undefined',
-          shouldRender,
-        });
-        return null;
-      })()}
       {showReviewModal && reviewData && typeof window !== 'undefined' && createPortal(
         <div 
           data-review-modal="true"
