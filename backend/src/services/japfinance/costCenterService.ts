@@ -875,40 +875,127 @@ export class CostCenterService {
       throw new Error('Planilha não contém nenhuma aba');
     }
 
+    // Função auxiliar para obter o valor de uma célula (suporta fórmulas)
+    const getCellValue = (cell: ExcelJS.Cell): any => {
+      // Função auxiliar para arredondar números monetários
+      const roundMonetary = (num: number): number => {
+        return Math.round(num * 100) / 100;
+      };
+
+      // Se a célula tem uma fórmula, tentar obter o valor calculado
+      if (cell.formula) {
+        // ExcelJS armazena o valor calculado em cell.value quando o arquivo foi salvo com valores calculados
+        // Priorizar cell.value que geralmente contém o resultado da fórmula
+        if (cell.value !== null && cell.value !== undefined && cell.value !== '') {
+          // Se é número, arredondar para evitar erros de ponto flutuante
+          if (typeof cell.value === 'number') {
+            return roundMonetary(cell.value);
+          }
+          // Se é string formatada, retornar para processamento (será arredondado em normalizeNumber)
+          return cell.value;
+        }
+        // Se cell.value não está disponível, tentar cell.result (algumas versões do ExcelJS)
+        const cellAny = cell as any;
+        if (cellAny.result !== null && cellAny.result !== undefined && cellAny.result !== '') {
+          // Se é número, arredondar para evitar erros de ponto flutuante
+          if (typeof cellAny.result === 'number') {
+            return roundMonetary(cellAny.result);
+          }
+          return cellAny.result;
+        }
+        // Se ainda não tiver valor calculado, tentar calcular manualmente fórmulas simples
+        // Exemplo: =140000+35000 ou =330000+90000
+        const formula = cell.formula.trim();
+        if (formula.startsWith('=')) {
+          try {
+            // Tentar avaliar fórmulas simples de soma
+            const expression = formula.substring(1).replace(/\s+/g, ''); // Remove '=' e espaços
+            // Verificar se é uma soma simples (ex: 140000+35000 ou 120403.25+0.00)
+            // Aceitar números com decimais
+            if (/^[\d.]+(\+[\d.]+)+$/.test(expression)) {
+              // Calcular soma simples e arredondar para 2 casas decimais
+              const sum = expression.split('+').reduce((acc, val) => {
+                const num = parseFloat(val);
+                return acc + (isNaN(num) ? 0 : num);
+              }, 0);
+              // Arredondar para 2 casas decimais para evitar erros de ponto flutuante
+              return roundMonetary(sum);
+            }
+          } catch (e) {
+            // Se não conseguir calcular, retornar null
+          }
+        }
+        // Se não conseguir obter valor, retornar null (será tratado como 0)
+        return null;
+      }
+      // Se não é fórmula, retornar o valor direto
+      // Se for número, arredondar para evitar erros de ponto flutuante
+      if (typeof cell.value === 'number') {
+        return roundMonetary(cell.value);
+      }
+      return cell.value;
+    };
+
     const normalize = this.normalizeHeader;
     const normalizeNumber = (raw: any): number => {
       if (raw === null || raw === undefined) return 0;
-      if (typeof raw === 'number') return raw;
-      if (typeof raw !== 'string') return 0;
-      let value = raw.trim();
-      if (!value) return 0;
-      // Se tiver ambos separadores, define o último como separador decimal
-      const lastComma = value.lastIndexOf(',');
-      const lastDot = value.lastIndexOf('.');
-      if (lastComma !== -1 && lastDot !== -1) {
-        const decimalSep = lastComma > lastDot ? ',' : '.';
-        if (decimalSep === ',') {
+      
+      let num: number;
+      
+      // Se já é um número, usar diretamente
+      if (typeof raw === 'number') {
+        num = raw;
+      } else if (typeof raw === 'string') {
+        let value = raw.trim();
+        if (!value) return 0;
+        
+        // Remover símbolos de moeda e espaços (R$, $, BRL, etc.)
+        value = value.replace(/^[R$]+\s*/i, ''); // Remove R$ ou $ no início
+        value = value.replace(/\s*[R$]+/i, ''); // Remove R$ ou $ no final
+        value = value.replace(/\s+/g, ''); // Remove todos os espaços
+        
+        // Se tiver ambos separadores, define o último como separador decimal
+        const lastComma = value.lastIndexOf(',');
+        const lastDot = value.lastIndexOf('.');
+        if (lastComma !== -1 && lastDot !== -1) {
+          const decimalSep = lastComma > lastDot ? ',' : '.';
+          if (decimalSep === ',') {
+            // Formato brasileiro: 120.403,25
+            value = value.replace(/\./g, '').replace(',', '.');
+          } else {
+            // Formato americano: 120,403.25
+            value = value.replace(/,/g, '');
+          }
+        } else if (lastComma !== -1) {
+          // Formato pt-BR: milhar com ponto, decimal com vírgula
+          // Se tem vírgula, assumir que pontos são milhar
+          // Exemplo: 120.403,25 → 120403.25
           value = value.replace(/\./g, '').replace(',', '.');
-        } else {
-          value = value.replace(/,/g, '');
+        } else if (lastDot !== -1) {
+          // Se só tem ponto, pode ser milhar ou decimal; remover milhar repetido
+          const parts = value.split('.');
+          if (parts.length > 2) {
+            // múltiplos pontos → tratar como milhar + decimal no último
+            // Exemplo: 120.403.25 → 120403.25
+            const decimal = parts.pop();
+            value = parts.join('') + '.' + decimal;
+          } else if (parts.length === 2 && parts[1] && parts[1].length === 3) {
+            // padrão milhar.xxx sem decimal (ex: 120.403)
+            value = parts.join('');
+          }
         }
-      } else if (lastComma !== -1) {
-        // Formato pt-BR: milhar com ponto, decimal com vírgula
-        value = value.replace(/\./g, '').replace(',', '.');
-      } else if (lastDot !== -1) {
-        // Se só tem ponto, pode ser milhar ou decimal; remover milhar repetido
-        const parts = value.split('.');
-        if (parts.length > 2) {
-          // múltiplos pontos → tratar como milhar + decimal no último
-          const decimal = parts.pop();
-          value = parts.join('') + '.' + decimal;
-        } else if (parts.length === 2 && parts[1] && parts[1].length === 3) {
-          // padrão milhar.xxx sem decimal
-          value = parts.join('');
-        }
+        
+        // Usar parseFloat que preserva decimais corretamente
+        num = parseFloat(value);
+        if (isNaN(num)) return 0;
+      } else {
+        return 0;
       }
-      const num = parseFloat(value);
-      return isNaN(num) ? 0 : num;
+      
+      // Arredondar para 2 casas decimais (centavos) para evitar erros de ponto flutuante
+      // Exemplo: 120403.20000000003 → 120403.20
+      // Mas preservar valores exatos como 120403.25 → 120403.25
+      return Math.round(num * 100) / 100;
     };
 
     const headerRow = worksheet.getRow(1);
@@ -952,7 +1039,7 @@ export class CostCenterService {
     for (let i = worksheet.rowCount; i >= 2; i--) {
       const row = worksheet.getRow(i);
       const itemCell = row.getCell(itemHeaderColNumber);
-      const itemValue = String(itemCell.value || '').trim();
+      const itemValue = String(getCellValue(itemCell) || '').trim();
       const itemNorm = normalize(itemValue);
       if (itemNorm.includes('total mensal') || itemNorm === 'total' || itemValue === '') {
         lastRowNumber = i - 1;
@@ -963,7 +1050,7 @@ export class CostCenterService {
     for (let rowNumber = 2; rowNumber <= lastRowNumber; rowNumber++) {
       const row = worksheet.getRow(rowNumber);
       const itemCell = row.getCell(itemHeaderColNumber);
-      const itemValue = String(itemCell.value || '').trim();
+      const itemValue = String(getCellValue(itemCell) || '').trim();
       const itemNormRow = normalize(itemValue);
       if (!itemValue) continue;
 
@@ -973,7 +1060,7 @@ export class CostCenterService {
       }
 
       const codeCell = row.getCell(codeHeaderColNumber);
-      const code = String(codeCell.value || '').trim();
+      const code = String(getCellValue(codeCell) || '').trim();
       if (!code) {
         errors.push({
           row: rowNumber,
@@ -987,13 +1074,13 @@ export class CostCenterService {
         const monthCol = headers[normalize(month)];
         if (!monthCol) continue;
         const cell = row.getCell(monthCol);
-        const value = cell.value as any;
+        const value = getCellValue(cell);
         monthlyValues.push(normalizeNumber(value));
       }
 
       const totalAnualCol = headers[normalize('Total Anual')] ?? headers[normalize('Total')];
       const totalAnualCell = totalAnualCol ? row.getCell(totalAnualCol) : null;
-      const totalAnualValue = totalAnualCell ? totalAnualCell.value : null;
+      const totalAnualValue = totalAnualCell ? getCellValue(totalAnualCell) : null;
       const totalFromCell = normalizeNumber(totalAnualValue);
       // Preferir soma dos meses para garantir consistência
       const totalAnual = monthlyValues.reduce((sum, v) => sum + (Number(v) || 0), 0) || totalFromCell || 0;

@@ -21,6 +21,125 @@ export interface SpreadsheetProcessResult {
 
 export class ExpenseItemService {
   /**
+   * Normaliza valor monetário de string para número
+   * Remove símbolos de moeda (R$, $) e processa formato brasileiro (47.000,00)
+   */
+  private static normalizeMonetaryValue(raw: any): number {
+    if (raw === null || raw === undefined) return 0;
+    if (typeof raw === 'number') return raw;
+    if (typeof raw !== 'string') return 0;
+    
+    let value = raw.trim();
+    if (!value) return 0;
+    
+    // Remover símbolos de moeda e espaços (R$, $, BRL, etc.)
+    value = value.replace(/^[R$]+\s*/i, ''); // Remove R$ ou $ no início
+    value = value.replace(/\s*[R$]+/i, ''); // Remove R$ ou $ no final
+    value = value.replace(/\s+/g, ''); // Remove todos os espaços
+    
+    // Processar separadores de milhar e decimal
+    const lastComma = value.lastIndexOf(',');
+    const lastDot = value.lastIndexOf('.');
+    
+    if (lastComma !== -1 && lastDot !== -1) {
+      // Tem ambos: formato brasileiro (47.000,00) ou americano (47,000.00)
+      const decimalSep = lastComma > lastDot ? ',' : '.';
+      if (decimalSep === ',') {
+        // Formato brasileiro: 47.000,00
+        value = value.replace(/\./g, '').replace(',', '.');
+      } else {
+        // Formato americano: 47,000.00
+        value = value.replace(/,/g, '');
+      }
+    } else if (lastComma !== -1) {
+      // Só tem vírgula: formato brasileiro (assumir que pontos são milhar se existirem)
+      value = value.replace(/\./g, '').replace(',', '.');
+    } else if (lastDot !== -1) {
+      // Só tem ponto: pode ser milhar ou decimal
+      const parts = value.split('.');
+      if (parts.length > 2) {
+        // múltiplos pontos → tratar como milhar + decimal no último
+        const decimal = parts.pop();
+        value = parts.join('') + '.' + decimal;
+      } else if (parts.length === 2 && parts[1] && parts[1].length === 3) {
+        // padrão milhar.xxx sem decimal
+        value = parts.join('');
+      }
+    } else {
+      // Sem separadores, apenas números
+      value = value.replace(/[^\d-]/g, '');
+    }
+    
+    const num = parseFloat(value);
+    if (isNaN(num)) return 0;
+    
+    // Arredondar para 2 casas decimais (centavos) para evitar erros de ponto flutuante
+    // Exemplo: 120403.20000000003 → 120403.20
+    return Math.round(num * 100) / 100;
+  }
+
+  /**
+   * Obtém o valor de uma célula, suportando fórmulas
+   */
+  private static getCellValue(cell: ExcelJS.Cell): any {
+    // Função auxiliar para arredondar números monetários
+    const roundMonetary = (num: number): number => {
+      return Math.round(num * 100) / 100;
+    };
+
+    // Se a célula tem uma fórmula, tentar obter o valor calculado
+    if (cell.formula) {
+      // ExcelJS armazena o valor calculado em cell.value quando o arquivo foi salvo com valores calculados
+      // Priorizar cell.value que geralmente contém o resultado da fórmula
+      if (cell.value !== null && cell.value !== undefined && cell.value !== '') {
+        // Se é número, arredondar para evitar erros de ponto flutuante
+        if (typeof cell.value === 'number') {
+          return roundMonetary(cell.value);
+        }
+        // Se é string formatada, retornar para processamento (será arredondado em normalizeMonetaryValue)
+        return cell.value;
+      }
+      // Se cell.value não está disponível, tentar cell.result (algumas versões do ExcelJS)
+      const cellAny = cell as any;
+      if (cellAny.result !== null && cellAny.result !== undefined && cellAny.result !== '') {
+        // Se é número, arredondar para evitar erros de ponto flutuante
+        if (typeof cellAny.result === 'number') {
+          return roundMonetary(cellAny.result);
+        }
+        return cellAny.result;
+      }
+      // Se ainda não tiver valor calculado, tentar calcular manualmente fórmulas simples
+      // Exemplo: =140000+35000 ou =330000+90000
+      const formula = cell.formula.trim();
+      if (formula.startsWith('=')) {
+        try {
+          // Tentar avaliar fórmulas simples de soma
+          const expression = formula.substring(1).replace(/\s+/g, ''); // Remove '=' e espaços
+          // Verificar se é uma soma simples (ex: 140000+35000 ou 120403.25+0.00)
+          if (/^[\d.]+(\+[\d.]+)+$/.test(expression)) {
+            // Calcular soma simples e arredondar para 2 casas decimais
+            const sum = expression.split('+').reduce((acc, val) => {
+              const num = parseFloat(val);
+              return acc + (isNaN(num) ? 0 : num);
+            }, 0);
+            return roundMonetary(sum);
+          }
+        } catch (e) {
+          // Se não conseguir calcular, retornar null
+        }
+      }
+      // Se não conseguir obter valor, retornar null (será tratado como 0)
+      return null;
+    }
+    // Se não é fórmula, retornar o valor direto
+    // Se for número, arredondar para evitar erros de ponto flutuante
+    if (typeof cell.value === 'number') {
+      return roundMonetary(cell.value);
+    }
+    return cell.value;
+  }
+
+  /**
    * Processa planilha Excel e retorna itens
    */
   static async processSpreadsheet(
@@ -115,15 +234,13 @@ export class ExpenseItemService {
           let value = 0;
           if (valueCol) {
             const valueCell = row.getCell(valueCol);
-            const valueRaw = valueCell.value;
+            const valueRaw = this.getCellValue(valueCell);
             if (valueRaw !== null && valueRaw !== undefined && valueRaw !== '') {
               if (typeof valueRaw === 'number') {
                 value = valueRaw;
               } else if (typeof valueRaw === 'string') {
-                // Tentar converter string para número (remover formatação)
-                const cleaned = valueRaw.replace(/[^\d.,-]/g, '').replace(',', '.');
-                const parsed = parseFloat(cleaned);
-                value = isNaN(parsed) ? 0 : parsed;
+                // Usar função auxiliar para normalizar valor monetário
+                value = this.normalizeMonetaryValue(valueRaw);
               }
             }
           }
@@ -418,11 +535,12 @@ export class ExpenseItemService {
         for (let rowNumber = 2; rowNumber <= worksheet.rowCount; rowNumber++) {
           const row = worksheet.getRow(rowNumber);
           const cell = row.getCell(totalColumnIndex);
-          const value = cell.value;
+          const value = this.getCellValue(cell);
           if (value && typeof value === 'number') {
             sum += value;
           } else if (value && typeof value === 'string') {
-            const numValue = parseFloat(value.replace(/[^\d.,-]/g, '').replace(',', '.'));
+            // Usar função auxiliar para normalizar valor monetário
+            const numValue = this.normalizeMonetaryValue(value);
             if (!isNaN(numValue)) {
               sum += numValue;
             }
