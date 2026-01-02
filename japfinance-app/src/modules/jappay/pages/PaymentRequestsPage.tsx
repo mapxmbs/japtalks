@@ -82,7 +82,7 @@ const STATUS_TABS: FilterTab[] = [
 ];
 
 // Padrões de parcelamento pré-definidos para PIX e Boleto
-type InstallmentPattern = '30/60' | '30/60/90' | '28/56' | '30/60/90/120';
+type InstallmentPattern = '30' | '30/60' | '30/60/90' | '28/56' | '30/60/90/120';
 
 interface InstallmentPatternConfig {
   id: InstallmentPattern;
@@ -91,6 +91,7 @@ interface InstallmentPatternConfig {
 }
 
 const INSTALLMENT_PATTERNS: InstallmentPatternConfig[] = [
+  { id: '30', label: '30 dias', days: [30] },
   { id: '30/60', label: '30/60 dias', days: [30, 60] },
   { id: '30/60/90', label: '30/60/90 dias', days: [30, 60, 90] },
   { id: '28/56', label: '28/56 dias', days: [28, 56] },
