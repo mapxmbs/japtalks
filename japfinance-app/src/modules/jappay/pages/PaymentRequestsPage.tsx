@@ -953,7 +953,7 @@ export const PaymentRequestsPage = () => {
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2">
                   Centro de custo *
-                  <Tooltip content="Centro de custo que receberá o débito desta despesa. O saldo disponível é exibido em cada opção." />
+                  <Tooltip content="Centro de custo que receberá o débito desta despesa." />
                 </span>
               {!selectedDepartmentId ? (
                 <div className="rounded-xl border border-info-200 bg-info-50 px-3 py-2 text-sm text-info-700">
@@ -975,19 +975,11 @@ export const PaymentRequestsPage = () => {
                     {...register('costCenter', { required: 'Centro de custo é obrigatório' })}
                   >
                     <option value="">Selecione um centro de custo</option>
-                    {costCenters.map((cc) => {
-                      const balance = cc.balances?.[0];
-                      const available = balance?.budgetAvailable ?? 0;
-                      const formattedAvailable = available.toLocaleString('pt-BR', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      });
-                      return (
-                        <option key={cc.id} value={cc.code}>
-                          {cc.code} - {cc.description || 'Sem descrição'} (Disponível: R$ {formattedAvailable})
-                        </option>
-                      );
-                    })}
+                    {costCenters.map((cc) => (
+                      <option key={cc.id} value={cc.code}>
+                        {cc.code} - {cc.description || 'Sem descrição'}
+                      </option>
+                    ))}
                   </select>
                   {errors.costCenter && (
                     <span className="text-xs text-error-500 flex items-center gap-1 mt-1">

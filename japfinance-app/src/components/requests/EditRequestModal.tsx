@@ -356,19 +356,11 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                     {...register('costCenter', { required: true })}
                   >
                     <option value="">Selecione um centro de custo</option>
-                    {costCenters.map((cc) => {
-                      const balance = cc.balances?.[0];
-                      const available = balance?.budgetAvailable ?? 0;
-                      const formattedAvailable = available.toLocaleString('pt-BR', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      });
-                      return (
-                        <option key={cc.id} value={cc.code}>
-                          {cc.code} - {cc.description || 'Sem descrição'} (Disponível: R$ {formattedAvailable})
-                        </option>
-                      );
-                    })}
+                    {costCenters.map((cc) => (
+                      <option key={cc.id} value={cc.code}>
+                        {cc.code} - {cc.description || 'Sem descrição'}
+                      </option>
+                    ))}
                   </select>
                 )}
               </label>
