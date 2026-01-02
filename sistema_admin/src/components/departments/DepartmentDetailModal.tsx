@@ -101,6 +101,9 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
     fileId?: string;
   } | null>(null);
   const [isMounted, setIsMounted] = useState(false);
+  // Estado para controlar valores raw dos inputs durante edição
+  const [editingValues, setEditingValues] = useState<{ [key: number]: string }>({});
+  const [focusedInput, setFocusedInput] = useState<number | null>(null);
 
   // Garantir que o componente está montado antes de renderizar o portal
   useEffect(() => {
@@ -1445,13 +1448,57 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                                 <DollarSign className="absolute left-2 top-1/2 transform -translate-y-1/2 h-3 w-3 text-gray-400" />
                                 <input
                                   type="text"
-                                  value={item.value === 0 ? '' : item.value.toLocaleString('pt-BR', {
-                                    minimumFractionDigits: 2,
-                                    maximumFractionDigits: 2,
-                                  })}
+                                  value={
+                                    focusedInput === index
+                                      ? (editingValues[index] ?? '')
+                                      : item.value === 0
+                                      ? ''
+                                      : item.value.toLocaleString('pt-BR', {
+                                          minimumFractionDigits: 2,
+                                          maximumFractionDigits: 2,
+                                        })
+                                  }
+                                  onFocus={(e) => {
+                                    setFocusedInput(index);
+                                    // Inicializar o valor raw quando foca, removendo formatação
+                                    const rawValue = item.value === 0 ? '' : item.value.toString().replace('.', ',');
+                                    setEditingValues((prev) => ({ ...prev, [index]: rawValue }));
+                                    // Selecionar todo o texto para facilitar edição
+                                    e.target.select();
+                                  }}
+                                  onBlur={() => {
+                                    setFocusedInput(null);
+                                    // Limpar o valor raw quando perde o foco
+                                    setEditingValues((prev) => {
+                                      const newValues = { ...prev };
+                                      delete newValues[index];
+                                      return newValues;
+                                    });
+                                  }}
                                   onChange={(e) => {
-                                    let value = e.target.value.replace(/[^\d,.-]/g, '');
-                                    const num = parseFloat(value.replace(',', '.')) || 0;
+                                    let rawValue = e.target.value;
+                                    // Permitir apenas números, vírgula e ponto
+                                    rawValue = rawValue.replace(/[^\d,.-]/g, '');
+                                    
+                                    // Garantir apenas uma vírgula ou ponto
+                                    const hasComma = rawValue.includes(',');
+                                    const hasDot = rawValue.includes('.');
+                                    if (hasComma && hasDot) {
+                                      // Se tem ambos, manter apenas o último
+                                      const lastComma = rawValue.lastIndexOf(',');
+                                      const lastDot = rawValue.lastIndexOf('.');
+                                      if (lastComma > lastDot) {
+                                        rawValue = rawValue.replace(/\./g, '');
+                                      } else {
+                                        rawValue = rawValue.replace(/,/g, '');
+                                      }
+                                    }
+                                    
+                                    // Atualizar o valor raw
+                                    setEditingValues((prev) => ({ ...prev, [index]: rawValue }));
+                                    
+                                    // Converter para número e atualizar o estado
+                                    const num = parseFloat(rawValue.replace(',', '.')) || 0;
                                     const newItems = [...itemsReviewData.items];
                                     newItems[index].value = num;
                                     setItemsReviewData({ ...itemsReviewData, items: newItems });
