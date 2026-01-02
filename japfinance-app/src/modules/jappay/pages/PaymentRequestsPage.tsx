@@ -580,6 +580,17 @@ export const PaymentRequestsPage = () => {
         return;
       }
 
+      // Validar empresa (obrigatória quando item é selecionado)
+      if (!payload.itemCompany || !payload.itemCompany.trim()) {
+        toast.error('Empresa é obrigatória. Selecione entre JAPURA ou MSM.');
+        return;
+      }
+
+      if (!['JAPURA', 'MSM'].includes(payload.itemCompany)) {
+        toast.error('Empresa inválida. Selecione JAPURA ou MSM.');
+        return;
+      }
+
       // Validar valor mínimo
       if (Number(totalAmount) < 1) {
         toast.error('O valor mínimo da solicitação é R$ 1,00');
@@ -1090,14 +1101,8 @@ export const PaymentRequestsPage = () => {
                         requiresCompanyOnly: costCenter?.metadata?.requiresCompanyOnly,
                       });
                       
-                      // Se requiresCompanyOnly estiver marcado, NÃO preencher empresa automaticamente (usuário deve digitar)
-                      if (costCenter?.metadata?.requiresCompanyOnly) {
-                        console.log('ℹ️ requiresCompanyOnly marcado, empresa não será preenchida automaticamente');
-                        setValue('itemCompany', ''); // Limpar para permitir edição manual
-                      } else {
-                        // Caso contrário, preencher normalmente
-                        setValue('itemCompany', option.company);
-                      }
+                      // Não preencher empresa automaticamente - usuário deve selecionar entre JAPURA e MSM
+                      setValue('itemCompany', ''); // Limpar para permitir seleção manual
                       
                       // Se itemsAreSuppliers estiver marcado, preencher fornecedor automaticamente
                       if (costCenter?.metadata?.itemsAreSuppliers) {
@@ -1105,8 +1110,8 @@ export const PaymentRequestsPage = () => {
                         setValue('supplierName', option.item, { shouldValidate: true });
                       }
                     } else {
-                      // Se não tem centro de custo selecionado, preencher normalmente
-                      setValue('itemCompany', option.company);
+                      // Se não tem centro de custo selecionado, não preencher empresa automaticamente
+                      setValue('itemCompany', '');
                     }
                   } else {
                     setSelectedExpenseItem(null);
@@ -1141,7 +1146,7 @@ export const PaymentRequestsPage = () => {
           </div>
 
           {/* Campos auto-preenchidos */}
-          {(watch('itemCode') || watch('itemCategory') || watch('itemCompany')) && (
+          {(watch('itemCode') || watch('itemCategory') || watch('item')) && (
             <div className="grid gap-3 md:grid-cols-3">
               <label className="flex flex-col gap-1 text-sm">
                 Código
@@ -1164,34 +1169,29 @@ export const PaymentRequestsPage = () => {
                 />
               </label>
               <label className="flex flex-col gap-1 text-sm">
-                Empresa
-                {(() => {
-                  const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
-                  const requiresCompanyOnly = costCenter?.metadata?.requiresCompanyOnly;
-                  
-                  // Se requiresCompanyOnly estiver marcado, tornar o campo editável
-                  if (requiresCompanyOnly) {
-                    return (
-                      <input
-                        type="text"
-                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                        placeholder="Digite o nome da empresa"
-                        {...register('itemCompany')}
-                      />
-                    );
-                  }
-                  
-                  // Caso contrário, campo read-only
-                  return (
-                    <input
-                      type="text"
-                      readOnly
-                      value={watch('itemCompany') || ''}
-                      className="rounded-xl border border-neutral-200 bg-gray-50 px-3 py-2 text-sm text-japhub-black shadow-sm cursor-not-allowed"
-                      placeholder="Preenchido automaticamente"
-                    />
-                  );
-                })()}
+                <span className="flex items-center gap-2">
+                  Empresa *
+                  <Tooltip content="Selecione a empresa responsável por esta despesa" />
+                </span>
+                <select
+                  className={`rounded-xl border ${errors.itemCompany ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                  {...register('itemCompany', { 
+                    required: watch('item') ? 'Empresa é obrigatória quando um item é selecionado' : false
+                  })}
+                  disabled={!watch('item')}
+                >
+                  <option value="">
+                    {watch('item') ? 'Selecione a empresa' : 'Selecione um item primeiro'}
+                  </option>
+                  <option value="JAPURA">JAPURA</option>
+                  <option value="MSM">MSM</option>
+                </select>
+                {errors.itemCompany && (
+                  <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                    <AlertCircle className="h-3 w-3" />
+                    {errors.itemCompany.message as string}
+                  </span>
+                )}
               </label>
             </div>
             )}
