@@ -555,7 +555,15 @@ export class CostCenterService {
         : null;
     }
     if (data.priority !== undefined) updateData.priority = data.priority || null;
-    if (data.metadata !== undefined) updateData.metadata = data.metadata;
+    if (data.metadata !== undefined) {
+      // Fazer merge do metadata novo com o existente para não perder dados de uploads anteriores
+      const existingMetadata = (existing.metadata as any) || {};
+      const newMetadata = data.metadata || {};
+      updateData.metadata = {
+        ...existingMetadata,
+        ...newMetadata, // Sobrescrever apenas as propriedades enviadas
+      };
+    }
 
     const costCenter = await prisma.costCenter.update({
       where: { id },

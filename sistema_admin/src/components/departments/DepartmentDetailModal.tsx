@@ -147,6 +147,11 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
     }
   };
 
+  const handleCreate = () => {
+    setSelectedCostCenter(null);
+    setIsModalOpen(true);
+  };
+
   const handleEdit = (costCenter: CostCenter) => {
     setSelectedCostCenter(costCenter);
     setIsModalOpen(true);
@@ -721,6 +726,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
       budgetTotal: number;
       tolerancePercentage?: number;
       priority?: number;
+      metadata?: any;
     },
     file?: File
   ) => {
@@ -836,8 +842,14 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
               </select>
             </label>
           </div>
-          <div className="text-xs text-gray-500">
-            Gestão via upload/revisão; criação manual desabilitada.
+          <div className="flex items-center gap-3">
+            <button
+              onClick={handleCreate}
+              className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 flex items-center gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              Novo Centro de Custo
+            </button>
           </div>
         </div>
 

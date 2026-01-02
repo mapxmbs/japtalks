@@ -287,12 +287,40 @@ router.get('/cost-centers/code/:code', async (req: AuthenticatedRequest, res: Re
 });
 
 // POST /api/cost-centers/cost-centers
-router.post('/cost-centers', requireRole(['admin']), async (_req: AuthenticatedRequest, res: Response) => {
+router.post('/cost-centers', requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
   try {
-    // Desabilitado: criação deve ser via upload/revisão
-    return res.status(400).json({
-      success: false,
-      message: 'Criação direta desabilitada. Utilize o upload de planilha.',
+    const schema = z.object({
+      code: z.string().min(1, 'Código do centro de custo é obrigatório'),
+      description: z.string().optional(),
+      departmentId: z.string().uuid('ID do departamento inválido'),
+      budgetYear: z.number().int().min(2000).max(2100),
+      budgetTotal: z.number().nonnegative('Orçamento total deve ser positivo'),
+      tolerancePercentage: z.number().min(0).max(1).optional().nullable(),
+      priority: z.number().int().optional(),
+      metadata: z.any().optional(), // Permitir metadata para configurações especiais
+    });
+
+    const parseResult = schema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos',
+        errors: parseResult.error.errors,
+      });
+    }
+
+    // Converter null para undefined em tolerancePercentage
+    const createData = {
+      ...parseResult.data,
+      tolerancePercentage: parseResult.data.tolerancePercentage ?? undefined,
+    };
+    
+    const costCenter = await CostCenterService.createCostCenter(createData);
+
+    return res.status(201).json({
+      success: true,
+      message: 'Centro de custo criado com sucesso',
+      data: costCenter,
     });
   } catch (error: any) {
     logger.error('Erro ao criar centro de custo:', error);
@@ -316,6 +344,7 @@ router.put('/cost-centers/:id', requireRole(['admin']), async (req: Authenticate
       budgetTotal: z.number().nonnegative().optional(),
       tolerancePercentage: z.number().min(0).max(1).optional().nullable(),
       priority: z.number().int().optional(),
+      metadata: z.any().optional(), // Permitir metadata para configurações especiais
     });
 
     if (!id) {

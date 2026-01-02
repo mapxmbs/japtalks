@@ -852,6 +852,15 @@ export class JAPFinanceService {
           if (costCenter) {
             costCenterId = costCenter.id;
             costCenterMetadata = costCenter.metadata;
+            
+            // Log para debug
+            logger.info('🔍 Centro de custo encontrado:', {
+              code: costCenter.code,
+              id: costCenter.id,
+              metadata: costCenterMetadata,
+              skipCompliance: shouldSkipCompliance(costCenterMetadata),
+            });
+            
             const balance = costCenter.balances[0];
 
             if (!balance) {

@@ -41,6 +41,12 @@ interface CostCenter {
   code: string;
   description: string | null;
   budgetTotal: number;
+  metadata?: {
+    skipCompliance?: boolean;
+    hideExpenseUnit?: boolean;
+    itemsAreSuppliers?: boolean;
+    requiresCompanyOnly?: boolean;
+  } | null;
   balances?: Array<{
     budgetYear: number;
     budgetTotal: number;
@@ -674,6 +680,10 @@ export const PaymentRequestsPage = () => {
         }
       }
 
+      // Verificar se o campo "Unidade da despesa" deve ser ocultado
+      const costCenter = costCenters.find((cc) => cc.code === payload.costCenter);
+      const shouldHideExpenseUnit = costCenter?.metadata?.hideExpenseUnit;
+      
       const prepared: CreatePaymentRequestPayload = {
         ...payload,
         amount: Number(payload.amount),
@@ -690,7 +700,8 @@ export const PaymentRequestsPage = () => {
         itemCode: payload.itemCode,
         itemCategory: payload.itemCategory,
         itemCompany: payload.itemCompany,
-        expenseUnitId: payload.expenseUnitId,
+        // Se hideExpenseUnit estiver marcado, não enviar expenseUnitId
+        expenseUnitId: shouldHideExpenseUnit ? undefined : payload.expenseUnitId,
         paymentMethod: payload.paymentMethod,
         isUnaccountedExpense: payload.isUnaccountedExpense || false,
         // Incluir parcelas apenas se houver (não incluir para pagamento à vista)
@@ -988,29 +999,48 @@ export const PaymentRequestsPage = () => {
               )}
               </label>
 
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="flex items-center gap-2">
-                  Unidade da despesa *
-                  <Tooltip content="Unidade organizacional que está realizando esta despesa" />
-                </span>
-                <select
-                className={`rounded-xl border ${errors.expenseUnitId ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
-                {...register('expenseUnitId', { required: 'Unidade da despesa é obrigatória' })}
-              >
-                <option value="">Selecione uma unidade</option>
-                {expenseUnits.map((unit) => (
-                  <option key={unit.id} value={unit.id}>
-                    {unit.name} {unit.code && `(${unit.code})`}
-                  </option>
-                ))}
-              </select>
-              {errors.expenseUnitId && (
-                <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
-                  <AlertCircle className="h-3 w-3" />
-                  {errors.expenseUnitId.message as string}
-                </span>
-              )}
-              </label>
+              {/* Ocultar campo "Unidade da despesa" se hideExpenseUnit estiver marcado */}
+              {(() => {
+                const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
+                const shouldHideExpenseUnit = costCenter?.metadata?.hideExpenseUnit;
+                
+                if (shouldHideExpenseUnit) {
+                  return null; // Não renderizar o campo
+                }
+                
+                return (
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span className="flex items-center gap-2">
+                      Unidade da despesa *
+                      <Tooltip content="Unidade organizacional que está realizando esta despesa" />
+                    </span>
+                    <select
+                      className={`rounded-xl border ${errors.expenseUnitId ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                      {...register('expenseUnitId', { 
+                        required: (() => {
+                          // Verificar dinamicamente se o campo deve ser obrigatório
+                          const currentCostCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
+                          const shouldHide = currentCostCenter?.metadata?.hideExpenseUnit;
+                          return shouldHide ? false : 'Unidade da despesa é obrigatória';
+                        })()
+                      })}
+                    >
+                      <option value="">Selecione uma unidade</option>
+                      {expenseUnits.map((unit) => (
+                        <option key={unit.id} value={unit.id}>
+                          {unit.name} {unit.code && `(${unit.code})`}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.expenseUnitId && (
+                      <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                        <AlertCircle className="h-3 w-3" />
+                        {errors.expenseUnitId.message as string}
+                      </span>
+                    )}
+                  </label>
+                );
+              })()}
             </div>
           </div>
 
@@ -1055,7 +1085,36 @@ export const PaymentRequestsPage = () => {
                     setValue('itemId', option.id);
                     setValue('itemCode', option.code);
                     setValue('itemCategory', option.category);
-                    setValue('itemCompany', option.company);
+                    
+                    // Verificar metadata do centro de custo
+                    if (selectedCostCenter) {
+                      const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
+                      console.log('🔍 Verificando metadata do centro de custo:', {
+                        costCenterCode: selectedCostCenter,
+                        costCenter: costCenter,
+                        metadata: costCenter?.metadata,
+                        itemsAreSuppliers: costCenter?.metadata?.itemsAreSuppliers,
+                        requiresCompanyOnly: costCenter?.metadata?.requiresCompanyOnly,
+                      });
+                      
+                      // Se requiresCompanyOnly estiver marcado, NÃO preencher empresa automaticamente (usuário deve digitar)
+                      if (costCenter?.metadata?.requiresCompanyOnly) {
+                        console.log('ℹ️ requiresCompanyOnly marcado, empresa não será preenchida automaticamente');
+                        setValue('itemCompany', ''); // Limpar para permitir edição manual
+                      } else {
+                        // Caso contrário, preencher normalmente
+                        setValue('itemCompany', option.company);
+                      }
+                      
+                      // Se itemsAreSuppliers estiver marcado, preencher fornecedor automaticamente
+                      if (costCenter?.metadata?.itemsAreSuppliers) {
+                        console.log('✅ Centro de custo tem itemsAreSuppliers, preenchendo fornecedor automaticamente com:', option.item);
+                        setValue('supplierName', option.item, { shouldValidate: true });
+                      }
+                    } else {
+                      // Se não tem centro de custo selecionado, preencher normalmente
+                      setValue('itemCompany', option.company);
+                    }
                   } else {
                     setSelectedExpenseItem(null);
                     setValue('item', '', { shouldValidate: true });
@@ -1063,6 +1122,14 @@ export const PaymentRequestsPage = () => {
                     setValue('itemCode', undefined);
                     setValue('itemCategory', undefined);
                     setValue('itemCompany', undefined);
+                    
+                    // Limpar fornecedor se estava preenchido automaticamente
+                    if (selectedCostCenter) {
+                      const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
+                      if (costCenter?.metadata?.itemsAreSuppliers) {
+                        setValue('supplierName', '');
+                      }
+                    }
                   }
                 }}
                 placeholder="Digite para buscar ou escreva livremente"
@@ -1105,13 +1172,33 @@ export const PaymentRequestsPage = () => {
               </label>
               <label className="flex flex-col gap-1 text-sm">
                 Empresa
-                <input
-                  type="text"
-                  readOnly
-                  value={watch('itemCompany') || ''}
-                  className="rounded-xl border border-neutral-200 bg-gray-50 px-3 py-2 text-sm text-japhub-black shadow-sm cursor-not-allowed"
-                  placeholder="Preenchido automaticamente"
-                />
+                {(() => {
+                  const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
+                  const requiresCompanyOnly = costCenter?.metadata?.requiresCompanyOnly;
+                  
+                  // Se requiresCompanyOnly estiver marcado, tornar o campo editável
+                  if (requiresCompanyOnly) {
+                    return (
+                      <input
+                        type="text"
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        placeholder="Digite o nome da empresa"
+                        {...register('itemCompany')}
+                      />
+                    );
+                  }
+                  
+                  // Caso contrário, campo read-only
+                  return (
+                    <input
+                      type="text"
+                      readOnly
+                      value={watch('itemCompany') || ''}
+                      className="rounded-xl border border-neutral-200 bg-gray-50 px-3 py-2 text-sm text-japhub-black shadow-sm cursor-not-allowed"
+                      placeholder="Preenchido automaticamente"
+                    />
+                  );
+                })()}
               </label>
             </div>
             )}

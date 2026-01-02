@@ -366,10 +366,27 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Em modo edição, não salvar metadados
+    // Em modo edição, validar apenas se necessário e permitir salvar metadata
     if (isEditMode) {
-      toast('Use o upload de planilha para atualizar os dados do centro de custo', {
-        icon: 'ℹ️',
+      // Preparar metadata com configurações especiais
+      const metadata: any = {};
+      if (skipCompliance || hideExpenseUnit || itemsAreSuppliers || requiresCompanyOnly) {
+        metadata.skipCompliance = skipCompliance;
+        metadata.hideExpenseUnit = hideExpenseUnit;
+        metadata.itemsAreSuppliers = itemsAreSuppliers;
+        metadata.requiresCompanyOnly = requiresCompanyOnly;
+      }
+
+      // Em modo edição, salvar apenas o metadata (configurações especiais)
+      onSave({
+        code: code.trim(),
+        description: description.trim() || undefined,
+        departmentId,
+        budgetYear,
+        budgetTotal: parseFloat(formatCurrency(budgetTotal)) || 0,
+        tolerancePercentage: tolerancePercentage ? parseFloat(tolerancePercentage) : undefined,
+        priority: priority ? parseInt(priority) : undefined,
+        metadata: Object.keys(metadata).length > 0 ? metadata : undefined,
       });
       return;
     }
@@ -620,7 +637,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                   </h3>
                   <p className="text-sm text-gray-500">
                     {isEditMode 
-                      ? 'Visualize e edite os itens do centro de custo' 
+                      ? 'Edite as configurações especiais do centro de custo' 
                       : 'Dados básicos; valores são geridos via upload + revisão.'}
                   </p>
                 </div>
@@ -844,8 +861,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                       type="checkbox"
                       checked={skipCompliance}
                       onChange={(e) => setSkipCompliance(e.target.checked)}
-                      disabled={isEditMode}
-                      className="rounded border-gray-300 text-primary-600 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                     />
                     <span className="text-sm text-gray-700">
                       Pular etapa de Compliance
@@ -856,8 +872,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                       type="checkbox"
                       checked={hideExpenseUnit}
                       onChange={(e) => setHideExpenseUnit(e.target.checked)}
-                      disabled={isEditMode}
-                      className="rounded border-gray-300 text-primary-600 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                     />
                     <span className="text-sm text-gray-700">
                       Ocultar campo "Unidade da despesa"
@@ -868,8 +883,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                       type="checkbox"
                       checked={itemsAreSuppliers}
                       onChange={(e) => setItemsAreSuppliers(e.target.checked)}
-                      disabled={isEditMode}
-                      className="rounded border-gray-300 text-primary-600 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                     />
                     <span className="text-sm text-gray-700">
                       Itens são fornecedores (usado para centro de Importação)
@@ -880,8 +894,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                       type="checkbox"
                       checked={requiresCompanyOnly}
                       onChange={(e) => setRequiresCompanyOnly(e.target.checked)}
-                      disabled={isEditMode}
-                      className="rounded border-gray-300 text-primary-600 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                     />
                     <span className="text-sm text-gray-700">
                       Requer apenas seleção de Empresa (empresa editável, não dropdown)
@@ -891,6 +904,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                 <p className="mt-2 text-xs text-gray-500">
                   Essas configurações definem comportamentos especiais para este centro de custo.
                   Para centros normais, deixe todas desmarcadas.
+                  {isEditMode && ' Você pode editar essas configurações a qualquer momento.'}
                 </p>
               </div>
 
@@ -1199,7 +1213,15 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
               >
                 {isEditMode ? 'Fechar' : 'Cancelar'}
               </button>
-              {!isEditMode && (
+              {isEditMode ? (
+                <button
+                  type="submit"
+                  className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors flex items-center gap-2"
+                >
+                  <Save className="h-4 w-4" />
+                  Salvar Configurações
+                </button>
+              ) : (
                 <button
                   type="submit"
                   className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors"
