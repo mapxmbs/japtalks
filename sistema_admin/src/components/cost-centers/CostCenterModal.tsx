@@ -104,6 +104,13 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
     file: File | null;
     fileId?: string;
   } | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
+
+  // Garantir que o componente está montado antes de renderizar o portal
+  useEffect(() => {
+    setIsMounted(true);
+    return () => setIsMounted(false);
+  }, []);
 
   // Debug: Monitorar mudanças no estado do modal
   useEffect(() => {
@@ -1203,7 +1210,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
       </div>
 
       {/* Modal de Revisão da Planilha - Renderizado via Portal */}
-      {showReviewModal && reviewData && typeof window !== 'undefined' && createPortal(
+      {isMounted && showReviewModal && reviewData && typeof window !== 'undefined' && document.body && createPortal(
         <div 
           data-review-modal="true"
           className="fixed inset-0 z-[9999] overflow-y-auto" 

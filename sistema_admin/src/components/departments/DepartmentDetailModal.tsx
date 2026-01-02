@@ -100,6 +100,13 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
     file: File;
     fileId?: string;
   } | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
+
+  // Garantir que o componente está montado antes de renderizar o portal
+  useEffect(() => {
+    setIsMounted(true);
+    return () => setIsMounted(false);
+  }, []);
 
   useEffect(() => {
     loadCostCenters();
@@ -1262,7 +1269,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
       )}
 
       {/* Modal de Revisão de Itens - Renderizado via Portal */}
-      {showItemsReviewModal && itemsReviewData && typeof window !== 'undefined' && createPortal(
+      {isMounted && showItemsReviewModal && itemsReviewData && typeof window !== 'undefined' && document.body && createPortal(
         <div 
           className="fixed inset-0 z-[9999] overflow-y-auto" 
           style={{ 
