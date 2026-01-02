@@ -97,7 +97,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
   // Estados para revisão de planilha
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [reviewData, setReviewData] = useState<{
-    items: Array<{ item: string; code: string; category: string; company: string }>;
+    items: Array<{ item: string; code: string; category: string; company: string; value: number }>;
     budgetTotal: number;
     currentBudgetTotal: number;
     processing: any;
@@ -479,7 +479,13 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
         console.log('📁 Items do processing:', processing.items);
         
         const reviewDataToSet = {
-          items: processing.items || [],
+          items: (processing.items || []).map((it: any) => ({
+            item: it.item || '',
+            code: it.code || '',
+            category: it.category || 'Não especificada',
+            company: it.company || 'JAPURA',
+            value: it.value || it.totalAnual || 0,
+          })),
           budgetTotal: costCenterData.currentBudgetTotal || 0,
           currentBudgetTotal: costCenterData.currentBudgetTotal || 0,
           processing: processing,
@@ -531,9 +537,10 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
     setUploadingFile(true);
 
     try {
+      const calculatedBudgetTotal = reviewData.items.reduce((sum, item) => sum + (item.value || 0), 0);
       const commitData = {
         items: reviewData.items,
-        budgetTotal: reviewData.budgetTotal,
+        budgetTotal: calculatedBudgetTotal,
         ...(reviewData.fileId ? { fileId: reviewData.fileId } : {}),
       };
 
@@ -1264,48 +1271,26 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
               </div>
 
               <div className="bg-white px-6 py-4 space-y-6 max-h-[70vh] overflow-y-auto">
-                {/* Orçamento Total */}
+                {/* Orçamento Total - Calculado automaticamente */}
                 <div className="border-b border-gray-200 pb-4">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Orçamento Total (R$)
+                    Orçamento Total (R$) - Calculado automaticamente
                   </label>
                   <div className="relative">
                     <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                     <input
                       type="text"
-                      value={(() => {
-                        if (reviewData.budgetTotal === 0) return '';
-                        // Formatar como moeda brasileira
-                        return reviewData.budgetTotal.toLocaleString('pt-BR', {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        });
-                      })()}
-                      onChange={(e) => {
-                        // Permitir apenas números, vírgula e ponto
-                        let value = e.target.value.replace(/[^\d,.-]/g, '');
-                        // Converter vírgula para ponto para cálculo
-                        const num = parseFloat(value.replace(',', '.')) || 0;
-                        setReviewData({
-                          ...reviewData,
-                          budgetTotal: num,
-                        });
-                      }}
-                      onBlur={(e) => {
-                        // Formatar ao sair do campo
-                        const value = e.target.value.replace(/[^\d,.-]/g, '');
-                        const num = parseFloat(value.replace(',', '.')) || 0;
-                        setReviewData({
-                          ...reviewData,
-                          budgetTotal: num,
-                        });
-                      }}
-                      className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      readOnly
+                      value={reviewData.items.reduce((sum, item) => sum + (item.value || 0), 0).toLocaleString('pt-BR', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                      className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg bg-gray-50 cursor-not-allowed"
                       placeholder="0,00"
                     />
                   </div>
                   <p className="mt-1 text-xs text-gray-500">
-                    Orçamento atual: R$ {reviewData.currentBudgetTotal.toLocaleString('pt-BR', {
+                    Orçamento atual do centro de custo: R$ {reviewData.currentBudgetTotal.toLocaleString('pt-BR', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                     })}
@@ -1340,6 +1325,9 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                           </th>
                           <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                             Empresa
+                          </th>
+                          <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Valor (R$)
                           </th>
                         </tr>
                       </thead>
@@ -1393,6 +1381,27 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                 }}
                                 className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                               />
+                            </td>
+                            <td className="px-4 py-2">
+                              <div className="relative">
+                                <DollarSign className="absolute left-2 top-1/2 transform -translate-y-1/2 h-3 w-3 text-gray-400" />
+                                <input
+                                  type="text"
+                                  value={item.value === 0 ? '' : item.value.toLocaleString('pt-BR', {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                  })}
+                                  onChange={(e) => {
+                                    let value = e.target.value.replace(/[^\d,.-]/g, '');
+                                    const num = parseFloat(value.replace(',', '.')) || 0;
+                                    const newItems = [...reviewData.items];
+                                    newItems[index].value = num;
+                                    setReviewData({ ...reviewData, items: newItems });
+                                  }}
+                                  className="w-full pl-7 pr-2 py-1 text-sm text-right border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                                  placeholder="0,00"
+                                />
+                              </div>
                             </td>
                           </tr>
                         ))}
