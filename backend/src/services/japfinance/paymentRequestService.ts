@@ -1,6 +1,7 @@
 import { Prisma, $Enums } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { logger } from '../../utils/logger';
+import { shouldSkipCompliance, areItemsSuppliers } from '../../types/costCenter';
 import { evaluateBudgetScenario } from './budgetEngine';
 import {
   BudgetEvaluationInput,
@@ -823,9 +824,11 @@ export class JAPFinanceService {
       // Buscar centro de custo para todas as solicitações (incluindo despesas de cartão)
       // Para despesas de cartão, apenas buscar o costCenterId (sem validação orçamentária)
       // Para outras despesas, fazer validação orçamentária completa
+      let costCenterMetadata: any = null;
+      
       if (budgetRequired && data.costCenter) {
         try {
-          // Buscar centro de custo por código
+          // Buscar centro de custo por código (incluindo metadata)
           const costCenter = await (tx as any).costCenter.findFirst({
             where: {
               code: data.costCenter,
@@ -848,6 +851,7 @@ export class JAPFinanceService {
 
           if (costCenter) {
             costCenterId = costCenter.id;
+            costCenterMetadata = costCenter.metadata;
             const balance = costCenter.balances[0];
 
             if (!balance) {
@@ -983,6 +987,26 @@ export class JAPFinanceService {
         }
       }
 
+      // Verificar se o centro de custo tem itemsAreSuppliers e mapear item → fornecedor
+      let finalSupplierName = data.supplierName ?? null;
+      let finalSupplierCnpj = normalizedCnpj;
+      
+      if (costCenterId && data.itemId && areItemsSuppliers(costCenterMetadata)) {
+        // Para centros de custo onde itens são fornecedores (ex: Importação)
+        // Buscar o item e usar o nome do item como nome do fornecedor
+        const expenseItem = await (tx as any).expenseItem.findUnique({
+          where: { id: data.itemId },
+          select: { item: true }
+        });
+        
+        if (expenseItem) {
+          // O nome do item é o nome do fornecedor
+          finalSupplierName = expenseItem.item;
+          // CNPJ pode ser preenchido manualmente ou vir de outro campo
+          // Por enquanto, mantém o CNPJ fornecido pelo usuário
+        }
+      }
+      
       // Preparar campos adicionais
       const createData: any = {
           requester: {
@@ -1000,8 +1024,8 @@ export class JAPFinanceService {
               }
             }
           } : {}),
-          supplierName: data.supplierName ?? null,
-          supplierCnpj: normalizedCnpj,
+          supplierName: finalSupplierName,
+          supplierCnpj: finalSupplierCnpj,
           documentNumber: data.documentNumber ?? null,
           grossAmount: new Prisma.Decimal((data as any).amount.toFixed(2)),
           netAmount: null, // Removido: não usamos mais valor líquido
@@ -1177,10 +1201,11 @@ export class JAPFinanceService {
         }
       }
 
-      // Se aprovado orçamentariamente, o status deve ser COMPLIANCE_PENDING (não SCHEDULED)
+      // Se aprovado orçamentariamente, verificar se deve pular compliance
       // Nota: Solicitações com orçamento insuficiente são bloqueadas antes da criação
       // Para despesas de cartão, status inicial é SUBMITTED (não precisa de aprovação orçamentária)
       let finalStatus: PaymentRequestStatusEnum = initialStatus;
+      
       if (isCardExpense) {
         // Despesas de cartão começam como SUBMITTED e não precisam de aprovação
         finalStatus = PaymentRequestStatus.SUBMITTED;
@@ -1190,15 +1215,26 @@ export class JAPFinanceService {
         });
         created.status = PaymentRequestStatus.SUBMITTED;
       } else if (initialStatus === PaymentRequestStatus.BUDGET_APPROVED || initialStatus === PaymentRequestStatus.BUDGET_WARNING) {
-        // Aprovado orçamentariamente - deve passar por Compliance
-        finalStatus = PaymentRequestStatus.COMPLIANCE_PENDING;
-        await tx.paymentRequest.update({
-          where: { id: created.id },
-          data: { status: PaymentRequestStatus.COMPLIANCE_PENDING }
-        });
-        // ✅ CORREÇÃO: Atualizar objeto em memória
-        // O Prisma não atualiza objetos JavaScript automaticamente após update
-        created.status = PaymentRequestStatus.COMPLIANCE_PENDING;
+        // Verificar se deve pular compliance baseado no metadata do centro de custo
+        if (shouldSkipCompliance(costCenterMetadata)) {
+          // Pular compliance e ir direto para AWAITING_SCHEDULING
+          finalStatus = PaymentRequestStatus.AWAITING_SCHEDULING;
+          await tx.paymentRequest.update({
+            where: { id: created.id },
+            data: { status: PaymentRequestStatus.AWAITING_SCHEDULING }
+          });
+          created.status = PaymentRequestStatus.AWAITING_SCHEDULING;
+        } else {
+          // Aprovado orçamentariamente - deve passar por Compliance
+          finalStatus = PaymentRequestStatus.COMPLIANCE_PENDING;
+          await tx.paymentRequest.update({
+            where: { id: created.id },
+            data: { status: PaymentRequestStatus.COMPLIANCE_PENDING }
+          });
+          // ✅ CORREÇÃO: Atualizar objeto em memória
+          // O Prisma não atualiza objetos JavaScript automaticamente após update
+          created.status = PaymentRequestStatus.COMPLIANCE_PENDING;
+        }
       }
 
       await tx.paymentStatusHistory.create({
@@ -1208,7 +1244,9 @@ export class JAPFinanceService {
           toStatus: finalStatus,
           changedBy: requesterId,
           notes: budgetCheckResult
-            ? `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Aguardando aprovação de compliance.`
+            ? shouldSkipCompliance(costCenterMetadata)
+              ? `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Compliance pulado (centro de custo especial).`
+              : `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Aguardando aprovação de compliance.`
             : 'Solicitação criada pelo usuário. Aguardando validação orçamentária.'
         }
       });

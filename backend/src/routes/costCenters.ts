@@ -7,6 +7,7 @@ import { ExpenseItemService } from '../services/japfinance/expenseItemService';
 import { ExpenseUnitService } from '../services/japfinance/expenseUnitService';
 import { FileService } from '../services/fileService';
 import { prisma } from '../lib/prisma';
+import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 
 interface AuthenticatedRequest extends Request {
@@ -634,7 +635,238 @@ router.post(
   },
 );
 
-// POST /api/cost-centers/:costCenterId/spreadsheet - Upload de planilha de itens
+// POST /api/cost-centers/:costCenterId/spreadsheet/preview - Preview da planilha (sem salvar)
+router.post(
+  '/cost-centers/:costCenterId/spreadsheet/preview',
+  upload.single('file'),
+  handleMulterError,
+  requireRole(['admin']),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { costCenterId } = req.params;
+      const userId = req.user?.id;
+
+      if (!req.file) {
+        return res.status(400).json({
+          success: false,
+          message: 'Nenhum arquivo enviado',
+        });
+      }
+
+      if (!costCenterId) {
+        return res.status(400).json({
+          success: false,
+          message: 'ID do centro de custo é obrigatório',
+        });
+      }
+
+      // Verificar se centro de custo existe
+      const costCenter = await prisma.costCenter.findUnique({
+        where: { id: costCenterId },
+        include: { department: true },
+      });
+
+      if (!costCenter) {
+        return res.status(404).json({
+          success: false,
+          message: 'Centro de custo não encontrado',
+        });
+      }
+
+      // Processar planilha (sem salvar itens)
+      const processResult = await ExpenseItemService.processSpreadsheet(
+        req.file.buffer,
+        costCenterId,
+      );
+
+      // Salvar arquivo temporariamente (será vinculado ao centro de custo no commit)
+      const fileRecord = await FileService.uploadFile(req.file, userId || '');
+
+      return res.json({
+        success: true,
+        message: 'Planilha processada com sucesso. Revise os dados antes de confirmar.',
+        data: {
+          processing: processResult,
+          fileId: fileRecord.id, // ID do arquivo salvo
+          costCenter: {
+            id: costCenter.id,
+            code: costCenter.code,
+            description: costCenter.description,
+            currentBudgetTotal: Number(costCenter.budgetTotal),
+          },
+        },
+      });
+    } catch (error: any) {
+      logger.error('Erro ao processar preview da planilha:', error);
+      const message = error?.message ?? 'Erro interno ao processar planilha';
+      return res.status(400).json({
+        success: false,
+        message,
+      });
+    }
+  },
+);
+
+// POST /api/cost-centers/:costCenterId/spreadsheet/commit - Salva planilha após revisão
+router.post(
+  '/cost-centers/:costCenterId/spreadsheet/commit',
+  requireRole(['admin']),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { costCenterId } = req.params;
+      const userId = req.user?.id;
+
+      if (!costCenterId) {
+        return res.status(400).json({
+          success: false,
+          message: 'ID do centro de custo é obrigatório',
+        });
+      }
+
+      // Validar dados recebidos
+      const schema = z.object({
+        items: z.array(
+          z.object({
+            item: z.string().min(1),
+            code: z.string().min(1),
+            category: z.string().optional(),
+            company: z.string().optional(),
+          })
+        ),
+        budgetTotal: z.number().optional(),
+        fileId: z.string().uuid().optional(), // ID do arquivo já salvo no preview
+      });
+
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({
+          success: false,
+          message: 'Dados inválidos',
+          errors: parsed.error.errors,
+        });
+      }
+
+      const { items, budgetTotal, fileId } = parsed.data;
+
+      // Verificar se centro de custo existe
+      const costCenter = await prisma.costCenter.findUnique({
+        where: { id: costCenterId },
+        include: { department: true },
+      });
+
+      if (!costCenter) {
+        return res.status(404).json({
+          success: false,
+          message: 'Centro de custo não encontrado',
+        });
+      }
+
+      // Verificar se arquivo existe (se fileId foi fornecido)
+      let fileRecord = null;
+      if (fileId) {
+        fileRecord = await prisma.file.findUnique({
+          where: { id: fileId },
+        });
+        if (!fileRecord) {
+          return res.status(404).json({
+            success: false,
+            message: 'Arquivo não encontrado',
+          });
+        }
+      }
+
+      // Garantir que category e company sejam strings (não undefined)
+      const normalizedItems = items.map(item => ({
+        item: item.item,
+        code: item.code,
+        category: item.category || 'Não especificada',
+        company: item.company || 'JAPURA',
+      }));
+
+      // Salvar itens no banco de dados
+      const saveResult = await ExpenseItemService.saveItemsFromSpreadsheet(
+        normalizedItems,
+        costCenterId,
+        costCenter.departmentId,
+      );
+
+      // Atualizar centro de custo
+      const updateData: any = {
+        itemsData: {
+          totalItems: items.length,
+          lastUpdated: new Date().toISOString(),
+        } as any,
+      };
+
+      if (budgetTotal !== undefined) {
+        updateData.budgetTotal = new Prisma.Decimal(budgetTotal.toFixed(2));
+      }
+
+      if (fileRecord) {
+        updateData.itemsSpreadsheetFileId = fileRecord.id;
+      }
+
+      await prisma.costCenter.update({
+        where: { id: costCenterId },
+        data: updateData,
+      });
+
+      // Atualizar saldo do centro de custo se orçamento foi alterado
+      if (budgetTotal !== undefined) {
+        const balance = await prisma.costCenterBalance.findUnique({
+          where: {
+            costCenterId_budgetYear: {
+              costCenterId,
+              budgetYear: costCenter.budgetYear,
+            },
+          },
+        });
+
+        if (balance) {
+          const newAvailable = budgetTotal - Number(balance.budgetCommitted) - Number(balance.budgetSpent);
+          await prisma.costCenterBalance.update({
+            where: {
+              costCenterId_budgetYear: {
+                costCenterId,
+                budgetYear: costCenter.budgetYear,
+              },
+            },
+            data: {
+              budgetTotal: new Prisma.Decimal(budgetTotal.toFixed(2)),
+              budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+            },
+          });
+        }
+      }
+
+      logger.info('Planilha de itens confirmada e salva', {
+        userId,
+        costCenterId,
+        savedItems: saveResult.created,
+        budgetTotal,
+      });
+
+      return res.json({
+        success: true,
+        message: 'Planilha de itens salva com sucesso',
+        data: {
+          file: fileRecord,
+          saving: saveResult,
+          budgetTotal,
+        },
+      });
+    } catch (error: any) {
+      logger.error('Erro ao confirmar planilha de itens:', error);
+      const message = error?.message ?? 'Erro interno ao confirmar planilha de itens';
+      return res.status(400).json({
+        success: false,
+        message,
+      });
+    }
+  },
+);
+
+// POST /api/cost-centers/:costCenterId/spreadsheet - Upload de planilha de itens (mantido para compatibilidade)
 router.post(
   '/cost-centers/:costCenterId/spreadsheet',
   upload.single('file'),

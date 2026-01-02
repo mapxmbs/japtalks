@@ -112,7 +112,7 @@ export const CreatePaymentRequestSchema = z.object({
   itemCode: z.string().max(50).optional(),
   itemCategory: z.string().max(100).optional(),
   itemCompany: z.string().max(150).optional(),
-  expenseUnitId: z.string({ required_error: 'Unidade da despesa é obrigatória.' }).uuid({ message: 'Unidade da despesa deve ser um UUID válido.' }),
+  expenseUnitId: z.string().uuid({ message: 'Unidade da despesa deve ser um UUID válido.' }).optional(),
   paymentMethod: paymentMethodEnum.optional(),
   isUnaccountedExpense: z.boolean().optional().default(false),
   installments: z.array(InstallmentSchema).optional(),

@@ -8,6 +8,7 @@ export interface ExpenseItemData {
   code: string;
   category: string;
   company: string;
+  value?: number; // Valor do item (opcional)
 }
 
 export interface SpreadsheetProcessResult {
@@ -45,6 +46,12 @@ export class ExpenseItemService {
         if (headerValue.includes('CÓDIGO') || headerValue.includes('CODIGO')) headers['code'] = colNumber;
         if (headerValue.includes('CATEGORIA')) headers['category'] = colNumber;
         if (headerValue.includes('EMPRESA')) headers['company'] = colNumber;
+        // Procurar coluna de valor (VALOR, TOTAL, ORÇAMENTO, etc.)
+        if (headerValue.includes('VALOR') || headerValue.includes('TOTAL') || headerValue.includes('ORÇAMENTO') || headerValue.includes('ORCAMENTO')) {
+          if (!headers['value']) { // Usar a primeira coluna de valor encontrada
+            headers['value'] = colNumber;
+          }
+        }
       });
 
       // Validar que encontrou as colunas obrigatórias
@@ -67,6 +74,7 @@ export class ExpenseItemService {
         code: !!headers['code'],
         category: !!headers['category'],
         company: !!headers['company'],
+        value: !!headers['value'],
       });
 
       const result: SpreadsheetProcessResult = {
@@ -97,10 +105,28 @@ export class ExpenseItemService {
           const codeCol = headers['code'];
           const categoryCol = headers['category'];
           const companyCol = headers['company'];
+          const valueCol = headers['value'];
 
           let code = codeCol ? String(row.getCell(codeCol).value || '').trim() : '';
           let category = categoryCol ? String(row.getCell(categoryCol).value || '').trim() : '';
           let company = companyCol ? String(row.getCell(companyCol).value || '').trim() : '';
+          
+          // Processar valor (número)
+          let value = 0;
+          if (valueCol) {
+            const valueCell = row.getCell(valueCol);
+            const valueRaw = valueCell.value;
+            if (valueRaw !== null && valueRaw !== undefined && valueRaw !== '') {
+              if (typeof valueRaw === 'number') {
+                value = valueRaw;
+              } else if (typeof valueRaw === 'string') {
+                // Tentar converter string para número (remover formatação)
+                const cleaned = valueRaw.replace(/[^\d.,-]/g, '').replace(',', '.');
+                const parsed = parseFloat(cleaned);
+                value = isNaN(parsed) ? 0 : parsed;
+              }
+            }
+          }
 
           // Log de debug para campos vazios
           if (!category && categoryCol) {
@@ -125,12 +151,19 @@ export class ExpenseItemService {
           // Validar apenas que ITEM não está vazio (já validado acima)
           // Campos opcionais podem estar vazios, mas code precisa ser único
 
-          result.items.push({ 
+          const itemData: ExpenseItemData = { 
             item, 
             code,
             category: category || 'Não especificada', // Valor padrão se vazio
-            company: company || 'JAPURA' // Valor padrão se vazio
-          });
+            company: company || 'JAPURA', // Valor padrão se vazio
+          };
+          
+          // Incluir value apenas se for maior que 0
+          if (value > 0) {
+            itemData.value = value;
+          }
+
+          result.items.push(itemData);
           result.processedItems++;
         } catch (error: any) {
           result.skippedItems++;

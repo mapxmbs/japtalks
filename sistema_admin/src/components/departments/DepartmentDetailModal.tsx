@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Plus, Edit, Trash2, Upload, FileSpreadsheet, DollarSign, Building2, Calendar, TrendingUp, TrendingDown, Eye, CheckCircle, AlertCircle } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { X, Plus, Edit, Trash2, Upload, FileSpreadsheet, DollarSign, Building2, Calendar, TrendingUp, TrendingDown, Eye, CheckCircle, AlertCircle, Save, Loader2 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { API_BASE_URL, getAuthHeaders } from '../../utils/apiConfig';
@@ -85,10 +86,34 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
   } | null>(null);
   const fileInputRefs = useRef<{ [key: string]: HTMLInputElement | null }>({});
   const monthLabels = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  
+  // Estados para modal de revisão de planilha de itens
+  const [showItemsReviewModal, setShowItemsReviewModal] = useState(false);
+  const [itemsReviewData, setItemsReviewData] = useState<{
+    costCenterId?: string; // Opcional porque pode ser criação de novo centro
+    departmentId: string;
+    budgetYear: number;
+    items: Array<{ item: string; code: string; category: string; company: string; value: number }>;
+    budgetTotal: number;
+    currentBudgetTotal: number;
+    processing: any;
+    file: File;
+    fileId?: string;
+  } | null>(null);
 
   useEffect(() => {
     loadCostCenters();
   }, [department.id, yearFilter]);
+
+  // Debug: Monitorar mudanças no estado do modal de revisão
+  useEffect(() => {
+    console.log('🔍 Estado do modal de revisão de itens:', {
+      showItemsReviewModal,
+      hasItemsReviewData: !!itemsReviewData,
+      itemsCount: itemsReviewData?.items?.length || 0,
+      costCenterId: itemsReviewData?.costCenterId,
+    });
+  }, [showItemsReviewModal, itemsReviewData]);
 
   const loadCostCenters = async () => {
     try {
@@ -142,8 +167,10 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
   };
 
   const handleFileSelect = (costCenterId: string, event: React.ChangeEvent<HTMLInputElement>) => {
+    console.log('📁 handleFileSelect chamado!', { costCenterId, hasFile: !!event.target.files?.[0] });
     const file = event.target.files?.[0];
     if (file) {
+      console.log('📄 Arquivo selecionado:', file.name, file.size);
       const validExtensions = ['.xlsx', '.xls'];
       const fileExtension = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
       
@@ -157,11 +184,15 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
         return;
       }
 
+      console.log('✅ Arquivo válido, chamando handleFileUpload...');
       handleFileUpload(costCenterId, file);
+    } else {
+      console.log('❌ Nenhum arquivo selecionado');
     }
   };
 
   const handleFileUpload = async (costCenterId: string, file: File) => {
+    console.log('🔵 handleFileUpload chamado no DepartmentDetailModal!', { costCenterId, fileName: file.name });
     setUploadingFile(costCenterId);
     setUploadResult(null);
 
@@ -169,8 +200,12 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
       const formData = new FormData();
       formData.append('file', file);
 
-      const response = await axios.post(
-        `${API_BASE_URL}/cost-centers/cost-centers/${costCenterId}/spreadsheet`,
+      const previewUrl = `${API_BASE_URL}/cost-centers/cost-centers/${costCenterId}/spreadsheet/preview`;
+      console.log('📤 Enviando para preview:', previewUrl);
+
+      // Fazer preview primeiro (sem salvar)
+      const previewResponse = await axios.post(
+        previewUrl,
         formData,
         {
           headers: {
@@ -180,34 +215,163 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
         }
       );
 
-      if (response.data.success) {
-        const processing = response.data.data?.processing || {};
-        setUploadResult({
-          success: true,
-          message: 'Planilha processada com sucesso',
-          processedItems: processing.processedItems || 0,
-          errors: processing.errors || [],
-        });
-        toast.success(`Planilha processada! ${processing.processedItems || 0} itens processados.`);
+      console.log('📥 Resposta do preview:', previewResponse.data);
+
+      if (previewResponse.data.success) {
+        const processing = previewResponse.data.data?.processing || {};
+        const costCenterData = previewResponse.data.data?.costCenter || {};
         
-        // Limpar input
-        const fileInput = fileInputRefs.current[costCenterId];
-        if (fileInput) {
-          fileInput.value = '';
-        }
+        console.log('📦 Processing:', processing);
+        console.log('🏢 CostCenter:', costCenterData);
+        console.log('📁 Items:', processing.items);
+        
+        // Encontrar o centro de custo para obter departmentId e budgetYear
+        const costCenter = costCenters.find(cc => cc.id === costCenterId);
+        
+        // Mostrar modal de revisão
+        const reviewDataToSet = {
+          costCenterId,
+          departmentId: costCenter?.departmentId || department.id,
+          budgetYear: costCenter?.budgetYear || yearFilter,
+          items: (processing.items || []).map((it: any) => ({
+            item: it.item || '',
+            code: it.code || '',
+            category: it.category || 'Não especificada',
+            company: it.company || 'JAPURA',
+            value: it.value || it.totalAnual || 0,
+          })),
+          budgetTotal: costCenterData.currentBudgetTotal || 0,
+          currentBudgetTotal: costCenterData.currentBudgetTotal || 0,
+          processing: processing,
+          file: file,
+          fileId: previewResponse.data.data?.fileId,
+        };
+        
+        console.log('🎯 Setando itemsReviewData:', reviewDataToSet);
+        setItemsReviewData(reviewDataToSet);
+        setShowItemsReviewModal(true);
+        console.log('✅ showItemsReviewModal setado para TRUE');
+        setUploadingFile(null);
+        
+        toast.success(`✅ ${processing.items?.length || 0} itens processados! Revise os dados antes de confirmar.`, {
+          duration: 3000,
+        });
       } else {
-        throw new Error(response.data.message || 'Erro ao processar planilha');
+        console.error('❌ Preview não foi bem-sucedido:', previewResponse.data);
+        throw new Error(previewResponse.data.message || 'Erro ao processar planilha');
       }
     } catch (error: any) {
-      console.error('Erro ao fazer upload da planilha:', error);
+      console.error('❌ Erro ao fazer preview da planilha:', error);
+      console.error('❌ Erro completo:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status,
+      });
+      
+      // Se a rota de preview não existir, pode estar retornando 404
+      if (error.response?.status === 404) {
+        toast.error('Rota de preview não encontrada. Verifique se o backend está atualizado.');
+      }
+      
       const errorMessage = error.response?.data?.message || error.message || 'Erro ao processar planilha';
       setUploadResult({
         success: false,
         message: errorMessage,
       });
       toast.error(errorMessage);
-    } finally {
       setUploadingFile(null);
+    }
+  };
+
+  const handleConfirmItemsUpload = async () => {
+    if (!itemsReviewData) {
+      return;
+    }
+
+    console.log('✅ Confirmando upload de itens...', itemsReviewData);
+
+    // Se tem costCenterId, usar rota de commit do centro de custo existente
+    if (itemsReviewData.costCenterId) {
+      setUploadingFile(itemsReviewData.costCenterId);
+
+      try {
+        // Calcular budgetTotal automaticamente a partir da soma dos valores dos itens
+        const calculatedBudgetTotal = itemsReviewData.items.reduce((sum, item) => sum + (item.value || 0), 0);
+        
+        const commitData = {
+          items: itemsReviewData.items,
+          budgetTotal: calculatedBudgetTotal,
+          ...(itemsReviewData.fileId ? { fileId: itemsReviewData.fileId } : {}),
+        };
+
+        const response = await axios.post(
+          `${API_BASE_URL}/cost-centers/cost-centers/${itemsReviewData.costCenterId}/spreadsheet/commit`,
+          commitData,
+          {
+            headers: {
+              ...getAuthHeaders(),
+              'Content-Type': 'application/json',
+            },
+          }
+        );
+
+        if (response.data.success) {
+          toast.success('Planilha processada e salva com sucesso!');
+          setShowItemsReviewModal(false);
+          setItemsReviewData(null);
+          setBudgetUploadFile(null);
+          
+          await loadCostCenters();
+          onRefresh();
+        } else {
+          throw new Error(response.data.message || 'Erro ao salvar planilha');
+        }
+      } catch (error: any) {
+        console.error('Erro ao confirmar upload da planilha:', error);
+        const errorMessage = error.response?.data?.message || error.message || 'Erro ao salvar planilha';
+        toast.error(errorMessage);
+      } finally {
+        setUploadingFile(null);
+      }
+    } else {
+      // Se não tem costCenterId, criar novo centro de custo usando a rota upload-items
+      setIsUploadingBudget(true);
+
+      try {
+        const formData = new FormData();
+        formData.append('file', itemsReviewData.file);
+        formData.append('departmentId', itemsReviewData.departmentId);
+        formData.append('budgetYear', String(itemsReviewData.budgetYear));
+
+        const response = await axios.post(
+          `${API_BASE_URL}/cost-centers/upload-items`,
+          formData,
+          {
+            headers: {
+              ...getAuthHeaders(),
+              'Content-Type': 'multipart/form-data',
+            },
+          }
+        );
+
+        if (response.data.success) {
+          toast.success('Centro de custo criado e itens salvos com sucesso!');
+          setShowItemsReviewModal(false);
+          setItemsReviewData(null);
+          setBudgetUploadFile(null);
+          
+          await loadCostCenters();
+          onRefresh();
+        } else {
+          throw new Error(response.data.message || 'Erro ao salvar planilha');
+        }
+      } catch (error: any) {
+        console.error('Erro ao confirmar upload da planilha:', error);
+        const errorMessage = error.response?.data?.message || error.message || 'Erro ao salvar planilha';
+        toast.error(errorMessage);
+      } finally {
+        setIsUploadingBudget(false);
+      }
     }
   };
 
@@ -231,8 +395,9 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
     setBudgetUploadResult(null);
   };
 
-  // Upload de itens com criação automática de centro de custo (fluxo original)
+  // Upload de itens com criação automática de centro de custo - AGORA COM PREVIEW
   const handleItemsUpload = async () => {
+    console.log('🔵 handleItemsUpload chamado (botão do topo)!');
     if (!budgetUploadFile) {
       toast.error('Selecione um arquivo de itens');
       return;
@@ -242,13 +407,72 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
     setBudgetUploadResult(null);
 
     try {
+      // Verificar se já existe centro de custo para este departamento/ano
+      const existingCostCenter = costCenters.find(cc => cc.budgetYear === yearFilter);
+      
+      if (existingCostCenter) {
+        // Se existe, usar a rota de preview do centro de custo existente
+        console.log('📋 Centro de custo existente encontrado:', existingCostCenter.id);
+        const formData = new FormData();
+        formData.append('file', budgetUploadFile);
+
+        const previewResponse = await axios.post(
+          `${API_BASE_URL}/cost-centers/cost-centers/${existingCostCenter.id}/spreadsheet/preview`,
+          formData,
+          {
+            headers: {
+              ...getAuthHeaders(),
+              'Content-Type': 'multipart/form-data',
+            },
+          }
+        );
+
+        if (previewResponse.data.success) {
+          const processing = previewResponse.data.data?.processing || {};
+          const costCenterData = previewResponse.data.data?.costCenter || {};
+          
+          const reviewDataToSet = {
+            costCenterId: existingCostCenter.id,
+            departmentId: department.id,
+            budgetYear: yearFilter,
+            items: (processing.items || []).map((it: any) => ({
+              item: it.item || '',
+              code: it.code || '',
+              category: it.category || 'Não especificada',
+              company: it.company || 'JAPURA',
+              value: it.value || it.totalAnual || 0,
+            })),
+            budgetTotal: costCenterData.currentBudgetTotal || 0,
+            currentBudgetTotal: costCenterData.currentBudgetTotal || 0,
+            processing: processing,
+            file: budgetUploadFile,
+            fileId: previewResponse.data.data?.fileId,
+          };
+          
+          console.log('🎯 Setando itemsReviewData (centro existente):', reviewDataToSet);
+          setItemsReviewData(reviewDataToSet);
+          setShowItemsReviewModal(true);
+          console.log('✅ showItemsReviewModal setado para TRUE');
+          setIsUploadingBudget(false);
+          
+          toast.success(`✅ ${processing.items?.length || 0} itens processados! Revise os dados antes de confirmar.`, {
+            duration: 3000,
+          });
+          return;
+        }
+      }
+
+      // Se não existe centro de custo, processar a planilha para preview
+      console.log('📋 Nenhum centro de custo existente, processando planilha...');
       const formData = new FormData();
       formData.append('file', budgetUploadFile);
       formData.append('departmentId', department.id);
       formData.append('budgetYear', String(yearFilter));
-
-      const response = await axios.post(
-        `${API_BASE_URL}/cost-centers/upload-items`,
+      
+      // Usar a rota de preview de departamento (que processa mas não salva)
+      console.log('📤 Enviando para preview de departamento...');
+      const previewResponse = await axios.post(
+        `${API_BASE_URL}/cost-centers/upload-spreadsheet/preview`,
         formData,
         {
           headers: {
@@ -258,39 +482,63 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
         }
       );
 
-      if (response.data.success) {
-        const data = response.data.data || {};
-        const costCenter = data.costCenter || {};
-        const processing = data.processing || {};
-        const saving = data.saving || {};
+      console.log('📥 Resposta do preview de departamento:', previewResponse.data);
 
-        setBudgetUploadResult({
-          success: true,
-          message: costCenter.wasCreated
-            ? `✅ Centro de custo "${costCenter.code}" criado e ${saving.created || 0} itens salvos!`
-            : `✅ ${saving.created || 0} itens salvos no centro de custo "${costCenter.code}"!`,
+      if (previewResponse.data.success) {
+        const data = previewResponse.data.data || {};
+        const items = data.items || [];
+        
+        console.log('📦 Items recebidos:', items);
+        
+        // Calcular orçamento total dos itens (se houver valores)
+        const budgetTotal = data.totals?.annual || 0;
+        
+        // Mapear itens para o formato esperado pelo modal
+        // Os itens da rota de preview de departamento têm formato: { item, code, monthlyValues, totalAnual }
+        const mappedItems = items.map((it: any) => ({
+          item: it.item || '',
+          code: it.code || '',
+          category: it.category || 'Não especificada',
+          company: it.company || 'JAPURA',
+          value: it.totalAnual || it.value || 0,
+        }));
+        
+        console.log('✅ Items mapeados:', mappedItems);
+        
+        const reviewDataToSet = {
+          departmentId: department.id,
+          budgetYear: yearFilter,
+          items: mappedItems,
+          budgetTotal: budgetTotal,
+          currentBudgetTotal: budgetTotal,
+          processing: {
+            processedItems: items.length,
+            errors: data.errors || [],
+          },
+          file: budgetUploadFile,
+        };
+        
+        console.log('🎯 Setando itemsReviewData:', reviewDataToSet);
+        setItemsReviewData(reviewDataToSet);
+        setShowItemsReviewModal(true);
+        console.log('✅ showItemsReviewModal setado para TRUE');
+        setIsUploadingBudget(false);
+        
+        toast.success(`✅ ${items.length} itens processados! Revise os dados antes de confirmar.`, {
+          duration: 3000,
         });
-
-        toast.success(
-          costCenter.wasCreated
-            ? `Centro de custo criado e ${saving.created || 0} itens salvos!`
-            : `${saving.created || 0} itens salvos com sucesso!`
-        );
-
-        setBudgetUploadFile(null);
-        await loadCostCenters();
-        onRefresh();
       } else {
-        throw new Error(response.data.message || 'Erro ao processar planilha');
+        console.error('❌ Preview não foi bem-sucedido:', previewResponse.data);
+        throw new Error(previewResponse.data.message || 'Erro ao processar planilha');
       }
     } catch (error: any) {
+      console.error('❌ Erro ao fazer preview:', error);
       const errorMessage = error.response?.data?.message || error.message || 'Erro ao processar planilha';
       setBudgetUploadResult({
         success: false,
         message: errorMessage,
       });
       toast.error(errorMessage);
-    } finally {
       setIsUploadingBudget(false);
     }
   };
@@ -1011,6 +1259,256 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
             )}
           </div>
         </div>
+      )}
+
+      {/* Modal de Revisão de Itens - Renderizado via Portal */}
+      {showItemsReviewModal && itemsReviewData && typeof window !== 'undefined' && createPortal(
+        <div 
+          className="fixed inset-0 z-[9999] overflow-y-auto" 
+          style={{ 
+            zIndex: 9999,
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)'
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setShowItemsReviewModal(false);
+              setItemsReviewData(null);
+            }
+          }}
+        >
+          <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div
+              className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75"
+              onClick={() => {
+                setShowItemsReviewModal(false);
+                setItemsReviewData(null);
+              }}
+            />
+            <div 
+              className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-6xl sm:w-full"
+              style={{ position: 'relative', zIndex: 10000 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="bg-white px-6 py-4 border-b border-gray-200">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-primary-100 rounded-lg">
+                      <FileSpreadsheet className="h-5 w-5 text-primary-600" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-medium text-gray-900">
+                        Revisar Planilha de Itens
+                      </h3>
+                      <p className="text-sm text-gray-500">
+                        Revise e edite os dados antes de confirmar
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setShowItemsReviewModal(false);
+                      setItemsReviewData(null);
+                    }}
+                    className="text-gray-400 hover:text-gray-500 transition-colors"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-white px-6 py-4 space-y-6 max-h-[70vh] overflow-y-auto">
+                {/* Orçamento Total - Calculado automaticamente */}
+                <div className="border-b border-gray-200 pb-4">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Orçamento Total (R$) - Calculado automaticamente
+                  </label>
+                  <div className="relative">
+                    <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <input
+                      type="text"
+                      readOnly
+                      value={itemsReviewData.items.reduce((sum, item) => sum + (item.value || 0), 0).toLocaleString('pt-BR', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                      className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg bg-gray-50 cursor-not-allowed"
+                      placeholder="0,00"
+                    />
+                  </div>
+                  <p className="mt-1 text-xs text-gray-500">
+                    Orçamento atual do centro de custo: R$ {itemsReviewData.currentBudgetTotal.toLocaleString('pt-BR', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </p>
+                </div>
+
+                {/* Lista de Itens Editáveis */}
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <h4 className="text-sm font-medium text-gray-700">
+                      Itens ({itemsReviewData.items.length})
+                    </h4>
+                    {itemsReviewData.processing.errors && itemsReviewData.processing.errors.length > 0 && (
+                      <div className="text-xs text-red-600">
+                        {itemsReviewData.processing.errors.length} erro(s) encontrado(s)
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Item
+                          </th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Código
+                          </th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Categoria
+                          </th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Empresa
+                          </th>
+                          <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Valor (R$)
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {itemsReviewData.items.map((item, index) => (
+                          <tr key={index} className="hover:bg-gray-50">
+                            <td className="px-4 py-2">
+                              <input
+                                type="text"
+                                value={item.item}
+                                onChange={(e) => {
+                                  const newItems = [...itemsReviewData.items];
+                                  newItems[index].item = e.target.value;
+                                  setItemsReviewData({ ...itemsReviewData, items: newItems });
+                                }}
+                                className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                              />
+                            </td>
+                            <td className="px-4 py-2">
+                              <input
+                                type="text"
+                                value={item.code}
+                                onChange={(e) => {
+                                  const newItems = [...itemsReviewData.items];
+                                  newItems[index].code = e.target.value;
+                                  setItemsReviewData({ ...itemsReviewData, items: newItems });
+                                }}
+                                className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                              />
+                            </td>
+                            <td className="px-4 py-2">
+                              <input
+                                type="text"
+                                value={item.category}
+                                onChange={(e) => {
+                                  const newItems = [...itemsReviewData.items];
+                                  newItems[index].category = e.target.value;
+                                  setItemsReviewData({ ...itemsReviewData, items: newItems });
+                                }}
+                                className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                              />
+                            </td>
+                            <td className="px-4 py-2">
+                              <input
+                                type="text"
+                                value={item.company}
+                                onChange={(e) => {
+                                  const newItems = [...itemsReviewData.items];
+                                  newItems[index].company = e.target.value;
+                                  setItemsReviewData({ ...itemsReviewData, items: newItems });
+                                }}
+                                className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                              />
+                            </td>
+                            <td className="px-4 py-2">
+                              <div className="relative">
+                                <DollarSign className="absolute left-2 top-1/2 transform -translate-y-1/2 h-3 w-3 text-gray-400" />
+                                <input
+                                  type="text"
+                                  value={item.value === 0 ? '' : item.value.toLocaleString('pt-BR', {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                  })}
+                                  onChange={(e) => {
+                                    let value = e.target.value.replace(/[^\d,.-]/g, '');
+                                    const num = parseFloat(value.replace(',', '.')) || 0;
+                                    const newItems = [...itemsReviewData.items];
+                                    newItems[index].value = num;
+                                    setItemsReviewData({ ...itemsReviewData, items: newItems });
+                                  }}
+                                  className="w-full pl-7 pr-2 py-1 text-sm text-right border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                                  placeholder="0,00"
+                                />
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {itemsReviewData.processing.errors && itemsReviewData.processing.errors.length > 0 && (
+                    <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                      <h5 className="text-sm font-medium text-red-800 mb-2">Erros encontrados:</h5>
+                      <ul className="text-xs text-red-700 space-y-1">
+                        {itemsReviewData.processing.errors.map((error: any, idx: number) => (
+                          <li key={idx}>
+                            Linha {error.row}: {error.error}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="bg-gray-50 px-6 py-4 border-t border-gray-200 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowItemsReviewModal(false);
+                    setItemsReviewData(null);
+                  }}
+                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmItemsUpload}
+                  disabled={uploadingFile === itemsReviewData.costCenterId || isUploadingBudget}
+                  className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  {(uploadingFile === itemsReviewData.costCenterId || isUploadingBudget) ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Salvando...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4" />
+                      Confirmar e Salvar
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
     </div>
   );
