@@ -408,16 +408,15 @@ export class CostCenterService {
     priority?: number | undefined;
     metadata?: any;
   }) {
-    // Verificar se já existe um centro de custo com o mesmo código e ano
-    const existing = await prisma.costCenter.findFirst({
+    // Verificar se já existe um centro de custo com o mesmo código (único globalmente)
+    const existing = await prisma.costCenter.findUnique({
       where: {
         code: data.code,
-        budgetYear: data.budgetYear,
       },
     });
 
     if (existing) {
-      throw new Error('Já existe um centro de custo com este código para o ano especificado.');
+      throw new Error(`Já existe um centro de custo com o código "${data.code}". O código deve ser único.`);
     }
 
     // Verificar se o departamento existe
