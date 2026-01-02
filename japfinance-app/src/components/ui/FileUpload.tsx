@@ -74,7 +74,7 @@ export const FileUpload = ({
   };
 
   const handleFiles = useCallback(
-    (newFiles: FileList | File[]) => {
+    async (newFiles: FileList | File[]) => {
       const fileArray = Array.from(newFiles);
 
       if (files.length + fileArray.length > maxFiles) {
@@ -99,10 +99,40 @@ export const FileUpload = ({
       }
 
       if (validFiles.length > 0) {
+        // Adicionar arquivos ao estado primeiro para mostrar na UI
         setFiles((prev) => [...prev, ...validFiles]);
+        
+        // Fazer upload automático
+        setUploading(true);
+        try {
+          const uploadPromises = validFiles.map(async (file) => {
+            try {
+              const result = await filesApi.upload(file);
+              return result;
+            } catch (error: any) {
+              const errorMessage = error?.response?.data?.message || error?.message || 'Erro desconhecido';
+              throw new Error(`Erro ao fazer upload de ${file.name}: ${errorMessage}`);
+            }
+          });
+
+          const uploaded = await Promise.all(uploadPromises);
+          setUploadedFiles((prev) => [...prev, ...uploaded]);
+          // Notificar apenas os novos arquivos enviados - o componente pai fará o merge
+          onFilesUploaded(uploaded);
+          // Remover apenas os arquivos que foram enviados com sucesso
+          setFiles((prev) => prev.filter((file) => !validFiles.includes(file)));
+          toast.success(`${uploaded.length} arquivo(s) enviado(s) com sucesso`);
+        } catch (error: any) {
+          console.error('Erro ao fazer upload:', error);
+          toast.error(error.message || 'Erro ao fazer upload dos arquivos');
+          // Remover arquivos que falharam do estado
+          setFiles((prev) => prev.filter((file) => !validFiles.includes(file)));
+        } finally {
+          setUploading(false);
+        }
       }
     },
-    [files.length, maxFiles, maxSizeMB, acceptedTypes]
+    [files.length, maxFiles, maxSizeMB, acceptedTypes, uploadedFiles, onFilesUploaded]
   );
 
   const handleDrag = useCallback((e: React.DragEvent) => {
@@ -157,39 +187,15 @@ export const FileUpload = ({
 
   const removeFile = (index: number) => {
     setFiles((prev) => prev.filter((_, i) => i !== index));
-    setUploadedFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const uploadFiles = async () => {
-    if (files.length === 0) {
-      toast.error('Selecione pelo menos um arquivo');
-      return;
-    }
-
-    setUploading(true);
-
-    try {
-      const uploadPromises = files.map(async (file) => {
-        try {
-          const result = await filesApi.upload(file);
-          return result;
-        } catch (error: any) {
-          const errorMessage = error?.response?.data?.message || error?.message || 'Erro desconhecido';
-          throw new Error(`Erro ao fazer upload de ${file.name}: ${errorMessage}`);
-        }
-      });
-
-      const uploaded = await Promise.all(uploadPromises);
-      setUploadedFiles(uploaded);
-      onFilesUploaded(uploaded);
-      setFiles([]);
-      toast.success(`${uploaded.length} arquivo(s) enviado(s) com sucesso`);
-    } catch (error: any) {
-      console.error('Erro ao fazer upload:', error);
-      toast.error(error.message || 'Erro ao fazer upload dos arquivos');
-    } finally {
-      setUploading(false);
-    }
+  const removeUploadedFile = (fileId: string) => {
+    setUploadedFiles((prev) => {
+      const updated = prev.filter((f) => f.id !== fileId);
+      // Notificar o componente pai sobre a remoção
+      onFilesUploaded(updated);
+      return updated;
+    });
   };
 
   return (
@@ -258,22 +264,11 @@ export const FileUpload = ({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-japhub-black">
-              {files.length} arquivo(s) selecionado(s)
+              {uploading ? 'Enviando arquivos...' : `${files.length} arquivo(s) selecionado(s)`}
             </p>
-            <Button
-              onClick={uploadFiles}
-              disabled={uploading}
-              size="sm"
-            >
-              {uploading ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Enviando...
-                </>
-              ) : (
-                'Enviar arquivos'
-              )}
-            </Button>
+            {uploading && (
+              <Loader2 className="h-4 w-4 animate-spin text-info-600" />
+            )}
           </div>
 
           <div className="space-y-2">
@@ -283,10 +278,16 @@ export const FileUpload = ({
                 className="flex items-center justify-between rounded-xl border border-neutral-200 bg-white p-3"
               >
                 <div className="flex items-center gap-3 flex-1 min-w-0">
-                  <File className="h-5 w-5 text-japhub-gray-medium shrink-0" />
+                  {uploading ? (
+                    <Loader2 className="h-5 w-5 text-info-600 animate-spin shrink-0" />
+                  ) : (
+                    <File className="h-5 w-5 text-japhub-gray-medium shrink-0" />
+                  )}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-japhub-black truncate">{file.name}</p>
-                    <p className="text-xs text-japhub-gray-medium">{formatFileSize(file.size)}</p>
+                    <p className="text-xs text-japhub-gray-medium">
+                      {uploading ? 'Enviando...' : formatFileSize(file.size)}
+                    </p>
                   </div>
                 </div>
                 <button
@@ -306,7 +307,7 @@ export const FileUpload = ({
         <div className="space-y-2">
           <p className="text-sm font-medium text-japhub-black">Arquivos enviados:</p>
           <div className="space-y-2">
-            {uploadedFiles.map((file, index) => (
+            {uploadedFiles.map((file) => (
               <div
                 key={file.id}
                 className="flex items-center justify-between rounded-xl border border-success-200 bg-success-50 p-3"
@@ -319,7 +320,7 @@ export const FileUpload = ({
                   </div>
                 </div>
                 <button
-                  onClick={() => removeFile(index)}
+                  onClick={() => removeUploadedFile(file.id)}
                   className="ml-2 p-1 rounded-lg hover:bg-success-100 transition-colors"
                 >
                   <X className="h-4 w-4 text-success-600" />

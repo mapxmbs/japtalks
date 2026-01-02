@@ -121,7 +121,20 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         paymentMethod: request.paymentMethod || undefined,
         isUnaccountedExpense: request.isUnaccountedExpense || false,
       });
-      setUploadedFiles([]);
+      
+      // Carregar anexos existentes no estado uploadedFiles
+      if (request.attachments && request.attachments.length > 0) {
+        const existingFiles: UploadedFile[] = request.attachments.map((attachment) => ({
+          id: attachment.id,
+          filename: attachment.filename,
+          originalName: attachment.originalName,
+          mimeType: attachment.mimeType,
+          size: attachment.size,
+        }));
+        setUploadedFiles(existingFiles);
+      } else {
+        setUploadedFiles([]);
+      }
     }
   }, [isOpen, request, reset]);
 
@@ -256,7 +269,12 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
   });
 
   const handleFilesUploaded = (files: UploadedFile[]) => {
-    setUploadedFiles(files);
+    // Mesclar novos arquivos com os existentes, evitando duplicatas
+    setUploadedFiles((prevFiles) => {
+      const existingIds = new Set(prevFiles.map(f => f.id));
+      const newFiles = files.filter(f => !existingIds.has(f.id));
+      return [...prevFiles, ...newFiles];
+    });
   };
 
   if (!request) return null;
