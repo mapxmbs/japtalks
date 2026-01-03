@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PlusCircle, Filter, Table2, FileText, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { japFinanceApi, costCentersApi, filesApi } from '../../../services/japFinanceApi';
@@ -100,6 +100,7 @@ const INSTALLMENT_PATTERNS: InstallmentPatternConfig[] = [
 
 export const PaymentRequestsPage = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { canCreateRequests, canViewAllRequests, canApprove, canExecutePayments } = useModulePermissions();
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilterKey>('pending');
@@ -174,6 +175,14 @@ export const PaymentRequestsPage = () => {
       return;
     }
 
+    // Se for a opção especial "Compras e gastos 2025", não buscar centros de custo
+    if (departmentId === 'COMPRAS_GASTOS_2025') {
+      setCostCenters([]);
+      setIsLoadingCostCenters(false);
+      setValue('costCenter', ''); // Limpar centro de custo selecionado
+      return;
+    }
+
     try {
       setIsLoadingCostCenters(true);
       const data = await costCentersApi.listCostCenters(departmentId);
@@ -184,7 +193,7 @@ export const PaymentRequestsPage = () => {
     } finally {
       setIsLoadingCostCenters(false);
     }
-  }, []);
+  }, [setValue]);
 
   // Buscar centros de custo ao montar o componente
   useEffect(() => {
@@ -196,6 +205,15 @@ export const PaymentRequestsPage = () => {
   // Atualizar centros de custo quando o departamento mudar
   useEffect(() => {
     if (!selectedDepartmentId) {
+      setCostCenters([]);
+      setValue('costCenter', '');
+      setExpenseItems([]);
+      setSelectedExpenseItem(null);
+      return;
+    }
+
+    // Se for "Compras e gastos 2025", limpar centro de custo e não buscar
+    if (selectedDepartmentId === 'COMPRAS_GASTOS_2025') {
       setCostCenters([]);
       setValue('costCenter', '');
       setExpenseItems([]);
@@ -228,7 +246,17 @@ export const PaymentRequestsPage = () => {
             id: d.id,
             name: d.name,
           }));
-        setDepartments(activeDepartments);
+        
+        // Adicionar opção "Compras e gastos 2025" na lista de departamentos
+        const departmentsWithExpenseType = [
+          ...activeDepartments,
+          {
+            id: 'COMPRAS_GASTOS_2025',
+            name: 'Compras e gastos 2025',
+          },
+        ];
+        
+        setDepartments(departmentsWithExpenseType);
         if (activeDepartments.length === 0) {
           toast.error('Nenhum departamento disponível. Cadastre departamentos no sistema administrativo.');
         }
@@ -373,6 +401,20 @@ export const PaymentRequestsPage = () => {
   useEffect(() => {
     fetchRequests();
   }, [fetchRequests]);
+
+  // Abrir modal de detalhes se houver requestId na query string (vindo de notificação)
+  useEffect(() => {
+    const requestId = searchParams.get('requestId');
+    if (requestId && requests.length > 0) {
+      const request = requests.find(r => r.id === requestId);
+      if (request) {
+        setSelectedRequestForDetails(request);
+        // Limpar query param após abrir o modal
+        searchParams.delete('requestId');
+        setSearchParams(searchParams, { replace: true });
+      }
+    }
+  }, [searchParams, requests, setSearchParams]);
 
   // Funções auxiliares para trabalhar com datas no timezone local
   const formatLocalDate = (date: Date): string => {
@@ -570,6 +612,17 @@ export const PaymentRequestsPage = () => {
         return;
       }
       
+      // Se for "Compras e gastos 2025", definir expenseType e não validar costCenter
+      const isComprasGastos2025 = payload.departmentId === 'COMPRAS_GASTOS_2025';
+      
+      if (isComprasGastos2025) {
+        payload.expenseType = 'Compras e gastos 2025';
+        // Não validar costCenter neste caso
+      } else if (!payload.costCenter) {
+        toast.error('Centro de custo é obrigatório');
+        return;
+      }
+      
       if (!payload.expenseUnitId) {
         toast.error('Unidade da despesa é obrigatória');
         return;
@@ -693,7 +746,7 @@ export const PaymentRequestsPage = () => {
       }
 
       // Verificar se o campo "Unidade da despesa" deve ser ocultado
-      const costCenter = costCenters.find((cc) => cc.code === payload.costCenter);
+      const costCenter = isComprasGastos2025 ? null : costCenters.find((cc) => cc.code === payload.costCenter);
       const shouldHideExpenseUnit = costCenter?.metadata?.hideExpenseUnit;
       
       const prepared: CreatePaymentRequestPayload = {
@@ -716,6 +769,8 @@ export const PaymentRequestsPage = () => {
         expenseUnitId: shouldHideExpenseUnit ? undefined : payload.expenseUnitId,
         paymentMethod: payload.paymentMethod,
         isUnaccountedExpense: payload.isUnaccountedExpense || false,
+        // Se for "Compras e gastos 2025", não enviar costCenter
+        costCenter: isComprasGastos2025 ? '' : payload.costCenter,
         // Incluir parcelas apenas se houver (não incluir para pagamento à vista)
         ...(finalInstallments.length > 0 ? { installments: finalInstallments } : {}),
         // Campos bancários
@@ -964,12 +1019,16 @@ export const PaymentRequestsPage = () => {
             <div className="grid gap-3 md:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2">
-                  Centro de custo *
+                  Centro de custo {selectedDepartmentId !== 'COMPRAS_GASTOS_2025' && '*'}
                   <Tooltip content="Centro de custo que receberá o débito desta despesa." />
                 </span>
               {!selectedDepartmentId ? (
                 <div className="rounded-xl border border-info-200 bg-info-50 px-3 py-2 text-sm text-info-700">
                   Selecione um departamento para listar os centros de custo.
+                </div>
+              ) : selectedDepartmentId === 'COMPRAS_GASTOS_2025' ? (
+                <div className="rounded-xl border border-info-200 bg-info-50 px-3 py-2 text-sm text-info-700">
+                  Centro de custo não é necessário para "Compras e gastos 2025".
                 </div>
               ) : isLoadingCostCenters ? (
                 <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-japhub-gray-medium">
@@ -984,7 +1043,9 @@ export const PaymentRequestsPage = () => {
                 <>
                   <select
                     className={`rounded-xl border ${errors.costCenter ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
-                    {...register('costCenter', { required: 'Centro de custo é obrigatório' })}
+                    {...register('costCenter', { 
+                      required: selectedDepartmentId !== 'COMPRAS_GASTOS_2025' ? 'Centro de custo é obrigatório' : false
+                    })}
                   >
                     <option value="">Selecione um centro de custo</option>
                     {costCenters.map((cc) => (
