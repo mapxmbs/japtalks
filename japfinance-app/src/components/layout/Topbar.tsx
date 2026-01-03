@@ -4,6 +4,7 @@ import { clearAuth, redirectTo } from '@japhub/shared';
 import toast from 'react-hot-toast';
 import { Button } from '../ui/Button';
 import { NotificationCard } from './NotificationCard';
+import { useNotifications } from '../../hooks/useNotifications';
 
 interface TopbarProps {
   user?: {
@@ -25,13 +26,17 @@ export const Topbar = ({
   title, 
   subtitle, 
   actions,
-  notificationCount = 0,
+  notificationCount: propNotificationCount,
   onNotificationClick
 }: TopbarProps) => {
   const [today, setToday] = useState<string>('');
   const [avatarError, setAvatarError] = useState(false);
   const [isNotificationCardOpen, setIsNotificationCardOpen] = useState(false);
   const notificationButtonRef = useRef<HTMLButtonElement>(null);
+  const { unreadCount } = useNotifications();
+  
+  // Usar contador do hook se disponível, senão usar prop
+  const notificationCount = unreadCount ?? propNotificationCount ?? 0;
 
   useEffect(() => {
     const formatter = new Intl.DateTimeFormat('pt-BR', {

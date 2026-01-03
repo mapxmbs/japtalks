@@ -12,7 +12,7 @@ export declare const APP_CONFIG: {
     DASHBOARD_URL: string;
     SUBMISSION_URL: string;
     JAPFINANCE_URL: string;
-    ENVIRONMENT: string;
+    ENVIRONMENT: "development" | "production";
     IS_PRODUCTION: boolean;
     IS_DEVELOPMENT: boolean;
     API_TIMEOUT: number;

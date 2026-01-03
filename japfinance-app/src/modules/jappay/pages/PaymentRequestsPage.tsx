@@ -410,8 +410,9 @@ export const PaymentRequestsPage = () => {
       if (request) {
         setSelectedRequestForDetails(request);
         // Limpar query param após abrir o modal
-        searchParams.delete('requestId');
-        setSearchParams(searchParams, { replace: true });
+        const newSearchParams = new URLSearchParams(searchParams);
+        newSearchParams.delete('requestId');
+        setSearchParams(newSearchParams, { replace: true });
       }
     }
   }, [searchParams, requests, setSearchParams]);

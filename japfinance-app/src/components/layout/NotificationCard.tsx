@@ -1,6 +1,10 @@
 import React, { useEffect, useRef } from 'react';
-import { Wrench, X } from 'lucide-react';
+import { X, Check, CheckCheck, Trash2, AlertCircle, CheckCircle2, Info, AlertTriangle } from 'lucide-react';
 import clsx from 'clsx';
+import { useNotifications } from '../../hooks/useNotifications';
+import { formatDistanceToNow } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { useNavigate } from 'react-router-dom';
 
 interface NotificationCardProps {
   isOpen: boolean;
@@ -8,14 +12,31 @@ interface NotificationCardProps {
   anchorRef?: React.RefObject<HTMLButtonElement>;
 }
 
+const getNotificationIcon = (type: string) => {
+  switch (type) {
+    case 'success':
+      return <CheckCircle2 className="h-4 w-4 text-success-600" />;
+    case 'error':
+      return <AlertCircle className="h-4 w-4 text-error-600" />;
+    case 'warning':
+      return <AlertTriangle className="h-4 w-4 text-warning-600" />;
+    case 'action':
+      return <Info className="h-4 w-4 text-info-600" />;
+    default:
+      return <Info className="h-4 w-4 text-japhub-gray-medium" />;
+  }
+};
+
 export const NotificationCard: React.FC<NotificationCardProps> = ({
   isOpen,
   onClose,
   anchorRef,
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const { notifications, unreadCount, isLoading, markAsRead, markAllAsRead, deleteNotification } = useNotifications();
 
-  // Fechar ao clicar fora do card
+  // Fechar ao clicar fora
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -54,18 +75,62 @@ export const NotificationCard: React.FC<NotificationCardProps> = ({
     };
   }, [isOpen, onClose]);
 
+  const handleNotificationClick = async (notification: any) => {
+    // Marcar como lida
+    if (!notification.isRead) {
+      await markAsRead(notification.id);
+    }
+
+    // Fechar modal primeiro para evitar conflitos
+    onClose();
+
+    // Pequeno delay para garantir que o modal feche antes da navegação
+    setTimeout(() => {
+      // Navegar se tiver URL
+      if (notification.data?.actionUrl) {
+        const actionUrl = notification.data.actionUrl;
+        const resourceId = notification.data?.resourceId;
+        
+        // Se actionUrl já contém o ID no path (notificações antigas), remover e usar apenas a base
+        let basePath = actionUrl.startsWith('/') ? actionUrl : `/${actionUrl}`;
+        
+        // Remover ID do path se existir (ex: /jappay/compliance/ID -> /jappay/compliance)
+        const pathParts = basePath.split('/');
+        const lastPart = pathParts[pathParts.length - 1];
+        // Se a última parte parece ser um UUID (36 caracteres com hífens), remover
+        if (lastPart && lastPart.length === 36 && lastPart.includes('-')) {
+          basePath = pathParts.slice(0, -1).join('/');
+        }
+        
+        // Se tiver resourceId, adicionar como query param
+        if (resourceId) {
+          const separator = basePath.includes('?') ? '&' : '?';
+          const targetPath = `${basePath}${separator}requestId=${resourceId}`;
+          navigate(targetPath, { replace: false });
+        } else {
+          navigate(basePath, { replace: false });
+        }
+      } else if (notification.data?.resourceId && notification.data?.resourceType === 'payment_request') {
+        // Fallback: se tiver resourceId mas não actionUrl, navegar para requests com query param
+        const fallbackPath = `/jappay/requests?requestId=${notification.data.resourceId}`;
+        navigate(fallbackPath, { replace: false });
+      }
+    }, 100);
+  };
+
+  const handleMarkAllAsRead = async () => {
+    try {
+      await markAllAsRead();
+    } catch (error) {
+      console.error('Erro ao marcar todas como lidas:', error);
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
     <>
-      {/* Overlay escuro */}
-      <div
-        className="fixed inset-0 bg-black/20 backdrop-blur-sm z-40 transition-opacity duration-200"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      {/* Card de Notificações */}
+      {/* Card - sem overlay para não afetar outros elementos */}
       <div
         ref={cardRef}
         className={clsx(
@@ -73,21 +138,24 @@ export const NotificationCard: React.FC<NotificationCardProps> = ({
           'bg-white rounded-xl shadow-2xl border border-neutral-200',
           'animate-fade-in',
           'overflow-hidden',
-          'top-16 right-4 sm:right-6 md:right-8 lg:right-10'
+          'top-16 right-4 sm:right-6 md:right-8 lg:right-10',
+          'max-h-[80vh] flex flex-col'
         )}
         role="dialog"
         aria-modal="true"
         aria-label="Notificações"
       >
-        {/* Header do Card */}
+        {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-neutral-200 bg-gradient-to-r from-japhub-gray-light/50 to-transparent">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-japhub-gray-dark text-white">
-              <Wrench className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              <AlertCircle className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             </div>
             <div>
               <h3 className="text-base font-semibold text-japhub-black">Notificações</h3>
-              <p className="text-xs text-japhub-gray-medium">Em desenvolvimento</p>
+              {unreadCount > 0 && (
+                <p className="text-xs text-japhub-gray-medium">{unreadCount} não lidas</p>
+              )}
             </div>
           </div>
           <button
@@ -99,31 +167,100 @@ export const NotificationCard: React.FC<NotificationCardProps> = ({
           </button>
         </div>
 
-        {/* Conteúdo do Card */}
-        <div className="p-6 sm:p-8">
-          <div className="flex flex-col items-center justify-center text-center space-y-4 py-8">
-            <div className="rounded-full bg-warning-100 p-4">
-              <Wrench className="h-8 w-8 text-warning-600" strokeWidth={1.5} aria-hidden="true" />
+        {/* Conteúdo */}
+        <div className="flex-1 overflow-y-auto">
+          {isLoading ? (
+            <div className="p-6 text-center">
+              <p className="text-sm text-japhub-gray-medium">Carregando...</p>
             </div>
-            <div className="space-y-2 max-w-xs">
-              <h4 className="text-lg font-semibold text-japhub-black">
-                Em Desenvolvimento
-              </h4>
-              <p className="text-sm text-japhub-gray-medium leading-relaxed">
-                O sistema de notificações está sendo desenvolvido e estará disponível em breve.
-              </p>
+          ) : notifications.length === 0 ? (
+            <div className="p-6 text-center">
+              <div className="rounded-full bg-japhub-gray-light p-4 w-fit mx-auto mb-4">
+                <CheckCircle2 className="h-8 w-8 text-japhub-gray-medium" />
+              </div>
+              <p className="text-sm text-japhub-gray-medium">Nenhuma notificação</p>
             </div>
-          </div>
+          ) : (
+            <div className="divide-y divide-neutral-200">
+              {notifications.map((notification) => (
+                <div
+                  key={notification.id}
+                  className={clsx(
+                    'p-4 hover:bg-japhub-gray-light/50 transition-colors cursor-pointer',
+                    !notification.isRead && 'bg-info-50/30'
+                  )}
+                  onClick={() => handleNotificationClick(notification)}
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="flex-shrink-0 mt-0.5">
+                      {getNotificationIcon(notification.type)}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <h4 className={clsx(
+                          'text-sm font-medium',
+                          notification.isRead ? 'text-japhub-gray-dark' : 'text-japhub-black'
+                        )}>
+                          {notification.title}
+                        </h4>
+                        {!notification.isRead && (
+                          <span className="flex-shrink-0 h-2 w-2 rounded-full bg-info-600" />
+                        )}
+                      </div>
+                      <p className="text-xs text-japhub-gray-medium mt-1 line-clamp-2">
+                        {notification.message}
+                      </p>
+                      <p className="text-[10px] text-japhub-gray-medium mt-2">
+                        {formatDistanceToNow(new Date(notification.createdAt), {
+                          addSuffix: true,
+                          locale: ptBR,
+                        })}
+                      </p>
+                    </div>
+                    <div className="flex-shrink-0 flex gap-1">
+                      {!notification.isRead && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            markAsRead(notification.id);
+                          }}
+                          className="p-1 rounded hover:bg-japhub-gray-light"
+                          aria-label="Marcar como lida"
+                        >
+                          <Check className="h-3 w-3 text-japhub-gray-medium" />
+                        </button>
+                      )}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteNotification(notification.id);
+                        }}
+                        className="p-1 rounded hover:bg-error-50"
+                        aria-label="Deletar"
+                      >
+                        <Trash2 className="h-3 w-3 text-error-600" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Footer do Card */}
-        <div className="px-5 py-3 border-t border-neutral-200 bg-japhub-gray-light/30">
-          <p className="text-xs text-center text-japhub-gray-medium">
-            Você será notificado quando esta funcionalidade estiver disponível
-          </p>
-        </div>
+        {/* Footer */}
+        {notifications.length > 0 && unreadCount > 0 && (
+          <div className="px-5 py-3 border-t border-neutral-200 bg-japhub-gray-light/30">
+            <button
+              onClick={handleMarkAllAsRead}
+              className="w-full flex items-center justify-center gap-2 text-xs font-medium text-japhub-gray-dark hover:text-japhub-black transition-colors"
+            >
+              <CheckCheck className="h-4 w-4" />
+              Marcar todas como lidas
+            </button>
+          </div>
+        )}
       </div>
     </>
   );
 };
-
