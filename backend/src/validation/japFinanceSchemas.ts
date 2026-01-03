@@ -124,6 +124,35 @@ export const CreatePaymentRequestSchema = z.object({
   beneficiaryName: z.string().max(150).optional(),
   cardLastDigits: z.string().max(4).optional(),
 }).superRefine((data, ctx) => {
+  // Função auxiliar para extrair YYYY-MM-DD de uma string ISO
+  const extractDateFromISO = (isoString: string): string | null => {
+    // Se for formato ISO (YYYY-MM-DDTHH:mm:ss.sssZ ou similar)
+    const match = isoString.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (match) {
+      return `${match[1]}-${match[2]}-${match[3]}`;
+    }
+    return null;
+  };
+
+  // Função auxiliar para normalizar data para YYYY-MM-DD
+  // Usa UTC para garantir consistência independente do timezone do servidor
+  const normalizeDate = (date: Date | string, useUTC: boolean = true): string => {
+    // Se for string, tentar extrair diretamente (isso evita problemas de timezone)
+    if (typeof date === 'string') {
+      const extracted = extractDateFromISO(date);
+      if (extracted) return extracted;
+      // Se não conseguir extrair, converter para Date
+      date = new Date(date);
+    }
+    
+    // Para Date, usar UTC para garantir consistência
+    // Isso garante que a data seja interpretada corretamente independente do timezone do servidor
+    const year = useUTC ? date.getUTCFullYear() : date.getFullYear();
+    const month = String((useUTC ? date.getUTCMonth() : date.getMonth()) + 1).padStart(2, '0');
+    const day = String(useUTC ? date.getUTCDate() : date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
   // No JAPPAY (requestType === 'SUPPLIER'), fornecedor é obrigatório
   if (data.requestType === 'SUPPLIER') {
     if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
@@ -222,11 +251,46 @@ export const CreatePaymentRequestSchema = z.object({
 
   // Validar que dueDate não está no passado (exceto para cartão)
   if (data.dueDate && data.paymentMethod !== 'CARD') {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const dueDate = new Date(data.dueDate);
-    dueDate.setHours(0, 0, 0, 0);
-    if (dueDate < today) {
+    // Usar UTC para garantir consistência independente do timezone do servidor
+    const now = new Date();
+    const todayUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const todayStr = normalizeDate(todayUTC, true);
+    
+    // Normalizar a data recebida
+    let dueDateStr: string;
+    if (data.dueDate instanceof Date) {
+      const utcDate = new Date(Date.UTC(
+        data.dueDate.getUTCFullYear(),
+        data.dueDate.getUTCMonth(),
+        data.dueDate.getUTCDate()
+      ));
+      dueDateStr = normalizeDate(utcDate, true);
+    } else {
+      const dateStr = String(data.dueDate);
+      const extracted = extractDateFromISO(dateStr);
+      if (extracted) {
+        dueDateStr = extracted;
+      } else {
+        const dueDate = new Date(dateStr);
+        if (isNaN(dueDate.getTime())) {
+          ctx.addIssue({
+            path: ['dueDate'],
+            code: z.ZodIssueCode.custom,
+            message: 'Data limite de pagamento inválida.'
+          });
+          return;
+        }
+        const utcDate = new Date(Date.UTC(
+          dueDate.getUTCFullYear(),
+          dueDate.getUTCMonth(),
+          dueDate.getUTCDate()
+        ));
+        dueDateStr = normalizeDate(utcDate, true);
+      }
+    }
+    
+    // Comparar strings YYYY-MM-DD (ordem lexicográfica funciona para datas)
+    if (dueDateStr < todayStr) {
       ctx.addIssue({
         path: ['dueDate'],
         code: z.ZodIssueCode.custom,
@@ -398,8 +462,9 @@ export const SchedulePaymentSchema = z.object({
   };
 
   // Função auxiliar para normalizar data para YYYY-MM-DD
-  const normalizeDate = (date: Date | string): string => {
-    // Se for string, tentar extrair diretamente
+  // Usa UTC para garantir consistência independente do timezone do servidor
+  const normalizeDate = (date: Date | string, useUTC: boolean = true): string => {
+    // Se for string, tentar extrair diretamente (isso evita problemas de timezone)
     if (typeof date === 'string') {
       const extracted = extractDateFromISO(date);
       if (extracted) return extracted;
@@ -407,16 +472,19 @@ export const SchedulePaymentSchema = z.object({
       date = new Date(date);
     }
     
-    // Para Date, usar métodos locais (já está no timezone do servidor)
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
+    // Para Date, usar UTC para garantir consistência
+    // Isso garante que a data seja interpretada corretamente independente do timezone do servidor
+    const year = useUTC ? date.getUTCFullYear() : date.getFullYear();
+    const month = String((useUTC ? date.getUTCMonth() : date.getMonth()) + 1).padStart(2, '0');
+    const day = String(useUTC ? date.getUTCDate() : date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
   };
 
-  // Criar data de hoje no timezone local
+  // Criar data de hoje usando UTC para evitar problemas de timezone
+  // Usar UTC garante que a comparação seja consistente independente do timezone do servidor
   const now = new Date();
-  const todayStr = normalizeDate(now);
+  const todayUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const todayStr = normalizeDate(todayUTC);
 
   // Se tem parcelas, validar cada uma
   if (data.installments && data.installments.length > 0) {
@@ -426,15 +494,21 @@ export const SchedulePaymentSchema = z.object({
       let scheduledDateStr: string;
       
       if (installment.scheduledDate instanceof Date) {
-        scheduledDateStr = normalizeDate(installment.scheduledDate);
+        // Se for Date, usar UTC para garantir consistência
+        const utcDate = new Date(Date.UTC(
+          installment.scheduledDate.getUTCFullYear(),
+          installment.scheduledDate.getUTCMonth(),
+          installment.scheduledDate.getUTCDate()
+        ));
+        scheduledDateStr = normalizeDate(utcDate);
       } else {
         const dateStr = String(installment.scheduledDate);
-        // Tentar extrair diretamente da string ISO primeiro
+        // Tentar extrair diretamente da string ISO primeiro (isso evita problemas de timezone)
         const extracted = extractDateFromISO(dateStr);
         if (extracted) {
           scheduledDateStr = extracted;
         } else {
-          // Se não conseguir extrair, converter para Date e normalizar
+          // Se não conseguir extrair, converter para Date e normalizar usando UTC
           const scheduledDate = new Date(dateStr);
           if (isNaN(scheduledDate.getTime())) {
             ctx.addIssue({
@@ -444,7 +518,13 @@ export const SchedulePaymentSchema = z.object({
             });
             return;
           }
-          scheduledDateStr = normalizeDate(scheduledDate);
+          // Usar UTC para garantir que a data seja interpretada corretamente
+          const utcDate = new Date(Date.UTC(
+            scheduledDate.getUTCFullYear(),
+            scheduledDate.getUTCMonth(),
+            scheduledDate.getUTCDate()
+          ));
+          scheduledDateStr = normalizeDate(utcDate);
         }
       }
       
@@ -464,15 +544,21 @@ export const SchedulePaymentSchema = z.object({
     let scheduledDateStr: string;
     
     if (data.scheduledDate instanceof Date) {
-      scheduledDateStr = normalizeDate(data.scheduledDate);
+      // Se for Date, usar UTC para garantir consistência
+      const utcDate = new Date(Date.UTC(
+        data.scheduledDate.getUTCFullYear(),
+        data.scheduledDate.getUTCMonth(),
+        data.scheduledDate.getUTCDate()
+      ));
+      scheduledDateStr = normalizeDate(utcDate);
     } else {
       const dateStr = String(data.scheduledDate);
-      // Tentar extrair diretamente da string ISO primeiro
+      // Tentar extrair diretamente da string ISO primeiro (isso evita problemas de timezone)
       const extracted = extractDateFromISO(dateStr);
       if (extracted) {
         scheduledDateStr = extracted;
       } else {
-        // Se não conseguir extrair, converter para Date e normalizar
+        // Se não conseguir extrair, converter para Date e normalizar usando UTC
         const scheduledDate = new Date(dateStr);
         if (isNaN(scheduledDate.getTime())) {
           ctx.addIssue({
@@ -482,7 +568,13 @@ export const SchedulePaymentSchema = z.object({
           });
           return;
         }
-        scheduledDateStr = normalizeDate(scheduledDate);
+        // Usar UTC para garantir que a data seja interpretada corretamente
+        const utcDate = new Date(Date.UTC(
+          scheduledDate.getUTCFullYear(),
+          scheduledDate.getUTCMonth(),
+          scheduledDate.getUTCDate()
+        ));
+        scheduledDateStr = normalizeDate(utcDate);
       }
     }
     
