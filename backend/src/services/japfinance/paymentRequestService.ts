@@ -3,6 +3,7 @@ import { prisma } from '../../lib/prisma';
 import { logger } from '../../utils/logger';
 import { shouldSkipCompliance, areItemsSuppliers } from '../../types/costCenter';
 import { evaluateBudgetScenario } from './budgetEngine';
+import { NotificationService } from '../notificationService';
 import {
   BudgetEvaluationInput,
   ComplianceReviewInput,
@@ -1268,6 +1269,78 @@ export class JAPFinanceService {
         budgetValidated: !!budgetCheckResult
       });
 
+      // Notificar gestores e CFO sobre alerta de orçamento quando status é BUDGET_WARNING
+      if (initialStatus === PaymentRequestStatus.BUDGET_WARNING && budgetCheckResult) {
+        try {
+          const budgetAlertRecipients = await NotificationService.getBudgetAlertRecipients(
+            data.departmentId || null,
+            'jappay'
+          );
+          
+          const requester = await tx.user.findUnique({
+            where: { id: requesterId },
+            select: { name: true },
+          });
+
+          const utilizationPercent = budgetCheckResult.thresholdExceeded 
+            ? ((budgetCheckResult.committedBudget + budgetCheckResult.pendingBudget + budgetCheckResult.requestedAmount) / budgetCheckResult.availableBudget * 100).toFixed(1)
+            : 'N/A';
+
+          if (budgetAlertRecipients.length > 0) {
+            await NotificationService.createBulkNotifications(
+              budgetAlertRecipients,
+              '⚠️ Alerta de Orçamento: Solicitação próxima do limite',
+              `Solicitação #${created.id.substring(0, 8)} de ${requester?.name || 'Usuário'} está próxima do limite do orçamento. Centro de custo: ${data.costCenter}. Valor: R$ ${Number(created.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}. Utilização: ${utilizationPercent}%`,
+              'warning',
+              {
+                resourceType: 'payment_request',
+                resourceId: created.id,
+                actionUrl: `/jappay/requests`,
+                costCenter: data.costCenter,
+                utilizationPercent,
+              }
+            );
+          }
+        } catch (error: any) {
+          // Não falhar a criação da solicitação se a notificação falhar
+          logger.error('Erro ao criar notificação de alerta de orçamento:', {
+            error: error?.message,
+            requestId: created.id,
+          });
+        }
+      }
+
+      // Notificar usuários de compliance quando status é COMPLIANCE_PENDING
+      if (finalStatus === PaymentRequestStatus.COMPLIANCE_PENDING) {
+        try {
+          const complianceUserIds = await NotificationService.getComplianceUsers('jappay');
+          const requester = await tx.user.findUnique({
+            where: { id: requesterId },
+            select: { name: true },
+          });
+          
+          if (complianceUserIds.length > 0) {
+            await NotificationService.createBulkNotifications(
+              complianceUserIds,
+              'Nova solicitação aguardando Compliance',
+              `Solicitação #${created.id.substring(0, 8)} de ${requester?.name || 'Usuário'} aguarda análise de compliance. Valor: R$ ${Number(created.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+              'action',
+              {
+                resourceType: 'payment_request',
+                resourceId: created.id,
+                actionUrl: `/jappay/compliance`,
+              }
+            );
+          }
+        } catch (error: any) {
+          // Não falhar a criação da solicitação se a notificação falhar
+          logger.error('Erro ao criar notificação de compliance:', {
+            error: error?.message,
+            requestId: created.id,
+          });
+        }
+      }
+
       // Buscar novamente para garantir que todas as relações estejam atualizadas
       // (parcelas, status, etc.) - especialmente importante quando parcelas foram criadas
       const finalRequest = await tx.paymentRequest.findUnique({
@@ -1576,6 +1649,36 @@ export class JAPFinanceService {
       data: updateData,
       include: PAYMENT_REQUEST_INCLUDE
     });
+    
+    // Notificar usuários de compliance quando reenviado após edição
+    if (wasRejectedOrPending && statusNotExplicitlySet && hasSignificantChanges && updated.status === PaymentRequestStatus.COMPLIANCE_PENDING) {
+      try {
+        const complianceUserIds = await NotificationService.getComplianceUsers('jappay');
+        const requester = await tx.user.findUnique({
+          where: { id: existing.requesterId },
+          select: { name: true },
+        });
+        
+        if (complianceUserIds.length > 0) {
+          await NotificationService.createBulkNotifications(
+            complianceUserIds,
+            'Solicitação reenviada para Compliance',
+            `Solicitação #${id.substring(0, 8)} de ${requester?.name || 'Usuário'} foi editada e reenviada para análise de compliance. Valor: R$ ${Number(existing.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+            'action',
+            {
+              resourceType: 'payment_request',
+              resourceId: id,
+              actionUrl: `/jappay/compliance`,
+            }
+          );
+        }
+      } catch (error: any) {
+        logger.error('Erro ao criar notificação de compliance (reenvio):', {
+          error: error?.message,
+          requestId: id,
+        });
+      }
+    }
 
       // Registrar histórico de status se o status mudou
       const finalStatus = updateData.status || existing.status;
@@ -1773,6 +1876,76 @@ export class JAPFinanceService {
         }
       });
 
+      // Notificar requester sobre o resultado do compliance
+      try {
+        if (input.status === PaymentComplianceStatus.APPROVED) {
+          // Se status mudou para SCHEDULED (schedule já existia), notificar scheduling também
+          if (nextStatus === PaymentRequestStatus.SCHEDULED) {
+            try {
+              const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
+              const requester = await tx.user.findUnique({
+                where: { id: request.requesterId },
+                select: { name: true },
+              });
+              
+              if (schedulingUserIds.length > 0) {
+                await NotificationService.createBulkNotifications(
+                  schedulingUserIds,
+                  'Nova solicitação agendada para pagamento',
+                  `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} foi aprovada em compliance e agendada automaticamente. Valor: R$ ${Number(request.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+                  'action',
+                  {
+                    resourceType: 'payment_request',
+                    resourceId: requestId,
+                    actionUrl: `/jappay/scheduling`,
+                  }
+                );
+              }
+            } catch (error: any) {
+              logger.error('Erro ao criar notificação de scheduling (após compliance):', {
+                error: error?.message,
+                requestId,
+              });
+            }
+          }
+
+          await NotificationService.createNotification({
+            userId: request.requesterId,
+            title: nextStatus === PaymentRequestStatus.SCHEDULED 
+              ? 'Solicitação aprovada e agendada'
+              : 'Solicitação aprovada em Compliance',
+            message: nextStatus === PaymentRequestStatus.SCHEDULED
+              ? `Sua solicitação #${requestId.substring(0, 8)} foi aprovada em compliance e agendada automaticamente para pagamento.`
+              : `Sua solicitação #${requestId.substring(0, 8)} foi aprovada em compliance e está aguardando programação.`,
+            type: 'success',
+            data: {
+              resourceType: 'payment_request',
+              resourceId: requestId,
+              actionUrl: `/jappay/requests`,
+            },
+          });
+        } else if (input.status === PaymentComplianceStatus.REJECTED) {
+          await NotificationService.createNotification({
+            userId: request.requesterId,
+            title: 'Solicitação reprovada em Compliance',
+            message: `Sua solicitação #${requestId.substring(0, 8)} foi reprovada em compliance.${input.notes ? ` Motivo: ${input.notes}` : ''}`,
+            type: 'error',
+            data: {
+              resourceType: 'payment_request',
+              resourceId: requestId,
+              actionUrl: `/jappay/requests`,
+            },
+          });
+        }
+      } catch (error: any) {
+        // Não falhar a revisão se a notificação falhar
+        logger.error('Erro ao criar notificação de compliance:', {
+          error: error?.message,
+          requestId,
+          status: input.status,
+        });
+      }
+
       logger.info('🛡️ Revisão de compliance registrada', {
         requestId,
         status: input.status,
@@ -1912,6 +2085,49 @@ export class JAPFinanceService {
             status: nextStatus
           });
 
+          // Notificar usuários de scheduling quando pagamento é agendado
+          if (nextStatus === PaymentRequestStatus.SCHEDULED) {
+            try {
+              const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
+              const requester = await tx.user.findUnique({
+                where: { id: request.requesterId },
+                select: { name: true },
+              });
+              
+              if (schedulingUserIds.length > 0) {
+                await NotificationService.createBulkNotifications(
+                  schedulingUserIds,
+                  'Nova solicitação agendada para pagamento',
+                  `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} foi agendada para pagamento. Valor: R$ ${Number(request.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+                  'action',
+                  {
+                    resourceType: 'payment_request',
+                    resourceId: requestId,
+                    actionUrl: `/jappay/scheduling`,
+                  }
+                );
+              }
+
+              // Notificar requester
+              await NotificationService.createNotification({
+                userId: request.requesterId,
+                title: 'Solicitação agendada para pagamento',
+                message: `Sua solicitação #${requestId.substring(0, 8)} foi agendada para pagamento.`,
+                type: 'success',
+                data: {
+                  resourceType: 'payment_request',
+                  resourceId: requestId,
+                  actionUrl: `/jappay/requests`,
+                },
+              });
+            } catch (error: any) {
+              logger.error('Erro ao criar notificação de scheduling:', {
+                error: error?.message,
+                requestId,
+              });
+            }
+          }
+
           return {
             schedule: schedules[0], // Retornar o primeiro schedule para compatibilidade
             schedules: schedules, // Retornar todos os schedules
@@ -1993,6 +2209,49 @@ export class JAPFinanceService {
             status: nextStatus
           });
 
+          // Notificar usuários de scheduling quando pagamento é agendado
+          if (nextStatus === PaymentRequestStatus.SCHEDULED) {
+            try {
+              const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
+              const requester = await tx.user.findUnique({
+                where: { id: request.requesterId },
+                select: { name: true },
+              });
+              
+              if (schedulingUserIds.length > 0) {
+                await NotificationService.createBulkNotifications(
+                  schedulingUserIds,
+                  'Nova solicitação agendada para pagamento',
+                  `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} foi agendada para pagamento. Valor: R$ ${Number(request.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+                  'action',
+                  {
+                    resourceType: 'payment_request',
+                    resourceId: requestId,
+                    actionUrl: `/jappay/scheduling`,
+                  }
+                );
+              }
+
+              // Notificar requester
+              await NotificationService.createNotification({
+                userId: request.requesterId,
+                title: 'Solicitação agendada para pagamento',
+                message: `Sua solicitação #${requestId.substring(0, 8)} foi agendada para pagamento.`,
+                type: 'success',
+                data: {
+                  resourceType: 'payment_request',
+                  resourceId: requestId,
+                  actionUrl: `/jappay/requests`,
+                },
+              });
+            } catch (error: any) {
+              logger.error('Erro ao criar notificação de scheduling:', {
+                error: error?.message,
+                requestId,
+              });
+            }
+          }
+
           return {
             schedule: schedules[0],
             schedules: schedules,
@@ -2061,6 +2320,49 @@ export class JAPFinanceService {
           scheduleId: schedule.id,
           status: schedule.status
         });
+
+        // Notificar usuários de scheduling quando pagamento é agendado
+        if (nextStatus === PaymentRequestStatus.SCHEDULED) {
+          try {
+            const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
+            const requester = await tx.user.findUnique({
+              where: { id: request.requesterId },
+              select: { name: true },
+            });
+            
+            if (schedulingUserIds.length > 0) {
+              await NotificationService.createBulkNotifications(
+                schedulingUserIds,
+                'Nova solicitação agendada para pagamento',
+                `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} foi agendada para pagamento. Valor: R$ ${Number(request.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+                'action',
+                {
+                  resourceType: 'payment_request',
+                  resourceId: requestId,
+                  actionUrl: `/jappay/scheduling`,
+                }
+              );
+            }
+
+            // Notificar requester
+            await NotificationService.createNotification({
+              userId: request.requesterId,
+              title: 'Solicitação agendada para pagamento',
+              message: `Sua solicitação #${requestId.substring(0, 8)} foi agendada para pagamento.`,
+              type: 'success',
+              data: {
+                resourceType: 'payment_request',
+                resourceId: requestId,
+                actionUrl: `/jappay/requests`,
+              },
+            });
+          } catch (error: any) {
+            logger.error('Erro ao criar notificação de scheduling:', {
+              error: error?.message,
+              requestId,
+            });
+          }
+        }
 
         return {
           schedule,
@@ -2325,6 +2627,47 @@ export class JAPFinanceService {
       status: updatedSchedule.status
     });
 
+    // Notificar quando pagamento é executado
+    if (nextStatus === PaymentRequestStatus.PAID) {
+      try {
+        // Notificar requester
+        await NotificationService.createNotification({
+          userId: request.requesterId,
+          title: 'Pagamento realizado',
+          message: `Sua solicitação #${request.id.substring(0, 8)} foi paga com sucesso.`,
+          type: 'success',
+          data: {
+            resourceType: 'payment_request',
+            resourceId: request.id,
+            actionUrl: `/jappay/requests`,
+          },
+        });
+
+        // Notificar usuários de accounts paid
+        const accountsPaidUserIds = await NotificationService.getAccountsPaidUsers('jappay');
+        const requester = (request as any).requester;
+        
+        if (accountsPaidUserIds.length > 0) {
+          await NotificationService.createBulkNotifications(
+            accountsPaidUserIds,
+            'Pagamento realizado',
+            `Solicitação #${request.id.substring(0, 8)} de ${requester?.name || 'Usuário'} foi paga. Valor: R$ ${Number(request.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+            'success',
+            {
+              resourceType: 'payment_request',
+              resourceId: request.id,
+              actionUrl: `/jappay/accounts-paid`,
+            }
+          );
+        }
+      } catch (error: any) {
+        logger.error('Erro ao criar notificação de pagamento executado:', {
+          error: error?.message,
+          requestId: request.id,
+        });
+      }
+    }
+
     const mappedRequest = mapPaymentRequest({
       ...(updatedRequest as any),
       requester: (request as any).requester,
@@ -2443,6 +2786,81 @@ export class JAPFinanceService {
         fromStatus: request.status,
         toStatus: input.status
       });
+
+      // Notificar sobre cancelamento
+      if (input.status === PaymentRequestStatus.CANCELED) {
+        try {
+          const requester = await tx.user.findUnique({
+            where: { id: request.requesterId },
+            select: { name: true },
+          });
+
+          // Notificar requester
+          await NotificationService.createNotification({
+            userId: request.requesterId,
+            title: 'Solicitação cancelada',
+            message: `Sua solicitação #${requestId.substring(0, 8)} foi cancelada.${input.notes ? ` Motivo: ${input.notes}` : ''}`,
+            type: 'warning',
+            data: {
+              resourceType: 'payment_request',
+              resourceId: requestId,
+              actionUrl: `/jappay/requests`,
+            },
+          });
+
+          // Notificar usuários de compliance se estava em compliance
+          const wasInCompliance = [
+            PaymentRequestStatus.COMPLIANCE_PENDING,
+            PaymentRequestStatus.COMPLIANCE_REJECTED,
+          ].includes(request.status as any);
+
+          if (wasInCompliance) {
+            const complianceUserIds = await NotificationService.getComplianceUsers('jappay');
+            if (complianceUserIds.length > 0) {
+              await NotificationService.createBulkNotifications(
+                complianceUserIds,
+                'Solicitação cancelada',
+                `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} foi cancelada.${input.notes ? ` Motivo: ${input.notes}` : ''}`,
+                'warning',
+                {
+                  resourceType: 'payment_request',
+                  resourceId: requestId,
+                  actionUrl: `/jappay/compliance`,
+                }
+              );
+            }
+          }
+
+          // Notificar usuários de scheduling se estava agendado ou aguardando agendamento
+          const wasInScheduling = [
+            PaymentRequestStatus.AWAITING_SCHEDULING,
+            PaymentRequestStatus.SCHEDULED,
+          ].includes(request.status as any);
+
+          if (wasInScheduling) {
+            const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
+            if (schedulingUserIds.length > 0) {
+              await NotificationService.createBulkNotifications(
+                schedulingUserIds,
+                'Solicitação cancelada',
+                `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} foi cancelada.${input.notes ? ` Motivo: ${input.notes}` : ''}`,
+                'warning',
+                {
+                  resourceType: 'payment_request',
+                  resourceId: requestId,
+                  actionUrl: `/jappay/scheduling`,
+                }
+              );
+            }
+          }
+        } catch (error: any) {
+          // Não falhar a atualização se a notificação falhar
+          logger.error('Erro ao criar notificação de cancelamento:', {
+            error: error?.message,
+            requestId,
+          });
+        }
+      }
 
       return mapPaymentRequest(updated);
     });

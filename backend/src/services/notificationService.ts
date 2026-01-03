@@ -1,0 +1,723 @@
+import { prisma } from '../lib/prisma';
+import { logger } from '../utils/logger';
+import { notificationStreamService } from './notificationStreamService';
+
+export interface CreateNotificationInput {
+  userId: string;
+  title: string;
+  message: string;
+  type?: 'info' | 'success' | 'warning' | 'error' | 'action';
+  data?: {
+    resourceType?: string;
+    resourceId?: string;
+    actionUrl?: string;
+    [key: string]: any;
+  };
+}
+
+export interface NotificationFilters {
+  isRead?: boolean;
+  type?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export class NotificationService {
+  // Cache para usuários de compliance
+  private static complianceUsersCache: {
+    userIds: string[];
+    lastUpdated: Date;
+    moduleName: string;
+  } | null = null;
+
+  // Cache para usuários de scheduling
+  private static schedulingUsersCache: {
+    userIds: string[];
+    lastUpdated: Date;
+    moduleName: string;
+  } | null = null;
+
+  // Cache para usuários de accounts payable
+  private static accountsPayableUsersCache: {
+    userIds: string[];
+    lastUpdated: Date;
+    moduleName: string;
+  } | null = null;
+
+  // Cache para usuários de accounts paid
+  private static accountsPaidUsersCache: {
+    userIds: string[];
+    lastUpdated: Date;
+    moduleName: string;
+  } | null = null;
+
+  // Cache para usuários CFO
+  private static cfoUsersCache: {
+    userIds: string[];
+    lastUpdated: Date;
+    moduleName: string;
+  } | null = null;
+
+  /**
+   * Criar notificação individual
+   */
+  static async createNotification(input: CreateNotificationInput) {
+    try {
+      const notification = await prisma.notification.create({
+        data: {
+          userId: input.userId,
+          title: input.title,
+          message: input.message,
+          type: input.type || 'info',
+          data: input.data ? JSON.parse(JSON.stringify(input.data)) : null,
+        },
+      });
+
+      logger.info('📬 Notificação criada', {
+        notificationId: notification.id,
+        userId: input.userId,
+        type: input.type,
+      });
+
+      // Enviar notificação em tempo real via SSE
+      try {
+        notificationStreamService.sendNotification(input.userId, notification);
+        
+        // Atualizar contador de não lidas
+        const unreadCount = await this.getUnreadCount(input.userId);
+        notificationStreamService.sendUnreadCountUpdate(input.userId, unreadCount);
+      } catch (error: any) {
+        // Não falhar a criação se o SSE falhar
+        logger.warn('Erro ao enviar notificação via SSE (não crítico):', {
+          error: error?.message,
+          notificationId: notification.id,
+        });
+      }
+
+      return notification;
+    } catch (error: any) {
+      logger.error('Erro ao criar notificação:', {
+        error: error?.message,
+        input,
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Buscar usuários com acesso à Compliance
+   */
+  static async getComplianceUsers(
+    moduleName: 'japfinance' | 'jappay' = 'jappay',
+    useCache = true
+  ): Promise<string[]> {
+    // Verificar cache (válido por 5 minutos)
+    if (useCache && this.complianceUsersCache) {
+      const cacheAge = Date.now() - this.complianceUsersCache.lastUpdated.getTime();
+      const isSameModule = this.complianceUsersCache.moduleName === moduleName;
+      
+      if (isSameModule && cacheAge < 5 * 60 * 1000) {
+        return this.complianceUsersCache.userIds;
+      }
+    }
+
+    try {
+      // Buscar usuários com permissão de compliance
+      const permissions = await prisma.modulePermission.findMany({
+        where: {
+          moduleName,
+          canAccessCompliance: true,
+        },
+        select: { userId: true },
+      });
+
+      // Buscar admins (sempre têm acesso)
+      const admins = await prisma.user.findMany({
+        where: { role: 'admin' },
+        select: { id: true },
+      });
+
+      const userIds = [
+        ...permissions.map(p => p.userId),
+        ...admins.map(a => a.id),
+      ];
+
+      // Remover duplicatas
+      const uniqueUserIds = Array.from(new Set(userIds));
+
+      // Atualizar cache
+      this.complianceUsersCache = {
+        userIds: uniqueUserIds,
+        lastUpdated: new Date(),
+        moduleName,
+      };
+
+      logger.debug('👥 Usuários de compliance carregados', {
+        moduleName,
+        count: uniqueUserIds.length,
+      });
+
+      return uniqueUserIds;
+    } catch (error: any) {
+      logger.error('Erro ao buscar usuários de compliance:', {
+        error: error?.message,
+        moduleName,
+      });
+      return [];
+    }
+  }
+
+  /**
+   * Criar notificações em lote
+   */
+  static async createBulkNotifications(
+    userIds: string[],
+    title: string,
+    message: string,
+    type: 'info' | 'success' | 'warning' | 'error' | 'action' = 'info',
+    data?: any
+  ) {
+    if (userIds.length === 0) {
+      logger.warn('⚠️ Tentativa de criar notificações em lote sem usuários');
+      return { count: 0 };
+    }
+
+    try {
+      const notifications = userIds.map(userId => ({
+        userId,
+        title,
+        message,
+        type,
+        data: data ? JSON.parse(JSON.stringify(data)) : null,
+      }));
+
+      const result = await prisma.notification.createMany({
+        data: notifications,
+      });
+
+      logger.info('📬 Notificações em lote criadas', {
+        count: result.count,
+        type,
+      });
+
+      // Enviar notificações em tempo real via SSE para cada usuário
+      try {
+        // Buscar as notificações criadas para enviar via SSE
+        const createdNotifications = await prisma.notification.findMany({
+          where: {
+            userId: { in: userIds },
+            title,
+            message,
+            type,
+            createdAt: {
+              gte: new Date(Date.now() - 5000), // Últimos 5 segundos
+            },
+          },
+          orderBy: { createdAt: 'desc' },
+          take: userIds.length * 2, // Pegar mais para garantir
+        });
+
+        // Agrupar por userId e enviar
+        const notificationsByUser = new Map<string, any>();
+        createdNotifications.forEach((notif) => {
+          if (!notificationsByUser.has(notif.userId)) {
+            notificationsByUser.set(notif.userId, []);
+          }
+          notificationsByUser.get(notif.userId)!.push(notif);
+        });
+
+        // Enviar para cada usuário
+        for (const [userId, userNotifications] of notificationsByUser.entries()) {
+          userNotifications.forEach((notif: any) => {
+            notificationStreamService.sendNotification(userId, notif);
+          });
+          
+          // Atualizar contador
+          const unreadCount = await this.getUnreadCount(userId);
+          notificationStreamService.sendUnreadCountUpdate(userId, unreadCount);
+        }
+      } catch (error: any) {
+        // Não falhar se o SSE falhar
+        logger.warn('Erro ao enviar notificações em lote via SSE (não crítico):', {
+          error: error?.message,
+        });
+      }
+
+      return result;
+    } catch (error: any) {
+      logger.error('Erro ao criar notificações em lote:', {
+        error: error?.message,
+        userIdsCount: userIds.length,
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Listar notificações do usuário
+   */
+  static async getUserNotifications(userId: string, filters?: NotificationFilters) {
+    try {
+      const where: any = { userId };
+
+      if (filters?.isRead !== undefined) {
+        where.isRead = filters.isRead;
+      }
+
+      if (filters?.type) {
+        where.type = filters.type;
+      }
+
+      const notifications = await prisma.notification.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        take: filters?.limit || 50,
+        skip: filters?.offset || 0,
+      });
+
+      return notifications;
+    } catch (error: any) {
+      logger.error('Erro ao buscar notificações:', {
+        error: error?.message,
+        userId,
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Contar notificações não lidas
+   */
+  static async getUnreadCount(userId: string) {
+    try {
+      return await prisma.notification.count({
+        where: {
+          userId,
+          isRead: false,
+        },
+      });
+    } catch (error: any) {
+      logger.error('Erro ao contar notificações não lidas:', {
+        error: error?.message,
+        userId,
+      });
+      return 0;
+    }
+  }
+
+  /**
+   * Marcar notificação como lida
+   */
+  static async markAsRead(notificationId: string, userId: string) {
+    try {
+      const notification = await prisma.notification.updateMany({
+        where: {
+          id: notificationId,
+          userId, // Garantir que só pode marcar suas próprias notificações
+        },
+        data: { isRead: true },
+      });
+
+      if (notification.count === 0) {
+        throw new Error('Notificação não encontrada ou sem permissão');
+      }
+
+      return { success: true };
+    } catch (error: any) {
+      logger.error('Erro ao marcar notificação como lida:', {
+        error: error?.message,
+        notificationId,
+        userId,
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Marcar todas as notificações como lidas
+   */
+  static async markAllAsRead(userId: string) {
+    try {
+      await prisma.notification.updateMany({
+        where: {
+          userId,
+          isRead: false,
+        },
+        data: { isRead: true },
+      });
+
+      // Atualizar contador via SSE
+      try {
+        const unreadCount = await this.getUnreadCount(userId);
+        notificationStreamService.sendUnreadCountUpdate(userId, unreadCount);
+      } catch (error: any) {
+        logger.warn('Erro ao atualizar contador via SSE (não crítico):', {
+          error: error?.message,
+        });
+      }
+
+      return { success: true };
+    } catch (error: any) {
+      logger.error('Erro ao marcar todas as notificações como lidas:', {
+        error: error?.message,
+        userId,
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Deletar notificação
+   */
+  static async deleteNotification(notificationId: string, userId: string) {
+    try {
+      const notification = await prisma.notification.deleteMany({
+        where: {
+          id: notificationId,
+          userId, // Garantir que só pode deletar suas próprias notificações
+        },
+      });
+
+      if (notification.count === 0) {
+        throw new Error('Notificação não encontrada ou sem permissão');
+      }
+
+      return { success: true };
+    } catch (error: any) {
+      logger.error('Erro ao deletar notificação:', {
+        error: error?.message,
+        notificationId,
+        userId,
+      });
+      throw error;
+    }
+  }
+
+  /**
+   * Buscar usuários com acesso a Scheduling/Accounts Payable
+   */
+  static async getSchedulingUsers(
+    moduleName: 'japfinance' | 'jappay' = 'jappay',
+    useCache = true
+  ): Promise<string[]> {
+    // Verificar cache (válido por 5 minutos)
+    if (useCache && this.schedulingUsersCache) {
+      const cacheAge = Date.now() - this.schedulingUsersCache.lastUpdated.getTime();
+      const isSameModule = this.schedulingUsersCache.moduleName === moduleName;
+      
+      if (isSameModule && cacheAge < 5 * 60 * 1000) {
+        return this.schedulingUsersCache.userIds;
+      }
+    }
+
+    try {
+      const permissions = await prisma.modulePermission.findMany({
+        where: {
+          moduleName,
+          OR: [
+            { canAccessScheduling: true },
+            { canAccessAccountsPayable: true },
+          ],
+        },
+        select: { userId: true },
+      });
+      const admins = await prisma.user.findMany({
+        where: { role: 'admin' },
+        select: { id: true },
+      });
+      const userIds = [
+        ...permissions.map(p => p.userId),
+        ...admins.map(a => a.id),
+      ];
+      const uniqueUserIds = Array.from(new Set(userIds));
+      this.schedulingUsersCache = {
+        userIds: uniqueUserIds,
+        lastUpdated: new Date(),
+        moduleName,
+      };
+      logger.debug('👥 Usuários de scheduling carregados', {
+        moduleName,
+        count: uniqueUserIds.length,
+      });
+      return uniqueUserIds;
+    } catch (error: any) {
+      logger.error('Erro ao buscar usuários de scheduling:', {
+        error: error?.message,
+        moduleName,
+      });
+      return [];
+    }
+  }
+
+  /**
+   * Buscar usuários com acesso a Accounts Payable
+   */
+  static async getAccountsPayableUsers(
+    moduleName: 'japfinance' | 'jappay' = 'jappay',
+    useCache = true
+  ): Promise<string[]> {
+    // Verificar cache (válido por 5 minutos)
+    if (useCache && this.accountsPayableUsersCache) {
+      const cacheAge = Date.now() - this.accountsPayableUsersCache.lastUpdated.getTime();
+      const isSameModule = this.accountsPayableUsersCache.moduleName === moduleName;
+      
+      if (isSameModule && cacheAge < 5 * 60 * 1000) {
+        return this.accountsPayableUsersCache.userIds;
+      }
+    }
+
+    try {
+      const permissions = await prisma.modulePermission.findMany({
+        where: {
+          moduleName,
+          canAccessAccountsPayable: true,
+        },
+        select: { userId: true },
+      });
+      const admins = await prisma.user.findMany({
+        where: { role: 'admin' },
+        select: { id: true },
+      });
+      const userIds = [
+        ...permissions.map(p => p.userId),
+        ...admins.map(a => a.id),
+      ];
+      const uniqueUserIds = Array.from(new Set(userIds));
+      this.accountsPayableUsersCache = {
+        userIds: uniqueUserIds,
+        lastUpdated: new Date(),
+        moduleName,
+      };
+      logger.debug('👥 Usuários de accounts payable carregados', {
+        moduleName,
+        count: uniqueUserIds.length,
+      });
+      return uniqueUserIds;
+    } catch (error: any) {
+      logger.error('Erro ao buscar usuários de accounts payable:', {
+        error: error?.message,
+        moduleName,
+      });
+      return [];
+    }
+  }
+
+  /**
+   * Buscar usuários com acesso a Accounts Paid
+   */
+  static async getAccountsPaidUsers(
+    moduleName: 'japfinance' | 'jappay' = 'jappay',
+    useCache = true
+  ): Promise<string[]> {
+    // Verificar cache (válido por 5 minutos)
+    if (useCache && this.accountsPaidUsersCache) {
+      const cacheAge = Date.now() - this.accountsPaidUsersCache.lastUpdated.getTime();
+      const isSameModule = this.accountsPaidUsersCache.moduleName === moduleName;
+      
+      if (isSameModule && cacheAge < 5 * 60 * 1000) {
+        return this.accountsPaidUsersCache.userIds;
+      }
+    }
+
+    try {
+      const permissions = await prisma.modulePermission.findMany({
+        where: {
+          moduleName,
+          canAccessAccountsPaid: true,
+        },
+        select: { userId: true },
+      });
+      const admins = await prisma.user.findMany({
+        where: { role: 'admin' },
+        select: { id: true },
+      });
+      const userIds = [
+        ...permissions.map(p => p.userId),
+        ...admins.map(a => a.id),
+      ];
+      const uniqueUserIds = Array.from(new Set(userIds));
+      this.accountsPaidUsersCache = {
+        userIds: uniqueUserIds,
+        lastUpdated: new Date(),
+        moduleName,
+      };
+      logger.debug('👥 Usuários de accounts paid carregados', {
+        moduleName,
+        count: uniqueUserIds.length,
+      });
+      return uniqueUserIds;
+    } catch (error: any) {
+      logger.error('Erro ao buscar usuários de accounts paid:', {
+        error: error?.message,
+        moduleName,
+      });
+      return [];
+    }
+  }
+
+  /**
+   * Buscar gestor de um departamento
+   */
+  static async getDepartmentManager(departmentId: string): Promise<string | null> {
+    try {
+      const department = await prisma.department.findUnique({
+        where: { id: departmentId },
+        select: { managerId: true },
+      });
+
+      return department?.managerId || null;
+    } catch (error: any) {
+      logger.error('Erro ao buscar gestor do departamento:', {
+        error: error?.message,
+        departmentId,
+      });
+      return null;
+    }
+  }
+
+  /**
+   * Buscar usuários CFO (admins + usuários com canViewAllCostCenters)
+   */
+  static async getCFOUsers(
+    moduleName: 'japfinance' | 'jappay' = 'jappay',
+    useCache = true
+  ): Promise<string[]> {
+    // Verificar cache (válido por 5 minutos)
+    if (useCache && this.cfoUsersCache) {
+      const cacheAge = Date.now() - this.cfoUsersCache.lastUpdated.getTime();
+      const isSameModule = this.cfoUsersCache.moduleName === moduleName;
+      
+      if (isSameModule && cacheAge < 5 * 60 * 1000) {
+        return this.cfoUsersCache.userIds;
+      }
+    }
+
+    try {
+      // Buscar usuários com permissão de ver todos os centros de custo (CFO/Controller)
+      const permissions = await prisma.modulePermission.findMany({
+        where: {
+          moduleName,
+          canViewAllCostCenters: true,
+        },
+        select: { userId: true },
+      });
+
+      // Buscar admins (sempre têm acesso)
+      const admins = await prisma.user.findMany({
+        where: { role: 'admin' },
+        select: { id: true },
+      });
+
+      const userIds = [
+        ...permissions.map(p => p.userId),
+        ...admins.map(a => a.id),
+      ];
+
+      // Remover duplicatas
+      const uniqueUserIds = Array.from(new Set(userIds));
+
+      // Atualizar cache
+      this.cfoUsersCache = {
+        userIds: uniqueUserIds,
+        lastUpdated: new Date(),
+        moduleName,
+      };
+
+      logger.debug('👥 Usuários CFO carregados', {
+        moduleName,
+        count: uniqueUserIds.length,
+      });
+
+      return uniqueUserIds;
+    } catch (error: any) {
+      logger.error('Erro ao buscar usuários CFO:', {
+        error: error?.message,
+        moduleName,
+      });
+      return [];
+    }
+  }
+
+  /**
+   * Buscar destinatários para alertas de orçamento (gestor + CFO)
+   */
+  static async getBudgetAlertRecipients(
+    departmentId: string | null,
+    moduleName: 'japfinance' | 'jappay' = 'jappay'
+  ): Promise<string[]> {
+    const userIds: string[] = [];
+
+    try {
+      // Buscar gestor do departamento
+      if (departmentId) {
+        const managerId = await this.getDepartmentManager(departmentId);
+        if (managerId) {
+          userIds.push(managerId);
+        }
+      }
+
+      // Buscar CFO
+      const cfoUserIds = await this.getCFOUsers(moduleName);
+      userIds.push(...cfoUserIds);
+
+      // Remover duplicatas
+      const uniqueUserIds = Array.from(new Set(userIds));
+
+      logger.debug('👥 Destinatários de alerta de orçamento carregados', {
+        departmentId,
+        moduleName,
+        count: uniqueUserIds.length,
+      });
+
+      return uniqueUserIds;
+    } catch (error: any) {
+      logger.error('Erro ao buscar destinatários de alerta de orçamento:', {
+        error: error?.message,
+        departmentId,
+        moduleName,
+      });
+      return [];
+    }
+  }
+
+  /**
+   * Invalidar cache de usuários de compliance
+   */
+  static invalidateComplianceUsersCache() {
+    this.complianceUsersCache = null;
+    logger.debug('🗑️ Cache de usuários de compliance invalidado');
+  }
+
+  /**
+   * Invalidar cache de usuários de scheduling
+   */
+  static invalidateSchedulingUsersCache() {
+    this.schedulingUsersCache = null;
+    logger.debug('🗑️ Cache de usuários de scheduling invalidado');
+  }
+
+  /**
+   * Invalidar cache de usuários de accounts payable
+   */
+  static invalidateAccountsPayableUsersCache() {
+    this.accountsPayableUsersCache = null;
+    logger.debug('🗑️ Cache de usuários de accounts payable invalidado');
+  }
+
+  /**
+   * Invalidar cache de usuários de accounts paid
+   */
+  static invalidateAccountsPaidUsersCache() {
+    this.accountsPaidUsersCache = null;
+    logger.debug('🗑️ Cache de usuários de accounts paid invalidado');
+  }
+
+  /**
+   * Invalidar cache de usuários CFO
+   */
+  static invalidateCFOUsersCache() {
+    this.cfoUsersCache = null;
+    logger.debug('🗑️ Cache de usuários CFO invalidado');
+  }
+}
+

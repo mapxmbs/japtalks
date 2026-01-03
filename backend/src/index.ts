@@ -24,6 +24,7 @@ import japFinanceRoutes from './routes/japFinance';
 import costCentersRoutes from './routes/costCenters';
 import filesRoutes from './routes/files';
 import governanceRoutes from './routes/governance';
+import notificationsRoutes from './routes/notifications';
 import { prisma } from './lib/prisma';
 
 // Carregar variáveis de ambiente
@@ -179,6 +180,7 @@ app.use('/api/japfinance', japFinanceRoutes); // JAPFinance
 app.use('/api/cost-centers', costCentersRoutes); // Cost Centers
 app.use('/api/files', filesRoutes); // File Uploads
 app.use('/api/governance', governanceRoutes); // Governance & Audit
+app.use('/api/notifications', notificationsRoutes); // Notifications
 
 // Rota de health check
 app.get('/api/health', (_req, res) => {
