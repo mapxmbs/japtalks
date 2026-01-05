@@ -16,21 +16,90 @@ const getEnvVar = (viteKey, craKey, fallback) => {
     }
     return fallback;
 };
+// Backend de produção — usado como fallback seguro em domínios públicos
+const PROD_BACKEND_API = 'https://japhub-backend-production.up.railway.app/api';
+/**
+ * Detecta ambiente quando a variável não está definida: assume produção se não
+ * for localhost. Isso evita builds de produção caindo em "development".
+ */
+const detectEnv = () => {
+    const env = getEnvVar('VITE_ENVIRONMENT', 'REACT_APP_ENVIRONMENT', '');
+    if (env === 'production' || env === 'development')
+        return env;
+    if (typeof window !== 'undefined') {
+        const origin = window.location.origin || '';
+        const isLocal = origin.includes('localhost') ||
+            origin.includes('127.0.0.1') ||
+            origin.startsWith('http://192.') ||
+            origin.startsWith('http://10.') ||
+            origin.startsWith('http://172.');
+        return isLocal ? 'development' : 'production';
+    }
+    return 'development';
+};
+/**
+ * Define um fallback seguro para a API em produção: tenta usar o domínio atual
+ * se não estiver em localhost. Evita apontar para http://localhost:3001 em prod
+ * quando a env não está configurada no deploy.
+ */
+const getDefaultApiBase = () => {
+    const envValue = getEnvVar('VITE_API_BASE_URL', 'REACT_APP_API_BASE_URL', '');
+    if (envValue)
+        return envValue;
+    const isBrowser = typeof window !== 'undefined';
+    const origin = isBrowser ? window.location.origin : '';
+    const isLocal = origin.includes('localhost') ||
+        origin.includes('127.0.0.1') ||
+        origin.startsWith('http://192.') ||
+        origin.startsWith('http://10.') ||
+        origin.startsWith('http://172.');
+    // Se estamos em um domínio público, usar sempre o backend real
+    if (isBrowser && origin && !isLocal) {
+        return PROD_BACKEND_API;
+    }
+    // Fallback final para desenvolvimento
+    return 'http://localhost:3001/api';
+};
+/**
+ * Obtém URL de serviço com fallback baseado no origin (evita localhost em prod).
+ * Permite um fallback explícito de produção para não depender do domínio atual.
+ */
+const getServiceUrl = (viteKey, craKey, localhostFallback, prodFallback) => {
+    const envValue = getEnvVar(viteKey, craKey, '');
+    if (envValue)
+        return envValue;
+    if (typeof window !== 'undefined') {
+        const origin = window.location.origin || '';
+        const isLocal = origin.includes('localhost') ||
+            origin.includes('127.0.0.1') ||
+            origin.startsWith('http://192.') ||
+            origin.startsWith('http://10.') ||
+            origin.startsWith('http://172.');
+        if (!isLocal) {
+            if (prodFallback)
+                return prodFallback;
+            if (origin)
+                return origin;
+        }
+    }
+    return localhostFallback;
+};
 /**
  * Configuração global da aplicação
  */
 export const APP_CONFIG = {
     // URLs dos serviços (localhost para desenvolvimento, será sobrescrito em produção)
-    API_BASE_URL: getEnvVar('VITE_API_BASE_URL', 'REACT_APP_API_BASE_URL', 'http://localhost:3001/api'),
-    AUTH_URL: getEnvVar('VITE_AUTH_URL', 'REACT_APP_AUTH_URL', 'http://localhost:5175'),
+    API_BASE_URL: getDefaultApiBase(),
+    // Fallback explícito para auth-app em produção, para evitar retornar ao domínio do frontend
+    AUTH_URL: getServiceUrl('VITE_AUTH_URL', 'REACT_APP_AUTH_URL', 'http://localhost:5175', 'https://japhub-authapp.vercel.app'),
     FRONTEND_URL: getEnvVar('VITE_FRONTEND_URL', 'REACT_APP_FRONTEND_URL', 'http://localhost:3000'),
     DASHBOARD_URL: getEnvVar('VITE_DASHBOARD_URL', 'REACT_APP_DASHBOARD_URL', 'http://localhost:5173'),
     SUBMISSION_URL: getEnvVar('VITE_SUBMISSION_URL', 'REACT_APP_SUBMISSION_URL', 'http://localhost:5174'),
     JAPFINANCE_URL: getEnvVar('VITE_JAPFINANCE_URL', 'REACT_APP_JAPFINANCE_URL', 'http://localhost:5176'),
     // Ambiente
-    ENVIRONMENT: getEnvVar('VITE_ENVIRONMENT', 'REACT_APP_ENVIRONMENT', 'development'),
-    IS_PRODUCTION: getEnvVar('VITE_ENVIRONMENT', 'REACT_APP_ENVIRONMENT', 'development') === 'production',
-    IS_DEVELOPMENT: getEnvVar('VITE_ENVIRONMENT', 'REACT_APP_ENVIRONMENT', 'development') === 'development',
+    ENVIRONMENT: detectEnv(),
+    IS_PRODUCTION: detectEnv() === 'production',
+    IS_DEVELOPMENT: detectEnv() === 'development',
     // Configurações de API
     API_TIMEOUT: 10000, // 10 segundos
     API_RETRIES: 3,

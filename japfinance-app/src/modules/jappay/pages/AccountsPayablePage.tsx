@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Clock4, CreditCard, Receipt, CheckCircle2 } from 'lucide-react';
 import { japFinanceApi } from '../../../services/japFinanceApi';
@@ -22,6 +23,7 @@ const ACCOUNTS_PAYABLE_STATUSES: PaymentRequestStatus[] = ['SCHEDULED', 'PAID', 
 type AccountsPayableTabKey = 'pending' | 'completed';
 
 export const AccountsPayablePage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [allRequests, setAllRequests] = useState<PaymentRequest[]>([]);
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
@@ -154,6 +156,21 @@ export const AccountsPayablePage = () => {
   useEffect(() => {
     fetchRequests();
   }, [fetchRequests]);
+
+  // Abrir modal de detalhes se houver requestId na query string (vindo de notificação)
+  useEffect(() => {
+    const requestId = searchParams.get('requestId');
+    if (requestId && allRequests.length > 0) {
+      const request = allRequests.find(r => r.id === requestId);
+      if (request) {
+        setSelectedRequestForDetails(request);
+        // Limpar query param após abrir o modal
+        const newSearchParams = new URLSearchParams(searchParams);
+        newSearchParams.delete('requestId');
+        setSearchParams(newSearchParams, { replace: true });
+      }
+    }
+  }, [searchParams, allRequests, setSearchParams]);
 
   const openMarkAsPaid = async (request: PaymentRequest) => {
     try {

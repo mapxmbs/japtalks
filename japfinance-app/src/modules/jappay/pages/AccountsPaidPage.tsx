@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Filter, CheckCircle2, Receipt, FileText, Upload, CheckSquare2, Square } from 'lucide-react';
 import { japFinanceApi, filesApi } from '../../../services/japFinanceApi';
@@ -28,6 +29,7 @@ const ACCOUNTS_PAID_TABS: FilterTab[] = [
 ];
 
 export const AccountsPaidPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [selectedRequestForHistory, setSelectedRequestForHistory] = useState<PaymentRequest | null>(null);
@@ -124,6 +126,21 @@ export const AccountsPaidPage = () => {
   useEffect(() => {
     fetchRequests();
   }, [fetchRequests]);
+
+  // Abrir modal de detalhes se houver requestId na query string (vindo de notificação)
+  useEffect(() => {
+    const requestId = searchParams.get('requestId');
+    if (requestId && requests.length > 0) {
+      const request = requests.find(r => r.id === requestId);
+      if (request) {
+        setSelectedRequestForDetails(request);
+        // Limpar query param após abrir o modal
+        const newSearchParams = new URLSearchParams(searchParams);
+        newSearchParams.delete('requestId');
+        setSearchParams(newSearchParams, { replace: true });
+      }
+    }
+  }, [searchParams, requests, setSearchParams]);
 
   // Listener para atualizar quando pagamento é executado ou outras ações são realizadas
   useEffect(() => {

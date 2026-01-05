@@ -9,6 +9,7 @@
     "start": "node dist/index.js",
     "postinstall": "prisma generate",
     "test": "jest",
+    "test:notifications": "ts-node scripts/test-notifications.ts",
     "db:migrate": "npx prisma migrate dev",
     "db:generate": "npx prisma generate",
     "db:seed": "ts-node prisma/seed.ts",

@@ -410,8 +410,9 @@ export const PaymentRequestsPage = () => {
       if (request) {
         setSelectedRequestForDetails(request);
         // Limpar query param após abrir o modal
-        searchParams.delete('requestId');
-        setSearchParams(searchParams, { replace: true });
+        const newSearchParams = new URLSearchParams(searchParams);
+        newSearchParams.delete('requestId');
+        setSearchParams(newSearchParams, { replace: true });
       }
     }
   }, [searchParams, requests, setSearchParams]);
@@ -1429,7 +1430,7 @@ export const PaymentRequestsPage = () => {
                       )}
                     </label>
                     <label className="flex flex-col gap-1 text-sm">
-                      <span className="flex items-center gap-2">
+                      <span className="flex items-center gap-2">D
                         Banco *
                         <Tooltip content="Nome do banco" />
                       </span>

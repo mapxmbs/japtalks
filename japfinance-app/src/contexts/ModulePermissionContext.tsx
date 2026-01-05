@@ -56,6 +56,30 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
 
     let isMounted = true;
     const abortController = new AbortController();
+    let loadingTimeout: NodeJS.Timeout | null = null;
+
+    // Timeout de segurança: garantir que isLoading sempre vira false
+    loadingTimeout = setTimeout(() => {
+      if (isMounted) {
+        setIsLoading(false);
+        // Definir permissões padrão em caso de timeout
+        setPermissions({
+          canAccess: false,
+          canCreateRequests: false,
+          canViewAllCostCenters: false,
+          canViewAllRequests: false,
+          canApprove: false,
+          canExecutePayments: false,
+          canAccessDashboard: false,
+          canAccessCompliance: false,
+          canAccessScheduling: false,
+          canAccessAccountsPayable: false,
+          canAccessAccountsPaid: false,
+          canAccessCardExpenses: false,
+          departmentIds: [],
+        });
+      }
+    }, 10000); // 10 segundos máximo
 
     const fetchPermissions = async () => {
       try {
@@ -76,54 +100,63 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
             baseURL = baseURL.slice(0, -4);
           }
         }
-        const response = await axios.get(
+        
+        // Timeout de 8 segundos para a requisição
+        let requestTimeoutId: NodeJS.Timeout | null = null;
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          requestTimeoutId = setTimeout(() => {
+            reject(new Error('Timeout ao buscar permissões'));
+          }, 8000);
+        });
+        
+        const response = await Promise.race([
+          axios.get(
           `/api/module-permissions/check/${moduleName}`,
           {
             ...(baseURL && { baseURL }),
             headers: { Authorization: `Bearer ${token}` },
             signal: abortController.signal, // Suporte a cancelamento
           }
-        );
+          ),
+          timeoutPromise,
+        ]) as any;
+        
+        // Cancelar timeout se a requisição completou com sucesso
+        if (requestTimeoutId) {
+          clearTimeout(requestTimeoutId);
+          requestTimeoutId = null;
+        }
 
         // Verificar se o componente ainda está montado
-        if (!isMounted) return;
+        if (!isMounted) {
+          return;
+        }
 
         if (response.data.success) {
-          console.log(`✅ [ModulePermissionContext] Permissões carregadas para ${moduleName}:`, response.data.data);
-          console.log('📊 [DEBUG] Detalhes das permissões:', {
-            canAccess: response.data.data.canAccess,
-            canCreateRequests: response.data.data.canCreateRequests,
-            canViewAllCostCenters: response.data.data.canViewAllCostCenters,
-            canViewAllRequests: response.data.data.canViewAllRequests,
-            canApprove: response.data.data.canApprove,
-            canExecutePayments: response.data.data.canExecutePayments,
-            canAccessDashboard: response.data.data.canAccessDashboard,
-            canAccessCompliance: response.data.data.canAccessCompliance,
-            canAccessScheduling: response.data.data.canAccessScheduling,
-            canAccessAccountsPayable: response.data.data.canAccessAccountsPayable,
-            canAccessAccountsPaid: response.data.data.canAccessAccountsPaid,
-            canAccessCardExpenses: response.data.data.canAccessCardExpenses,
-          });
           setPermissions(response.data.data);
         } else {
           throw new Error(response.data.message || 'Erro ao buscar permissões');
         }
       } catch (err: any) {
+        // Cancelar timeout em caso de erro também
+        // (o timeout já foi cancelado se a requisição completou, mas garantimos aqui)
+        
+        const duration = Date.now() - startTime;
+        
         // Ignorar erros de cancelamento
         if (err.name === 'AbortError' || err.code === 'ERR_CANCELED') {
           return;
         }
 
-        if (!isMounted) return;
+        if (!isMounted) {
+          return;
+        }
 
-        console.error(`[ModulePermissionContext] Erro ao buscar permissões de módulo ${moduleName}:`, err);
-        console.error('[ModulePermissionContext] Detalhes do erro:', {
-          message: err?.message,
-          response: err?.response?.data,
-          status: err?.response?.status,
-          url: err?.config?.url,
-        });
-        setError(err?.response?.data?.message || 'Erro ao carregar permissões');
+        if (process.env.NODE_ENV === 'development') {
+          console.error(`Erro ao buscar permissões de módulo ${moduleName}:`, err?.message);
+        }
+        
+        setError(err?.response?.data?.message || err?.message || 'Erro ao carregar permissões');
         // Se não conseguir buscar, assume sem permissões
         setPermissions({
           canAccess: false,
@@ -143,6 +176,12 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
       } finally {
         if (isMounted) {
           setIsLoading(false);
+          
+          // Limpar timeout de segurança se ainda estiver ativo
+          if (loadingTimeout) {
+            clearTimeout(loadingTimeout);
+            loadingTimeout = null;
+          }
         }
       }
     };
@@ -152,6 +191,9 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
     // Cleanup: cancelar requisição e marcar como desmontado
     return () => {
       isMounted = false;
+      if (loadingTimeout) {
+        clearTimeout(loadingTimeout);
+      }
       abortController.abort();
     };
   }, [userId, moduleName]);
@@ -159,18 +201,13 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
   // Memoizar funções helper para evitar recriação a cada render
   const hasPermission = useCallback((permission: keyof ModulePermissions): boolean => {
     if (!permissions) {
-      console.warn(`⚠️ [DEBUG] hasPermission(${permission}): permissions is null`);
       return false;
     }
-    const result = permissions[permission] === true;
-    console.log(`🔍 [DEBUG] hasPermission(${permission}):`, result, 'permissions:', permissions);
-    return result;
+    return permissions[permission] === true;
   }, [permissions]);
 
   const canAccessModule = useCallback(() => {
-    const result = hasPermission('canAccess');
-    console.log('🚪 [DEBUG] canAccessModule():', result);
-    return result;
+    return hasPermission('canAccess');
   }, [hasPermission]);
   
   const canCreateRequests = useCallback(() => {
@@ -218,13 +255,14 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
       );
 
       if (response.data.success) {
-        console.log(`[ModulePermissionContext] Permissões atualizadas para ${moduleName}:`, response.data.data);
         setPermissions(response.data.data);
       } else {
         throw new Error(response.data.message || 'Erro ao buscar permissões');
       }
     } catch (err: any) {
-      console.error(`[ModulePermissionContext] Erro ao atualizar permissões de módulo ${moduleName}:`, err);
+        if (process.env.NODE_ENV === 'development') {
+          console.error(`Erro ao atualizar permissões de módulo ${moduleName}:`, err);
+        }
       setError(err?.response?.data?.message || 'Erro ao carregar permissões');
       setPermissions({
         canAccess: false,

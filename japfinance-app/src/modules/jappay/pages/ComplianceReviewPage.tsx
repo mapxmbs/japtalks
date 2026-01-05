@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ShieldCheck, FileCheck2, AlertTriangle } from 'lucide-react';
 import { japFinanceApi } from '../../../services/japFinanceApi';
@@ -31,6 +32,7 @@ const TARGET_STATUSES: PaymentRequestStatus[] = [
 type ComplianceTabKey = 'pending' | 'completed';
 
 export const ComplianceReviewPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [allRequests, setAllRequests] = useState<PaymentRequest[]>([]);
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [selectedRequest, setSelectedRequest] = useState<PaymentRequest | null>(null);
@@ -149,6 +151,21 @@ export const ComplianceReviewPage = () => {
       bankDataVerified: lastReview?.bankDataVerified ?? true,
     });
   };
+
+  // Abrir modal de compliance se houver requestId na query string (vindo de notificação)
+  useEffect(() => {
+    const requestId = searchParams.get('requestId');
+    if (requestId && allRequests.length > 0) {
+      const request = allRequests.find(r => r.id === requestId);
+      if (request) {
+        openComplianceModal(request);
+        // Limpar query param após abrir o modal
+        const newSearchParams = new URLSearchParams(searchParams);
+        newSearchParams.delete('requestId');
+        setSearchParams(newSearchParams, { replace: true });
+      }
+    }
+  }, [searchParams, allRequests, setSearchParams]);
 
   const onSubmitCompliance = handleSubmit(async (payload) => {
     if (!selectedRequest) return;

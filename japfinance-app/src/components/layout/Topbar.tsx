@@ -1,9 +1,10 @@
-import { ReactNode, useEffect, useState, useRef } from 'react';
+import { ReactNode, useEffect, useState, useRef, useCallback, useMemo, memo } from 'react';
 import { BellRing, LogOut, CalendarDays } from 'lucide-react';
 import { clearAuth, redirectTo } from '@japhub/shared';
 import toast from 'react-hot-toast';
 import { Button } from '../ui/Button';
 import { NotificationCard } from './NotificationCard';
+import { useNotifications } from '../../hooks/useNotifications';
 
 interface TopbarProps {
   user?: {
@@ -20,18 +21,25 @@ interface TopbarProps {
   onNotificationClick?: () => void;
 }
 
-export const Topbar = ({ 
+export const Topbar = memo<TopbarProps>(({ 
   user, 
   title, 
   subtitle, 
   actions,
-  notificationCount = 0,
+  notificationCount: propNotificationCount,
   onNotificationClick
 }: TopbarProps) => {
   const [today, setToday] = useState<string>('');
   const [avatarError, setAvatarError] = useState(false);
   const [isNotificationCardOpen, setIsNotificationCardOpen] = useState(false);
   const notificationButtonRef = useRef<HTMLButtonElement>(null);
+  
+  // Usar o hook apenas uma vez no Topbar e passar os dados para NotificationCard
+  const notificationsData = useNotifications();
+  const { unreadCount, notifications, isLoading, markAsRead, markAllAsRead, deleteNotification } = notificationsData;
+  
+  // Usar contador do hook se disponível, senão usar prop
+  const notificationCount = unreadCount ?? propNotificationCount ?? 0;
 
   useEffect(() => {
     const formatter = new Intl.DateTimeFormat('pt-BR', {
@@ -46,6 +54,34 @@ export const Topbar = ({
   useEffect(() => {
     setAvatarError(false);
   }, [user?.picture, user?.avatar]);
+
+  // Verificar se a URL da imagem é válida (memoizada)
+  const isValidImageUrl = useCallback((url?: string): boolean => {
+    if (!url) return false;
+    try {
+      const urlObj = new URL(url);
+      return urlObj.protocol === 'http:' || urlObj.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }, []);
+
+  // Obter URL da imagem com fallback (memoizada)
+  const imageUrl = useMemo(() => {
+    if (user?.picture && isValidImageUrl(user.picture)) {
+      if (avatarError) {
+        setAvatarError(false);
+      }
+      return user.picture;
+    }
+    if (user?.avatar && isValidImageUrl(user.avatar)) {
+      if (avatarError) {
+        setAvatarError(false);
+      }
+      return user.avatar;
+    }
+    return null;
+  }, [user?.picture, user?.avatar, avatarError, isValidImageUrl]);
 
   const handleLogout = async () => {
     await clearAuth();
@@ -128,6 +164,12 @@ export const Topbar = ({
             isOpen={isNotificationCardOpen}
             onClose={() => setIsNotificationCardOpen(false)}
             anchorRef={notificationButtonRef}
+            notifications={notifications}
+            unreadCount={unreadCount}
+            isLoading={isLoading}
+            markAsRead={markAsRead}
+            markAllAsRead={markAllAsRead}
+            deleteNotification={deleteNotification}
           />
 
           <div className="hidden sm:block h-8 w-px bg-gradient-to-b from-transparent via-neutral-200 to-transparent" />
@@ -139,15 +181,24 @@ export const Topbar = ({
               className="flex h-8 w-8 sm:h-9 sm:w-9 md:h-10 md:w-10 items-center justify-center rounded-full bg-japhub-gray-dark font-semibold uppercase text-white text-xs sm:text-sm flex-shrink-0 ring-2 ring-white shadow-sm overflow-hidden"
               aria-hidden="true"
             >
-              {(user?.picture || user?.avatar) && !avatarError ? (
+              {imageUrl && !avatarError ? (
                 <img 
-                  src={user.picture || user.avatar} 
-                  alt={user.name || 'Usuário'} 
+                  src={imageUrl} 
+                  alt={user?.name || 'Usuário'} 
                   className="h-full w-full rounded-full object-cover"
                   onError={() => setAvatarError(true)}
+                  onLoad={() => {
+                    if (avatarError) {
+                      setAvatarError(false);
+                    }
+                  }}
+                  loading="lazy"
+                  crossOrigin="anonymous"
+                  referrerPolicy="no-referrer"
+                  key={imageUrl}
                 />
               ) : (
-                getInitials(user?.name)
+                <span>{getInitials(user?.name)}</span>
               )}
             </div>
             
@@ -185,5 +236,7 @@ export const Topbar = ({
       </div>
     </header>
   );
-};
+});
+
+Topbar.displayName = 'Topbar';
 
