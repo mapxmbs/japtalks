@@ -1430,7 +1430,7 @@ export const PaymentRequestsPage = () => {
                       )}
                     </label>
                     <label className="flex flex-col gap-1 text-sm">
-                      <span className="flex items-center gap-2">
+                      <span className="flex items-center gap-2">D
                         Banco *
                         <Tooltip content="Nome do banco" />
                       </span>

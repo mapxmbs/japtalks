@@ -144,12 +144,19 @@ router.patch('/read-all', authenticateToken, async (req: AuthRequest, res: Respo
  * Aceita token via header Authorization ou query param (para EventSource)
  */
 router.get('/stream', async (req: AuthRequest, res: Response) => {
+  logger.info('📡 [DEBUG] Requisição SSE recebida', {
+    hasQueryToken: !!req.query['token'],
+    hasAuthHeader: !!req.headers.authorization,
+    userAgent: req.headers['user-agent'],
+  });
+
   // EventSource não suporta headers customizados, então aceitamos token via query param
   const tokenFromQuery = req.query['token'] as string | undefined;
   const tokenFromHeader = req.headers.authorization?.replace('Bearer ', '');
   const token = tokenFromHeader || tokenFromQuery;
 
   if (!token) {
+    logger.warn('❌ [DEBUG] Token não fornecido na requisição SSE');
     res.status(401).json({
       success: false,
       message: 'Token não fornecido',
@@ -173,6 +180,11 @@ router.get('/stream', async (req: AuthRequest, res: Response) => {
     
     const decoded = jwt.verify(token, JWT_SECRET) as any;
     
+    logger.info('✅ [DEBUG] Token válido, autenticando usuário', {
+      userId: decoded.id,
+      email: decoded.email,
+    });
+    
     // Adicionar user ao request
     req.user = {
       id: decoded.id,
@@ -183,14 +195,19 @@ router.get('/stream', async (req: AuthRequest, res: Response) => {
     // Continuar com o handler
     const userId = req.user.id;
     
+    logger.info('📡 [DEBUG] Adicionando cliente ao stream SSE', { userId });
+    
     // Adicionar cliente ao stream
     notificationStreamService.addClient(userId, res);
+
+    logger.info('✅ [DEBUG] Cliente adicionado ao stream SSE com sucesso', { userId });
 
     // Manter conexão aberta
     // A conexão será fechada quando o cliente desconectar ou houver erro
   } catch (error: any) {
-    logger.error('Erro ao estabelecer stream SSE:', {
+    logger.error('❌ [DEBUG] Erro ao estabelecer stream SSE:', {
       error: error?.message,
+      stack: error?.stack,
       userId: req.user?.id,
     });
     if (!res.headersSent) {

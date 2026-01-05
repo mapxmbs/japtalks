@@ -38,14 +38,35 @@ export class NotificationStream {
    * Conectar ao stream SSE
    */
   connect(): void {
+    console.log('🔌 [NotificationStream] connect() chamado', {
+      currentReadyState: this.eventSource?.readyState,
+      isConnecting: this.isConnecting,
+      reconnectAttempts: this.reconnectAttempts,
+      timestamp: new Date().toISOString()
+    });
+    
+    // Se já está conectado e aberto, não fazer nada
     if (this.eventSource?.readyState === EventSource.OPEN) {
-      console.log('📡 Stream SSE já está conectado');
+      console.log('📡 [NotificationStream] Stream SSE já está conectado (OPEN)');
       return;
     }
 
+    // Se está conectando, não tentar novamente
     if (this.isConnecting) {
-      console.log('📡 Conexão SSE já está em andamento');
+      console.log('📡 [NotificationStream] Conexão SSE já está em andamento');
       return;
+    }
+
+    // Se está em estado CLOSED ou CONNECTING por muito tempo, fechar e reconectar
+    if (this.eventSource) {
+      const readyState = this.eventSource.readyState;
+      if (readyState === EventSource.CLOSED || (readyState === EventSource.CONNECTING && this.reconnectAttempts > 0)) {
+        console.log('📡 [NotificationStream] Fechando conexão SSE antiga antes de reconectar', {
+          readyState,
+          reconnectAttempts: this.reconnectAttempts
+        });
+        this.disconnect();
+      }
     }
 
     this.isConnecting = true;
@@ -67,24 +88,58 @@ export class NotificationStream {
     try {
       // Criar EventSource com token no header (via query param, já que EventSource não suporta headers customizados)
       // Alternativa: usar fetch com stream ou implementar autenticação via cookie
-      this.eventSource = new EventSource(`${streamUrl}?token=${encodeURIComponent(token)}`);
+      const fullUrl = `${streamUrl}?token=${encodeURIComponent(token)}`;
+      console.log('🔌 [DEBUG] Tentando conectar SSE:', {
+        url: fullUrl.replace(token, '***'),
+        streamUrl,
+        apiUrl,
+        hasToken: !!token,
+        tokenLength: token?.length
+      });
+      
+      this.eventSource = new EventSource(fullUrl);
 
       this.eventSource.onopen = () => {
-        console.log('✅ Conexão SSE estabelecida');
+        console.log('✅ [NotificationStream] onopen disparado - Conexão SSE estabelecida', {
+          readyState: this.eventSource?.readyState,
+          url: this.eventSource?.url,
+          timestamp: new Date().toISOString()
+        });
         this.isConnecting = false;
         this.reconnectAttempts = 0;
+        console.log('✅ [NotificationStream] Estado atualizado: isConnecting=false, reconnectAttempts=0');
       };
 
       this.eventSource.onerror = (error) => {
-        console.error('❌ Erro na conexão SSE:', error);
+        const readyState = this.eventSource?.readyState;
+        console.error('❌ [DEBUG] Erro na conexão SSE:', {
+          error,
+          readyState,
+          readyStateText: readyState === EventSource.CONNECTING ? 'CONNECTING' : readyState === EventSource.OPEN ? 'OPEN' : readyState === EventSource.CLOSED ? 'CLOSED' : 'UNKNOWN',
+          url: this.eventSource?.url,
+          reconnectAttempts: this.reconnectAttempts,
+          withCredentials: (this.eventSource as any)?.withCredentials
+        });
+        
+        // Se readyState é CLOSED, significa que a conexão foi fechada pelo servidor ou falhou
+        if (readyState === EventSource.CLOSED) {
+          console.error('❌ [DEBUG] Conexão SSE foi fechada. Verifique se o servidor está respondendo corretamente.');
+        }
+        
         this.isConnecting = false;
         this.handleReconnect();
       };
 
       // Escutar eventos customizados
       this.eventSource.addEventListener('connected', (event: any) => {
-        const data = JSON.parse(event.data);
-        this.emit('connected', data);
+        console.log('✅ [DEBUG] Evento "connected" recebido:', event);
+        try {
+          const data = JSON.parse(event.data);
+          console.log('✅ [DEBUG] Dados do evento connected:', data);
+          this.emit('connected', data);
+        } catch (error) {
+          console.error('❌ [DEBUG] Erro ao fazer parse do evento connected:', error, event.data);
+        }
       });
 
       this.eventSource.addEventListener('initial-data', (event: any) => {
@@ -93,8 +148,25 @@ export class NotificationStream {
       });
 
       this.eventSource.addEventListener('notification', (event: any) => {
-        const data = JSON.parse(event.data);
-        this.emit('notification', data);
+        console.log('🔔 [NotificationStream] EventSource recebeu evento "notification"', {
+          hasData: !!event.data,
+          dataLength: event.data?.length,
+          eventType: event.type,
+          timestamp: new Date().toISOString()
+        });
+        
+        try {
+          const data = JSON.parse(event.data);
+          console.log('✅ [NotificationStream] Dados parseados:', {
+            notificationId: data.id,
+            title: data.title,
+            type: data.type,
+            userId: data.userId
+          });
+          this.emit('notification', data);
+        } catch (error) {
+          console.error('❌ [NotificationStream] Erro ao fazer parse:', error, event.data);
+        }
       });
 
       this.eventSource.addEventListener('unread-count', (event: any) => {
@@ -103,9 +175,17 @@ export class NotificationStream {
       });
 
       this.eventSource.addEventListener('ping', (event: any) => {
-        const data = JSON.parse(event.data);
-        this.emit('ping', data);
+        try {
+          const data = JSON.parse(event.data);
+          this.emit('ping', data);
+        } catch (error) {
+          // Ping pode vir como comentário simples, ignorar erro de parse
+          // O importante é que a conexão está viva
+        }
       });
+      
+      // Escutar comentários SSE (usados para ping)
+      // EventSource não tem evento específico para comentários, mas eles mantêm a conexão viva
     } catch (error) {
       console.error('❌ Erro ao criar conexão SSE:', error);
       this.isConnecting = false;
@@ -167,14 +247,28 @@ export class NotificationStream {
    */
   private emit(eventType: NotificationEventType, data: any): void {
     const listeners = this.listeners.get(eventType);
+    
+    // LOG DE DEBUG
+    console.log(`📡 [NotificationStream] emit(${eventType})`, {
+      eventType,
+      hasData: !!data,
+      listenersCount: listeners?.size || 0,
+      notificationId: data?.id,
+      timestamp: new Date().toISOString()
+    });
+    
     if (listeners) {
       listeners.forEach((callback) => {
         try {
+          console.log(`📡 [NotificationStream] Executando listener para ${eventType}`);
           callback(data);
+          console.log(`✅ [NotificationStream] Listener executado com sucesso`);
         } catch (error) {
-          console.error(`Erro ao executar listener para ${eventType}:`, error);
+          console.error(`❌ [NotificationStream] Erro ao executar listener:`, error);
         }
       });
+    } else {
+      console.warn(`⚠️ [NotificationStream] NENHUM LISTENER registrado para ${eventType}!`);
     }
   }
 
@@ -182,7 +276,17 @@ export class NotificationStream {
    * Verificar se está conectado
    */
   isConnected(): boolean {
-    return this.eventSource?.readyState === EventSource.OPEN;
+    const isConnected = this.eventSource?.readyState === EventSource.OPEN;
+    if (!isConnected && this.eventSource) {
+      console.log('🔍 [DEBUG] SSE não conectado - readyState:', {
+        readyState: this.eventSource.readyState,
+        CONNECTING: EventSource.CONNECTING,
+        OPEN: EventSource.OPEN,
+        CLOSED: EventSource.CLOSED,
+        url: this.eventSource.url
+      });
+    }
+    return isConnected;
   }
 }
 

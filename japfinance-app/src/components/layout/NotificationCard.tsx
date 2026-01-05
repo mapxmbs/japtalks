@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useMemo, memo } from 'react';
 import { X, Check, CheckCheck, Trash2, AlertCircle, CheckCircle2, Info, AlertTriangle } from 'lucide-react';
 import clsx from 'clsx';
 import { useNotifications } from '../../hooks/useNotifications';
@@ -10,6 +10,13 @@ interface NotificationCardProps {
   isOpen: boolean;
   onClose: () => void;
   anchorRef?: React.RefObject<HTMLButtonElement>;
+  // Receber notificações via props para evitar múltiplas instâncias do hook
+  notifications?: any[];
+  unreadCount?: number;
+  isLoading?: boolean;
+  markAsRead?: (id: string) => Promise<void>;
+  markAllAsRead?: () => Promise<void>;
+  deleteNotification?: (id: string) => Promise<void>;
 }
 
 const getNotificationIcon = (type: string) => {
@@ -27,14 +34,109 @@ const getNotificationIcon = (type: string) => {
   }
 };
 
-export const NotificationCard: React.FC<NotificationCardProps> = ({
+// Componente memoizado para item de notificação
+interface NotificationItemProps {
+  notification: any;
+  onMarkAsRead: (id: string) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+  onClick: (notification: any) => void;
+}
+
+const NotificationItem = memo<NotificationItemProps>(({ notification, onMarkAsRead, onDelete, onClick }) => {
+  const formattedDate = useMemo(
+    () => formatDistanceToNow(new Date(notification.createdAt), {
+      addSuffix: true,
+      locale: ptBR,
+    }),
+    [notification.createdAt]
+  );
+
+  return (
+    <div
+      className={clsx(
+        'p-4 hover:bg-japhub-gray-light/50 transition-colors cursor-pointer',
+        !notification.isRead && 'bg-info-50/30'
+      )}
+      onClick={() => onClick(notification)}
+    >
+      <div className="flex items-start gap-3">
+        <div className="flex-shrink-0 mt-0.5">
+          {getNotificationIcon(notification.type)}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between gap-2">
+            <h4 className={clsx(
+              'text-sm font-medium',
+              notification.isRead ? 'text-japhub-gray-dark' : 'text-japhub-black'
+            )}>
+              {notification.title}
+            </h4>
+            {!notification.isRead && (
+              <span className="flex-shrink-0 h-2 w-2 rounded-full bg-info-600" />
+            )}
+          </div>
+          <p className="text-xs text-japhub-gray-medium mt-1 line-clamp-2">
+            {notification.message}
+          </p>
+          <p className="text-[10px] text-japhub-gray-medium mt-2">
+            {formattedDate}
+          </p>
+        </div>
+        <div className="flex-shrink-0 flex gap-1">
+          {!notification.isRead && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onMarkAsRead(notification.id);
+              }}
+              className="p-1 rounded hover:bg-japhub-gray-light"
+              aria-label="Marcar como lida"
+            >
+              <Check className="h-3 w-3 text-japhub-gray-medium" />
+            </button>
+          )}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(notification.id);
+            }}
+            className="p-1 rounded hover:bg-error-50"
+            aria-label="Deletar"
+          >
+            <Trash2 className="h-3 w-3 text-error-600" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+NotificationItem.displayName = 'NotificationItem';
+
+export const NotificationCard: React.FC<NotificationCardProps> = memo(({
   isOpen,
   onClose,
   anchorRef,
+  notifications: propNotifications,
+  unreadCount: propUnreadCount,
+  isLoading: propIsLoading,
+  markAsRead: propMarkAsRead,
+  markAllAsRead: propMarkAllAsRead,
+  deleteNotification: propDeleteNotification,
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
-  const { notifications, unreadCount, isLoading, markAsRead, markAllAsRead, deleteNotification } = useNotifications();
+  
+  // Se as props foram fornecidas, usar elas. Caso contrário, usar o hook (fallback)
+  // Nota: Hooks devem ser chamados incondicionalmente, mas só usamos se props não existirem
+  const hookData = useNotifications();
+  
+  const notifications = propNotifications ?? hookData.notifications;
+  const unreadCount = propUnreadCount ?? hookData.unreadCount;
+  const isLoading = propIsLoading ?? hookData.isLoading;
+  const markAsRead = propMarkAsRead ?? hookData.markAsRead;
+  const markAllAsRead = propMarkAllAsRead ?? hookData.markAllAsRead;
+  const deleteNotification = propDeleteNotification ?? hookData.deleteNotification;
 
   // Fechar ao clicar fora
   useEffect(() => {
@@ -177,80 +279,27 @@ export const NotificationCard: React.FC<NotificationCardProps> = ({
             <div className="p-6 text-center">
               <div className="rounded-full bg-japhub-gray-light p-4 w-fit mx-auto mb-4">
                 <CheckCircle2 className="h-8 w-8 text-japhub-gray-medium" />
-              </div>
+            </div>
               <p className="text-sm text-japhub-gray-medium">Nenhuma notificação</p>
             </div>
           ) : (
             <div className="divide-y divide-neutral-200">
               {notifications.map((notification) => (
-                <div
+                <NotificationItem
                   key={notification.id}
-                  className={clsx(
-                    'p-4 hover:bg-japhub-gray-light/50 transition-colors cursor-pointer',
-                    !notification.isRead && 'bg-info-50/30'
-                  )}
-                  onClick={() => handleNotificationClick(notification)}
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="flex-shrink-0 mt-0.5">
-                      {getNotificationIcon(notification.type)}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-2">
-                        <h4 className={clsx(
-                          'text-sm font-medium',
-                          notification.isRead ? 'text-japhub-gray-dark' : 'text-japhub-black'
-                        )}>
-                          {notification.title}
-                        </h4>
-                        {!notification.isRead && (
-                          <span className="flex-shrink-0 h-2 w-2 rounded-full bg-info-600" />
-                        )}
-                      </div>
-                      <p className="text-xs text-japhub-gray-medium mt-1 line-clamp-2">
-                        {notification.message}
-                      </p>
-                      <p className="text-[10px] text-japhub-gray-medium mt-2">
-                        {formatDistanceToNow(new Date(notification.createdAt), {
-                          addSuffix: true,
-                          locale: ptBR,
-                        })}
-                      </p>
-                    </div>
-                    <div className="flex-shrink-0 flex gap-1">
-                      {!notification.isRead && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            markAsRead(notification.id);
-                          }}
-                          className="p-1 rounded hover:bg-japhub-gray-light"
-                          aria-label="Marcar como lida"
-                        >
-                          <Check className="h-3 w-3 text-japhub-gray-medium" />
-                        </button>
-                      )}
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          deleteNotification(notification.id);
-                        }}
-                        className="p-1 rounded hover:bg-error-50"
-                        aria-label="Deletar"
-                      >
-                        <Trash2 className="h-3 w-3 text-error-600" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
+                  notification={notification}
+                  onMarkAsRead={markAsRead}
+                  onDelete={deleteNotification}
+                  onClick={handleNotificationClick}
+                />
               ))}
-            </div>
+          </div>
           )}
         </div>
 
         {/* Footer */}
         {notifications.length > 0 && unreadCount > 0 && (
-          <div className="px-5 py-3 border-t border-neutral-200 bg-japhub-gray-light/30">
+        <div className="px-5 py-3 border-t border-neutral-200 bg-japhub-gray-light/30">
             <button
               onClick={handleMarkAllAsRead}
               className="w-full flex items-center justify-center gap-2 text-xs font-medium text-japhub-gray-dark hover:text-japhub-black transition-colors"
@@ -258,9 +307,11 @@ export const NotificationCard: React.FC<NotificationCardProps> = ({
               <CheckCheck className="h-4 w-4" />
               Marcar todas como lidas
             </button>
-          </div>
+        </div>
         )}
       </div>
     </>
   );
-};
+});
+
+NotificationCard.displayName = 'NotificationCard';

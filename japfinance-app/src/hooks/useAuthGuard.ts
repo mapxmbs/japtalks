@@ -26,20 +26,42 @@ export const useAuthGuard = (): AuthGuardState => {
   });
 
   useEffect(() => {
+    console.log('🔐 [useAuthGuard] useEffect iniciado', { timestamp: new Date().toISOString() });
+    
     let mounted = true;
+    let authTimeout: NodeJS.Timeout | null = null;
+
+    // Timeout de segurança: garantir que sempre define isReady após 15 segundos
+    authTimeout = setTimeout(() => {
+      if (mounted && !state.isReady) {
+        console.error('⏱️ [useAuthGuard] TIMEOUT de 15s - forçando isReady = true com erro', {
+          timestamp: new Date().toISOString()
+        });
+        setState({
+          isReady: true, // Definir como true para não travar
+          user: getUser(), // Tentar pegar usuário do localStorage
+          error: 'Timeout ao validar acesso. Continuando...',
+        });
+      }
+    }, 15000);
 
     const initialize = async () => {
+      const startTime = Date.now();
+      console.log('🔐 [useAuthGuard] initialize() iniciado', { timestamp: new Date().toISOString() });
+      
       try {
         const urlParams = new URLSearchParams(window.location.search);
         const authParam = urlParams.get('auth');
 
         if (authParam) {
+          console.log('🔐 [useAuthGuard] Processando authParam da URL');
           const authData = new URLSearchParams(decodeURIComponent(authParam));
           const urlToken = authData.get('token');
           const urlUser = authData.get('user');
           const urlRefreshToken = authData.get('refreshToken');
 
           if (urlToken && urlUser) {
+            console.log('🔐 [useAuthGuard] Salvando credenciais do URL');
             localStorage.setItem('japhub_token', urlToken);
             localStorage.setItem('japhub_user', urlUser);
             if (urlRefreshToken) {
@@ -63,10 +85,27 @@ export const useAuthGuard = (): AuthGuardState => {
           return;
         }
 
-        // apiUrl.build() já retorna a URL completa, então não precisa de baseURL
-        const { data } = await axios.get(apiUrl.permissions.userApps(user.id), {
-          headers: { Authorization: `Bearer ${token}` },
+        // Timeout de 8 segundos para a requisição
+        let requestTimeoutId: NodeJS.Timeout | null = null;
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          requestTimeoutId = setTimeout(() => {
+            console.error('⏱️ [useAuthGuard] Timeout de 8s na requisição de permissões');
+            reject(new Error('Timeout ao verificar permissões'));
+          }, 8000);
         });
+
+        const { data } = await Promise.race([
+          axios.get(apiUrl.permissions.userApps(user.id), {
+          headers: { Authorization: `Bearer ${token}` },
+          }),
+          timeoutPromise,
+        ]) as any;
+        
+        // Cancelar timeout se a requisição completou com sucesso
+        if (requestTimeoutId) {
+          clearTimeout(requestTimeoutId);
+          requestTimeoutId = null;
+        }
 
         const hasPermission = Boolean(data?.data?.[PERMISSION_KEY]);
 
@@ -86,20 +125,41 @@ export const useAuthGuard = (): AuthGuardState => {
             user,
             error: null,
           });
+          if (authTimeout) {
+            clearTimeout(authTimeout);
+            authTimeout = null;
+          }
         }
       } catch (error: any) {
-        console.error('Erro ao validar acesso ao JAPFinance:', error);
+        // Cancelar timeout em caso de erro também
+        // (o timeout já foi cancelado se a requisição completou, mas garantimos aqui)
+        
+        if (process.env.NODE_ENV === 'development') {
+          console.error('Erro ao validar acesso:', error?.message);
+        }
         clearAuth();
         setState({
-          isReady: false,
-          user: null,
-          error: 'Erro ao validar acesso. Redirecionando...',
+          isReady: true, // Definir como true para não travar a aplicação
+          user: getUser(), // Tentar pegar usuário do localStorage mesmo com erro
+          error: error?.response?.data?.message || 'Erro ao validar acesso. Continuando...',
         });
-        setTimeout(() => redirectTo.login(), 2000);
+        if (authTimeout) {
+          clearTimeout(authTimeout);
+          authTimeout = null;
+        }
+        // Não redirecionar automaticamente, deixar o usuário continuar
+        // setTimeout(() => redirectTo.login(), 2000);
       }
     };
 
     initialize();
+
+    return () => {
+      mounted = false;
+      if (authTimeout) {
+        clearTimeout(authTimeout);
+      }
+    };
 
     return () => {
       mounted = false;

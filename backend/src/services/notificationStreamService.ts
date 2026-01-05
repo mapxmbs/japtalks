@@ -55,6 +55,17 @@ class NotificationStreamService {
       totalClients: this.clients.get(userId)!.length,
     });
 
+    // IMPORTANTE: Enviar comentário inicial para estabelecer conexão SSE
+    // O EventSource precisa receber dados imediatamente para sair do estado CONNECTING
+    try {
+      res.write(': connected\n\n');
+      if (typeof (res as any).flush === 'function') {
+        (res as any).flush();
+      }
+    } catch (error: any) {
+      logger.error('Erro ao enviar comentário inicial SSE:', { userId, error: error.message });
+    }
+
     // Enviar mensagem inicial
     this.sendToClient(connection, 'connected', { message: 'Conectado ao stream de notificações' });
 
@@ -96,13 +107,21 @@ class NotificationStreamService {
   sendNotification(userId: string, notification: any): void {
     const userClients = this.clients.get(userId);
     if (!userClients || userClients.length === 0) {
+      logger.warn('⚠️ [NotificationStream] Nenhum cliente conectado para enviar notificação', {
+        userId,
+        notificationId: notification.id,
+        totalClients: this.clients.size,
+        allUserIds: Array.from(this.clients.keys())
+      });
       return; // Nenhum cliente conectado para este usuário
     }
 
-    logger.info('📤 Enviando notificação via SSE', {
+    logger.info('📤 [NotificationStream] Enviando notificação via SSE', {
       userId,
       notificationId: notification.id,
       clients: userClients.length,
+      title: notification.title,
+      type: notification.type
     });
 
     // Enviar para todos os clientes do usuário
@@ -168,11 +187,26 @@ class NotificationStreamService {
   private sendToClient(client: ClientConnection, event: string, data: any): void {
     try {
       const message = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-      client.response.write(message);
-      client.lastPing = new Date();
-    } catch (error: any) {
-      logger.error('Erro ao escrever no stream SSE:', {
+      logger.info('📤 [NotificationStream] Enviando mensagem SSE', {
         userId: client.userId,
+        event,
+        dataSize: message.length,
+        notificationId: data?.id
+      });
+      client.response.write(message);
+      // Forçar flush imediato para garantir que os dados sejam enviados
+      if (typeof (client.response as any).flush === 'function') {
+        (client.response as any).flush();
+      }
+      client.lastPing = new Date();
+      logger.info('✅ [NotificationStream] Mensagem SSE enviada com sucesso', {
+        userId: client.userId,
+        event
+      });
+    } catch (error: any) {
+      logger.error('❌ [NotificationStream] Erro ao escrever no stream SSE:', {
+        userId: client.userId,
+        event,
         error: error.message,
       });
       throw error;
@@ -191,16 +225,31 @@ class NotificationStreamService {
       this.clients.forEach((userClients, userId) => {
         userClients.forEach((client) => {
           try {
-            // Enviar ping
+            // Enviar ping (comentário SSE para manter conexão viva)
+            // Usar comentário simples que não requer parse no cliente
+            client.response.write(`: ping ${now.toISOString()}\n\n`);
+            if (typeof (client.response as any).flush === 'function') {
+              (client.response as any).flush();
+            }
+            
+            // Também enviar evento ping para clientes que escutam
             this.sendToClient(client, 'ping', { timestamp: now.toISOString() });
             
-            // Verificar se a conexão está muito antiga (mais de 5 minutos sem ping)
+            // Verificar se a conexão está muito antiga (mais de 2 minutos sem atividade)
             const timeSinceLastPing = now.getTime() - client.lastPing.getTime();
-            if (timeSinceLastPing > 5 * 60 * 1000) {
+            if (timeSinceLastPing > 2 * 60 * 1000) {
+              logger.warn('Removendo cliente SSE inativo', {
+                userId,
+                timeSinceLastPing: `${Math.round(timeSinceLastPing / 1000)}s`,
+              });
               clientsToRemove.push({ userId, connection: client });
             }
           } catch (error) {
             // Cliente desconectado, remover
+            logger.warn('Erro ao enviar ping, removendo cliente SSE', {
+              userId,
+              error: error instanceof Error ? error.message : 'Unknown error',
+            });
             clientsToRemove.push({ userId, connection: client });
           }
         });
@@ -210,7 +259,7 @@ class NotificationStreamService {
       clientsToRemove.forEach(({ userId, connection }) => {
         this.removeClient(userId, connection);
       });
-    }, 30000); // Ping a cada 30 segundos
+    }, 15000); // Ping a cada 15 segundos (reduzido de 30s para manter conexão mais ativa)
   }
 
   /**

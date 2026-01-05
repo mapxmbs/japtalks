@@ -79,13 +79,22 @@ export class NotificationService {
         type: input.type,
       });
 
-      // Enviar notificação em tempo real via SSE
+      // Enviar notificação em tempo real via SSE IMEDIATAMENTE (sem bloquear)
       try {
+        // Enviar notificação primeiro (mais importante)
         notificationStreamService.sendNotification(input.userId, notification);
         
-        // Atualizar contador de não lidas
-        const unreadCount = await this.getUnreadCount(input.userId);
-        notificationStreamService.sendUnreadCountUpdate(input.userId, unreadCount);
+        // Atualizar contador de forma assíncrona (não bloquear o envio da notificação)
+        this.getUnreadCount(input.userId)
+          .then((unreadCount) => {
+            notificationStreamService.sendUnreadCountUpdate(input.userId, unreadCount);
+          })
+          .catch((error: any) => {
+            logger.warn('Erro ao atualizar contador de não lidas (não crítico):', {
+              error: error?.message,
+              notificationId: notification.id,
+            });
+          });
       } catch (error: any) {
         // Não falhar a criação se o SSE falhar
         logger.warn('Erro ao enviar notificação via SSE (não crítico):', {
@@ -183,59 +192,63 @@ export class NotificationService {
     }
 
     try {
-      const notifications = userIds.map(userId => ({
-        userId,
-        title,
-        message,
-        type,
-        data: data ? JSON.parse(JSON.stringify(data)) : null,
-      }));
-
-      const result = await prisma.notification.createMany({
-        data: notifications,
-      });
+      // Criar notificações individualmente para obter os IDs
+      const notifications = await Promise.all(
+        userIds.map(userId =>
+          prisma.notification.create({
+            data: {
+              userId,
+              title,
+              message,
+              type,
+              data: data ? JSON.parse(JSON.stringify(data)) : null,
+            },
+          })
+        )
+      );
 
       logger.info('📬 Notificações em lote criadas', {
-        count: result.count,
+        count: notifications.length,
         type,
       });
 
-      // Enviar notificações em tempo real via SSE para cada usuário
+      // Enviar notificações em tempo real via SSE para cada usuário (em paralelo)
       try {
-        // Buscar as notificações criadas para enviar via SSE
-        const createdNotifications = await prisma.notification.findMany({
-          where: {
-            userId: { in: userIds },
-            title,
-            message,
-            type,
-            createdAt: {
-              gte: new Date(Date.now() - 5000), // Últimos 5 segundos
-            },
-          },
-          orderBy: { createdAt: 'desc' },
-          take: userIds.length * 2, // Pegar mais para garantir
-        });
-
         // Agrupar por userId e enviar
-        const notificationsByUser = new Map<string, any>();
-        createdNotifications.forEach((notif) => {
+        const notificationsByUser = new Map<string, any[]>();
+        notifications.forEach((notif) => {
           if (!notificationsByUser.has(notif.userId)) {
             notificationsByUser.set(notif.userId, []);
           }
           notificationsByUser.get(notif.userId)!.push(notif);
         });
 
-        // Enviar para cada usuário
-        for (const [userId, userNotifications] of notificationsByUser.entries()) {
+        // Enviar notificações IMEDIATAMENTE para todos os usuários em paralelo
+        const sendPromises = Array.from(notificationsByUser.entries()).map(async ([userId, userNotifications]) => {
+          // Enviar todas as notificações do usuário primeiro
           userNotifications.forEach((notif: any) => {
             notificationStreamService.sendNotification(userId, notif);
           });
           
-          // Atualizar contador
-          const unreadCount = await this.getUnreadCount(userId);
-          notificationStreamService.sendUnreadCountUpdate(userId, unreadCount);
-        }
+          // Atualizar contador de forma assíncrona (não bloquear)
+          this.getUnreadCount(userId)
+            .then((unreadCount) => {
+              notificationStreamService.sendUnreadCountUpdate(userId, unreadCount);
+            })
+            .catch((error: any) => {
+              logger.warn('Erro ao atualizar contador de não lidas em lote (não crítico):', {
+                error: error?.message,
+                userId,
+              });
+            });
+        });
+
+        // Não esperar o resultado, apenas iniciar o envio
+        Promise.all(sendPromises).catch((error: any) => {
+          logger.warn('Erro ao enviar algumas notificações em lote via SSE (não crítico):', {
+            error: error?.message,
+          });
+        });
       } catch (error: any) {
         // Não falhar se o SSE falhar
         logger.warn('Erro ao enviar notificações em lote via SSE (não crítico):', {
@@ -243,7 +256,7 @@ export class NotificationService {
         });
       }
 
-      return result;
+      return { count: notifications.length };
     } catch (error: any) {
       logger.error('Erro ao criar notificações em lote:', {
         error: error?.message,

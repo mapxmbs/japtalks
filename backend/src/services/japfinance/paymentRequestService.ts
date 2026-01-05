@@ -1879,15 +1879,16 @@ export class JAPFinanceService {
       // Notificar requester sobre o resultado do compliance
       try {
         if (input.status === PaymentComplianceStatus.APPROVED) {
-          // Se status mudou para SCHEDULED (schedule já existia), notificar scheduling também
+          // Se status mudou para SCHEDULED (schedule já existia), notificar scheduling e accounts payable também
           if (nextStatus === PaymentRequestStatus.SCHEDULED) {
             try {
-              const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
               const requester = await tx.user.findUnique({
                 where: { id: request.requesterId },
                 select: { name: true },
               });
               
+              // Notificar usuários de scheduling
+              const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
               if (schedulingUserIds.length > 0) {
                 await NotificationService.createBulkNotifications(
                   schedulingUserIds,
@@ -1898,6 +1899,22 @@ export class JAPFinanceService {
                     resourceType: 'payment_request',
                     resourceId: requestId,
                     actionUrl: `/jappay/scheduling`,
+                  }
+                );
+              }
+
+              // Notificar usuários de accounts payable
+              const accountsPayableUserIds = await NotificationService.getAccountsPayableUsers('jappay');
+              if (accountsPayableUserIds.length > 0) {
+                await NotificationService.createBulkNotifications(
+                  accountsPayableUserIds,
+                  'Nova solicitação aguardando pagamento',
+                  `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} foi aprovada em compliance e está aguardando pagamento. Valor: R$ ${Number(request.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+                  'action',
+                  {
+                    resourceType: 'payment_request',
+                    resourceId: requestId,
+                    actionUrl: `/jappay/accounts-payable`,
                   }
                 );
               }
@@ -2088,12 +2105,13 @@ export class JAPFinanceService {
           // Notificar usuários de scheduling quando pagamento é agendado
           if (nextStatus === PaymentRequestStatus.SCHEDULED) {
             try {
-              const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
               const requester = await tx.user.findUnique({
                 where: { id: request.requesterId },
                 select: { name: true },
               });
               
+              // Notificar usuários de scheduling
+              const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
               if (schedulingUserIds.length > 0) {
                 await NotificationService.createBulkNotifications(
                   schedulingUserIds,
@@ -2104,6 +2122,22 @@ export class JAPFinanceService {
                     resourceType: 'payment_request',
                     resourceId: requestId,
                     actionUrl: `/jappay/scheduling`,
+                  }
+                );
+              }
+
+              // Notificar usuários de accounts payable
+              const accountsPayableUserIds = await NotificationService.getAccountsPayableUsers('jappay');
+              if (accountsPayableUserIds.length > 0) {
+                await NotificationService.createBulkNotifications(
+                  accountsPayableUserIds,
+                  'Nova solicitação aguardando pagamento',
+                  `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} está aguardando pagamento. Valor: R$ ${Number(request.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+                  'action',
+                  {
+                    resourceType: 'payment_request',
+                    resourceId: requestId,
+                    actionUrl: `/jappay/accounts-payable`,
                   }
                 );
               }
@@ -2324,12 +2358,13 @@ export class JAPFinanceService {
         // Notificar usuários de scheduling quando pagamento é agendado
         if (nextStatus === PaymentRequestStatus.SCHEDULED) {
           try {
-            const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
             const requester = await tx.user.findUnique({
               where: { id: request.requesterId },
               select: { name: true },
             });
             
+            // Notificar usuários de scheduling
+            const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
             if (schedulingUserIds.length > 0) {
               await NotificationService.createBulkNotifications(
                 schedulingUserIds,
@@ -2340,6 +2375,22 @@ export class JAPFinanceService {
                   resourceType: 'payment_request',
                   resourceId: requestId,
                   actionUrl: `/jappay/scheduling`,
+                }
+              );
+            }
+
+            // Notificar usuários de accounts payable
+            const accountsPayableUserIds = await NotificationService.getAccountsPayableUsers('jappay');
+            if (accountsPayableUserIds.length > 0) {
+              await NotificationService.createBulkNotifications(
+                accountsPayableUserIds,
+                'Nova solicitação aguardando pagamento',
+                `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} está aguardando pagamento. Valor: R$ ${Number(request.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+                'action',
+                {
+                  resourceType: 'payment_request',
+                  resourceId: requestId,
+                  actionUrl: `/jappay/accounts-payable`,
                 }
               );
             }
