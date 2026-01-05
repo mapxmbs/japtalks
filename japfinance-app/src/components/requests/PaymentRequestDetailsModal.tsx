@@ -537,6 +537,190 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           );
         })()}
 
+        {/* Informações da Solicitação */}
+        <div className="rounded-xl border border-neutral-200 bg-white p-5">
+          <h3 className="mb-4 font-semibold text-japhub-black flex items-center gap-2">
+            <FileText className="h-5 w-5 text-info-600" />
+            Informações da Solicitação
+          </h3>
+          <div className="grid gap-4 md:grid-cols-2">
+            {/* Tipo de Solicitação */}
+            <div>
+              <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Tipo de Solicitação</p>
+              <p className="text-sm font-semibold text-japhub-black">
+                {request.requestType === 'INTERNAL' && 'Interna'}
+                {request.requestType === 'SUPPLIER' && 'Fornecedor'}
+                {request.requestType === 'BILLS' && 'Contas'}
+              </p>
+            </div>
+
+            {/* Tipo de Despesa */}
+            {request.expenseType && (
+              <div>
+                <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Tipo de Despesa</p>
+                <p className="text-sm font-semibold text-japhub-black">{request.expenseType}</p>
+              </div>
+            )}
+
+            {/* Prioridade */}
+            {request.priority && (
+              <div>
+                <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Prioridade</p>
+                <p className="text-sm font-semibold text-japhub-black capitalize">{request.priority}</p>
+              </div>
+            )}
+
+            {/* Requer Validação Orçamentária */}
+            <div>
+              <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Validação Orçamentária</p>
+              <p className="text-sm font-semibold text-japhub-black">
+                {request.budgetRequired ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-info-100 px-2.5 py-1 text-xs font-medium text-info-700">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Obrigatória
+                  </span>
+                ) : (
+                  <span className="text-japhub-gray-medium">Não obrigatória</span>
+                )}
+              </p>
+            </div>
+
+            {/* Data de Criação */}
+            <div>
+              <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Data de Criação</p>
+              <p className="text-sm font-semibold text-japhub-black">{formatDate(request.createdAt)}</p>
+            </div>
+
+            {/* Data de Atualização */}
+            {request.updatedAt && (
+              <div>
+                <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Última Atualização</p>
+                <p className="text-sm font-semibold text-japhub-black">{formatDate(request.updatedAt)}</p>
+              </div>
+            )}
+          </div>
+
+          {/* Motivo do Cancelamento */}
+          {request.status === 'CANCELED' && request.cancellationReason && (
+            <div className="mt-4 pt-4 border-t border-neutral-200">
+              <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+                <div className="flex items-start gap-3">
+                  <XCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-xs font-medium text-red-900 uppercase tracking-wide mb-1">Motivo do Cancelamento</p>
+                    <p className="text-sm text-red-800">{request.cancellationReason}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Notas de Compliance */}
+          {request.complianceNotes && (
+            <div className="mt-4 pt-4 border-t border-neutral-200">
+              <div className="rounded-lg border border-info-200 bg-info-50 p-4">
+                <div className="flex items-start gap-3">
+                  <FileText className="h-5 w-5 text-info-600 shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-xs font-medium text-info-900 uppercase tracking-wide mb-1">Notas de Compliance</p>
+                    <p className="text-sm text-info-800">{request.complianceNotes}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Dados Bancários (quando aplicável) */}
+        {(request.bankName || request.agency || request.account || request.pixKey || request.beneficiaryName) && (
+          <div className="rounded-xl border border-neutral-200 bg-white p-5">
+            <h3 className="mb-4 font-semibold text-japhub-black flex items-center gap-2">
+              <Building2 className="h-5 w-5 text-info-600" />
+              Dados Bancários
+            </h3>
+            <div className="grid gap-4 md:grid-cols-2">
+              {request.bankName && (
+                <div>
+                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Banco</p>
+                  <p className="text-sm font-semibold text-japhub-black">{request.bankName}</p>
+                </div>
+              )}
+              {request.agency && (
+                <div>
+                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Agência</p>
+                  <p className="text-sm font-semibold text-japhub-black">{request.agency}</p>
+                </div>
+              )}
+              {request.account && (
+                <div>
+                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Conta</p>
+                  <p className="text-sm font-semibold text-japhub-black">{request.account}</p>
+                </div>
+              )}
+              {request.pixKey && (
+                <div>
+                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Chave PIX</p>
+                  <p className="text-sm font-semibold text-japhub-black">{request.pixKey}</p>
+                </div>
+              )}
+              {request.beneficiaryName && (
+                <div className="md:col-span-2">
+                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Nome do Beneficiário</p>
+                  <p className="text-sm font-semibold text-japhub-black">{request.beneficiaryName}</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Informações de Cartão (quando paymentMethod === 'CARD') */}
+        {request.paymentMethod === 'CARD' && (request.cardLastDigits || request.cardInvoiceDueDate || request.cardInvoiceStatus) && (
+          <div className="rounded-xl border border-neutral-200 bg-white p-5">
+            <h3 className="mb-4 font-semibold text-japhub-black flex items-center gap-2">
+              <CreditCard className="h-5 w-5 text-info-600" />
+              Informações do Cartão
+            </h3>
+            <div className="grid gap-4 md:grid-cols-2">
+              {request.cardLastDigits && (
+                <div>
+                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Últimos Dígitos</p>
+                  <p className="text-sm font-semibold text-japhub-black">**** {request.cardLastDigits}</p>
+                </div>
+              )}
+              {request.cardInvoiceDueDate && (
+                <div>
+                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Vencimento da Fatura</p>
+                  <p className="text-sm font-semibold text-japhub-black">{formatShortDate(request.cardInvoiceDueDate)}</p>
+                </div>
+              )}
+              {request.cardInvoiceStatus && (
+                <div>
+                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Status da Fatura</p>
+                  <p className="text-sm font-semibold text-japhub-black">
+                    {request.cardInvoiceStatus === 'PENDING' && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-yellow-100 px-2.5 py-1 text-xs font-medium text-yellow-700">
+                        Pendente
+                      </span>
+                    )}
+                    {request.cardInvoiceStatus === 'PAID' && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-success-100 px-2.5 py-1 text-xs font-medium text-success-700">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Paga
+                      </span>
+                    )}
+                    {request.cardInvoiceStatus === 'OVERDUE' && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-700">
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                        Vencida
+                      </span>
+                    )}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Alerta de Despesa Não Contabilizada */}
         {request.isUnaccountedExpense && (
           <div className="rounded-xl border border-yellow-300 bg-yellow-50 p-4">
