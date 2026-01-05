@@ -52,6 +52,21 @@ export const Topbar = memo<TopbarProps>(({
     setToday(formatter.format(new Date()));
   }, []);
 
+  // Atualizar título da aba com contador de notificações
+  useEffect(() => {
+    const baseTitle = 'JAPHub';
+    const title = notificationCount > 0 
+      ? `(${notificationCount}) ${baseTitle}`
+      : baseTitle;
+    
+    document.title = title;
+    
+    // Cleanup: restaurar título original quando componente desmontar
+    return () => {
+      document.title = baseTitle;
+    };
+  }, [notificationCount]);
+
   // Resetar erro do avatar quando o avatar mudar
   useEffect(() => {
     setAvatarError(false);
