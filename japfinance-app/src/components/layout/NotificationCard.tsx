@@ -142,6 +142,7 @@ export const NotificationCard: React.FC<NotificationCardProps> = memo(({
   const deleteNotification = propDeleteNotification ?? hookData.deleteNotification;
   const loadNotifications = hookData.loadNotifications;
   
+  
   // Lazy loading: carregar notificações quando o modal abrir
   useEffect(() => {
     if (isOpen && !propNotifications && loadNotifications) {
@@ -165,6 +166,11 @@ export const NotificationCard: React.FC<NotificationCardProps> = memo(({
           return notifications.length;
         } else if (prev < 15) {
           return 15;
+        }
+        // Se uma nova notificação chegou e já estamos mostrando mais de 15, 
+        // garantir que a nova notificação seja visível
+        if (notifications.length > prev) {
+          return Math.min(prev + 1, notifications.length);
         }
         return prev;
       });
@@ -376,6 +382,37 @@ export const NotificationCard: React.FC<NotificationCardProps> = memo(({
       </div>
     </>
   );
+}, (prevProps, nextProps) => {
+  // Comparação customizada para garantir re-render quando notificações mudarem
+  const prevNotifications = prevProps.notifications ?? [];
+  const nextNotifications = nextProps.notifications ?? [];
+  
+  // Se o número de notificações mudou, re-renderizar
+  if (prevNotifications.length !== nextNotifications.length) {
+    return false; // false = re-renderizar
+  }
+  
+  // Se o unreadCount mudou, re-renderizar
+  if (prevProps.unreadCount !== nextProps.unreadCount) {
+    return false;
+  }
+  
+  // Se o isOpen mudou, re-renderizar
+  if (prevProps.isOpen !== nextProps.isOpen) {
+    return false;
+  }
+  
+  // Comparar IDs das primeiras notificações para detectar novas notificações
+  if (prevNotifications.length > 0 && nextNotifications.length > 0) {
+    const prevFirstId = prevNotifications[0]?.id;
+    const nextFirstId = nextNotifications[0]?.id;
+    if (prevFirstId !== nextFirstId) {
+      return false;
+    }
+  }
+  
+  // Se nada mudou, não re-renderizar
+  return true; // true = não re-renderizar
 });
 
 NotificationCard.displayName = 'NotificationCard';

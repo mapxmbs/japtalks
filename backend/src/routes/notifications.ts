@@ -144,10 +144,9 @@ router.patch('/read-all', authenticateToken, async (req: AuthRequest, res: Respo
  * Aceita token via header Authorization ou query param (para EventSource)
  */
 router.get('/stream', async (req: AuthRequest, res: Response) => {
-  logger.info('📡 [DEBUG] Requisição SSE recebida', {
+  logger.info('📡 Requisição SSE recebida', {
     hasQueryToken: !!req.query['token'],
     hasAuthHeader: !!req.headers.authorization,
-    userAgent: req.headers['user-agent'],
   });
 
   // EventSource não suporta headers customizados, então aceitamos token via query param
@@ -156,7 +155,7 @@ router.get('/stream', async (req: AuthRequest, res: Response) => {
   const token = tokenFromHeader || tokenFromQuery;
 
   if (!token) {
-    logger.warn('❌ [DEBUG] Token não fornecido na requisição SSE');
+      logger.warn('❌ Token não fornecido na requisição SSE');
     res.status(401).json({
       success: false,
       message: 'Token não fornecido',
@@ -180,14 +179,18 @@ router.get('/stream', async (req: AuthRequest, res: Response) => {
     
     const decoded = jwt.verify(token, JWT_SECRET) as any;
     
-    logger.info('✅ [DEBUG] Token válido, autenticando usuário', {
-      userId: decoded.id,
+    // O token pode ter 'id' (auth normal) ou 'userId' (Google Auth)
+    const decodedUserId = decoded.id || decoded.userId;
+    
+    logger.info('✅ Token válido, autenticando usuário', {
+      userId: decodedUserId,
       email: decoded.email,
+      role: decoded.role,
     });
     
     // Adicionar user ao request
     req.user = {
-      id: decoded.id,
+      id: decodedUserId,
       email: decoded.email,
       role: decoded.role,
     };
@@ -195,17 +198,24 @@ router.get('/stream', async (req: AuthRequest, res: Response) => {
     // Continuar com o handler
     const userId = req.user.id;
     
-    logger.info('📡 [DEBUG] Adicionando cliente ao stream SSE', { userId });
+    logger.info('📡 Cliente conectando ao SSE', {
+      userId: req.user.id,
+      email: req.user.email,
+      role: req.user.role,
+    });
     
     // Adicionar cliente ao stream
     notificationStreamService.addClient(userId, res);
 
-    logger.info('✅ [DEBUG] Cliente adicionado ao stream SSE com sucesso', { userId });
+    logger.info('✅ Cliente adicionado ao stream SSE com sucesso', { 
+      userId,
+      email: req.user.email 
+    });
 
     // Manter conexão aberta
     // A conexão será fechada quando o cliente desconectar ou houver erro
   } catch (error: any) {
-    logger.error('❌ [DEBUG] Erro ao estabelecer stream SSE:', {
+    logger.error('❌ Erro ao estabelecer stream SSE:', {
       error: error?.message,
       stack: error?.stack,
       userId: req.user?.id,

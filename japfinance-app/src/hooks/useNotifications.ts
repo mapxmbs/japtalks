@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { notificationApi, Notification } from '../services/notificationApi';
 import { notificationStream } from '../services/notificationStream';
+import { playNotificationSound } from '../utils/notificationSound';
 
 // Variável estática compartilhada para garantir que apenas uma instância gerencie o SSE
 let globalSseInitialized = false;
@@ -181,6 +182,11 @@ export const useNotifications = (shouldLoadImmediately: boolean = true) => {
         if (exists) {
           return prev;
         }
+        
+        // Tocar som apenas para novas notificações (não duplicadas)
+        // O som tem cooldown de 2 segundos para evitar múltiplos sons em sequência
+        playNotificationSound();
+        
         return [notification, ...prev].slice(0, 50); // Manter apenas as 50 mais recentes
       });
       

@@ -41,6 +41,7 @@ export const Topbar = memo<TopbarProps>(({
   
   // Usar contador do hook se disponível, senão usar prop
   const notificationCount = unreadCount ?? propNotificationCount ?? 0;
+  
 
   useEffect(() => {
     const formatter = new Intl.DateTimeFormat('pt-BR', {
@@ -237,6 +238,18 @@ export const Topbar = memo<TopbarProps>(({
       </div>
     </header>
   );
+}, (prevProps, nextProps) => {
+  // Comparação customizada: sempre re-renderizar se props importantes mudarem
+  // O Topbar precisa re-renderizar quando o usuário muda ou quando há ações
+  if (prevProps.user?.id !== nextProps.user?.id) {
+    return false; // Re-renderizar
+  }
+  if (prevProps.title !== nextProps.title) {
+    return false; // Re-renderizar
+  }
+  // Para outras props, usar comparação padrão (shallow)
+  // Nota: notifications e unreadCount vêm do hook interno, não das props
+  return true; // Não re-renderizar (mas o hook interno vai forçar re-render se necessário)
 });
 
 Topbar.displayName = 'Topbar';
