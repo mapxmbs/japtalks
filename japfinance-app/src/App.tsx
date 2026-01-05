@@ -66,12 +66,9 @@ const App = () => {
                       </ModulePermissionGuard>
                     } 
                   />
-                  {/* Redirecionar /dashboard antigo para /jappay/dashboard */}
-                  <Route path="/dashboard" element={<Navigate to="/jappay/dashboard" replace />} />
-                  
-                  {/* JAPPay Module Routes */}
-                  {/* Redirecionar /jappay para o dashboard do JAPPAY */}
-                  <Route path="/jappay" element={<Navigate to="/jappay/dashboard" replace />} />
+                  {/* Redirecionar rotas antigas para o seletor de módulos */}
+                  <Route path="/dashboard" element={<Navigate to="/modules" replace />} />
+                  <Route path="/jappay" element={<Navigate to="/modules" replace />} />
                   <Route 
                     path="/jappay/dashboard" 
                     element={

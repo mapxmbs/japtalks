@@ -1,17 +1,15 @@
 import React, { useCallback } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Wallet,
   Home,
   ChevronRight,
   LayoutGrid,
   AlertCircle,
+  ArrowLeft,
 } from 'lucide-react';
-import clsx from 'clsx';
 import { redirectTo } from '@japhub/shared';
 import { Module } from '../../hooks/useModuleSidebar';
-import { useModuleExpansion } from '../../hooks/useModuleExpansion';
-import { ModuleDropdown } from './ModuleDropdown';
 import { SingleModuleView } from './SingleModuleView';
 import { Skeleton } from '../ui/Skeleton';
 
@@ -40,38 +38,21 @@ interface ModuleSidebarContentProps {
 }
 
 export const ModuleSidebarContent = ({
-  activeModule,
   currentModule,
-  filteredModules,
-  filteredRoutes,
-  getFirstAvailableRoute,
   getModuleRoutes,
-  jappay,
-  japfinance,
   isLoading,
   onNavigate,
 }: ModuleSidebarContentProps) => {
-  const location = useLocation();
-  const isDashboardActive = location.pathname === '/jappay/dashboard' || location.pathname === '/dashboard';
-  
-  // Lógica adaptativa: determinar se deve usar dropdown
-  const shouldUseDropdown = filteredModules.length > 1;
-  const singleModule = filteredModules.length === 1 ? filteredModules[0] : null;
-
-  // Hook de expansão (apenas se usar dropdown)
-  const { expandedModules, toggleModule, isExpanded } = useModuleExpansion({
-    activeModule,
-    allowMultiple: false, // Apenas um expandido por vez
-  });
+  const navigate = useNavigate();
 
   const handleReturnToApps = () => {
     redirectTo.apps('japfinance');
   };
 
-  // Memoizar callback de toggle para evitar re-renders
-  const handleToggleModule = useCallback((moduleId: string) => {
-    toggleModule(moduleId);
-  }, [toggleModule]);
+  const handleReturnToModuleSelector = () => {
+    navigate('/modules');
+    onNavigate?.();
+  };
 
   // Handler para fechar sidebar ao navegar (apenas em mobile)
   const handleNavClick = useCallback(() => {
@@ -87,9 +68,9 @@ export const ModuleSidebarContent = ({
       <div className="space-y-3 pb-4 border-b border-neutral-200">
         <div className="flex items-center justify-between gap-2">
           <NavLink 
-            to="/jappay/dashboard" 
+            to="/modules" 
             className="block group" 
-            aria-label="Ir para dashboard principal"
+            aria-label="Ir para seletor de módulos"
             onClick={handleNavClick}
           >
             <span className="inline-flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-white transition-all group-hover:bg-black">
@@ -122,85 +103,56 @@ export const ModuleSidebarContent = ({
         </div>
       </div>
 
-      {/* Dashboard como item especial - apenas quando estiver no módulo JAPPAY */}
-      {activeModule === 'jappay' && (
-        <div className="pb-3">
-          <NavLink
-            to="/jappay/dashboard"
-            onClick={handleNavClick}
-            className={({ isActive }) =>
-              clsx(
-                'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200',
-                'hover:bg-japhub-gray-light hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2',
-                'active:scale-[0.98]',
-                isActive || isDashboardActive
-                  ? 'bg-japhub-gray-light text-japhub-black font-medium shadow-sm'
-                  : 'text-japhub-gray-medium hover:text-japhub-black'
-              )
-            }
-            aria-current={isDashboardActive ? 'page' : undefined}
-          >
-            <Home 
-              className="h-4 w-4 flex-shrink-0" 
-              strokeWidth={isDashboardActive ? 2 : 1.5}
-              aria-hidden="true" 
-            />
-            <span className="text-sm">Dashboard</span>
-          </NavLink>
-        </div>
-      )}
+      {/* Botão para voltar ao seletor de módulos */}
+      <div className="pb-3">
+        <button
+          onClick={handleReturnToModuleSelector}
+          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-japhub-gray-light text-japhub-gray-dark transition-all duration-200 hover:bg-japhub-gray-medium hover:text-japhub-black hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2 active:scale-95"
+          title="Voltar ao seletor de módulos"
+          aria-label="Voltar ao seletor de módulos"
+        >
+          <ArrowLeft className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+          <span className="text-sm font-medium">Selecionar Módulo</span>
+        </button>
+      </div>
 
       {/* Separador Visual */}
-      {filteredModules.length > 0 && (
-        <div className="py-2">
-          <div className="h-px bg-gradient-to-r from-transparent via-neutral-200 to-transparent" />
-        </div>
-      )}
+      <div className="py-2">
+        <div className="h-px bg-gradient-to-r from-transparent via-neutral-200 to-transparent" />
+      </div>
 
-      {/* Conteúdo da Navegação - Lógica Adaptativa */}
+      {/* Conteúdo da Navegação - Apenas rotas do módulo atual */}
       {isLoading ? (
         <div className="flex-1 py-6 space-y-3">
           <Skeleton variant="rectangular" width="100%" height={80} className="rounded-lg" />
           <Skeleton variant="rectangular" width="100%" height={80} className="rounded-lg" />
           <Skeleton variant="rectangular" width="100%" height={60} className="rounded-lg" />
         </div>
-      ) : filteredModules.length === 0 ? (
+      ) : !currentModule ? (
         <div className="flex flex-col items-center justify-center py-12 text-center px-4">
           <div className="rounded-full bg-japhub-gray-light p-4 mb-4">
             <AlertCircle className="h-8 w-8 text-japhub-gray-medium" aria-hidden="true" />
           </div>
           <p className="text-sm font-semibold text-japhub-black mb-2">
-            Nenhum módulo disponível
+            Nenhum módulo selecionado
           </p>
-          <p className="text-xs text-japhub-gray-medium leading-relaxed max-w-xs">
-            Você não tem permissão para acessar nenhum módulo no momento. Entre em contato com o administrador do sistema.
+          <p className="text-xs text-japhub-gray-medium leading-relaxed max-w-xs mb-4">
+            Selecione um módulo para ver as opções de navegação.
           </p>
+          <button
+            onClick={handleReturnToModuleSelector}
+            className="px-4 py-2 rounded-lg bg-japhub-gray-dark text-white text-sm font-medium hover:bg-black transition-colors"
+          >
+            Ir para Seletor de Módulos
+          </button>
         </div>
-      ) : shouldUseDropdown ? (
-        // CASO 1: 2+ módulos - usar dropdowns
-        <nav className="flex-1 py-6 space-y-2" aria-label="Módulos disponíveis">
-          {filteredModules.map((module) => (
-            <ModuleDropdown
-              key={module.id}
-              module={module}
-              isExpanded={isExpanded(module.id)}
-              onToggle={() => handleToggleModule(module.id)}
-              activeModule={activeModule}
-              getModuleRoutes={getModuleRoutes}
-              jappay={jappay}
-              japfinance={japfinance}
-              onNavigate={handleNavClick}
-            />
-          ))}
-        </nav>
-      ) : singleModule ? (
-        // CASO 2: Apenas 1 módulo - mostrar rotas diretas (sem dropdown)
+      ) : (
         <SingleModuleView
-          module={singleModule}
-          routes={getModuleRoutes(singleModule)}
+          module={currentModule}
+          routes={getModuleRoutes(currentModule)}
           onNavigate={handleNavClick}
         />
-      ) : null}
+      )}
     </div>
   );
 };
