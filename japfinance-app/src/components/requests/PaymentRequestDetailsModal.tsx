@@ -544,16 +544,6 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             Informações da Solicitação
           </h3>
           <div className="grid gap-4 md:grid-cols-2">
-            {/* Tipo de Solicitação */}
-            <div>
-              <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Tipo de Solicitação</p>
-              <p className="text-sm font-semibold text-japhub-black">
-                {request.requestType === 'INTERNAL' && 'Interna'}
-                {request.requestType === 'SUPPLIER' && 'Fornecedor'}
-                {request.requestType === 'BILLS' && 'Contas'}
-              </p>
-            </div>
-
             {/* Tipo de Despesa */}
             {request.expenseType && (
               <div>
@@ -561,29 +551,6 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 <p className="text-sm font-semibold text-japhub-black">{request.expenseType}</p>
               </div>
             )}
-
-            {/* Prioridade */}
-            {request.priority && (
-              <div>
-                <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Prioridade</p>
-                <p className="text-sm font-semibold text-japhub-black capitalize">{request.priority}</p>
-              </div>
-            )}
-
-            {/* Requer Validação Orçamentária */}
-            <div>
-              <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Validação Orçamentária</p>
-              <p className="text-sm font-semibold text-japhub-black">
-                {request.budgetRequired ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-info-100 px-2.5 py-1 text-xs font-medium text-info-700">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    Obrigatória
-                  </span>
-                ) : (
-                  <span className="text-japhub-gray-medium">Não obrigatória</span>
-                )}
-              </p>
-            </div>
 
             {/* Data de Criação */}
             <div>
