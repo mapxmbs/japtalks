@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useMemo, memo } from 'react';
+import React, { useEffect, useRef, useMemo, memo, useState, useCallback } from 'react';
 import { X, Check, CheckCheck, Trash2, AlertCircle, CheckCircle2, Info, AlertTriangle } from 'lucide-react';
 import clsx from 'clsx';
 import { useNotifications } from '../../hooks/useNotifications';
@@ -125,11 +125,14 @@ export const NotificationCard: React.FC<NotificationCardProps> = memo(({
   deleteNotification: propDeleteNotification,
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const [displayedCount, setDisplayedCount] = useState(15); // Mostrar 15 inicialmente
   
   // Se as props foram fornecidas, usar elas. Caso contrário, usar o hook (fallback)
   // Nota: Hooks devem ser chamados incondicionalmente, mas só usamos se props não existirem
-  const hookData = useNotifications();
+  // Lazy loading: só carregar quando o modal abrir
+  const hookData = useNotifications(false); // false = não carregar imediatamente
   
   const notifications = propNotifications ?? hookData.notifications;
   const unreadCount = propUnreadCount ?? hookData.unreadCount;
@@ -137,6 +140,53 @@ export const NotificationCard: React.FC<NotificationCardProps> = memo(({
   const markAsRead = propMarkAsRead ?? hookData.markAsRead;
   const markAllAsRead = propMarkAllAsRead ?? hookData.markAllAsRead;
   const deleteNotification = propDeleteNotification ?? hookData.deleteNotification;
+  const loadNotifications = hookData.loadNotifications;
+  
+  // Lazy loading: carregar notificações quando o modal abrir
+  useEffect(() => {
+    if (isOpen && !propNotifications && loadNotifications) {
+      loadNotifications();
+    }
+  }, [isOpen, propNotifications, loadNotifications]);
+  
+  // Reset displayedCount quando modal fechar
+  useEffect(() => {
+    if (!isOpen) {
+      setDisplayedCount(15);
+    }
+  }, [isOpen]);
+  
+  // Ajustar displayedCount quando notificações mudarem e modal estiver aberto
+  useEffect(() => {
+    if (isOpen && notifications.length > 0) {
+      // Se tem menos de 15, mostrar todas. Se tem mais, mostrar 15 inicialmente
+      setDisplayedCount(prev => {
+        if (notifications.length <= 15) {
+          return notifications.length;
+        } else if (prev < 15) {
+          return 15;
+        }
+        return prev;
+      });
+    }
+  }, [isOpen, notifications.length]);
+  
+  // Scroll infinito: carregar mais itens ao fazer scroll próximo ao final
+  const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
+    const threshold = 100; // Carregar mais quando estiver a 100px do final
+    
+    if (scrollHeight - scrollTop - clientHeight < threshold) {
+      if (displayedCount < notifications.length) {
+        setDisplayedCount(prev => Math.min(prev + 10, notifications.length));
+      }
+    }
+  }, [displayedCount, notifications.length]);
+  
+  // Notificações a serem exibidas (limitadas pelo scroll infinito)
+  const displayedNotifications = useMemo(() => {
+    return notifications.slice(0, displayedCount);
+  }, [notifications, displayedCount]);
 
   // Fechar ao clicar fora
   useEffect(() => {
@@ -270,12 +320,16 @@ export const NotificationCard: React.FC<NotificationCardProps> = memo(({
         </div>
 
         {/* Conteúdo */}
-        <div className="flex-1 overflow-y-auto">
+        <div 
+          ref={scrollContainerRef}
+          className="flex-1 overflow-y-auto"
+          onScroll={handleScroll}
+        >
           {isLoading ? (
             <div className="p-6 text-center">
               <p className="text-sm text-japhub-gray-medium">Carregando...</p>
             </div>
-          ) : notifications.length === 0 ? (
+          ) : displayedNotifications.length === 0 ? (
             <div className="p-6 text-center">
               <div className="rounded-full bg-japhub-gray-light p-4 w-fit mx-auto mb-4">
                 <CheckCircle2 className="h-8 w-8 text-japhub-gray-medium" />
@@ -284,7 +338,7 @@ export const NotificationCard: React.FC<NotificationCardProps> = memo(({
             </div>
           ) : (
             <div className="divide-y divide-neutral-200">
-              {notifications.map((notification) => (
+              {displayedNotifications.map((notification) => (
                 <NotificationItem
                   key={notification.id}
                   notification={notification}
@@ -293,6 +347,16 @@ export const NotificationCard: React.FC<NotificationCardProps> = memo(({
                   onClick={handleNotificationClick}
                 />
               ))}
+              {displayedCount < notifications.length && (
+                <div className="p-4 text-center">
+                  <p className="text-xs text-japhub-gray-medium">
+                    Mostrando {displayedCount} de {notifications.length} notificações
+                  </p>
+                  <p className="text-[10px] text-japhub-gray-medium mt-1">
+                    Role para ver mais
+                  </p>
+                </div>
+              )}
           </div>
           )}
         </div>

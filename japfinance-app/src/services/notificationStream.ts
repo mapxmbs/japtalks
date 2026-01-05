@@ -148,24 +148,11 @@ export class NotificationStream {
       });
 
       this.eventSource.addEventListener('notification', (event: any) => {
-        console.log('🔔 [NotificationStream] EventSource recebeu evento "notification"', {
-          hasData: !!event.data,
-          dataLength: event.data?.length,
-          eventType: event.type,
-          timestamp: new Date().toISOString()
-        });
-        
         try {
           const data = JSON.parse(event.data);
-          console.log('✅ [NotificationStream] Dados parseados:', {
-            notificationId: data.id,
-            title: data.title,
-            type: data.type,
-            userId: data.userId
-          });
           this.emit('notification', data);
         } catch (error) {
-          console.error('❌ [NotificationStream] Erro ao fazer parse:', error, event.data);
+          console.error('Erro ao fazer parse da notificação:', error, event.data);
         }
       });
 
@@ -248,27 +235,14 @@ export class NotificationStream {
   private emit(eventType: NotificationEventType, data: any): void {
     const listeners = this.listeners.get(eventType);
     
-    // LOG DE DEBUG
-    console.log(`📡 [NotificationStream] emit(${eventType})`, {
-      eventType,
-      hasData: !!data,
-      listenersCount: listeners?.size || 0,
-      notificationId: data?.id,
-      timestamp: new Date().toISOString()
-    });
-    
     if (listeners) {
       listeners.forEach((callback) => {
         try {
-          console.log(`📡 [NotificationStream] Executando listener para ${eventType}`);
           callback(data);
-          console.log(`✅ [NotificationStream] Listener executado com sucesso`);
         } catch (error) {
-          console.error(`❌ [NotificationStream] Erro ao executar listener:`, error);
+          console.error(`Erro ao executar listener para ${eventType}:`, error);
         }
       });
-    } else {
-      console.warn(`⚠️ [NotificationStream] NENHUM LISTENER registrado para ${eventType}!`);
     }
   }
 

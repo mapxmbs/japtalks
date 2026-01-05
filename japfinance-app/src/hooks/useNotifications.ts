@@ -6,12 +6,13 @@ import { notificationStream } from '../services/notificationStream';
 let globalSseInitialized = false;
 let globalSseListenersCount = 0;
 
-export const useNotifications = () => {
+export const useNotifications = (shouldLoadImmediately: boolean = true) => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(shouldLoadImmediately);
   const [error, setError] = useState<string | null>(null);
   const [isRealtimeConnected, setIsRealtimeConnected] = useState(false);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const fallbackIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const fetchNotifications = useCallback(async () => {
@@ -127,13 +128,26 @@ export const useNotifications = () => {
       }
     }, 10000); // 10 segundos máximo
 
-    // Carregar dados iniciais
-    fetchNotifications().finally(() => {
-      if (isMounted && loadingTimeout) {
+    // Carregar dados iniciais apenas se shouldLoadImmediately for true
+    // ou se ainda não carregou uma vez (para lazy loading)
+    if (shouldLoadImmediately || !hasLoadedOnce) {
+      fetchNotifications().finally(() => {
+        if (isMounted) {
+          setHasLoadedOnce(true);
+          if (loadingTimeout) {
+            clearTimeout(loadingTimeout);
+            loadingTimeout = null;
+          }
+        }
+      });
+    } else {
+      // Se já carregou e não deve carregar imediatamente, apenas buscar contador
+      setIsLoading(false);
+      if (loadingTimeout) {
         clearTimeout(loadingTimeout);
         loadingTimeout = null;
       }
-    });
+    }
 
     // Configurar listeners do SSE
     const removeConnectedListener = notificationStream.on('connected', () => {
@@ -158,38 +172,19 @@ export const useNotifications = () => {
     });
 
     const removeNotificationListener = notificationStream.on('notification', (notification: Notification) => {
-      console.log('🔔 [useNotifications] LISTENER CHAMADO!', {
-        notificationId: notification.id,
-        title: notification.title,
-        isMounted,
-        timestamp: new Date().toISOString()
-      });
-      
       if (!isMounted) {
-        console.warn('⚠️ [useNotifications] Componente desmontado, ignorando notificação');
         return;
       }
       
       setNotifications((prev) => {
         const exists = prev.find((n) => n.id === notification.id);
         if (exists) {
-          console.log('⚠️ [useNotifications] Notificação já existe, ignorando');
           return prev;
         }
-        console.log('✅ [useNotifications] Adicionando nova notificação', {
-          prevCount: prev.length,
-          newCount: prev.length + 1
-        });
         return [notification, ...prev].slice(0, 50); // Manter apenas as 50 mais recentes
       });
       
-      setUnreadCount((prev) => {
-        console.log('✅ [useNotifications] Incrementando unreadCount', {
-          prev,
-          new: prev + 1
-        });
-        return prev + 1;
-      });
+      setUnreadCount((prev) => prev + 1);
     });
 
     const removeUnreadCountListener = notificationStream.on('unread-count', (data: { count: number }) => {
@@ -199,18 +194,6 @@ export const useNotifications = () => {
     // Conectar ao stream (apenas uma vez, mesmo com múltiplas instâncias do hook)
     if (isFirstInstance && !notificationStream.isConnected()) {
       notificationStream.connect();
-      
-      // Verificar conexão após 2 segundos
-      setTimeout(() => {
-        const isConnected = notificationStream.isConnected();
-        const readyState = (notificationStream as any).eventSource?.readyState;
-        console.log('🔍 [useNotifications] Status da conexão SSE:', {
-          isConnected,
-          readyState,
-          readyStateText: readyState === 0 ? 'CONNECTING' : readyState === 1 ? 'OPEN' : 'CLOSED',
-          timestamp: new Date().toISOString()
-        });
-      }, 2000);
     }
 
     // Fallback: polling a cada 60 segundos se SSE não estiver conectado
@@ -246,6 +229,16 @@ export const useNotifications = () => {
     };
   }, [fetchNotifications]);
 
+  // Função para forçar carregamento (útil para lazy loading)
+  const loadNotifications = useCallback(() => {
+    if (!hasLoadedOnce && !isLoading) {
+      setIsLoading(true);
+      fetchNotifications().finally(() => {
+        setHasLoadedOnce(true);
+      });
+    }
+  }, [hasLoadedOnce, isLoading, fetchNotifications]);
+
   return {
     notifications,
     unreadCount,
@@ -253,6 +246,7 @@ export const useNotifications = () => {
     error,
     isRealtimeConnected,
     fetchNotifications,
+    loadNotifications,
     markAsRead,
     markAllAsRead,
     deleteNotification,

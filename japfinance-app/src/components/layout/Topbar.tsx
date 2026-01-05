@@ -35,7 +35,8 @@ export const Topbar = memo<TopbarProps>(({
   const notificationButtonRef = useRef<HTMLButtonElement>(null);
   
   // Usar o hook apenas uma vez no Topbar e passar os dados para NotificationCard
-  const notificationsData = useNotifications();
+  // Topbar precisa carregar imediatamente para mostrar o contador
+  const notificationsData = useNotifications(true); // true = carregar imediatamente
   const { unreadCount, notifications, isLoading, markAsRead, markAllAsRead, deleteNotification } = notificationsData;
   
   // Usar contador do hook se disponível, senão usar prop
