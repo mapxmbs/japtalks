@@ -92,24 +92,14 @@ export const useModuleSidebar = () => {
 
   const activeModule = getActiveModule();
 
-  // Marcar módulos com informações de acesso (não filtrar)
-  // Quando estiver dentro de um módulo, não mostrar o outro (para não aparecer dropdown)
+  // Marcar módulos com informações de acesso
+  // Sempre mostrar todos os módulos disponíveis (não filtrar baseado no módulo ativo)
   const filteredModules = useMemo(() => {
     if (isLoading) {
       return MODULES.map(m => ({ ...m, hasAccess: false }));
     }
 
     return MODULES.map((module) => {
-      // Se estiver dentro do módulo JAPPAY, não mostrar cost-centers
-      if (activeModule === 'jappay' && module.id === 'cost-centers') {
-        return { ...module, hasAccess: false };
-      }
-      
-      // Se estiver dentro do módulo cost-centers, não mostrar JAPPAY
-      if (activeModule === 'cost-centers' && module.id === 'jappay') {
-        return { ...module, hasAccess: false };
-      }
-
       let hasAccess = false;
 
       if (module.requiredPermission) {
@@ -151,16 +141,10 @@ export const useModuleSidebar = () => {
 
       return { ...module, hasAccess, routes: routesWithAccess };
     }).filter((module) => {
-      // Ainda filtrar quando estiver dentro de um módulo específico
-      if (activeModule === 'jappay' && module.id === 'cost-centers') {
-        return false;
-      }
-      if (activeModule === 'cost-centers' && module.id === 'jappay') {
-        return false;
-      }
-      return true;
+      // Filtrar apenas módulos sem acesso (não baseado no módulo ativo)
+      return module.hasAccess;
     });
-  }, [isLoading, jappay, japfinance, activeModule]);
+  }, [isLoading, jappay, japfinance]);
 
   const currentModule = activeModule ? MODULES.find((m) => m.id === activeModule) : null;
 
