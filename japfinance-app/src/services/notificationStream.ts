@@ -82,7 +82,13 @@ export class NotificationStream {
     const API_BASE_URL = APP_CONFIG.IS_DEVELOPMENT 
       ? undefined 
       : (import.meta.env.VITE_API_BASE_URL ?? APP_CONFIG.API_BASE_URL);
-    const apiUrl = API_BASE_URL || 'http://localhost:3001';
+    
+    // Normalizar baseURL: remover /api do final se existir, pois a rota já começa com /api/
+    let apiUrl = API_BASE_URL || 'http://localhost:3001';
+    if (apiUrl.endsWith('/api')) {
+      apiUrl = apiUrl.slice(0, -4); // Remove '/api' do final
+    }
+    
     const streamUrl = `${apiUrl}/api/notifications/stream`;
 
     try {
