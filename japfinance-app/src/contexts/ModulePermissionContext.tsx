@@ -82,6 +82,7 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
     }, 10000); // 10 segundos máximo
 
     const fetchPermissions = async () => {
+      const startTime = Date.now();
       try {
         setIsLoading(true);
         setError(null);
