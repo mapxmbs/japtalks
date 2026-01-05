@@ -8,6 +8,7 @@ import { useNotifications } from '../../hooks/useNotifications';
 
 interface TopbarProps {
   user?: {
+    id?: string;
     name?: string;
     email?: string;
     department?: string;
