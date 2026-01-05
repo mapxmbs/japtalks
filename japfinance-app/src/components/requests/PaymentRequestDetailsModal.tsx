@@ -737,13 +737,27 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         {/* Parcelas */}
         {request.installments && request.installments.length > 0 && (
           <div className="rounded-xl border border-neutral-200 bg-white p-5">
-            <h3 className="mb-4 font-semibold text-japhub-black flex items-center gap-2">
-              <Calendar className="h-5 w-5 text-info-600" />
-              Parcelas
-              <span className="ml-2 rounded-full bg-info-100 px-2.5 py-0.5 text-xs font-medium text-info-700">
-                {request.installments.length}
-              </span>
-            </h3>
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="font-semibold text-japhub-black flex items-center gap-2">
+                <Calendar className="h-5 w-5 text-info-600" />
+                Parcelas
+                <span className="ml-2 rounded-full bg-info-100 px-2.5 py-0.5 text-xs font-medium text-info-700">
+                  {request.installments.length}
+                </span>
+              </h3>
+              {/* Mostrar método de pagamento se houver */}
+              {request.paymentMethod && (
+                <span className="text-xs font-medium text-japhub-gray-medium">
+                  Pagamento via{' '}
+                  {request.paymentMethod === 'PIX' && 'PIX'}
+                  {request.paymentMethod === 'BOLETO' && 'BOLETO'}
+                  {request.paymentMethod === 'CARD' && 'CARTÃO'}
+                  {request.paymentMethod === 'TED' && 'TED'}
+                  {request.paymentMethod === 'TRANSFER' && 'TRANSFERÊNCIA'}
+                  {request.paymentMethod === 'TEF' && 'TEF'}
+                </span>
+              )}
+            </div>
             <div className="overflow-x-auto rounded-lg border border-neutral-200">
               <table className="min-w-full divide-y divide-neutral-200">
                 <thead className="bg-neutral-50">
