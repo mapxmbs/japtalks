@@ -191,7 +191,8 @@ class NotificationStreamService {
         userId: client.userId,
         event,
         dataSize: message.length,
-        notificationId: data?.id
+        notificationId: data?.id,
+        title: data?.title
       });
       client.response.write(message);
       // Forçar flush imediato para garantir que os dados sejam enviados
@@ -201,7 +202,8 @@ class NotificationStreamService {
       client.lastPing = new Date();
       logger.info('✅ [NotificationStream] Mensagem SSE enviada com sucesso', {
         userId: client.userId,
-        event
+        event,
+        notificationId: data?.id
       });
     } catch (error: any) {
       logger.error('❌ [NotificationStream] Erro ao escrever no stream SSE:', {

@@ -77,6 +77,7 @@ export class NotificationService {
         notificationId: notification.id,
         userId: input.userId,
         type: input.type,
+        title: input.title,
       });
 
       // Enviar notificação em tempo real via SSE IMEDIATAMENTE (sem bloquear)
