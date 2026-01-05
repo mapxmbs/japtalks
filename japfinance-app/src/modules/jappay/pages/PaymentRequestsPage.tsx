@@ -218,12 +218,20 @@ export const PaymentRequestsPage = () => {
       setValue('costCenter', '');
       setExpenseItems([]);
       setSelectedExpenseItem(null);
+      // Limpar campos relacionados ao item (mas manter o item se já foi digitado)
+      setValue('itemId', undefined);
+      setValue('itemCode', undefined);
+      setValue('itemCategory', undefined);
       return;
     }
 
     setValue('costCenter', '');
     setExpenseItems([]);
     setSelectedExpenseItem(null);
+    // Limpar campos relacionados ao item quando mudar de departamento
+    setValue('itemId', undefined);
+    setValue('itemCode', undefined);
+    setValue('itemCategory', undefined);
     fetchCostCenters(selectedDepartmentId);
   }, [selectedDepartmentId, fetchCostCenters, setValue]);
 
@@ -1119,84 +1127,103 @@ export const PaymentRequestsPage = () => {
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2">
                   Item *
-                  <Tooltip content="Digite para buscar um item cadastrado ou escreva livremente" />
+                  <Tooltip content={selectedDepartmentId === 'COMPRAS_GASTOS_2025' ? "Digite o nome do item livremente" : "Digite para buscar um item cadastrado ou escreva livremente"} />
                 </span>
-                <Autocomplete
-                options={expenseItems.map((item) => ({
-                  ...item,
-                  id: item.id,
-                  label: `${item.code} - ${item.item} (${item.category})`,
-                  value: item.item,
-                }))}
-                value={watch('item') || ''}
-                onChange={(value) => {
-                  console.log('🔍 Autocomplete onChange:', { value, selectedCostCenter });
-                  setValue('item', value, { shouldValidate: true });
-                  // Buscar item com debounce (sempre, mesmo vazio para mostrar todos)
-                  if (selectedCostCenter) {
-                    debouncedFetchExpenseItems(value);
-                  }
-                }}
-                onFocus={() => {
-                  console.log('👁️ Campo Item focado, buscando itens...');
-                  if (selectedCostCenter && expenseItems.length === 0) {
-                    fetchExpenseItems(''); // Buscar todos os itens ao focar
-                  }
-                }}
-                onSelect={(option) => {
-                  if (option) {
-                    console.log('✅ Item selecionado:', option);
-                    setSelectedExpenseItem(option);
-                    setValue('item', option.item, { shouldValidate: true });
-                    setValue('itemId', option.id);
-                    setValue('itemCode', option.code);
-                    setValue('itemCategory', option.category);
-                    
-                    // Verificar metadata do centro de custo
+                {selectedDepartmentId === 'COMPRAS_GASTOS_2025' ? (
+                  // Input simples para "Compras e gastos 2025"
+                  <input
+                    type="text"
+                    className={`rounded-xl border ${errors.item ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                    placeholder="Digite o nome do item"
+                    {...register('item', { required: 'Item é obrigatório' })}
+                    onChange={(e) => {
+                      setValue('item', e.target.value, { shouldValidate: true });
+                      // Limpar campos relacionados quando for "Compras e gastos 2025"
+                      setValue('itemId', undefined);
+                      setValue('itemCode', undefined);
+                      setValue('itemCategory', undefined);
+                      setSelectedExpenseItem(null);
+                    }}
+                  />
+                ) : (
+                  // Autocomplete para outros departamentos
+                  <Autocomplete
+                  options={expenseItems.map((item) => ({
+                    ...item,
+                    id: item.id,
+                    label: `${item.code} - ${item.item} (${item.category})`,
+                    value: item.item,
+                  }))}
+                  value={watch('item') || ''}
+                  onChange={(value) => {
+                    console.log('🔍 Autocomplete onChange:', { value, selectedCostCenter });
+                    setValue('item', value, { shouldValidate: true });
+                    // Buscar item com debounce (sempre, mesmo vazio para mostrar todos)
                     if (selectedCostCenter) {
-                      const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
-                      console.log('🔍 Verificando metadata do centro de custo:', {
-                        costCenterCode: selectedCostCenter,
-                        costCenter: costCenter,
-                        metadata: costCenter?.metadata,
-                        itemsAreSuppliers: costCenter?.metadata?.itemsAreSuppliers,
-                        requiresCompanyOnly: costCenter?.metadata?.requiresCompanyOnly,
-                      });
+                      debouncedFetchExpenseItems(value);
+                    }
+                  }}
+                  onFocus={() => {
+                    console.log('👁️ Campo Item focado, buscando itens...');
+                    if (selectedCostCenter && expenseItems.length === 0) {
+                      fetchExpenseItems(''); // Buscar todos os itens ao focar
+                    }
+                  }}
+                  onSelect={(option) => {
+                    if (option) {
+                      console.log('✅ Item selecionado:', option);
+                      setSelectedExpenseItem(option);
+                      setValue('item', option.item, { shouldValidate: true });
+                      setValue('itemId', option.id);
+                      setValue('itemCode', option.code);
+                      setValue('itemCategory', option.category);
                       
-                      // Não preencher empresa automaticamente - usuário deve selecionar entre JAPURA e MSM
-                      setValue('itemCompany', ''); // Limpar para permitir seleção manual
-                      
-                      // Se itemsAreSuppliers estiver marcado, preencher fornecedor automaticamente
-                      if (costCenter?.metadata?.itemsAreSuppliers) {
-                        console.log('✅ Centro de custo tem itemsAreSuppliers, preenchendo fornecedor automaticamente com:', option.item);
-                        setValue('supplierName', option.item, { shouldValidate: true });
+                      // Verificar metadata do centro de custo
+                      if (selectedCostCenter) {
+                        const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
+                        console.log('🔍 Verificando metadata do centro de custo:', {
+                          costCenterCode: selectedCostCenter,
+                          costCenter: costCenter,
+                          metadata: costCenter?.metadata,
+                          itemsAreSuppliers: costCenter?.metadata?.itemsAreSuppliers,
+                          requiresCompanyOnly: costCenter?.metadata?.requiresCompanyOnly,
+                        });
+                        
+                        // Não preencher empresa automaticamente - usuário deve selecionar entre JAPURA e MSM
+                        setValue('itemCompany', ''); // Limpar para permitir seleção manual
+                        
+                        // Se itemsAreSuppliers estiver marcado, preencher fornecedor automaticamente
+                        if (costCenter?.metadata?.itemsAreSuppliers) {
+                          console.log('✅ Centro de custo tem itemsAreSuppliers, preenchendo fornecedor automaticamente com:', option.item);
+                          setValue('supplierName', option.item, { shouldValidate: true });
+                        }
+                      } else {
+                        // Se não tem centro de custo selecionado, não preencher empresa automaticamente
+                        setValue('itemCompany', '');
                       }
                     } else {
-                      // Se não tem centro de custo selecionado, não preencher empresa automaticamente
-                      setValue('itemCompany', '');
-                    }
-                  } else {
-                    setSelectedExpenseItem(null);
-                    setValue('item', '', { shouldValidate: true });
-                    setValue('itemId', undefined);
-                    setValue('itemCode', undefined);
-                    setValue('itemCategory', undefined);
-                    setValue('itemCompany', undefined);
-                    
-                    // Limpar fornecedor se estava preenchido automaticamente
-                    if (selectedCostCenter) {
-                      const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
-                      if (costCenter?.metadata?.itemsAreSuppliers) {
-                        setValue('supplierName', '');
+                      setSelectedExpenseItem(null);
+                      setValue('item', '', { shouldValidate: true });
+                      setValue('itemId', undefined);
+                      setValue('itemCode', undefined);
+                      setValue('itemCategory', undefined);
+                      setValue('itemCompany', undefined);
+                      
+                      // Limpar fornecedor se estava preenchido automaticamente
+                      if (selectedCostCenter) {
+                        const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
+                        if (costCenter?.metadata?.itemsAreSuppliers) {
+                          setValue('supplierName', '');
+                        }
                       }
                     }
-                  }
-                }}
-                placeholder="Digite para buscar ou escreva livremente"
-                loading={isLoadingExpenseItems}
-                displayValue={(option) => option.item}
-                required
-              />
+                  }}
+                  placeholder="Digite para buscar ou escreva livremente"
+                  loading={isLoadingExpenseItems}
+                  displayValue={(option) => option.item}
+                  required
+                />
+                )}
               {errors.item && (
                 <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
                   <AlertCircle className="h-3 w-3" />
@@ -1207,8 +1234,36 @@ export const PaymentRequestsPage = () => {
 
           </div>
 
-          {/* Campos auto-preenchidos */}
-          {(watch('itemCode') || watch('itemCategory') || watch('item')) && (
+          {/* Campo Empresa para "Compras e gastos 2025" */}
+          {selectedDepartmentId === 'COMPRAS_GASTOS_2025' && watch('item') && (
+            <div className="grid gap-3 md:grid-cols-1">
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2">
+                  Empresa *
+                  <Tooltip content="Selecione a empresa responsável por esta despesa" />
+                </span>
+                <select
+                  className={`rounded-xl border ${errors.itemCompany ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                  {...register('itemCompany', { 
+                    required: 'Empresa é obrigatória'
+                  })}
+                >
+                  <option value="">Selecione a empresa</option>
+                  <option value="JAPURA">JAPURA</option>
+                  <option value="MSM">MSM</option>
+                </select>
+                {errors.itemCompany && (
+                  <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                    <AlertCircle className="h-3 w-3" />
+                    {errors.itemCompany.message as string}
+                  </span>
+                )}
+              </label>
+            </div>
+          )}
+
+          {/* Campos auto-preenchidos - apenas quando não for "Compras e gastos 2025" e houver código/categoria */}
+          {selectedDepartmentId !== 'COMPRAS_GASTOS_2025' && (watch('itemCode') || watch('itemCategory') || watch('item')) && (
             <div className="grid gap-3 md:grid-cols-3">
               <label className="flex flex-col gap-1 text-sm">
                 Código
