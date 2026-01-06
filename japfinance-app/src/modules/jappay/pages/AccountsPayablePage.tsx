@@ -22,6 +22,24 @@ const ACCOUNTS_PAYABLE_STATUSES: PaymentRequestStatus[] = ['SCHEDULED', 'PAID', 
 
 type AccountsPayableTabKey = 'pending' | 'completed';
 
+// Função helper para formatar data sem problemas de fuso horário
+const formatDateLocal = (dateString: string): string => {
+  if (!dateString) return 'N/A';
+  
+  // Extrair apenas a parte da data (YYYY-MM-DD)
+  const dateOnly = dateString.split('T')[0];
+  const [year, month, day] = dateOnly.split('-').map(Number);
+  
+  // Criar data local (sem conversão de fuso horário)
+  const localDate = new Date(year, month - 1, day);
+  
+  return localDate.toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+};
+
 export const AccountsPayablePage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [allRequests, setAllRequests] = useState<PaymentRequest[]>([]);
@@ -432,7 +450,7 @@ export const AccountsPayablePage = () => {
                 <div>
                   <p className="text-sm font-medium text-japhub-black mb-1">Programação</p>
                   <p className="text-sm text-japhub-gray-medium">
-                    Data programada: {new Date(scheduleToExecute.scheduledDate).toLocaleDateString('pt-BR')}
+                    Data programada: {formatDateLocal(scheduleToExecute.scheduledDate)}
                   </p>
                   <p className="text-sm text-japhub-gray-medium">
                     Método: {scheduleToExecute.paymentMethod}
@@ -459,7 +477,7 @@ export const AccountsPayablePage = () => {
                             </p>
                             {installment.dueDate && (
                               <p className="text-xs text-japhub-gray-medium">
-                                Vencimento original: {new Date(installment.dueDate).toLocaleDateString('pt-BR')}
+                                Vencimento original: {formatDateLocal(installment.dueDate)}
                               </p>
                             )}
                             {selectedRequestForPayment.installments && selectedRequestForPayment.installments.length > 1 && (
