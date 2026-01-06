@@ -102,19 +102,23 @@ export const useModuleSidebar = () => {
     return MODULES.map((module) => {
       let hasAccess = false;
 
-      if (module.requiredPermission) {
+      // Para cost-centers, verificar canAccess primeiro, depois canViewAllCostCenters
+      if (module.id === 'cost-centers') {
+        // Primeiro verificar se tem acesso ao módulo japfinance
+        const hasModuleAccess = japfinance?.canAccess || false;
+        // Se tem acesso ao módulo, verificar se tem permissão específica
+        hasAccess = hasModuleAccess && (japfinance?.canViewAllCostCenters || false);
+      } else if (module.requiredPermission) {
+        // Para outros módulos com requiredPermission
         if (module.id === 'jappay') {
           hasAccess = jappay.hasPermission(module.requiredPermission as any);
-        } else if (module.id === 'cost-centers') {
-          hasAccess = japfinance?.canViewAllCostCenters || false;
         } else {
           hasAccess = jappay.hasPermission(module.requiredPermission as any);
         }
       } else {
+        // Para módulos sem requiredPermission (como jappay)
         if (module.id === 'jappay') {
           hasAccess = jappay.canAccessModule();
-        } else if (module.id === 'cost-centers') {
-          hasAccess = japfinance?.canViewAllCostCenters || false;
         } else {
           hasAccess = true;
         }
