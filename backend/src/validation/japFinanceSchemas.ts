@@ -80,7 +80,10 @@ const InstallmentSchema = z.object({
 export const CreatePaymentRequestSchema = z.object({
   requestType: paymentRequestTypeEnum,
   expenseType: z.string().max(150).optional().or(z.literal('')).optional(),
-  costCenter: z.string().min(2).max(50),
+  costCenter: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().min(2).max(50).optional()
+  ),
   supplierName: z.preprocess(
     (val) => (val === '' || val === null ? undefined : val),
     z.string().max(150).optional()
@@ -106,7 +109,14 @@ export const CreatePaymentRequestSchema = z.object({
   budgetRequired: z.boolean().optional(),
   attachmentIds: z.array(z.string().uuid()).optional(),
   // Novos campos
-  departmentId: z.string({ required_error: 'Departamento é obrigatório.' }).uuid({ message: 'Departamento deve ser um UUID válido.' }),
+  departmentId: z.string({ required_error: 'Departamento é obrigatório.' })
+    .refine((val) => {
+      // Permite UUID válido ou o valor especial 'COMPRAS_GASTOS_2025'
+      if (val === 'COMPRAS_GASTOS_2025') return true;
+      // Valida UUID usando regex
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      return uuidRegex.test(val);
+    }, { message: 'Departamento deve ser um UUID válido ou "Compras e gastos 2025".' }),
   item: z.string().min(1, 'Item é obrigatório.').max(200),
   itemId: z.string().uuid().optional(),
   itemCode: z.string().max(50).optional(),
@@ -124,6 +134,16 @@ export const CreatePaymentRequestSchema = z.object({
   beneficiaryName: z.string().max(150).optional(),
   cardLastDigits: z.string().max(4).optional(),
 }).superRefine((data, ctx) => {
+  // Validação condicional: costCenter é obrigatório exceto quando departmentId é 'COMPRAS_GASTOS_2025'
+  if (data.departmentId !== 'COMPRAS_GASTOS_2025') {
+    if (!data.costCenter || data.costCenter.trim().length < 2) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Centro de custo é obrigatório e deve ter pelo menos 2 caracteres.',
+        path: ['costCenter'],
+      });
+    }
+  }
   // Função auxiliar para extrair YYYY-MM-DD de uma string ISO
   const extractDateFromISO = (isoString: string): string | null => {
     // Se for formato ISO (YYYY-MM-DDTHH:mm:ss.sssZ ou similar)

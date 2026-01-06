@@ -827,7 +827,10 @@ export class JAPFinanceService {
       // Para outras despesas, fazer validação orçamentária completa
       let costCenterMetadata: any = null;
       
-      if (budgetRequired && data.costCenter) {
+      // Verificar se é o caso especial "Compras e gastos 2025"
+      const isComprasGastos2025 = data.departmentId === 'COMPRAS_GASTOS_2025';
+      
+      if (budgetRequired && data.costCenter && !isComprasGastos2025) {
         try {
           // Buscar centro de custo por código (incluindo metadata)
           const costCenter = await (tx as any).costCenter.findFirst({
@@ -1026,8 +1029,8 @@ export class JAPFinanceService {
           },
           requestType: data.requestType,
           expenseType: data.expenseType,
-          costCenter: data.costCenter,
-          ...(costCenterId ? {
+          costCenter: isComprasGastos2025 ? '' : (data.costCenter || ''),
+          ...(costCenterId && !isComprasGastos2025 ? {
             costCenterRef: {
               connect: {
                 id: costCenterId
@@ -1044,7 +1047,8 @@ export class JAPFinanceService {
           budgetRequired: budgetRequired, // Sempre requer validação orçamentária
         status: initialStatus,
         // Novos campos
-        ...(data.departmentId ? {
+        // Não conectar department se for o caso especial "Compras e gastos 2025"
+        ...(data.departmentId && !isComprasGastos2025 ? {
           department: {
             connect: { id: data.departmentId }
           }
