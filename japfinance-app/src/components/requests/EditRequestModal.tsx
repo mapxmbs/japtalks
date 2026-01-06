@@ -384,50 +384,53 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
               </label>
             </div>
 
-            {(selectedRequestType === 'SUPPLIER' || selectedRequestType === 'BILLS') && (
-              <div className="grid gap-3 md:grid-cols-2">
-                <label className="flex flex-col gap-1 text-sm">
-                  <span>
-                    {selectedRequestType === 'SUPPLIER' ? 'Fornecedor' : 'Empresa'}
-                    {(() => {
-                      const itemNormalized = watch('item')?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-                      const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
-                      return isEmprestimoColaboradores ? '' : ' *';
-                    })()}
-                  </span>
-                  <input
-                    type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                    placeholder={selectedRequestType === 'SUPPLIER' ? 'Razão social do fornecedor' : 'Razão social da empresa'}
-                    {...register('supplierName')}
-                  />
-                </label>
+            {(() => {
+              const itemNormalized = watch('item')?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+              const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
+              
+              // Para EMPRÉSTIMO COLABORADORES: não mostrar campos de fornecedor/CNPJ
+              if (isEmprestimoColaboradores) {
+                return null;
+              }
+              
+              // Para outros itens: mostrar campos normalmente
+              if (selectedRequestType === 'SUPPLIER' || selectedRequestType === 'BILLS') {
+                return (
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <label className="flex flex-col gap-1 text-sm">
+                      <span>
+                        {selectedRequestType === 'SUPPLIER' ? 'Fornecedor' : 'Empresa'}
+                      </span>
+                      <input
+                        type="text"
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        placeholder={selectedRequestType === 'SUPPLIER' ? 'Razão social do fornecedor' : 'Razão social da empresa'}
+                        {...register('supplierName')}
+                      />
+                    </label>
 
-                <label className="flex flex-col gap-1 text-sm">
-                  <span>
-                    CNPJ
-                    {(() => {
-                      const itemNormalized = watch('item')?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-                      const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
-                      return isEmprestimoColaboradores ? '' : ' *';
-                    })()}
-                  </span>
-                  <input
-                    type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                    placeholder="00.000.000/0000-00"
-                    maxLength={18}
-                    {...register('supplierCnpj', { 
-                      onChange: (e) => {
-                        const maskedValue = applyCnpjMask(e.target.value);
-                        e.target.value = maskedValue;
-                        setValue('supplierCnpj', maskedValue);
-                      }
-                    })}
-                  />
-                </label>
-              </div>
-            )}
+                    <label className="flex flex-col gap-1 text-sm">
+                      <span>CNPJ</span>
+                      <input
+                        type="text"
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        placeholder="00.000.000/0000-00"
+                        maxLength={18}
+                        {...register('supplierCnpj', { 
+                          onChange: (e) => {
+                            const maskedValue = applyCnpjMask(e.target.value);
+                            e.target.value = maskedValue;
+                            setValue('supplierCnpj', maskedValue);
+                          }
+                        })}
+                      />
+                    </label>
+                  </div>
+                );
+              }
+              
+              return null;
+            })()}
 
             <div className="grid gap-3 md:grid-cols-3">
               <label className="flex flex-col gap-1 text-sm">

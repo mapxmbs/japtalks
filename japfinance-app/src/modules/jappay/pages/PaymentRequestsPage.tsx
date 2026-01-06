@@ -734,7 +734,7 @@ export const PaymentRequestsPage = () => {
       const itemNormalized = payload.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
       const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
 
-      // Validar CNPJ (obrigatório no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES)
+      // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES)
       if (!isEmprestimoColaboradores) {
         if (!payload.supplierCnpj || !payload.supplierCnpj.trim()) {
           toast.error('CNPJ é obrigatório');
@@ -747,18 +747,7 @@ export const PaymentRequestsPage = () => {
           return;
         }
         setCnpjError('');
-      } else if (payload.supplierCnpj && payload.supplierCnpj.trim()) {
-        // Se CNPJ foi preenchido mesmo sendo opcional, validar formato
-        if (!validateCNPJ(payload.supplierCnpj)) {
-          setCnpjError('CNPJ inválido. Verifique os dígitos verificadores.');
-          toast.error('CNPJ inválido. Verifique os dígitos verificadores.');
-          return;
-        }
-        setCnpjError('');
-      }
-      
-      // Validar fornecedor (obrigatório no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES)
-      if (!isEmprestimoColaboradores) {
+        
         if (!payload.supplierName || !payload.supplierName.trim()) {
           toast.error('Fornecedor é obrigatório');
           return;
@@ -849,8 +838,9 @@ export const PaymentRequestsPage = () => {
         ...payload,
         amount: Number(payload.amount),
         dueDate: finalDueDate ? localDateStringToISO(finalDueDate) : new Date().toISOString(),
-        supplierName: payload.supplierName?.trim() || undefined,
-        supplierCnpj: payload.supplierCnpj?.replace(/[^\d]/g, '') || undefined,
+        // Para EMPRÉSTIMO COLABORADORES, não enviar fornecedor e CNPJ
+        supplierName: isEmprestimoColaboradores ? undefined : (payload.supplierName?.trim() || undefined),
+        supplierCnpj: isEmprestimoColaboradores ? undefined : (payload.supplierCnpj?.replace(/[^\d]/g, '') || undefined),
         documentNumber: payload.documentNumber?.trim() || undefined,
         attachmentIds: uploadedFiles.map((f) => f.id),
         budgetRequired: true, // Sempre requer validação orçamentária
@@ -1474,116 +1464,148 @@ export const PaymentRequestsPage = () => {
           </div>
 
           {/* Seção 3: Dados do Fornecedor */}
-          <div className="space-y-4 pb-4 border-b border-neutral-200">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider flex items-center gap-2">
-                🏢 Dados do Fornecedor
-              </h3>
-            </div>
+          {(() => {
+            const itemNormalized = watch('item')?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+            const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
             
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="flex items-center gap-2">
-                Fornecedor {(() => {
-                  const itemNormalized = watch('item')?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-                  const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
-                  return isEmprestimoColaboradores ? '' : '*';
-                })()}
-                <Tooltip content="Razão social completa do fornecedor ou empresa" />
-              </span>
-              <input
-                type="text"
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                placeholder="Razão social do fornecedor"
-                {...register('supplierName', { 
-                  required: (() => {
-                    const itemNormalized = watch('item')?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-                    const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
-                    return isEmprestimoColaboradores ? false : 'Fornecedor é obrigatório';
-                  })()
-                })}
-              />
-            </label>
+            if (isEmprestimoColaboradores) {
+              // Para EMPRÉSTIMO COLABORADORES: mostrar apenas número do documento
+              return (
+                <div className="space-y-4 pb-4 border-b border-neutral-200">
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span className="flex items-center gap-2">
+                      Número do documento {!isUnaccountedExpense && '*'}
+                      <Tooltip content="Número da nota fiscal, contrato ou recibo" />
+                    </span>
+                    <input
+                      type="text"
+                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      placeholder="NF, contrato, recibo..."
+                      {...register('documentNumber', { 
+                        required: !isUnaccountedExpense
+                      })}
+                      disabled={isUnaccountedExpense}
+                    />
+                    {isUnaccountedExpense && (
+                      <p className="text-xs text-gray-500 mt-1">Não obrigatório para despesa não contabilizada</p>
+                    )}
+                  </label>
 
-            <div className="grid gap-3 md:grid-cols-2">
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="flex items-center gap-2">
-                  CNPJ {(() => {
-                    const itemNormalized = watch('item')?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-                    const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
-                    return isEmprestimoColaboradores ? '' : '*';
-                  })()}
-                  <Tooltip content="CNPJ com dígitos verificadores válidos" />
-                </span>
-                <input
-                  type="text"
-                  className={`rounded-xl border ${cnpjError ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
-                  placeholder="00.000.000/0000-00"
-                  maxLength={18}
-                  {...register('supplierCnpj', { 
-                    required: (() => {
-                      const itemNormalized = watch('item')?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-                      const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
-                      return isEmprestimoColaboradores ? false : 'CNPJ é obrigatório';
-                    })(),
-                    onChange: (e) => {
-                      const maskedValue = applyCnpjMaskUtil(e.target.value);
-                      e.target.value = maskedValue;
-                      setValue('supplierCnpj', maskedValue);
-                      // Validar CNPJ ao digitar apenas se estiver completo
-                      if (maskedValue.length === 18) {
-                        if (!validateCNPJ(maskedValue)) {
-                          setCnpjError('CNPJ inválido');
-                        } else {
-                          setCnpjError('');
-                        }
-                      } else {
-                        setCnpjError('');
-                      }
-                    }
-                  })}
-                />
-                {cnpjError && (
-                  <span className="flex items-center gap-1 text-xs text-error-600">
-                    <AlertCircle className="h-3 w-3" />
-                    {cnpjError}
+                  {/* Despesa não contabilizada */}
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="isUnaccountedExpense"
+                      {...register('isUnaccountedExpense')}
+                      className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                    />
+                    <label htmlFor="isUnaccountedExpense" className="flex items-center gap-2 text-sm text-gray-900">
+                      Despesa não contabilizada
+                      <Tooltip content="Marque se esta é uma despesa sem nota fiscal ou documento contábil" />
+                    </label>
+                  </div>
+                </div>
+              );
+            }
+            
+            // Para outros itens: mostrar todos os campos normalmente
+            return (
+              <div className="space-y-4 pb-4 border-b border-neutral-200">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider flex items-center gap-2">
+                    🏢 Dados do Fornecedor
+                  </h3>
+                </div>
+                
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="flex items-center gap-2">
+                    Fornecedor *
+                    <Tooltip content="Razão social completa do fornecedor ou empresa" />
                   </span>
-                )}
-              </label>
+                  <input
+                    type="text"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    placeholder="Razão social do fornecedor"
+                    {...register('supplierName', { 
+                      required: 'Fornecedor é obrigatório'
+                    })}
+                  />
+                </label>
 
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="flex items-center gap-2">
-                  Número do documento {!isUnaccountedExpense && '*'}
-                  <Tooltip content="Número da nota fiscal, contrato ou recibo" />
-                </span>
-                <input
-                  type="text"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                  placeholder="NF, contrato, recibo..."
-                  {...register('documentNumber', { 
-                    required: !isUnaccountedExpense
-                  })}
-                  disabled={isUnaccountedExpense}
-                />
-                {isUnaccountedExpense && (
-                  <p className="text-xs text-gray-500 mt-1">Não obrigatório para despesa não contabilizada</p>
-                )}
-              </label>
-            </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span className="flex items-center gap-2">
+                      CNPJ *
+                      <Tooltip content="CNPJ com dígitos verificadores válidos" />
+                    </span>
+                    <input
+                      type="text"
+                      className={`rounded-xl border ${cnpjError ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                      placeholder="00.000.000/0000-00"
+                      maxLength={18}
+                      {...register('supplierCnpj', { 
+                        required: 'CNPJ é obrigatório',
+                        onChange: (e) => {
+                          const maskedValue = applyCnpjMaskUtil(e.target.value);
+                          e.target.value = maskedValue;
+                          setValue('supplierCnpj', maskedValue);
+                          // Validar CNPJ ao digitar apenas se estiver completo
+                          if (maskedValue.length === 18) {
+                            if (!validateCNPJ(maskedValue)) {
+                              setCnpjError('CNPJ inválido');
+                            } else {
+                              setCnpjError('');
+                            }
+                          } else {
+                            setCnpjError('');
+                          }
+                        }
+                      })}
+                    />
+                    {cnpjError && (
+                      <span className="flex items-center gap-1 text-xs text-error-600">
+                        <AlertCircle className="h-3 w-3" />
+                        {cnpjError}
+                      </span>
+                    )}
+                  </label>
 
-            {/* Despesa não contabilizada */}
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="isUnaccountedExpense"
-                {...register('isUnaccountedExpense')}
-                className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-              />
-              <label htmlFor="isUnaccountedExpense" className="flex items-center gap-2 text-sm text-gray-900">
-                Despesa não contabilizada
-                <Tooltip content="Marque se esta é uma despesa sem nota fiscal ou documento contábil" />
-              </label>
-            </div>
-          </div>
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span className="flex items-center gap-2">
+                      Número do documento {!isUnaccountedExpense && '*'}
+                      <Tooltip content="Número da nota fiscal, contrato ou recibo" />
+                    </span>
+                    <input
+                      type="text"
+                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      placeholder="NF, contrato, recibo..."
+                      {...register('documentNumber', { 
+                        required: !isUnaccountedExpense
+                      })}
+                      disabled={isUnaccountedExpense}
+                    />
+                    {isUnaccountedExpense && (
+                      <p className="text-xs text-gray-500 mt-1">Não obrigatório para despesa não contabilizada</p>
+                    )}
+                  </label>
+                </div>
+
+                {/* Despesa não contabilizada */}
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="isUnaccountedExpense"
+                    {...register('isUnaccountedExpense')}
+                    className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                  />
+                  <label htmlFor="isUnaccountedExpense" className="flex items-center gap-2 text-sm text-gray-900">
+                    Despesa não contabilizada
+                    <Tooltip content="Marque se esta é uma despesa sem nota fiscal ou documento contábil" />
+                  </label>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Seção 4: Valores e Pagamento */}
           <div className="space-y-4 pb-4 border-b border-neutral-200">
