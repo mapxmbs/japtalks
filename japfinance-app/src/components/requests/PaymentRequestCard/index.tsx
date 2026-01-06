@@ -119,6 +119,7 @@ const PaymentRequestCardComponent = ({
           primaryActionLabel={primaryActionLabel}
           hidePrimaryAction={hidePrimaryAction}
           isPrimaryActionLoading={isPrimaryActionLoading}
+          viewContext={viewContext}
         />
       </div>
     </article>

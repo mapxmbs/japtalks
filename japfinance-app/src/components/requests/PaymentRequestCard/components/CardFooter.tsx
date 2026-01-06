@@ -4,6 +4,7 @@ import { FileText, X, Edit, MoreVertical, Clock, ChevronDown, ChevronUp } from '
 import { Button } from '../../../ui/Button';
 import { PaymentRequestCardProgress } from '../../PaymentRequestCardProgress';
 import { usePaymentRequestDisplay } from '../hooks/usePaymentRequestDisplay';
+import { ViewContext } from './ContextualInfoSection';
 
 interface CardFooterProps {
   request: PaymentRequest;
@@ -16,6 +17,7 @@ interface CardFooterProps {
   primaryActionLabel: string;
   hidePrimaryAction?: boolean;
   isPrimaryActionLoading?: boolean;
+  viewContext?: ViewContext;
 }
 
 export const CardFooter = memo(({
@@ -29,6 +31,7 @@ export const CardFooter = memo(({
   primaryActionLabel,
   hidePrimaryAction = false,
   isPrimaryActionLoading = false,
+  viewContext,
 }: CardFooterProps) => {
   const [showActionsMenu, setShowActionsMenu] = useState(false);
   const [showProgress, setShowProgress] = useState(false);
@@ -53,11 +56,13 @@ export const CardFooter = memo(({
 
   const hasEditAction = useMemo(
     () =>
+      // Não mostrar opção de editar na aba compliance
+      viewContext !== 'compliance' &&
       request.status !== 'CANCELED' &&
       request.status !== 'PAID' &&
       request.status !== 'CLOSED' &&
       !(request.complianceReviews?.[0]?.status === 'APPROVED'),
-    [request.status, request.complianceReviews]
+    [request.status, request.complianceReviews, viewContext]
   );
 
   const hasCancelAction = useMemo(
@@ -240,7 +245,8 @@ export const CardFooter = memo(({
   return (
     prevProps.request.id === nextProps.request.id &&
     prevProps.request.status === nextProps.request.status &&
-    prevProps.hidePrimaryAction === nextProps.hidePrimaryAction
+    prevProps.hidePrimaryAction === nextProps.hidePrimaryAction &&
+    prevProps.viewContext === nextProps.viewContext
   );
 });
 
