@@ -133,6 +133,23 @@ export const ComplianceReviewPage = () => {
     { id: 'completed', label: 'Concluído', variant: 'success', count: tabCounts.completed },
   ], [tabCounts]);
 
+  // Ordenar solicitações por data de vencimento (mais próximas primeiro)
+  const sortedRequests = useMemo(() => {
+    return [...requests].sort((a, b) => {
+      // Converter datas de vencimento para timestamps
+      const dateA = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
+      const dateB = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
+      
+      // Ordenar: datas mais próximas (menores) primeiro
+      // Se não tiver data, colocar por último
+      if (dateA === Infinity && dateB === Infinity) return 0;
+      if (dateA === Infinity) return 1; // a vai para o final
+      if (dateB === Infinity) return -1; // b vai para o final
+      
+      return dateA - dateB; // Menor data primeiro (mais próxima do vencimento)
+    });
+  }, [requests]);
+
   useEffect(() => {
     fetchRequests();
   }, [fetchRequests]);
@@ -250,7 +267,7 @@ export const ComplianceReviewPage = () => {
     />
   ) : (
     <div className="space-y-4">
-      {requests.map((request) => (
+      {sortedRequests.map((request) => (
         <PaymentRequestCard
           key={request.id}
           request={request}
