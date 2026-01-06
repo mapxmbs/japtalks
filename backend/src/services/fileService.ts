@@ -175,18 +175,21 @@ export class FileService {
 
     // Tentar diferentes caminhos possíveis
     let filePath = file.path;
+    const triedPaths: string[] = [filePath];
     
     // Se o caminho não existir, tentar construir com base no UPLOAD_PATH atual
     if (!fs.existsSync(filePath)) {
       // Extrair apenas o nome do arquivo
       const filename = path.basename(filePath);
       const alternativePath = path.join(UPLOAD_PATH, filename);
+      triedPaths.push(alternativePath);
       
       logger.warn('⚠️ Arquivo não encontrado no caminho original', {
         fileId,
         originalPath: filePath,
         alternativePath,
         filename: file.filename,
+        uploadPath: UPLOAD_PATH,
       });
       
       // Verificar se existe no caminho alternativo
@@ -194,18 +197,54 @@ export class FileService {
         filePath = alternativePath;
         logger.info('✅ Arquivo encontrado no caminho alternativo', { filePath });
       } else {
-        logger.error('❌ Arquivo físico não encontrado em nenhum caminho', {
-          fileId,
-          filename: file.filename,
-          originalPath: file.path,
-          alternativePath,
-          uploadPath: UPLOAD_PATH,
-        });
-        throw new Error(`Arquivo físico não encontrado. ID: ${fileId}, Nome: ${file.filename}`);
+        // Tentar caminho absoluto se o caminho original era relativo
+        if (!path.isAbsolute(file.path)) {
+          const absolutePath = path.resolve(process.cwd(), file.path);
+          triedPaths.push(absolutePath);
+          if (fs.existsSync(absolutePath)) {
+            filePath = absolutePath;
+            logger.info('✅ Arquivo encontrado no caminho absoluto', { filePath });
+          }
+        }
+        
+        // Se ainda não encontrou, verificar se o diretório de upload existe
+        if (!fs.existsSync(filePath)) {
+          const uploadDirExists = fs.existsSync(UPLOAD_PATH);
+          const uploadDirContents = uploadDirExists 
+            ? fs.readdirSync(UPLOAD_PATH).slice(0, 10) // Primeiros 10 arquivos para debug
+            : [];
+          
+          logger.error('❌ Arquivo físico não encontrado em nenhum caminho', {
+            fileId,
+            filename: file.filename,
+            originalName: file.originalName,
+            originalPath: file.path,
+            triedPaths,
+            uploadPath: UPLOAD_PATH,
+            uploadDirExists,
+            uploadDirSample: uploadDirContents,
+            currentWorkingDir: process.cwd(),
+          });
+          
+          throw new Error(
+            `Arquivo físico não encontrado. ID: ${fileId}, Nome: ${file.filename || file.originalName}. ` +
+            `Caminhos testados: ${triedPaths.join(', ')}. ` +
+            `Diretório de upload: ${UPLOAD_PATH} ${uploadDirExists ? '(existe)' : '(não existe)'}`
+          );
+        }
       }
     }
 
-    return fs.readFileSync(filePath);
+    try {
+      return fs.readFileSync(filePath);
+    } catch (readError: any) {
+      logger.error('❌ Erro ao ler arquivo do sistema de arquivos', {
+        fileId,
+        filePath,
+        error: readError.message,
+      });
+      throw new Error(`Erro ao ler arquivo do sistema de arquivos: ${readError.message}`);
+    }
   }
 
   static async deleteFile(fileId: string): Promise<void> {

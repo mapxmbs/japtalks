@@ -67,8 +67,16 @@ export const AccountsPaidPage = () => {
       toast.success('Arquivo baixado com sucesso');
     } catch (error: any) {
       console.error('Erro ao baixar arquivo:', error);
-      const errorMessage = error?.response?.data?.message || error?.message || 'Erro desconhecido';
-      toast.error(`Erro ao baixar arquivo: ${errorMessage}`);
+      let errorMessage = error?.response?.data?.message || error?.message || 'Erro desconhecido';
+      
+      // Melhorar mensagem de erro para arquivo não encontrado
+      if (errorMessage.includes('Arquivo físico não encontrado') || errorMessage.includes('Arquivo não encontrado')) {
+        errorMessage = 'O arquivo não foi encontrado no servidor. Ele pode ter sido removido ou não foi salvo corretamente. Entre em contato com o suporte.';
+      }
+      
+      toast.error(`Erro ao baixar arquivo: ${errorMessage}`, {
+        duration: 6000,
+      });
     } finally {
       setDownloadingFileId(null);
     }
