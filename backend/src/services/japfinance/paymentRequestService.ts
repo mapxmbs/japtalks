@@ -999,6 +999,19 @@ export class JAPFinanceService {
           // Continua com status SUBMITTED apenas se for erro técnico (não de validação de orçamento)
         }
       }
+      
+      // Para "Compras e gastos 2025", pular validação orçamentária e definir como aprovado para seguir fluxo normal
+      if (isComprasGastos2025 && budgetRequired) {
+        initialStatus = PaymentRequestStatus.BUDGET_APPROVED;
+        budgetCheckResult = {
+          status: PaymentBudgetStatus.APPROVED,
+          thresholdExceeded: false,
+          availableBudget: 0,
+          committedBudget: 0,
+          pendingBudget: 0,
+          requestedAmount: (data as any).amount,
+        };
+      }
 
       // Verificar se o centro de custo tem itemsAreSuppliers e mapear item → fornecedor
       let finalSupplierName = data.supplierName ?? null;
