@@ -226,7 +226,13 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     
     if (!hasAccess) {
       // Redirecionar para /modules quando não tem acesso ao módulo
-      return <Navigate to="/modules" replace />;
+      // Mas evitar loop se já estiver em /modules
+      if (location.pathname !== '/modules') {
+        return <Navigate to="/modules" replace />;
+      }
+      // Se já está em /modules e não tem acesso, não renderizar nada
+      // (ModuleSelectorPage já trata esse caso)
+      return <></>;
     }
   }
 

@@ -43,13 +43,11 @@ const App = () => {
           />
           
           {/* Rota de seleção de módulos - sem sidebar */}
+          {/* Não usar requireAccess aqui para evitar loop de redirecionamento */}
+          {/* A ModuleSelectorPage já trata usuários sem acesso */}
           <Route
             path="/modules"
-            element={
-              <ModulePermissionGuard requireAccess moduleName="japfinance">
-                <ModuleSelectorPage />
-              </ModulePermissionGuard>
-            }
+            element={<ModuleSelectorPage />}
           />
           
           {/* Demais rotas com FinanceLayout */}
