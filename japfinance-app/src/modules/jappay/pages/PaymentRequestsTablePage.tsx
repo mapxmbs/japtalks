@@ -753,6 +753,50 @@ export const PaymentRequestsTablePage = () => {
     return requests.filter((r) => selectedIds.has(r.id));
   }, [requests, selectedIds]);
 
+  // Ordenar solicitações apenas quando o filtro for "Todas" E não houver ordenação definida pelo usuário
+  const sortedRequests = useMemo(() => {
+    // Se houver ordenação definida pelo usuário, usar a ordem do backend
+    if (sortBy) {
+      return requests;
+    }
+
+    // Aplicar ordenação customizada apenas quando o filtro for "Todas" e não houver sortBy
+    if (statusFilter !== 'all') {
+      return requests; // Manter ordem do backend quando há filtro específico
+    }
+
+    return [...requests].sort((a, b) => {
+      // Primeiro: ordenar por categoria de status (reprovadas > pendentes > concluídas)
+      const aRejected = isRequestRejected(a);
+      const bRejected = isRequestRejected(b);
+      const aPending = isRequestPending(a);
+      const bPending = isRequestPending(b);
+      const aCompleted = isRequestCompleted(a);
+      const bCompleted = isRequestCompleted(b);
+
+      // Reprovadas primeiro
+      if (aRejected && !bRejected) return -1;
+      if (!aRejected && bRejected) return 1;
+
+      // Depois pendentes
+      if (!aRejected && !bRejected) {
+        if (aPending && !bPending) return -1;
+        if (!aPending && bPending) return 1;
+      }
+
+      // Depois concluídas
+      if (!aRejected && !aPending && !bRejected && !bPending) {
+        if (aCompleted && !bCompleted) return -1;
+        if (!aCompleted && bCompleted) return 1;
+      }
+
+      // Dentro da mesma categoria, ordenar por data (mais recente primeiro)
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
+      return dateB - dateA;
+    });
+  }, [requests, statusFilter, sortBy]);
+
   return (
     <TablePageLayout user={user} title="Solicitações de Pagamento">
       <div className="flex h-full flex-col">
@@ -835,7 +879,7 @@ export const PaymentRequestsTablePage = () => {
         {/* Tabela - ocupa todo o espaço restante */}
         <div className="flex-1 overflow-auto px-4 py-2">
           <PaymentRequestsTable
-            requests={requests}
+            requests={sortedRequests}
             isLoading={isLoading}
             visibleColumns={visibleColumns}
             selectedIds={selectedIds}

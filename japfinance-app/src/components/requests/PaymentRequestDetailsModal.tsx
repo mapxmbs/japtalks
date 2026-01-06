@@ -4,6 +4,7 @@ import { PaymentRequest, FileAttachment } from '../../services/types';
 import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
 import { StatusBadge } from '../ui/StatusBadge';
+import { LazyImage } from '../ui/LazyImage';
 import { formatCurrencyBRL, formatCNPJ, getDueDateLabel } from '../../utils/transformers';
 import { filesApi } from '../../services/japFinanceApi';
 import toast from 'react-hot-toast';
@@ -850,11 +851,10 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       >
                         {imageThumbnails[file.id] ? (
                           <>
-                            <img
+                            <LazyImage
                               src={imageThumbnails[file.id]}
                               alt={fileName}
                               className="h-full w-full object-cover"
-                              loading="lazy"
                             />
                             <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-all duration-200 group-hover:bg-black/20">
                               <div className="flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 opacity-0 shadow-lg transition-all duration-200 group-hover:opacity-100">

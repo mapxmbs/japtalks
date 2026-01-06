@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { PaymentRequest } from '../../services/types';
 import { TableRow } from './TableRow';
 import { TableHeaderCell } from './TableHeaderCell';
@@ -54,6 +56,22 @@ export const PaymentRequestsTable = ({
 }: PaymentRequestsTableProps) => {
   const allSelected = requests.length > 0 && requests.every((r) => selectedIds.has(r.id));
   const someSelected = requests.some((r) => selectedIds.has(r.id));
+  
+  // Refs para virtualização
+  const parentRef = useRef<HTMLDivElement>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
+  
+  // Virtualização apenas se houver mais de 20 itens (melhora performance)
+  const shouldVirtualize = requests.length > 20;
+  
+  // Configurar virtualizador de linhas
+  const rowVirtualizer = useVirtualizer({
+    count: requests.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 60, // Altura estimada da linha (ajustar conforme necessário)
+    overscan: 5, // Renderizar 5 linhas extras para scroll suave
+    enabled: shouldVirtualize,
+  });
 
   if (isLoading && requests.length === 0) {
     return <TableSkeleton />;
@@ -64,10 +82,10 @@ export const PaymentRequestsTable = ({
   }
 
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead className="bg-neutral-50 border-b border-neutral-200">
+    <div className="rounded-lg border border-neutral-200 bg-white shadow-sm flex flex-col h-full">
+      <div className="overflow-x-auto flex-shrink-0">
+        <table ref={tableRef} className="w-full">
+          <thead className="bg-neutral-50 border-b border-neutral-200 sticky top-0 z-10">
             <tr>
               <th className="w-10 px-2 py-1.5 border-r border-neutral-300">
                 <input
@@ -95,30 +113,80 @@ export const PaymentRequestsTable = ({
               </th>
             </tr>
           </thead>
+        </table>
+      </div>
+      
+      {/* Corpo virtualizado */}
+      <div
+        ref={parentRef}
+        className="flex-1 overflow-auto"
+        style={{ maxHeight: 'calc(100vh - 300px)' }} // Altura máxima baseada na viewport
+      >
+        <table className="w-full">
           <tbody className="divide-y divide-neutral-200">
-            {requests.map((request) => (
-              <TableRow
-                key={request.id}
-                request={request}
-                visibleColumns={visibleColumns}
-                isSelected={selectedIds.has(request.id)}
-                onSelect={(checked) => onSelectRow(request.id, checked)}
-                onClick={() => onRowClick(request)}
-                onEdit={() => onEdit(request)}
-                onCancel={() => onCancel(request)}
-              />
-            ))}
+            {shouldVirtualize ? (
+              <>
+                {/* Espaçador superior */}
+                <tr>
+                  <td colSpan={visibleColumns.length + 2} style={{ height: rowVirtualizer.getVirtualItems()[0]?.start ?? 0, padding: 0 }} />
+                </tr>
+                {/* Renderizar apenas linhas visíveis */}
+                {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+                  const request = requests[virtualRow.index];
+                  return (
+                    <TableRow
+                      key={virtualRow.key}
+                      request={request}
+                      visibleColumns={visibleColumns}
+                      isSelected={selectedIds.has(request.id)}
+                      onSelect={(checked) => onSelectRow(request.id, checked)}
+                      onClick={() => onRowClick(request)}
+                      onEdit={() => onEdit(request)}
+                      onCancel={() => onCancel(request)}
+                    />
+                  );
+                })}
+                {/* Espaçador inferior */}
+                <tr>
+                  <td
+                    colSpan={visibleColumns.length + 2}
+                    style={{
+                      height:
+                        rowVirtualizer.getTotalSize() -
+                        (rowVirtualizer.getVirtualItems()[rowVirtualizer.getVirtualItems().length - 1]?.end ?? 0),
+                      padding: 0,
+                    }}
+                  />
+                </tr>
+              </>
+            ) : (
+              // Renderização normal para poucos itens
+              requests.map((request) => (
+                <TableRow
+                  key={request.id}
+                  request={request}
+                  visibleColumns={visibleColumns}
+                  isSelected={selectedIds.has(request.id)}
+                  onSelect={(checked) => onSelectRow(request.id, checked)}
+                  onClick={() => onRowClick(request)}
+                  onEdit={() => onEdit(request)}
+                  onCancel={() => onCancel(request)}
+                />
+              ))
+            )}
           </tbody>
         </table>
       </div>
 
-      <TablePagination
-        page={page}
-        limit={limit}
-        total={total}
-        onPageChange={onPageChange}
-        onLimitChange={onLimitChange}
-      />
+      <div className="flex-shrink-0">
+        <TablePagination
+          page={page}
+          limit={limit}
+          total={total}
+          onPageChange={onPageChange}
+          onLimitChange={onLimitChange}
+        />
+      </div>
     </div>
   );
 };

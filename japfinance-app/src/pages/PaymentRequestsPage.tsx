@@ -15,7 +15,9 @@ import { OverlayModal } from '../components/ui/OverlayModal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { SearchBar } from '../components/ui/SearchBar';
 import { FilterTab, FilterTabs } from '../components/ui/FilterTabs';
+import { CardPagination } from '../components/ui/CardPagination';
 import { REQUEST_LIMITS } from '../utils/constants';
+import { isRequestRejected, isRequestPending, isRequestCompleted } from '../utils/status';
 
 type StatusFilterKey = 'all' | 'pending' | 'scheduled' | 'paid' | 'rejected';
 type TypeFilterKey = 'all' | PaymentRequestType;
@@ -56,11 +58,14 @@ const TYPE_TABS: FilterTab[] = [
 
 export const PaymentRequestsPage = () => {
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
-  const [statusFilter, setStatusFilter] = useState<StatusFilterKey>('pending');
+  const [allRequestsForSorting, setAllRequestsForSorting] = useState<PaymentRequest[]>([]); // Todas as solicitações quando filtro = "Todas"
+  const [statusFilter, setStatusFilter] = useState<StatusFilterKey>('all');
   const [typeFilter, setTypeFilter] = useState<TypeFilterKey>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [showCreateModal, setShowCreateModal] = useState(false);
   
   // Ref para cancelar requisições pendentes
@@ -96,8 +101,8 @@ export const PaymentRequestsPage = () => {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  const fetchRequests = useCallback(async () => {
-    // Cancelar requisição anterior se ainda estiver pendente
+  const fetchRequests = useCallback(async (page: number = 1) => {
+    // Cancelar requisição anterior
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
@@ -107,23 +112,69 @@ export const PaymentRequestsPage = () => {
 
     try {
       setIsLoading(true);
+
       const filters = STATUS_FILTERS[statusFilter].statuses;
       const type = typeFilter === 'all' ? undefined : typeFilter;
 
-      const response = await japFinanceApi.listRequests(
-        {
-          page: 1,
-          limit: REQUEST_LIMITS.LIST_PAGE_SIZE,
-          status: filters,
-          requestType: type,
-          search: debouncedSearchTerm || undefined,
-        },
-        abortControllerRef.current.signal
-      );
+      // Quando o filtro for "Todas", carregar todas as solicitações de uma vez para ordenação global
+      if (statusFilter === 'all') {
+        // Carregar todas as páginas (backend tem limite máximo de 100 por página)
+        const allRequests: PaymentRequest[] = [];
+        let currentPageNum = 1;
+        let hasMore = true;
+        const maxLimit = 100; // Limite máximo do backend
 
-      // Verificar se a requisição não foi cancelada
-      if (!abortControllerRef.current.signal.aborted) {
-        setRequests(response.data);
+        while (hasMore && !abortControllerRef.current.signal.aborted) {
+          const response = await japFinanceApi.listRequests(
+            {
+              page: currentPageNum,
+              limit: maxLimit,
+              status: filters,
+              requestType: type,
+              search: debouncedSearchTerm || undefined,
+            },
+            abortControllerRef.current.signal
+          );
+
+          if (abortControllerRef.current.signal.aborted) {
+            break;
+          }
+
+          allRequests.push(...response.data);
+          const totalPages = Math.ceil((response.pagination?.total || 0) / maxLimit);
+          hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
+          currentPageNum++;
+
+          // Limitar a 1000 itens no total para evitar sobrecarga
+          if (allRequests.length >= 1000) {
+            hasMore = false;
+          }
+        }
+
+        if (!abortControllerRef.current.signal.aborted) {
+          setAllRequestsForSorting(allRequests);
+          setTotal(allRequests.length);
+          setCurrentPage(1); // Resetar para página 1 quando carregar todas
+        }
+      } else {
+        // Para filtros específicos, usar paginação normal do backend
+        const response = await japFinanceApi.listRequests(
+          {
+            page,
+            limit: REQUEST_LIMITS.LIST_PAGE_SIZE,
+            status: filters,
+            requestType: type,
+            search: debouncedSearchTerm || undefined,
+          },
+          abortControllerRef.current.signal
+        );
+
+        if (!abortControllerRef.current.signal.aborted) {
+          setRequests(response.data);
+          setAllRequestsForSorting([]); // Limpar quando não for "Todas"
+          setTotal(response.pagination?.total || 0);
+          setCurrentPage(page);
+        }
       }
     } catch (error: any) {
       // Ignorar erros de cancelamento
@@ -139,9 +190,12 @@ export const PaymentRequestsPage = () => {
     }
   }, [statusFilter, typeFilter, debouncedSearchTerm]);
 
+  // Carregar primeira página quando filtros mudarem
   useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
+    setCurrentPage(1);
+    setAllRequestsForSorting([]); // Limpar quando mudar filtros
+    fetchRequests(1);
+  }, [statusFilter, typeFilter, debouncedSearchTerm]);
 
   // Cleanup ao desmontar
   useEffect(() => {
@@ -170,7 +224,9 @@ export const PaymentRequestsPage = () => {
       setShowCreateModal(false);
       reset();
       setHasSupplier(false);
-      fetchRequests();
+      // Recarregar primeira página
+      setCurrentPage(1);
+      fetchRequests(1);
     } catch (error: any) {
       console.error(error);
       toast.error(error?.response?.data?.message ?? 'Não foi possível criar a solicitação.');
@@ -190,6 +246,57 @@ export const PaymentRequestsPage = () => {
     }
     return 'Nenhum resultado para o filtro atual. Ajuste os filtros ou cadastre uma nova solicitação.';
   }, [statusFilter, isLoading]);
+
+  // Função auxiliar para obter prioridade de ordenação
+  const getStatusPriority = useCallback((request: PaymentRequest): number => {
+    // Prioridade 1: Reprovadas (maior prioridade - aparecem primeiro)
+    if (isRequestRejected(request)) {
+      return 1;
+    }
+    
+    // Prioridade 2: Pendentes
+    if (isRequestPending(request)) {
+      return 2;
+    }
+    
+    // Prioridade 3: Concluídas (menor prioridade - aparecem por último)
+    if (isRequestCompleted(request)) {
+      return 3;
+    }
+    
+    // Fallback: outros status (ex: COMPLIANCE_APPROVED, SCHEDULED) = prioridade 2 (pendentes)
+    return 2;
+  }, []);
+
+  // Ordenar solicitações apenas quando o filtro for "Todas" (all)
+  // Quando há filtro específico, manter a ordem do backend
+  const sortedRequests = useMemo(() => {
+    // Aplicar ordenação customizada apenas quando o filtro for "Todas"
+    if (statusFilter !== 'all') {
+      return requests; // Manter ordem do backend quando há filtro específico
+    }
+
+    // Ordenar todas as solicitações carregadas
+    const sorted = [...allRequestsForSorting].sort((a, b) => {
+      // Primeiro: ordenar por prioridade de status (reprovadas > pendentes > concluídas)
+      const priorityA = getStatusPriority(a);
+      const priorityB = getStatusPriority(b);
+      
+      if (priorityA !== priorityB) {
+        return priorityA - priorityB; // Menor número = maior prioridade (aparece primeiro)
+      }
+
+      // Dentro da mesma categoria, ordenar por data (mais recente primeiro)
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
+      return dateB - dateA;
+    });
+
+    // Aplicar paginação no frontend
+    const startIndex = (currentPage - 1) * REQUEST_LIMITS.LIST_PAGE_SIZE;
+    const endIndex = startIndex + REQUEST_LIMITS.LIST_PAGE_SIZE;
+    return sorted.slice(startIndex, endIndex);
+  }, [allRequestsForSorting, requests, statusFilter, currentPage, getStatusPriority]);
 
   return (
     <div className="space-y-8">
@@ -226,26 +333,45 @@ export const PaymentRequestsPage = () => {
         </div>
       </section>
 
-      {requests.length === 0 ? (
+      {(statusFilter === 'all' ? allRequestsForSorting.length === 0 : requests.length === 0) && !isLoading ? (
         <EmptyState
           icon={FileText}
-          title={isLoading ? 'Carregando solicitações...' : 'Nenhum resultado para o filtro atual'}
+          title="Nenhum resultado para o filtro atual"
           description={emptyDescription}
-          action={
-            !isLoading
-              ? {
-                  label: 'Registrar solicitação',
-                  onClick: () => setShowCreateModal(true)
-                }
-              : undefined
-          }
+          action={{
+            label: 'Registrar solicitação',
+            onClick: () => setShowCreateModal(true)
+          }}
         />
       ) : (
-        <div className="grid gap-6">
-          {requests.map((request) => (
-            <PaymentRequestCard key={request.id} request={request} onOpenDetails={() => toast('Histórico em breve.')} />
-          ))}
-        </div>
+        <>
+          <div className="grid gap-6">
+            {sortedRequests.map((request) => (
+              <PaymentRequestCard 
+                key={request.id}
+                request={request} 
+                onOpenDetails={() => toast('Histórico em breve.')} 
+              />
+            ))}
+          </div>
+          
+          {/* Paginação tradicional */}
+          {total > 0 && (
+            <CardPagination
+              page={currentPage}
+              limit={REQUEST_LIMITS.LIST_PAGE_SIZE}
+              total={total}
+              onPageChange={(newPage) => {
+                setCurrentPage(newPage);
+                // Se não for filtro "Todas", buscar nova página do backend
+                if (statusFilter !== 'all') {
+                  fetchRequests(newPage);
+                }
+                // Se for "Todas", apenas atualizar página (dados já estão carregados e ordenados)
+              }}
+            />
+          )}
+        </>
       )}
 
       <OverlayModal

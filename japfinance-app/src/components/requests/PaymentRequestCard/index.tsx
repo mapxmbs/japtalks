@@ -128,34 +128,75 @@ const PaymentRequestCardComponent = ({
 PaymentRequestCardComponent.displayName = 'PaymentRequestCard';
 
 /**
- * PaymentRequestCard memoizado com comparação customizada
+ * PaymentRequestCard memoizado com comparação customizada otimizada
  * para evitar re-renders desnecessários
+ * 
+ * Compara apenas os campos relevantes que afetam a renderização:
+ * - ID (identidade do objeto)
+ * - Status (afeta visual e ações)
+ * - updatedAt (indica mudanças recentes)
+ * - Campos de loading/actions (afetam UI)
  */
 export const PaymentRequestCard = memo(
   PaymentRequestCardComponent,
   (prevProps, nextProps) => {
-    // Comparação customizada: retorna true se props são iguais (não re-renderizar)
-    // IMPORTANTE: Se isPrimaryActionLoading mudou, deve re-renderizar (retornar false)
+    // Comparação rápida: se é o mesmo objeto, não re-renderizar
+    if (prevProps.request === nextProps.request) {
+      return true; // Mesmo objeto = não re-renderizar
+    }
+
+    // Comparação de campos críticos que afetam renderização
     const loadingChanged = prevProps.isPrimaryActionLoading !== nextProps.isPrimaryActionLoading;
     const statusChanged = prevProps.request.status !== nextProps.request.status;
-    const requestChanged = prevProps.request.id !== nextProps.request.id;
+    const requestIdChanged = prevProps.request.id !== nextProps.request.id;
+    const updatedAtChanged = prevProps.request.updatedAt !== nextProps.request.updatedAt;
     const hideActionChanged = prevProps.hidePrimaryAction !== nextProps.hidePrimaryAction;
     const labelChanged = prevProps.primaryActionLabel !== nextProps.primaryActionLabel;
     const viewContextChanged = prevProps.viewContext !== nextProps.viewContext;
     
-    // Se loading, label ou viewContext mudou, SEMPRE re-renderizar
-    if (loadingChanged || labelChanged || viewContextChanged) {
+    // Campos que podem afetar visual mas são menos críticos
+    const amountChanged = prevProps.request.grossAmount !== nextProps.request.grossAmount;
+    const dueDateChanged = prevProps.request.dueDate !== nextProps.request.dueDate;
+    
+    // Se qualquer campo crítico mudou, re-renderizar
+    if (
+      loadingChanged ||
+      labelChanged ||
+      viewContextChanged ||
+      requestIdChanged ||
+      statusChanged ||
+      updatedAtChanged ||
+      hideActionChanged
+    ) {
       return false; // false = props diferentes = re-renderizar
     }
     
-    // Outras comparações
-    const propsEqual = (
-      !requestChanged &&
-      !statusChanged &&
-      !hideActionChanged
+    // Campos menos críticos: só re-renderizar se realmente mudaram
+    if (amountChanged || dueDateChanged) {
+      return false;
+    }
+    
+    // Comparar callbacks (referências) - se mudaram, pode ser intencional
+    const callbacksChanged = (
+      prevProps.onOpenDetails !== nextProps.onOpenDetails ||
+      prevProps.onViewHistory !== nextProps.onViewHistory ||
+      prevProps.onCancel !== nextProps.onCancel ||
+      prevProps.onEdit !== nextProps.onEdit ||
+      prevProps.onCompliance !== nextProps.onCompliance ||
+      prevProps.onSchedule !== nextProps.onSchedule ||
+      prevProps.onExecute !== nextProps.onExecute
     );
     
-    return propsEqual; // true = props iguais = não re-renderizar
+    // Se callbacks mudaram mas nada mais, não re-renderizar (callbacks são estáveis)
+    // A menos que seja o mesmo request com callbacks diferentes (raro)
+    if (callbacksChanged && !requestIdChanged) {
+      // Callbacks mudaram mas é o mesmo request - provavelmente não precisa re-renderizar
+      // a menos que seja uma mudança intencional (ex: novo handler)
+      return true; // Não re-renderizar por mudança de callback apenas
+    }
+    
+    // Se chegou aqui, props são iguais (não re-renderizar)
+    return true; // true = props iguais = não re-renderizar
   }
 );
 
