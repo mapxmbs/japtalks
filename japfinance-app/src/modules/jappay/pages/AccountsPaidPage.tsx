@@ -50,6 +50,29 @@ export const AccountsPaidPage = () => {
   const [createdStart, setCreatedStart] = useState<string>('');
   const [createdEnd, setCreatedEnd] = useState<string>('');
   const [updatingInvoiceLaunched, setUpdatingInvoiceLaunched] = useState<string | null>(null);
+  const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
+
+  const handleDownloadReceipt = async (fileId: string, filename: string) => {
+    try {
+      setDownloadingFileId(fileId);
+      const blob = await filesApi.downloadFile(fileId);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      toast.success('Arquivo baixado com sucesso');
+    } catch (error: any) {
+      console.error('Erro ao baixar arquivo:', error);
+      const errorMessage = error?.response?.data?.message || error?.message || 'Erro desconhecido';
+      toast.error(`Erro ao baixar arquivo: ${errorMessage}`);
+    } finally {
+      setDownloadingFileId(null);
+    }
+  };
 
   const handleToggleInvoiceLaunched = async (requestId: string, currentValue: boolean) => {
     try {
@@ -767,14 +790,13 @@ export const AccountsPaidPage = () => {
                                         <FileText className="h-4 w-4 text-japhub-gray-medium" />
                                         <span className="text-sm text-japhub-black">{receipt.originalName || receipt.filename}</span>
                                       </div>
-                                      <a
-                                        href={`/api/files/${receipt.id}/download`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-xs text-info-600 hover:text-info-700"
+                                      <button
+                                        onClick={() => handleDownloadReceipt(receipt.id, receipt.originalName || receipt.filename || 'comprovante')}
+                                        disabled={downloadingFileId === receipt.id}
+                                        className="text-xs text-info-600 hover:text-info-700 disabled:opacity-50 disabled:cursor-not-allowed"
                                       >
-                                        Baixar
-                                      </a>
+                                        {downloadingFileId === receipt.id ? 'Baixando...' : 'Baixar'}
+                                      </button>
                                     </div>
                                   ))}
                                 </div>
@@ -796,14 +818,13 @@ export const AccountsPaidPage = () => {
                                 <FileText className="h-4 w-4 text-japhub-gray-medium" />
                                 <span className="text-sm text-japhub-black">{receipt.originalName || receipt.filename}</span>
                               </div>
-                              <a
-                                href={`/api/files/${receipt.id}/download`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-xs text-info-600 hover:text-info-700"
+                              <button
+                                onClick={() => handleDownloadReceipt(receipt.id, receipt.originalName || receipt.filename || 'comprovante')}
+                                disabled={downloadingFileId === receipt.id}
+                                className="text-xs text-info-600 hover:text-info-700 disabled:opacity-50 disabled:cursor-not-allowed"
                               >
-                                Baixar
-                              </a>
+                                {downloadingFileId === receipt.id ? 'Baixando...' : 'Baixar'}
+                              </button>
                             </div>
                           ))}
                         </div>
