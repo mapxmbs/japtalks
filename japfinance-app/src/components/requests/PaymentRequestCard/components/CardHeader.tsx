@@ -32,6 +32,32 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
       })
     : null;
 
+  // Verificar se há data programada diferente da data limite
+  const scheduledSchedule = request.schedules?.find(s => 
+    s.status === 'SCHEDULED' || s.status === 'PENDING'
+  );
+  
+  const scheduledDate = scheduledSchedule?.scheduledDate 
+    ? new Date(scheduledSchedule.scheduledDate)
+    : null;
+
+  // Comparar datas (apenas o dia, ignorando hora)
+  const isScheduledDateDifferent = scheduledDate && dueDate && (() => {
+    const scheduledDateOnly = new Date(scheduledDate);
+    scheduledDateOnly.setHours(0, 0, 0, 0);
+    const dueDateOnly = new Date(dueDate);
+    dueDateOnly.setHours(0, 0, 0, 0);
+    return scheduledDateOnly.getTime() !== dueDateOnly.getTime();
+  })();
+
+  const formattedScheduledDate = scheduledDate
+    ? scheduledDate.toLocaleDateString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      })
+    : null;
+
   return (
     <header className="flex items-center gap-2 flex-wrap">
       <StatusBadge value={request.status} />
@@ -60,6 +86,13 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
           </span>
         </div>
       )}
+      {/* Badge de data programada quando diferente da data limite */}
+      {isScheduledDateDifferent && formattedScheduledDate && (
+        <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium bg-info-100 text-info-700 border border-info-200">
+          <Calendar className="h-3 w-3" aria-hidden="true" />
+          Programado para {formattedScheduledDate}
+        </span>
+      )}
       {/* Badge NF Lançada */}
       {request.invoiceLaunched && (
         <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium bg-success-100 text-success-700 border border-success-200">
@@ -70,10 +103,21 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
     </header>
   );
 }, (prevProps, nextProps) => {
+  // Comparar schedules para detectar mudanças na data programada
+  const prevSchedule = prevProps.request.schedules?.find(s => 
+    s.status === 'SCHEDULED' || s.status === 'PENDING'
+  );
+  const nextSchedule = nextProps.request.schedules?.find(s => 
+    s.status === 'SCHEDULED' || s.status === 'PENDING'
+  );
+  const scheduleChanged = prevSchedule?.scheduledDate !== nextSchedule?.scheduledDate;
+
   return (
     prevProps.request.id === nextProps.request.id &&
     prevProps.request.status === nextProps.request.status &&
-    prevProps.request.invoiceLaunched === nextProps.request.invoiceLaunched
+    prevProps.request.invoiceLaunched === nextProps.request.invoiceLaunched &&
+    prevProps.request.dueDate === nextProps.request.dueDate &&
+    !scheduleChanged
   );
 });
 
