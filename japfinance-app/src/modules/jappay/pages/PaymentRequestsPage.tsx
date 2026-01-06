@@ -730,23 +730,39 @@ export const PaymentRequestsPage = () => {
         return;
       }
 
-      // Validar CNPJ (obrigatório no JAPPAY)
-      if (!payload.supplierCnpj || !payload.supplierCnpj.trim()) {
-        toast.error('CNPJ é obrigatório');
-        return;
+      // Verificar se o item é "EMPRÉSTIMO COLABORADORES" (case-insensitive, sem acentos)
+      const itemNormalized = payload.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+      const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
+
+      // Validar CNPJ (obrigatório no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES)
+      if (!isEmprestimoColaboradores) {
+        if (!payload.supplierCnpj || !payload.supplierCnpj.trim()) {
+          toast.error('CNPJ é obrigatório');
+          return;
+        }
+        
+        if (!validateCNPJ(payload.supplierCnpj)) {
+          setCnpjError('CNPJ inválido. Verifique os dígitos verificadores.');
+          toast.error('CNPJ inválido. Verifique os dígitos verificadores.');
+          return;
+        }
+        setCnpjError('');
+      } else if (payload.supplierCnpj && payload.supplierCnpj.trim()) {
+        // Se CNPJ foi preenchido mesmo sendo opcional, validar formato
+        if (!validateCNPJ(payload.supplierCnpj)) {
+          setCnpjError('CNPJ inválido. Verifique os dígitos verificadores.');
+          toast.error('CNPJ inválido. Verifique os dígitos verificadores.');
+          return;
+        }
+        setCnpjError('');
       }
       
-      if (!validateCNPJ(payload.supplierCnpj)) {
-        setCnpjError('CNPJ inválido. Verifique os dígitos verificadores.');
-        toast.error('CNPJ inválido. Verifique os dígitos verificadores.');
-        return;
-      }
-      setCnpjError('');
-      
-      // Validar fornecedor (obrigatório no JAPPAY)
-      if (!payload.supplierName || !payload.supplierName.trim()) {
-        toast.error('Fornecedor é obrigatório');
-        return;
+      // Validar fornecedor (obrigatório no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES)
+      if (!isEmprestimoColaboradores) {
+        if (!payload.supplierName || !payload.supplierName.trim()) {
+          toast.error('Fornecedor é obrigatório');
+          return;
+        }
       }
 
 
@@ -1467,7 +1483,11 @@ export const PaymentRequestsPage = () => {
             
             <label className="flex flex-col gap-1 text-sm">
               <span className="flex items-center gap-2">
-                Fornecedor *
+                Fornecedor {(() => {
+                  const itemNormalized = watch('item')?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+                  const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
+                  return isEmprestimoColaboradores ? '' : '*';
+                })()}
                 <Tooltip content="Razão social completa do fornecedor ou empresa" />
               </span>
               <input
@@ -1475,7 +1495,11 @@ export const PaymentRequestsPage = () => {
                 className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                 placeholder="Razão social do fornecedor"
                 {...register('supplierName', { 
-                  required: 'Fornecedor é obrigatório'
+                  required: (() => {
+                    const itemNormalized = watch('item')?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+                    const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
+                    return isEmprestimoColaboradores ? false : 'Fornecedor é obrigatório';
+                  })()
                 })}
               />
             </label>
@@ -1483,7 +1507,11 @@ export const PaymentRequestsPage = () => {
             <div className="grid gap-3 md:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2">
-                  CNPJ *
+                  CNPJ {(() => {
+                    const itemNormalized = watch('item')?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+                    const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
+                    return isEmprestimoColaboradores ? '' : '*';
+                  })()}
                   <Tooltip content="CNPJ com dígitos verificadores válidos" />
                 </span>
                 <input
@@ -1492,12 +1520,16 @@ export const PaymentRequestsPage = () => {
                   placeholder="00.000.000/0000-00"
                   maxLength={18}
                   {...register('supplierCnpj', { 
-                    required: 'CNPJ é obrigatório',
+                    required: (() => {
+                      const itemNormalized = watch('item')?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+                      const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
+                      return isEmprestimoColaboradores ? false : 'CNPJ é obrigatório';
+                    })(),
                     onChange: (e) => {
                       const maskedValue = applyCnpjMaskUtil(e.target.value);
                       e.target.value = maskedValue;
                       setValue('supplierCnpj', maskedValue);
-                      // Validar CNPJ ao digitar
+                      // Validar CNPJ ao digitar apenas se estiver completo
                       if (maskedValue.length === 18) {
                         if (!validateCNPJ(maskedValue)) {
                           setCnpjError('CNPJ inválido');

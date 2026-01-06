@@ -387,7 +387,14 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
             {(selectedRequestType === 'SUPPLIER' || selectedRequestType === 'BILLS') && (
               <div className="grid gap-3 md:grid-cols-2">
                 <label className="flex flex-col gap-1 text-sm">
-                  {selectedRequestType === 'SUPPLIER' ? 'Fornecedor' : 'Empresa'}
+                  <span>
+                    {selectedRequestType === 'SUPPLIER' ? 'Fornecedor' : 'Empresa'}
+                    {(() => {
+                      const itemNormalized = watch('item')?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+                      const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
+                      return isEmprestimoColaboradores ? '' : ' *';
+                    })()}
+                  </span>
                   <input
                     type="text"
                     className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
@@ -397,7 +404,14 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                 </label>
 
                 <label className="flex flex-col gap-1 text-sm">
-                  CNPJ
+                  <span>
+                    CNPJ
+                    {(() => {
+                      const itemNormalized = watch('item')?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+                      const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
+                      return isEmprestimoColaboradores ? '' : ' *';
+                    })()}
+                  </span>
                   <input
                     type="text"
                     className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"

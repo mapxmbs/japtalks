@@ -24,3 +24,4 @@ COMMENT ON COLUMN payment_requests.card_last_digits IS 'Últimos 4 dígitos do c
 
 
 
+

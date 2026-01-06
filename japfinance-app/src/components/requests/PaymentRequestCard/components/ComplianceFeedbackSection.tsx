@@ -6,11 +6,14 @@ import {
   XCircle,
   Circle,
   ShieldAlert,
-  FileText
+  FileText,
+  Edit
 } from 'lucide-react';
+import { Button } from '../../../ui/Button';
 
 interface ComplianceFeedbackSectionProps {
   request: PaymentRequest;
+  onEdit?: () => void;
 }
 
 interface ChecklistItem {
@@ -30,7 +33,7 @@ const CHECKLIST_ITEMS: ChecklistItem[] = [
   { field: 'bankDataVerified', label: 'Dados bancários conferidos' },
 ];
 
-export const ComplianceFeedbackSection = memo(({ request }: ComplianceFeedbackSectionProps) => {
+export const ComplianceFeedbackSection = memo(({ request, onEdit }: ComplianceFeedbackSectionProps) => {
   // Verificar se deve exibir (apenas para status REJECTED ou PENDING)
   const shouldShow = request.status === 'COMPLIANCE_REJECTED' || 
                      request.status === 'COMPLIANCE_PENDING';
@@ -152,17 +155,39 @@ export const ComplianceFeedbackSection = memo(({ request }: ComplianceFeedbackSe
         </div>
       )}
       
+      {/* Botão Editar - acima do card de instruções */}
+      {onEdit && (
+        <div className="pt-3 border-t border-neutral-200">
+          <div className="mb-2">
+            <p className="text-xs font-medium text-neutral-700 mb-2">
+              Ação necessária
+            </p>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={onEdit}
+              className="w-full font-semibold shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
+              aria-label="Editar solicitação para corrigir itens pendentes"
+            >
+              <Edit className="h-5 w-5" />
+              Editar Solicitação
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Mensagem informativa sobre reenvio automático */}
-      <div className="pt-2 border-t border-neutral-200">
-        <div className="flex items-start gap-2 p-2 bg-info-50 rounded-md border border-info-200">
+      <div className="pt-3 border-t border-neutral-200">
+        <div className="flex items-start gap-2 p-3 bg-info-50 rounded-md border border-info-200">
           <AlertCircle className="h-4 w-4 text-info-600 flex-shrink-0 mt-0.5" />
           <div className="flex-1">
-            <p className="text-xs text-info-800 font-medium mb-1">
+            <p className="text-xs text-info-800 font-semibold mb-1.5">
               Como corrigir esta solicitação
             </p>
-            <p className="text-xs text-info-700">
-              Clique no botão <strong>Editar</strong> acima para corrigir os itens pendentes. 
-              Após salvar as alterações, a solicitação será <strong>reenviada automaticamente</strong> para compliance.
+            <p className="text-xs text-info-700 leading-relaxed">
+              {onEdit 
+                ? 'Use o botão Editar acima para corrigir os itens pendentes do checklist. Após salvar as alterações, a solicitação será reenviada automaticamente para compliance.'
+                : 'Edite a solicitação para corrigir os itens pendentes do checklist. Após salvar as alterações, a solicitação será reenviada automaticamente para compliance.'}
             </p>
           </div>
         </div>
@@ -176,7 +201,8 @@ export const ComplianceFeedbackSection = memo(({ request }: ComplianceFeedbackSe
     prevProps.request.status === nextProps.request.status &&
     prevProps.request.complianceReviews?.[0]?.id === nextProps.request.complianceReviews?.[0]?.id &&
     prevProps.request.complianceReviews?.[0]?.notes === nextProps.request.complianceReviews?.[0]?.notes &&
-    prevProps.request.complianceNotes === nextProps.request.complianceNotes
+    prevProps.request.complianceNotes === nextProps.request.complianceNotes &&
+    prevProps.onEdit === nextProps.onEdit
   );
 });
 

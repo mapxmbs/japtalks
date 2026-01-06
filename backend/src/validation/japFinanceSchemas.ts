@@ -174,23 +174,40 @@ export const CreatePaymentRequestSchema = z.object({
   };
 
   // No JAPPAY (requestType === 'SUPPLIER'), fornecedor é obrigatório
+  // Exceto quando o item for "EMPRÉSTIMO COLABORADORES"
   if (data.requestType === 'SUPPLIER') {
-    if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
-      ctx.addIssue({
-        path: ['supplierName'],
-        code: z.ZodIssueCode.custom,
-        message: 'Fornecedor é obrigatório no JAPPAY.'
-      });
-    }
+    // Verificar se o item é "EMPRÉSTIMO COLABORADORES" (case-insensitive, sem acentos)
+    const itemNormalized = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+    const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
     
-    if (!data.supplierCnpj || (typeof data.supplierCnpj === 'string' && !data.supplierCnpj.trim())) {
-      ctx.addIssue({
-        path: ['supplierCnpj'],
-        code: z.ZodIssueCode.custom,
-        message: 'CNPJ é obrigatório no JAPPAY.'
-      });
+    if (!isEmprestimoColaboradores) {
+      if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
+        ctx.addIssue({
+          path: ['supplierName'],
+          code: z.ZodIssueCode.custom,
+          message: 'Fornecedor é obrigatório no JAPPAY.'
+        });
+      }
+      
+      if (!data.supplierCnpj || (typeof data.supplierCnpj === 'string' && !data.supplierCnpj.trim())) {
+        ctx.addIssue({
+          path: ['supplierCnpj'],
+          code: z.ZodIssueCode.custom,
+          message: 'CNPJ é obrigatório no JAPPAY.'
+        });
+      } else if (data.supplierCnpj) {
+        // Validar formato do CNPJ quando fornecido
+        const digitsOnly = data.supplierCnpj.replace(/[^\d]/g, '');
+        if (digitsOnly.length !== 14) {
+          ctx.addIssue({
+            path: ['supplierCnpj'],
+            code: z.ZodIssueCode.custom,
+            message: 'CNPJ deve ter 14 dígitos.'
+          });
+        }
+      }
     } else if (data.supplierCnpj) {
-      // Validar formato do CNPJ quando fornecido
+      // Se CNPJ foi preenchido mesmo sendo opcional, validar formato
       const digitsOnly = data.supplierCnpj.replace(/[^\d]/g, '');
       if (digitsOnly.length !== 14) {
         ctx.addIssue({

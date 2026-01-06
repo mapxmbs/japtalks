@@ -247,10 +247,12 @@ export const filesApi = {
     if (options?.paymentRequestId) formData.append('paymentRequestId', options.paymentRequestId);
     if (options?.paymentScheduleId) formData.append('paymentScheduleId', options.paymentScheduleId);
 
+    // Aumentar timeout para uploads (arquivos podem ser grandes - até 10MB cada)
     const { data } = await api.post<{ success: boolean; data: any }>('/api/files/upload', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
+      timeout: 60000, // 60 segundos para uploads de arquivos
     });
     return data.data;
   },

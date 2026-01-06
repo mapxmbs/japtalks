@@ -106,7 +106,12 @@ const PaymentRequestCardComponent = ({
       <div className="flex flex-col gap-3">
         <CardHeader request={request} />
 
-        <CardBody request={request} display={display} viewContext={viewContext} />
+        <CardBody 
+          request={request} 
+          display={display} 
+          viewContext={viewContext}
+          onEdit={onEdit ? () => onEdit(request) : undefined}
+        />
 
         <CardFooter
           request={request}

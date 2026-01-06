@@ -11,9 +11,10 @@ interface CardBodyProps {
   request: PaymentRequest;
   display: ReturnType<typeof usePaymentRequestDisplay>;
   viewContext?: ViewContext;
+  onEdit?: () => void;
 }
 
-export const CardBody = memo(({ request, display, viewContext }: CardBodyProps) => {
+export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBodyProps) => {
   const [showInstallments, setShowInstallments] = useState(false);
   const installmentInfo = useInstallmentInfo(request);
 
@@ -114,13 +115,14 @@ export const CardBody = memo(({ request, display, viewContext }: CardBodyProps) 
       <ContextualInfoSection request={request} viewContext={viewContext} />
       
       {/* Seção de feedback de compliance (para usuários quando rejeitado/pendente) */}
-      <ComplianceFeedbackSection request={request} />
+      <ComplianceFeedbackSection request={request} onEdit={onEdit} />
     </section>
   );
 }, (prevProps, nextProps) => {
   return (
     prevProps.request.id === nextProps.request.id &&
-    prevProps.viewContext === nextProps.viewContext
+    prevProps.viewContext === nextProps.viewContext &&
+    prevProps.onEdit === nextProps.onEdit
   );
 });
 
