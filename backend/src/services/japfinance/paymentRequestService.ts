@@ -1427,7 +1427,11 @@ export class JAPFinanceService {
     const updateData: Prisma.PaymentRequestUpdateInput = {};
 
     if (data.expenseType !== undefined) updateData.expenseType = data.expenseType;
-    if (data.costCenter !== undefined) updateData.costCenter = data.costCenter;
+    // Se for "Compras e gastos 2025", não atualizar costCenter (deve ficar vazio)
+    const isComprasGastos2025 = (data as any).departmentId === 'COMPRAS_GASTOS_2025' || existing.expenseType === 'Compras e gastos 2025';
+    if (data.costCenter !== undefined) {
+      updateData.costCenter = isComprasGastos2025 ? '' : data.costCenter;
+    }
     if (data.supplierName !== undefined) updateData.supplierName = data.supplierName ?? null;
     if (normalizedCnpj !== undefined) updateData.supplierCnpj = normalizedCnpj;
     if (data.documentNumber !== undefined) updateData.documentNumber = data.documentNumber ?? null;
@@ -1443,9 +1447,17 @@ export class JAPFinanceService {
     
     // Novos campos adicionados
     if ((data as any).departmentId !== undefined) {
-      updateData.department = (data as any).departmentId ? {
-        connect: { id: (data as any).departmentId }
-      } : { disconnect: true };
+      const departmentId = (data as any).departmentId;
+      // Se for "Compras e gastos 2025", não conectar department (é um caso especial)
+      if (departmentId === 'COMPRAS_GASTOS_2025') {
+        updateData.department = { disconnect: true };
+      } else if (departmentId) {
+        updateData.department = {
+          connect: { id: departmentId }
+        };
+      } else {
+        updateData.department = { disconnect: true };
+      }
     }
     if ((data as any).item !== undefined) updateData.item = (data as any).item ?? null;
     if ((data as any).itemId !== undefined) {

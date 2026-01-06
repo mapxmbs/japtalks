@@ -419,7 +419,10 @@ export const CreatePaymentRequestSchema = z.object({
 
 export const UpdatePaymentRequestSchema = z.object({
   expenseType: z.string().min(3).max(150).optional(), // Mantido opcional para compatibilidade com dados existentes
-  costCenter: z.string().min(2).max(50).optional(),
+  costCenter: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().min(2).max(50).optional()
+  ),
   supplierName: z.string().max(150).optional(),
   supplierCnpj: z
     .string()
@@ -438,7 +441,16 @@ export const UpdatePaymentRequestSchema = z.object({
   budgetRequired: z.boolean().optional(),
   attachmentIds: z.array(z.string().uuid()).optional(),
   // Novos campos adicionados para edição
-  departmentId: z.string().uuid().optional(),
+  departmentId: z.string()
+    .refine((val) => {
+      if (!val) return true; // Opcional quando não fornecido
+      // Permite UUID válido ou o valor especial 'COMPRAS_GASTOS_2025'
+      if (val === 'COMPRAS_GASTOS_2025') return true;
+      // Valida UUID usando regex
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      return uuidRegex.test(val);
+    }, { message: 'Departamento deve ser um UUID válido ou "Compras e gastos 2025".' })
+    .optional(),
   item: z.string().min(1).max(200).optional(),
   itemId: z.string().uuid().optional(),
   itemCode: z.string().max(50).optional(),
