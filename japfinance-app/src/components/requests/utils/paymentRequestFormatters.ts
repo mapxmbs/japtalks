@@ -1,5 +1,5 @@
 import { PaymentRequest } from '../../../services/types';
-import { formatCurrencyBRL } from '../../../utils/transformers';
+import { formatCurrencyBRL, formatDateLocal } from '../../../utils/transformers';
 
 /**
  * Utilitários para formatação de dados de PaymentRequest
@@ -25,11 +25,11 @@ export const formatPaymentRequestScheduledDate = (
   request: PaymentRequest
 ): string | null => {
   if (!request.schedules || request.schedules.length === 0) return null;
-  return new Date(request.schedules[0].scheduledDate).toLocaleDateString('pt-BR');
+  return formatDateLocal(request.schedules[0].scheduledDate);
 };
 
 export const formatPaymentRequestCreatedAt = (request: PaymentRequest): string => {
-  return new Date(request.createdAt).toLocaleDateString('pt-BR');
+  return formatDateLocal(request.createdAt);
 };
 
 /**

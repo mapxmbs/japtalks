@@ -5,7 +5,7 @@ import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
 import { StatusBadge } from '../ui/StatusBadge';
 import { LazyImage } from '../ui/LazyImage';
-import { formatCurrencyBRL, formatCNPJ, getDueDateLabel } from '../../utils/transformers';
+import { formatCurrencyBRL, formatCNPJ, getDueDateLabel, formatDateLocal } from '../../utils/transformers';
 import { filesApi } from '../../services/japFinanceApi';
 import toast from 'react-hot-toast';
 import { getBudgetStatusStyle, getComplianceStatusStyle } from '../../utils/status';
@@ -300,11 +300,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
   };
 
   const formatShortDate = (date: string) => {
-    return new Date(date).toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
+    return formatDateLocal(date);
   };
 
   const displayTitle = request.expenseType || request.itemCategory || request.description?.substring(0, 50) || 'Solicitação de pagamento';

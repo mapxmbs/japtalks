@@ -67,6 +67,19 @@ const PAYMENT_REQUEST_LIST_INCLUDE = {
       notes: true
     }
   },
+  // Incluir schedules para mostrar data programada e método de pagamento nos cards
+  schedules: {
+    orderBy: { createdAt: 'desc' },
+    take: 5, // Limitar a 5 schedules mais recentes para não sobrecarregar
+    select: {
+      id: true,
+      paymentMethod: true,
+      scheduledDate: true,
+      executedDate: true,
+      status: true,
+      installmentId: true,
+    }
+  },
   // costCenterRef removido temporariamente para evitar erros de relação
   // O campo costCenter (string) já contém o código do centro de custo
   // costCenterRef: {

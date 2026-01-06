@@ -7,7 +7,7 @@ import {
   AlertCircle,
   Clock
 } from 'lucide-react';
-import { formatCurrencyBRL, getDueDateLabel } from '../../../../utils/transformers';
+import { formatCurrencyBRL, getDueDateLabel, formatDateLocal } from '../../../../utils/transformers';
 
 export type ViewContext = 'compliance' | 'scheduling' | 'payable' | 'paid';
 
@@ -231,7 +231,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
             <div>
               <span className="text-neutral-500">{getDueDateLabel(request.paymentMethod || null)}: </span>
               <span className="font-medium text-japhub-black">
-                {new Date(request.dueDate).toLocaleDateString('pt-BR')}
+                {formatDateLocal(request.dueDate)}
               </span>
             </div>
           )}
@@ -258,7 +258,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
             <div>
               <span className="text-neutral-500">Programado: </span>
               <span className="font-medium text-japhub-black">
-                {new Date(nextSchedule.scheduledDate).toLocaleDateString('pt-BR')}
+                {formatDateLocal(nextSchedule.scheduledDate)}
               </span>
             </div>
           )}
@@ -301,9 +301,11 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
 
   // Payable Context
   if (viewContext === 'payable') {
+    // Buscar schedule: primeiro tenta SCHEDULED, depois PENDING, depois qualquer schedule
     const scheduledSchedule = request.schedules?.find(s => 
       s.status === 'SCHEDULED' || s.status === 'PENDING'
-    );
+    ) || request.schedules?.[0] || null;
+    
     const hasInstallments = request.installments && request.installments.length > 0;
     const unpaidInstallments = hasInstallments 
       ? request.installments!.filter(i => !i.paidAt)
@@ -316,8 +318,38 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
         })[0]
       : null;
     
+    // Determinar qual parcela será paga (se houver schedule com installmentId)
+    const installmentToPay = scheduledSchedule?.installmentId && request.installments
+      ? request.installments.find(i => i.id === scheduledSchedule.installmentId)
+      : nextInstallment;
+    
+    // Valor a pagar
+    const amountToPay = installmentToPay 
+      ? installmentToPay.amount 
+      : (request.amount || request.grossAmount);
+    
+    // Data programada: usar do schedule encontrado, senão tentar buscar de qualquer schedule disponível
+    // Nota: schedules podem não estar disponíveis na listagem, apenas quando busca request individual
+    const scheduledDate = scheduledSchedule?.scheduledDate 
+      || request.schedules?.find(s => s.scheduledDate)?.scheduledDate
+      || null;
+    
+    // Método de pagamento: usar do schedule encontrado, senão do request
+    // Se o request está SCHEDULED, deve ter paymentMethod definido
+    const paymentMethod = scheduledSchedule?.paymentMethod 
+      || request.schedules?.find(s => s.paymentMethod)?.paymentMethod
+      || request.paymentMethod 
+      || null;
+    
+    // Verificar se data programada é diferente da data de vencimento
+    const isScheduledDateDifferent = scheduledDate && installmentToPay?.dueDate && (() => {
+      const scheduledDateOnly = scheduledDate.split('T')[0];
+      const dueDateOnly = installmentToPay.dueDate.split('T')[0];
+      return scheduledDateOnly !== dueDateOnly;
+    })();
+    
     return (
-      <div className="mt-3 pt-3 border-t border-neutral-200 bg-warning-50 rounded-lg p-3 space-y-2">
+      <div className="mt-3 pt-3 border-t border-neutral-200 bg-warning-50 rounded-lg p-3 space-y-3">
         <div className="flex items-center gap-2 mb-2">
           <Clock className="h-4 w-4 text-warning-600" />
           <span className="text-xs font-semibold text-japhub-black uppercase tracking-wide">
@@ -325,30 +357,43 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
           </span>
         </div>
         
+        {/* Informações Principais */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
-          {scheduledSchedule && (
+          {scheduledDate && (
             <div>
               <span className="text-neutral-500">Data programada: </span>
               <span className="font-medium text-japhub-black">
-                {new Date(scheduledSchedule.scheduledDate).toLocaleDateString('pt-BR')}
+                {formatDateLocal(scheduledDate)}
               </span>
             </div>
           )}
           
-          {scheduledSchedule && (
+          {paymentMethod && (
             <div>
               <span className="text-neutral-500">Método: </span>
               <span className="font-medium text-japhub-black">
-                {scheduledSchedule.paymentMethod}
+                {paymentMethod}
               </span>
             </div>
           )}
           
-          {hasInstallments && nextInstallment && (
+          <div>
+            <span className="text-neutral-500">Valor a pagar: </span>
+            <span className="font-medium text-japhub-black text-warning-700 font-semibold">
+              {formatCurrencyBRL(amountToPay)}
+            </span>
+          </div>
+          
+          {hasInstallments && installmentToPay && (
             <div>
-              <span className="text-neutral-500">Próxima parcela: </span>
+              <span className="text-neutral-500">Parcela: </span>
               <span className="font-medium text-japhub-black">
-                {nextInstallment.isDownPayment ? 'Entrada' : `${nextInstallment.installmentNumber}ª`} • {formatCurrencyBRL(nextInstallment.amount)}
+                {installmentToPay.isDownPayment ? 'Entrada' : `${installmentToPay.installmentNumber}ª`}
+                {installmentToPay.dueDate && isScheduledDateDifferent && (
+                  <span className="text-neutral-400 ml-1">
+                    (vencimento: {formatDateLocal(installmentToPay.dueDate)})
+                  </span>
+                )}
               </span>
             </div>
           )}
@@ -361,31 +406,68 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
               </span>
             </div>
           )}
-          
-          {!hasInstallments && (
-            <div>
-              <span className="text-neutral-500">Valor a pagar: </span>
-              <span className="font-medium text-japhub-black text-warning-700">
-                {formatCurrencyBRL(request.amount || request.grossAmount)}
-              </span>
-            </div>
-          )}
         </div>
         
-        {scheduledSchedule && scheduledSchedule.status && (
+        {/* Dados do Fornecedor */}
+        {(request.supplierName || request.supplierCnpj) && (
           <div className="mt-2 pt-2 border-t border-neutral-200">
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-neutral-500">Status da programação: </span>
-              <span className={`text-xs font-medium px-2 py-0.5 rounded ${
-                scheduledSchedule.status === 'SCHEDULED' 
-                  ? 'bg-info-100 text-info-700' 
-                  : 'bg-warning-100 text-warning-700'
-              }`}>
-                {scheduledSchedule.status === 'SCHEDULED' ? 'Programado' : 'Pendente'}
-              </span>
+            <div className="text-xs font-semibold text-japhub-gray-medium mb-1.5">Fornecedor:</div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+              {request.supplierName && (
+                <div>
+                  <span className="text-neutral-500">Nome: </span>
+                  <span className="font-medium text-japhub-black">{request.supplierName}</span>
+                </div>
+              )}
+              {request.supplierCnpj && (
+                <div>
+                  <span className="text-neutral-500">CNPJ: </span>
+                  <span className="font-medium text-japhub-black">{request.supplierCnpj}</span>
+                </div>
+              )}
             </div>
           </div>
         )}
+        
+        {/* Dados Bancários */}
+        {(request.bankName || request.agency || request.account || request.pixKey || request.beneficiaryName) && (
+          <div className="mt-2 pt-2 border-t border-neutral-200">
+            <div className="text-xs font-semibold text-japhub-gray-medium mb-1.5">Dados Bancários:</div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+              {request.bankName && (
+                <div>
+                  <span className="text-neutral-500">Banco: </span>
+                  <span className="font-medium text-japhub-black">{request.bankName}</span>
+                </div>
+              )}
+              {request.agency && (
+                <div>
+                  <span className="text-neutral-500">Agência: </span>
+                  <span className="font-medium text-japhub-black">{request.agency}</span>
+                </div>
+              )}
+              {request.account && (
+                <div>
+                  <span className="text-neutral-500">Conta: </span>
+                  <span className="font-medium text-japhub-black">{request.account}</span>
+                </div>
+              )}
+              {request.pixKey && (
+                <div>
+                  <span className="text-neutral-500">Chave PIX: </span>
+                  <span className="font-medium text-japhub-black break-all">{request.pixKey}</span>
+                </div>
+              )}
+              {request.beneficiaryName && (
+                <div>
+                  <span className="text-neutral-500">Beneficiário: </span>
+                  <span className="font-medium text-japhub-black">{request.beneficiaryName}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+        
       </div>
     );
   }
@@ -436,7 +518,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
             <div>
               <span className="text-neutral-500">Data de pagamento: </span>
               <span className="font-medium text-japhub-black">
-                {new Date(paidSchedule.executedDate).toLocaleDateString('pt-BR')}
+                {formatDateLocal(paidSchedule.executedDate)}
               </span>
             </div>
           )}

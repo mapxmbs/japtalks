@@ -60,3 +60,38 @@ export const getDueDateLabel = (paymentMethod?: 'PIX' | 'BOLETO' | 'CARD' | 'TED
   }
 };
 
+/**
+ * Formata data sem problemas de fuso horário
+ * Extrai apenas a parte da data (YYYY-MM-DD) e cria uma data local
+ * Garante que a data exibida seja exatamente a mesma do banco de dados
+ * 
+ * @param dateString - String de data no formato ISO (YYYY-MM-DD ou YYYY-MM-DDTHH:mm:ss)
+ * @returns String formatada no padrão brasileiro (DD/MM/YYYY) ou 'N/A' se inválida
+ */
+export const formatDateLocal = (dateString: string | null | undefined): string => {
+  if (!dateString) return 'N/A';
+  
+  try {
+    // Extrair apenas a parte da data (YYYY-MM-DD)
+    const dateOnly = dateString.split('T')[0];
+    const [year, month, day] = dateOnly.split('-').map(Number);
+    
+    // Validar se os valores são números válidos
+    if (isNaN(year) || isNaN(month) || isNaN(day)) {
+      return 'N/A';
+    }
+    
+    // Criar data local (sem conversão de fuso horário)
+    const localDate = new Date(year, month - 1, day);
+    
+    return localDate.toLocaleDateString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+  } catch (error) {
+    console.warn('Erro ao formatar data:', dateString, error);
+    return 'N/A';
+  }
+};
+

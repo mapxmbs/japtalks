@@ -4,6 +4,7 @@ import { StatusBadge } from '../../../ui/StatusBadge';
 import { Calendar, Clock, CreditCard, FileCheck } from 'lucide-react';
 import { useInstallmentInfo } from '../../hooks/useInstallmentInfo';
 import { usePaymentRequestUrgency } from '../../hooks/usePaymentRequestUrgency';
+import { formatDateLocal } from '../../../../utils/transformers';
 
 interface CardHeaderProps {
   request: PaymentRequest;
@@ -17,19 +18,15 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
   const isInstallmentDate = !!nextInstallment;
   
   // Determinar data de vencimento para exibição
-  const dueDate = isInstallmentDate && nextInstallment?.dueDate
-    ? new Date(nextInstallment.dueDate)
+  const dueDateString = isInstallmentDate && nextInstallment?.dueDate
+    ? nextInstallment.dueDate
     : request.dueDate
-    ? new Date(request.dueDate)
+    ? request.dueDate
     : null;
 
   // Formatar data para exibição
-  const formattedDate = dueDate 
-    ? dueDate.toLocaleDateString('pt-BR', { 
-        day: '2-digit', 
-        month: '2-digit',
-        year: 'numeric'
-      })
+  const formattedDate = dueDateString 
+    ? formatDateLocal(dueDateString)
     : null;
 
   // Verificar se há data programada diferente da data limite
@@ -37,25 +34,21 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
     s.status === 'SCHEDULED' || s.status === 'PENDING'
   );
   
-  const scheduledDate = scheduledSchedule?.scheduledDate 
-    ? new Date(scheduledSchedule.scheduledDate)
-    : null;
+  const scheduledDateString = scheduledSchedule?.scheduledDate || null;
 
   // Comparar datas (apenas o dia, ignorando hora)
-  const isScheduledDateDifferent = scheduledDate && dueDate && (() => {
-    const scheduledDateOnly = new Date(scheduledDate);
-    scheduledDateOnly.setHours(0, 0, 0, 0);
-    const dueDateOnly = new Date(dueDate);
-    dueDateOnly.setHours(0, 0, 0, 0);
-    return scheduledDateOnly.getTime() !== dueDateOnly.getTime();
+  const isScheduledDateDifferent = scheduledDateString && dueDateString && (() => {
+    if (!scheduledDateString || !dueDateString) return false;
+    
+    // Extrair apenas a parte da data (YYYY-MM-DD)
+    const scheduledDateOnly = scheduledDateString.split('T')[0];
+    const dueDateOnly = dueDateString.split('T')[0];
+    
+    return scheduledDateOnly !== dueDateOnly;
   })();
 
-  const formattedScheduledDate = scheduledDate
-    ? scheduledDate.toLocaleDateString('pt-BR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric'
-      })
+  const formattedScheduledDate = scheduledDateString
+    ? formatDateLocal(scheduledDateString)
     : null;
 
   return (
@@ -75,14 +68,11 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
         </span>
       )}
       {/* Data de vencimento - Compacta (apenas se não for entrada) */}
-      {dueDate && (!nextInstallment || !nextInstallment.isDownPayment) && (
+      {dueDateString && (!nextInstallment || !nextInstallment.isDownPayment) && (
         <div className="flex items-center gap-1 text-xs text-neutral-500">
           <Calendar className="h-3 w-3" />
           <span>
-            Vence em {dueDate.toLocaleDateString('pt-BR', { 
-              day: '2-digit', 
-              month: '2-digit'
-            })}
+            Vence em {formatDateLocal(dueDateString).split('/').slice(0, 2).join('/')}
           </span>
         </div>
       )}

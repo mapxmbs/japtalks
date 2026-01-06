@@ -13,7 +13,7 @@ import { MetricCard } from '../../../components/ui/MetricCard';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { SearchBar } from '../../../components/ui/SearchBar';
 import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
-import { formatCurrencyBRL } from '../../../utils/transformers';
+import { formatCurrencyBRL, formatDateLocal } from '../../../utils/transformers';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
 import { FileUpload, UploadedFile } from '../../../components/ui/FileUpload';
@@ -21,24 +21,6 @@ import { FileUpload, UploadedFile } from '../../../components/ui/FileUpload';
 const ACCOUNTS_PAYABLE_STATUSES: PaymentRequestStatus[] = ['SCHEDULED', 'PAID', 'CLOSED'];
 
 type AccountsPayableTabKey = 'pending' | 'completed';
-
-// Função helper para formatar data sem problemas de fuso horário
-const formatDateLocal = (dateString: string): string => {
-  if (!dateString) return 'N/A';
-  
-  // Extrair apenas a parte da data (YYYY-MM-DD)
-  const dateOnly = dateString.split('T')[0];
-  const [year, month, day] = dateOnly.split('-').map(Number);
-  
-  // Criar data local (sem conversão de fuso horário)
-  const localDate = new Date(year, month - 1, day);
-  
-  return localDate.toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-};
 
 export const AccountsPayablePage = () => {
   const [searchParams, setSearchParams] = useSearchParams();

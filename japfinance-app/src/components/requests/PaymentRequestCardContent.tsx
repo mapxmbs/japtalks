@@ -1,6 +1,6 @@
 import { PaymentRequest } from '../../services/types';
 import { User, Building2, PenTool, FileText, Calendar, CreditCard, ChevronDown, ChevronUp, Check } from 'lucide-react';
-import { formatCurrencyBRL } from '../../utils/transformers';
+import { formatCurrencyBRL, formatDateLocal } from '../../utils/transformers';
 import { useMemo, useState } from 'react';
 
 interface PaymentRequestCardContentProps {
@@ -16,7 +16,7 @@ export const PaymentRequestCardContent = ({ request }: PaymentRequestCardContent
   );
 
   const formattedScheduledDate = useMemo(
-    () => request.schedules?.[0] ? new Date(request.schedules[0].scheduledDate).toLocaleDateString('pt-BR') : null,
+    () => request.schedules?.[0] ? formatDateLocal(request.schedules[0].scheduledDate) : null,
     [request.schedules]
   );
 
@@ -99,7 +99,7 @@ export const PaymentRequestCardContent = ({ request }: PaymentRequestCardContent
                   <span>
                     Próxima: <strong>{installmentInfo.nextInstallment.isDownPayment ? 'Entrada' : `${installmentInfo.nextInstallment.installmentNumber}ª`}</strong>
                     {installmentInfo.nextInstallment.dueDate && (
-                      <> • {new Date(installmentInfo.nextInstallment.dueDate).toLocaleDateString('pt-BR')}</>
+                      <> • {formatDateLocal(installmentInfo.nextInstallment.dueDate)}</>
                     )}
                   </span>
                 </div>
@@ -254,7 +254,7 @@ export const PaymentRequestCardContent = ({ request }: PaymentRequestCardContent
                     Próxima parcela
                   </dt>
                   <dd className="text-xs font-semibold text-warning-800">
-                    {new Date(installmentInfo.nextInstallment.dueDate).toLocaleDateString('pt-BR')}
+                    {formatDateLocal(installmentInfo.nextInstallment.dueDate)}
                   </dd>
                 </div>
               ) : formattedScheduledDate ? (

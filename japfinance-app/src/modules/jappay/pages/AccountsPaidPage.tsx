@@ -11,7 +11,7 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { MetricCard } from '../../../components/ui/MetricCard';
 import { SearchBar } from '../../../components/ui/SearchBar';
 import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
-import { formatCurrencyBRL } from '../../../utils/transformers';
+import { formatCurrencyBRL, formatDateLocal } from '../../../utils/transformers';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
 import { FileAttachment } from '../../../services/types';
@@ -668,7 +668,7 @@ export const AccountsPaidPage = () => {
 
                 {paidSchedule && (
                   <div className="absolute top-4 right-4 text-xs text-japhub-gray-medium">
-                    Pago em: {new Date(paidSchedule.executedDate || paidSchedule.scheduledDate).toLocaleDateString('pt-BR')}
+                    Pago em: {formatDateLocal(paidSchedule.executedDate || paidSchedule.scheduledDate)}
                   </div>
                 )}
               </div>
@@ -707,9 +707,9 @@ export const AccountsPaidPage = () => {
                   <p className="text-sm font-medium text-japhub-black mb-1">Informações do Pagamento</p>
                   <p className="text-sm text-japhub-gray-medium">
                     Data de pagamento: {selectedSchedule.executedDate 
-                      ? new Date(selectedSchedule.executedDate).toLocaleDateString('pt-BR')
+                      ? formatDateLocal(selectedSchedule.executedDate)
                       : selectedSchedule.scheduledDate 
-                      ? new Date(selectedSchedule.scheduledDate).toLocaleDateString('pt-BR')
+                      ? formatDateLocal(selectedSchedule.scheduledDate)
                       : 'N/A'}
                   </p>
                   <p className="text-sm text-japhub-gray-medium">
@@ -886,7 +886,7 @@ export const AccountsPaidPage = () => {
                             const isDownPayment = installment.isDownPayment || false;
                             const installmentLabel = isDownPayment ? 'Entrada' : `${installmentNumber}ª`;
                             const dueDate = installment.dueDate 
-                              ? new Date(installment.dueDate).toLocaleDateString('pt-BR')
+                              ? formatDateLocal(installment.dueDate)
                               : 'N/A';
                             
                             return (
