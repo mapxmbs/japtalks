@@ -70,21 +70,55 @@ router.post('/upload', upload.single('file'), async (req: AuthenticatedRequest, 
   }
 });
 
-// GET /api/files/:id
-router.get('/:id', async (req: AuthenticatedRequest, res: Response) => {
+// GET /api/files/payment-request/:requestId (deve vir antes de /:id para evitar conflito)
+router.get('/payment-request/:requestId', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { id } = req.params;
-    if (!id) {
+    const { requestId } = req.params;
+    if (!requestId) {
       return res.status(400).json({
         success: false,
-        message: 'ID do arquivo é obrigatório',
+        message: 'ID da solicitação é obrigatório',
       });
     }
-    const file = await FileService.getFile(id);
+    const files = await FileService.getFilesByPaymentRequest(requestId);
 
     return res.json({
       success: true,
-      data: {
+      data: files.map((file) => ({
+        id: file.id,
+        filename: file.filename,
+        originalName: file.originalName,
+        path: file.path,
+        mimeType: file.mimeType,
+        size: Number(file.size),
+        createdAt: file.createdAt ? new Date(file.createdAt).toISOString() : new Date().toISOString(),
+        uploader: file.uploader,
+      })),
+    });
+  } catch (error: any) {
+    logger.error('Erro ao listar arquivos da solicitação:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno ao listar arquivos',
+    });
+  }
+});
+
+// GET /api/files/payment-schedule/:scheduleId (deve vir antes de /:id para evitar conflito)
+router.get('/payment-schedule/:scheduleId', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { scheduleId } = req.params;
+    if (!scheduleId) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da programação é obrigatório',
+      });
+    }
+    const files = await FileService.getFilesByPaymentSchedule(scheduleId);
+
+    return res.json({
+      success: true,
+      data: files.map((file) => ({
         id: file.id,
         filename: file.filename,
         originalName: file.originalName,
@@ -92,18 +126,18 @@ router.get('/:id', async (req: AuthenticatedRequest, res: Response) => {
         size: Number(file.size),
         createdAt: file.createdAt,
         uploader: file.uploader,
-      },
+      })),
     });
   } catch (error: any) {
-    logger.error('Erro ao buscar arquivo:', error);
-    return res.status(404).json({
+    logger.error('Erro ao listar arquivos da programação:', error);
+    return res.status(500).json({
       success: false,
-      message: error.message || 'Arquivo não encontrado',
+      message: 'Erro interno ao listar arquivos',
     });
   }
 });
 
-// GET /api/files/:id/download
+// GET /api/files/:id/download (deve vir ANTES de /:id para evitar que "download" seja capturado como ID)
 router.get('/:id/download', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { id } = req.params;
@@ -151,6 +185,39 @@ router.get('/:id/download', async (req: AuthenticatedRequest, res: Response) => 
   }
 });
 
+// GET /api/files/:id (deve vir DEPOIS de /:id/download para evitar conflito)
+router.get('/:id', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID do arquivo é obrigatório',
+      });
+    }
+    const file = await FileService.getFile(id);
+
+    return res.json({
+      success: true,
+      data: {
+        id: file.id,
+        filename: file.filename,
+        originalName: file.originalName,
+        mimeType: file.mimeType,
+        size: Number(file.size),
+        createdAt: file.createdAt,
+        uploader: file.uploader,
+      },
+    });
+  } catch (error: any) {
+    logger.error('Erro ao buscar arquivo:', error);
+    return res.status(404).json({
+      success: false,
+      message: error.message || 'Arquivo não encontrado',
+    });
+  }
+});
+
 // DELETE /api/files/:id
 router.delete('/:id', async (req: AuthenticatedRequest, res: Response) => {
   try {
@@ -179,73 +246,6 @@ router.delete('/:id', async (req: AuthenticatedRequest, res: Response) => {
     return res.status(500).json({
       success: false,
       message: error.message || 'Erro interno ao deletar arquivo',
-    });
-  }
-});
-
-// GET /api/files/payment-request/:requestId
-router.get('/payment-request/:requestId', async (req: AuthenticatedRequest, res: Response) => {
-  try {
-    const { requestId } = req.params;
-    if (!requestId) {
-      return res.status(400).json({
-        success: false,
-        message: 'ID da solicitação é obrigatório',
-      });
-    }
-    const files = await FileService.getFilesByPaymentRequest(requestId);
-
-    return res.json({
-      success: true,
-      data: files.map((file) => ({
-        id: file.id,
-        filename: file.filename,
-        originalName: file.originalName,
-        path: file.path,
-        mimeType: file.mimeType,
-        size: Number(file.size),
-        createdAt: file.createdAt ? new Date(file.createdAt).toISOString() : new Date().toISOString(),
-        uploader: file.uploader,
-      })),
-    });
-  } catch (error: any) {
-    logger.error('Erro ao listar arquivos da solicitação:', error);
-    return res.status(500).json({
-      success: false,
-      message: 'Erro interno ao listar arquivos',
-    });
-  }
-});
-
-// GET /api/files/payment-schedule/:scheduleId
-router.get('/payment-schedule/:scheduleId', async (req: AuthenticatedRequest, res: Response) => {
-  try {
-    const { scheduleId } = req.params;
-    if (!scheduleId) {
-      return res.status(400).json({
-        success: false,
-        message: 'ID da programação é obrigatório',
-      });
-    }
-    const files = await FileService.getFilesByPaymentSchedule(scheduleId);
-
-    return res.json({
-      success: true,
-      data: files.map((file) => ({
-        id: file.id,
-        filename: file.filename,
-        originalName: file.originalName,
-        mimeType: file.mimeType,
-        size: Number(file.size),
-        createdAt: file.createdAt,
-        uploader: file.uploader,
-      })),
-    });
-  } catch (error: any) {
-    logger.error('Erro ao listar arquivos da programação:', error);
-    return res.status(500).json({
-      success: false,
-      message: 'Erro interno ao listar arquivos',
     });
   }
 });

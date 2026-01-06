@@ -261,10 +261,58 @@ export const filesApi = {
   },
 
   async downloadFile(id: string) {
-    const response = await api.get(`/api/files/${id}/download`, {
-      responseType: 'blob',
-    });
-    return response.data;
+    try {
+      const response = await api.get(`/api/files/${id}/download`, {
+        responseType: 'blob',
+        validateStatus: (status) => status < 500, // Não lançar erro para 4xx, vamos tratar manualmente
+      });
+      
+      // Verificar se a resposta é um erro (status >= 400)
+      if (response.status >= 400) {
+        // Tentar ler o blob como texto JSON para obter a mensagem de erro
+        let errorMessage = 'Arquivo não encontrado';
+        
+        try {
+          const text = await response.data.text();
+          if (text) {
+            const errorData = JSON.parse(text);
+            errorMessage = errorData.message || errorMessage;
+          }
+        } catch {
+          // Se não for JSON válido, usar mensagem padrão
+        }
+        
+        const error: any = new Error(errorMessage);
+        error.response = response;
+        error.status = response.status;
+        throw error;
+      }
+      
+      return response.data;
+    } catch (error: any) {
+      // Se for um erro do Axios com response e blob, tentar extrair a mensagem
+      if (error.response && error.response.data instanceof Blob) {
+        try {
+          const text = await error.response.data.text();
+          if (text) {
+            const errorData = JSON.parse(text);
+            const newError: any = new Error(errorData.message || 'Arquivo não encontrado');
+            newError.response = error.response;
+            newError.status = error.response.status;
+            throw newError;
+          }
+        } catch {
+          // Se não conseguir parsear, usar mensagem padrão
+        }
+      }
+      
+      // Re-lançar o erro com a mensagem apropriada
+      if (error.message) {
+        throw error;
+      }
+      
+      throw new Error(error.message || 'Erro ao baixar arquivo');
+    }
   },
 
   async deleteFile(id: string) {
