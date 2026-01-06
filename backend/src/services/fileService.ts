@@ -173,78 +173,118 @@ export class FileService {
   static async getFileBuffer(fileId: string): Promise<Buffer> {
     const file = await this.getFile(fileId);
 
-    // Tentar diferentes caminhos possíveis
+    // Normalizar o caminho original (resolver caminhos relativos e normalizar separadores)
     let filePath = file.path;
-    const triedPaths: string[] = [filePath];
+    const triedPaths: string[] = [];
     
-    // Se o caminho não existir, tentar construir com base no UPLOAD_PATH atual
-    if (!fs.existsSync(filePath)) {
-      // Extrair apenas o nome do arquivo
-      const filename = path.basename(filePath);
-      const alternativePath = path.join(UPLOAD_PATH, filename);
-      triedPaths.push(alternativePath);
-      
-      logger.warn('⚠️ Arquivo não encontrado no caminho original', {
-        fileId,
-        originalPath: filePath,
-        alternativePath,
-        filename: file.filename,
-        uploadPath: UPLOAD_PATH,
-      });
-      
-      // Verificar se existe no caminho alternativo
-      if (fs.existsSync(alternativePath)) {
-        filePath = alternativePath;
-        logger.info('✅ Arquivo encontrado no caminho alternativo', { filePath });
+    // Extrair nome do arquivo
+    const filename = path.basename(file.path);
+    
+    // Função helper para normalizar caminho e adicionar à lista de tentativas
+    const tryPath = (testPath: string, description?: string): boolean => {
+      // Normalizar separadores e resolver caminho
+      let normalizedPath: string;
+      if (path.isAbsolute(testPath)) {
+        normalizedPath = path.normalize(testPath);
       } else {
-        // Tentar caminho absoluto se o caminho original era relativo
-        if (!path.isAbsolute(file.path)) {
-          const absolutePath = path.resolve(process.cwd(), file.path);
-          triedPaths.push(absolutePath);
-          if (fs.existsSync(absolutePath)) {
-            filePath = absolutePath;
-            logger.info('✅ Arquivo encontrado no caminho absoluto', { filePath });
-          }
+        normalizedPath = path.resolve(process.cwd(), testPath);
+      }
+      
+      // Evitar duplicatas
+      if (triedPaths.includes(normalizedPath)) {
+        return false;
+      }
+      
+      triedPaths.push(normalizedPath);
+      
+      // Tentar verificar se existe
+      if (fs.existsSync(normalizedPath)) {
+        filePath = normalizedPath;
+        if (description) {
+          logger.info(`✅ Arquivo encontrado: ${description}`, { filePath });
         }
-        
-        // Se ainda não encontrou, verificar se o diretório de upload existe
-        if (!fs.existsSync(filePath)) {
-          const uploadDirExists = fs.existsSync(UPLOAD_PATH);
-          const uploadDirContents = uploadDirExists 
-            ? fs.readdirSync(UPLOAD_PATH).slice(0, 10) // Primeiros 10 arquivos para debug
-            : [];
-          
-          logger.error('❌ Arquivo físico não encontrado em nenhum caminho', {
-            fileId,
-            filename: file.filename,
-            originalName: file.originalName,
-            originalPath: file.path,
-            triedPaths,
-            uploadPath: UPLOAD_PATH,
-            uploadDirExists,
-            uploadDirSample: uploadDirContents,
-            currentWorkingDir: process.cwd(),
-          });
-          
-          throw new Error(
-            `Arquivo físico não encontrado. ID: ${fileId}, Nome: ${file.filename || file.originalName}. ` +
-            `Caminhos testados: ${triedPaths.join(', ')}. ` +
-            `Diretório de upload: ${UPLOAD_PATH} ${uploadDirExists ? '(existe)' : '(não existe)'}`
-          );
-        }
+        return true;
+      }
+      
+      return false;
+    };
+    
+    // 1. Tentar caminho original (resolvido)
+    if (tryPath(file.path, 'caminho original')) {
+      return fs.readFileSync(filePath);
+    }
+    
+    // 2. Tentar caminho original normalizando separadores (Windows \ vs Unix /)
+    const normalizedOriginal = file.path.replace(/\\/g, path.sep).replace(/\//g, path.sep);
+    if (normalizedOriginal !== file.path && tryPath(normalizedOriginal, 'caminho original com separadores normalizados')) {
+      return fs.readFileSync(filePath);
+    }
+    
+    // 3. Tentar com base no UPLOAD_PATH atual (usando apenas o nome do arquivo)
+    const uploadPathFile = path.join(UPLOAD_PATH, filename);
+    if (tryPath(uploadPathFile, 'diretório de upload')) {
+      return fs.readFileSync(filePath);
+    }
+    
+    // 4. Tentar caminho absoluto do UPLOAD_PATH
+    const absoluteUploadPath = path.resolve(UPLOAD_PATH, filename);
+    if (tryPath(absoluteUploadPath, 'caminho absoluto do upload')) {
+      return fs.readFileSync(filePath);
+    }
+    
+    // 5. Tentar resolver UPLOAD_PATH relativo a partir do CWD
+    const resolvedUploadPath = path.resolve(process.cwd(), UPLOAD_PATH, filename);
+    if (tryPath(resolvedUploadPath, 'upload path resolvido do CWD')) {
+      return fs.readFileSync(filePath);
+    }
+    
+    // 6. Se o caminho original tinha "uploads" no início, tentar sem ele
+    if (file.path.startsWith('uploads') || file.path.startsWith('uploads\\') || file.path.startsWith('uploads/')) {
+      const withoutUploadsPrefix = file.path.replace(/^uploads[\\\/]?/, '');
+      const directPath = path.join(UPLOAD_PATH, withoutUploadsPrefix);
+      if (tryPath(directPath, 'caminho sem prefixo uploads')) {
+        return fs.readFileSync(filePath);
       }
     }
-
-    try {
-      return fs.readFileSync(filePath);
-    } catch (readError: any) {
-      logger.error('❌ Erro ao ler arquivo do sistema de arquivos', {
-        fileId,
-        filePath,
-        error: readError.message,
-      });
-      throw new Error(`Erro ao ler arquivo do sistema de arquivos: ${readError.message}`);
+    
+    // Se chegou aqui, o arquivo não foi encontrado em nenhum caminho
+    const uploadDirExists = fs.existsSync(UPLOAD_PATH);
+    const uploadDirContents = uploadDirExists 
+      ? fs.readdirSync(UPLOAD_PATH).slice(0, 20) // Primeiros 20 arquivos para debug
+      : [];
+    
+    // Verificar se o arquivo existe com nome similar (case-insensitive)
+    let similarFile: string | null = null;
+    if (uploadDirExists) {
+      try {
+        const files = fs.readdirSync(UPLOAD_PATH);
+        similarFile = files.find(f => f.toLowerCase() === filename.toLowerCase()) || null;
+      } catch {
+        // Ignorar erro ao listar arquivos
+      }
     }
+    
+    logger.error('❌ Arquivo físico não encontrado em nenhum caminho', {
+      fileId,
+      filename: file.filename,
+      originalName: file.originalName,
+      originalPath: file.path,
+      triedPaths,
+      uploadPath: UPLOAD_PATH,
+      uploadDirExists,
+      uploadDirSample: uploadDirContents,
+      similarFileFound: similarFile,
+      currentWorkingDir: process.cwd(),
+    });
+    
+    let errorMessage = `Arquivo físico não encontrado. ID: ${fileId}, Nome: ${file.filename || file.originalName}.`;
+    if (similarFile) {
+      errorMessage += ` Arquivo similar encontrado: ${similarFile} (pode ser problema de case-sensitivity).`;
+    }
+    errorMessage += ` Caminhos testados: ${triedPaths.join(', ')}.`;
+    errorMessage += ` Diretório de upload: ${UPLOAD_PATH} ${uploadDirExists ? '(existe)' : '(não existe)'}.`;
+    
+    throw new Error(errorMessage);
   }
 
   static async deleteFile(fileId: string): Promise<void> {
