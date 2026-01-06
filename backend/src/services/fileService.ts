@@ -1,5 +1,6 @@
 import { prisma } from '../lib/prisma';
 import { logger } from '../utils/logger';
+import { supabase, FILES_BUCKET } from '../lib/supabase';
 import * as fs from 'fs';
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
@@ -109,19 +110,67 @@ export class FileService {
 
       // Gerar nome único
       const uniqueFilename = `${uuidv4()}${fileExtension}`;
-      const filePath = path.join(UPLOAD_PATH, uniqueFilename);
 
-      // Salvar arquivo
-      fs.writeFileSync(filePath, file.buffer);
+      // Upload para Supabase Storage
+      logger.info('📤 Fazendo upload para Supabase Storage...', {
+        filename: uniqueFilename,
+        size: file.size,
+        mimeType: finalMimeType,
+        bucket: FILES_BUCKET,
+      });
+
+      // Verificar se o bucket existe antes de fazer upload
+      const { data: buckets, error: listError } = await supabase.storage.listBuckets();
+      if (listError) {
+        logger.error('❌ Erro ao listar buckets do Supabase:', listError);
+        throw new Error(`Erro ao verificar buckets: ${listError.message}`);
+      }
+
+      const bucketExists = buckets?.some(bucket => bucket.name === FILES_BUCKET);
+      if (!bucketExists) {
+        const availableBuckets = buckets?.map(b => b.name).join(', ') || 'nenhum';
+        logger.error('❌ Bucket não encontrado no Supabase Storage', {
+          requestedBucket: FILES_BUCKET,
+          availableBuckets,
+        });
+        throw new Error(
+          `Bucket "${FILES_BUCKET}" não encontrado no Supabase Storage. ` +
+          `Buckets disponíveis: ${availableBuckets || 'nenhum'}. ` +
+          `Crie o bucket "${FILES_BUCKET}" no Supabase Dashboard.`
+        );
+      }
+
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from(FILES_BUCKET)
+        .upload(uniqueFilename, file.buffer, {
+          contentType: finalMimeType,
+          upsert: false,
+        });
+
+      if (uploadError) {
+        logger.error('❌ Erro ao fazer upload para Supabase Storage:', {
+          error: uploadError.message,
+          errorName: uploadError.name,
+          bucket: FILES_BUCKET,
+          filename: uniqueFilename,
+        });
+        throw new Error(`Erro ao fazer upload: ${uploadError.message}`);
+      }
+
+      logger.info('✅ Arquivo enviado para Supabase Storage', {
+        path: uploadData.path,
+        fullPath: uploadData.fullPath,
+      });
 
       // Criar registro no banco
+      // O path agora será apenas o nome do arquivo no bucket (sem caminho completo)
       const fileRecord = await prisma.file.create({
         data: {
           filename: uniqueFilename,
           originalName: file.originalname,
           mimeType: finalMimeType,
           size: BigInt(file.size),
-          path: filePath,
+          path: uniqueFilename, // Apenas o nome do arquivo no bucket
           uploadedBy,
           paymentRequestId: options?.paymentRequestId ?? null,
           paymentScheduleId: options?.paymentScheduleId ?? null,
@@ -129,10 +178,11 @@ export class FileService {
         },
       });
 
-      logger.info('📎 Arquivo enviado com sucesso', {
+      logger.info('📎 Arquivo registrado no banco de dados', {
         fileId: fileRecord.id,
         originalName: file.originalname,
         size: file.size,
+        storagePath: uniqueFilename,
       });
 
       return {
@@ -173,126 +223,173 @@ export class FileService {
   static async getFileBuffer(fileId: string): Promise<Buffer> {
     const file = await this.getFile(fileId);
 
-    // Normalizar o caminho original (resolver caminhos relativos e normalizar separadores)
-    let filePath = file.path;
-    const triedPaths: string[] = [];
-    
-    // Extrair nome do arquivo
-    const filename = path.basename(file.path);
-    
-    // Função helper para normalizar caminho e adicionar à lista de tentativas
-    const tryPath = (testPath: string, description?: string): boolean => {
-      // Normalizar separadores e resolver caminho
-      let normalizedPath: string;
-      if (path.isAbsolute(testPath)) {
-        normalizedPath = path.normalize(testPath);
-      } else {
-        normalizedPath = path.resolve(process.cwd(), testPath);
+    // Verificar se o arquivo está no Supabase Storage (path sem barra = nome do arquivo no bucket)
+    // Ou se é um arquivo antigo no sistema de arquivos (path com barras = caminho local)
+    const isSupabaseStorage = !file.path.includes(path.sep) && !file.path.includes('/') && !file.path.includes('\\');
+
+    if (isSupabaseStorage) {
+      // Arquivo no Supabase Storage
+      logger.info('📥 Baixando arquivo do Supabase Storage', {
+        fileId,
+        storagePath: file.path,
+      });
+
+      const { data, error } = await supabase.storage
+        .from(FILES_BUCKET)
+        .download(file.path);
+
+      if (error) {
+        logger.error('❌ Erro ao baixar arquivo do Supabase Storage:', {
+          fileId,
+          path: file.path,
+          error: error.message,
+          errorName: error.name,
+        });
+        throw new Error(`Arquivo não encontrado no Supabase Storage: ${error.message}`);
       }
-      
-      // Evitar duplicatas
-      if (triedPaths.includes(normalizedPath)) {
-        return false;
+
+      if (!data) {
+        throw new Error(`Arquivo não encontrado no Supabase Storage. ID: ${fileId}`);
       }
+
+      // Converter Blob para Buffer
+      const arrayBuffer = await data.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+
+      logger.info('✅ Arquivo baixado do Supabase Storage com sucesso', {
+        fileId,
+        size: buffer.length,
+      });
+
+      return buffer;
+    } else {
+      // Arquivo antigo no sistema de arquivos local (compatibilidade retroativa)
+      logger.info('📥 Tentando baixar arquivo do sistema de arquivos local (arquivo antigo)', {
+        fileId,
+        localPath: file.path,
+      });
+
+      // Normalizar o caminho original (resolver caminhos relativos e normalizar separadores)
+      let filePath = file.path;
+      const triedPaths: string[] = [];
       
-      triedPaths.push(normalizedPath);
+      // Extrair nome do arquivo
+      const filename = path.basename(file.path);
       
-      // Tentar verificar se existe
-      if (fs.existsSync(normalizedPath)) {
-        filePath = normalizedPath;
-        if (description) {
-          logger.info(`✅ Arquivo encontrado: ${description}`, { filePath });
+      // Função helper para normalizar caminho e adicionar à lista de tentativas
+      const tryPath = (testPath: string, description?: string): boolean => {
+        // Normalizar separadores e resolver caminho
+        let normalizedPath: string;
+        if (path.isAbsolute(testPath)) {
+          normalizedPath = path.normalize(testPath);
+        } else {
+          normalizedPath = path.resolve(process.cwd(), testPath);
         }
-        return true;
-      }
+        
+        // Evitar duplicatas
+        if (triedPaths.includes(normalizedPath)) {
+          return false;
+        }
+        
+        triedPaths.push(normalizedPath);
+        
+        // Tentar verificar se existe
+        if (fs.existsSync(normalizedPath)) {
+          filePath = normalizedPath;
+          if (description) {
+            logger.info(`✅ Arquivo encontrado: ${description}`, { filePath });
+          }
+          return true;
+        }
+        
+        return false;
+      };
       
-      return false;
-    };
-    
-    // 1. Tentar caminho original (resolvido)
-    if (tryPath(file.path, 'caminho original')) {
-      return fs.readFileSync(filePath);
-    }
-    
-    // 2. Tentar caminho original normalizando separadores (Windows \ vs Unix /)
-    const normalizedOriginal = file.path.replace(/\\/g, path.sep).replace(/\//g, path.sep);
-    if (normalizedOriginal !== file.path && tryPath(normalizedOriginal, 'caminho original com separadores normalizados')) {
-      return fs.readFileSync(filePath);
-    }
-    
-    // 3. Tentar com base no UPLOAD_PATH atual (usando apenas o nome do arquivo)
-    const uploadPathFile = path.join(UPLOAD_PATH, filename);
-    if (tryPath(uploadPathFile, 'diretório de upload')) {
-      return fs.readFileSync(filePath);
-    }
-    
-    // 4. Tentar caminho absoluto do UPLOAD_PATH
-    const absoluteUploadPath = path.resolve(UPLOAD_PATH, filename);
-    if (tryPath(absoluteUploadPath, 'caminho absoluto do upload')) {
-      return fs.readFileSync(filePath);
-    }
-    
-    // 5. Tentar resolver UPLOAD_PATH relativo a partir do CWD
-    const resolvedUploadPath = path.resolve(process.cwd(), UPLOAD_PATH, filename);
-    if (tryPath(resolvedUploadPath, 'upload path resolvido do CWD')) {
-      return fs.readFileSync(filePath);
-    }
-    
-    // 6. Se o caminho original tinha "uploads" no início, tentar sem ele
-    if (file.path.startsWith('uploads') || file.path.startsWith('uploads\\') || file.path.startsWith('uploads/')) {
-      const withoutUploadsPrefix = file.path.replace(/^uploads[\\\/]?/, '');
-      const directPath = path.join(UPLOAD_PATH, withoutUploadsPrefix);
-      if (tryPath(directPath, 'caminho sem prefixo uploads')) {
+      // Tentar diferentes variações de caminho
+      if (tryPath(file.path, 'caminho original')) {
         return fs.readFileSync(filePath);
       }
-    }
-    
-    // Se chegou aqui, o arquivo não foi encontrado em nenhum caminho
-    const uploadDirExists = fs.existsSync(UPLOAD_PATH);
-    const uploadDirContents = uploadDirExists 
-      ? fs.readdirSync(UPLOAD_PATH).slice(0, 20) // Primeiros 20 arquivos para debug
-      : [];
-    
-    // Verificar se o arquivo existe com nome similar (case-insensitive)
-    let similarFile: string | null = null;
-    if (uploadDirExists) {
-      try {
-        const files = fs.readdirSync(UPLOAD_PATH);
-        similarFile = files.find(f => f.toLowerCase() === filename.toLowerCase()) || null;
-      } catch {
-        // Ignorar erro ao listar arquivos
+      
+      const normalizedOriginal = file.path.replace(/\\/g, path.sep).replace(/\//g, path.sep);
+      if (normalizedOriginal !== file.path && tryPath(normalizedOriginal, 'caminho original com separadores normalizados')) {
+        return fs.readFileSync(filePath);
       }
+      
+      const uploadPathFile = path.join(UPLOAD_PATH, filename);
+      if (tryPath(uploadPathFile, 'diretório de upload')) {
+        return fs.readFileSync(filePath);
+      }
+      
+      const absoluteUploadPath = path.resolve(UPLOAD_PATH, filename);
+      if (tryPath(absoluteUploadPath, 'caminho absoluto do upload')) {
+        return fs.readFileSync(filePath);
+      }
+      
+      const resolvedUploadPath = path.resolve(process.cwd(), UPLOAD_PATH, filename);
+      if (tryPath(resolvedUploadPath, 'upload path resolvido do CWD')) {
+        return fs.readFileSync(filePath);
+      }
+      
+      if (file.path.startsWith('uploads') || file.path.startsWith('uploads\\') || file.path.startsWith('uploads/')) {
+        const withoutUploadsPrefix = file.path.replace(/^uploads[\\\/]?/, '');
+        const directPath = path.join(UPLOAD_PATH, withoutUploadsPrefix);
+        if (tryPath(directPath, 'caminho sem prefixo uploads')) {
+          return fs.readFileSync(filePath);
+        }
+      }
+      
+      // Se chegou aqui, o arquivo não foi encontrado
+      logger.error('❌ Arquivo físico não encontrado no sistema de arquivos local', {
+        fileId,
+        filename: file.filename,
+        originalName: file.originalName,
+        originalPath: file.path,
+        triedPaths,
+        uploadPath: UPLOAD_PATH,
+      });
+      
+      throw new Error(
+        `Arquivo físico não encontrado. ID: ${fileId}, Nome: ${file.filename || file.originalName}. ` +
+        `Este parece ser um arquivo antigo que foi perdido. Caminhos testados: ${triedPaths.join(', ')}.`
+      );
     }
-    
-    logger.error('❌ Arquivo físico não encontrado em nenhum caminho', {
-      fileId,
-      filename: file.filename,
-      originalName: file.originalName,
-      originalPath: file.path,
-      triedPaths,
-      uploadPath: UPLOAD_PATH,
-      uploadDirExists,
-      uploadDirSample: uploadDirContents,
-      similarFileFound: similarFile,
-      currentWorkingDir: process.cwd(),
-    });
-    
-    let errorMessage = `Arquivo físico não encontrado. ID: ${fileId}, Nome: ${file.filename || file.originalName}.`;
-    if (similarFile) {
-      errorMessage += ` Arquivo similar encontrado: ${similarFile} (pode ser problema de case-sensitivity).`;
-    }
-    errorMessage += ` Caminhos testados: ${triedPaths.join(', ')}.`;
-    errorMessage += ` Diretório de upload: ${UPLOAD_PATH} ${uploadDirExists ? '(existe)' : '(não existe)'}.`;
-    
-    throw new Error(errorMessage);
   }
 
   static async deleteFile(fileId: string): Promise<void> {
     const file = await this.getFile(fileId);
 
-    // Deletar arquivo físico
-    if (fs.existsSync(file.path)) {
-      fs.unlinkSync(file.path);
+    // Verificar se o arquivo está no Supabase Storage ou no sistema de arquivos local
+    const isSupabaseStorage = !file.path.includes(path.sep) && !file.path.includes('/') && !file.path.includes('\\');
+
+    if (isSupabaseStorage) {
+      // Deletar do Supabase Storage
+      logger.info('🗑️ Deletando arquivo do Supabase Storage', {
+        fileId,
+        storagePath: file.path,
+      });
+
+      const { error: storageError } = await supabase.storage
+        .from(FILES_BUCKET)
+        .remove([file.path]);
+
+      if (storageError) {
+        logger.error('❌ Erro ao deletar arquivo do Supabase Storage:', storageError);
+        // Continuar mesmo se houver erro no storage (arquivo pode já ter sido deletado)
+      } else {
+        logger.info('✅ Arquivo deletado do Supabase Storage', {
+          fileId,
+          storagePath: file.path,
+        });
+      }
+    } else {
+      // Deletar arquivo físico local (compatibilidade retroativa)
+      if (fs.existsSync(file.path)) {
+        fs.unlinkSync(file.path);
+        logger.info('🗑️ Arquivo deletado do sistema de arquivos local', {
+          fileId,
+          localPath: file.path,
+        });
+      }
     }
 
     // Deletar registro no banco
@@ -300,7 +397,10 @@ export class FileService {
       where: { id: fileId },
     });
 
-    logger.info('🗑️ Arquivo deletado', { fileId, filename: file.filename });
+    logger.info('🗑️ Registro do arquivo deletado do banco de dados', {
+      fileId,
+      filename: file.filename,
+    });
   }
 
   static async getFilesByPaymentRequest(paymentRequestId: string) {

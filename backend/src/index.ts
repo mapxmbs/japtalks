@@ -278,6 +278,14 @@ async function startServer() {
     await prisma.$connect();
     logger.info('✅ Conectado ao Supabase via Prisma');
     
+    // Verificar se o bucket de arquivos existe no Supabase Storage
+    try {
+      const { ensureBucketExists } = await import('./lib/supabase');
+      await ensureBucketExists();
+    } catch (error) {
+      logger.warn('⚠️ Não foi possível verificar bucket do Supabase Storage:', error);
+    }
+    
     // Iniciar servidor
     const FRONTEND_URL = process.env['FRONTEND_URL'] || 'http://localhost:3000';
     const API_URL = process.env['API_URL'] || `http://localhost:${PORT}`;
