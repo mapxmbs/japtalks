@@ -75,6 +75,9 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
   const selectedCostCenter = watch('costCenter');
   const selectedDepartmentId = watch('departmentId');
 
+  // Verificar se é "Compras e gastos 2025"
+  const isComprasGastos2025 = request?.expenseType === 'Compras e gastos 2025';
+
   // Função para aplicar máscara de CNPJ
   const applyCnpjMask = (value: string): string => {
     // Remove tudo que não é dígito
@@ -102,6 +105,9 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
       // Formatar CNPJ se existir
       const formattedCnpj = request.supplierCnpj ? applyCnpjMask(request.supplierCnpj) : '';
       
+      // Se for "Compras e gastos 2025", usar o ID especial
+      const departmentId = isComprasGastos2025 ? 'COMPRAS_GASTOS_2025' : (request.departmentId || '');
+      
       reset({
         costCenter: request.costCenter || '',
         amount: request.amount ?? request.grossAmount ?? 0,
@@ -111,7 +117,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         documentNumber: request.documentNumber || '',
         description: request.description || '',
         budgetRequired: request.budgetRequired ?? true,
-        departmentId: request.departmentId || '',
+        departmentId: departmentId,
         item: request.item || '',
         itemId: request.itemId || '',
         itemCode: request.itemCode || '',
@@ -136,14 +142,36 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         setUploadedFiles([]);
       }
     }
-  }, [isOpen, request, reset]);
+  }, [isOpen, request, reset, isComprasGastos2025]);
 
   // Buscar departamentos
   useEffect(() => {
     const fetchDepartments = async () => {
       try {
         const response = await costCentersApi.listDepartments();
-        setDepartments(response);
+        // Adicionar opção "Compras e gastos 2025" se for esse caso
+        const departmentsList = Array.isArray(response) 
+          ? response.filter((d: any) => d && d.isActive !== false && d.id && d.name)
+          : [];
+        
+        if (isComprasGastos2025) {
+          const departmentsWithExpenseType = [
+            ...departmentsList.map((d: any) => ({
+              id: d.id,
+              name: d.name,
+            })),
+            {
+              id: 'COMPRAS_GASTOS_2025',
+              name: 'Compras e gastos 2025',
+            },
+          ];
+          setDepartments(departmentsWithExpenseType);
+        } else {
+          setDepartments(departmentsList.map((d: any) => ({
+            id: d.id,
+            name: d.name,
+          })));
+        }
       } catch (error) {
         console.error('Erro ao carregar departamentos:', error);
       }
@@ -152,7 +180,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
     if (isOpen) {
       fetchDepartments();
     }
-  }, [isOpen]);
+  }, [isOpen, isComprasGastos2025]);
 
   // Buscar unidades de despesa
   useEffect(() => {
@@ -201,6 +229,13 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
     const fetchCostCenters = async () => {
       try {
         setIsLoadingCostCenters(true);
+        // Se for "Compras e gastos 2025", não buscar centros de custo
+        if (isComprasGastos2025) {
+          setCostCenters([]);
+          setIsLoadingCostCenters(false);
+          return;
+        }
+        
         const departmentId = request?.departmentId ?? undefined;
         const centers = await costCentersApi.listCostCenters(departmentId);
         setCostCenters(centers);
@@ -215,7 +250,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
     if (isOpen) {
       fetchCostCenters();
     }
-  }, [isOpen, request?.departmentId]);
+  }, [isOpen, request?.departmentId, isComprasGastos2025]);
 
   const canEdit = request && 
     request.status !== 'PAID' && 
@@ -231,6 +266,9 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
 
     setIsSubmitting(true);
     try {
+      // Se for "Compras e gastos 2025", não enviar departmentId e costCenter
+      const isComprasGastos2025Payload = payload.departmentId === 'COMPRAS_GASTOS_2025';
+      
       const prepared: UpdatePaymentRequestPayload = {
         ...payload,
         amount: payload.amount ? Number(payload.amount) : undefined,
@@ -240,7 +278,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         attachmentIds: uploadedFiles.map((f) => f.id),
         budgetRequired: true, // Sempre requer validação orçamentária
         // Novos campos
-        departmentId: payload.departmentId,
+        departmentId: isComprasGastos2025Payload ? undefined : payload.departmentId,
         item: payload.item,
         itemId: payload.itemId,
         itemCode: payload.itemCode,
@@ -249,6 +287,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         expenseUnitId: payload.expenseUnitId,
         paymentMethod: payload.paymentMethod,
         isUnaccountedExpense: payload.isUnaccountedExpense,
+        costCenter: isComprasGastos2025Payload ? '' : payload.costCenter,
       };
 
       await japFinanceApi.updateRequest(request.id, prepared);
@@ -363,15 +402,19 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
 
             <div className="grid gap-3">
               <label className="flex flex-col gap-1 text-sm">
-                Centro de custo *
-                {isLoadingCostCenters ? (
+                <span>Centro de custo {!isComprasGastos2025 && '*'}</span>
+                {isComprasGastos2025 ? (
+                  <div className="rounded-xl border border-info-200 bg-info-50 px-3 py-2 text-sm text-info-700">
+                    Centro de custo não é necessário para "Compras e gastos 2025".
+                  </div>
+                ) : isLoadingCostCenters ? (
                   <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-japhub-gray-medium">
                     Carregando centros de custo...
                   </div>
                 ) : (
                   <select
                     className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                    {...register('costCenter', { required: true })}
+                    {...register('costCenter', { required: !isComprasGastos2025 })}
                   >
                     <option value="">Selecione um centro de custo</option>
                     {costCenters.map((cc) => (
