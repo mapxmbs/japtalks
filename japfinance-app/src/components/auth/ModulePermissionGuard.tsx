@@ -2,7 +2,6 @@ import { ReactNode, useState, useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useModulePermissions } from '../../contexts/ModulePermissionContext';
 import { LoadingView } from '../ui/LoadingView';
-import { AccessDenied } from '../ui/AccessDenied';
 import axios from 'axios';
 import { getToken, getUser, APP_CONFIG } from '@japhub/shared';
 
@@ -226,7 +225,8 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     }
     
     if (!hasAccess) {
-      return <AccessDenied message="Você não tem permissão para acessar este módulo." />;
+      // Redirecionar para /modules quando não tem acesso ao módulo
+      return <Navigate to="/modules" replace />;
     }
   }
 
@@ -290,19 +290,26 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     }
     
     if (!hasPermission) {
-      return <AccessDenied message="Você não tem permissão para acessar esta funcionalidade." />;
+      // Se não tem permissão específica mas tem acesso ao módulo, redirecionar para primeira rota disponível
+      if (targetModule === 'jappay') {
+        // Verificar se tem acesso ao módulo jappay
+        const hasModuleAccess = jappayPermissions?.canAccess || japfinanceContextPermissions.permissions?.canAccess || isAdmin;
+        if (hasModuleAccess) {
+          // Redirecionar para /jappay/requests que é sempre disponível (não requer permissão específica)
+          return <Navigate to="/jappay/requests" replace />;
+        }
+      } else if (targetModule === 'japfinance') {
+        // Verificar se tem acesso ao módulo japfinance
+        const hasModuleAccess = japfinancePermissions?.canAccess || isAdmin;
+        if (hasModuleAccess) {
+          // Se tem acesso mas não tem permissão específica, redirecionar para /modules
+          return <Navigate to="/modules" replace />;
+        }
+      }
+      
+      // Se não tem acesso ao módulo, redirecionar para /modules
+      return <Navigate to="/modules" replace />;
     }
-  }
-
-  // Se não tem permissões carregadas, verificar se é admin antes de negar acesso
-  const user = getUser();
-  const isAdmin = user?.role === 'admin';
-  const canAccess = targetModule === 'japfinance'
-    ? (japfinancePermissions?.canAccess || isAdmin)
-    : (jappayPermissions?.canAccess || japfinanceContextPermissions.permissions?.canAccess || isAdmin);
-  
-  if (requireAccess && !canAccess && !isAdmin) {
-    return <Navigate to="/" replace />;
   }
 
   return <>{children}</>;
