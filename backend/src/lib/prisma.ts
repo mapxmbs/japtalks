@@ -18,6 +18,9 @@ const logConfig: Array<'error' | 'warn' | 'info' | 'query'> =
     ? ['error', 'warn']
     : ['error'];
 
+// Configuração de connection pool para evitar "MaxClientsInSessionMode"
+// O Prisma gerencia connection pooling automaticamente, mas precisamos garantir
+// que está usando a URL correta do pooler (porta 6543 com pgbouncer=true)
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
