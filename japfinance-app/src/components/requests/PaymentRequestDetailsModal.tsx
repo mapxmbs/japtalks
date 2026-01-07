@@ -579,12 +579,12 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       <td className="py-3 px-3 text-sm font-medium text-japhub-black">
                         {item.item}
                       </td>
-                      {request.items.some(i => i.itemCode) && (
+                      {request.items?.some(i => i.itemCode) && (
                         <td className="py-3 px-3 text-sm text-japhub-gray-medium">
                           {item.itemCode || '—'}
                         </td>
                       )}
-                      {request.items.some(i => i.itemCategory) && (
+                      {request.items?.some(i => i.itemCategory) && (
                         <td className="py-3 px-3 text-sm text-japhub-gray-medium">
                           {item.itemCategory || '—'}
                         </td>

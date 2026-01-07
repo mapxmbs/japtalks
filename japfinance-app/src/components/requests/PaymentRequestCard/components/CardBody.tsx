@@ -21,7 +21,7 @@ export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBod
 
   // Verificar se é solicitação em lote
   const isBatchRequest = request.isBatchRequest && request.items && request.items.length > 0;
-  const itemsCount = isBatchRequest ? request.items.length : 0;
+  const itemsCount = isBatchRequest ? (request.items?.length ?? 0) : 0;
 
   // Garantir que o nome do item seja exibido (prioridade: item direto > expenseItem.item > fallbacks)
   // Para solicitações em lote, mostrar resumo
