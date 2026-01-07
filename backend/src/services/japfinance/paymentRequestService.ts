@@ -906,10 +906,12 @@ export class JAPFinanceService {
         }
       }
 
-      // Se for INSUMOS, validar que items foi fornecido
-      if (isInsumosDepartment) {
+      // Se for solicitação em lote (isBatchRequest), validar que items foi fornecido
+      // A validação do schema já garante que isBatchRequest requer items, mas validamos aqui também
+      // para garantir consistência e calcular a soma dos itens
+      if (data.isBatchRequest) {
         if (!data.items || data.items.length === 0) {
-          throw new Error('Para departamentos INSUMOS, é necessário fornecer pelo menos um item na lista de itens.');
+          throw new Error('Para solicitações em lote, é necessário fornecer pelo menos um item na lista de itens.');
         }
         // Calcular soma dos itens e validar que é igual ao amount
         const totalItems = data.items.reduce((sum: number, item: any) => sum + Number(item.amount), 0);
