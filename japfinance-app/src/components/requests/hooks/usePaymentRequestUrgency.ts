@@ -64,6 +64,15 @@ export const usePaymentRequestUrgency = (request: PaymentRequest): UrgencyInfo |
       };
     }
     
+    if (diffDays === 0) {
+      return {
+        level: 'urgent',
+        label: request.paymentMethod === 'PIX' ? 'Prazo hoje' : 'Vence hoje',
+        className: 'bg-warning-50 text-warning-700 border-warning-200',
+        daysUntilDue: diffDays,
+      };
+    }
+    
     if (diffDays <= 3) {
       return {
         level: 'urgent',
