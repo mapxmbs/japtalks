@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { PaymentRequest } from '../../../services/types';
+import { createLocalDate } from '../../../utils/transformers';
 
 export interface UrgencyInfo {
   level: 'overdue' | 'urgent';
@@ -46,12 +47,13 @@ export const usePaymentRequestUrgency = (request: PaymentRequest): UrgencyInfo |
     
     if (!displayDate) return null;
     
-    const dueDate = new Date(displayDate);
-    const today = new Date();
+    // Criar data local para evitar problemas de timezone
+    const dueDate = createLocalDate(displayDate);
+    if (!dueDate) return null;
     
-    // Zerar horas para comparar apenas as datas
-    dueDate.setHours(0, 0, 0, 0);
+    const today = new Date();
     today.setHours(0, 0, 0, 0);
+    dueDate.setHours(0, 0, 0, 0);
     
     const diffDays = Math.ceil((dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
     

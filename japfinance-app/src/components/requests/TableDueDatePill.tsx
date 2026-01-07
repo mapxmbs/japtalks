@@ -1,5 +1,6 @@
 import { differenceInCalendarDays } from 'date-fns';
 import { PaymentRequestStatus, PaymentInstallment, PaymentMethod } from '../../services/types';
+import { createLocalDate } from '../../utils/transformers';
 
 interface TableDueDatePillProps {
   date: string;
@@ -33,8 +34,12 @@ export const TableDueDatePill = ({ date, status, installments, paymentMethod }: 
     }
   }
   
-  const dueDate = new Date(displayDate);
+  // Criar datas locais para evitar problemas de timezone
+  const dueDate = createLocalDate(displayDate);
+  if (!dueDate) return null;
+  
   const today = new Date();
+  today.setHours(0, 0, 0, 0);
   const diff = differenceInCalendarDays(dueDate, today);
 
   let label = '';

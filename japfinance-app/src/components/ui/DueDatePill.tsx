@@ -1,6 +1,6 @@
 import { differenceInCalendarDays, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { getDueDateLabel } from '../../utils/transformers';
+import { getDueDateLabel, createLocalDate } from '../../utils/transformers';
 
 interface DueDatePillProps {
   date: string | null | undefined;
@@ -10,8 +10,12 @@ interface DueDatePillProps {
 export const DueDatePill = ({ date, paymentMethod }: DueDatePillProps) => {
   if (!date) return null;
   
-  const dueDate = new Date(date);
+  // Criar data local para evitar problemas de timezone
+  const dueDate = createLocalDate(date);
+  if (!dueDate) return null;
+  
   const today = new Date();
+  today.setHours(0, 0, 0, 0);
   const diff = differenceInCalendarDays(dueDate, today);
 
   let label = '';

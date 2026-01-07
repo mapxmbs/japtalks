@@ -61,15 +61,14 @@ export const getDueDateLabel = (paymentMethod?: 'PIX' | 'BOLETO' | 'CARD' | 'TED
 };
 
 /**
- * Formata data sem problemas de fuso horário
+ * Cria uma data local a partir de uma string ISO, evitando problemas de timezone
  * Extrai apenas a parte da data (YYYY-MM-DD) e cria uma data local
- * Garante que a data exibida seja exatamente a mesma do banco de dados
  * 
  * @param dateString - String de data no formato ISO (YYYY-MM-DD ou YYYY-MM-DDTHH:mm:ss)
- * @returns String formatada no padrão brasileiro (DD/MM/YYYY) ou 'N/A' se inválida
+ * @returns Date object criado no timezone local ou null se inválida
  */
-export const formatDateLocal = (dateString: string | null | undefined): string => {
-  if (!dateString) return 'N/A';
+export const createLocalDate = (dateString: string | null | undefined): Date | null => {
+  if (!dateString) return null;
   
   try {
     // Extrair apenas a parte da data (YYYY-MM-DD)
@@ -78,20 +77,33 @@ export const formatDateLocal = (dateString: string | null | undefined): string =
     
     // Validar se os valores são números válidos
     if (isNaN(year) || isNaN(month) || isNaN(day)) {
-      return 'N/A';
+      return null;
     }
     
     // Criar data local (sem conversão de fuso horário)
-    const localDate = new Date(year, month - 1, day);
-    
-    return localDate.toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
+    return new Date(year, month - 1, day);
   } catch (error) {
-    console.warn('Erro ao formatar data:', dateString, error);
-    return 'N/A';
+    console.warn('Erro ao criar data local:', dateString, error);
+    return null;
   }
+};
+
+/**
+ * Formata data sem problemas de fuso horário
+ * Extrai apenas a parte da data (YYYY-MM-DD) e cria uma data local
+ * Garante que a data exibida seja exatamente a mesma do banco de dados
+ * 
+ * @param dateString - String de data no formato ISO (YYYY-MM-DD ou YYYY-MM-DDTHH:mm:ss)
+ * @returns String formatada no padrão brasileiro (DD/MM/YYYY) ou 'N/A' se inválida
+ */
+export const formatDateLocal = (dateString: string | null | undefined): string => {
+  const localDate = createLocalDate(dateString);
+  if (!localDate) return 'N/A';
+  
+  return localDate.toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
 };
 

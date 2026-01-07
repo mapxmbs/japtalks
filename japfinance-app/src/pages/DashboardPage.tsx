@@ -9,7 +9,7 @@ import { Button } from '../components/ui/Button';
 import { japFinanceApi } from '../services/japFinanceApi';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { DashboardMetrics, PaymentRequest, PaymentRequestStatus } from '../services/types';
-import { formatCurrencyBRL, formatPercent } from '../utils/transformers';
+import { formatCurrencyBRL, formatPercent, createLocalDate } from '../utils/transformers';
 import toast from 'react-hot-toast';
 import { useModulePermissions } from '../contexts/ModulePermissionContext';
 import { StatusBadge } from '../components/ui/StatusBadge';
@@ -632,7 +632,10 @@ export const DashboardPage = () => {
     
     if (!displayDate) return null;
     
-    const due = new Date(displayDate);
+    // Criar data local para evitar problemas de timezone
+    const due = createLocalDate(displayDate);
+    if (!due) return null;
+    
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     due.setHours(0, 0, 0, 0);

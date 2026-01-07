@@ -4,6 +4,7 @@ import { DueDatePill } from '../ui/DueDatePill';
 import { Button } from '../ui/Button';
 import { Clock, CreditCard } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { createLocalDate } from '../../utils/transformers';
 
 interface PaymentRequestCardHeaderProps {
   request: PaymentRequest;
@@ -52,12 +53,14 @@ export const PaymentRequestCardHeader = ({
     }
     
     if (!displayDate) return null;
-    const dueDate = new Date(displayDate);
-    const today = new Date();
     
-    // Zerar horas para comparar apenas as datas
-    dueDate.setHours(0, 0, 0, 0);
+    // Criar data local para evitar problemas de timezone
+    const dueDate = createLocalDate(displayDate);
+    if (!dueDate) return null;
+    
+    const today = new Date();
     today.setHours(0, 0, 0, 0);
+    dueDate.setHours(0, 0, 0, 0);
     
     const diffDays = Math.ceil((dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
     
