@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
-import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt } from 'lucide-react';
+import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers } from 'lucide-react';
 import { PaymentRequest, FileAttachment } from '../../services/types';
 import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
@@ -480,9 +480,11 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
         {/* Informações Complementares */}
         {(() => {
-          const hasValidItem = request.item && request.item.trim() !== '' && request.item !== '0';
-          const hasValidCategory = request.itemCategory && request.itemCategory.trim() !== '' && request.itemCategory !== '0';
-          const hasValidCompany = request.itemCompany && request.itemCompany.trim() !== '' && request.itemCompany !== '0';
+          // Para solicitações em lote, não mostrar item individual nas informações complementares
+          const isBatchRequest = request.isBatchRequest && request.items && request.items.length > 0;
+          const hasValidItem = !isBatchRequest && request.item && request.item.trim() !== '' && request.item !== '0';
+          const hasValidCategory = !isBatchRequest && request.itemCategory && request.itemCategory.trim() !== '' && request.itemCategory !== '0';
+          const hasValidCompany = !isBatchRequest && request.itemCompany && request.itemCompany.trim() !== '' && request.itemCompany !== '0';
           const hasValidExpenseUnit = request.expenseUnit && request.expenseUnit.name && request.expenseUnit.name.trim() !== '' && request.expenseUnit.name !== '0';
           const hasSchedules = request.schedules && request.schedules.length > 0;
           
@@ -541,6 +543,87 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             </div>
           );
         })()}
+
+        {/* Itens em Lote - apenas para solicitações em lote */}
+        {request.isBatchRequest && request.items && request.items.length > 0 && (
+          <div className="rounded-xl border border-info-200 bg-info-50/30 p-5">
+            <h3 className="mb-4 font-semibold text-japhub-black flex items-center gap-2">
+              <Layers className="h-5 w-5 text-info-600" />
+              Itens em Lote ({request.items.length} {request.items.length === 1 ? 'item' : 'itens'})
+            </h3>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="border-b border-info-200">
+                    <th className="text-left py-2 px-3 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                      Item
+                    </th>
+                    {request.items.some(item => item.itemCode) && (
+                      <th className="text-left py-2 px-3 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                        Código
+                      </th>
+                    )}
+                    {request.items.some(item => item.itemCategory) && (
+                      <th className="text-left py-2 px-3 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                        Categoria
+                      </th>
+                    )}
+                    <th className="text-right py-2 px-3 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                      Valor
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {request.items.map((item, index) => (
+                    <tr key={item.id || index} className="border-b border-info-100 last:border-b-0 hover:bg-info-50/50 transition-colors">
+                      <td className="py-3 px-3 text-sm font-medium text-japhub-black">
+                        {item.item}
+                      </td>
+                      {request.items.some(i => i.itemCode) && (
+                        <td className="py-3 px-3 text-sm text-japhub-gray-medium">
+                          {item.itemCode || '—'}
+                        </td>
+                      )}
+                      {request.items.some(i => i.itemCategory) && (
+                        <td className="py-3 px-3 text-sm text-japhub-gray-medium">
+                          {item.itemCategory || '—'}
+                        </td>
+                      )}
+                      <td className="py-3 px-3 text-sm font-semibold text-japhub-black text-right">
+                        {formatCurrencyBRL(item.amount)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t-2 border-info-300 bg-info-100/50">
+                    <td 
+                      colSpan={(() => {
+                        const hasCode = request.items.some(i => i.itemCode);
+                        const hasCategory = request.items.some(i => i.itemCategory);
+                        if (hasCode && hasCategory) return 3;
+                        if (hasCode || hasCategory) return 2;
+                        return 1;
+                      })()}
+                      className="py-3 px-3 text-sm font-bold text-japhub-black text-right"
+                    >
+                      Total:
+                    </td>
+                    <td className="py-3 px-3 text-sm font-bold text-japhub-black text-right">
+                      {formatCurrencyBRL(request.items.reduce((sum, item) => sum + item.amount, 0))}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            {request.itemCompany && (
+              <div className="mt-4 pt-4 border-t border-info-200">
+                <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Empresa</p>
+                <p className="text-sm font-semibold text-japhub-black">{request.itemCompany}</p>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Informações da Solicitação */}
         <div className="rounded-xl border border-neutral-200 bg-white p-5">

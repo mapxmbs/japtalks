@@ -70,6 +70,14 @@ const paymentMethodEnum = z.enum(['PIX', 'BOLETO', 'CARD', 'TED', 'TRANSFER', 'T
 const complianceStatusEnum = z.enum(['PENDING', 'APPROVED', 'REJECTED']);
 const scheduleStatusEnum = z.enum(['PENDING', 'SCHEDULED', 'PAID', 'CANCELED']);
 
+const PaymentRequestItemSchema = z.object({
+  item: z.string().min(1, 'Item é obrigatório.').max(200),
+  itemId: z.string().uuid().optional(),
+  itemCode: z.string().max(50).optional(),
+  itemCategory: z.string().max(100).optional(),
+  amount: z.coerce.number().positive('Valor do item deve ser maior que zero'),
+});
+
 const InstallmentSchema = z.object({
   installmentNumber: z.number().int().positive(),
   amount: z.coerce.number().positive(),
@@ -117,7 +125,7 @@ export const CreatePaymentRequestSchema = z.object({
       const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       return uuidRegex.test(val);
     }, { message: 'Departamento deve ser um UUID válido ou "Compras e gastos 2025".' }),
-  item: z.string().min(1, 'Item é obrigatório.').max(200),
+  item: z.string().min(1, 'Item é obrigatório.').max(200).optional(),
   itemId: z.string().uuid().optional(),
   itemCode: z.string().max(50).optional(),
   itemCategory: z.string().max(100).optional(),
@@ -125,6 +133,8 @@ export const CreatePaymentRequestSchema = z.object({
   expenseUnitId: z.string().uuid({ message: 'Unidade da despesa deve ser um UUID válido.' }).optional(),
   paymentMethod: paymentMethodEnum.optional(),
   isUnaccountedExpense: z.boolean().optional().default(false),
+  isBatchRequest: z.boolean().optional().default(false),
+  items: z.array(PaymentRequestItemSchema).optional(),
   installments: z.array(InstallmentSchema).optional(),
   // Campos bancários
   bankName: z.string().max(120).optional(),
@@ -227,6 +237,54 @@ export const CreatePaymentRequestSchema = z.object({
       code: z.ZodIssueCode.custom,
       message: 'Número do documento é obrigatório quando há fornecedor.'
     });
+  }
+
+  // Validação para solicitações em lote
+  if (data.isBatchRequest) {
+    // items é obrigatório e não pode estar vazio
+    if (!data.items || data.items.length === 0) {
+      ctx.addIssue({
+        path: ['items'],
+        code: z.ZodIssueCode.custom,
+        message: 'Para solicitações em lote, é necessário pelo menos um item.'
+      });
+    } else {
+      // Validar que soma dos valores dos itens = valor total
+      const totalItems = data.items.reduce((sum, item) => sum + Number(item.amount), 0);
+      const totalAmount = Number(data.amount);
+      const tolerance = 0.01; // Tolerância para arredondamento
+
+      if (Math.abs(totalItems - totalAmount) > tolerance) {
+        ctx.addIssue({
+          path: ['items'],
+          code: z.ZodIssueCode.custom,
+          message: `A soma dos valores dos itens (${totalItems.toFixed(2)}) deve igualar o valor total (${totalAmount.toFixed(2)}).`
+        });
+      }
+
+      // Validar que todos os itens têm item preenchido
+      data.items.forEach((item, index) => {
+        if (!item.item || item.item.trim().length === 0) {
+          ctx.addIssue({
+            path: ['items', index, 'item'],
+            code: z.ZodIssueCode.custom,
+            message: 'Item é obrigatório.'
+          });
+        }
+      });
+    }
+
+    // item não é obrigatório quando isBatchRequest é true
+    // (já validado acima que items é obrigatório)
+  } else {
+    // Para solicitações normais, item é obrigatório
+    if (!data.item || (typeof data.item === 'string' && data.item.trim().length === 0)) {
+      ctx.addIssue({
+        path: ['item'],
+        code: z.ZodIssueCode.custom,
+        message: 'Item é obrigatório.'
+      });
+    }
   }
 
   // Validar que soma das parcelas = valor total

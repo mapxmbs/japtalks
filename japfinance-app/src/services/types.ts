@@ -132,6 +132,7 @@ export interface PaymentRequest {
   expenseUnitId?: string | null;
   paymentMethod?: PaymentMethod | null;
   isUnaccountedExpense?: boolean;
+  isBatchRequest?: boolean;
   // Campos bancários
   bankName?: string | null;
   agency?: string | null;
@@ -173,9 +174,28 @@ export interface PaymentRequest {
   complianceReviews: ComplianceReview[];
   schedules: PaymentSchedule[];
   installments?: PaymentInstallment[];
+  items?: PaymentRequestItem[];
   attachments: FileAttachment[];
   statusHistory: StatusHistory[];
   complianceViewed?: boolean; // Indica se o usuário já visualizou a solicitação com compliance pendente/rejeitado
+}
+
+export interface PaymentRequestItem {
+  id: string;
+  item: string;
+  itemId?: string | null;
+  itemCode?: string | null;
+  itemCategory?: string | null;
+  amount: number;
+  createdAt: string;
+  updatedAt: string;
+  expenseItem?: {
+    id: string;
+    item: string;
+    code: string;
+    category: string;
+    company: string;
+  } | null;
 }
 
 export interface ListPaymentRequestsResponse {
@@ -299,6 +319,14 @@ export interface CreatePaymentRequestPayload {
   expenseUnitId?: string;
   paymentMethod?: PaymentMethod;
   isUnaccountedExpense?: boolean;
+  isBatchRequest?: boolean;
+  items?: Array<{
+    item: string;
+    itemId?: string;
+    itemCode?: string;
+    itemCategory?: string;
+    amount: number;
+  }>;
   installments?: PaymentInstallment[];
   // Campos bancários
   bankName?: string;

@@ -391,6 +391,7 @@ model PaymentRequest {
   cardInvoiceStatus      CardInvoiceStatus?   @map("card_invoice_status")
   validateBudgetOnCreate Boolean              @default(false) @map("validate_budget_on_create")
   invoiceLaunched        Boolean              @default(false) @map("invoice_launched")
+  isBatchRequest         Boolean              @default(false) @map("is_batch_request")
   createdAt              DateTime             @default(now()) @map("created_at")
   updatedAt              DateTime             @updatedAt @map("updated_at")
 
@@ -407,6 +408,7 @@ model PaymentRequest {
   statusHistory      PaymentStatusHistory[]
   budgetTransactions BudgetTransaction[]       @relation("BudgetTransactionRequest")
   installments       PaymentInstallment[]
+  items              PaymentRequestItem[]
 
   @@index([status])
   @@index([requestType, status])
@@ -431,18 +433,19 @@ model PaymentRequest {
 // ===== EXPENSE ITEMS, UNITS AND INSTALLMENTS =====
 
 model ExpenseItem {
-  id              String           @id @default(uuid())
-  item            String
-  code            String
-  category        String
-  company         String
-  costCenterId    String           @map("cost_center_id")
-  departmentId    String?          @map("department_id")
-  createdAt       DateTime         @default(now()) @map("created_at")
-  updatedAt       DateTime         @updatedAt @map("updated_at")
-  costCenter      CostCenter       @relation(fields: [costCenterId], references: [id], onDelete: Cascade)
-  department      Department?      @relation(fields: [departmentId], references: [id], onDelete: Cascade)
-  paymentRequests PaymentRequest[]
+  id                  String               @id @default(uuid())
+  item                String
+  code                String
+  category            String
+  company             String
+  costCenterId        String               @map("cost_center_id")
+  departmentId        String?              @map("department_id")
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+  costCenter          CostCenter           @relation(fields: [costCenterId], references: [id], onDelete: Cascade)
+  department          Department?          @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  paymentRequests     PaymentRequest[]
+  paymentRequestItems PaymentRequestItem[]
 
   // Removida constraint unique: múltiplos itens podem ter o mesmo código
   // pois o código representa a categoria do plano de contas, não o item em si
@@ -486,6 +489,25 @@ model PaymentInstallment {
   @@index([dueDate])
   @@index([paidAt])
   @@map("payment_installments")
+}
+
+model PaymentRequestItem {
+  id               String   @id @default(uuid())
+  paymentRequestId String   @map("payment_request_id")
+  item             String
+  itemId           String?  @map("item_id")
+  itemCode         String?  @map("item_code")
+  itemCategory     String?  @map("item_category")
+  amount           Decimal  @db.Decimal(14, 2)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  paymentRequest PaymentRequest @relation(fields: [paymentRequestId], references: [id], onDelete: Cascade)
+  expenseItem    ExpenseItem?   @relation(fields: [itemId], references: [id], onDelete: SetNull)
+
+  @@index([paymentRequestId])
+  @@index([itemId])
+  @@map("payment_request_items")
 }
 
 model PaymentBudgetCheck {
