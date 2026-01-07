@@ -11,6 +11,7 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { MetricCard } from '../../../components/ui/MetricCard';
 import { SearchBar } from '../../../components/ui/SearchBar';
 import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
+import { CardPagination } from '../../../components/ui/CardPagination';
 import { formatCurrencyBRL, formatDateLocal } from '../../../utils/transformers';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
@@ -54,6 +55,10 @@ export const AccountsPaidPage = () => {
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
   const [showExportModal, setShowExportModal] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [sortBy, setSortBy] = useState<string>('dueDate');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
   const handleDownloadReceipt = async (fileId: string, filename: string) => {
     try {
@@ -102,7 +107,7 @@ export const AccountsPaidPage = () => {
         invoiceLaunched: newValue
       });
       toast.success('Status da NF lançada atualizado com sucesso.');
-      fetchRequests();
+      fetchRequests(currentPage);
     } catch (error) {
       console.error(error);
       toast.error('Erro ao atualizar status da NF lançada.');
@@ -119,24 +124,27 @@ export const AccountsPaidPage = () => {
     }
   };
 
-  const fetchRequests = useCallback(async () => {
+  const fetchRequests = useCallback(async (page: number = 1) => {
     try {
       setIsLoading(true);
       
-      // Sempre buscar todos os status permitidos nesta página para filtrar no frontend
-      const { data } = await japFinanceApi.listRequests({
+      // Buscar com paginação do backend
+      const response = await japFinanceApi.listRequests({
         status: ACCOUNTS_PAID_STATUSES,
-        limit: 100,
+        page,
+        limit: 20,
         search: searchTerm || undefined,
         createdStart: createdStart || undefined,
         createdEnd: createdEnd || undefined,
         dueStart: paidStart || undefined,
         dueEnd: paidEnd || undefined,
         excludePaymentMethod: 'CARD', // Excluir despesas de cartão (são faturas mensais, não entram no fluxo de pagamento)
+        sortBy: sortBy || 'dueDate',
+        sortOrder: sortBy ? sortOrder : 'asc',
       });
       
       // Filtrar no frontend para garantir que "Em Andamento" só mostre o que tem pagamentos
-      const filteredData = data.filter(req => {
+      const filteredData = response.data.filter(req => {
         const hasInstallments = req.installments && req.installments.length > 0;
         const hasPaidInstallments = hasInstallments && req.installments!.some(i => i.paidAt !== null);
         
@@ -149,17 +157,20 @@ export const AccountsPaidPage = () => {
       });
 
       setRequests(filteredData);
+      setTotal(response.pagination?.total || filteredData.length);
     } catch (error) {
       console.error(error);
       toast.error('Erro ao carregar contas pagas.');
     } finally {
       setIsLoading(false);
     }
-  }, [searchTerm, createdStart, createdEnd, paidStart, paidEnd]);
+  }, [searchTerm, createdStart, createdEnd, paidStart, paidEnd, sortBy, sortOrder]);
 
   useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
+    setCurrentPage(1);
+    fetchRequests(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchTerm, createdStart, createdEnd, paidStart, paidEnd, sortBy, sortOrder]);
 
   // Abrir modal de detalhes se houver requestId na query string (vindo de notificação)
   useEffect(() => {
@@ -181,24 +192,24 @@ export const AccountsPaidPage = () => {
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'payment-executed' && e.newValue) {
         // Pagamento foi executado, recarregar dados
-        fetchRequests();
+        fetchRequests(currentPage);
         localStorage.removeItem('payment-executed');
       } else if (e.key === 'payment-request-updated' && e.newValue) {
         // Solicitação foi atualizada (status, cancelamento, etc), recarregar dados
-        fetchRequests();
+        fetchRequests(currentPage);
         localStorage.removeItem('payment-request-updated');
       }
     };
 
     const handlePaymentExecuted = () => {
       // Pagamento foi executado na mesma aba, recarregar dados
-      fetchRequests();
+      fetchRequests(currentPage);
       localStorage.removeItem('payment-executed');
     };
 
     const handleRequestUpdated = () => {
       // Solicitação foi atualizada na mesma aba, recarregar dados
-      fetchRequests();
+      fetchRequests(currentPage);
       localStorage.removeItem('payment-request-updated');
     };
 
@@ -481,7 +492,7 @@ export const AccountsPaidPage = () => {
       setReceiptFiles([]);
       setReceiptFilesByInstallment({});
       setExistingReceipts([]);
-      fetchRequests();
+      fetchRequests(currentPage);
     } catch (error) {
       console.error(error);
       toast.error('Não foi possível inserir os comprovantes.');
@@ -672,8 +683,9 @@ export const AccountsPaidPage = () => {
           }
         />
       ) : (
-        <div className="space-y-4">
-          {displayRequests.map((request) => {
+        <>
+          <div className="space-y-4">
+            {displayRequests.map((request) => {
             // Encontrar schedule pago para mostrar data
             const paidSchedule = request.schedules?.find((s) => s.status === 'PAID');
             const hasInstallments = request.installments && request.installments.length > 0;
@@ -711,7 +723,21 @@ export const AccountsPaidPage = () => {
               </div>
             );
           })}
-        </div>
+          </div>
+          
+          {/* Paginação */}
+          {total > 0 && (
+            <CardPagination
+              page={currentPage}
+              limit={20}
+              total={total}
+              onPageChange={(newPage) => {
+                setCurrentPage(newPage);
+                fetchRequests(newPage);
+              }}
+            />
+          )}
+        </>
       )}
 
       {/* Modal para inserir comprovantes */}

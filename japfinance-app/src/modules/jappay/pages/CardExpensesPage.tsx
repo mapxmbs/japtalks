@@ -15,6 +15,7 @@ import { PaymentRequestHistoryModal } from '../../../components/requests/Payment
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { SearchBar } from '../../../components/ui/SearchBar';
 import { FilterTab, FilterTabs } from '../../../components/ui/FilterTabs';
+import { CardPagination } from '../../../components/ui/CardPagination';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import { MetricCard } from '../../../components/ui/MetricCard';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
@@ -54,6 +55,10 @@ export const CardExpensesPage = () => {
   const [statusFilter, setStatusFilter] = useState<StatusFilterKey>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [sortBy, setSortBy] = useState<string>('dueDate');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [selectedRequestForHistory, setSelectedRequestForHistory] = useState<PaymentRequest | null>(null);
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
@@ -61,33 +66,38 @@ export const CardExpensesPage = () => {
   const [invoiceToMarkAsPaid, setInvoiceToMarkAsPaid] = useState<{ dueDate: string; expenses: PaymentRequest[]; cardId?: string; cardLastDigits?: string } | null>(null);
   const [paymentDate, setPaymentDate] = useState<string>('');
 
-  const fetchRequests = useCallback(async () => {
+  const fetchRequests = useCallback(async (page: number = 1) => {
     try {
       setIsLoading(true);
       const filters = STATUS_FILTERS[statusFilter].statuses;
 
       const response = await japFinanceApi.listRequests({
-        page: 1,
-        limit: 50,
+        page,
+        limit: 20,
         status: filters,
         search: searchTerm || undefined,
         // Filtrar apenas despesas de cartão
         paymentMethod: 'CARD',
+        sortBy: sortBy || 'dueDate',
+        sortOrder: sortBy ? sortOrder : 'asc',
         ...advancedFilters,
       });
 
       setRequests(response.data);
+      setTotal(response.pagination?.total || response.data.length);
     } catch (error) {
       console.error(error);
       toast.error('Não foi possível carregar as despesas de cartão.');
     } finally {
       setIsLoading(false);
     }
-  }, [statusFilter, searchTerm, advancedFilters]);
+  }, [statusFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
 
   useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
+    setCurrentPage(1);
+    fetchRequests(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
 
   const summary = useMemo(() => {
     const total = requests.length;
@@ -104,8 +114,8 @@ export const CardExpensesPage = () => {
   }, [requests]);
 
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
-  const [sortBy, setSortBy] = useState<'date' | 'value' | 'supplier'>('date');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [localSortBy, setLocalSortBy] = useState<'date' | 'value' | 'supplier'>('date');
+  const [localSortOrder, setLocalSortOrder] = useState<'asc' | 'desc'>('desc');
 
   // Função helper para calcular data de vencimento da fatura baseado na data da transação
   const calculateCardInvoiceDueDate = (transactionDate: Date): Date => {
@@ -216,11 +226,11 @@ export const CardExpensesPage = () => {
         groupsByMonth[monthYear][cardIdentifier].sort((a, b) => {
           const requestA = a.request;
           const requestB = b.request;
-          if (sortBy === 'date') {
+          if (localSortBy === 'date') {
             const dateA = new Date(requestA.createdAt).getTime();
             const dateB = new Date(requestB.createdAt).getTime();
-            return sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
-          } else if (sortBy === 'value') {
+            return localSortOrder === 'asc' ? dateA - dateB : dateB - dateA;
+          } else if (localSortBy === 'value') {
             // Para despesas com parcelas, somar apenas as parcelas do grupo
             const valueA = a.installments 
               ? a.installments.reduce((sum, inst) => sum + (inst.amount || 0), 0)
@@ -228,11 +238,11 @@ export const CardExpensesPage = () => {
             const valueB = b.installments 
               ? b.installments.reduce((sum, inst) => sum + (inst.amount || 0), 0)
               : (requestB.amount || requestB.grossAmount);
-            return sortOrder === 'asc' ? valueA - valueB : valueB - valueA;
+            return localSortOrder === 'asc' ? valueA - valueB : valueB - valueA;
           } else {
             const supplierA = (requestA.supplierName || '').toLowerCase();
             const supplierB = (requestB.supplierName || '').toLowerCase();
-            return sortOrder === 'asc' 
+            return localSortOrder === 'asc' 
               ? supplierA.localeCompare(supplierB)
               : supplierB.localeCompare(supplierA);
           }
@@ -260,7 +270,7 @@ export const CardExpensesPage = () => {
     });
 
     return sortedGroups;
-  }, [requests, sortBy, sortOrder]);
+  }, [requests, localSortBy, localSortOrder]);
 
   // Expandir todos os grupos por padrão
   useEffect(() => {
@@ -590,8 +600,8 @@ export const CardExpensesPage = () => {
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium text-japhub-gray-medium whitespace-nowrap">Ordenar:</span>
               <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as 'date' | 'value' | 'supplier')}
+                value={localSortBy}
+                onChange={(e) => setLocalSortBy(e.target.value as 'date' | 'value' | 'supplier')}
                 className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-sm text-japhub-black focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
               >
                 <option value="date">Data</option>
@@ -602,10 +612,10 @@ export const CardExpensesPage = () => {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
+              onClick={() => setLocalSortOrder(localSortOrder === 'asc' ? 'desc' : 'asc')}
               className="text-japhub-gray-medium whitespace-nowrap"
             >
-              {sortOrder === 'asc' ? '↑ Crescente' : '↓ Decrescente'}
+              {localSortOrder === 'asc' ? '↑ Crescente' : '↓ Decrescente'}
             </Button>
             <div className="text-sm text-japhub-gray-medium whitespace-nowrap">
               {(() => {
@@ -626,9 +636,10 @@ export const CardExpensesPage = () => {
           description={emptyDescription}
         />
       ) : (
-        <div className="space-y-8">
-          {/* Agrupar por mês primeiro */}
-          {(() => {
+        <>
+          <div className="space-y-8">
+            {/* Agrupar por mês primeiro */}
+            {(() => {
             // Agrupar por mês
             const byMonth: Record<string, Array<[string, string, { request: PaymentRequest; installments?: any[] }[]]>> = {};
             groupedByDateAndCard.forEach(([monthYear, cardIdentifier, expenses]) => {
@@ -941,7 +952,21 @@ export const CardExpensesPage = () => {
               );
             });
           })()}
-        </div>
+          </div>
+          
+          {/* Paginação */}
+          {total > 0 && (
+            <CardPagination
+              page={currentPage}
+              limit={20}
+              total={total}
+              onPageChange={(newPage) => {
+                setCurrentPage(newPage);
+                fetchRequests(newPage);
+              }}
+            />
+          )}
+        </>
       )}
 
       <PaymentRequestDetailsModal

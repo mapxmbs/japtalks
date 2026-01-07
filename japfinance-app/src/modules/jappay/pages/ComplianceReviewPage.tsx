@@ -18,6 +18,7 @@ import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { MetricCard } from '../../../components/ui/MetricCard';
 import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
+import { CardPagination } from '../../../components/ui/CardPagination';
 import { getComplianceStatusStyle } from '../../../utils/status';
 
 const TARGET_STATUSES: PaymentRequestStatus[] = [
@@ -39,6 +40,10 @@ export const ComplianceReviewPage = () => {
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [tabFilter, setTabFilter] = useState<ComplianceTabKey>('pending');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [sortBy, setSortBy] = useState<string>('dueDate');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
   const {
     register,
@@ -60,13 +65,28 @@ export const ComplianceReviewPage = () => {
 
   const selectedStatus = watch('status');
 
-  const fetchRequests = useCallback(async () => {
+  const fetchRequests = useCallback(async (page: number = 1) => {
     try {
       setIsLoading(true);
-      const { data } = await japFinanceApi.listRequests({
-        status: TARGET_STATUSES,
-        limit: 100,
+      
+      // Determinar status baseado na aba
+      let statusFilter: PaymentRequestStatus[] | undefined;
+      if (tabFilter === 'pending') {
+        statusFilter = ['COMPLIANCE_PENDING'];
+      } else {
+        // Para "completed", buscar todos os status que podem ter compliance reviews
+        statusFilter = TARGET_STATUSES;
+      }
+      
+      const response = await japFinanceApi.listRequests({
+        status: statusFilter,
+        page,
+        limit: 20,
+        sortBy: sortBy || 'dueDate',
+        sortOrder: sortBy ? sortOrder : 'asc',
       });
+      
+      const data = response.data;
       
       // Log temporário para depuração
       console.log('🔍 Compliance - Solicitações buscadas:', {
@@ -75,15 +95,8 @@ export const ComplianceReviewPage = () => {
         targetStatuses: TARGET_STATUSES
       });
       
-      setAllRequests(data);
-      
-      // Filtrar por aba selecionada
-      if (tabFilter === 'pending') {
-        const pending = data.filter((item) => item.status === 'COMPLIANCE_PENDING');
-        console.log('📋 Compliance - Pendentes:', pending.length, pending.map(r => ({ id: r.id, status: r.status })));
-        setRequests(pending);
-      } else {
-        // Filtrar apenas solicitações que têm compliance reviews (passaram pelo processo de compliance)
+      // Para "completed", filtrar apenas solicitações que têm compliance reviews
+      if (tabFilter === 'completed') {
         const completed = data.filter((item) => {
           const hasComplianceReview = item.complianceReviews && item.complianceReviews.length > 0;
           const isCompletedStatus = 
@@ -93,7 +106,6 @@ export const ComplianceReviewPage = () => {
             item.status === 'PAID' ||
             item.status === 'CLOSED';
           
-          // Incluir se tem compliance review E está em um status concluído
           return hasComplianceReview && isCompletedStatus;
         });
         console.log('✅ Compliance - Concluídas:', completed.length, completed.map(r => ({ 
@@ -102,14 +114,28 @@ export const ComplianceReviewPage = () => {
           hasReview: !!(r.complianceReviews && r.complianceReviews.length > 0)
         })));
         setRequests(completed);
+        // Para completed, o total pode ser menor que o total do backend
+        // Vamos usar o total filtrado como aproximação
+        setTotal(completed.length);
+      } else {
+        setRequests(data);
+        setTotal(response.pagination?.total || data.length);
       }
+      
+      // Manter allRequests para calcular contadores das abas
+      // Buscar todas para calcular os totais das abas
+      const { data: allData } = await japFinanceApi.listRequests({
+        status: TARGET_STATUSES,
+        limit: 100,
+      });
+      setAllRequests(allData);
     } catch (error) {
       console.error(error);
       toast.error('Erro ao carregar solicitações para revisão de compliance.');
     } finally {
       setIsLoading(false);
     }
-  }, [tabFilter]);
+  }, [tabFilter, sortBy, sortOrder]);
 
   // Calcular totais para as abas
   const tabCounts = useMemo(() => {
@@ -133,26 +159,14 @@ export const ComplianceReviewPage = () => {
     { id: 'completed', label: 'Concluído', variant: 'success', count: tabCounts.completed },
   ], [tabCounts]);
 
-  // Ordenar solicitações por data de vencimento (mais próximas primeiro)
-  const sortedRequests = useMemo(() => {
-    return [...requests].sort((a, b) => {
-      // Converter datas de vencimento para timestamps
-      const dateA = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
-      const dateB = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
-      
-      // Ordenar: datas mais próximas (menores) primeiro
-      // Se não tiver data, colocar por último
-      if (dateA === Infinity && dateB === Infinity) return 0;
-      if (dateA === Infinity) return 1; // a vai para o final
-      if (dateB === Infinity) return -1; // b vai para o final
-      
-      return dateA - dateB; // Menor data primeiro (mais próxima do vencimento)
-    });
-  }, [requests]);
+  // Usar requests diretamente (já ordenados pelo backend)
+  const sortedRequests = requests;
 
   useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
+    setCurrentPage(1);
+    fetchRequests(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabFilter, sortBy, sortOrder]);
 
   const openComplianceModal = (request: PaymentRequest) => {
     const lastReview = request.complianceReviews?.[0];
@@ -201,7 +215,7 @@ export const ComplianceReviewPage = () => {
       await japFinanceApi.recordCompliance(selectedRequest.id, compliancePayload);
       toast.success('Revisão de compliance registrada.');
       setSelectedRequest(null);
-      fetchRequests();
+      fetchRequests(currentPage);
     } catch (error) {
       console.error(error);
       toast.error('Não foi possível registrar a revisão de compliance.');
@@ -266,17 +280,32 @@ export const ComplianceReviewPage = () => {
       }
     />
   ) : (
-    <div className="space-y-4">
-      {sortedRequests.map((request) => (
-        <PaymentRequestCard
-          key={request.id}
-          request={request}
-          onCompliance={openComplianceModal}
-          onOpenDetails={() => setSelectedRequestForDetails(request)}
-          viewContext="compliance"
+    <>
+      <div className="space-y-4">
+        {sortedRequests.map((request) => (
+          <PaymentRequestCard
+            key={request.id}
+            request={request}
+            onCompliance={openComplianceModal}
+            onOpenDetails={() => setSelectedRequestForDetails(request)}
+            viewContext="compliance"
+          />
+        ))}
+      </div>
+      
+      {/* Paginação */}
+      {total > 0 && (
+        <CardPagination
+          page={currentPage}
+          limit={20}
+          total={total}
+          onPageChange={(newPage) => {
+            setCurrentPage(newPage);
+            fetchRequests(newPage);
+          }}
         />
-      ))}
-    </div>
+      )}
+    </>
   )}
 
       <OverlayModal

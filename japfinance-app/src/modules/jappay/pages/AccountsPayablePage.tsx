@@ -13,6 +13,7 @@ import { MetricCard } from '../../../components/ui/MetricCard';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { SearchBar } from '../../../components/ui/SearchBar';
 import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
+import { CardPagination } from '../../../components/ui/CardPagination';
 import { formatCurrencyBRL, formatDateLocal } from '../../../utils/transformers';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
@@ -38,6 +39,10 @@ export const AccountsPayablePage = () => {
   const [dueEnd, setDueEnd] = useState<string>('');
   const [createdStart, setCreatedStart] = useState<string>('');
   const [createdEnd, setCreatedEnd] = useState<string>('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [sortBy, setSortBy] = useState<string>('dueDate');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
   const {
     register: registerPayment,
@@ -51,25 +56,27 @@ export const AccountsPayablePage = () => {
     },
   });
 
-  const fetchRequests = useCallback(async () => {
+  const fetchRequests = useCallback(async (page: number = 1) => {
     try {
       setIsLoading(true);
       
-      // Buscar todos os dados para calcular totais
-      const { data: allData } = await japFinanceApi.listRequests({
+      const response = await japFinanceApi.listRequests({
         status: ACCOUNTS_PAYABLE_STATUSES,
-        limit: 100,
+        page,
+        limit: 20,
         search: searchTerm || undefined,
         dueStart: dueStart || undefined,
         dueEnd: dueEnd || undefined,
         createdStart: createdStart || undefined,
         createdEnd: createdEnd || undefined,
         excludePaymentMethod: 'CARD', // Excluir despesas de cartão (são faturas mensais, não entram no fluxo de pagamento)
+        sortBy: sortBy || 'dueDate',
+        sortOrder: sortBy ? sortOrder : 'asc',
       });
       
       // Filtrar para incluir solicitações já programadas (SCHEDULED) ou concluídas (PAID/CLOSED)
       // AWAITING_SCHEDULING deve aparecer apenas em "Programação de Pagamentos"
-      const filteredData = allData.filter((request) => {
+      const filteredData = response.data.filter((request) => {
         // Se tem parcelas, verificar se há parcelas não pagas ou se todas foram pagas
         if (request.installments && request.installments.length > 0) {
           const unpaidInstallments = request.installments.filter(i => !i.paidAt);
@@ -87,11 +94,10 @@ export const AccountsPayablePage = () => {
         return ACCOUNTS_PAYABLE_STATUSES.includes(request.status);
       });
       
-      setAllRequests(filteredData);
-      
       // Filtrar por aba selecionada
+      let filteredByTab: PaymentRequest[] = [];
       if (tabFilter === 'pending') {
-        setRequests(filteredData.filter((item) => {
+        filteredByTab = filteredData.filter((item) => {
           // Se tem parcelas, verificar se há parcelas não pagas
           if (item.installments && item.installments.length > 0) {
             const unpaidInstallments = item.installments.filter(i => !i.paidAt);
@@ -101,9 +107,9 @@ export const AccountsPayablePage = () => {
           // Para solicitações sem parcelas, apenas SCHEDULED (já programado)
           // AWAITING_SCHEDULING deve aparecer apenas em "Programação de Pagamentos"
           return item.status === 'SCHEDULED';
-        }));
+        });
       } else {
-        setRequests(filteredData.filter((item) => {
+        filteredByTab = filteredData.filter((item) => {
           // Se tem parcelas, só mostrar se TODAS foram pagas
           if (item.installments && item.installments.length > 0) {
             const unpaidInstallments = item.installments.filter(i => !i.paidAt);
@@ -111,15 +117,44 @@ export const AccountsPayablePage = () => {
           }
           // Para solicitações sem parcelas, usar filtro de status padrão
           return item.status === 'PAID' || item.status === 'CLOSED';
-        }));
+        });
       }
+      
+      setRequests(filteredByTab);
+      // Usar o total do backend como aproximação (pode ser ajustado se necessário)
+      setTotal(response.pagination?.total || filteredByTab.length);
+      
+      // Buscar todos os dados para calcular totais das abas (sem paginação)
+      const { data: allData } = await japFinanceApi.listRequests({
+        status: ACCOUNTS_PAYABLE_STATUSES,
+        limit: 100,
+        search: searchTerm || undefined,
+        dueStart: dueStart || undefined,
+        dueEnd: dueEnd || undefined,
+        createdStart: createdStart || undefined,
+        createdEnd: createdEnd || undefined,
+        excludePaymentMethod: 'CARD',
+      });
+      
+      const allFilteredData = allData.filter((request) => {
+        if (request.installments && request.installments.length > 0) {
+          const unpaidInstallments = request.installments.filter(i => !i.paidAt);
+          if (unpaidInstallments.length > 0) {
+            return request.status === 'SCHEDULED';
+          }
+          return request.status === 'PAID' || request.status === 'CLOSED';
+        }
+        return ACCOUNTS_PAYABLE_STATUSES.includes(request.status);
+      });
+      
+      setAllRequests(allFilteredData);
     } catch (error) {
       console.error(error);
       toast.error('Erro ao carregar contas a pagar.');
     } finally {
       setIsLoading(false);
     }
-  }, [tabFilter, searchTerm, dueStart, dueEnd, createdStart, createdEnd]);
+  }, [tabFilter, searchTerm, dueStart, dueEnd, createdStart, createdEnd, sortBy, sortOrder]);
 
   // Calcular totais para as abas
   const tabCounts = useMemo(() => {
@@ -154,8 +189,10 @@ export const AccountsPayablePage = () => {
   ], [tabCounts]);
 
   useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
+    setCurrentPage(1);
+    fetchRequests(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabFilter, searchTerm, dueStart, dueEnd, createdStart, createdEnd, sortBy, sortOrder]);
 
   // Abrir modal de detalhes se houver requestId na query string (vindo de notificação)
   useEffect(() => {
@@ -276,7 +313,7 @@ export const AccountsPayablePage = () => {
       setPaymentAttachments([]);
       resetPayment();
       // Recarregar lista para atualizar status e parcelas pagas
-      await fetchRequests();
+      await fetchRequests(currentPage);
     } catch (error) {
       console.error(error);
       toast.error('Não foi possível marcar como pago.');
@@ -386,22 +423,37 @@ export const AccountsPayablePage = () => {
           }
         />
       ) : (
-        <div className="grid gap-6">
-          {requests.map((request) => (
-            <PaymentRequestCard
-              key={request.id}
-              request={request}
-              onSchedule={() => openMarkAsPaid(request)}
-              onExecute={() => openMarkAsPaid(request)}
-              onOpenDetails={() => setSelectedRequestForDetails(request)}
-              onViewHistory={(req) => {
-                setSelectedRequestForHistory(req);
+        <>
+          <div className="grid gap-6">
+            {requests.map((request) => (
+              <PaymentRequestCard
+                key={request.id}
+                request={request}
+                onSchedule={() => openMarkAsPaid(request)}
+                onExecute={() => openMarkAsPaid(request)}
+                onOpenDetails={() => setSelectedRequestForDetails(request)}
+                onViewHistory={(req) => {
+                  setSelectedRequestForHistory(req);
+                }}
+                hidePrimaryAction={false}
+                viewContext="payable"
+              />
+            ))}
+          </div>
+          
+          {/* Paginação */}
+          {total > 0 && (
+            <CardPagination
+              page={currentPage}
+              limit={20}
+              total={total}
+              onPageChange={(newPage) => {
+                setCurrentPage(newPage);
+                fetchRequests(newPage);
               }}
-              hidePrimaryAction={false}
-              viewContext="payable"
             />
-          ))}
-        </div>
+          )}
+        </>
       )}
 
       {/* Modal para marcar como pago */}
