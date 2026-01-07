@@ -1539,8 +1539,12 @@ export class JAPFinanceService {
     if (data.expenseType !== undefined) updateData.expenseType = data.expenseType;
     // Se for "Compras e gastos 2025", não atualizar costCenter (deve ficar vazio)
     const isComprasGastos2025 = (data as any).departmentId === 'COMPRAS_GASTOS_2025' || existing.expenseType === 'Compras e gastos 2025';
-    if (data.costCenter !== undefined) {
-      updateData.costCenter = isComprasGastos2025 ? '' : data.costCenter;
+    if (isComprasGastos2025) {
+      // Sempre limpar costCenter para "Compras e gastos 2025"
+      updateData.costCenter = '';
+      updateData.costCenterRef = { disconnect: true };
+    } else if (data.costCenter !== undefined) {
+      updateData.costCenter = data.costCenter;
     }
     if (data.supplierName !== undefined) updateData.supplierName = data.supplierName ?? null;
     if (normalizedCnpj !== undefined) updateData.supplierCnpj = normalizedCnpj;

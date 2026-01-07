@@ -287,8 +287,12 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         expenseUnitId: payload.expenseUnitId,
         paymentMethod: payload.paymentMethod,
         isUnaccountedExpense: payload.isUnaccountedExpense,
-        costCenter: isComprasGastos2025Payload ? '' : payload.costCenter,
       };
+      
+      // Não incluir costCenter quando for "Compras e gastos 2025" (remover do objeto)
+      if (!isComprasGastos2025Payload && payload.costCenter) {
+        prepared.costCenter = payload.costCenter;
+      }
 
       await japFinanceApi.updateRequest(request.id, prepared);
       toast.success('Solicitação atualizada com sucesso!');
