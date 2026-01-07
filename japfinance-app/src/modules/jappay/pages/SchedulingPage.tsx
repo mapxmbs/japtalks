@@ -20,6 +20,7 @@ import { MetricCard } from '../../../components/ui/MetricCard';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { SearchBar } from '../../../components/ui/SearchBar';
 import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
+import { CardPagination } from '../../../components/ui/CardPagination';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import { CurrencyInput } from '../../../components/ui/CurrencyInput';
 import { InstallmentSchedule } from '../../../services/types';
@@ -57,6 +58,10 @@ export const SchedulingPage = () => {
   const [createdStart, setCreatedStart] = useState<string>('');
   const [createdEnd, setCreatedEnd] = useState<string>('');
   const [isEditingPaymentData, setIsEditingPaymentData] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [sortBy, setSortBy] = useState<string>('dueDate');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
   const {
     register,
@@ -75,21 +80,26 @@ export const SchedulingPage = () => {
 
   const method = watch('paymentMethod');
 
-  const fetchRequests = useCallback(async () => {
+  const fetchRequests = useCallback(async (page: number = 1) => {
     try {
       setIsLoading(true);
       
-      // Buscar todos os dados para calcular totais
-      const { data: allData } = await japFinanceApi.listRequests({
+      // Buscar com paginação do backend
+      const response = await japFinanceApi.listRequests({
         status: SCHEDULING_STATUSES,
-        limit: 100,
+        page,
+        limit: 20,
         search: searchTerm || undefined,
         dueStart: dueStart || undefined,
         dueEnd: dueEnd || undefined,
         createdStart: createdStart || undefined,
         createdEnd: createdEnd || undefined,
         excludePaymentMethod: 'CARD', // Excluir despesas de cartão (são faturas mensais, não entram no fluxo de pagamento)
+        sortBy: sortBy || 'dueDate',
+        sortOrder: sortBy ? sortOrder : 'asc',
       });
+      
+      const allData = response.data;
       
       // Filtrar para incluir solicitações com parcelas pendentes que têm schedules ou estão próximas do vencimento
       const filteredData = allData.filter((request) => {
@@ -130,18 +140,17 @@ export const SchedulingPage = () => {
         return SCHEDULING_STATUSES.includes(request.status);
       });
       
-      setAllRequests(filteredData);
-      
       // Filtrar por aba selecionada
+      let filteredByTab: PaymentRequest[] = [];
       if (tabFilter === 'pending') {
         // Mostrar apenas AWAITING_SCHEDULING (aguardando programação)
         // SCHEDULED deve aparecer apenas em "Pendentes de Pagamento"
-        setRequests(filteredData.filter((item) => 
+        filteredByTab = filteredData.filter((item) => 
           item.status === 'AWAITING_SCHEDULING'
-        ));
+        );
       } else {
         // Aba "Concluído": mostrar PAID, CLOSED e solicitações com todas as parcelas pagas
-        setRequests(filteredData.filter((item) => {
+        filteredByTab = filteredData.filter((item) => {
           // Status concluídos
           if (item.status === 'PAID' || item.status === 'CLOSED') {
             return true;
@@ -152,8 +161,58 @@ export const SchedulingPage = () => {
             return allInstallmentsPaid;
           }
           return false;
-        }));
+        });
       }
+      
+      setRequests(filteredByTab);
+      // Usar o total do backend como aproximação
+      setTotal(response.pagination?.total || filteredByTab.length);
+      
+      // Buscar todos os dados para calcular totais das abas (sem paginação)
+      const { data: allDataForCounts } = await japFinanceApi.listRequests({
+        status: SCHEDULING_STATUSES,
+        limit: 100,
+        search: searchTerm || undefined,
+        dueStart: dueStart || undefined,
+        dueEnd: dueEnd || undefined,
+        createdStart: createdStart || undefined,
+        createdEnd: createdEnd || undefined,
+        excludePaymentMethod: 'CARD',
+      });
+      
+      // Aplicar o mesmo filtro para calcular totais
+      const allFilteredData = allDataForCounts.filter((request) => {
+        if (request.installments && request.installments.length > 0) {
+          const unpaidInstallments = request.installments.filter(i => !i.paidAt);
+          if (unpaidInstallments.length > 0) {
+            const pendingSchedules = request.schedules?.filter(s => 
+              (s.status === 'SCHEDULED' || s.status === 'PENDING') &&
+              unpaidInstallments.some(inst => inst.id === (s as any).installmentId)
+            ) || [];
+            
+            if (pendingSchedules.length > 0) {
+              return true;
+            }
+            
+            const nextInstallment = unpaidInstallments
+              .sort((a, b) => {
+                const dateA = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
+                const dateB = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
+                return dateA - dateB;
+              })[0];
+            
+            if (nextInstallment && nextInstallment.dueDate) {
+              const daysUntilDue = Math.ceil(
+                (new Date(nextInstallment.dueDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
+              );
+              return daysUntilDue <= 30;
+            }
+          }
+        }
+        return SCHEDULING_STATUSES.includes(request.status);
+      });
+      
+      setAllRequests(allFilteredData);
     } catch (error) {
       console.error(error);
       toast.error('Erro ao carregar solicitações para programação.');
@@ -190,8 +249,10 @@ export const SchedulingPage = () => {
   ], [tabCounts]);
 
   useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
+    setCurrentPage(1);
+    fetchRequests(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabFilter, searchTerm, dueStart, dueEnd, createdStart, createdEnd, sortBy, sortOrder]);
 
   // Abrir modal de detalhes se houver requestId na query string (vindo de notificação)
   useEffect(() => {
@@ -213,11 +274,11 @@ export const SchedulingPage = () => {
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'payment-executed' && e.newValue) {
         // Pagamento foi executado, recarregar dados
-        fetchRequests();
+        fetchRequests(currentPage);
         localStorage.removeItem('payment-executed');
       } else if (e.key === 'payment-request-updated' && e.newValue) {
         // Solicitação foi atualizada (status, cancelamento, etc), recarregar dados
-        fetchRequests();
+        fetchRequests(currentPage);
         localStorage.removeItem('payment-request-updated');
       }
     };
@@ -534,18 +595,33 @@ export const SchedulingPage = () => {
           }
         />
       ) : (
-        <div className="grid gap-6">
-      {requests.map((request) => (
-        <PaymentRequestCard
-          key={request.id}
-          request={request}
-          onSchedule={() => onOpenSchedule(request)}
-          onOpenDetails={() => setSelectedRequestForDetails(request)}
-          onViewHistory={() => setSelectedRequestForHistory(request)}
-          viewContext="scheduling"
-        />
-      ))}
-        </div>
+        <>
+          <div className="grid gap-6">
+            {requests.map((request) => (
+              <PaymentRequestCard
+                key={request.id}
+                request={request}
+                onSchedule={() => onOpenSchedule(request)}
+                onOpenDetails={() => setSelectedRequestForDetails(request)}
+                onViewHistory={() => setSelectedRequestForHistory(request)}
+                viewContext="scheduling"
+              />
+            ))}
+          </div>
+          
+          {/* Paginação */}
+          {total > 0 && (
+            <CardPagination
+              page={currentPage}
+              limit={20}
+              total={total}
+              onPageChange={(newPage) => {
+                setCurrentPage(newPage);
+                fetchRequests(newPage);
+              }}
+            />
+          )}
+        </>
       )}
 
       <OverlayModal
