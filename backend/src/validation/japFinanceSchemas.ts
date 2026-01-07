@@ -481,40 +481,72 @@ export const UpdatePaymentRequestSchema = z.object({
     (val) => (val === '' || val === null ? undefined : val),
     z.string().min(2).max(50).optional()
   ),
-  supplierName: z.string().max(150).optional(),
-  supplierCnpj: z
-    .string()
-    .refine((val) => {
-      if (!val) return true; // Opcional quando não fornecido
-      // Aceita CNPJ com ou sem formatação (apenas dígitos ou formatado)
-      const digitsOnly = val.replace(/[^\d]/g, '');
-      return digitsOnly.length === 14;
-    }, 'CNPJ deve ter 14 dígitos')
-    .optional(),
-  documentNumber: z.string().max(100).optional(),
+  supplierName: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(150).optional()
+  ),
+  supplierCnpj: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string()
+      .refine((val) => {
+        if (!val) return true; // Opcional quando não fornecido
+        // Aceita CNPJ com ou sem formatação (apenas dígitos ou formatado)
+        const digitsOnly = val.replace(/[^\d]/g, '');
+        return digitsOnly.length === 14;
+      }, 'CNPJ deve ter 14 dígitos')
+      .optional()
+  ),
+  documentNumber: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(100).optional()
+  ),
   amount: z.coerce.number().positive().optional(),
   dueDate: z.coerce.date().optional(),
-  description: z.string().max(2000).optional(),
+  description: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(2000).optional()
+  ),
   status: paymentStatusEnum.optional(),
   budgetRequired: z.boolean().optional(),
   attachmentIds: z.array(z.string().uuid()).optional(),
   // Novos campos adicionados para edição
-  departmentId: z.string()
-    .refine((val) => {
-      if (!val) return true; // Opcional quando não fornecido
-      // Permite UUID válido ou o valor especial 'COMPRAS_GASTOS_2025'
-      if (val === 'COMPRAS_GASTOS_2025') return true;
-      // Valida UUID usando regex
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      return uuidRegex.test(val);
-    }, { message: 'Departamento deve ser um UUID válido ou "Compras e gastos 2025".' })
-    .optional(),
-  item: z.string().min(1).max(200).optional(),
-  itemId: z.string().uuid().optional(),
-  itemCode: z.string().max(50).optional(),
-  itemCategory: z.string().max(100).optional(),
-  itemCompany: z.string().max(150).optional(),
-  expenseUnitId: z.string().uuid().optional(),
+  departmentId: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string()
+      .refine((val) => {
+        if (!val) return true; // Opcional quando não fornecido
+        // Permite UUID válido ou o valor especial 'COMPRAS_GASTOS_2025'
+        if (val === 'COMPRAS_GASTOS_2025') return true;
+        // Valida UUID usando regex
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        return uuidRegex.test(val);
+      }, { message: 'Departamento deve ser um UUID válido ou "Compras e gastos 2025".' })
+      .optional()
+  ),
+  item: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().min(1).max(200).optional()
+  ),
+  itemId: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().uuid().optional()
+  ),
+  itemCode: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(50).optional()
+  ),
+  itemCategory: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(100).optional()
+  ),
+  itemCompany: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(150).optional()
+  ),
+  expenseUnitId: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().uuid().optional()
+  ),
   paymentMethod: paymentMethodEnum.optional(),
   isUnaccountedExpense: z.boolean().optional(),
   invoiceLaunched: z.boolean().optional()

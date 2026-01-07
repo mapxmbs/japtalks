@@ -269,30 +269,44 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
       // Se for "Compras e gastos 2025", não enviar departmentId e costCenter
       const isComprasGastos2025Payload = payload.departmentId === 'COMPRAS_GASTOS_2025';
       
-      const prepared: UpdatePaymentRequestPayload = {
-        ...payload,
-        amount: payload.amount ? Number(payload.amount) : undefined,
-        dueDate: payload.dueDate ? new Date(payload.dueDate).toISOString() : undefined,
-        supplierCnpj: payload.supplierCnpj?.replace(/[^\d]/g, '') ?? undefined,
-        documentNumber: payload.documentNumber?.trim() || undefined,
-        attachmentIds: uploadedFiles.map((f) => f.id),
-        budgetRequired: true, // Sempre requer validação orçamentária
-        // Novos campos
-        departmentId: isComprasGastos2025Payload ? undefined : payload.departmentId,
-        item: payload.item,
-        itemId: payload.itemId,
-        itemCode: payload.itemCode,
-        itemCategory: payload.itemCategory,
-        itemCompany: payload.itemCompany,
-        expenseUnitId: payload.expenseUnitId,
-        paymentMethod: payload.paymentMethod,
-        isUnaccountedExpense: payload.isUnaccountedExpense,
+      // Função auxiliar para remover campos vazios/undefined
+      const cleanValue = (value: any): any => {
+        if (value === '' || value === null) return undefined;
+        return value;
       };
       
-      // Não incluir costCenter quando for "Compras e gastos 2025" (remover do objeto)
+      const prepared: UpdatePaymentRequestPayload = {
+        amount: payload.amount ? Number(payload.amount) : undefined,
+        dueDate: payload.dueDate ? new Date(payload.dueDate).toISOString() : undefined,
+        supplierCnpj: payload.supplierCnpj ? payload.supplierCnpj.replace(/[^\d]/g, '') : undefined,
+        supplierName: cleanValue(payload.supplierName),
+        documentNumber: cleanValue(payload.documentNumber?.trim()),
+        description: cleanValue(payload.description),
+        attachmentIds: uploadedFiles.map((f) => f.id),
+        budgetRequired: true, // Sempre requer validação orçamentária
+        // Novos campos - apenas incluir se tiver valor
+        departmentId: isComprasGastos2025Payload ? undefined : cleanValue(payload.departmentId),
+        item: cleanValue(payload.item),
+        itemId: cleanValue(payload.itemId),
+        itemCode: cleanValue(payload.itemCode),
+        itemCategory: cleanValue(payload.itemCategory),
+        itemCompany: cleanValue(payload.itemCompany),
+        expenseUnitId: cleanValue(payload.expenseUnitId),
+        paymentMethod: cleanValue(payload.paymentMethod),
+        isUnaccountedExpense: payload.isUnaccountedExpense ?? undefined,
+      };
+      
+      // Não incluir costCenter quando for "Compras e gastos 2025"
       if (!isComprasGastos2025Payload && payload.costCenter) {
         prepared.costCenter = payload.costCenter;
       }
+      
+      // Remover campos undefined do objeto final
+      Object.keys(prepared).forEach(key => {
+        if (prepared[key as keyof UpdatePaymentRequestPayload] === undefined) {
+          delete prepared[key as keyof UpdatePaymentRequestPayload];
+        }
+      });
 
       await japFinanceApi.updateRequest(request.id, prepared);
       toast.success('Solicitação atualizada com sucesso!');
