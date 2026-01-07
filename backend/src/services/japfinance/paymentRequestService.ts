@@ -80,6 +80,21 @@ const PAYMENT_REQUEST_LIST_INCLUDE = {
       installmentId: true,
     }
   },
+  // Incluir items para solicitações em lote
+  items: {
+    orderBy: { createdAt: 'asc' },
+    include: {
+      expenseItem: {
+        select: {
+          id: true,
+          item: true,
+          code: true,
+          category: true,
+          company: true
+        }
+      }
+    }
+  },
   // costCenterRef removido temporariamente para evitar erros de relação
   // O campo costCenter (string) já contém o código do centro de custo
   // costCenterRef: {
@@ -213,6 +228,20 @@ const PAYMENT_REQUEST_INCLUDE = {
         }
       }
     }
+  },
+  items: {
+    orderBy: { createdAt: 'asc' },
+    include: {
+      expenseItem: {
+        select: {
+          id: true,
+          item: true,
+          code: true,
+          category: true,
+          company: true
+        }
+      }
+    }
   }
 } satisfies Prisma.PaymentRequestInclude;
 
@@ -270,6 +299,7 @@ const mapPaymentRequest = (request: any) => {
       expenseUnitId: request.expenseUnitId || null,
       paymentMethod: request.paymentMethod || null,
       isUnaccountedExpense: request.isUnaccountedExpense ?? false,
+      isBatchRequest: request.isBatchRequest ?? false,
       // Campos bancários
       bankName: request.bankName || null,
       agency: request.agency || null,
@@ -373,6 +403,18 @@ const mapPaymentRequest = (request: any) => {
         notes: history.notes,
         createdAt: history.createdAt ? new Date(history.createdAt).toISOString() : null,
         user: history.user || null
+      })),
+      items: (request.items || []).map((item: any) => ({
+        ...item,
+        id: item.id,
+        item: item.item,
+        itemId: item.itemId || null,
+        itemCode: item.itemCode || null,
+        itemCategory: item.itemCategory || null,
+        amount: item.amount != null ? Number(item.amount) : 0,
+        createdAt: item.createdAt ? new Date(item.createdAt).toISOString() : null,
+        updatedAt: item.updatedAt ? new Date(item.updatedAt).toISOString() : null,
+        expenseItem: item.expenseItem || null
       }))
     };
   } catch (error) {
@@ -843,6 +885,41 @@ export class JAPFinanceService {
       // Verificar se é o caso especial "Compras e gastos 2025"
       const isComprasGastos2025 = data.departmentId === 'COMPRAS_GASTOS_2025';
       
+      // Verificar se é departamento INSUMOS (MSM ou JAPURÁ)
+      // Normalizar para comparação case-insensitive e sem acentos
+      const normalizeDepartmentName = (name: string | null) => {
+        if (!name) return '';
+        return name.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      };
+      
+      let isInsumosDepartment = false;
+      let departmentName: string | null = null;
+      if (data.departmentId && data.departmentId !== 'COMPRAS_GASTOS_2025') {
+        const department = await (tx as any).department.findUnique({
+          where: { id: data.departmentId },
+          select: { name: true }
+        });
+        if (department) {
+          departmentName = department.name;
+          const normalizedName = normalizeDepartmentName(departmentName);
+          isInsumosDepartment = normalizedName === 'INSUMOS MSM' || normalizedName === 'INSUMOS JAPURA';
+        }
+      }
+
+      // Se for INSUMOS, validar que items foi fornecido
+      if (isInsumosDepartment) {
+        if (!data.items || data.items.length === 0) {
+          throw new Error('Para departamentos INSUMOS, é necessário fornecer pelo menos um item na lista de itens.');
+        }
+        // Calcular soma dos itens e validar que é igual ao amount
+        const totalItems = data.items.reduce((sum: number, item: any) => sum + Number(item.amount), 0);
+        const totalAmount = Number((data as any).amount);
+        const tolerance = 0.01;
+        if (Math.abs(totalItems - totalAmount) > tolerance) {
+          throw new Error(`A soma dos valores dos itens (${totalItems.toFixed(2)}) deve igualar o valor total (${totalAmount.toFixed(2)}).`);
+        }
+      }
+      
       if (budgetRequired && data.costCenter && !isComprasGastos2025) {
         try {
           // Buscar centro de custo por código (incluindo metadata)
@@ -1079,15 +1156,15 @@ export class JAPFinanceService {
             connect: { id: data.departmentId }
           }
         } : {}),
-        item: data.item ?? null,
-        ...(data.itemId ? {
+        item: isInsumosDepartment ? null : (data.item ?? null), // Para INSUMOS, item fica null (usa items)
+        ...(isInsumosDepartment ? {} : (data.itemId ? {
           expenseItem: {
             connect: { id: data.itemId }
           }
-        } : {}),
-        itemCode: data.itemCode ?? null,
-        itemCategory: data.itemCategory ?? null,
-        itemCompany: data.itemCompany ?? null,
+        } : {})),
+        itemCode: isInsumosDepartment ? null : (data.itemCode ?? null),
+        itemCategory: isInsumosDepartment ? null : (data.itemCategory ?? null),
+        itemCompany: data.itemCompany ?? null, // Empresa é para toda a solicitação
         ...(data.expenseUnitId ? {
           expenseUnit: {
             connect: { id: data.expenseUnitId }
@@ -1095,6 +1172,7 @@ export class JAPFinanceService {
         } : {}),
         paymentMethod: data.paymentMethod ?? null,
         isUnaccountedExpense: data.isUnaccountedExpense ?? false,
+        isBatchRequest: isInsumosDepartment || (data.isBatchRequest ?? false),
         // Campos bancários (só incluir se tiverem valores para evitar erros se migration não foi executada)
         ...(data.bankName ? { bankName: data.bankName } : {}),
         ...(data.agency ? { agency: data.agency } : {}),
@@ -1120,6 +1198,25 @@ export class JAPFinanceService {
       });
 
       await linkAttachments(data.attachmentIds, created.id, tx);
+
+      // Criar itens em lote se for solicitação em lote
+      if (isInsumosDepartment && data.items && data.items.length > 0) {
+        await (tx as any).paymentRequestItem.createMany({
+          data: data.items.map((item: any) => ({
+            paymentRequestId: created.id,
+            item: item.item,
+            itemId: item.itemId || null,
+            itemCode: item.itemCode || null,
+            itemCategory: item.itemCategory || null,
+            amount: new Prisma.Decimal(Number(item.amount).toFixed(2)),
+          })),
+        });
+
+        logger.info('Itens em lote criados', {
+          paymentRequestId: created.id,
+          itemsCount: data.items.length,
+        });
+      }
 
       // Criar parcelas se fornecidas
       if (data.installments && data.installments.length > 0) {

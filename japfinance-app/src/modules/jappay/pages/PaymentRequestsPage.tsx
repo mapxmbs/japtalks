@@ -11,6 +11,7 @@ import { FileUpload, UploadedFile } from '../../../components/ui/FileUpload';
 import { CurrencyInput } from '../../../components/ui/CurrencyInput';
 import { Tooltip } from '../../../components/ui/Tooltip';
 import { validateCNPJ, applyCnpjMask as applyCnpjMaskUtil, debounce, validateAgency, validateAccount } from '../../../utils/validators';
+import { BatchItemsList } from '../../../components/requests/BatchItemsList';
 import {
   CreatePaymentRequestPayload,
   ListPaymentRequestsQuery,
@@ -122,6 +123,16 @@ export const PaymentRequestsPage = () => {
   const [expenseUnits, setExpenseUnits] = useState<Array<{ id: string; name: string; code?: string }>>([]);
   const [isLoadingExpenseItems, setIsLoadingExpenseItems] = useState(false);
   const [selectedExpenseItem, setSelectedExpenseItem] = useState<any>(null);
+  const [batchItems, setBatchItems] = useState<Array<{
+    id: string;
+    item: string;
+    itemId?: string;
+    itemCode?: string;
+    itemCategory?: string;
+    amount: number;
+  }>>([]);
+  const [selectedDepartmentName, setSelectedDepartmentName] = useState<string | null>(null);
+  const [itemMode, setItemMode] = useState<'single' | 'batch'>('single'); // Modo: item único ou lote
   const [installmentType, setInstallmentType] = useState<'single' | 'installments' | 'down_payment_installments' | 'installments_no_down_payment'>('single');
   const [installments, setInstallments] = useState<PaymentInstallment[]>([]);
   const [installmentsCount, setInstallmentsCount] = useState<number>(1);
@@ -283,6 +294,43 @@ export const PaymentRequestsPage = () => {
     }
   }, []);
 
+  // Detectar se é departamento INSUMOS (case-insensitive e sem acentos)
+  const normalizeDepartmentName = (name: string | null) => {
+    if (!name) return '';
+    return name.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  };
+  
+  const isInsumosDepartment = (() => {
+    if (!selectedDepartmentName) return false;
+    const normalized = normalizeDepartmentName(selectedDepartmentName);
+    return normalized === 'INSUMOS MSM' || normalized === 'INSUMOS JAPURA';
+  })();
+
+  // Atualizar nome do departamento quando selecionado
+  useEffect(() => {
+    if (selectedDepartmentId) {
+      const department = departments.find((d) => d.id === selectedDepartmentId);
+      setSelectedDepartmentName(department?.name || null);
+      
+      // Limpar itens em lote quando mudar de departamento que não seja INSUMOS
+      const normalizedDeptName = department?.name ? normalizeDepartmentName(department.name) : '';
+      if (normalizedDeptName !== 'INSUMOS MSM' && normalizedDeptName !== 'INSUMOS JAPURA') {
+        setBatchItems([]);
+      }
+    } else {
+      setSelectedDepartmentName(null);
+      setBatchItems([]);
+    }
+  }, [selectedDepartmentId, departments]);
+
+  // Calcular total dos itens em lote e atualizar amount
+  useEffect(() => {
+    if (isInsumosDepartment && itemMode === 'batch' && batchItems.length > 0) {
+      const total = batchItems.reduce((sum, item) => sum + (item.amount || 0), 0);
+      setValue('amount', total, { shouldValidate: true });
+    }
+  }, [batchItems, isInsumosDepartment, itemMode, setValue]);
+
   // Buscar unidades de despesa
   const fetchExpenseUnits = useCallback(async () => {
     try {
@@ -352,6 +400,8 @@ export const PaymentRequestsPage = () => {
     reset();
     setUploadedFiles([]);
     setSelectedExpenseItem(null);
+    setBatchItems([]);
+    setItemMode('single');
     setInstallmentType('single');
     setInstallments([]);
     setInstallmentsCount(1);
@@ -695,33 +745,74 @@ export const PaymentRequestsPage = () => {
       // Se for "Compras e gastos 2025", definir expenseType e não validar costCenter
       const isComprasGastos2025 = payload.departmentId === 'COMPRAS_GASTOS_2025';
       
-      if (isComprasGastos2025) {
-        payload.expenseType = 'Compras e gastos 2025';
-        // Não validar costCenter neste caso
-      } else if (!payload.costCenter) {
-        toast.error('Centro de custo é obrigatório');
-        return;
-      }
-      
-      if (!payload.expenseUnitId) {
-        toast.error('Unidade da despesa é obrigatória');
-        return;
-      }
-      
-      if (!payload.item || !payload.item.trim()) {
-        toast.error('Item é obrigatório');
-        return;
-      }
+      // Validar se é departamento INSUMOS
+      if (isInsumosDepartment) {
+        if (itemMode === 'batch') {
+          // Validar itens em lote
+          if (!batchItems || batchItems.length === 0) {
+            toast.error('É necessário adicionar pelo menos um item em lote');
+            return;
+          }
+          
+          // Validar que todos os itens têm item e valor
+          for (const item of batchItems) {
+            if (!item.item || !item.item.trim()) {
+              toast.error(`Item ${batchItems.indexOf(item) + 1}: nome do item é obrigatório`);
+              return;
+            }
+            if (!item.amount || item.amount <= 0) {
+              toast.error(`Item ${batchItems.indexOf(item) + 1}: valor deve ser maior que zero`);
+              return;
+            }
+          }
+        } else {
+          // Modo item único - validar item
+          if (!payload.item || !payload.item.trim()) {
+            toast.error('Item é obrigatório');
+            return;
+          }
+        }
+        
+        // Validar empresa (obrigatória em ambos os modos)
+        if (!payload.itemCompany || !payload.itemCompany.trim()) {
+          toast.error('Empresa é obrigatória. Selecione entre JAPURA ou MSM.');
+          return;
+        }
+        
+        if (!['JAPURA', 'MSM'].includes(payload.itemCompany)) {
+          toast.error('Empresa inválida. Selecione JAPURA ou MSM.');
+          return;
+        }
+      } else {
+        // Validações para solicitações normais
+        if (isComprasGastos2025) {
+          payload.expenseType = 'Compras e gastos 2025';
+          // Não validar costCenter neste caso
+        } else if (!payload.costCenter) {
+          toast.error('Centro de custo é obrigatório');
+          return;
+        }
+        
+        if (!payload.expenseUnitId) {
+          toast.error('Unidade da despesa é obrigatória');
+          return;
+        }
+        
+        if (!payload.item || !payload.item.trim()) {
+          toast.error('Item é obrigatório');
+          return;
+        }
 
-      // Validar empresa (obrigatória quando item é selecionado)
-      if (!payload.itemCompany || !payload.itemCompany.trim()) {
-        toast.error('Empresa é obrigatória. Selecione entre JAPURA ou MSM.');
-        return;
-      }
+        // Validar empresa (obrigatória quando item é selecionado)
+        if (!payload.itemCompany || !payload.itemCompany.trim()) {
+          toast.error('Empresa é obrigatória. Selecione entre JAPURA ou MSM.');
+          return;
+        }
 
-      if (!['JAPURA', 'MSM'].includes(payload.itemCompany)) {
-        toast.error('Empresa inválida. Selecione JAPURA ou MSM.');
-        return;
+        if (!['JAPURA', 'MSM'].includes(payload.itemCompany)) {
+          toast.error('Empresa inválida. Selecione JAPURA ou MSM.');
+          return;
+        }
       }
 
       // Validar valor mínimo
@@ -846,15 +937,28 @@ export const PaymentRequestsPage = () => {
         budgetRequired: true, // Sempre requer validação orçamentária
         // Novos campos
         departmentId: payload.departmentId,
-        item: payload.item,
-        itemId: payload.itemId,
-        itemCode: payload.itemCode,
-        itemCategory: payload.itemCategory,
+        // Para INSUMOS em modo lote, não enviar item individual (usa items)
+        // Para INSUMOS em modo único, enviar item normalmente
+        item: (isInsumosDepartment && itemMode === 'batch') ? undefined : payload.item,
+        itemId: (isInsumosDepartment && itemMode === 'batch') ? undefined : payload.itemId,
+        itemCode: (isInsumosDepartment && itemMode === 'batch') ? undefined : payload.itemCode,
+        itemCategory: (isInsumosDepartment && itemMode === 'batch') ? undefined : payload.itemCategory,
         itemCompany: payload.itemCompany,
         // Se hideExpenseUnit estiver marcado, não enviar expenseUnitId
         expenseUnitId: shouldHideExpenseUnit ? undefined : payload.expenseUnitId,
         paymentMethod: payload.paymentMethod,
         isUnaccountedExpense: payload.isUnaccountedExpense || false,
+        isBatchRequest: isInsumosDepartment && itemMode === 'batch',
+        // Incluir itens em lote se for INSUMOS em modo lote
+        ...(isInsumosDepartment && itemMode === 'batch' && batchItems.length > 0 ? {
+          items: batchItems.map(item => ({
+            item: item.item,
+            itemId: item.itemId,
+            itemCode: item.itemCode,
+            itemCategory: item.itemCategory,
+            amount: item.amount,
+          }))
+        } : {}),
         // Se for "Compras e gastos 2025", não enviar costCenter
         costCenter: isComprasGastos2025 ? '' : payload.costCenter,
         // Incluir parcelas apenas se houver (não incluir para pagamento à vista)
@@ -1272,13 +1376,216 @@ export const PaymentRequestsPage = () => {
             <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider flex items-center gap-2">
               🏷️ Item e Categoria
             </h3>
-            <div className="grid gap-3 md:grid-cols-2">
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="flex items-center gap-2">
-                  Item *
-                  <Tooltip content={selectedDepartmentId === 'COMPRAS_GASTOS_2025' ? "Digite o nome do item livremente" : "Digite para buscar um item cadastrado ou escreva livremente"} />
-                </span>
-                {selectedDepartmentId === 'COMPRAS_GASTOS_2025' ? (
+            
+            {/* Para departamentos INSUMOS: opção de escolher entre item único ou lote */}
+            {isInsumosDepartment ? (
+              <>
+                {/* Seletor de modo: Item único ou Lote */}
+                <div className="flex items-center gap-4 p-3 bg-neutral-50 rounded-lg border border-neutral-200">
+                  <span className="text-sm font-medium text-japhub-black">Modo de lançamento:</span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setItemMode('single');
+                        setBatchItems([]);
+                      }}
+                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                        itemMode === 'single'
+                          ? 'bg-info-600 text-white shadow-sm'
+                          : 'bg-white text-neutral-600 border border-neutral-300 hover:bg-neutral-50'
+                      }`}
+                    >
+                      Item Único
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setItemMode('batch');
+                        // Limpar campos de item único quando mudar para lote
+                        setValue('item', '');
+                        setValue('itemId', undefined);
+                        setValue('itemCode', undefined);
+                        setValue('itemCategory', undefined);
+                        setSelectedExpenseItem(null);
+                      }}
+                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                        itemMode === 'batch'
+                          ? 'bg-info-600 text-white shadow-sm'
+                          : 'bg-white text-neutral-600 border border-neutral-300 hover:bg-neutral-50'
+                      }`}
+                    >
+                      Itens em Lote
+                    </button>
+                  </div>
+                </div>
+
+                {/* Conteúdo baseado no modo selecionado */}
+                {itemMode === 'batch' ? (
+                  <>
+                    <BatchItemsList
+                      items={batchItems}
+                      onChange={setBatchItems}
+                      expenseItems={expenseItems}
+                      onSearchItems={debouncedFetchExpenseItems}
+                      isLoadingItems={isLoadingExpenseItems}
+                      errors={{
+                        items: batchItems.length === 0 ? 'É necessário adicionar pelo menos um item' : undefined,
+                      }}
+                    />
+                    
+                    {/* Campo Empresa para toda a solicitação (apenas em lote) */}
+                    <div className="grid gap-3 md:grid-cols-1">
+                      <label className="flex flex-col gap-1 text-sm">
+                        <span className="flex items-center gap-2">
+                          Empresa *
+                          <Tooltip content="Selecione a empresa responsável por esta solicitação" />
+                        </span>
+                        <select
+                          className={`rounded-xl border ${errors.itemCompany ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                          {...register('itemCompany', { 
+                            required: 'Empresa é obrigatória'
+                          })}
+                        >
+                          <option value="">Selecione a empresa</option>
+                          <option value="JAPURA">JAPURA</option>
+                          <option value="MSM">MSM</option>
+                        </select>
+                        {errors.itemCompany && (
+                          <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                            <AlertCircle className="h-3 w-3" />
+                            {errors.itemCompany.message as string}
+                          </span>
+                        )}
+                      </label>
+                    </div>
+                  </>
+                ) : (
+                  /* Modo item único para INSUMOS */
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <label className="flex flex-col gap-1 text-sm">
+                      <span className="flex items-center gap-2">
+                        Item *
+                        <Tooltip content="Digite para buscar um item cadastrado ou escreva livremente" />
+                      </span>
+                      <Autocomplete
+                        options={expenseItems.map((item) => ({
+                          ...item,
+                          id: item.id,
+                          label: `${item.code} - ${item.item} (${item.category})`,
+                          value: item.item,
+                        }))}
+                        value={watch('item') || ''}
+                        onChange={(value) => {
+                          console.log('🔍 Autocomplete onChange:', { value, selectedCostCenter });
+                          setValue('item', value, { shouldValidate: true });
+                          // Buscar item com debounce (sempre, mesmo vazio para mostrar todos)
+                          if (selectedCostCenter) {
+                            debouncedFetchExpenseItems(value);
+                          }
+                        }}
+                        onFocus={() => {
+                          console.log('👁️ Campo Item focado, buscando itens...');
+                          if (selectedCostCenter && expenseItems.length === 0) {
+                            fetchExpenseItems(''); // Buscar todos os itens ao focar
+                          }
+                        }}
+                        onSelect={(option) => {
+                          if (option) {
+                            console.log('✅ Item selecionado:', option);
+                            setSelectedExpenseItem(option);
+                            setValue('item', option.item, { shouldValidate: true });
+                            setValue('itemId', option.id);
+                            setValue('itemCode', option.code);
+                            setValue('itemCategory', option.category);
+                            
+                            // Verificar metadata do centro de custo
+                            if (selectedCostCenter) {
+                              const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
+                              console.log('🔍 Verificando metadata do centro de custo:', {
+                                costCenterCode: selectedCostCenter,
+                                costCenter: costCenter,
+                                metadata: costCenter?.metadata,
+                                itemsAreSuppliers: costCenter?.metadata?.itemsAreSuppliers,
+                                requiresCompanyOnly: costCenter?.metadata?.requiresCompanyOnly,
+                              });
+                              
+                              // Não preencher empresa automaticamente - usuário deve selecionar entre JAPURA e MSM
+                              setValue('itemCompany', ''); // Limpar para permitir seleção manual
+                              
+                              // Se itemsAreSuppliers estiver marcado, preencher fornecedor automaticamente
+                              if (costCenter?.metadata?.itemsAreSuppliers) {
+                                console.log('✅ Centro de custo tem itemsAreSuppliers, preenchendo fornecedor automaticamente com:', option.item);
+                                setValue('supplierName', option.item, { shouldValidate: true });
+                              }
+                            } else {
+                              // Se não tem centro de custo selecionado, não preencher empresa automaticamente
+                              setValue('itemCompany', '');
+                            }
+                          } else {
+                            setSelectedExpenseItem(null);
+                            setValue('item', '', { shouldValidate: true });
+                            setValue('itemId', undefined);
+                            setValue('itemCode', undefined);
+                            setValue('itemCategory', undefined);
+                            setValue('itemCompany', undefined);
+                            
+                            // Limpar fornecedor se estava preenchido automaticamente
+                            if (selectedCostCenter) {
+                              const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
+                              if (costCenter?.metadata?.itemsAreSuppliers) {
+                                setValue('supplierName', '');
+                              }
+                            }
+                          }
+                        }}
+                        placeholder="Digite para buscar ou escreva livremente"
+                        loading={isLoadingExpenseItems}
+                        displayValue={(option) => option.item}
+                        required
+                      />
+                      {errors.item && (
+                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3" />
+                          {errors.item.message as string}
+                        </span>
+                      )}
+                    </label>
+                    
+                    {/* Campo Empresa para item único */}
+                    <label className="flex flex-col gap-1 text-sm">
+                      <span className="flex items-center gap-2">
+                        Empresa *
+                        <Tooltip content="Selecione a empresa responsável por este item" />
+                      </span>
+                      <select
+                        className={`rounded-xl border ${errors.itemCompany ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        {...register('itemCompany', { 
+                          required: 'Empresa é obrigatória'
+                        })}
+                      >
+                        <option value="">Selecione a empresa</option>
+                        <option value="JAPURA">JAPURA</option>
+                        <option value="MSM">MSM</option>
+                      </select>
+                      {errors.itemCompany && (
+                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3" />
+                          {errors.itemCompany.message as string}
+                        </span>
+                      )}
+                    </label>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="flex items-center gap-2">
+                    Item *
+                    <Tooltip content={selectedDepartmentId === 'COMPRAS_GASTOS_2025' ? "Digite o nome do item livremente" : "Digite para buscar um item cadastrado ou escreva livremente"} />
+                  </span>
+                  {selectedDepartmentId === 'COMPRAS_GASTOS_2025' ? (
                   // Input simples para "Compras e gastos 2025"
                   <input
                     type="text"
@@ -1380,86 +1687,86 @@ export const PaymentRequestsPage = () => {
                 </span>
               )}
             </label>
+              </div>
+            )}
 
-          </div>
-
-          {/* Campo Empresa para "Compras e gastos 2025" */}
-          {selectedDepartmentId === 'COMPRAS_GASTOS_2025' && watch('item') && (
-            <div className="grid gap-3 md:grid-cols-1">
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="flex items-center gap-2">
-                  Empresa *
-                  <Tooltip content="Selecione a empresa responsável por esta despesa" />
-                </span>
-                <select
-                  className={`rounded-xl border ${errors.itemCompany ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
-                  {...register('itemCompany', { 
-                    required: 'Empresa é obrigatória'
-                  })}
-                >
-                  <option value="">Selecione a empresa</option>
-                  <option value="JAPURA">JAPURA</option>
-                  <option value="MSM">MSM</option>
-                </select>
-                {errors.itemCompany && (
-                  <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
-                    <AlertCircle className="h-3 w-3" />
-                    {errors.itemCompany.message as string}
+            {/* Campo Empresa para "Compras e gastos 2025" - apenas quando não for INSUMOS */}
+            {!isInsumosDepartment && selectedDepartmentId === 'COMPRAS_GASTOS_2025' && watch('item') && (
+              <div className="grid gap-3 md:grid-cols-1">
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="flex items-center gap-2">
+                    Empresa *
+                    <Tooltip content="Selecione a empresa responsável por esta despesa" />
                   </span>
-                )}
-              </label>
-            </div>
-          )}
+                  <select
+                    className={`rounded-xl border ${errors.itemCompany ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                    {...register('itemCompany', { 
+                      required: 'Empresa é obrigatória'
+                    })}
+                  >
+                    <option value="">Selecione a empresa</option>
+                    <option value="JAPURA">JAPURA</option>
+                    <option value="MSM">MSM</option>
+                  </select>
+                  {errors.itemCompany && (
+                    <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                      <AlertCircle className="h-3 w-3" />
+                      {errors.itemCompany.message as string}
+                    </span>
+                  )}
+                </label>
+              </div>
+            )}
 
-          {/* Campos auto-preenchidos - apenas quando não for "Compras e gastos 2025" e houver código/categoria */}
-          {selectedDepartmentId !== 'COMPRAS_GASTOS_2025' && (watch('itemCode') || watch('itemCategory') || watch('item')) && (
-            <div className="grid gap-3 md:grid-cols-3">
-              <label className="flex flex-col gap-1 text-sm">
-                Código
-                <input
-                  type="text"
-                  readOnly
-                  value={watch('itemCode') || ''}
-                  className="rounded-xl border border-neutral-200 bg-gray-50 px-3 py-2 text-sm text-japhub-black shadow-sm cursor-not-allowed"
-                  placeholder="Preenchido automaticamente"
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                Categoria
-                <input
-                  type="text"
-                  readOnly
-                  value={watch('itemCategory') || ''}
-                  className="rounded-xl border border-neutral-200 bg-gray-50 px-3 py-2 text-sm text-japhub-black shadow-sm cursor-not-allowed"
-                  placeholder="Preenchido automaticamente"
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="flex items-center gap-2">
-                  Empresa *
-                  <Tooltip content="Selecione a empresa responsável por esta despesa" />
-                </span>
-                <select
-                  className={`rounded-xl border ${errors.itemCompany ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
-                  {...register('itemCompany', { 
-                    required: watch('item') ? 'Empresa é obrigatória quando um item é selecionado' : false
-                  })}
-                  disabled={!watch('item')}
-                >
-                  <option value="">
-                    {watch('item') ? 'Selecione a empresa' : 'Selecione um item primeiro'}
-                  </option>
-                  <option value="JAPURA">JAPURA</option>
-                  <option value="MSM">MSM</option>
-                </select>
-                {errors.itemCompany && (
-                  <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
-                    <AlertCircle className="h-3 w-3" />
-                    {errors.itemCompany.message as string}
+            {/* Campos auto-preenchidos - apenas quando não for "Compras e gastos 2025", não for INSUMOS e houver código/categoria */}
+            {!isInsumosDepartment && selectedDepartmentId !== 'COMPRAS_GASTOS_2025' && (watch('itemCode') || watch('itemCategory') || watch('item')) && (
+              <div className="grid gap-3 md:grid-cols-3">
+                <label className="flex flex-col gap-1 text-sm">
+                  Código
+                  <input
+                    type="text"
+                    readOnly
+                    value={watch('itemCode') || ''}
+                    className="rounded-xl border border-neutral-200 bg-gray-50 px-3 py-2 text-sm text-japhub-black shadow-sm cursor-not-allowed"
+                    placeholder="Preenchido automaticamente"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  Categoria
+                  <input
+                    type="text"
+                    readOnly
+                    value={watch('itemCategory') || ''}
+                    className="rounded-xl border border-neutral-200 bg-gray-50 px-3 py-2 text-sm text-japhub-black shadow-sm cursor-not-allowed"
+                    placeholder="Preenchido automaticamente"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="flex items-center gap-2">
+                    Empresa *
+                    <Tooltip content="Selecione a empresa responsável por esta despesa" />
                   </span>
-                )}
-              </label>
-            </div>
+                  <select
+                    className={`rounded-xl border ${errors.itemCompany ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                    {...register('itemCompany', { 
+                      required: watch('item') ? 'Empresa é obrigatória quando um item é selecionado' : false
+                    })}
+                    disabled={!watch('item')}
+                  >
+                    <option value="">
+                      {watch('item') ? 'Selecione a empresa' : 'Selecione um item primeiro'}
+                    </option>
+                    <option value="JAPURA">JAPURA</option>
+                    <option value="MSM">MSM</option>
+                  </select>
+                  {errors.itemCompany && (
+                    <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                      <AlertCircle className="h-3 w-3" />
+                      {errors.itemCompany.message as string}
+                    </span>
+                  )}
+                </label>
+              </div>
             )}
           </div>
 

@@ -1,11 +1,12 @@
 import { memo, useState } from 'react';
 import { PaymentRequest } from '../../../../services/types';
-import { Package, Building2, User, FileText, Calendar, CreditCard, ChevronDown, ChevronUp } from 'lucide-react';
+import { Package, Building2, User, FileText, Calendar, CreditCard, ChevronDown, ChevronUp, Layers } from 'lucide-react';
 import { usePaymentRequestDisplay } from '../hooks/usePaymentRequestDisplay';
 import { useInstallmentInfo } from '../../hooks/useInstallmentInfo';
 import { InstallmentTable } from './InstallmentTable';
 import { ContextualInfoSection, ViewContext } from './ContextualInfoSection';
 import { ComplianceFeedbackSection } from './ComplianceFeedbackSection';
+import { formatCurrencyBRL } from '../../../../utils/transformers';
 
 interface CardBodyProps {
   request: PaymentRequest;
@@ -18,8 +19,15 @@ export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBod
   const [showInstallments, setShowInstallments] = useState(false);
   const installmentInfo = useInstallmentInfo(request);
 
+  // Verificar se é solicitação em lote
+  const isBatchRequest = request.isBatchRequest && request.items && request.items.length > 0;
+  const itemsCount = isBatchRequest ? (request.items?.length ?? 0) : 0;
+
   // Garantir que o nome do item seja exibido (prioridade: item direto > expenseItem.item > fallbacks)
-  const itemName = request.item || request.expenseItem?.item || display.title || 'Solicitação de pagamento';
+  // Para solicitações em lote, mostrar resumo
+  const itemName = isBatchRequest 
+    ? `Solicitação em Lote (${itemsCount} ${itemsCount === 1 ? 'item' : 'itens'})`
+    : (request.item || request.expenseItem?.item || display.title || 'Solicitação de pagamento');
 
   return (
     <section className="flex-1 min-w-0">
@@ -29,16 +37,33 @@ export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBod
         <div className="flex-1 min-w-0 space-y-2">
           {/* Item */}
           <div className="flex items-start gap-2">
-            <Package className="h-4 w-4 text-neutral-400 mt-0.5 flex-shrink-0" />
+            {isBatchRequest ? (
+              <Layers className="h-4 w-4 text-info-500 mt-0.5 flex-shrink-0" />
+            ) : (
+              <Package className="h-4 w-4 text-neutral-400 mt-0.5 flex-shrink-0" />
+            )}
             <div className="flex-1 min-w-0">
-              <h3
-                className="text-base font-semibold text-japhub-black leading-snug truncate"
-                title={itemName}
-                id={`request-${request.id}-title`}
-              >
-                {itemName}
-              </h3>
-              {display.description && display.description !== itemName && (
+              <div className="flex items-center gap-2">
+                <h3
+                  className="text-base font-semibold text-japhub-black leading-snug truncate"
+                  title={itemName}
+                  id={`request-${request.id}-title`}
+                >
+                  {itemName}
+                </h3>
+                {isBatchRequest && request.itemCompany && (
+                  <span className="inline-flex items-center rounded-full bg-info-100 text-info-700 px-2 py-0.5 text-xs font-medium border border-info-200">
+                    {request.itemCompany}
+                  </span>
+                )}
+              </div>
+              {isBatchRequest && request.items && request.items.length > 0 && (
+                <p className="text-xs text-neutral-500 mt-0.5">
+                  {request.items.slice(0, 2).map(item => item.item).join(', ')}
+                  {request.items.length > 2 && ` +${request.items.length - 2} mais`}
+                </p>
+              )}
+              {!isBatchRequest && display.description && display.description !== itemName && (
                 <p
                   className="text-xs text-neutral-500 line-clamp-1 mt-0.5"
                   title={display.description}
