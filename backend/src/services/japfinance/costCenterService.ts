@@ -103,12 +103,17 @@ const mapCostCenter = (costCenter: any) => {
 const mapDepartment = (department: any) => {
   if (!department) return null;
 
+  // costCenters é um objeto singular (relação 1:1), converter para array para compatibilidade com frontend
+  const costCentersArray = department.costCenters 
+    ? [mapCostCenter(department.costCenters)]
+    : [];
+
   return {
     ...department,
-    costCenters: department.costCenters?.map(mapCostCenter),
-    // Calcular count manualmente baseado no array (relação 1:1, só pode ter 0 ou 1)
+    costCenters: costCentersArray,
+    // Calcular count manualmente (relação 1:1, só pode ter 0 ou 1)
     _count: {
-      costCenters: department.costCenters?.length || 0,
+      costCenters: department.costCenters ? 1 : 0,
       users: department._count?.users || 0,
     },
   };
