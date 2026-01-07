@@ -77,7 +77,7 @@ const DEPARTMENT_INCLUDE = {
   },
   _count: {
     select: {
-      costCenters: true,
+      // costCenters removido - é relação 1:1, não pode ser contado via _count
       users: true,
     },
   },
@@ -106,6 +106,11 @@ const mapDepartment = (department: any) => {
   return {
     ...department,
     costCenters: department.costCenters?.map(mapCostCenter),
+    // Calcular count manualmente baseado no array (relação 1:1, só pode ter 0 ou 1)
+    _count: {
+      costCenters: department.costCenters?.length || 0,
+      users: department._count?.users || 0,
+    },
   };
 };
 
