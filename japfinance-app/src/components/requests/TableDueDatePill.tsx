@@ -45,13 +45,14 @@ export const TableDueDatePill = ({ date, status, installments, paymentMethod }: 
     label = dueDate.toLocaleDateString('pt-BR');
     style = 'bg-success-50 text-success-700 border-success-200';
   } else if (diff < 0) {
-    label = 'Vencido';
+    // PIX não "vence", apenas passa da data limite
+    label = paymentMethod === 'PIX' ? 'Fora do prazo' : 'Vencido';
     style = 'bg-error-50 text-error-700 border-error-200';
   } else if (diff === 0) {
     label = 'Hoje';
     style = 'bg-warning-50 text-warning-700 border-warning-200';
   } else if (diff <= 3) {
-    label = 'Próximo do vencimento';
+    label = paymentMethod === 'PIX' ? 'Prazo próximo' : 'Próximo do vencimento';
     style = 'bg-warning-50 text-warning-700 border-warning-200';
   } else {
     label = dueDate.toLocaleDateString('pt-BR');

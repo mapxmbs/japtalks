@@ -56,8 +56,14 @@ export const PaymentRequestCardHeader = ({
     const today = new Date();
     const diffDays = Math.ceil((dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
     
-    if (diffDays < 0) return { level: 'overdue', label: 'Vencido', className: 'bg-error-50 text-error-700 border-error-200' };
-    if (diffDays <= 3) return { level: 'urgent', label: 'Próximo do vencimento', className: 'bg-warning-50 text-warning-700 border-warning-200' };
+    if (diffDays < 0) {
+      const label = request.paymentMethod === 'PIX' ? 'Fora do prazo' : 'Vencido';
+      return { level: 'overdue', label, className: 'bg-error-50 text-error-700 border-error-200' };
+    }
+    if (diffDays <= 3) {
+      const label = request.paymentMethod === 'PIX' ? 'Prazo próximo' : 'Próximo do vencimento';
+      return { level: 'urgent', label, className: 'bg-warning-50 text-warning-700 border-warning-200' };
+    }
     return null;
   }, [displayDate, request.paymentMethod, request.status, request.installments]);
 
@@ -70,7 +76,7 @@ export const PaymentRequestCardHeader = ({
           <div className="inline-flex items-center gap-1.5 rounded-lg border border-info-200 bg-info-50 px-2.5 py-1 text-xs font-medium text-info-700">
             <CreditCard className="h-3.5 w-3.5" />
             <span>
-              {nextInstallment.isDownPayment ? 'Entrada' : `${nextInstallment.installmentNumber}ª parcela`} vence em{' '}
+              {nextInstallment.isDownPayment ? 'Entrada' : `${nextInstallment.installmentNumber}ª parcela`} {request.paymentMethod === 'PIX' ? 'prazo' : 'vence'} em{' '}
               <strong>{new Date(nextInstallment.dueDate).toLocaleDateString('pt-BR')}</strong>
             </span>
           </div>

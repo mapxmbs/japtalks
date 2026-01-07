@@ -21,13 +21,13 @@ export const DueDatePill = ({ date, paymentMethod }: DueDatePillProps) => {
     label = `Em atraso há ${Math.abs(diff)} dia(s)`;
     style = 'bg-error-50 text-error-700 border-error-200';
   } else if (diff === 0) {
-    label = 'Vence hoje';
+    label = paymentMethod === 'PIX' ? 'Prazo hoje' : 'Vence hoje';
     style = 'bg-warning-50 text-warning-700 border-warning-200';
   } else if (diff <= 3) {
-    label = `Vence em ${diff} dia(s)`;
+    label = paymentMethod === 'PIX' ? `Prazo em ${diff} dia(s)` : `Vence em ${diff} dia(s)`;
     style = 'bg-warning-50 text-warning-700 border-warning-200';
   } else {
-    label = `Vence em ${diff} dia(s)`;
+    label = paymentMethod === 'PIX' ? `Prazo em ${diff} dia(s)` : `Vence em ${diff} dia(s)`;
     style = 'bg-success-50 text-success-700 border-success-200';
   }
 

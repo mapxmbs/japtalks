@@ -58,7 +58,7 @@ export const usePaymentRequestUrgency = (request: PaymentRequest): UrgencyInfo |
     if (diffDays < 0) {
       return {
         level: 'overdue',
-        label: 'Vencido',
+        label: request.paymentMethod === 'PIX' ? 'Fora do prazo' : 'Vencido',
         className: 'bg-error-50 text-error-700 border-error-200',
         daysUntilDue: diffDays,
       };
@@ -67,7 +67,7 @@ export const usePaymentRequestUrgency = (request: PaymentRequest): UrgencyInfo |
     if (diffDays <= 3) {
       return {
         level: 'urgent',
-        label: 'Próximo do vencimento',
+        label: request.paymentMethod === 'PIX' ? 'Prazo próximo' : 'Próximo do vencimento',
         className: 'bg-warning-50 text-warning-700 border-warning-200',
         daysUntilDue: diffDays,
       };

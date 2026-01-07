@@ -64,7 +64,7 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
       {nextInstallment && nextInstallment.isDownPayment && formattedDate && (
         <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-700">
           <Calendar className="h-3 w-3" aria-hidden="true" />
-          Entrada vence em {formattedDate}
+          Entrada {request.paymentMethod === 'PIX' ? 'prazo' : 'vence'} em {formattedDate}
         </span>
       )}
       {/* Data de vencimento - Compacta (apenas se não for entrada) */}
@@ -72,7 +72,7 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
         <div className="flex items-center gap-1 text-xs text-neutral-500">
           <Calendar className="h-3 w-3" />
           <span>
-            Vence em {formatDateLocal(dueDateString).split('/').slice(0, 2).join('/')}
+            {request.paymentMethod === 'PIX' ? 'Prazo' : 'Vence'} em {formatDateLocal(dueDateString).split('/').slice(0, 2).join('/')}
           </span>
         </div>
       )}

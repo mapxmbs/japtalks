@@ -638,7 +638,10 @@ export const DashboardPage = () => {
     due.setHours(0, 0, 0, 0);
     const diffDays = Math.ceil((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
     
-    if (diffDays < 0) return { level: 'overdue', label: 'Vencido', className: 'bg-error-50 text-error-700 border-error-200' };
+    if (diffDays < 0) {
+      const label = request.paymentMethod === 'PIX' ? 'Fora do prazo' : 'Vencido';
+      return { level: 'overdue', label, className: 'bg-error-50 text-error-700 border-error-200' };
+    }
     if (diffDays <= 3) return { level: 'urgent', label: 'Urgente', className: 'bg-warning-50 text-warning-700 border-warning-200' };
     return null;
   }, []);

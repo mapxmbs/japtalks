@@ -161,7 +161,7 @@ export const PaymentRequestCardContent = ({ request }: PaymentRequestCardContent
                                 </span>
                               ) : isOverdue ? (
                                 <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
-                                  Vencida
+                                  {request.paymentMethod === 'PIX' ? 'Fora do prazo' : 'Vencida'}
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center rounded-full bg-warning-100 px-2 py-0.5 text-xs font-medium text-warning-700">
