@@ -133,8 +133,17 @@ export class ExpenseItemService {
     }
     // Se não é fórmula, retornar o valor direto
     // Se for número, arredondar para evitar erros de ponto flutuante
+    // IMPORTANTE: Aceitar 0 como valor válido (não tratar como falsy)
     if (typeof cell.value === 'number') {
+      // Se for 0, retornar 0 diretamente (não arredondar, pois roundMonetary(0) = 0)
+      if (cell.value === 0) {
+        return 0;
+      }
       return roundMonetary(cell.value);
+    }
+    // Se for string "0", retornar como está
+    if (cell.value === '0') {
+      return cell.value;
     }
     return cell.value;
   }
@@ -155,8 +164,47 @@ export class ExpenseItemService {
         throw new Error('Planilha vazia ou inválida');
       }
 
-      // Encontrar linha de cabeçalho (primeira linha)
+      // Verificar se a planilha tem colunas de orçamento (valores mensais ou total)
       const headerRow = worksheet.getRow(1);
+      let hasBudgetColumns = false;
+      let totalColumnIndex: number | null = null;
+
+      headerRow.eachCell((cell, colNumber) => {
+        const headerValue = String(cell.value || '').trim().toUpperCase();
+        // Verificar meses
+        if (['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'].some(
+          month => headerValue.includes(month)
+        )) {
+          hasBudgetColumns = true;
+        }
+        // Verificar coluna de total
+        if ((headerValue.includes('TOTAL') || headerValue.includes('ORÇAMENTO')) && !headerValue.includes('ANUAL')) {
+          totalColumnIndex = colNumber;
+        }
+      });
+
+      // Se tiver colunas de orçamento, processar usando CostCenterService para obter valores mensais e totais
+      let budgetItemsMap: Map<string, { totalAnual: number; monthlyValues: number[] }> = new Map();
+      if (hasBudgetColumns || totalColumnIndex) {
+        try {
+          const { CostCenterService } = await import('./costCenterService');
+          const { processedItems: budgetItems } = await CostCenterService.parseSpreadsheet(buffer);
+          
+          // Criar mapa para buscar valores por item e código
+          budgetItems.forEach(budgetItem => {
+            const key = `${budgetItem.item}|${budgetItem.code}`;
+            budgetItemsMap.set(key, {
+              totalAnual: budgetItem.totalAnual || 0,
+              monthlyValues: budgetItem.monthlyValues || []
+            });
+          });
+        } catch (error: any) {
+          // Se não conseguir processar como planilha de orçamento, continuar sem valores de orçamento
+          logger.warn('Não foi possível processar colunas de orçamento no processSpreadsheet:', error.message);
+        }
+      }
+
+      // Encontrar linha de cabeçalho (primeira linha)
       const headers: Record<string, number> = {};
 
       headerRow.eachCell((cell, colNumber) => {
@@ -213,9 +261,22 @@ export class ExpenseItemService {
           
           // Obter valor de ITEM (obrigatório)
           const item = String(row.getCell(itemCol).value || '').trim();
+          const itemUpper = item.toUpperCase().trim();
 
           // Pular linhas vazias (sem ITEM)
           if (!item) {
+            result.skippedItems++;
+            continue;
+          }
+
+          // Pular linhas de totais (ex.: "Total", "Total mensal", "TOTAL", "Total mês", etc.)
+          // Verificar se é exatamente "total" ou começa com "total" seguido de espaço ou fim
+          const isTotalLine = itemUpper === 'TOTAL' || 
+                              itemUpper.startsWith('TOTAL ') || 
+                              itemUpper === 'TOTAL MENSAL' ||
+                              itemUpper === 'TOTAL MÊS' ||
+                              itemUpper === 'TOTAL MES';
+          if (isTotalLine) {
             result.skippedItems++;
             continue;
           }
@@ -226,7 +287,104 @@ export class ExpenseItemService {
           const companyCol = headers['company'];
           const valueCol = headers['value'];
 
-          let code = codeCol ? String(row.getCell(codeCol).value || '').trim() : '';
+          // Extrair código - aceitar 0 como valor válido
+          let code = '';
+          if (codeCol) {
+            const codeCell = row.getCell(codeCol);
+            // Tentar obter valor de diferentes formas
+            let codeValue = this.getCellValue(codeCell);
+            let rawValue = codeCell.value;
+            
+            // Se getCellValue retornou null mas a célula tem valor, usar rawValue
+            if ((codeValue === null || codeValue === undefined) && rawValue !== null && rawValue !== undefined) {
+              codeValue = rawValue;
+            }
+            
+            // Verificar PRIMEIRO se o valor é 0 (número ou string) - antes de qualquer outra coisa
+            // Isso garante que células com valor 0 sejam capturadas imediatamente
+            // Usar comparação mais flexível para capturar 0 em diferentes formatos
+            const isZero = (val: any): boolean => {
+              if (val === 0 || val === '0') return true;
+              if (val === null || val === undefined) return false;
+              const numVal = Number(val);
+              return numVal === 0 && !isNaN(numVal);
+            };
+            
+            if (isZero(codeValue) || isZero(rawValue) || isZero(codeCell.value)) {
+              code = '0';
+            } else {
+              // Função auxiliar para normalizar código
+              const normalizeCode = (val: any): string | null => {
+                // PRIMEIRO: Verificar se é exatamente 0 (número ou string) - ANTES de outras verificações
+                if (val === 0 || val === '0') {
+                  return '0';
+                }
+                
+                // Se é null ou undefined, retornar '0' (tratar células vazias como código "0")
+                if (val === null || val === undefined) {
+                  return '0';
+                }
+                
+                // Converter para string e fazer trim
+                const str = String(val).trim();
+                
+                // Se após trim é "0", retornar '0'
+                if (str === '0') {
+                  return '0';
+                }
+                
+                // Se após trim ficou vazio, tratar como '0' (célula vazia = código "0")
+                if (str === '') {
+                  return '0';
+                }
+                
+                // Se tem conteúdo, retornar
+                return str;
+              };
+              
+              // Tentar primeiro com codeValue (que pode ser de getCellValue ou rawValue)
+              code = normalizeCode(codeValue) || '';
+              
+              // Se ainda não tem código, tentar com rawValue diretamente (fallback)
+              if (!code && rawValue !== null && rawValue !== undefined) {
+                code = normalizeCode(rawValue) || '';
+              }
+              
+              // Última tentativa: verificar se a célula tem valor 0 de outras formas
+              if (!code) {
+                // Verificar se há algum valor numérico 0 escondido
+                const cellText = (codeCell as any).text || String(codeCell.value || '').trim();
+                const cellNumValue = Number(codeCell.value);
+                const cellValueStr = String(codeCell.value || '').trim();
+                
+                // Se o texto é "0" ou o valor numérico é 0, aceitar como código "0"
+                if (cellText === '0' || 
+                    cellValueStr === '0' || 
+                    (cellNumValue === 0 && !isNaN(cellNumValue) && codeCell.value !== null && codeCell.value !== undefined)) {
+                  code = '0';
+                } else if (cellText === '' || cellValueStr === '') {
+                  // Se o texto está vazio, tratar como código "0"
+                  code = '0';
+                }
+              }
+            }
+            
+            // Log para debug (remover depois) - mais detalhado
+            logger.info(`Linha ${rowNumber} - Extraindo código:`, {
+              codeValue,
+              codeValueType: typeof codeValue,
+              codeValueIsZero: codeValue === 0,
+              rawValue,
+              rawValueType: typeof rawValue,
+              rawValueIsZero: rawValue === 0,
+              finalCode: code,
+              cellHasValue: codeCell.value !== null && codeCell.value !== undefined,
+              cellValue: codeCell.value,
+              cellValueType: typeof codeCell.value,
+              cellText: (codeCell as any).text,
+            });
+          }
+          
           let category = categoryCol ? String(row.getCell(categoryCol).value || '').trim() : '';
           let company = companyCol ? String(row.getCell(companyCol).value || '').trim() : '';
           
@@ -256,6 +414,17 @@ export class ExpenseItemService {
           // Código é obrigatório e deve vir da planilha
           // O código representa a categoria do plano de contas, não o item em si
           // Por isso, múltiplos itens podem ter o mesmo código
+          // Aceitar "0" como código válido, rejeitar apenas string vazia
+          
+          // Log para debug (remover depois)
+          logger.debug(`Linha ${rowNumber} - Validação código:`, {
+            code,
+            codeType: typeof code,
+            codeLength: code?.length,
+            isEmpty: !code,
+            isZero: code === '0',
+          });
+          
           if (!code) {
             result.errors.push({
               row: rowNumber,
@@ -275,8 +444,27 @@ export class ExpenseItemService {
             company: company || 'JAPURA', // Valor padrão se vazio
           };
           
-          // Incluir value apenas se for maior que 0
-          if (value > 0) {
+          // Se temos valores de orçamento do CostCenterService, usar o totalAnual
+          // Tentar buscar por chave exata primeiro
+          const budgetKey = `${item}|${code}`;
+          let budgetData = budgetItemsMap.get(budgetKey);
+          
+          // Se não encontrou, tentar buscar por código apenas (caso o item tenha pequenas diferenças)
+          if (!budgetData && budgetItemsMap.size > 0) {
+            // Buscar o primeiro item com o mesmo código
+            for (const [key, data] of budgetItemsMap.entries()) {
+              if (key.endsWith(`|${code}`)) {
+                budgetData = data;
+                break;
+              }
+            }
+          }
+          
+          if (budgetData && budgetData.totalAnual > 0) {
+            // Usar totalAnual calculado das colunas de meses
+            itemData.value = budgetData.totalAnual;
+          } else if (value > 0) {
+            // Usar valor da coluna de valor genérica se disponível
             itemData.value = value;
           }
 

@@ -1069,7 +1069,17 @@ export class CostCenterService {
       }
 
       const codeCell = row.getCell(codeHeaderColNumber);
-      const code = String(getCellValue(codeCell) || '').trim();
+      const codeValue = getCellValue(codeCell);
+      // Aceitar 0 como código válido (não usar || '' que trata 0 como falsy)
+      let code = '';
+      if (codeValue === 0 || codeValue === '0') {
+        // Aceitar explicitamente 0 como código válido
+        code = '0';
+      } else if (codeValue !== null && codeValue !== undefined && codeValue !== '') {
+        code = String(codeValue).trim();
+      }
+      
+      // Validar código - aceitar "0" como válido, rejeitar apenas string vazia
       if (!code) {
         errors.push({
           row: rowNumber,

@@ -708,6 +708,45 @@ router.post(
         costCenterId,
       );
 
+      // Verificar se a planilha tem colunas de orçamento e calcular o total
+      let calculatedBudgetTotal: number | undefined = undefined;
+      const workbook = new (await import('exceljs')).Workbook();
+      await workbook.xlsx.load(req.file.buffer as any);
+      const worksheet = workbook.worksheets[0];
+      
+      if (worksheet) {
+        const headerRow = worksheet.getRow(1);
+        let hasBudgetColumns = false;
+        let totalColumnIndex: number | null = null;
+
+        headerRow.eachCell((cell, colNumber) => {
+          const headerValue = String(cell.value || '').trim().toUpperCase();
+          // Verificar meses
+          if (['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'].some(
+            month => headerValue.includes(month)
+          )) {
+            hasBudgetColumns = true;
+          }
+          // Verificar coluna de total
+          if ((headerValue.includes('TOTAL') || headerValue.includes('ORÇAMENTO')) && !headerValue.includes('ANUAL')) {
+            totalColumnIndex = colNumber;
+          }
+        });
+
+        // Se tiver colunas de orçamento, calcular o total usando CostCenterService
+        if (hasBudgetColumns || totalColumnIndex) {
+          const { CostCenterService } = await import('../services/japfinance/costCenterService');
+          try {
+            const { processedItems: budgetItems } = await CostCenterService.parseSpreadsheet(req.file.buffer);
+            const totalAnual = budgetItems.reduce((sum, item) => sum + (item.totalAnual || 0), 0);
+            calculatedBudgetTotal = totalAnual;
+          } catch (error: any) {
+            // Se não conseguir processar como planilha de orçamento, usar apenas os itens
+            logger.warn('Não foi possível processar colunas de orçamento:', error.message);
+          }
+        }
+      }
+
       // Salvar arquivo temporariamente (será vinculado ao centro de custo no commit)
       const fileRecord = await FileService.uploadFile(req.file, userId || '');
 
@@ -722,6 +761,7 @@ router.post(
             code: costCenter.code,
             description: costCenter.description,
             currentBudgetTotal: Number(costCenter.budgetTotal),
+            calculatedBudgetTotal: calculatedBudgetTotal, // Novo campo com o orçamento calculado da planilha
           },
         },
       });
@@ -875,13 +915,19 @@ router.post(
         budgetTotal,
       });
 
+      // Converter BigInt para Number antes de serializar
+      const serializedFile = fileRecord ? {
+        ...fileRecord,
+        size: Number(fileRecord.size), // Converter BigInt para Number
+      } : null;
+
       return res.json({
         success: true,
         message: 'Planilha de itens salva com sucesso',
         data: {
-          file: fileRecord,
+          file: serializedFile,
           saving: saveResult,
-          budgetTotal,
+          budgetTotal: budgetTotal !== undefined ? Number(budgetTotal) : undefined,
         },
       });
     } catch (error: any) {
@@ -970,11 +1016,17 @@ router.post(
         savedItems: saveResult.created,
       });
 
+      // Converter BigInt para Number antes de serializar
+      const serializedFile = fileRecord ? {
+        ...fileRecord,
+        size: Number(fileRecord.size), // Converter BigInt para Number
+      } : null;
+
       return res.json({
         success: true,
         message: 'Planilha de itens processada com sucesso',
         data: {
-          file: fileRecord,
+          file: serializedFile,
           processing: processResult,
           saving: saveResult,
         },

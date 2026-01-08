@@ -244,18 +244,29 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
         const costCenter = costCenters.find(cc => cc.id === costCenterId);
         
         // Mostrar modal de revisão
+        // Mapear itens e calcular valores
+        const mappedItems = (processing.items || []).map((it: any) => ({
+          item: it.item || '',
+          code: it.code || '',
+          category: it.category || 'Não especificada',
+          company: it.company || 'JAPURA',
+          value: it.value || it.totalAnual || 0,
+        }));
+        
+        // Calcular orçamento total: usar calculatedBudgetTotal se disponível, senão somar valores dos itens
+        const calculatedFromItems = mappedItems.reduce((sum: number, item: any) => sum + (item.value || 0), 0);
+        const budgetTotalFromSpreadsheet = costCenterData.calculatedBudgetTotal !== undefined && costCenterData.calculatedBudgetTotal > 0
+          ? costCenterData.calculatedBudgetTotal 
+          : calculatedFromItems > 0
+          ? calculatedFromItems
+          : costCenterData.currentBudgetTotal || 0;
+        
         const reviewDataToSet = {
           costCenterId,
           departmentId: costCenter?.departmentId || department.id,
           budgetYear: costCenter?.budgetYear || yearFilter,
-          items: (processing.items || []).map((it: any) => ({
-            item: it.item || '',
-            code: it.code || '',
-            category: it.category || 'Não especificada',
-            company: it.company || 'JAPURA',
-            value: it.value || it.totalAnual || 0,
-          })),
-          budgetTotal: costCenterData.currentBudgetTotal || 0,
+          items: mappedItems,
+          budgetTotal: budgetTotalFromSpreadsheet,
           currentBudgetTotal: costCenterData.currentBudgetTotal || 0,
           processing: processing,
           file: file,
@@ -310,12 +321,15 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
       setUploadingFile(itemsReviewData.costCenterId);
 
       try {
-        // Calcular budgetTotal automaticamente a partir da soma dos valores dos itens
-        const calculatedBudgetTotal = itemsReviewData.items.reduce((sum, item) => sum + (item.value || 0), 0);
+        // Usar budgetTotal calculado do backend (se disponível) ou calcular a partir dos itens
+        // O budgetTotal já foi calculado corretamente no preview quando a planilha tem colunas de orçamento
+        const budgetTotalToUse = itemsReviewData.budgetTotal !== undefined && itemsReviewData.budgetTotal > 0
+          ? itemsReviewData.budgetTotal
+          : itemsReviewData.items.reduce((sum, item) => sum + (item.value || 0), 0);
         
         const commitData = {
           items: itemsReviewData.items,
-          budgetTotal: calculatedBudgetTotal,
+          budgetTotal: budgetTotalToUse,
           ...(itemsReviewData.fileId ? { fileId: itemsReviewData.fileId } : {}),
         };
 

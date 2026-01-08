@@ -143,6 +143,9 @@ export const CreatePaymentRequestSchema = z.object({
   pixKey: z.string().max(120).optional(),
   beneficiaryName: z.string().max(150).optional(),
   cardLastDigits: z.string().max(4).optional(),
+  // Campos específicos para impostos
+  taxType: z.enum(['A_RECOLHER', 'RETIDO']).optional(),
+  taxSubtype: z.enum(['FISICO', 'JURIDICO']).optional(),
 }).superRefine((data, ctx) => {
   // Validação condicional: costCenter é obrigatório exceto quando departmentId é 'COMPRAS_GASTOS_2025'
   if (data.departmentId !== 'COMPRAS_GASTOS_2025') {
@@ -471,6 +474,15 @@ export const CreatePaymentRequestSchema = z.object({
         message: 'Conta inválida. Use o formato 00000-0 ou 00000/0'
       });
     }
+  }
+
+  // Validação para campos de imposto: subtipo é obrigatório quando tipo é A_RECOLHER
+  if (data.taxType === 'A_RECOLHER' && !data.taxSubtype) {
+    ctx.addIssue({
+      path: ['taxSubtype'],
+      code: z.ZodIssueCode.custom,
+      message: 'Subtipo do imposto é obrigatório quando o tipo é "A Recolher".'
+    });
   }
 
 });
