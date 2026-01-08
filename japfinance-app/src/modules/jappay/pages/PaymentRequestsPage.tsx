@@ -793,7 +793,11 @@ export const PaymentRequestsPage = () => {
           return;
         }
         
-        if (!payload.expenseUnitId) {
+        // Verificar se o centro de custo tem a opção de esconder unidade de despesa
+        const costCenter = costCenters.find((cc) => cc.code === payload.costCenter);
+        const shouldHideExpenseUnit = costCenter?.metadata?.hideExpenseUnit;
+        
+        if (!shouldHideExpenseUnit && !payload.expenseUnitId) {
           toast.error('Unidade da despesa é obrigatória');
           return;
         }
