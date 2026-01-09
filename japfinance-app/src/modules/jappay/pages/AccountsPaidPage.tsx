@@ -128,9 +128,22 @@ export const AccountsPaidPage = () => {
     try {
       setIsLoading(true);
       
+      // Determinar statuses baseado no filtro selecionado para otimizar a query do backend
+      let backendStatusFilter: PaymentRequestStatus[] = [];
+      if (statusFilter === 'completed') {
+        // Para aba "Concluídas", buscar apenas PAID e CLOSED
+        backendStatusFilter = ['PAID', 'CLOSED'];
+      } else if (statusFilter === 'in_progress') {
+        // Para aba "Em Andamento", buscar SCHEDULED (que tem parcelas pagas mas não todas)
+        backendStatusFilter = ['SCHEDULED'];
+      } else {
+        // Para "Todas", buscar todos os status
+        backendStatusFilter = ACCOUNTS_PAID_STATUSES;
+      }
+      
       // Buscar com paginação do backend
       const response = await japFinanceApi.listRequests({
-        status: ACCOUNTS_PAID_STATUSES,
+        status: backendStatusFilter,
         page,
         limit: 20,
         search: searchTerm || undefined,
@@ -164,13 +177,13 @@ export const AccountsPaidPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [searchTerm, createdStart, createdEnd, paidStart, paidEnd, sortBy, sortOrder]);
+  }, [statusFilter, searchTerm, createdStart, createdEnd, paidStart, paidEnd, sortBy, sortOrder]);
 
   useEffect(() => {
     setCurrentPage(1);
     fetchRequests(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchTerm, createdStart, createdEnd, paidStart, paidEnd, sortBy, sortOrder]);
+  }, [statusFilter, searchTerm, createdStart, createdEnd, paidStart, paidEnd, sortBy, sortOrder]);
 
   // Abrir modal de detalhes se houver requestId na query string (vindo de notificação)
   useEffect(() => {

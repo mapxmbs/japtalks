@@ -60,8 +60,18 @@ export const AccountsPayablePage = () => {
     try {
       setIsLoading(true);
       
+      // Determinar statuses baseado na aba selecionada para otimizar a query do backend
+      let statusFilter: PaymentRequestStatus[] = [];
+      if (tabFilter === 'pending') {
+        // Para aba "Pendente", buscar apenas SCHEDULED (já programado)
+        statusFilter = ['SCHEDULED'];
+      } else {
+        // Para aba "Concluído", buscar PAID e CLOSED
+        statusFilter = ['PAID', 'CLOSED'];
+      }
+      
       const response = await japFinanceApi.listRequests({
-        status: ACCOUNTS_PAYABLE_STATUSES,
+        status: statusFilter,
         page,
         limit: 20,
         search: searchTerm || undefined,
@@ -77,52 +87,31 @@ export const AccountsPayablePage = () => {
       // Filtrar para incluir solicitações já programadas (SCHEDULED) ou concluídas (PAID/CLOSED)
       // AWAITING_SCHEDULING deve aparecer apenas em "Programação de Pagamentos"
       const filteredData = response.data.filter((request) => {
-        // Se tem parcelas, verificar se há parcelas não pagas ou se todas foram pagas
-        if (request.installments && request.installments.length > 0) {
-          const unpaidInstallments = request.installments.filter(i => !i.paidAt);
-          // Incluir se tem parcelas não pagas E está em SCHEDULED (já programado) OU se todas foram pagas (concluídas)
-          if (unpaidInstallments.length > 0) {
-            // Só incluir se já está programado (SCHEDULED), não se ainda está aguardando programação
-            return request.status === 'SCHEDULED';
+        // Primeiro, verificar se o status da solicitação já corresponde ao filtro da aba
+        // Para aba "Pendente", incluir se status é SCHEDULED
+        if (tabFilter === 'pending' && request.status === 'SCHEDULED') {
+          // Se tem parcelas, verificar se há parcelas não pagas
+          if (request.installments && request.installments.length > 0) {
+            const unpaidInstallments = request.installments.filter(i => !i.paidAt);
+            return unpaidInstallments.length > 0;
           }
-          // Se todas as parcelas foram pagas, incluir se estiver em PAID ou CLOSED (concluídas)
-          return request.status === 'PAID' || request.status === 'CLOSED';
+          return true;
         }
-        
-        // Comportamento padrão para solicitações sem parcelas
-        // Apenas SCHEDULED (já programado), PAID ou CLOSED (concluídas)
-        return ACCOUNTS_PAYABLE_STATUSES.includes(request.status);
+        // Para aba "Concluído", incluir se status é PAID ou CLOSED
+        if (tabFilter === 'completed' && (request.status === 'PAID' || request.status === 'CLOSED')) {
+          // Se tem parcelas, verificar se todas foram pagas
+          if (request.installments && request.installments.length > 0) {
+            const unpaidInstallments = request.installments.filter(i => !i.paidAt);
+            return unpaidInstallments.length === 0;
+          }
+          return true;
+        }
+        return false;
       });
       
-      // Filtrar por aba selecionada
-      let filteredByTab: PaymentRequest[] = [];
-      if (tabFilter === 'pending') {
-        filteredByTab = filteredData.filter((item) => {
-          // Se tem parcelas, verificar se há parcelas não pagas
-          if (item.installments && item.installments.length > 0) {
-            const unpaidInstallments = item.installments.filter(i => !i.paidAt);
-            // Incluir se tem parcelas não pagas E está em SCHEDULED (já programado)
-            return unpaidInstallments.length > 0 && item.status === 'SCHEDULED';
-          }
-          // Para solicitações sem parcelas, apenas SCHEDULED (já programado)
-          // AWAITING_SCHEDULING deve aparecer apenas em "Programação de Pagamentos"
-          return item.status === 'SCHEDULED';
-        });
-      } else {
-        filteredByTab = filteredData.filter((item) => {
-          // Se tem parcelas, só mostrar se TODAS foram pagas
-          if (item.installments && item.installments.length > 0) {
-            const unpaidInstallments = item.installments.filter(i => !i.paidAt);
-            return unpaidInstallments.length === 0 && (item.status === 'PAID' || item.status === 'CLOSED');
-          }
-          // Para solicitações sem parcelas, usar filtro de status padrão
-          return item.status === 'PAID' || item.status === 'CLOSED';
-        });
-      }
-      
-      setRequests(filteredByTab);
+      setRequests(filteredData);
       // Usar o total do backend como aproximação (pode ser ajustado se necessário)
-      setTotal(response.pagination?.total || filteredByTab.length);
+      setTotal(response.pagination?.total || filteredData.length);
       
       // Buscar todos os dados para calcular totais das abas (sem paginação)
       const { data: allData } = await japFinanceApi.listRequests({
