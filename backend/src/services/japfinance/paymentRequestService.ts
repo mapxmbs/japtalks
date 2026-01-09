@@ -1,6 +1,7 @@
 import { Prisma, $Enums } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { logger } from '../../utils/logger';
+import { adjustToStartOfDay, adjustToEndOfDay } from '../../utils/dateUtils';
 import { shouldSkipCompliance, areItemsSuppliers } from '../../types/costCenter';
 import { evaluateBudgetScenario } from './budgetEngine';
 import { NotificationService } from '../notificationService';
@@ -511,21 +512,45 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
   }
 
   const createdAtFilter: Prisma.DateTimeFilter = {};
+  
+  // Usar utilitário de data que evita problemas de timezone (mesma lógica do frontend)
   if ('startDate' in filters && filters.startDate) {
-    createdAtFilter.gte = filters.startDate;
+    const adjustedStart = adjustToStartOfDay(filters.startDate);
+    if (adjustedStart) {
+      createdAtFilter.gte = adjustedStart;
+    }
   }
 
   if ('endDate' in filters && filters.endDate) {
-    createdAtFilter.lte = filters.endDate;
+    const adjustedEnd = adjustToEndOfDay(filters.endDate);
+    if (adjustedEnd) {
+      createdAtFilter.lte = adjustedEnd;
+    }
   }
 
   // Suporte para createdStart/createdEnd (ListPaymentRequestsInput)
   if ('createdStart' in filters && filters.createdStart) {
-    createdAtFilter.gte = filters.createdStart;
+    const adjustedStart = adjustToStartOfDay(filters.createdStart);
+    if (adjustedStart) {
+      // Se já existe gte de startDate, usar o menor valor; senão, usar createdStart
+      if (createdAtFilter.gte) {
+        createdAtFilter.gte = adjustedStart < createdAtFilter.gte ? adjustedStart : createdAtFilter.gte;
+      } else {
+        createdAtFilter.gte = adjustedStart;
+      }
+    }
   }
 
   if ('createdEnd' in filters && filters.createdEnd) {
-    createdAtFilter.lte = filters.createdEnd;
+    const adjustedEnd = adjustToEndOfDay(filters.createdEnd);
+    if (adjustedEnd) {
+      // Se já existe lte de endDate, usar o maior valor; senão, usar createdEnd
+      if (createdAtFilter.lte) {
+        createdAtFilter.lte = adjustedEnd > createdAtFilter.lte ? adjustedEnd : createdAtFilter.lte;
+      } else {
+        createdAtFilter.lte = adjustedEnd;
+      }
+    }
   }
 
   if (Object.keys(createdAtFilter).length > 0) {
@@ -4266,27 +4291,27 @@ export class JAPFinanceService {
     departmentIds?: string[]
   ) {
     // Determinar período de datas PRIMEIRO (antes de buildBaseWhere para evitar conflito)
+    // Usar utilitário de data que evita problemas de timezone (mesma lógica do frontend)
     let startDate: Date;
     let endDate: Date;
-
+    
     if (filters.startDate) {
-      startDate = filters.startDate instanceof Date ? filters.startDate : new Date(filters.startDate);
+      const adjusted = adjustToStartOfDay(filters.startDate);
+      startDate = adjusted || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     } else {
       startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000); // Últimos 30 dias por padrão
     }
     
     if (filters.endDate) {
-      endDate = filters.endDate instanceof Date ? filters.endDate : new Date(filters.endDate);
+      const adjusted = adjustToEndOfDay(filters.endDate);
+      endDate = adjusted || new Date();
     } else {
       endDate = new Date();
     }
 
-    // Normalizar datas para início e fim do dia
-    const start = new Date(startDate);
-    start.setHours(0, 0, 0, 0);
-    
-    const end = new Date(endDate);
-    end.setHours(23, 59, 59, 999);
+    // Normalizar datas para início e fim do dia usando o utilitário
+    const start = adjustToStartOfDay(startDate) || startDate;
+    const end = adjustToEndOfDay(endDate) || endDate;
 
     // Criar filtros sem data para buildBaseWhere (vamos aplicar data depois)
     const filtersWithoutDate = { ...filters };

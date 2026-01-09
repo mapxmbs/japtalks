@@ -13,6 +13,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { logger } from '../../utils/logger';
 import { metricsCache, withCache, generateCacheKey } from '../../utils/cache';
+import { adjustToStartOfDay, adjustToEndOfDay } from '../../utils/dateUtils';
 import { DashboardFiltersInput } from '../../validation/japFinanceSchemas';
 
 interface MetricsResult {
@@ -116,37 +117,28 @@ function buildWhereClause(
   }
 
   // Filtro por datas de criação
+  // Usar utilitário de data que evita problemas de timezone (mesma lógica do frontend)
   if (filters.startDate) {
-    // Garantir que startDate seja o início do dia (00:00:00) no timezone local
-    // Converter para UTC para comparação com o banco de dados
-    const startDate = new Date(filters.startDate);
-    // Se a data foi criada a partir de uma string YYYY-MM-DD, pode estar em UTC
-    // Vamos garantir que seja interpretada como meia-noite local
-    const year = startDate.getFullYear();
-    const month = startDate.getMonth();
-    const day = startDate.getDate();
-    const startDateLocal = new Date(year, month, day, 0, 0, 0, 0);
-    const startDateISO = startDateLocal.toISOString();
-    conditions.push(`pr.created_at >= '${startDateISO}'`);
-    logger.debug('🔍 Filtro startDate aplicado', { 
-      original: filters.startDate, 
-      parsed: startDateISO 
-    });
+    const startDateLocal = adjustToStartOfDay(filters.startDate);
+    if (startDateLocal) {
+      const startDateISO = startDateLocal.toISOString();
+      conditions.push(`pr.created_at >= '${startDateISO}'`);
+      logger.debug('🔍 Filtro startDate aplicado', { 
+        original: filters.startDate, 
+        parsed: startDateISO 
+      });
+    }
   }
   if (filters.endDate) {
-    // Garantir que endDate seja o final do dia (23:59:59.999) no timezone local
-    // Converter para UTC para comparação com o banco de dados
-    const endDate = new Date(filters.endDate);
-    const year = endDate.getFullYear();
-    const month = endDate.getMonth();
-    const day = endDate.getDate();
-    const endDateLocal = new Date(year, month, day, 23, 59, 59, 999);
-    const endDateISO = endDateLocal.toISOString();
-    conditions.push(`pr.created_at <= '${endDateISO}'`);
-    logger.debug('🔍 Filtro endDate aplicado', { 
-      original: filters.endDate, 
-      parsed: endDateISO 
-    });
+    const endDateLocal = adjustToEndOfDay(filters.endDate);
+    if (endDateLocal) {
+      const endDateISO = endDateLocal.toISOString();
+      conditions.push(`pr.created_at <= '${endDateISO}'`);
+      logger.debug('🔍 Filtro endDate aplicado', { 
+        original: filters.endDate, 
+        parsed: endDateISO 
+      });
+    }
   }
 
   // Filtro por valor
