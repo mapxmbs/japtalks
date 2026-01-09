@@ -172,7 +172,9 @@ export const QuickDateFilter = ({
       ? `${format(new Date(startDate), 'dd/MM', { locale: ptBR })} - ${format(new Date(endDate), 'dd/MM', { locale: ptBR })}`
       : startDate
       ? `A partir de ${format(new Date(startDate), 'dd/MM', { locale: ptBR })}`
-      : `Até ${format(new Date(endDate), 'dd/MM', { locale: ptBR })}`
+      : endDate
+      ? `Até ${format(new Date(endDate), 'dd/MM', { locale: ptBR })}`
+      : label
     : label;
 
   return (
