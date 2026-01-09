@@ -81,9 +81,10 @@ export const createLocalDate = (dateInput: string | Date | null | undefined): Da
 };
 
 /**
- * Ajusta uma data para o início do dia (00:00:00.000) no timezone local
+ * Ajusta uma data para o início do dia (00:00:00.000) em UTC
+ * IMPORTANTE: Usa UTC porque o banco PostgreSQL armazena timestamps em UTC
  * @param dateInput - String de data no formato ISO ou objeto Date
- * @returns Date object no início do dia ou null se inválida
+ * @returns Date object no início do dia em UTC ou null se inválida
  */
 export const adjustToStartOfDay = (dateInput: string | Date | null | undefined): Date | null => {
   const localDate = createLocalDate(dateInput);
@@ -92,13 +93,15 @@ export const adjustToStartOfDay = (dateInput: string | Date | null | undefined):
   const year = localDate.getFullYear();
   const month = localDate.getMonth();
   const day = localDate.getDate();
-  return new Date(year, month, day, 0, 0, 0, 0);
+  // Criar data em UTC para comparar com banco PostgreSQL (que armazena em UTC)
+  return new Date(Date.UTC(year, month, day, 0, 0, 0, 0));
 };
 
 /**
- * Ajusta uma data para o fim do dia (23:59:59.999) no timezone local
+ * Ajusta uma data para o fim do dia (23:59:59.999) em UTC
+ * IMPORTANTE: Usa UTC porque o banco PostgreSQL armazena timestamps em UTC
  * @param dateInput - String de data no formato ISO ou objeto Date
- * @returns Date object no fim do dia ou null se inválida
+ * @returns Date object no fim do dia em UTC ou null se inválida
  */
 export const adjustToEndOfDay = (dateInput: string | Date | null | undefined): Date | null => {
   const localDate = createLocalDate(dateInput);
@@ -107,5 +110,6 @@ export const adjustToEndOfDay = (dateInput: string | Date | null | undefined): D
   const year = localDate.getFullYear();
   const month = localDate.getMonth();
   const day = localDate.getDate();
-  return new Date(year, month, day, 23, 59, 59, 999);
+  // Criar data em UTC para comparar com banco PostgreSQL (que armazena em UTC)
+  return new Date(Date.UTC(year, month, day, 23, 59, 59, 999));
 };
