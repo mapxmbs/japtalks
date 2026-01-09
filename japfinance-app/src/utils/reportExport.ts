@@ -45,15 +45,29 @@ export const exportToExcel = async (
   
   const workbook = XLSX.utils.book_new();
   
+  // Função auxiliar para formatar data sem problemas de timezone
+  const formatDateWithoutTimezone = (dateString: string | null | undefined): string => {
+    if (!dateString) return 'N/A';
+    try {
+      // Extrair apenas a parte da data (YYYY-MM-DD) da string ISO
+      const dateOnly = dateString.split('T')[0];
+      if (!dateOnly || !/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) return 'N/A';
+      const [year, month, day] = dateOnly.split('-');
+      return `${day}/${month}/${year}`;
+    } catch {
+      return 'N/A';
+    }
+  };
+
   // Aba 1: Listagem Completa (com data de vencimento)
   const listData = data.map((request) => ({
     'ID': request.id.slice(-8).toUpperCase(),
     'Solicitante': request.requester?.name || 'N/A',
-    'Data de Criação': format(new Date(request.createdAt), 'dd/MM/yyyy', { locale: ptBR }),
+    'Data de Criação': formatDateWithoutTimezone(request.createdAt),
     'Tipo': getRequestTypeLabel(request.requestType),
     'Status': getStatusLabel(request.status),
     'Valor (R$)': request.grossAmount,
-    'Data de Vencimento': format(new Date(request.dueDate), 'dd/MM/yyyy', { locale: ptBR }),
+    'Data de Vencimento': formatDateWithoutTimezone(request.dueDate),
     'Fornecedor': request.supplierName || 'N/A',
     'CNPJ': request.supplierCnpj || 'N/A',
     'Centro de Custo': request.costCenter,
@@ -202,15 +216,29 @@ export const exportToPDF = async (
     yPosition += 5;
   }
   
+  // Função auxiliar para formatar data sem problemas de timezone
+  const formatDateWithoutTimezone = (dateString: string | null | undefined): string => {
+    if (!dateString) return 'N/A';
+    try {
+      // Extrair apenas a parte da data (YYYY-MM-DD) da string ISO
+      const dateOnly = dateString.split('T')[0];
+      if (!dateOnly || !/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) return 'N/A';
+      const [year, month, day] = dateOnly.split('-');
+      return `${day}/${month}/${year}`;
+    } catch {
+      return 'N/A';
+    }
+  };
+
   // Tabela principal - Listagem Completa (com data de vencimento)
   const tableData = data.map((request) => [
     request.id.slice(-8).toUpperCase(),
     request.requester?.name || 'N/A',
-    format(new Date(request.createdAt), 'dd/MM/yyyy', { locale: ptBR }),
+    formatDateWithoutTimezone(request.createdAt),
     getRequestTypeLabel(request.requestType),
     getStatusLabel(request.status),
     formatCurrencyBRL(request.grossAmount),
-    format(new Date(request.dueDate), 'dd/MM/yyyy', { locale: ptBR }),
+    formatDateWithoutTimezone(request.dueDate),
     (request.supplierName || 'N/A').substring(0, 25),
     request.costCenter,
   ]);
