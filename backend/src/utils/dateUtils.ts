@@ -87,42 +87,98 @@ export const createLocalDate = (dateInput: string | Date | null | undefined): Da
 
 /**
  * Ajusta uma data para o início do dia (00:00:00.000) em UTC
- * IMPORTANTE: Para capturar TODO o dia, precisamos considerar o timezone do servidor
- * Estratégia: Criar data em UTC para o dia completo, garantindo que capture todas as horas
+ * IMPORTANTE: Extrai ano/mês/dia diretamente da string para evitar problemas de timezone
  * @param dateInput - String de data no formato ISO ou objeto Date
  * @returns Date object no início do dia em UTC ou null se inválida
  */
 export const adjustToStartOfDay = (dateInput: string | Date | null | undefined): Date | null => {
-  const localDate = createLocalDate(dateInput);
-  if (!localDate) return null;
+  if (!dateInput) return null;
   
-  const year = localDate.getFullYear();
-  const month = localDate.getMonth();
-  const day = localDate.getDate();
-  
-  // Criar data em UTC para o início do dia
-  // Isso garante que capturamos desde 00:00:00 UTC do dia selecionado
-  // até 23:59:59 UTC do mesmo dia, cobrindo todas as horas possíveis
-  return new Date(Date.UTC(year, month, day, 0, 0, 0, 0));
+  try {
+    let year: number;
+    let month: number;
+    let day: number;
+    
+    // Extrair ano/mês/dia diretamente da string para evitar problemas de timezone
+    if (typeof dateInput === 'string') {
+      const dateOnly = extractDateOnly(dateInput);
+      if (!dateOnly) return null;
+      const parts = dateOnly.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      const [y, m, d] = parts;
+      if (y === undefined || m === undefined || d === undefined) return null;
+      year = y;
+      month = m - 1; // Date.UTC usa mês 0-indexed
+      day = d;
+    } else if (dateInput instanceof Date) {
+      // Se for Date, extrair usando toISOString() para garantir o dia correto
+      const isoString = dateInput.toISOString();
+      const dateOnly = extractDateOnly(isoString);
+      if (!dateOnly) return null;
+      const parts = dateOnly.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      const [y, m, d] = parts;
+      if (y === undefined || m === undefined || d === undefined) return null;
+      year = y;
+      month = m - 1; // Date.UTC usa mês 0-indexed
+      day = d;
+    } else {
+      return null;
+    }
+    
+    // Criar data em UTC para o início do dia
+    // Isso garante que capturamos desde 00:00:00 UTC do dia selecionado
+    return new Date(Date.UTC(year, month, day, 0, 0, 0, 0));
+  } catch (error) {
+    return null;
+  }
 };
 
 /**
  * Ajusta uma data para o fim do dia (23:59:59.999) em UTC
- * IMPORTANTE: Para capturar TODO o dia, precisamos considerar o timezone do servidor
- * Estratégia: Criar data em UTC para o dia completo, garantindo que capture todas as horas
+ * IMPORTANTE: Extrai ano/mês/dia diretamente da string para evitar problemas de timezone
  * @param dateInput - String de data no formato ISO ou objeto Date
  * @returns Date object no fim do dia em UTC ou null se inválida
  */
 export const adjustToEndOfDay = (dateInput: string | Date | null | undefined): Date | null => {
-  const localDate = createLocalDate(dateInput);
-  if (!localDate) return null;
+  if (!dateInput) return null;
   
-  const year = localDate.getFullYear();
-  const month = localDate.getMonth();
-  const day = localDate.getDate();
-  
-  // Criar data em UTC para o fim do dia
-  // Isso garante que capturamos até 23:59:59.999 UTC do dia selecionado
-  // Cobrindo todas as horas possíveis do dia
-  return new Date(Date.UTC(year, month, day, 23, 59, 59, 999));
+  try {
+    let year: number;
+    let month: number;
+    let day: number;
+    
+    // Extrair ano/mês/dia diretamente da string para evitar problemas de timezone
+    if (typeof dateInput === 'string') {
+      const dateOnly = extractDateOnly(dateInput);
+      if (!dateOnly) return null;
+      const parts = dateOnly.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      const [y, m, d] = parts;
+      if (y === undefined || m === undefined || d === undefined) return null;
+      year = y;
+      month = m - 1; // Date.UTC usa mês 0-indexed
+      day = d;
+    } else if (dateInput instanceof Date) {
+      // Se for Date, extrair usando toISOString() para garantir o dia correto
+      const isoString = dateInput.toISOString();
+      const dateOnly = extractDateOnly(isoString);
+      if (!dateOnly) return null;
+      const parts = dateOnly.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      const [y, m, d] = parts;
+      if (y === undefined || m === undefined || d === undefined) return null;
+      year = y;
+      month = m - 1; // Date.UTC usa mês 0-indexed
+      day = d;
+    } else {
+      return null;
+    }
+    
+    // Criar data em UTC para o fim do dia
+    // Isso garante que capturamos até 23:59:59.999 UTC do dia selecionado
+    return new Date(Date.UTC(year, month, day, 23, 59, 59, 999));
+  } catch (error) {
+    return null;
+  }
 };
