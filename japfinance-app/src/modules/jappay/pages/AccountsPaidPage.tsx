@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Filter, CheckCircle2, Receipt, FileText, Upload, CheckSquare2, Square, Download, FileSpreadsheet, Loader2 } from 'lucide-react';
 import { japFinanceApi, filesApi } from '../../../services/japFinanceApi';
-import { PaymentRequest, PaymentRequestStatus, PaymentSchedule } from '../../../services/types';
+import { PaymentRequest, PaymentRequestStatus, PaymentSchedule, ListPaymentRequestsQuery } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
@@ -12,6 +12,9 @@ import { MetricCard } from '../../../components/ui/MetricCard';
 import { SearchBar } from '../../../components/ui/SearchBar';
 import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
 import { CardPagination } from '../../../components/ui/CardPagination';
+import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
+import { QuickDateFilter } from '../../../components/filters/QuickDateFilter';
+import { ReportGenerator } from '../../../components/reports/ReportGenerator';
 import { formatCurrencyBRL, formatDateLocal } from '../../../utils/transformers';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
@@ -59,6 +62,8 @@ export const AccountsPaidPage = () => {
   const [total, setTotal] = useState(0);
   const [sortBy, setSortBy] = useState<string>('dueDate');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
+  const [showReportGenerator, setShowReportGenerator] = useState(false);
 
   const handleDownloadReceipt = async (fileId: string, filename: string) => {
     try {
@@ -134,13 +139,14 @@ export const AccountsPaidPage = () => {
         page,
         limit: 20,
         search: searchTerm || undefined,
-        createdStart: createdStart || undefined,
-        createdEnd: createdEnd || undefined,
-        dueStart: paidStart || undefined,
-        dueEnd: paidEnd || undefined,
+        createdStart: createdStart || advancedFilters.createdStart || undefined,
+        createdEnd: createdEnd || advancedFilters.createdEnd || undefined,
+        dueStart: paidStart || advancedFilters.dueStart || undefined,
+        dueEnd: paidEnd || advancedFilters.dueEnd || undefined,
         excludePaymentMethod: 'CARD', // Excluir despesas de cartão (são faturas mensais, não entram no fluxo de pagamento)
         sortBy: sortBy || 'dueDate',
         sortOrder: sortBy ? sortOrder : 'asc',
+        ...advancedFilters,
       });
       
       // Filtrar no frontend para garantir que "Em Andamento" só mostre o que tem pagamentos
@@ -164,13 +170,80 @@ export const AccountsPaidPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [searchTerm, createdStart, createdEnd, paidStart, paidEnd, sortBy, sortOrder]);
+  }, [searchTerm, createdStart, createdEnd, paidStart, paidEnd, advancedFilters, sortBy, sortOrder]);
+
+  // Função para buscar todos os dados para relatório (ignorando paginação)
+  const fetchAllDataForReport = useCallback(async (): Promise<PaymentRequest[]> => {
+    const allRequests: PaymentRequest[] = [];
+    let currentPageNum = 1;
+    let hasMore = true;
+    const maxLimit = 100;
+
+    try {
+      while (hasMore) {
+        const response = await japFinanceApi.listRequests({
+          status: ACCOUNTS_PAID_STATUSES,
+          page: currentPageNum,
+          limit: maxLimit,
+          search: searchTerm || undefined,
+          createdStart: createdStart || advancedFilters.createdStart || undefined,
+          createdEnd: createdEnd || advancedFilters.createdEnd || undefined,
+          dueStart: paidStart || advancedFilters.dueStart || undefined,
+          dueEnd: paidEnd || advancedFilters.dueEnd || undefined,
+          excludePaymentMethod: 'CARD',
+          sortBy: sortBy || 'dueDate',
+          sortOrder: sortBy ? sortOrder : 'asc',
+          ...advancedFilters,
+        });
+
+        // Aplicar os mesmos filtros de lógica de negócio
+        const filteredData = response.data.filter(req => {
+          const hasInstallments = req.installments && req.installments.length > 0;
+          const hasPaidInstallments = hasInstallments && req.installments!.some(i => i.paidAt !== null);
+          
+          if (req.status === 'SCHEDULED') {
+            return hasPaidInstallments;
+          }
+          
+          return true;
+        });
+
+        // Filtrar por statusFilter se necessário
+        let finalData = filteredData;
+        if (statusFilter === 'completed') {
+          finalData = filteredData.filter(req => isRequestCompleted(req));
+        } else if (statusFilter === 'in_progress') {
+          finalData = filteredData.filter(req => {
+            const hasInstallments = req.installments && req.installments.length > 0;
+            const hasPaidInstallments = hasInstallments && req.installments!.some(i => i.paidAt !== null);
+            const hasUnpaidInstallments = hasInstallments && req.installments!.some(i => i.paidAt === null);
+            return hasPaidInstallments && hasUnpaidInstallments;
+          });
+        }
+
+        allRequests.push(...finalData);
+        const totalPages = Math.ceil((response.pagination?.total || 0) / maxLimit);
+        hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
+        currentPageNum++;
+
+        if (allRequests.length >= 10000) {
+          hasMore = false;
+        }
+      }
+
+      return allRequests;
+    } catch (error) {
+      console.error('Erro ao buscar todos os dados para relatório:', error);
+      toast.error('Erro ao carregar dados para relatório.');
+      return [];
+    }
+  }, [statusFilter, searchTerm, createdStart, createdEnd, paidStart, paidEnd, advancedFilters, sortBy, sortOrder]);
 
   useEffect(() => {
     setCurrentPage(1);
     fetchRequests(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchTerm, createdStart, createdEnd, paidStart, paidEnd, sortBy, sortOrder]);
+  }, [statusFilter, searchTerm, createdStart, createdEnd, paidStart, paidEnd, advancedFilters, sortBy, sortOrder]);
 
   // Abrir modal de detalhes se houver requestId na query string (vindo de notificação)
   useEffect(() => {
@@ -586,22 +659,60 @@ export const AccountsPaidPage = () => {
             placeholder="Buscar por fornecedor ou descrição..."
             className="flex-1 min-w-[200px]"
           />
-          <Button
-            variant={showAdvancedFilters ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-          >
-            <Filter className="h-4 w-4 mr-2" />
-            Datas
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setShowExportModal(true)}
-          >
-            <Download className="h-4 w-4 mr-2" />
-            Baixar Relatório
-          </Button>
+          <QuickDateFilter
+            onDateRangeChange={(start, end) => {
+              setPaidStart(start || '');
+              setPaidEnd(end || '');
+              setAdvancedFilters(prev => ({
+                ...prev,
+                dueStart: start,
+                dueEnd: end,
+              }));
+            }}
+            startDate={paidStart || advancedFilters.dueStart}
+            endDate={paidEnd || advancedFilters.dueEnd}
+            label="Vencimento"
+            className="shrink-0"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant={showAdvancedFilters ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+            >
+              <Filter className="h-4 w-4 mr-2" />
+              Filtros
+            </Button>
+            <Button
+              variant="info"
+              size="sm"
+              onClick={() => setShowReportGenerator(true)}
+              title="Gerar relatório completo"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              <span className="ml-2 hidden sm:inline">Relatório</span>
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setShowExportModal(true)}
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Baixar Relatório
+            </Button>
+          </div>
+          <AdvancedFilters
+            filters={advancedFilters}
+            onApply={(filters) => {
+              setAdvancedFilters(filters);
+              setShowAdvancedFilters(false);
+            }}
+            onClear={() => {
+              setAdvancedFilters({});
+            }}
+            isOpen={showAdvancedFilters}
+            onClose={() => setShowAdvancedFilters(false)}
+          />
         </div>
 
         {/* Filtros de Data Compactos/Retráteis */}
@@ -1105,6 +1216,14 @@ export const AccountsPaidPage = () => {
           onClose={() => setSelectedRequestForHistory(null)}
         />
       )}
+
+      <ReportGenerator
+        data={displayRequests}
+        isOpen={showReportGenerator}
+        onClose={() => setShowReportGenerator(false)}
+        defaultReportType="listagem"
+        fetchAllData={fetchAllDataForReport}
+      />
 
       {/* Modal de Exportação */}
       <OverlayModal

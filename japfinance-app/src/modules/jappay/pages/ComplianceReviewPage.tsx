@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ShieldCheck, FileCheck2, AlertTriangle } from 'lucide-react';
+import { ShieldCheck, FileCheck2, AlertTriangle, FileSpreadsheet } from 'lucide-react';
 import { japFinanceApi } from '../../../services/japFinanceApi';
 import { useModulePermissions } from '../../../contexts/ModulePermissionContext';
 import {
@@ -10,6 +10,7 @@ import {
   PaymentComplianceStatus,
   PaymentRequest,
   PaymentRequestStatus,
+  ListPaymentRequestsQuery,
 } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
@@ -19,6 +20,10 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { MetricCard } from '../../../components/ui/MetricCard';
 import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
 import { CardPagination } from '../../../components/ui/CardPagination';
+import { SearchBar } from '../../../components/ui/SearchBar';
+import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
+import { QuickDateFilter } from '../../../components/filters/QuickDateFilter';
+import { ReportGenerator } from '../../../components/reports/ReportGenerator';
 import { getComplianceStatusStyle } from '../../../utils/status';
 
 const TARGET_STATUSES: PaymentRequestStatus[] = [
@@ -44,6 +49,10 @@ export const ComplianceReviewPage = () => {
   const [total, setTotal] = useState(0);
   const [sortBy, setSortBy] = useState<string>('dueDate');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [showReportGenerator, setShowReportGenerator] = useState(false);
 
   const {
     register,
@@ -84,6 +93,8 @@ export const ComplianceReviewPage = () => {
         limit: 20,
         sortBy: sortBy || 'dueDate',
         sortOrder: sortBy ? sortOrder : 'asc',
+        search: searchTerm || undefined,
+        ...advancedFilters,
       });
       
       const data = response.data;
@@ -127,6 +138,8 @@ export const ComplianceReviewPage = () => {
       const { data: allData } = await japFinanceApi.listRequests({
         status: TARGET_STATUSES,
         limit: 100,
+        search: searchTerm || undefined,
+        ...advancedFilters,
       });
       setAllRequests(allData);
     } catch (error) {
@@ -135,7 +148,7 @@ export const ComplianceReviewPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [tabFilter, sortBy, sortOrder]);
+  }, [tabFilter, sortBy, sortOrder, searchTerm, advancedFilters]);
 
   // Calcular totais para as abas
   const tabCounts = useMemo(() => {
@@ -162,11 +175,72 @@ export const ComplianceReviewPage = () => {
   // Usar requests diretamente (já ordenados pelo backend)
   const sortedRequests = requests;
 
+  // Função para buscar todos os dados para relatório (ignorando paginação)
+  const fetchAllDataForReport = useCallback(async (): Promise<PaymentRequest[]> => {
+    let statusFilter: PaymentRequestStatus[] | undefined;
+    if (tabFilter === 'pending') {
+      statusFilter = ['COMPLIANCE_PENDING'];
+    } else {
+      statusFilter = TARGET_STATUSES;
+    }
+
+    const allRequests: PaymentRequest[] = [];
+    let currentPageNum = 1;
+    let hasMore = true;
+    const maxLimit = 100;
+
+    try {
+      while (hasMore) {
+        const response = await japFinanceApi.listRequests({
+          status: statusFilter,
+          page: currentPageNum,
+          limit: maxLimit,
+          search: searchTerm || undefined,
+          sortBy: sortBy || 'dueDate',
+          sortOrder: sortBy ? sortOrder : 'asc',
+          ...advancedFilters,
+        });
+
+        let data = response.data;
+
+        // Para "completed", filtrar apenas solicitações que têm compliance reviews
+        if (tabFilter === 'completed') {
+          data = data.filter((item) => {
+            const hasComplianceReview = item.complianceReviews && item.complianceReviews.length > 0;
+            const isCompletedStatus = 
+              item.status === 'COMPLIANCE_REJECTED' || 
+              item.status === 'AWAITING_SCHEDULING' ||
+              item.status === 'SCHEDULED' ||
+              item.status === 'PAID' ||
+              item.status === 'CLOSED';
+            
+            return hasComplianceReview && isCompletedStatus;
+          });
+        }
+
+        allRequests.push(...data);
+        const totalPages = Math.ceil((response.pagination?.total || 0) / maxLimit);
+        hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
+        currentPageNum++;
+
+        if (allRequests.length >= 10000) {
+          hasMore = false;
+        }
+      }
+
+      return allRequests;
+    } catch (error) {
+      console.error('Erro ao buscar todos os dados para relatório:', error);
+      toast.error('Erro ao carregar dados para relatório.');
+      return [];
+    }
+  }, [tabFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
+
   useEffect(() => {
     setCurrentPage(1);
     fetchRequests(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tabFilter, sortBy, sortOrder]);
+  }, [tabFilter, sortBy, sortOrder, searchTerm, advancedFilters]);
 
   const openComplianceModal = (request: PaymentRequest) => {
     const lastReview = request.complianceReviews?.[0];
@@ -244,6 +318,55 @@ export const ComplianceReviewPage = () => {
             activeTab={tabFilter}
             onChange={(id) => setTabFilter(id as ComplianceTabKey)}
             className="flex-1 min-w-[200px]"
+          />
+          <SearchBar
+            value={searchTerm}
+            onChange={setSearchTerm}
+            placeholder="Buscar por fornecedor, CNPJ, descrição..."
+            className="flex-1 min-w-[200px]"
+          />
+          <QuickDateFilter
+            onDateRangeChange={(start, end) => {
+              setAdvancedFilters(prev => ({
+                ...prev,
+                dueStart: start,
+                dueEnd: end,
+              }));
+            }}
+            startDate={advancedFilters.dueStart}
+            endDate={advancedFilters.dueEnd}
+            label="Vencimento"
+            className="shrink-0"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowAdvancedFilters(true)}
+            >
+              Filtros
+            </Button>
+            <Button
+              variant="info"
+              size="sm"
+              onClick={() => setShowReportGenerator(true)}
+              title="Gerar relatório"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              <span className="ml-2 hidden sm:inline">Relatório</span>
+            </Button>
+          </div>
+          <AdvancedFilters
+            filters={advancedFilters}
+            onApply={(filters) => {
+              setAdvancedFilters(filters);
+              setShowAdvancedFilters(false);
+            }}
+            onClear={() => {
+              setAdvancedFilters({});
+            }}
+            isOpen={showAdvancedFilters}
+            onClose={() => setShowAdvancedFilters(false)}
           />
         </div>
       </section>
@@ -386,6 +509,14 @@ export const ComplianceReviewPage = () => {
         request={selectedRequestForDetails}
         isOpen={!!selectedRequestForDetails}
         onClose={() => setSelectedRequestForDetails(null)}
+      />
+
+      <ReportGenerator
+        data={requests}
+        isOpen={showReportGenerator}
+        onClose={() => setShowReportGenerator(false)}
+        defaultReportType="listagem"
+        fetchAllData={fetchAllDataForReport}
       />
     </div>
   );

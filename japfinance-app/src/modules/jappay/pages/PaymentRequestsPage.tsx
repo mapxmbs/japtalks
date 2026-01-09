@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { PlusCircle, Filter, Table2, FileText, AlertCircle } from 'lucide-react';
+import { PlusCircle, Filter, Table2, FileText, AlertCircle, FileSpreadsheet } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { japFinanceApi, costCentersApi, filesApi } from '../../../services/japFinanceApi';
 import { Autocomplete } from '../../../components/ui/Autocomplete';
@@ -30,6 +30,8 @@ import { SearchBar } from '../../../components/ui/SearchBar';
 import { FilterTab, FilterTabs } from '../../../components/ui/FilterTabs';
 import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
 import { CardPagination } from '../../../components/ui/CardPagination';
+import { ReportGenerator } from '../../../components/reports/ReportGenerator';
+import { QuickDateFilter } from '../../../components/filters/QuickDateFilter';
 
 import {
   isRequestCompleted,
@@ -145,6 +147,7 @@ export const PaymentRequestsPage = () => {
   const [selectedRequestForEdit, setSelectedRequestForEdit] = useState<PaymentRequest | null>(null);
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [showReportGenerator, setShowReportGenerator] = useState(false);
 
   const {
     register,
@@ -520,6 +523,43 @@ export const PaymentRequestsPage = () => {
       if (!abortControllerRef.current?.signal.aborted) {
         setIsLoading(false);
       }
+    }
+  }, [statusFilter, searchTerm, advancedFilters]);
+
+  // Função para buscar todos os dados para relatório (ignorando paginação)
+  const fetchAllDataForReport = useCallback(async (): Promise<PaymentRequest[]> => {
+    const filters = STATUS_FILTERS[statusFilter].statuses;
+    const allRequests: PaymentRequest[] = [];
+    let currentPageNum = 1;
+    let hasMore = true;
+    const maxLimit = 100; // Limite máximo do backend
+
+    try {
+      while (hasMore) {
+        const response = await japFinanceApi.listRequests({
+          page: currentPageNum,
+          limit: maxLimit,
+          status: filters,
+          search: searchTerm || undefined,
+          ...advancedFilters,
+        });
+
+        allRequests.push(...response.data);
+        const totalPages = Math.ceil((response.pagination?.total || 0) / maxLimit);
+        hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
+        currentPageNum++;
+
+        // Limitar a 10.000 itens para relatórios (mais que suficiente)
+        if (allRequests.length >= 10000) {
+          hasMore = false;
+        }
+      }
+
+      return allRequests;
+    } catch (error) {
+      console.error('Erro ao buscar todos os dados para relatório:', error);
+      toast.error('Erro ao carregar dados para relatório.');
+      return [];
     }
   }, [statusFilter, searchTerm, advancedFilters]);
 
@@ -1123,6 +1163,19 @@ export const PaymentRequestsPage = () => {
             placeholder="Buscar por centro de custo, fornecedor ou documento..."
             className="flex-1 min-w-[200px]"
           />
+          <QuickDateFilter
+            onDateRangeChange={(start, end) => {
+              setAdvancedFilters(prev => ({
+                ...prev,
+                dueStart: start,
+                dueEnd: end,
+              }));
+            }}
+            startDate={advancedFilters.dueStart}
+            endDate={advancedFilters.dueEnd}
+            label="Vencimento"
+            className="shrink-0"
+          />
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="secondary"
@@ -1140,6 +1193,15 @@ export const PaymentRequestsPage = () => {
             >
               <Filter className="h-4 w-4" />
               <span className="ml-2 hidden sm:inline">Filtros</span>
+            </Button>
+            <Button
+              variant="info"
+              size="sm"
+              onClick={() => setShowReportGenerator(true)}
+              title="Gerar relatório"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              <span className="ml-2 hidden sm:inline">Relatório</span>
             </Button>
             <AdvancedFilters
               filters={advancedFilters}
@@ -2541,6 +2603,14 @@ export const PaymentRequestsPage = () => {
           fetchRequests();
           setSelectedRequestForEdit(null);
         }}
+      />
+
+      <ReportGenerator
+        data={statusFilter === 'all' ? allRequestsForSorting : requests}
+        isOpen={showReportGenerator}
+        onClose={() => setShowReportGenerator(false)}
+        defaultReportType="listagem"
+        fetchAllData={fetchAllDataForReport}
       />
     </div>
   );
