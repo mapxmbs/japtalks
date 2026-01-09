@@ -513,15 +513,28 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
 
   const createdAtFilter: Prisma.DateTimeFilter = {};
   
+  // Log inicial para verificar quais filtros chegaram
+  logger.info('🔍 Filtros de data recebidos', {
+    hasStartDate: 'startDate' in filters,
+    hasEndDate: 'endDate' in filters,
+    hasCreatedStart: 'createdStart' in filters,
+    hasCreatedEnd: 'createdEnd' in filters,
+    startDate: 'startDate' in filters ? filters.startDate : undefined,
+    endDate: 'endDate' in filters ? filters.endDate : undefined,
+    createdStart: 'createdStart' in filters ? filters.createdStart : undefined,
+    createdEnd: 'createdEnd' in filters ? filters.createdEnd : undefined,
+  });
+  
   // Usar utilitário de data que evita problemas de timezone (mesma lógica do frontend)
   if ('startDate' in filters && filters.startDate) {
     const adjustedStart = adjustToStartOfDay(filters.startDate);
     if (adjustedStart) {
       createdAtFilter.gte = adjustedStart;
-      logger.debug('🔍 Filtro startDate aplicado', {
+      logger.info('🔍 Filtro startDate aplicado', {
         original: filters.startDate,
         adjusted: adjustedStart.toISOString(),
-        local: adjustedStart.toLocaleString('pt-BR')
+        local: adjustedStart.toLocaleString('pt-BR'),
+        utc: adjustedStart.toUTCString()
       });
     }
   }
@@ -530,10 +543,11 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
     const adjustedEnd = adjustToEndOfDay(filters.endDate);
     if (adjustedEnd) {
       createdAtFilter.lte = adjustedEnd;
-      logger.debug('🔍 Filtro endDate aplicado', {
+      logger.info('🔍 Filtro endDate aplicado', {
         original: filters.endDate,
         adjusted: adjustedEnd.toISOString(),
-        local: adjustedEnd.toLocaleString('pt-BR')
+        local: adjustedEnd.toLocaleString('pt-BR'),
+        utc: adjustedEnd.toUTCString()
       });
     }
   }
@@ -548,10 +562,11 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
       } else {
         createdAtFilter.gte = adjustedStart;
       }
-      logger.debug('🔍 Filtro createdStart aplicado', {
+      logger.info('🔍 Filtro createdStart aplicado', {
         original: filters.createdStart,
         adjusted: adjustedStart.toISOString(),
-        local: adjustedStart.toLocaleString('pt-BR')
+        local: adjustedStart.toLocaleString('pt-BR'),
+        utc: adjustedStart.toUTCString()
       });
     }
   }
@@ -565,12 +580,21 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
       } else {
         createdAtFilter.lte = adjustedEnd;
       }
-      logger.debug('🔍 Filtro createdEnd aplicado', {
+      logger.info('🔍 Filtro createdEnd aplicado', {
         original: filters.createdEnd,
         adjusted: adjustedEnd.toISOString(),
-        local: adjustedEnd.toLocaleString('pt-BR')
+        local: adjustedEnd.toLocaleString('pt-BR'),
+        utc: adjustedEnd.toUTCString()
       });
     }
+  }
+  
+  // Log final do filtro criado
+  if (Object.keys(createdAtFilter).length > 0) {
+    logger.info('📋 Filtro createdAt final aplicado', {
+      gte: createdAtFilter.gte ? createdAtFilter.gte.toISOString() : undefined,
+      lte: createdAtFilter.lte ? createdAtFilter.lte.toISOString() : undefined,
+    });
   }
 
   if (Object.keys(createdAtFilter).length > 0) {
