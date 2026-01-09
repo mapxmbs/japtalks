@@ -1174,7 +1174,6 @@ export const AccountsPaidPage = () => {
         data={displayRequests}
         isOpen={showReportGenerator}
         onClose={() => setShowReportGenerator(false)}
-        defaultReportType="listagem"
         fetchAllData={fetchAllDataForReport}
       />
 

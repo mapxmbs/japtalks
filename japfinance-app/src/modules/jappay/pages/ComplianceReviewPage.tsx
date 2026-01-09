@@ -501,7 +501,6 @@ export const ComplianceReviewPage = () => {
         data={requests}
         isOpen={showReportGenerator}
         onClose={() => setShowReportGenerator(false)}
-        defaultReportType="listagem"
         fetchAllData={fetchAllDataForReport}
       />
     </div>

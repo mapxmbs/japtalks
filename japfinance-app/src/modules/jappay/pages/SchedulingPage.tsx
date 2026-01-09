@@ -262,10 +262,10 @@ export const SchedulingPage = () => {
           page: currentPageNum,
           limit: maxLimit,
           search: searchTerm || undefined,
-          dueStart: dueStart || advancedFilters.dueStart || undefined,
-          dueEnd: dueEnd || advancedFilters.dueEnd || undefined,
-          createdStart: createdStart || advancedFilters.createdStart || undefined,
-          createdEnd: createdEnd || advancedFilters.createdEnd || undefined,
+          dueStart: advancedFilters.dueStart || undefined,
+          dueEnd: advancedFilters.dueEnd || undefined,
+          createdStart: advancedFilters.createdStart || undefined,
+          createdEnd: advancedFilters.createdEnd || undefined,
           excludePaymentMethod: 'CARD',
           sortBy: sortBy || 'dueDate',
           sortOrder: sortBy ? sortOrder : 'asc',
@@ -1087,7 +1087,6 @@ export const SchedulingPage = () => {
         data={requests}
         isOpen={showReportGenerator}
         onClose={() => setShowReportGenerator(false)}
-        defaultReportType="listagem"
         fetchAllData={fetchAllDataForReport}
       />
     </div>

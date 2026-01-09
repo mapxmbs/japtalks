@@ -1007,7 +1007,6 @@ export const PaymentRequestsTablePage = () => {
           data={requests}
           isOpen={showReportGenerator}
           onClose={() => setShowReportGenerator(false)}
-          defaultReportType="listagem"
           fetchAllData={fetchAllDataForReport}
         />
       )}

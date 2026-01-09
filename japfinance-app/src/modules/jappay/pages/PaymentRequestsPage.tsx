@@ -2597,7 +2597,6 @@ export const PaymentRequestsPage = () => {
         data={statusFilter === 'all' ? allRequestsForSorting : requests}
         isOpen={showReportGenerator}
         onClose={() => setShowReportGenerator(false)}
-        defaultReportType="listagem"
         fetchAllData={fetchAllDataForReport}
       />
     </div>

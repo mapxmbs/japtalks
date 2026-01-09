@@ -1056,7 +1056,6 @@ export const CardExpensesPage = () => {
         data={requests}
         isOpen={showReportGenerator}
         onClose={() => setShowReportGenerator(false)}
-        defaultReportType="listagem"
         fetchAllData={fetchAllDataForReport}
       />
 
