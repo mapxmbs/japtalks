@@ -19,7 +19,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
     "framer-motion": "^11.0.3",
-    "japhub-shared": "^1.0.2",
+    "@japhub/shared": "file:../shared",
     "jspdf": "^2.5.1",
     "jspdf-autotable": "^3.8.0",
     "lucide-react": "^0.555.0",
