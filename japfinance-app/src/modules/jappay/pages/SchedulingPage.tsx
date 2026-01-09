@@ -84,9 +84,19 @@ export const SchedulingPage = () => {
     try {
       setIsLoading(true);
       
+      // Determinar statuses baseado na aba selecionada para otimizar a query do backend
+      let statusFilter: PaymentRequestStatus[] = [];
+      if (tabFilter === 'pending') {
+        // Para aba "Pendente", buscar apenas AWAITING_SCHEDULING
+        statusFilter = ['AWAITING_SCHEDULING'];
+      } else {
+        // Para aba "Concluído", buscar PAID e CLOSED
+        statusFilter = ['PAID', 'CLOSED'];
+      }
+      
       // Buscar com paginação do backend
       const response = await japFinanceApi.listRequests({
-        status: SCHEDULING_STATUSES,
+        status: statusFilter,
         page,
         limit: 20,
         search: searchTerm || undefined,
@@ -103,8 +113,19 @@ export const SchedulingPage = () => {
       
       // Filtrar para incluir solicitações com parcelas pendentes que têm schedules ou estão próximas do vencimento
       const filteredData = allData.filter((request) => {
+        // Primeiro, verificar se o status da solicitação já corresponde ao filtro da aba
+        // Para aba "Pendente", incluir se status é AWAITING_SCHEDULING
+        if (tabFilter === 'pending' && request.status === 'AWAITING_SCHEDULING') {
+          return true;
+        }
+        // Para aba "Concluído", incluir se status é PAID ou CLOSED
+        if (tabFilter === 'completed' && (request.status === 'PAID' || request.status === 'CLOSED')) {
+          return true;
+        }
+        
         // Se tem parcelas, verificar se há schedules pendentes ou parcelas próximas do vencimento
-        if (request.installments && request.installments.length > 0) {
+        // (apenas para aba "Pendente")
+        if (tabFilter === 'pending' && request.installments && request.installments.length > 0) {
           const unpaidInstallments = request.installments.filter(i => !i.paidAt);
           if (unpaidInstallments.length > 0) {
             // Verificar se há schedules pendentes para essas parcelas
@@ -136,11 +157,16 @@ export const SchedulingPage = () => {
           }
         }
         
-        // Comportamento padrão para solicitações sem parcelas
-        return SCHEDULING_STATUSES.includes(request.status);
+        // Para aba "Concluído", verificar se todas as parcelas foram pagas
+        if (tabFilter === 'completed' && request.installments && request.installments.length > 0) {
+          const allInstallmentsPaid = request.installments.every(i => i.paidAt !== null);
+          return allInstallmentsPaid;
+        }
+        
+        return false;
       });
       
-      // Filtrar por aba selecionada
+      // Filtrar por aba selecionada (filtro adicional para casos especiais de parcelas)
       let filteredByTab: PaymentRequest[] = [];
       if (tabFilter === 'pending') {
         // Mostrar apenas AWAITING_SCHEDULING (aguardando programação)
@@ -219,7 +245,7 @@ export const SchedulingPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [tabFilter, searchTerm, dueStart, dueEnd, createdStart, createdEnd]);
+  }, [tabFilter, searchTerm, dueStart, dueEnd, createdStart, createdEnd, sortBy, sortOrder]);
 
   // Calcular totais para as abas
   const tabCounts = useMemo(() => {
