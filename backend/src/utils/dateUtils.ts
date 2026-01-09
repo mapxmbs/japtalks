@@ -13,7 +13,8 @@ export const extractDateOnly = (dateString: string | null | undefined): string |
   
   try {
     // Extrair apenas a parte da data (YYYY-MM-DD)
-    const dateOnly = dateString.split('T')[0];
+    const dateOnly: string | undefined = dateString.split('T')[0];
+    if (!dateOnly) return null;
     // Validar formato YYYY-MM-DD
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
       return null;
@@ -46,7 +47,11 @@ export const createLocalDate = (dateInput: string | Date | null | undefined): Da
       if (!dateOnly) return null;
       const parts = dateOnly.split('-').map(Number);
       if (parts.length !== 3 || parts.some(isNaN)) return null;
-      [year, month, day] = parts;
+      const [y, m, d] = parts;
+      if (y === undefined || m === undefined || d === undefined) return null;
+      year = y;
+      month = m;
+      day = d;
     } 
     // Se for Date, extrair componentes locais diretamente (evita problemas de timezone)
     else if (dateInput instanceof Date) {
