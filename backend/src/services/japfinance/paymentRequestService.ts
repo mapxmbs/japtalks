@@ -514,7 +514,7 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
   const createdAtFilter: Prisma.DateTimeFilter = {};
   
   // Log inicial para verificar quais filtros chegaram
-  logger.info('🔍 Filtros de data recebidos', {
+  const logData = {
     hasStartDate: 'startDate' in filters,
     hasEndDate: 'endDate' in filters,
     hasCreatedStart: 'createdStart' in filters,
@@ -523,19 +523,24 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
     endDate: 'endDate' in filters ? filters.endDate : undefined,
     createdStart: 'createdStart' in filters ? filters.createdStart : undefined,
     createdEnd: 'createdEnd' in filters ? filters.createdEnd : undefined,
-  });
+  };
+  logger.info('🔍 Filtros de data recebidos', logData);
+  // Console.log para garantir visibilidade em produção
+  console.log('🔍 [FILTROS DE DATA] Filtros recebidos:', JSON.stringify(logData, null, 2));
   
   // Usar utilitário de data que evita problemas de timezone (mesma lógica do frontend)
   if ('startDate' in filters && filters.startDate) {
     const adjustedStart = adjustToStartOfDay(filters.startDate);
     if (adjustedStart) {
       createdAtFilter.gte = adjustedStart;
-      logger.info('🔍 Filtro startDate aplicado', {
+      const logData = {
         original: filters.startDate,
         adjusted: adjustedStart.toISOString(),
         local: adjustedStart.toLocaleString('pt-BR'),
         utc: adjustedStart.toUTCString()
-      });
+      };
+      logger.info('🔍 Filtro startDate aplicado', logData);
+      console.log('🔍 [FILTRO STARTDATE]', JSON.stringify(logData, null, 2));
     }
   }
 
@@ -543,12 +548,14 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
     const adjustedEnd = adjustToEndOfDay(filters.endDate);
     if (adjustedEnd) {
       createdAtFilter.lte = adjustedEnd;
-      logger.info('🔍 Filtro endDate aplicado', {
+      const logData = {
         original: filters.endDate,
         adjusted: adjustedEnd.toISOString(),
         local: adjustedEnd.toLocaleString('pt-BR'),
         utc: adjustedEnd.toUTCString()
-      });
+      };
+      logger.info('🔍 Filtro endDate aplicado', logData);
+      console.log('🔍 [FILTRO ENDDATE]', JSON.stringify(logData, null, 2));
     }
   }
 
@@ -562,12 +569,14 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
       } else {
         createdAtFilter.gte = adjustedStart;
       }
-      logger.info('🔍 Filtro createdStart aplicado', {
+      const logData = {
         original: filters.createdStart,
         adjusted: adjustedStart.toISOString(),
         local: adjustedStart.toLocaleString('pt-BR'),
         utc: adjustedStart.toUTCString()
-      });
+      };
+      logger.info('🔍 Filtro createdStart aplicado', logData);
+      console.log('🔍 [FILTRO CREATEDSTART]', JSON.stringify(logData, null, 2));
     }
   }
 
@@ -580,12 +589,14 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
       } else {
         createdAtFilter.lte = adjustedEnd;
       }
-      logger.info('🔍 Filtro createdEnd aplicado', {
+      const logData = {
         original: filters.createdEnd,
         adjusted: adjustedEnd.toISOString(),
         local: adjustedEnd.toLocaleString('pt-BR'),
         utc: adjustedEnd.toUTCString()
-      });
+      };
+      logger.info('🔍 Filtro createdEnd aplicado', logData);
+      console.log('🔍 [FILTRO CREATEDEND]', JSON.stringify(logData, null, 2));
     }
   }
   
@@ -593,10 +604,14 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
   if (Object.keys(createdAtFilter).length > 0) {
     const gteValue = createdAtFilter.gte;
     const lteValue = createdAtFilter.lte;
-    logger.info('📋 Filtro createdAt final aplicado', {
+    const logData = {
       gte: gteValue ? (gteValue instanceof Date ? gteValue.toISOString() : String(gteValue)) : undefined,
       lte: lteValue ? (lteValue instanceof Date ? lteValue.toISOString() : String(lteValue)) : undefined,
-    });
+    };
+    logger.info('📋 Filtro createdAt final aplicado', logData);
+    console.log('📋 [FILTRO FINAL CREATEDAT]', JSON.stringify(logData, null, 2));
+  } else {
+    console.log('⚠️ [FILTRO CREATEDAT] Nenhum filtro de data foi aplicado!');
   }
 
   if (Object.keys(createdAtFilter).length > 0) {

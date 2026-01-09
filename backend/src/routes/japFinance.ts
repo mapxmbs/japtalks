@@ -60,6 +60,15 @@ router.use(authenticateToken);
 router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
   const authReq = req as ModulePermissionRequest;
   try {
+    // Log inicial da requisição
+    console.log('📥 [ROTA /requests] Requisição recebida:', {
+      query: req.query,
+      hasCreatedStart: 'createdStart' in req.query,
+      hasCreatedEnd: 'createdEnd' in req.query,
+      createdStart: req.query['createdStart'],
+      createdEnd: req.query['createdEnd'],
+    });
+    
     // Preservar strings de data originais antes do Zod converter para Date
     // Isso evita problemas de timezone quando Zod converte "2026-01-15" para Date
     const originalDateStrings: { createdStart?: string; createdEnd?: string } = {};
@@ -69,6 +78,8 @@ router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res:
     if (req.query['createdEnd'] && typeof req.query['createdEnd'] === 'string') {
       originalDateStrings['createdEnd'] = req.query['createdEnd'];
     }
+    
+    console.log('📥 [ROTA /requests] Strings originais preservadas:', originalDateStrings);
 
     const parseResult = ListPaymentRequestsSchema.safeParse(req.query);
     if (!parseResult.success) {
