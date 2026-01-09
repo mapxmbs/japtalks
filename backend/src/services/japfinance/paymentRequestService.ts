@@ -591,9 +591,11 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
   
   // Log final do filtro criado
   if (Object.keys(createdAtFilter).length > 0) {
+    const gteValue = createdAtFilter.gte;
+    const lteValue = createdAtFilter.lte;
     logger.info('📋 Filtro createdAt final aplicado', {
-      gte: createdAtFilter.gte ? (createdAtFilter.gte instanceof Date ? createdAtFilter.gte.toISOString() : String(createdAtFilter.gte)) : undefined,
-      lte: createdAtFilter.lte ? (createdAtFilter.lte instanceof Date ? createdAtFilter.lte.toISOString() : String(createdAtFilter.lte)) : undefined,
+      gte: gteValue ? (gteValue instanceof Date ? gteValue.toISOString() : String(gteValue)) : undefined,
+      lte: lteValue ? (lteValue instanceof Date ? lteValue.toISOString() : String(lteValue)) : undefined,
     });
   }
 
