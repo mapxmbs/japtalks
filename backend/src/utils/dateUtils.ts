@@ -81,13 +81,11 @@ export const createLocalDate = (dateInput: string | Date | null | undefined): Da
 };
 
 /**
- * Ajusta uma data para o início do dia (00:00:00.000) no timezone local, convertida para UTC
- * IMPORTANTE: Cria a data no timezone local e converte para UTC para comparar com PostgreSQL
- * Exemplo: Se servidor está em UTC-3 e usuário seleciona 15/01/2026:
- *   - Início do dia local: 15/01/2026 00:00:00 UTC-3
- *   - Convertido para UTC: 15/01/2026 03:00:00 UTC
+ * Ajusta uma data para o início do dia (00:00:00.000) em UTC
+ * IMPORTANTE: Para capturar TODO o dia, precisamos considerar o timezone do servidor
+ * Estratégia: Criar data em UTC para o dia completo, garantindo que capture todas as horas
  * @param dateInput - String de data no formato ISO ou objeto Date
- * @returns Date object no início do dia convertido para UTC ou null se inválida
+ * @returns Date object no início do dia em UTC ou null se inválida
  */
 export const adjustToStartOfDay = (dateInput: string | Date | null | undefined): Date | null => {
   const localDate = createLocalDate(dateInput);
@@ -97,23 +95,18 @@ export const adjustToStartOfDay = (dateInput: string | Date | null | undefined):
   const month = localDate.getMonth();
   const day = localDate.getDate();
   
-  // Criar data no timezone local (00:00:00 do dia selecionado)
-  const localStartOfDay = new Date(year, month, day, 0, 0, 0, 0);
-  
-  // Converter para UTC para comparar com banco PostgreSQL
-  // O Date object já representa o momento correto, apenas precisamos garantir
-  // que quando comparado com o banco (que armazena em UTC), funcione corretamente
-  return localStartOfDay;
+  // Criar data em UTC para o início do dia
+  // Isso garante que capturamos desde 00:00:00 UTC do dia selecionado
+  // até 23:59:59 UTC do mesmo dia, cobrindo todas as horas possíveis
+  return new Date(Date.UTC(year, month, day, 0, 0, 0, 0));
 };
 
 /**
- * Ajusta uma data para o fim do dia (23:59:59.999) no timezone local, convertida para UTC
- * IMPORTANTE: Cria a data no timezone local e converte para UTC para comparar com PostgreSQL
- * Exemplo: Se servidor está em UTC-3 e usuário seleciona 15/01/2026:
- *   - Fim do dia local: 15/01/2026 23:59:59 UTC-3
- *   - Convertido para UTC: 16/01/2026 02:59:59 UTC
+ * Ajusta uma data para o fim do dia (23:59:59.999) em UTC
+ * IMPORTANTE: Para capturar TODO o dia, precisamos considerar o timezone do servidor
+ * Estratégia: Criar data em UTC para o dia completo, garantindo que capture todas as horas
  * @param dateInput - String de data no formato ISO ou objeto Date
- * @returns Date object no fim do dia convertido para UTC ou null se inválida
+ * @returns Date object no fim do dia em UTC ou null se inválida
  */
 export const adjustToEndOfDay = (dateInput: string | Date | null | undefined): Date | null => {
   const localDate = createLocalDate(dateInput);
@@ -123,11 +116,8 @@ export const adjustToEndOfDay = (dateInput: string | Date | null | undefined): D
   const month = localDate.getMonth();
   const day = localDate.getDate();
   
-  // Criar data no timezone local (23:59:59.999 do dia selecionado)
-  const localEndOfDay = new Date(year, month, day, 23, 59, 59, 999);
-  
-  // O Date object já representa o momento correto no timezone local
-  // Quando comparado com o banco (que armazena em UTC), o Prisma/PostgreSQL
-  // faz a conversão automaticamente
-  return localEndOfDay;
+  // Criar data em UTC para o fim do dia
+  // Isso garante que capturamos até 23:59:59.999 UTC do dia selecionado
+  // Cobrindo todas as horas possíveis do dia
+  return new Date(Date.UTC(year, month, day, 23, 59, 59, 999));
 };

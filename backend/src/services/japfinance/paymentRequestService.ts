@@ -518,6 +518,11 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
     const adjustedStart = adjustToStartOfDay(filters.startDate);
     if (adjustedStart) {
       createdAtFilter.gte = adjustedStart;
+      logger.debug('🔍 Filtro startDate aplicado', {
+        original: filters.startDate,
+        adjusted: adjustedStart.toISOString(),
+        local: adjustedStart.toLocaleString('pt-BR')
+      });
     }
   }
 
@@ -525,6 +530,11 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
     const adjustedEnd = adjustToEndOfDay(filters.endDate);
     if (adjustedEnd) {
       createdAtFilter.lte = adjustedEnd;
+      logger.debug('🔍 Filtro endDate aplicado', {
+        original: filters.endDate,
+        adjusted: adjustedEnd.toISOString(),
+        local: adjustedEnd.toLocaleString('pt-BR')
+      });
     }
   }
 
@@ -538,6 +548,11 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
       } else {
         createdAtFilter.gte = adjustedStart;
       }
+      logger.debug('🔍 Filtro createdStart aplicado', {
+        original: filters.createdStart,
+        adjusted: adjustedStart.toISOString(),
+        local: adjustedStart.toLocaleString('pt-BR')
+      });
     }
   }
 
@@ -550,6 +565,11 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
       } else {
         createdAtFilter.lte = adjustedEnd;
       }
+      logger.debug('🔍 Filtro createdEnd aplicado', {
+        original: filters.createdEnd,
+        adjusted: adjustedEnd.toISOString(),
+        local: adjustedEnd.toLocaleString('pt-BR')
+      });
     }
   }
 
