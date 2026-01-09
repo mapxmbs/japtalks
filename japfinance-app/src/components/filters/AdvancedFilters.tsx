@@ -4,6 +4,71 @@ import { Button } from '../ui/Button';
 import { Drawer } from '../ui/Drawer';
 import { CurrencyInput } from '../ui/CurrencyInput';
 import { ListPaymentRequestsQuery } from '../../services/types';
+import clsx from 'clsx';
+
+type QuickPeriod = 'today' | 'last7days' | 'last30days' | 'thisMonth' | 'lastMonth' | 'none';
+
+const QUICK_PERIODS: Array<{ id: QuickPeriod; label: string }> = [
+  { id: 'today', label: 'Hoje' },
+  { id: 'last7days', label: 'Últimos 7 dias' },
+  { id: 'last30days', label: 'Últimos 30 dias' },
+  { id: 'thisMonth', label: 'Este mês' },
+  { id: 'lastMonth', label: 'Mês anterior' },
+  { id: 'none', label: 'Limpar' },
+];
+
+const getPeriodDates = (period: QuickPeriod): { start: string; end: string } | null => {
+  const today = new Date();
+  today.setHours(23, 59, 59, 999);
+  
+  switch (period) {
+    case 'today': {
+      const start = new Date(today);
+      start.setHours(0, 0, 0, 0);
+      return {
+        start: start.toISOString().split('T')[0],
+        end: today.toISOString().split('T')[0],
+      };
+    }
+    case 'last7days': {
+      const start = new Date(today);
+      start.setDate(start.getDate() - 6);
+      start.setHours(0, 0, 0, 0);
+      return {
+        start: start.toISOString().split('T')[0],
+        end: today.toISOString().split('T')[0],
+      };
+    }
+    case 'last30days': {
+      const start = new Date(today);
+      start.setDate(start.getDate() - 29);
+      start.setHours(0, 0, 0, 0);
+      return {
+        start: start.toISOString().split('T')[0],
+        end: today.toISOString().split('T')[0],
+      };
+    }
+    case 'thisMonth': {
+      const start = new Date(today.getFullYear(), today.getMonth(), 1);
+      return {
+        start: start.toISOString().split('T')[0],
+        end: today.toISOString().split('T')[0],
+      };
+    }
+    case 'lastMonth': {
+      const lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      const lastDay = new Date(today.getFullYear(), today.getMonth(), 0);
+      return {
+        start: lastMonth.toISOString().split('T')[0],
+        end: lastDay.toISOString().split('T')[0],
+      };
+    }
+    case 'none':
+      return null;
+    default:
+      return null;
+  }
+};
 
 interface AdvancedFiltersProps {
   filters: Partial<ListPaymentRequestsQuery>;
@@ -15,10 +80,40 @@ interface AdvancedFiltersProps {
 
 export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: AdvancedFiltersProps) => {
   const [localFilters, setLocalFilters] = useState<Partial<ListPaymentRequestsQuery>>(filters);
+  const [selectedDuePeriod, setSelectedDuePeriod] = useState<QuickPeriod | null>(null);
+  const [selectedCreatedPeriod, setSelectedCreatedPeriod] = useState<QuickPeriod | null>(null);
 
   // Sincronizar filtros locais quando props mudarem
   useEffect(() => {
     setLocalFilters(filters);
+    
+    // Detectar período de vencimento atual
+    let foundDuePeriod: QuickPeriod | null = null;
+    if (filters.dueStart && filters.dueEnd) {
+      for (const period of QUICK_PERIODS) {
+        if (period.id === 'none') continue;
+        const dates = getPeriodDates(period.id);
+        if (dates && dates.start === filters.dueStart && dates.end === filters.dueEnd) {
+          foundDuePeriod = period.id;
+          break;
+        }
+      }
+    }
+    setSelectedDuePeriod(foundDuePeriod);
+    
+    // Detectar período de criação atual
+    let foundCreatedPeriod: QuickPeriod | null = null;
+    if (filters.createdStart && filters.createdEnd) {
+      for (const period of QUICK_PERIODS) {
+        if (period.id === 'none') continue;
+        const dates = getPeriodDates(period.id);
+        if (dates && dates.start === filters.createdStart && dates.end === filters.createdEnd) {
+          foundCreatedPeriod = period.id;
+          break;
+        }
+      }
+    }
+    setSelectedCreatedPeriod(foundCreatedPeriod);
   }, [filters]);
 
   const hasActiveFilters = 
@@ -82,25 +177,70 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
               <Calendar className="h-4 w-4" />
               Período de Vencimento
             </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              <label className="flex flex-col gap-1 text-sm">
-                Data inicial
-                <input
-                  type="date"
-                  value={localFilters.dueStart || ''}
-                  onChange={(e) => setLocalFilters({ ...localFilters, dueStart: e.target.value || undefined })}
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                Data final
-                <input
-                  type="date"
-                  value={localFilters.dueEnd || ''}
-                  onChange={(e) => setLocalFilters({ ...localFilters, dueEnd: e.target.value || undefined })}
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                />
-              </label>
+            
+            {/* Períodos Rápidos */}
+            <div>
+              <div className="text-xs font-medium text-japhub-gray-medium mb-2">Períodos Rápidos</div>
+              <div className="grid grid-cols-3 gap-2">
+                {QUICK_PERIODS.map((period) => (
+                  <button
+                    key={period.id}
+                    type="button"
+                    onClick={() => {
+                      if (period.id === 'none') {
+                        setLocalFilters({ ...localFilters, dueStart: undefined, dueEnd: undefined });
+                        setSelectedDuePeriod(null);
+                      } else {
+                        const dates = getPeriodDates(period.id);
+                        if (dates) {
+                          setLocalFilters({ ...localFilters, dueStart: dates.start, dueEnd: dates.end });
+                          setSelectedDuePeriod(period.id);
+                        }
+                      }
+                    }}
+                    className={clsx(
+                      'px-2.5 py-1.5 text-xs rounded-lg border transition-all text-center',
+                      selectedDuePeriod === period.id
+                        ? 'border-info-500 bg-info-50 text-info-700 font-medium'
+                        : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 text-japhub-gray-dark'
+                    )}
+                  >
+                    {period.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            
+            {/* Período Personalizado */}
+            <div className="border-t border-neutral-200 pt-3">
+              <div className="text-xs font-medium text-japhub-gray-medium mb-2">Período Personalizado</div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="flex flex-col gap-1 text-sm">
+                  Data inicial
+                  <input
+                    type="date"
+                    value={localFilters.dueStart || ''}
+                    onChange={(e) => {
+                      setLocalFilters({ ...localFilters, dueStart: e.target.value || undefined });
+                      setSelectedDuePeriod(null);
+                    }}
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  Data final
+                  <input
+                    type="date"
+                    value={localFilters.dueEnd || ''}
+                    onChange={(e) => {
+                      setLocalFilters({ ...localFilters, dueEnd: e.target.value || undefined });
+                      setSelectedDuePeriod(null);
+                    }}
+                    min={localFilters.dueStart || undefined}
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  />
+                </label>
+              </div>
             </div>
           </div>
 
@@ -110,25 +250,70 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
               <Calendar className="h-4 w-4" />
               Período de Criação
             </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              <label className="flex flex-col gap-1 text-sm">
-                Data inicial
-                <input
-                  type="date"
-                  value={localFilters.createdStart || ''}
-                  onChange={(e) => setLocalFilters({ ...localFilters, createdStart: e.target.value || undefined })}
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                Data final
-                <input
-                  type="date"
-                  value={localFilters.createdEnd || ''}
-                  onChange={(e) => setLocalFilters({ ...localFilters, createdEnd: e.target.value || undefined })}
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                />
-              </label>
+            
+            {/* Períodos Rápidos */}
+            <div>
+              <div className="text-xs font-medium text-japhub-gray-medium mb-2">Períodos Rápidos</div>
+              <div className="grid grid-cols-3 gap-2">
+                {QUICK_PERIODS.map((period) => (
+                  <button
+                    key={period.id}
+                    type="button"
+                    onClick={() => {
+                      if (period.id === 'none') {
+                        setLocalFilters({ ...localFilters, createdStart: undefined, createdEnd: undefined });
+                        setSelectedCreatedPeriod(null);
+                      } else {
+                        const dates = getPeriodDates(period.id);
+                        if (dates) {
+                          setLocalFilters({ ...localFilters, createdStart: dates.start, createdEnd: dates.end });
+                          setSelectedCreatedPeriod(period.id);
+                        }
+                      }
+                    }}
+                    className={clsx(
+                      'px-2.5 py-1.5 text-xs rounded-lg border transition-all text-center',
+                      selectedCreatedPeriod === period.id
+                        ? 'border-info-500 bg-info-50 text-info-700 font-medium'
+                        : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 text-japhub-gray-dark'
+                    )}
+                  >
+                    {period.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            
+            {/* Período Personalizado */}
+            <div className="border-t border-neutral-200 pt-3">
+              <div className="text-xs font-medium text-japhub-gray-medium mb-2">Período Personalizado</div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="flex flex-col gap-1 text-sm">
+                  Data inicial
+                  <input
+                    type="date"
+                    value={localFilters.createdStart || ''}
+                    onChange={(e) => {
+                      setLocalFilters({ ...localFilters, createdStart: e.target.value || undefined });
+                      setSelectedCreatedPeriod(null);
+                    }}
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  Data final
+                  <input
+                    type="date"
+                    value={localFilters.createdEnd || ''}
+                    onChange={(e) => {
+                      setLocalFilters({ ...localFilters, createdEnd: e.target.value || undefined });
+                      setSelectedCreatedPeriod(null);
+                    }}
+                    min={localFilters.createdStart || undefined}
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  />
+                </label>
+              </div>
             </div>
           </div>
 

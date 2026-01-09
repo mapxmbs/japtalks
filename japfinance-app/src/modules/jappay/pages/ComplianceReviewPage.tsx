@@ -22,7 +22,6 @@ import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
 import { CardPagination } from '../../../components/ui/CardPagination';
 import { SearchBar } from '../../../components/ui/SearchBar';
 import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
-import { QuickDateFilter } from '../../../components/filters/QuickDateFilter';
 import { ReportGenerator } from '../../../components/reports/ReportGenerator';
 import { getComplianceStatusStyle } from '../../../utils/status';
 
@@ -324,19 +323,6 @@ export const ComplianceReviewPage = () => {
             onChange={setSearchTerm}
             placeholder="Buscar por fornecedor, CNPJ, descrição..."
             className="flex-1 min-w-[200px]"
-          />
-          <QuickDateFilter
-            onDateRangeChange={(start, end) => {
-              setAdvancedFilters(prev => ({
-                ...prev,
-                dueStart: start,
-                dueEnd: end,
-              }));
-            }}
-            startDate={advancedFilters.dueStart}
-            endDate={advancedFilters.dueEnd}
-            label="Vencimento"
-            className="shrink-0"
           />
           <div className="flex flex-wrap items-center gap-2">
             <Button

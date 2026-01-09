@@ -17,7 +17,6 @@ import { SearchBar } from '../../../components/ui/SearchBar';
 import { FilterTab, FilterTabs } from '../../../components/ui/FilterTabs';
 import { CardPagination } from '../../../components/ui/CardPagination';
 import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
-import { QuickDateFilter } from '../../../components/filters/QuickDateFilter';
 import { ReportGenerator } from '../../../components/reports/ReportGenerator';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import { MetricCard } from '../../../components/ui/MetricCard';
@@ -639,20 +638,6 @@ export const CardExpensesPage = () => {
               className="w-full"
             />
           </div>
-          
-          <QuickDateFilter
-            onDateRangeChange={(start, end) => {
-              setAdvancedFilters(prev => ({
-                ...prev,
-                dueStart: start,
-                dueEnd: end,
-              }));
-            }}
-            startDate={advancedFilters.dueStart}
-            endDate={advancedFilters.dueEnd}
-            label="Vencimento"
-            className="shrink-0"
-          />
           
           <div className="flex items-center gap-3 flex-wrap">
             <Button

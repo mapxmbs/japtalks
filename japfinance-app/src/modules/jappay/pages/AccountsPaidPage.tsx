@@ -13,7 +13,6 @@ import { SearchBar } from '../../../components/ui/SearchBar';
 import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
 import { CardPagination } from '../../../components/ui/CardPagination';
 import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
-import { QuickDateFilter } from '../../../components/filters/QuickDateFilter';
 import { ReportGenerator } from '../../../components/reports/ReportGenerator';
 import { formatCurrencyBRL, formatDateLocal } from '../../../utils/transformers';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
@@ -50,10 +49,6 @@ export const AccountsPaidPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<AccountsPaidFilterKey>('all');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
-  const [paidStart, setPaidStart] = useState<string>('');
-  const [paidEnd, setPaidEnd] = useState<string>('');
-  const [createdStart, setCreatedStart] = useState<string>('');
-  const [createdEnd, setCreatedEnd] = useState<string>('');
   const [updatingInvoiceLaunched, setUpdatingInvoiceLaunched] = useState<string | null>(null);
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
   const [showExportModal, setShowExportModal] = useState(false);
@@ -152,10 +147,6 @@ export const AccountsPaidPage = () => {
         page,
         limit: 20,
         search: searchTerm || undefined,
-        createdStart: createdStart || advancedFilters.createdStart || undefined,
-        createdEnd: createdEnd || advancedFilters.createdEnd || undefined,
-        dueStart: paidStart || advancedFilters.dueStart || undefined,
-        dueEnd: paidEnd || advancedFilters.dueEnd || undefined,
         excludePaymentMethod: 'CARD', // Excluir despesas de cartão (são faturas mensais, não entram no fluxo de pagamento)
         sortBy: sortBy || 'dueDate',
         sortOrder: sortBy ? sortOrder : 'asc',
@@ -183,7 +174,7 @@ export const AccountsPaidPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [statusFilter, searchTerm, createdStart, createdEnd, paidStart, paidEnd, advancedFilters, sortBy, sortOrder]);
+  }, [searchTerm, advancedFilters, sortBy, sortOrder]);
 
   // Função para buscar todos os dados para relatório (ignorando paginação)
   const fetchAllDataForReport = useCallback(async (): Promise<PaymentRequest[]> => {
@@ -199,10 +190,6 @@ export const AccountsPaidPage = () => {
           page: currentPageNum,
           limit: maxLimit,
           search: searchTerm || undefined,
-          createdStart: createdStart || advancedFilters.createdStart || undefined,
-          createdEnd: createdEnd || advancedFilters.createdEnd || undefined,
-          dueStart: paidStart || advancedFilters.dueStart || undefined,
-          dueEnd: paidEnd || advancedFilters.dueEnd || undefined,
           excludePaymentMethod: 'CARD',
           sortBy: sortBy || 'dueDate',
           sortOrder: sortBy ? sortOrder : 'asc',
@@ -250,13 +237,13 @@ export const AccountsPaidPage = () => {
       toast.error('Erro ao carregar dados para relatório.');
       return [];
     }
-  }, [statusFilter, searchTerm, createdStart, createdEnd, paidStart, paidEnd, advancedFilters, sortBy, sortOrder]);
+  }, [statusFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
 
   useEffect(() => {
     setCurrentPage(1);
     fetchRequests(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter, searchTerm, createdStart, createdEnd, paidStart, paidEnd, advancedFilters, sortBy, sortOrder]);
+  }, [statusFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
 
   // Abrir modal de detalhes se houver requestId na query string (vindo de notificação)
   useEffect(() => {
@@ -629,8 +616,8 @@ export const AccountsPaidPage = () => {
       // Determinar período para o relatório
       // Se não há filtro de data, usar data atual
       const today = new Date().toISOString().split('T')[0];
-      const reportStart = paidStart || today;
-      const reportEnd = paidEnd || today;
+      const reportStart = advancedFilters.dueStart || today;
+      const reportEnd = advancedFilters.dueEnd || today;
       
       // Gerar dados do relatório
       const reportData = generatePaymentReportData(requests, reportStart, reportEnd);
@@ -672,26 +659,11 @@ export const AccountsPaidPage = () => {
             placeholder="Buscar por fornecedor ou descrição..."
             className="flex-1 min-w-[200px]"
           />
-          <QuickDateFilter
-            onDateRangeChange={(start, end) => {
-              setPaidStart(start || '');
-              setPaidEnd(end || '');
-              setAdvancedFilters(prev => ({
-                ...prev,
-                dueStart: start,
-                dueEnd: end,
-              }));
-            }}
-            startDate={paidStart || advancedFilters.dueStart}
-            endDate={paidEnd || advancedFilters.dueEnd}
-            label="Vencimento"
-            className="shrink-0"
-          />
           <div className="flex flex-wrap items-center gap-2">
             <Button
-              variant={showAdvancedFilters ? 'primary' : 'secondary'}
+              variant="secondary"
               size="sm"
-              onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+              onClick={() => setShowAdvancedFilters(true)}
             >
               <Filter className="h-4 w-4 mr-2" />
               Filtros
@@ -727,50 +699,18 @@ export const AccountsPaidPage = () => {
             onClose={() => setShowAdvancedFilters(false)}
           />
         </div>
-
-        {/* Filtros de Data Compactos/Retráteis */}
-        {showAdvancedFilters && (
-          <div className="grid gap-4 md:grid-cols-4 pt-4 border-t border-neutral-100 animate-in fade-in slide-in-from-top-2">
-            <label className="flex flex-col gap-1 text-xs font-medium text-japhub-gray-medium">
-              Pagamento Inicial
-              <input
-                type="date"
-                value={paidStart}
-                onChange={(e) => setPaidStart(e.target.value)}
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs font-medium text-japhub-gray-medium">
-              Pagamento Final
-              <input
-                type="date"
-                value={paidEnd}
-                onChange={(e) => setPaidEnd(e.target.value)}
-                min={paidStart || undefined}
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs font-medium text-japhub-gray-medium">
-              Criação Inicial
-              <input
-                type="date"
-                value={createdStart}
-                onChange={(e) => setCreatedStart(e.target.value)}
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs font-medium text-japhub-gray-medium">
-              Criação Final
-              <input
-                type="date"
-                value={createdEnd}
-                onChange={(e) => setCreatedEnd(e.target.value)}
-                min={createdStart || undefined}
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-              />
-            </label>
-          </div>
-        )}
+        <AdvancedFilters
+          filters={advancedFilters}
+          onApply={(filters) => {
+            setAdvancedFilters(filters);
+            setShowAdvancedFilters(false);
+          }}
+          onClear={() => {
+            setAdvancedFilters({});
+          }}
+          isOpen={showAdvancedFilters}
+          onClose={() => setShowAdvancedFilters(false)}
+        />
       </section>
 
       {/* Métricas */}
@@ -1249,10 +1189,10 @@ export const AccountsPaidPage = () => {
             <p className="mb-2">
               Selecione o formato desejado para exportar o relatório de pagamentos realizados.
             </p>
-            {paidStart || paidEnd ? (
+            {advancedFilters.dueStart || advancedFilters.dueEnd ? (
               <p className="text-xs">
-                Período: {paidStart ? formatDateLocal(paidStart) : 'Início'} 
-                {paidEnd && paidStart !== paidEnd ? ` a ${formatDateLocal(paidEnd)}` : ''}
+                Período: {advancedFilters.dueStart ? formatDateLocal(advancedFilters.dueStart) : 'Início'} 
+                {advancedFilters.dueEnd && advancedFilters.dueStart !== advancedFilters.dueEnd ? ` a ${formatDateLocal(advancedFilters.dueEnd)}` : ''}
               </p>
             ) : (
               <p className="text-xs">

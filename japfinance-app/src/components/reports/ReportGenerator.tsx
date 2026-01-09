@@ -3,7 +3,7 @@ import { FileSpreadsheet, FileText, Download, X, Eye, Loader2 } from 'lucide-rea
 import { Button } from '../ui/Button';
 import { OverlayModal } from '../ui/OverlayModal';
 import { PaymentRequest } from '../../services/types';
-import { exportToExcel, exportToPDF, ReportType, ReportOptions } from '../../utils/reportExport';
+import { exportToExcel, exportToPDF, ReportOptions } from '../../utils/reportExport';
 import { formatCurrencyBRL } from '../../utils/transformers';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -12,64 +12,22 @@ interface ReportGeneratorProps {
   data: PaymentRequest[];
   isOpen: boolean;
   onClose: () => void;
-  defaultReportType?: ReportType;
   defaultOptions?: ReportOptions;
   fetchAllData?: () => Promise<PaymentRequest[]>;
 }
-
-const REPORT_TYPES: Array<{ value: ReportType; label: string; description: string }> = [
-  {
-    value: 'listagem',
-    label: 'Listagem Completa',
-    description: 'Todas as solicitações com todos os dados',
-  },
-  {
-    value: 'resumo',
-    label: 'Resumo Executivo',
-    description: 'Totais, médias e contagens gerais',
-  },
-  {
-    value: 'por_status',
-    label: 'Por Status',
-    description: 'Agrupado por status das solicitações',
-  },
-  {
-    value: 'por_centro_custo',
-    label: 'Por Centro de Custo',
-    description: 'Agrupado por centro de custo',
-  },
-  {
-    value: 'por_fornecedor',
-    label: 'Por Fornecedor',
-    description: 'Agrupado por fornecedor/empresa',
-  },
-  {
-    value: 'fluxo_caixa',
-    label: 'Fluxo de Caixa',
-    description: 'Previsão de pagamentos por período',
-  },
-  {
-    value: 'personalizado',
-    label: 'Personalizado',
-    description: 'Combine múltiplos filtros e colunas',
-  },
-];
 
 export const ReportGenerator = ({
   data,
   isOpen,
   onClose,
-  defaultReportType = 'listagem',
   defaultOptions = {},
   fetchAllData,
 }: ReportGeneratorProps) => {
-  const [reportType, setReportType] = useState<ReportType>(defaultReportType);
   const [exportFormat, setExportFormat] = useState<'excel' | 'pdf'>('excel');
   const [isExporting, setIsExporting] = useState(false);
   const [isLoadingData, setIsLoadingData] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [title, setTitle] = useState(defaultOptions.title || 'Relatório de Solicitações');
-  const [includeSummary, setIncludeSummary] = useState(defaultOptions.includeSummary ?? true);
   const [reportData, setReportData] = useState<PaymentRequest[]>(data);
 
   // Atualizar dados quando props mudarem
@@ -151,16 +109,12 @@ export const ReportGenerator = ({
     try {
       const options: ReportOptions = {
         title,
-        includeSummary,
-        groupBy: reportType === 'por_status' ? 'status' :
-                reportType === 'por_centro_custo' ? 'costCenter' :
-                reportType === 'por_fornecedor' ? 'supplier' : undefined,
       };
 
       if (exportFormat === 'excel') {
-        await exportToExcel(dataToExport, reportType, options);
+        await exportToExcel(dataToExport, 'listagem', options);
       } else {
-        await exportToPDF(dataToExport, reportType, options);
+        await exportToPDF(dataToExport, 'listagem', options);
       }
 
       onClose();
@@ -175,29 +129,20 @@ export const ReportGenerator = ({
   if (!isOpen) return null;
 
   return (
-    <OverlayModal isOpen={isOpen} onClose={onClose} title="Gerar Relatório">
+    <OverlayModal isOpen={isOpen} onClose={onClose} title="Gerar Relatório Completo">
       <div className="space-y-6">
-        {/* Tipo de Relatório */}
-        <div>
-          <label className="block text-sm font-semibold text-japhub-black mb-2">
-            Tipo de Relatório
-          </label>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            {REPORT_TYPES.map((type) => (
-              <button
-                key={type.value}
-                type="button"
-                onClick={() => setReportType(type.value)}
-                className={`p-3 rounded-lg border-2 text-left transition-all ${
-                  reportType === type.value
-                    ? 'border-japhub-gray-dark bg-japhub-gray-light'
-                    : 'border-neutral-200 bg-white hover:border-neutral-300'
-                }`}
-              >
-                <div className="font-medium text-sm text-japhub-black">{type.label}</div>
-                <div className="text-xs text-japhub-gray-medium mt-1">{type.description}</div>
-              </button>
-            ))}
+        {/* Informação sobre o relatório */}
+        <div className="rounded-lg border border-info-200 bg-info-50 p-4">
+          <div className="text-sm text-info-700">
+            <strong>Relatório Completo:</strong> Este relatório inclui todas as informações disponíveis:
+            <ul className="list-disc list-inside mt-2 space-y-1 text-xs">
+              <li>Listagem completa com todos os dados (incluindo data de vencimento)</li>
+              <li>Resumo executivo com métricas gerais</li>
+              <li>Análise por status</li>
+              <li>Análise por centro de custo</li>
+              <li>Análise por fornecedor</li>
+              <li>Fluxo de caixa</li>
+            </ul>
           </div>
         </div>
 
@@ -252,16 +197,6 @@ export const ReportGenerator = ({
             className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
             placeholder="Relatório de Solicitações"
           />
-
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={includeSummary}
-              onChange={(e) => setIncludeSummary(e.target.checked)}
-              className="rounded border-neutral-300 text-info-600 focus:ring-info-500"
-            />
-            <span className="text-sm text-japhub-black">Incluir resumo executivo</span>
-          </label>
         </div>
 
         {/* Prévia */}
@@ -341,8 +276,13 @@ export const ReportGenerator = ({
         {/* Informações */}
         <div className="rounded-lg border border-info-200 bg-info-50 p-3">
           <div className="text-xs text-info-700">
-            <strong>Nota:</strong> O relatório será gerado com base em todos os {reportData.length.toLocaleString('pt-BR')} registro(s) 
+            <strong>Nota:</strong> O relatório completo será gerado com base em todos os {reportData.length.toLocaleString('pt-BR')} registro(s) 
             do período filtrado. {fetchAllData ? 'Todos os dados do período serão incluídos, mesmo que não estejam visíveis na tela.' : 'Certifique-se de que os filtros aplicados estão corretos.'}
+            <br />
+            <br />
+            <strong>Conteúdo do relatório:</strong>
+            <br />• Excel: 6 abas (Listagem Completa, Resumo Executivo, Por Status, Por Centro de Custo, Por Fornecedor, Fluxo de Caixa)
+            <br />• PDF: 5 páginas com todas as análises
           </div>
         </div>
 
