@@ -251,7 +251,6 @@ export const AccountsPaidPage = () => {
       return [];
     }
   }, [statusFilter, searchTerm, createdStart, createdEnd, paidStart, paidEnd, advancedFilters, sortBy, sortOrder]);
->>>>>>> feature/jappay-encontro-de-contas
 
   useEffect(() => {
     setCurrentPage(1);

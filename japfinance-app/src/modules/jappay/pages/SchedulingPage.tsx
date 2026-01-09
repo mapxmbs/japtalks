@@ -349,7 +349,6 @@ export const SchedulingPage = () => {
       return [];
     }
   }, [tabFilter, searchTerm, dueStart, dueEnd, createdStart, createdEnd, advancedFilters, sortBy, sortOrder]);
->>>>>>> feature/jappay-encontro-de-contas
 
   // Calcular totais para as abas
   const tabCounts = useMemo(() => {
