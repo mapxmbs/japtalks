@@ -2019,6 +2019,7 @@ export const PaymentRequestsPage = () => {
                   <option value="TED">TED</option>
                   <option value="TRANSFER">Transferência</option>
                   <option value="TEF">TEF</option>
+                  <option value="ENCONTRO_DE_CONTAS">Encontro de Contas</option>
                 </select>
                 {errors.paymentMethod && (
                   <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
@@ -2247,7 +2248,8 @@ export const PaymentRequestsPage = () => {
                   selectedPaymentMethod === 'CARD' ? '(Cartão)' : 
                   selectedPaymentMethod === 'PIX' ? '(PIX)' : 
                   selectedPaymentMethod === 'BOLETO' ? '(Boleto)' : 
-                  selectedPaymentMethod === 'TRANSFER' ? '(Transferência)' : ''
+                  selectedPaymentMethod === 'TRANSFER' ? '(Transferência)' : 
+                  selectedPaymentMethod === 'ENCONTRO_DE_CONTAS' ? '(Encontro de Contas)' : ''
                 }
                 <Tooltip content="Configure as parcelas do pagamento. A soma deve igualar o valor total" />
               </h3>
@@ -2286,7 +2288,7 @@ export const PaymentRequestsPage = () => {
                     </label>
                   )}
 
-                  {(selectedPaymentMethod === 'PIX' || selectedPaymentMethod === 'BOLETO' || selectedPaymentMethod === 'TRANSFER') && (
+                  {(selectedPaymentMethod === 'PIX' || selectedPaymentMethod === 'BOLETO' || selectedPaymentMethod === 'TRANSFER' || selectedPaymentMethod === 'ENCONTRO_DE_CONTAS') && (
                     <>
                       <label className="flex items-center gap-2 cursor-pointer">
                         <input

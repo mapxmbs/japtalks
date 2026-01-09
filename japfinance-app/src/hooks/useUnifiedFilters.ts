@@ -203,7 +203,7 @@ function parseFiltersFromUrl(searchParams: URLSearchParams): Partial<UnifiedFilt
   
   // Método de pagamento
   const paymentMethod = searchParams.get('paymentMethod');
-  if (paymentMethod && ['PIX', 'BOLETO', 'CARD', 'TED', 'TRANSFER', 'TEF'].includes(paymentMethod)) {
+  if (paymentMethod && ['PIX', 'BOLETO', 'CARD', 'TED', 'TRANSFER', 'TEF', 'ENCONTRO_DE_CONTAS'].includes(paymentMethod)) {
     filters.paymentMethodFilter = paymentMethod as PaymentMethod;
   }
   

@@ -41,7 +41,7 @@ export const formatCNPJ = (cnpj: string | null | undefined): string => {
 /**
  * Retorna o label apropriado para data de vencimento baseado no método de pagamento
  */
-export const getDueDateLabel = (paymentMethod?: 'PIX' | 'BOLETO' | 'CARD' | 'TED' | 'TRANSFER' | 'TEF' | null): string => {
+export const getDueDateLabel = (paymentMethod?: 'PIX' | 'BOLETO' | 'CARD' | 'TED' | 'TRANSFER' | 'TEF' | 'ENCONTRO_DE_CONTAS' | null): string => {
   switch (paymentMethod) {
     case 'BOLETO':
       return 'Vencimento do boleto';
@@ -55,6 +55,8 @@ export const getDueDateLabel = (paymentMethod?: 'PIX' | 'BOLETO' | 'CARD' | 'TED
       return 'Data limite (Transferência)';
     case 'TEF':
       return 'Data limite (TEF)';
+    case 'ENCONTRO_DE_CONTAS':
+      return 'Data limite (Encontro de Contas)';
     default:
       return 'Data limite';
   }

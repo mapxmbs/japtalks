@@ -4,7 +4,7 @@ import { getDueDateLabel, createLocalDate } from '../../utils/transformers';
 
 interface DueDatePillProps {
   date: string | null | undefined;
-  paymentMethod?: 'PIX' | 'BOLETO' | 'CARD' | 'TED' | 'TRANSFER' | 'TEF' | null;
+  paymentMethod?: 'PIX' | 'BOLETO' | 'CARD' | 'TED' | 'TRANSFER' | 'TEF' | 'ENCONTRO_DE_CONTAS' | null;
 }
 
 export const DueDatePill = ({ date, paymentMethod }: DueDatePillProps) => {
