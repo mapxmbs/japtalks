@@ -461,6 +461,14 @@ const installmentBelongsToInvoice = (
 };
 
 const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInput): Prisma.PaymentRequestWhereInput => {
+  console.log('🔨 [BUILDBASEWHERE] Função chamada!', {
+    hasCreatedStart: 'createdStart' in filters,
+    hasCreatedEnd: 'createdEnd' in filters,
+    createdStart: 'createdStart' in filters ? filters.createdStart : undefined,
+    createdEnd: 'createdEnd' in filters ? filters.createdEnd : undefined,
+    filtersKeys: Object.keys(filters),
+  });
+  
   const where: Prisma.PaymentRequestWhereInput = {};
 
   if ('status' in filters && filters.status) {
@@ -503,11 +511,48 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
 
   if ('dueStart' in filters || 'dueEnd' in filters) {
     where.dueDate = {};
+    
+    // Usar utilitário de data que evita problemas de timezone (mesma lógica do frontend)
     if ('dueStart' in filters && filters.dueStart) {
-      where.dueDate.gte = filters.dueStart;
+      const adjustedStart = adjustToStartOfDay(filters.dueStart);
+      if (adjustedStart) {
+        where.dueDate.gte = adjustedStart;
+        const logData = {
+          original: filters.dueStart,
+          adjusted: adjustedStart.toISOString(),
+          local: adjustedStart.toLocaleString('pt-BR'),
+          utc: adjustedStart.toUTCString()
+        };
+        logger.info('🔍 Filtro dueStart aplicado', logData);
+        console.log('🔍 [FILTRO DUESTART]', JSON.stringify(logData, null, 2));
+      }
     }
+    
     if ('dueEnd' in filters && filters.dueEnd) {
-      where.dueDate.lte = filters.dueEnd;
+      const adjustedEnd = adjustToEndOfDay(filters.dueEnd);
+      if (adjustedEnd) {
+        where.dueDate.lte = adjustedEnd;
+        const logData = {
+          original: filters.dueEnd,
+          adjusted: adjustedEnd.toISOString(),
+          local: adjustedEnd.toLocaleString('pt-BR'),
+          utc: adjustedEnd.toUTCString()
+        };
+        logger.info('🔍 Filtro dueEnd aplicado', logData);
+        console.log('🔍 [FILTRO DUEEND]', JSON.stringify(logData, null, 2));
+      }
+    }
+    
+    // Log final do filtro de dueDate
+    if (where.dueDate.gte || where.dueDate.lte) {
+      const gteValue = where.dueDate.gte;
+      const lteValue = where.dueDate.lte;
+      const logData = {
+        gte: gteValue ? (gteValue instanceof Date ? gteValue.toISOString() : String(gteValue)) : undefined,
+        lte: lteValue ? (lteValue instanceof Date ? lteValue.toISOString() : String(lteValue)) : undefined,
+      };
+      logger.info('📋 Filtro dueDate final aplicado', logData);
+      console.log('📋 [FILTRO FINAL DUEDATE]', JSON.stringify(logData, null, 2));
     }
   }
 
@@ -687,6 +732,15 @@ export class JAPFinanceService {
     canViewAllCostCenters?: boolean,
     moduleName?: 'japfinance' | 'jappay'
   ) {
+    // LOG CRÍTICO: Verificar se a função está sendo chamada
+    console.log('🚀 [LISTPAYMENTREQUESTS] Função chamada!', {
+      hasCreatedStart: 'createdStart' in filters,
+      hasCreatedEnd: 'createdEnd' in filters,
+      createdStart: 'createdStart' in filters ? filters.createdStart : undefined,
+      createdEnd: 'createdEnd' in filters ? filters.createdEnd : undefined,
+      filtersKeys: Object.keys(filters),
+    });
+    
     // Criar chave única para esta requisição (deduplicação)
     const requestKey = JSON.stringify({
       filters: {

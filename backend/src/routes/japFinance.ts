@@ -65,18 +65,33 @@ router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res:
       query: req.query,
       hasCreatedStart: 'createdStart' in req.query,
       hasCreatedEnd: 'createdEnd' in req.query,
+      hasDueStart: 'dueStart' in req.query,
+      hasDueEnd: 'dueEnd' in req.query,
       createdStart: req.query['createdStart'],
       createdEnd: req.query['createdEnd'],
+      dueStart: req.query['dueStart'],
+      dueEnd: req.query['dueEnd'],
     });
     
     // Preservar strings de data originais antes do Zod converter para Date
     // Isso evita problemas de timezone quando Zod converte "2026-01-15" para Date
-    const originalDateStrings: { createdStart?: string; createdEnd?: string } = {};
+    const originalDateStrings: { 
+      createdStart?: string; 
+      createdEnd?: string;
+      dueStart?: string;
+      dueEnd?: string;
+    } = {};
     if (req.query['createdStart'] && typeof req.query['createdStart'] === 'string') {
       originalDateStrings['createdStart'] = req.query['createdStart'];
     }
     if (req.query['createdEnd'] && typeof req.query['createdEnd'] === 'string') {
       originalDateStrings['createdEnd'] = req.query['createdEnd'];
+    }
+    if (req.query['dueStart'] && typeof req.query['dueStart'] === 'string') {
+      originalDateStrings['dueStart'] = req.query['dueStart'];
+    }
+    if (req.query['dueEnd'] && typeof req.query['dueEnd'] === 'string') {
+      originalDateStrings['dueEnd'] = req.query['dueEnd'];
     }
     
     console.log('📥 [ROTA /requests] Strings originais preservadas:', originalDateStrings);
@@ -98,6 +113,20 @@ router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res:
     if (originalDateStrings['createdEnd']) {
       (filters as any).createdEnd = originalDateStrings['createdEnd'];
     }
+    if (originalDateStrings['dueStart']) {
+      (filters as any).dueStart = originalDateStrings['dueStart'];
+    }
+    if (originalDateStrings['dueEnd']) {
+      (filters as any).dueEnd = originalDateStrings['dueEnd'];
+    }
+
+    console.log('📥 [ROTA /requests] Filtros finais antes de chamar service:', {
+      createdStart: filters.createdStart,
+      createdEnd: filters.createdEnd,
+      dueStart: filters.dueStart,
+      dueEnd: filters.dueEnd,
+      filtersKeys: Object.keys(filters),
+    });
 
     const userId = authReq.user?.id;
     const canViewAllRequests = authReq.modulePermissions?.canViewAllRequests ?? false;
@@ -106,6 +135,7 @@ router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res:
     // Excluir despesas de cartão das listagens normais (a menos que seja explicitamente solicitado)
     const excludeCardExpenses = !parseResult.data.paymentMethod && !parseResult.data.excludePaymentMethod;
     
+    console.log('📥 [ROTA /requests] Chamando JAPFinanceService.listPaymentRequests...');
     const result = await JAPFinanceService.listPaymentRequests(
       filters,
       userId,

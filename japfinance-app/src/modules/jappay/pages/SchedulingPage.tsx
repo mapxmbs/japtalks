@@ -106,6 +106,10 @@ export const SchedulingPage = () => {
         excludePaymentMethod: 'CARD', // Excluir despesas de cartão (são faturas mensais, não entram no fluxo de pagamento)
         sortBy: sortBy || 'dueDate',
         sortOrder: sortBy ? sortOrder : 'asc',
+        dueStart: advancedFilters.dueStart || undefined,
+        dueEnd: advancedFilters.dueEnd || undefined,
+        createdStart: advancedFilters.createdStart || undefined,
+        createdEnd: advancedFilters.createdEnd || undefined,
         ...advancedFilters,
       });
       
