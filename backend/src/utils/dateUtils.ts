@@ -13,8 +13,9 @@ export const extractDateOnly = (dateString: string | null | undefined): string |
   
   try {
     // Extrair apenas a parte da data (YYYY-MM-DD)
-    const dateOnly: string | undefined = dateString.split('T')[0];
-    if (!dateOnly) return null;
+    const splitResult = dateString.split('T');
+    const dateOnly = splitResult[0];
+    if (!dateOnly || typeof dateOnly !== 'string') return null;
     // Validar formato YYYY-MM-DD
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
       return null;
