@@ -340,6 +340,7 @@ enum PaymentMethod {
   TED
   TRANSFER
   TEF
+  ENCONTRO_DE_CONTAS
 }
 
 enum CardInvoiceStatus {

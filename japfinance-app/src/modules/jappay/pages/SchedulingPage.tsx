@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { CreditCard, Clock4, Receipt, Edit, Check, X } from 'lucide-react';
+import { CreditCard, Clock4, Receipt, Edit, Check, X, FileSpreadsheet } from 'lucide-react';
 import { japFinanceApi } from '../../../services/japFinanceApi';
 import { useModulePermissions } from '../../../contexts/ModulePermissionContext';
 import { FileUpload, UploadedFile } from '../../../components/ui/FileUpload';
@@ -11,6 +11,7 @@ import {
   PaymentRequest,
   PaymentRequestStatus,
   SchedulePaymentPayload,
+  ListPaymentRequestsQuery,
 } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
@@ -21,6 +22,9 @@ import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { SearchBar } from '../../../components/ui/SearchBar';
 import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
 import { CardPagination } from '../../../components/ui/CardPagination';
+import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
+import { QuickDateFilter } from '../../../components/filters/QuickDateFilter';
+import { ReportGenerator } from '../../../components/reports/ReportGenerator';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import { CurrencyInput } from '../../../components/ui/CurrencyInput';
 import { InstallmentSchedule } from '../../../services/types';
@@ -40,6 +44,7 @@ const METHOD_LABELS: Record<PaymentMethod, string> = {
   TED: 'TED',
   TRANSFER: 'Transferência',
   TEF: 'TEF',
+  ENCONTRO_DE_CONTAS: 'Encontro de Contas',
 };
 
 export const SchedulingPage = () => {
@@ -62,6 +67,9 @@ export const SchedulingPage = () => {
   const [total, setTotal] = useState(0);
   const [sortBy, setSortBy] = useState<string>('dueDate');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [showReportGenerator, setShowReportGenerator] = useState(false);
 
   const {
     register,
@@ -100,13 +108,14 @@ export const SchedulingPage = () => {
         page,
         limit: 20,
         search: searchTerm || undefined,
-        dueStart: dueStart || undefined,
-        dueEnd: dueEnd || undefined,
-        createdStart: createdStart || undefined,
-        createdEnd: createdEnd || undefined,
+        dueStart: dueStart || advancedFilters.dueStart || undefined,
+        dueEnd: dueEnd || advancedFilters.dueEnd || undefined,
+        createdStart: createdStart || advancedFilters.createdStart || undefined,
+        createdEnd: createdEnd || advancedFilters.createdEnd || undefined,
         excludePaymentMethod: 'CARD', // Excluir despesas de cartão (são faturas mensais, não entram no fluxo de pagamento)
         sortBy: sortBy || 'dueDate',
         sortOrder: sortBy ? sortOrder : 'asc',
+        ...advancedFilters,
       });
       
       const allData = response.data;
@@ -199,11 +208,12 @@ export const SchedulingPage = () => {
         status: SCHEDULING_STATUSES,
         limit: 100,
         search: searchTerm || undefined,
-        dueStart: dueStart || undefined,
-        dueEnd: dueEnd || undefined,
-        createdStart: createdStart || undefined,
-        createdEnd: createdEnd || undefined,
+        dueStart: dueStart || advancedFilters.dueStart || undefined,
+        dueEnd: dueEnd || advancedFilters.dueEnd || undefined,
+        createdStart: createdStart || advancedFilters.createdStart || undefined,
+        createdEnd: createdEnd || advancedFilters.createdEnd || undefined,
         excludePaymentMethod: 'CARD',
+        ...advancedFilters,
       });
       
       // Aplicar o mesmo filtro para calcular totais
@@ -245,7 +255,101 @@ export const SchedulingPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [tabFilter, searchTerm, dueStart, dueEnd, createdStart, createdEnd, sortBy, sortOrder]);
+  }, [tabFilter, searchTerm, dueStart, dueEnd, createdStart, createdEnd, advancedFilters, sortBy, sortOrder]);
+
+  // Função para buscar todos os dados para relatório (ignorando paginação)
+  const fetchAllDataForReport = useCallback(async (): Promise<PaymentRequest[]> => {
+    const allRequests: PaymentRequest[] = [];
+    let currentPageNum = 1;
+    let hasMore = true;
+    const maxLimit = 100;
+
+    try {
+      while (hasMore) {
+        const response = await japFinanceApi.listRequests({
+          status: SCHEDULING_STATUSES,
+          page: currentPageNum,
+          limit: maxLimit,
+          search: searchTerm || undefined,
+          dueStart: dueStart || advancedFilters.dueStart || undefined,
+          dueEnd: dueEnd || advancedFilters.dueEnd || undefined,
+          createdStart: createdStart || advancedFilters.createdStart || undefined,
+          createdEnd: createdEnd || advancedFilters.createdEnd || undefined,
+          excludePaymentMethod: 'CARD',
+          sortBy: sortBy || 'dueDate',
+          sortOrder: sortBy ? sortOrder : 'asc',
+          ...advancedFilters,
+        });
+
+        const allData = response.data;
+        
+        // Aplicar os mesmos filtros de lógica de negócio
+        const filteredData = allData.filter((request) => {
+          if (request.installments && request.installments.length > 0) {
+            const unpaidInstallments = request.installments.filter(i => !i.paidAt);
+            if (unpaidInstallments.length > 0) {
+              const pendingSchedules = request.schedules?.filter(s => 
+                (s.status === 'SCHEDULED' || s.status === 'PENDING') &&
+                unpaidInstallments.some(inst => inst.id === (s as any).installmentId)
+              ) || [];
+              
+              if (pendingSchedules.length > 0) {
+                return true;
+              }
+              
+              const nextInstallment = unpaidInstallments
+                .sort((a, b) => {
+                  const dateA = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
+                  const dateB = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
+                  return dateA - dateB;
+                })[0];
+              
+              if (nextInstallment && nextInstallment.dueDate) {
+                const daysUntilDue = Math.ceil(
+                  (new Date(nextInstallment.dueDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
+                );
+                return daysUntilDue <= 30;
+              }
+            }
+          }
+          return SCHEDULING_STATUSES.includes(request.status);
+        });
+
+        // Filtrar por aba selecionada
+        let filteredByTab: PaymentRequest[] = [];
+        if (tabFilter === 'pending') {
+          filteredByTab = filteredData.filter((item) => item.status === 'AWAITING_SCHEDULING');
+        } else {
+          filteredByTab = filteredData.filter((item) => {
+            if (item.status === 'PAID' || item.status === 'CLOSED') {
+              return true;
+            }
+            if (item.installments && item.installments.length > 0) {
+              const allInstallmentsPaid = item.installments.every(i => i.paidAt !== null);
+              return allInstallmentsPaid;
+            }
+            return false;
+          });
+        }
+
+        allRequests.push(...filteredByTab);
+        const totalPages = Math.ceil((response.pagination?.total || 0) / maxLimit);
+        hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
+        currentPageNum++;
+
+        if (allRequests.length >= 10000) {
+          hasMore = false;
+        }
+      }
+
+      return allRequests;
+    } catch (error) {
+      console.error('Erro ao buscar todos os dados para relatório:', error);
+      toast.error('Erro ao carregar dados para relatório.');
+      return [];
+    }
+  }, [tabFilter, searchTerm, dueStart, dueEnd, createdStart, createdEnd, advancedFilters, sortBy, sortOrder]);
+>>>>>>> feature/jappay-encontro-de-contas
 
   // Calcular totais para as abas
   const tabCounts = useMemo(() => {
@@ -278,7 +382,7 @@ export const SchedulingPage = () => {
     setCurrentPage(1);
     fetchRequests(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tabFilter, searchTerm, dueStart, dueEnd, createdStart, createdEnd, sortBy, sortOrder]);
+  }, [tabFilter, searchTerm, dueStart, dueEnd, createdStart, createdEnd, advancedFilters, sortBy, sortOrder]);
 
   // Abrir modal de detalhes se houver requestId na query string (vindo de notificação)
   useEffect(() => {
@@ -545,49 +649,54 @@ export const SchedulingPage = () => {
             onChange={(id) => setTabFilter(id as SchedulingTabKey)}
           />
         </div>
+        <QuickDateFilter
+          onDateRangeChange={(start, end) => {
+            setDueStart(start || '');
+            setDueEnd(end || '');
+            setAdvancedFilters(prev => ({
+              ...prev,
+              dueStart: start,
+              dueEnd: end,
+            }));
+          }}
+          startDate={dueStart || advancedFilters.dueStart}
+          endDate={dueEnd || advancedFilters.dueEnd}
+          label="Vencimento"
+          className="shrink-0"
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setShowAdvancedFilters(true)}
+          >
+            Filtros
+          </Button>
+          <Button
+            variant="info"
+            size="sm"
+            onClick={() => setShowReportGenerator(true)}
+            title="Gerar relatório"
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+            <span className="ml-2 hidden sm:inline">Relatório</span>
+          </Button>
+        </div>
+        <AdvancedFilters
+          filters={advancedFilters}
+          onApply={(filters) => {
+            setAdvancedFilters(filters);
+            setShowAdvancedFilters(false);
+          }}
+          onClear={() => {
+            setAdvancedFilters({});
+          }}
+          isOpen={showAdvancedFilters}
+          onClose={() => setShowAdvancedFilters(false)}
+        />
       </section>
 
-      {/* Filtros adicionais (datas) */}
-      <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <label className="flex flex-col gap-1 text-sm">
-          Data de vencimento inicial
-          <input
-            type="date"
-            value={dueStart}
-            onChange={(e) => setDueStart(e.target.value)}
-            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Data de vencimento final
-          <input
-            type="date"
-            value={dueEnd}
-            onChange={(e) => setDueEnd(e.target.value)}
-            min={dueStart || undefined}
-            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Data de criação inicial
-          <input
-            type="date"
-            value={createdStart}
-            onChange={(e) => setCreatedStart(e.target.value)}
-            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Data de criação final
-          <input
-            type="date"
-            value={createdEnd}
-            onChange={(e) => setCreatedEnd(e.target.value)}
-            min={createdStart || undefined}
-            className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-          />
-        </label>
-      </section>
+      {/* Filtros de data agora estão no QuickDateFilter acima */}
 
       <section className="grid gap-6 md:grid-cols-3">
         <MetricCard
@@ -811,7 +920,7 @@ export const SchedulingPage = () => {
                   <span>Data programada</span>
                   {selectedRequest.dueDate && (
                     <span className="text-xs text-neutral-500">
-                      {selectedRequest.paymentMethod === 'PIX' ? 'Prazo' : 'Vence'} em: {new Date(selectedRequest.dueDate).toLocaleDateString('pt-BR', {
+                      {(selectedRequest.paymentMethod === 'PIX' || selectedRequest.paymentMethod === 'ENCONTRO_DE_CONTAS') ? 'Prazo' : 'Vence'} em: {new Date(selectedRequest.dueDate).toLocaleDateString('pt-BR', {
                         day: '2-digit',
                         month: '2-digit',
                         year: 'numeric'
@@ -997,6 +1106,14 @@ export const SchedulingPage = () => {
         request={selectedRequestForHistory}
         isOpen={!!selectedRequestForHistory}
         onClose={() => setSelectedRequestForHistory(null)}
+      />
+
+      <ReportGenerator
+        data={requests}
+        isOpen={showReportGenerator}
+        onClose={() => setShowReportGenerator(false)}
+        defaultReportType="listagem"
+        fetchAllData={fetchAllDataForReport}
       />
     </div>
   );

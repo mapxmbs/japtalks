@@ -20,6 +20,8 @@
     "date-fns": "^3.6.0",
     "framer-motion": "^11.0.3",
     "japhub-shared": "^1.0.2",
+    "jspdf": "^4.0.0",
+    "jspdf-autotable": "^5.0.7",
     "lucide-react": "^0.555.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -28,7 +30,8 @@
     "react-intersection-observer": "^10.0.0",
     "react-router-dom": "^6.26.2",
     "recharts": "^2.9.0",
-    "tailwind-merge": "^2.5.2"
+    "tailwind-merge": "^2.5.2",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@types/canvas-confetti": "^1.9.0",

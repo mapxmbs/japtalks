@@ -545,6 +545,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                   <option value="TED">TED</option>
                   <option value="TRANSFER">TRANSFERÊNCIA</option>
                   <option value="TEF">TEF</option>
+                  <option value="ENCONTRO_DE_CONTAS">Encontro de Contas</option>
                 </select>
               </label>
             </div>

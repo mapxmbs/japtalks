@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search, Filter, LayoutGrid, Download, Plus, MoreVertical } from 'lucide-react';
+import { Search, Filter, LayoutGrid, Download, Plus, MoreVertical, FileText } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { SearchBar } from '../ui/SearchBar';
 import { FilterTabs, FilterTab } from '../ui/FilterTabs';
@@ -16,6 +16,7 @@ interface TableToolbarProps {
   advancedFilters: Partial<ListPaymentRequestsQuery>;
   onAdvancedFiltersChange: (filters: Partial<ListPaymentRequestsQuery>) => void;
   onExport: (format: 'excel' | 'csv', scope?: 'selected' | 'current' | 'all') => void;
+  onGenerateReport?: () => void;
   onColumnConfig: () => void;
   canCreate: boolean;
   recentSearches?: string[];
@@ -40,6 +41,7 @@ export const TableToolbar = ({
   advancedFilters,
   onAdvancedFiltersChange,
   onExport,
+  onGenerateReport,
   onColumnConfig,
   canCreate,
   recentSearches = [],
@@ -181,10 +183,38 @@ export const TableToolbar = ({
                     >
                       CSV (Todos os resultados)
                     </button>
+                    {onGenerateReport && (
+                      <>
+                        <div className="border-t border-neutral-100 my-1" />
+                        <button
+                          onClick={() => {
+                            onGenerateReport();
+                            setShowExportMenu(false);
+                          }}
+                          className="w-full px-3 py-1.5 text-left text-xs text-japhub-gray-dark hover:bg-japhub-gray-light flex items-center gap-2 font-medium"
+                        >
+                          <FileText className="h-3.5 w-3.5 text-info-600" />
+                          <span>Gerar Relatório</span>
+                        </button>
+                      </>
+                    )}
                   </div>
                 </>
               )}
             </div>
+
+            {onGenerateReport && (
+              <Button
+                variant="info"
+                size="sm"
+                onClick={onGenerateReport}
+                className="h-8"
+                title="Gerar relatório"
+              >
+                <FileText className="mr-1.5 h-3.5 w-3.5" />
+                Relatório
+              </Button>
+            )}
 
             <Button
               variant="secondary"

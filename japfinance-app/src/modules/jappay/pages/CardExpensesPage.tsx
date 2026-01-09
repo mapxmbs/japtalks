@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CreditCard, FileText, Search, Eye, ChevronDown, ChevronUp, Calendar, Clock, Check, Package } from 'lucide-react';
+import { CreditCard, FileText, Search, Eye, ChevronDown, ChevronUp, Calendar, Clock, Check, Package, FileSpreadsheet } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { japFinanceApi } from '../../../services/japFinanceApi';
 import { useModulePermissions } from '../../../contexts/ModulePermissionContext';
@@ -16,6 +16,9 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { SearchBar } from '../../../components/ui/SearchBar';
 import { FilterTab, FilterTabs } from '../../../components/ui/FilterTabs';
 import { CardPagination } from '../../../components/ui/CardPagination';
+import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
+import { QuickDateFilter } from '../../../components/filters/QuickDateFilter';
+import { ReportGenerator } from '../../../components/reports/ReportGenerator';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import { MetricCard } from '../../../components/ui/MetricCard';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
@@ -62,6 +65,8 @@ export const CardExpensesPage = () => {
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [selectedRequestForHistory, setSelectedRequestForHistory] = useState<PaymentRequest | null>(null);
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [showReportGenerator, setShowReportGenerator] = useState(false);
   const [markingInvoiceAsPaid, setMarkingInvoiceAsPaid] = useState<string | null>(null);
   const [invoiceToMarkAsPaid, setInvoiceToMarkAsPaid] = useState<{ dueDate: string; expenses: PaymentRequest[]; cardId?: string; cardLastDigits?: string } | null>(null);
   const [paymentDate, setPaymentDate] = useState<string>('');
@@ -90,6 +95,45 @@ export const CardExpensesPage = () => {
       toast.error('Não foi possível carregar as despesas de cartão.');
     } finally {
       setIsLoading(false);
+    }
+  }, [statusFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
+
+  // Função para buscar todos os dados para relatório (ignorando paginação)
+  const fetchAllDataForReport = useCallback(async (): Promise<PaymentRequest[]> => {
+    const filters = STATUS_FILTERS[statusFilter].statuses;
+    const allRequests: PaymentRequest[] = [];
+    let currentPageNum = 1;
+    let hasMore = true;
+    const maxLimit = 100;
+
+    try {
+      while (hasMore) {
+        const response = await japFinanceApi.listRequests({
+          status: filters,
+          page: currentPageNum,
+          limit: maxLimit,
+          search: searchTerm || undefined,
+          paymentMethod: 'CARD',
+          sortBy: sortBy || 'dueDate',
+          sortOrder: sortBy ? sortOrder : 'asc',
+          ...advancedFilters,
+        });
+
+        allRequests.push(...response.data);
+        const totalPages = Math.ceil((response.pagination?.total || 0) / maxLimit);
+        hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
+        currentPageNum++;
+
+        if (allRequests.length >= 10000) {
+          hasMore = false;
+        }
+      }
+
+      return allRequests;
+    } catch (error) {
+      console.error('Erro ao buscar todos os dados para relatório:', error);
+      toast.error('Erro ao carregar dados para relatório.');
+      return [];
     }
   }, [statusFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
 
@@ -596,7 +640,49 @@ export const CardExpensesPage = () => {
             />
           </div>
           
+          <QuickDateFilter
+            onDateRangeChange={(start, end) => {
+              setAdvancedFilters(prev => ({
+                ...prev,
+                dueStart: start,
+                dueEnd: end,
+              }));
+            }}
+            startDate={advancedFilters.dueStart}
+            endDate={advancedFilters.dueEnd}
+            label="Vencimento"
+            className="shrink-0"
+          />
+          
           <div className="flex items-center gap-3 flex-wrap">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowAdvancedFilters(true)}
+            >
+              Filtros
+            </Button>
+            <Button
+              variant="info"
+              size="sm"
+              onClick={() => setShowReportGenerator(true)}
+              title="Gerar relatório"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              <span className="ml-2 hidden sm:inline">Relatório</span>
+            </Button>
+            <AdvancedFilters
+              filters={advancedFilters}
+              onApply={(filters) => {
+                setAdvancedFilters(filters);
+                setShowAdvancedFilters(false);
+              }}
+              onClear={() => {
+                setAdvancedFilters({});
+              }}
+              isOpen={showAdvancedFilters}
+              onClose={() => setShowAdvancedFilters(false)}
+            />
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium text-japhub-gray-medium whitespace-nowrap">Ordenar:</span>
               <select
@@ -979,6 +1065,14 @@ export const CardExpensesPage = () => {
         request={selectedRequestForHistory}
         isOpen={!!selectedRequestForHistory}
         onClose={() => setSelectedRequestForHistory(null)}
+      />
+
+      <ReportGenerator
+        data={requests}
+        isOpen={showReportGenerator}
+        onClose={() => setShowReportGenerator(false)}
+        defaultReportType="listagem"
+        fetchAllData={fetchAllDataForReport}
       />
 
       {/* Modal para definir data de pagamento */}

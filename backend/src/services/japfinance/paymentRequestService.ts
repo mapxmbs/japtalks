@@ -555,12 +555,12 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
 
   // Filtro por paymentMethod
   if ('paymentMethod' in filters && filters.paymentMethod) {
-    where.paymentMethod = filters.paymentMethod;
+    where.paymentMethod = filters.paymentMethod as PaymentMethodEnum;
   }
 
   // Excluir paymentMethod específico (usado para excluir despesas de cartão das listagens normais)
   if ('excludePaymentMethod' in filters && filters.excludePaymentMethod) {
-    where.paymentMethod = { not: filters.excludePaymentMethod };
+    where.paymentMethod = { not: filters.excludePaymentMethod as PaymentMethodEnum };
   }
 
   return where;
@@ -1354,8 +1354,9 @@ export class JAPFinanceService {
         });
         created.status = PaymentRequestStatus.SUBMITTED;
       } else if (initialStatus === PaymentRequestStatus.BUDGET_APPROVED || initialStatus === PaymentRequestStatus.BUDGET_WARNING) {
-        // Verificar se deve pular compliance baseado no metadata do centro de custo
-        if (shouldSkipCompliance(costCenterMetadata)) {
+        // Verificar se deve pular compliance baseado no metadata do centro de custo ou forma de pagamento
+        const isEncontroDeContas = created.paymentMethod === ('ENCONTRO_DE_CONTAS' as any);
+        if (shouldSkipCompliance(costCenterMetadata) || isEncontroDeContas) {
           // Pular compliance e ir direto para AWAITING_SCHEDULING
           finalStatus = PaymentRequestStatus.AWAITING_SCHEDULING;
           await tx.paymentRequest.update({
@@ -1383,8 +1384,8 @@ export class JAPFinanceService {
           toStatus: finalStatus,
           changedBy: requesterId,
           notes: budgetCheckResult
-            ? shouldSkipCompliance(costCenterMetadata)
-              ? `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Compliance pulado (centro de custo especial).`
+            ? (shouldSkipCompliance(costCenterMetadata) || created.paymentMethod === ('ENCONTRO_DE_CONTAS' as any))
+              ? `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Compliance pulado${created.paymentMethod === ('ENCONTRO_DE_CONTAS' as any) ? ' (Encontro de Contas)' : ' (centro de custo especial)'}.`
               : `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Aguardando aprovação de compliance.`
             : 'Solicitação criada pelo usuário. Aguardando validação orçamentária.'
         }
@@ -1768,6 +1769,7 @@ export class JAPFinanceService {
 
       // Se a solicitação estava rejeitada ou pendente em compliance e foi editada,
       // reenviar automaticamente para compliance (mudar status para COMPLIANCE_PENDING)
+      // Exceto se for ENCONTRO_DE_CONTAS, que pula compliance
       const wasRejectedOrPending = existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED || 
                                    existing.status === PaymentRequestStatus.COMPLIANCE_PENDING;
       const statusNotExplicitlySet = data.status === undefined;
@@ -1779,13 +1781,25 @@ export class JAPFinanceService {
                                     (data as any).item !== undefined ||
                                     (data as any).paymentMethod !== undefined ||
                                     data.attachmentIds !== undefined;
+      const paymentMethod = (data as any).paymentMethod !== undefined 
+        ? (data as any).paymentMethod 
+        : existing.paymentMethod;
+      const isEncontroDeContas = paymentMethod === ('ENCONTRO_DE_CONTAS' as any);
 
-      if (wasRejectedOrPending && statusNotExplicitlySet && hasSignificantChanges) {
+      if (wasRejectedOrPending && statusNotExplicitlySet && hasSignificantChanges && !isEncontroDeContas) {
         updateData.status = PaymentRequestStatus.COMPLIANCE_PENDING;
         logger.info('🔄 Reenviando solicitação para compliance após edição', { 
           id, 
           previousStatus: existing.status,
           newStatus: PaymentRequestStatus.COMPLIANCE_PENDING
+        });
+      } else if (wasRejectedOrPending && statusNotExplicitlySet && hasSignificantChanges && isEncontroDeContas) {
+        // ENCONTRO_DE_CONTAS pula compliance e vai direto para AWAITING_SCHEDULING
+        updateData.status = PaymentRequestStatus.AWAITING_SCHEDULING;
+        logger.info('🔄 Reenviando solicitação para agendamento (Encontro de Contas - compliance pulado)', { 
+          id, 
+          previousStatus: existing.status,
+          newStatus: PaymentRequestStatus.AWAITING_SCHEDULING
         });
       }
 
@@ -1900,10 +1914,14 @@ export class JAPFinanceService {
 
       if (evaluation.status === PaymentBudgetStatus.REJECTED) {
         nextStatus = PaymentRequestStatus.BUDGET_REJECTED;
-      } else if (request.budgetRequired) {
-        nextStatus = PaymentRequestStatus.COMPLIANCE_PENDING;
       } else {
-        nextStatus = PaymentRequestStatus.COMPLIANCE_PENDING;
+        // Verificar se é ENCONTRO_DE_CONTAS para pular compliance
+        const isEncontroDeContas = request.paymentMethod === ('ENCONTRO_DE_CONTAS' as any);
+        if (isEncontroDeContas) {
+          nextStatus = PaymentRequestStatus.AWAITING_SCHEDULING;
+        } else {
+          nextStatus = PaymentRequestStatus.COMPLIANCE_PENDING;
+        }
       }
 
       const updatedRequest = await tx.paymentRequest.update({

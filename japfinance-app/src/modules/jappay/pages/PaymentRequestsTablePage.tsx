@@ -26,6 +26,7 @@ import { Button } from '../../../components/ui/Button';
 import { TablePageLayout } from '../../../components/layout/TablePageLayout';
 import { useAuthGuard } from '../../../hooks/useAuthGuard';
 import { useSearchHistory } from '../../../hooks/useSearchHistory';
+import { ReportGenerator } from '../../../components/reports/ReportGenerator';
 
 import {
   isRequestCompleted,
@@ -85,6 +86,7 @@ export const PaymentRequestsTablePage = () => {
   const [showColumnConfig, setShowColumnConfig] = useState(false);
   const [showBulkCancel, setShowBulkCancel] = useState(false);
   const [showBulkStatusChange, setShowBulkStatusChange] = useState(false);
+  const [showReportGenerator, setShowReportGenerator] = useState(false);
   // Cache para melhorar performance
   const cacheRef = useRef<Map<string, { data: PaymentRequest[]; total: number; timestamp: number }>>(new Map());
   // Cache para prefetching (armazena páginas pré-carregadas)
@@ -226,6 +228,45 @@ export const PaymentRequestsTablePage = () => {
       abortControllerRef.current = null;
     }
   }, [statusFilter, debouncedSearchTerm, advancedFilters, page, limit, sortBy, sortOrder]);
+
+  // Função para buscar todos os dados para relatório (ignorando paginação)
+  const fetchAllDataForReport = useCallback(async (): Promise<PaymentRequest[]> => {
+    const filters = STATUS_FILTERS[statusFilter].statuses;
+    const allRequests: PaymentRequest[] = [];
+    let currentPageNum = 1;
+    let hasMore = true;
+    const maxLimit = 100; // Limite máximo do backend
+
+    try {
+      while (hasMore) {
+        const response = await japFinanceApi.listRequests({
+          page: currentPageNum,
+          limit: maxLimit,
+          status: filters,
+          search: debouncedSearchTerm || undefined,
+          sortBy: sortBy || undefined,
+          sortOrder: sortBy ? sortOrder : undefined,
+          ...advancedFilters,
+        });
+
+        allRequests.push(...response.data);
+        const totalPages = Math.ceil((response.pagination?.total || 0) / maxLimit);
+        hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
+        currentPageNum++;
+
+        // Limitar a 10.000 itens para relatórios (mais que suficiente)
+        if (allRequests.length >= 10000) {
+          hasMore = false;
+        }
+      }
+
+      return allRequests;
+    } catch (error) {
+      console.error('Erro ao buscar todos os dados para relatório:', error);
+      toast.error('Erro ao carregar dados para relatório.');
+      return [];
+    }
+  }, [statusFilter, debouncedSearchTerm, advancedFilters, sortBy, sortOrder]);
 
   // Função separada para buscar contadores (otimizada e com cache)
   // IMPORTANTE: Esta função faz múltiplas requisições, então deve ser chamada com cuidado
@@ -822,6 +863,7 @@ export const PaymentRequestsTablePage = () => {
                   cacheRef.current.clear();
                 }}
                 onExport={handleExport}
+                onGenerateReport={() => setShowReportGenerator(true)}
                 onColumnConfig={() => setShowColumnConfig(true)}
                 canCreate={canCreateRequests()}
                 recentSearches={recentSearches}
@@ -957,6 +999,16 @@ export const PaymentRequestsTablePage = () => {
           onConfirm={handleBulkStatusChange}
           onClose={() => setShowBulkStatusChange(false)}
           isOpen={showBulkStatusChange}
+        />
+      )}
+
+      {showReportGenerator && (
+        <ReportGenerator
+          data={requests}
+          isOpen={showReportGenerator}
+          onClose={() => setShowReportGenerator(false)}
+          defaultReportType="listagem"
+          fetchAllData={fetchAllDataForReport}
         />
       )}
     </TablePageLayout>
