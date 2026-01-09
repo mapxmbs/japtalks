@@ -31,7 +31,6 @@ import { FilterTab, FilterTabs } from '../../../components/ui/FilterTabs';
 import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
 import { CardPagination } from '../../../components/ui/CardPagination';
 import { ReportGenerator } from '../../../components/reports/ReportGenerator';
-import { QuickDateFilter } from '../../../components/filters/QuickDateFilter';
 
 import {
   isRequestCompleted,
@@ -1162,19 +1161,6 @@ export const PaymentRequestsPage = () => {
             onChange={setSearchTerm}
             placeholder="Buscar por centro de custo, fornecedor ou documento..."
             className="flex-1 min-w-[200px]"
-          />
-          <QuickDateFilter
-            onDateRangeChange={(start, end) => {
-              setAdvancedFilters(prev => ({
-                ...prev,
-                dueStart: start,
-                dueEnd: end,
-              }));
-            }}
-            startDate={advancedFilters.dueStart}
-            endDate={advancedFilters.dueEnd}
-            label="Vencimento"
-            className="shrink-0"
           />
           <div className="flex flex-wrap items-center gap-2">
             <Button

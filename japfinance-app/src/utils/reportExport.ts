@@ -35,17 +35,17 @@ const downloadFile = (blob: Blob, filename: string) => {
   URL.revokeObjectURL(url);
 };
 
-// Exportar para Excel
+// Exportar para Excel - Relatório Completo
 export const exportToExcel = async (
   data: PaymentRequest[],
-  reportType: ReportType = 'listagem',
+  reportType: ReportType = 'listagem', // Mantido para compatibilidade, mas não usado
   options: ReportOptions = {}
 ) => {
-  const { title = 'Relatório de Solicitações', includeSummary = true } = options;
+  const { title = 'Relatório de Solicitações' } = options;
   
   const workbook = XLSX.utils.book_new();
   
-  // Aba principal: Listagem
+  // Aba 1: Listagem Completa (com data de vencimento)
   const listData = data.map((request) => ({
     'ID': request.id.slice(-8).toUpperCase(),
     'Solicitante': request.requester?.name || 'N/A',
@@ -53,7 +53,7 @@ export const exportToExcel = async (
     'Tipo': getRequestTypeLabel(request.requestType),
     'Status': getStatusLabel(request.status),
     'Valor (R$)': request.grossAmount,
-    'Vencimento': format(new Date(request.dueDate), 'dd/MM/yyyy', { locale: ptBR }),
+    'Data de Vencimento': format(new Date(request.dueDate), 'dd/MM/yyyy', { locale: ptBR }),
     'Fornecedor': request.supplierName || 'N/A',
     'CNPJ': request.supplierCnpj || 'N/A',
     'Centro de Custo': request.costCenter,
@@ -62,8 +62,6 @@ export const exportToExcel = async (
   }));
   
   const listSheet = XLSX.utils.json_to_sheet(listData);
-  
-  // Ajustar larguras das colunas
   const colWidths = [
     { wch: 10 }, // ID
     { wch: 20 }, // Solicitante
@@ -71,7 +69,7 @@ export const exportToExcel = async (
     { wch: 12 }, // Tipo
     { wch: 18 }, // Status
     { wch: 15 }, // Valor
-    { wch: 15 }, // Vencimento
+    { wch: 18 }, // Data de Vencimento
     { wch: 25 }, // Fornecedor
     { wch: 18 }, // CNPJ
     { wch: 20 }, // Centro de Custo
@@ -79,84 +77,71 @@ export const exportToExcel = async (
     { wch: 40 }, // Descrição
   ];
   listSheet['!cols'] = colWidths;
+  XLSX.utils.book_append_sheet(workbook, listSheet, 'Listagem Completa');
   
-  XLSX.utils.book_append_sheet(workbook, listSheet, 'Listagem');
+  // Aba 2: Resumo Executivo
+  const summary = calculateSummary(data);
+  const summaryData = [
+    { 'Métrica': 'Total de Solicitações', 'Valor': summary.total },
+    { 'Métrica': 'Valor Total (R$)', 'Valor': summary.totalAmount },
+    { 'Métrica': 'Valor Médio (R$)', 'Valor': summary.averageAmount },
+    { 'Métrica': 'Pendentes', 'Valor': summary.pending },
+    { 'Métrica': 'Concluídas', 'Valor': summary.completed },
+    { 'Métrica': 'Reprovadas', 'Valor': summary.rejected },
+  ];
+  const summarySheet = XLSX.utils.json_to_sheet(summaryData);
+  summarySheet['!cols'] = [{ wch: 25 }, { wch: 15 }];
+  XLSX.utils.book_append_sheet(workbook, summarySheet, 'Resumo Executivo');
   
-  // Aba de Resumo (se solicitado)
-  if (includeSummary) {
-    const summary = calculateSummary(data);
-    const summaryData = [
-      { 'Métrica': 'Total de Solicitações', 'Valor': summary.total },
-      { 'Métrica': 'Valor Total (R$)', 'Valor': summary.totalAmount },
-      { 'Métrica': 'Valor Médio (R$)', 'Valor': summary.averageAmount },
-      { 'Métrica': 'Pendentes', 'Valor': summary.pending },
-      { 'Métrica': 'Concluídas', 'Valor': summary.completed },
-      { 'Métrica': 'Reprovadas', 'Valor': summary.rejected },
-    ];
-    
-    const summarySheet = XLSX.utils.json_to_sheet(summaryData);
-    summarySheet['!cols'] = [{ wch: 25 }, { wch: 15 }];
-    XLSX.utils.book_append_sheet(workbook, summarySheet, 'Resumo');
-  }
+  // Aba 3: Por Status
+  const byStatus = groupByStatus(data);
+  const statusData = Object.entries(byStatus).map(([status, items]) => ({
+    'Status': getStatusLabel(status as PaymentRequestStatus),
+    'Quantidade': items.length,
+    'Valor Total (R$)': items.reduce((sum, r) => sum + r.grossAmount, 0),
+  }));
+  const statusSheet = XLSX.utils.json_to_sheet(statusData);
+  statusSheet['!cols'] = [{ wch: 20 }, { wch: 12 }, { wch: 18 }];
+  XLSX.utils.book_append_sheet(workbook, statusSheet, 'Por Status');
   
-  // Abas adicionais baseadas no tipo de relatório
-  if (reportType === 'por_status') {
-    const byStatus = groupByStatus(data);
-    const statusData = Object.entries(byStatus).map(([status, items]) => ({
-      'Status': getStatusLabel(status as PaymentRequestStatus),
+  // Aba 4: Por Centro de Custo
+  const byCostCenter = groupByCostCenter(data);
+  const costCenterData = Object.entries(byCostCenter)
+    .map(([costCenter, items]) => ({
+      'Centro de Custo': costCenter,
       'Quantidade': items.length,
       'Valor Total (R$)': items.reduce((sum, r) => sum + r.grossAmount, 0),
-    }));
-    
-    const statusSheet = XLSX.utils.json_to_sheet(statusData);
-    statusSheet['!cols'] = [{ wch: 20 }, { wch: 12 }, { wch: 18 }];
-    XLSX.utils.book_append_sheet(workbook, statusSheet, 'Por Status');
-  }
+    }))
+    .sort((a, b) => b['Valor Total (R$)'] - a['Valor Total (R$)']);
+  const costCenterSheet = XLSX.utils.json_to_sheet(costCenterData);
+  costCenterSheet['!cols'] = [{ wch: 25 }, { wch: 12 }, { wch: 18 }];
+  XLSX.utils.book_append_sheet(workbook, costCenterSheet, 'Por Centro de Custo');
   
-  if (reportType === 'por_centro_custo') {
-    const byCostCenter = groupByCostCenter(data);
-    const costCenterData = Object.entries(byCostCenter)
-      .map(([costCenter, items]) => ({
-        'Centro de Custo': costCenter,
-        'Quantidade': items.length,
-        'Valor Total (R$)': items.reduce((sum, r) => sum + r.grossAmount, 0),
-      }))
-      .sort((a, b) => b['Valor Total (R$)'] - a['Valor Total (R$)']);
-    
-    const costCenterSheet = XLSX.utils.json_to_sheet(costCenterData);
-    costCenterSheet['!cols'] = [{ wch: 25 }, { wch: 12 }, { wch: 18 }];
-    XLSX.utils.book_append_sheet(workbook, costCenterSheet, 'Por Centro de Custo');
-  }
+  // Aba 5: Por Fornecedor
+  const bySupplier = groupBySupplier(data);
+  const supplierData = Object.entries(bySupplier)
+    .filter(([supplier]) => supplier && supplier !== 'N/A')
+    .map(([supplier, items]) => ({
+      'Fornecedor': supplier,
+      'Quantidade': items.length,
+      'Valor Total (R$)': items.reduce((sum, r) => sum + r.grossAmount, 0),
+    }))
+    .sort((a, b) => b['Valor Total (R$)'] - a['Valor Total (R$)']);
+  const supplierSheet = XLSX.utils.json_to_sheet(supplierData);
+  supplierSheet['!cols'] = [{ wch: 30 }, { wch: 12 }, { wch: 18 }];
+  XLSX.utils.book_append_sheet(workbook, supplierSheet, 'Por Fornecedor');
   
-  if (reportType === 'por_fornecedor') {
-    const bySupplier = groupBySupplier(data);
-    const supplierData = Object.entries(bySupplier)
-      .filter(([supplier]) => supplier && supplier !== 'N/A')
-      .map(([supplier, items]) => ({
-        'Fornecedor': supplier,
-        'Quantidade': items.length,
-        'Valor Total (R$)': items.reduce((sum, r) => sum + r.grossAmount, 0),
-      }))
-      .sort((a, b) => b['Valor Total (R$)'] - a['Valor Total (R$)']);
-    
-    const supplierSheet = XLSX.utils.json_to_sheet(supplierData);
-    supplierSheet['!cols'] = [{ wch: 30 }, { wch: 12 }, { wch: 18 }];
-    XLSX.utils.book_append_sheet(workbook, supplierSheet, 'Por Fornecedor');
-  }
-  
-  if (reportType === 'fluxo_caixa') {
-    const cashFlow = calculateCashFlow(data);
-    const cashFlowData = [
-      { 'Período': 'Vencidas', 'Valor (R$)': cashFlow.overdue },
-      { 'Período': 'Próximos 7 dias', 'Valor (R$)': cashFlow.next7Days },
-      { 'Período': 'Próximos 30 dias', 'Valor (R$)': cashFlow.next30Days },
-      { 'Período': 'Total', 'Valor (R$)': cashFlow.total },
-    ];
-    
-    const cashFlowSheet = XLSX.utils.json_to_sheet(cashFlowData);
-    cashFlowSheet['!cols'] = [{ wch: 20 }, { wch: 18 }];
-    XLSX.utils.book_append_sheet(workbook, cashFlowSheet, 'Fluxo de Caixa');
-  }
+  // Aba 6: Fluxo de Caixa
+  const cashFlow = calculateCashFlow(data);
+  const cashFlowData = [
+    { 'Período': 'Vencidas', 'Valor (R$)': cashFlow.overdue },
+    { 'Período': 'Próximos 7 dias', 'Valor (R$)': cashFlow.next7Days },
+    { 'Período': 'Próximos 30 dias', 'Valor (R$)': cashFlow.next30Days },
+    { 'Período': 'Total', 'Valor (R$)': cashFlow.total },
+  ];
+  const cashFlowSheet = XLSX.utils.json_to_sheet(cashFlowData);
+  cashFlowSheet['!cols'] = [{ wch: 20 }, { wch: 18 }];
+  XLSX.utils.book_append_sheet(workbook, cashFlowSheet, 'Fluxo de Caixa');
   
   // Gerar arquivo
   const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
@@ -166,13 +151,13 @@ export const exportToExcel = async (
   downloadFile(blob, filename);
 };
 
-// Exportar para PDF
+// Exportar para PDF - Relatório Completo
 export const exportToPDF = async (
   data: PaymentRequest[],
-  reportType: ReportType = 'listagem',
+  reportType: ReportType = 'listagem', // Mantido para compatibilidade, mas não usado
   options: ReportOptions = {}
 ) => {
-  const { title = 'Relatório de Solicitações', includeSummary = true } = options;
+  const { title = 'Relatório de Solicitações' } = options;
   
   const doc = new jsPDF('landscape', 'mm', 'a4');
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -191,8 +176,8 @@ export const exportToPDF = async (
   
   yPosition += 10;
   
-  // Resumo (se solicitado)
-  if (includeSummary && data.length > 0) {
+  // Resumo Executivo
+  if (data.length > 0) {
     const summary = calculateSummary(data);
     
     doc.setFontSize(12);
@@ -217,7 +202,7 @@ export const exportToPDF = async (
     yPosition += 5;
   }
   
-  // Tabela principal
+  // Tabela principal - Listagem Completa (com data de vencimento)
   const tableData = data.map((request) => [
     request.id.slice(-8).toUpperCase(),
     request.requester?.name || 'N/A',
@@ -241,34 +226,113 @@ export const exportToPDF = async (
     tableWidth: 'auto',
   });
   
-  // Adicionar páginas adicionais se necessário
-  let finalY = (doc as any).lastAutoTable.finalY || yPosition;
+  // Página 2: Por Status
+  doc.addPage();
+  yPosition = 20;
+  doc.setFontSize(14);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Distribuição por Status', 14, yPosition);
+  yPosition += 10;
   
-  // Seções adicionais baseadas no tipo de relatório
-  if (reportType === 'por_status' && finalY < pageHeight - 50) {
-    doc.addPage();
-    yPosition = 20;
-    
-    doc.setFontSize(14);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Distribuição por Status', 14, yPosition);
-    yPosition += 10;
-    
-    const byStatus = groupByStatus(data);
-    const statusData = Object.entries(byStatus).map(([status, items]) => [
-      getStatusLabel(status as PaymentRequestStatus),
-      items.length.toString(),
-      formatCurrencyBRL(items.reduce((sum, r) => sum + r.grossAmount, 0)),
-    ]);
-    
-    autoTable(doc, {
-      head: [['Status', 'Quantidade', 'Valor Total']],
-      body: statusData,
-      startY: yPosition,
-      styles: { fontSize: 10 },
-      headStyles: { fillColor: [62, 63, 64], textColor: 255 },
-    });
-  }
+  const byStatus = groupByStatus(data);
+  const statusData = Object.entries(byStatus).map(([status, items]) => [
+    getStatusLabel(status as PaymentRequestStatus),
+    items.length.toString(),
+    formatCurrencyBRL(items.reduce((sum, r) => sum + r.grossAmount, 0)),
+  ]);
+  
+  autoTable(doc, {
+    head: [['Status', 'Quantidade', 'Valor Total']],
+    body: statusData,
+    startY: yPosition,
+    styles: { fontSize: 10 },
+    headStyles: { fillColor: [62, 63, 64], textColor: 255 },
+  });
+  
+  // Página 3: Por Centro de Custo
+  doc.addPage();
+  yPosition = 20;
+  doc.setFontSize(14);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Distribuição por Centro de Custo', 14, yPosition);
+  yPosition += 10;
+  
+  const byCostCenter = groupByCostCenter(data);
+  const costCenterData = Object.entries(byCostCenter)
+    .map(([costCenter, items]) => {
+      const total = items.reduce((sum, r) => sum + r.grossAmount, 0);
+      return {
+        costCenter,
+        count: items.length,
+        total,
+        formatted: formatCurrencyBRL(total),
+      };
+    })
+    .sort((a, b) => b.total - a.total)
+    .map(({ costCenter, count, formatted }) => [costCenter, count.toString(), formatted]);
+  
+  autoTable(doc, {
+    head: [['Centro de Custo', 'Quantidade', 'Valor Total']],
+    body: costCenterData,
+    startY: yPosition,
+    styles: { fontSize: 10 },
+    headStyles: { fillColor: [62, 63, 64], textColor: 255 },
+  });
+  
+  // Página 4: Por Fornecedor
+  doc.addPage();
+  yPosition = 20;
+  doc.setFontSize(14);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Distribuição por Fornecedor', 14, yPosition);
+  yPosition += 10;
+  
+  const bySupplier = groupBySupplier(data);
+  const supplierData = Object.entries(bySupplier)
+    .filter(([supplier]) => supplier && supplier !== 'N/A')
+    .map(([supplier, items]) => {
+      const total = items.reduce((sum, r) => sum + r.grossAmount, 0);
+      return {
+        supplier: supplier.substring(0, 40),
+        count: items.length,
+        total,
+        formatted: formatCurrencyBRL(total),
+      };
+    })
+    .sort((a, b) => b.total - a.total)
+    .map(({ supplier, count, formatted }) => [supplier, count.toString(), formatted]);
+  
+  autoTable(doc, {
+    head: [['Fornecedor', 'Quantidade', 'Valor Total']],
+    body: supplierData,
+    startY: yPosition,
+    styles: { fontSize: 9 },
+    headStyles: { fillColor: [62, 63, 64], textColor: 255 },
+  });
+  
+  // Página 5: Fluxo de Caixa
+  doc.addPage();
+  yPosition = 20;
+  doc.setFontSize(14);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Fluxo de Caixa', 14, yPosition);
+  yPosition += 10;
+  
+  const cashFlow = calculateCashFlow(data);
+  const cashFlowData = [
+    ['Vencidas', formatCurrencyBRL(cashFlow.overdue)],
+    ['Próximos 7 dias', formatCurrencyBRL(cashFlow.next7Days)],
+    ['Próximos 30 dias', formatCurrencyBRL(cashFlow.next30Days)],
+    ['Total', formatCurrencyBRL(cashFlow.total)],
+  ];
+  
+  autoTable(doc, {
+    head: [['Período', 'Valor']],
+    body: cashFlowData,
+    startY: yPosition,
+    styles: { fontSize: 10 },
+    headStyles: { fillColor: [62, 63, 64], textColor: 255 },
+  });
   
   // Salvar PDF
   const filename = `${title.replace(/\s+/g, '_')}_${format(new Date(), 'yyyy-MM-dd')}.pdf`;

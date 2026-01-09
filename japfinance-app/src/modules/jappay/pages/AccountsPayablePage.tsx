@@ -15,7 +15,6 @@ import { SearchBar } from '../../../components/ui/SearchBar';
 import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
 import { CardPagination } from '../../../components/ui/CardPagination';
 import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
-import { QuickDateFilter } from '../../../components/filters/QuickDateFilter';
 import { ReportGenerator } from '../../../components/reports/ReportGenerator';
 import { formatCurrencyBRL, formatDateLocal } from '../../../utils/transformers';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
@@ -38,10 +37,6 @@ export const AccountsPayablePage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [tabFilter, setTabFilter] = useState<AccountsPayableTabKey>('pending');
-  const [dueStart, setDueStart] = useState<string>('');
-  const [dueEnd, setDueEnd] = useState<string>('');
-  const [createdStart, setCreatedStart] = useState<string>('');
-  const [createdEnd, setCreatedEnd] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [sortBy, setSortBy] = useState<string>('dueDate');
@@ -71,10 +66,6 @@ export const AccountsPayablePage = () => {
         page,
         limit: 20,
         search: searchTerm || undefined,
-        dueStart: dueStart || advancedFilters.dueStart || undefined,
-        dueEnd: dueEnd || advancedFilters.dueEnd || undefined,
-        createdStart: createdStart || advancedFilters.createdStart || undefined,
-        createdEnd: createdEnd || advancedFilters.createdEnd || undefined,
         excludePaymentMethod: 'CARD', // Excluir despesas de cartão (são faturas mensais, não entram no fluxo de pagamento)
         sortBy: sortBy || 'dueDate',
         sortOrder: sortBy ? sortOrder : 'asc',
@@ -136,10 +127,10 @@ export const AccountsPayablePage = () => {
         status: ACCOUNTS_PAYABLE_STATUSES,
         limit: 100,
         search: searchTerm || undefined,
-        dueStart: dueStart || advancedFilters.dueStart || undefined,
-        dueEnd: dueEnd || advancedFilters.dueEnd || undefined,
-        createdStart: createdStart || advancedFilters.createdStart || undefined,
-        createdEnd: createdEnd || advancedFilters.createdEnd || undefined,
+        dueStart: advancedFilters.dueStart || undefined,
+        dueEnd: advancedFilters.dueEnd || undefined,
+        createdStart: advancedFilters.createdStart || undefined,
+        createdEnd: advancedFilters.createdEnd || undefined,
         excludePaymentMethod: 'CARD',
         ...advancedFilters,
       });
@@ -162,7 +153,7 @@ export const AccountsPayablePage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [tabFilter, searchTerm, dueStart, dueEnd, createdStart, createdEnd, advancedFilters, sortBy, sortOrder]);
+  }, [tabFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
 
   // Função para buscar todos os dados para relatório (ignorando paginação)
   const fetchAllDataForReport = useCallback(async (): Promise<PaymentRequest[]> => {
@@ -178,10 +169,10 @@ export const AccountsPayablePage = () => {
           page: currentPageNum,
           limit: maxLimit,
           search: searchTerm || undefined,
-          dueStart: dueStart || advancedFilters.dueStart || undefined,
-          dueEnd: dueEnd || advancedFilters.dueEnd || undefined,
-          createdStart: createdStart || advancedFilters.createdStart || undefined,
-          createdEnd: createdEnd || advancedFilters.createdEnd || undefined,
+          dueStart: advancedFilters.dueStart || undefined,
+          dueEnd: advancedFilters.dueEnd || undefined,
+          createdStart: advancedFilters.createdStart || undefined,
+          createdEnd: advancedFilters.createdEnd || undefined,
           excludePaymentMethod: 'CARD',
           sortBy: sortBy || 'dueDate',
           sortOrder: sortBy ? sortOrder : 'asc',
@@ -236,7 +227,7 @@ export const AccountsPayablePage = () => {
       toast.error('Erro ao carregar dados para relatório.');
       return [];
     }
-  }, [tabFilter, searchTerm, dueStart, dueEnd, createdStart, createdEnd, advancedFilters, sortBy, sortOrder]);
+  }, [tabFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
 
   // Calcular totais para as abas
   const tabCounts = useMemo(() => {
@@ -274,7 +265,7 @@ export const AccountsPayablePage = () => {
     setCurrentPage(1);
     fetchRequests(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tabFilter, searchTerm, dueStart, dueEnd, createdStart, createdEnd, advancedFilters, sortBy, sortOrder]);
+  }, [tabFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
 
   // Abrir modal de detalhes se houver requestId na query string (vindo de notificação)
   useEffect(() => {
@@ -427,21 +418,6 @@ export const AccountsPayablePage = () => {
             onChange={(id) => setTabFilter(id as AccountsPayableTabKey)}
           />
         </div>
-        <QuickDateFilter
-          onDateRangeChange={(start, end) => {
-            setDueStart(start || '');
-            setDueEnd(end || '');
-            setAdvancedFilters(prev => ({
-              ...prev,
-              dueStart: start,
-              dueEnd: end,
-            }));
-          }}
-          startDate={dueStart || advancedFilters.dueStart}
-          endDate={dueEnd || advancedFilters.dueEnd}
-          label="Vencimento"
-          className="shrink-0"
-        />
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="secondary"
