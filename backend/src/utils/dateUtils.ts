@@ -9,7 +9,7 @@
  * @returns String no formato YYYY-MM-DD ou null se inválida
  */
 export const extractDateOnly = (dateString: string | null | undefined): string | null => {
-  if (!dateString) return null;
+  if (!dateString || typeof dateString !== 'string') return null;
   
   try {
     // Extrair apenas a parte da data (YYYY-MM-DD)
@@ -44,7 +44,9 @@ export const createLocalDate = (dateInput: string | Date | null | undefined): Da
     if (typeof dateInput === 'string') {
       const dateOnly = extractDateOnly(dateInput);
       if (!dateOnly) return null;
-      [year, month, day] = dateOnly.split('-').map(Number);
+      const parts = dateOnly.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      [year, month, day] = parts;
     } 
     // Se for Date, extrair componentes locais diretamente (evita problemas de timezone)
     else if (dateInput instanceof Date) {
