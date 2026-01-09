@@ -36,21 +36,28 @@ export const createLocalDate = (dateInput: string | Date | null | undefined): Da
   if (!dateInput) return null;
   
   try {
-    let dateOnly: string | null = null;
+    let year: number;
+    let month: number;
+    let day: number;
     
     // Se for string, extrair YYYY-MM-DD
     if (typeof dateInput === 'string') {
-      dateOnly = extractDateOnly(dateInput);
+      const dateOnly = extractDateOnly(dateInput);
+      if (!dateOnly) return null;
+      [year, month, day] = dateOnly.split('-').map(Number);
     } 
-    // Se for Date, converter para string ISO e extrair YYYY-MM-DD
+    // Se for Date, extrair componentes locais diretamente (evita problemas de timezone)
     else if (dateInput instanceof Date) {
-      // Usar toISOString() para garantir formato consistente
-      dateOnly = extractDateOnly(dateInput.toISOString());
+      // IMPORTANTE: Usar métodos locais (getFullYear, getMonth, getDate) 
+      // em vez de toISOString() para evitar problemas de timezone
+      // Quando Zod converte "2026-01-15" para Date, pode interpretar como UTC
+      // mas queremos usar os componentes locais do servidor
+      year = dateInput.getFullYear();
+      month = dateInput.getMonth() + 1; // getMonth retorna 0-11, precisamos 1-12
+      day = dateInput.getDate();
+    } else {
+      return null;
     }
-    
-    if (!dateOnly) return null;
-    
-    const [year, month, day] = dateOnly.split('-').map(Number);
     
     // Validar se os valores são números válidos
     if (isNaN(year) || isNaN(month) || isNaN(day)) {

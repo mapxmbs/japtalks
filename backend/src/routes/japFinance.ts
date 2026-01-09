@@ -60,6 +60,16 @@ router.use(authenticateToken);
 router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
   const authReq = req as ModulePermissionRequest;
   try {
+    // Preservar strings de data originais antes do Zod converter para Date
+    // Isso evita problemas de timezone quando Zod converte "2026-01-15" para Date
+    const originalDateStrings: { createdStart?: string; createdEnd?: string } = {};
+    if (req.query['createdStart'] && typeof req.query['createdStart'] === 'string') {
+      originalDateStrings['createdStart'] = req.query['createdStart'];
+    }
+    if (req.query['createdEnd'] && typeof req.query['createdEnd'] === 'string') {
+      originalDateStrings['createdEnd'] = req.query['createdEnd'];
+    }
+
     const parseResult = ListPaymentRequestsSchema.safeParse(req.query);
     if (!parseResult.success) {
       return res.status(400).json({
@@ -67,6 +77,15 @@ router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res:
         message: 'Parâmetros inválidos',
         errors: formatZodError(parseResult.error)
       });
+    }
+
+    // Substituir Dates por strings originais se disponíveis (para evitar problemas de timezone)
+    const filters = { ...parseResult.data };
+    if (originalDateStrings['createdStart']) {
+      (filters as any).createdStart = originalDateStrings['createdStart'];
+    }
+    if (originalDateStrings['createdEnd']) {
+      (filters as any).createdEnd = originalDateStrings['createdEnd'];
     }
 
     const userId = authReq.user?.id;
@@ -77,7 +96,7 @@ router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res:
     const excludeCardExpenses = !parseResult.data.paymentMethod && !parseResult.data.excludePaymentMethod;
     
     const result = await JAPFinanceService.listPaymentRequests(
-      parseResult.data,
+      filters,
       userId,
       canViewAllRequests,
       excludeCardExpenses,
@@ -632,6 +651,16 @@ router.patch('/requests/:id/status', requireModuleAccess('jappay'), async (req: 
 router.get('/dashboard/metrics', requireRoutePermission('jappay', 'canAccessDashboard'), async (req: Request, res: Response) => {
   const authReq = req as ModulePermissionRequest;
   try {
+    // Preservar strings de data originais antes do Zod converter para Date
+    // Isso evita problemas de timezone quando Zod converte "2026-01-15" para Date
+    const originalDateStrings: { startDate?: string; endDate?: string } = {};
+    if (req.query['startDate'] && typeof req.query['startDate'] === 'string') {
+      originalDateStrings['startDate'] = req.query['startDate'];
+    }
+    if (req.query['endDate'] && typeof req.query['endDate'] === 'string') {
+      originalDateStrings['endDate'] = req.query['endDate'];
+    }
+
     // Parse com valores padrão se não fornecido
     const parseResult = DashboardFiltersSchema.safeParse(req.query);
     
@@ -642,7 +671,14 @@ router.get('/dashboard/metrics', requireRoutePermission('jappay', 'canAccessDash
       });
     }
     
-    const filters = parseResult.success ? parseResult.data : {};
+    // Substituir Dates por strings originais se disponíveis (para evitar problemas de timezone)
+    const filters = parseResult.success ? { ...parseResult.data } : {};
+    if (originalDateStrings['startDate']) {
+      (filters as any).startDate = originalDateStrings['startDate'];
+    }
+    if (originalDateStrings['endDate']) {
+      (filters as any).endDate = originalDateStrings['endDate'];
+    }
 
     // Logs de debug apenas quando necessário (não poluem logs em produção)
     logger.debug('📥 Dashboard metrics request', {
