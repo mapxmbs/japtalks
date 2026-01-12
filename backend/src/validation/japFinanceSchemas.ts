@@ -187,13 +187,15 @@ export const CreatePaymentRequestSchema = z.object({
   };
 
   // No JAPPAY (requestType === 'SUPPLIER'), fornecedor é obrigatório
-  // Exceto quando o item for "EMPRÉSTIMO COLABORADORES"
+  // Exceto quando o item for "EMPRÉSTIMO COLABORADORES" ou "LIQUIDO RESCISÕES"
   if (data.requestType === 'SUPPLIER') {
-    // Verificar se o item é "EMPRÉSTIMO COLABORADORES" (case-insensitive, sem acentos)
+    // Verificar se o item é "EMPRÉSTIMO COLABORADORES" ou "LIQUIDO RESCISÕES" (case-insensitive, sem acentos)
     const itemNormalized = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
     const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
+    const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
+    const shouldSkipSupplierValidation = isEmprestimoColaboradores || isLiquidoRescisoes;
     
-    if (!isEmprestimoColaboradores) {
+    if (!shouldSkipSupplierValidation) {
       if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
         ctx.addIssue({
           path: ['supplierName'],

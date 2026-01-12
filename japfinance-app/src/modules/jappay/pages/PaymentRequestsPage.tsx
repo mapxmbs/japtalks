@@ -864,12 +864,16 @@ export const PaymentRequestsPage = () => {
         return;
       }
 
-      // Verificar se o item é "EMPRÉSTIMO COLABORADORES" (case-insensitive, sem acentos)
+      // Verificar se o item é "EMPRÉSTIMO COLABORADORES" ou "LIQUIDO RESCISÕES" no DP Japurá (case-insensitive, sem acentos)
       const itemNormalized = payload.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+      const departmentNormalized = selectedDepartmentName ? selectedDepartmentName.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') : '';
       const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
+      const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
+      const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
+      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura);
 
-      // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES)
-      if (!isEmprestimoColaboradores) {
+      // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES ou LIQUIDO RESCISÕES no DP Japurá)
+      if (!shouldSkipSupplierValidation) {
         if (!payload.supplierCnpj || !payload.supplierCnpj.trim()) {
           toast.error('CNPJ é obrigatório');
           return;
@@ -1825,10 +1829,15 @@ export const PaymentRequestsPage = () => {
           {/* Seção 3: Dados do Fornecedor */}
           {(() => {
             const itemNormalized = watch('item')?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+            const departmentNormalized = selectedDepartmentName ? selectedDepartmentName.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') : '';
             const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
+            const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
+            const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
+            const shouldHideSupplierFields = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura);
+            const isUnaccountedExpense = watch('isUnaccountedExpense') || false;
             
-            if (isEmprestimoColaboradores) {
-              // Para EMPRÉSTIMO COLABORADORES: mostrar apenas número do documento
+            if (shouldHideSupplierFields) {
+              // Para EMPRÉSTIMO COLABORADORES ou LIQUIDO RESCISÕES no DP Japurá: mostrar apenas número do documento
               return (
                 <div className="space-y-4 pb-4 border-b border-neutral-200">
                   <label className="flex flex-col gap-1 text-sm">
@@ -1868,6 +1877,7 @@ export const PaymentRequestsPage = () => {
             }
             
             // Para outros itens: mostrar todos os campos normalmente
+            const isUnaccountedExpenseOther = watch('isUnaccountedExpense') || false;
             return (
               <div className="space-y-4 pb-4 border-b border-neutral-200">
                 <div className="flex items-center justify-between">
@@ -1931,7 +1941,7 @@ export const PaymentRequestsPage = () => {
 
                   <label className="flex flex-col gap-1 text-sm">
                     <span className="flex items-center gap-2">
-                      Número do documento {!isUnaccountedExpense && '*'}
+                      Número do documento {!isUnaccountedExpenseOther && '*'}
                       <Tooltip content="Número da nota fiscal, contrato ou recibo" />
                     </span>
                     <input
@@ -1939,11 +1949,11 @@ export const PaymentRequestsPage = () => {
                       className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                       placeholder="NF, contrato, recibo..."
                       {...register('documentNumber', { 
-                        required: !isUnaccountedExpense
+                        required: !isUnaccountedExpenseOther
                       })}
-                      disabled={isUnaccountedExpense}
+                      disabled={isUnaccountedExpenseOther}
                     />
-                    {isUnaccountedExpense && (
+                    {isUnaccountedExpenseOther && (
                       <p className="text-xs text-gray-500 mt-1">Não obrigatório para despesa não contabilizada</p>
                     )}
                   </label>
