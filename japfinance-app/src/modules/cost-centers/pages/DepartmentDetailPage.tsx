@@ -92,10 +92,16 @@ export const DepartmentDetailPage = () => {
           console.log('Cost centers:', data.costCenters);
         }
         setDepartment(data);
-      } catch (error) {
+      } catch (error: any) {
         console.error('Erro ao carregar departamento:', error);
-        toast.error('Não foi possível carregar o departamento.');
-        navigate('/cost-centers');
+        const errorMessage = error?.response?.data?.message || error?.message || 'Não foi possível carregar o departamento.';
+        toast.error(errorMessage);
+        // Se for erro de permissão, redirecionar para lista de departamentos
+        if (errorMessage.includes('permissão') || error?.response?.status === 403) {
+          navigate('/cost-centers');
+        } else {
+          navigate('/cost-centers');
+        }
       } finally {
         setIsLoading(false);
       }
