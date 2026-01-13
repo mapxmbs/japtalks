@@ -682,7 +682,9 @@ export const DashboardPage = () => {
     CARD: 'Cartão',
     TED: 'TED',
     TRANSFER: 'Transferência',
-    TEF: 'TEF'
+    TEF: 'TEF',
+    ENCONTRO_DE_CONTAS: 'Encontro de Contas',
+    ARQUIVO_BANCARIO: 'Arquivo Bancário'
   };
 
   // Preparar dados para gráfico de métodos de pagamento

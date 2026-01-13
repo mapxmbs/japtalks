@@ -20,7 +20,7 @@ export type PaymentComplianceStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 export type PaymentScheduleStatus = 'PENDING' | 'SCHEDULED' | 'PAID' | 'CANCELED';
 
-export type PaymentMethod = 'PIX' | 'BOLETO' | 'CARD' | 'TED' | 'TRANSFER' | 'TEF' | 'ENCONTRO_DE_CONTAS';
+export type PaymentMethod = 'PIX' | 'BOLETO' | 'CARD' | 'TED' | 'TRANSFER' | 'TEF' | 'ENCONTRO_DE_CONTAS' | 'ARQUIVO_BANCARIO';
 
 export interface FileAttachment {
   id: string;

@@ -66,7 +66,7 @@ const paymentStatusEnum = z.enum([
   'CLOSED',
   'CANCELED'
 ]);
-const paymentMethodEnum = z.enum(['PIX', 'BOLETO', 'CARD', 'TED', 'TRANSFER', 'TEF', 'ENCONTRO_DE_CONTAS']);
+const paymentMethodEnum = z.enum(['PIX', 'BOLETO', 'CARD', 'TED', 'TRANSFER', 'TEF', 'ENCONTRO_DE_CONTAS', 'ARQUIVO_BANCARIO']);
 const complianceStatusEnum = z.enum(['PENDING', 'APPROVED', 'REJECTED']);
 const scheduleStatusEnum = z.enum(['PENDING', 'SCHEDULED', 'PAID', 'CANCELED']);
 

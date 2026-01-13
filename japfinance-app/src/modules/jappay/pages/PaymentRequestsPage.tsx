@@ -2018,6 +2018,7 @@ export const PaymentRequestsPage = () => {
                   <option value="TRANSFER">Transferência</option>
                   <option value="TEF">TEF</option>
                   <option value="ENCONTRO_DE_CONTAS">Encontro de Contas</option>
+                  <option value="ARQUIVO_BANCARIO">Arquivo Bancário</option>
                 </select>
                 {errors.paymentMethod && (
                   <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
@@ -2209,6 +2210,29 @@ export const PaymentRequestsPage = () => {
                       )}
                     </label>
                   </div>
+                )}
+
+                {selectedPaymentMethod === 'ARQUIVO_BANCARIO' && (
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span className="flex items-center gap-2">
+                      Data *
+                      <Tooltip content="Data do arquivo bancário" />
+                    </span>
+                    <input
+                      type="date"
+                      min={new Date().toISOString().substring(0, 10)}
+                      className={`rounded-xl border ${errors.dueDate ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                      {...register('dueDate', { 
+                        required: selectedPaymentMethod === 'ARQUIVO_BANCARIO' ? 'Data é obrigatória' : false 
+                      })}
+                    />
+                    {errors.dueDate && (
+                      <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                        <AlertCircle className="h-3 w-3" />
+                        {errors.dueDate.message as string}
+                      </span>
+                    )}
+                  </label>
                 )}
               </>
             )}
@@ -2531,8 +2555,8 @@ export const PaymentRequestsPage = () => {
               </label>
             )}
 
-            {/* Data limite para à vista (não exibir para cartão e boleto) */}
-            {installmentType === 'single' && selectedPaymentMethod && !['CARD', 'BOLETO'].includes(selectedPaymentMethod) && (
+            {/* Data limite para à vista (não exibir para cartão, boleto e arquivo bancário) */}
+            {installmentType === 'single' && selectedPaymentMethod && !['CARD', 'BOLETO', 'ARQUIVO_BANCARIO'].includes(selectedPaymentMethod) && (
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2">
                   Data limite *

@@ -33,6 +33,7 @@ const METHOD_LABELS: Record<PaymentMethod, string> = {
   TRANSFER: 'Transferência',
   TEF: 'TEF',
   ENCONTRO_DE_CONTAS: 'Encontro de Contas',
+  ARQUIVO_BANCARIO: 'Arquivo Bancário',
 };
 
 export const SchedulingPage = () => {

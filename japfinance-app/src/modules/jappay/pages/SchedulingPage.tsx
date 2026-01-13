@@ -44,6 +44,7 @@ const METHOD_LABELS: Record<PaymentMethod, string> = {
   TRANSFER: 'Transferência',
   TEF: 'TEF',
   ENCONTRO_DE_CONTAS: 'Encontro de Contas',
+  ARQUIVO_BANCARIO: 'Arquivo Bancário',
 };
 
 export const SchedulingPage = () => {
@@ -899,7 +900,7 @@ export const SchedulingPage = () => {
                   <span>Data programada</span>
                   {selectedRequest.dueDate && (
                     <span className="text-xs text-neutral-500">
-                      {(selectedRequest.paymentMethod === 'PIX' || selectedRequest.paymentMethod === 'ENCONTRO_DE_CONTAS') ? 'Prazo' : 'Vence'} em: {new Date(selectedRequest.dueDate).toLocaleDateString('pt-BR', {
+                      {(selectedRequest.paymentMethod === 'PIX' || selectedRequest.paymentMethod === 'ENCONTRO_DE_CONTAS' || selectedRequest.paymentMethod === 'ARQUIVO_BANCARIO') ? 'Prazo' : 'Vence'} em: {new Date(selectedRequest.dueDate).toLocaleDateString('pt-BR', {
                         day: '2-digit',
                         month: '2-digit',
                         year: 'numeric'
