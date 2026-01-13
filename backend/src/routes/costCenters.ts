@@ -199,10 +199,12 @@ router.put('/departments/:id', requireRole(['admin']), async (req: Authenticated
 // GET /api/cost-centers/cost-centers
 router.get('/cost-centers', async (req: AuthenticatedRequest, res: Response) => {
   try {
+    const userId = req.user?.id;
+    const moduleName = (req.query['moduleName'] as 'japfinance' | 'jappay') || 'japfinance';
     const departmentId = req.query['departmentId'] as string | undefined;
     const budgetYear = req.query['budgetYear'] ? Number(req.query['budgetYear']) : undefined;
 
-    const costCenters = await CostCenterService.listCostCenters(departmentId, budgetYear);
+    const costCenters = await CostCenterService.listCostCenters(departmentId, budgetYear, userId, moduleName);
 
     return res.json({
       success: true,

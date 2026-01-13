@@ -345,7 +345,12 @@ export class CostCenterService {
     return mapDepartment(department);
   }
 
-  static async listCostCenters(departmentId?: string, budgetYear?: number) {
+  static async listCostCenters(
+    departmentId?: string,
+    budgetYear?: number,
+    userId?: string,
+    moduleName?: 'japfinance' | 'jappay'
+  ) {
     const where: Prisma.CostCenterWhereInput = {};
     const currentYear = budgetYear ?? new Date().getFullYear();
 
@@ -355,6 +360,95 @@ export class CostCenterService {
 
     if (budgetYear) {
       where.budgetYear = budgetYear;
+    }
+
+    // Verificar permissões de módulo para filtrar centros de custo
+    if (userId && moduleName) {
+      const { ModulePermissionService } = await import('../modulePermissionService');
+      const canViewAll = await ModulePermissionService.canViewAllCostCenters(userId, moduleName);
+      
+      if (!canViewAll) {
+        // Buscar departamentos permitidos
+        const departmentIds = await ModulePermissionService.getUserDepartmentIds(userId, moduleName);
+        
+        if (departmentIds.length > 0) {
+          // Se departmentId foi especificado, verificar se está na lista permitida
+          if (departmentId) {
+            if (!departmentIds.includes(departmentId)) {
+              // Usuário não tem permissão para ver este departamento específico
+              return [];
+            }
+            // Se tem permissão, o filtro já foi aplicado acima
+          } else {
+            // Filtrar por departamentos permitidos
+            where.departmentId = { in: departmentIds };
+          }
+        } else {
+          // Se não tem departamentos específicos, usar lógica padrão (gestor ou membro)
+          // Buscar departamentos onde o usuário é gestor ou membro
+          const userDepartments = await prisma.department.findMany({
+            where: {
+              OR: [
+                { managerId: userId },
+                {
+                  users: {
+                    some: {
+                      userId,
+                    },
+                  },
+                },
+              ],
+            },
+            select: { id: true },
+          });
+
+          const userDepartmentIds = userDepartments.map((d) => d.id);
+          if (userDepartmentIds.length > 0) {
+            if (departmentId) {
+              // Se departmentId foi especificado, verificar se está na lista
+              if (!userDepartmentIds.includes(departmentId)) {
+                return [];
+              }
+            } else {
+              where.departmentId = { in: userDepartmentIds };
+            }
+          } else {
+            // Usuário não tem acesso a nenhum departamento
+            return [];
+          }
+        }
+      }
+      // Se canViewAll = true, não filtra (vê todos)
+    } else if (userId && !moduleName) {
+      // Sem módulo especificado, usar lógica padrão (gestor ou membro)
+      const userDepartments = await prisma.department.findMany({
+        where: {
+          OR: [
+            { managerId: userId },
+            {
+              users: {
+                some: {
+                  userId,
+                },
+              },
+            },
+          ],
+        },
+        select: { id: true },
+      });
+
+      const userDepartmentIds = userDepartments.map((d) => d.id);
+      if (userDepartmentIds.length > 0) {
+        if (departmentId) {
+          if (!userDepartmentIds.includes(departmentId)) {
+            return [];
+          }
+        } else {
+          where.departmentId = { in: userDepartmentIds };
+        }
+      } else {
+        return [];
+      }
     }
 
     const costCenters = await prisma.costCenter.findMany({

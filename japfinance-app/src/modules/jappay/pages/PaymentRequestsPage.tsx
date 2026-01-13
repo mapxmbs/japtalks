@@ -205,7 +205,7 @@ export const PaymentRequestsPage = () => {
 
     try {
       setIsLoadingCostCenters(true);
-      const data = await costCentersApi.listCostCenters(departmentId);
+      const data = await costCentersApi.listCostCenters(departmentId, undefined, 'jappay');
       setCostCenters(data);
     } catch (error) {
       console.error('Erro ao carregar centros de custo:', error);

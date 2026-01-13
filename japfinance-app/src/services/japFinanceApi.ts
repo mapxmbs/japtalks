@@ -348,10 +348,11 @@ export const costCentersApi = {
     return data.data;
   },
 
-  async listCostCenters(departmentId?: string, budgetYear?: number) {
+  async listCostCenters(departmentId?: string, budgetYear?: number, moduleName?: 'japfinance' | 'jappay') {
     const params: Record<string, unknown> = {};
     if (departmentId) params.departmentId = departmentId;
     if (budgetYear) params.budgetYear = budgetYear;
+    if (moduleName) params.moduleName = moduleName;
 
     const { data } = await api.get<{ success: boolean; data: any[] }>('/api/cost-centers/cost-centers', {
       params,
