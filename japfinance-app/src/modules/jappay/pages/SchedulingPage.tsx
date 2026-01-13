@@ -898,9 +898,9 @@ export const SchedulingPage = () => {
               <label className="flex flex-col gap-1 text-sm">
                 <div className="flex items-center justify-between">
                   <span>Data programada</span>
-                  {selectedRequest.dueDate && (
+                  {selectedRequest.dueDate && selectedRequest.paymentMethod !== 'ENCONTRO_DE_CONTAS' && (
                     <span className="text-xs text-neutral-500">
-                      {(selectedRequest.paymentMethod === 'PIX' || selectedRequest.paymentMethod === 'ENCONTRO_DE_CONTAS' || selectedRequest.paymentMethod === 'ARQUIVO_BANCARIO') ? 'Prazo' : 'Vence'} em: {new Date(selectedRequest.dueDate).toLocaleDateString('pt-BR', {
+                      {(selectedRequest.paymentMethod === 'PIX' || selectedRequest.paymentMethod === 'ARQUIVO_BANCARIO') ? 'Prazo' : 'Vence'} em: {new Date(selectedRequest.dueDate).toLocaleDateString('pt-BR', {
                         day: '2-digit',
                         month: '2-digit',
                         year: 'numeric'

@@ -974,10 +974,20 @@ export const PaymentRequestsPage = () => {
       const costCenter = isComprasGastos2025 ? null : costCenters.find((cc) => cc.code === payload.costCenter);
       const shouldHideExpenseUnit = costCenter?.metadata?.hideExpenseUnit;
       
+      // Determinar dueDate final: para ENCONTRO_DE_CONTAS sem data, não enviar; para outros sem data, usar data atual
+      let finalDueDateValue: string | undefined;
+      if (payload.paymentMethod === 'ENCONTRO_DE_CONTAS' && !finalDueDate) {
+        finalDueDateValue = undefined;
+      } else if (finalDueDate) {
+        finalDueDateValue = localDateStringToISO(finalDueDate);
+      } else {
+        finalDueDateValue = new Date().toISOString();
+      }
+      
       const prepared: CreatePaymentRequestPayload = {
         ...payload,
         amount: Number(payload.amount),
-        dueDate: finalDueDate ? localDateStringToISO(finalDueDate) : new Date().toISOString(),
+        dueDate: finalDueDateValue,
         // Para EMPRÉSTIMO COLABORADORES, não enviar fornecedor e CNPJ
         supplierName: isEmprestimoColaboradores ? undefined : (payload.supplierName?.trim() || undefined),
         supplierCnpj: isEmprestimoColaboradores ? undefined : (payload.supplierCnpj?.replace(/[^\d]/g, '') || undefined),
@@ -2555,8 +2565,8 @@ export const PaymentRequestsPage = () => {
               </label>
             )}
 
-            {/* Data limite para à vista (não exibir para cartão, boleto e arquivo bancário) */}
-            {installmentType === 'single' && selectedPaymentMethod && !['CARD', 'BOLETO', 'ARQUIVO_BANCARIO'].includes(selectedPaymentMethod) && (
+            {/* Data limite para à vista (não exibir para cartão, boleto, arquivo bancário e encontro de contas) */}
+            {installmentType === 'single' && selectedPaymentMethod && !['CARD', 'BOLETO', 'ARQUIVO_BANCARIO', 'ENCONTRO_DE_CONTAS'].includes(selectedPaymentMethod) && (
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2">
                   Data limite *

@@ -305,7 +305,7 @@ export interface CreatePaymentRequestPayload {
   supplierCnpj?: string; // Opcional
   documentNumber?: string;
   amount: number;
-  dueDate: string;
+  dueDate?: string; // Opcional para ENCONTRO_DE_CONTAS e CARD
   description?: string;
   budgetRequired?: boolean;
   attachmentIds?: string[];

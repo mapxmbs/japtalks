@@ -340,8 +340,8 @@ export const CreatePaymentRequestSchema = z.object({
     });
   }
 
-  // Validar dueDate (obrigatório exceto para cartão)
-  if (data.paymentMethod !== 'CARD' && !data.dueDate) {
+  // Validar dueDate (obrigatório exceto para cartão e encontro de contas)
+  if (data.paymentMethod !== 'CARD' && data.paymentMethod !== 'ENCONTRO_DE_CONTAS' && !data.dueDate) {
     ctx.addIssue({
       path: ['dueDate'],
       code: z.ZodIssueCode.custom,
@@ -349,8 +349,8 @@ export const CreatePaymentRequestSchema = z.object({
     });
   }
 
-  // Validar que dueDate não está no passado (exceto para cartão)
-  if (data.dueDate && data.paymentMethod !== 'CARD') {
+  // Validar que dueDate não está no passado (exceto para cartão e encontro de contas)
+  if (data.dueDate && data.paymentMethod !== 'CARD' && data.paymentMethod !== 'ENCONTRO_DE_CONTAS') {
     // Usar UTC para garantir consistência independente do timezone do servidor
     const now = new Date();
     const todayUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
