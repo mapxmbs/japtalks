@@ -785,7 +785,31 @@ export class JAPFinanceService {
         } else if (userId && canViewAllRequests && !canViewAllCostCenters && moduleName) {
           // Caso 2: Ver solicitações dos departamentos do usuário
           const { ModulePermissionService } = await import('../modulePermissionService');
-          const departmentIds = await ModulePermissionService.getUserDepartmentIds(userId, moduleName);
+          
+          // Buscar permissão para passar como parâmetro e evitar queries duplicadas
+          const permission = await ModulePermissionService.getUserModulePermissions(userId, moduleName);
+          const user = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { role: true },
+          });
+          
+          const departmentIds = await ModulePermissionService.getUserDepartmentIds(
+            userId, 
+            moduleName, 
+            permission, 
+            user?.role
+          );
+          
+          logger.info('🔍 [DEBUG] Filtragem de solicitações por departamentos', {
+            userId,
+            moduleName,
+            canViewAllRequests,
+            canViewAllCostCenters,
+            departmentIds,
+            departmentIdsLength: departmentIds.length,
+            permissionDepartmentIds: permission?.departmentIds,
+            permissionCanViewAllCostCenters: permission?.canViewAllCostCenters,
+          });
           
           if (departmentIds.length > 0) {
             where.departmentId = { in: departmentIds };
