@@ -363,7 +363,11 @@ export class CostCenterService {
     }
 
     // Verificar permissões de módulo para filtrar centros de custo
-    if (userId && moduleName) {
+    // Se não há userId, não aplicar filtros (retornar todos)
+    if (!userId) {
+      // Sem userId, não aplicar filtros de permissão
+      // Isso permite que o sistema_admin veja todos os centros
+    } else if (userId && moduleName) {
       const { ModulePermissionService } = await import('../modulePermissionService');
       const canViewAll = await ModulePermissionService.canViewAllCostCenters(userId, moduleName);
       
@@ -420,34 +424,45 @@ export class CostCenterService {
       }
       // Se canViewAll = true, não filtra (vê todos)
     } else if (userId && !moduleName) {
-      // Sem módulo especificado, usar lógica padrão (gestor ou membro)
-      const userDepartments = await prisma.department.findMany({
-        where: {
-          OR: [
-            { managerId: userId },
-            {
-              users: {
-                some: {
-                  userId,
+      // Sem módulo especificado, verificar se é admin primeiro
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      });
+      
+      // Se é admin, não aplicar filtros (vê todos)
+      if (user?.role === 'admin') {
+        // Não aplicar filtros de permissão para admins
+      } else {
+        // Para não-admins sem moduleName, usar lógica padrão (gestor ou membro)
+        const userDepartments = await prisma.department.findMany({
+          where: {
+            OR: [
+              { managerId: userId },
+              {
+                users: {
+                  some: {
+                    userId,
+                  },
                 },
               },
-            },
-          ],
-        },
-        select: { id: true },
-      });
+            ],
+          },
+          select: { id: true },
+        });
 
-      const userDepartmentIds = userDepartments.map((d) => d.id);
-      if (userDepartmentIds.length > 0) {
-        if (departmentId) {
-          if (!userDepartmentIds.includes(departmentId)) {
-            return [];
+        const userDepartmentIds = userDepartments.map((d) => d.id);
+        if (userDepartmentIds.length > 0) {
+          if (departmentId) {
+            if (!userDepartmentIds.includes(departmentId)) {
+              return [];
+            }
+          } else {
+            where.departmentId = { in: userDepartmentIds };
           }
         } else {
-          where.departmentId = { in: userDepartmentIds };
+          return [];
         }
-      } else {
-        return [];
       }
     }
 

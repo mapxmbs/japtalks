@@ -80,6 +80,7 @@ export const CostCenters: React.FC = () => {
         headers: getAuthHeaders(),
         params: {
           budgetYear: yearFilter,
+          moduleName: 'japfinance', // Sistema admin sempre usa japfinance
         },
       });
       
