@@ -203,11 +203,16 @@ router.put('/departments/:id', requireRole(['admin']), async (req: Authenticated
 router.get('/cost-centers', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const userId = req.user?.id;
-    const moduleName = (req.query['moduleName'] as 'japfinance' | 'jappay') || 'japfinance';
+    // Se moduleName não for especificado, não passar (permite ver todos os centros de custo)
+    // Isso é usado para criação de solicitações, onde todos devem poder ver todos os centros
+    const moduleName = req.query['moduleName'] as 'japfinance' | 'jappay' | undefined;
     const departmentId = req.query['departmentId'] as string | undefined;
     const budgetYear = req.query['budgetYear'] ? Number(req.query['budgetYear']) : undefined;
 
-    const costCenters = await CostCenterService.listCostCenters(departmentId, budgetYear, userId, moduleName);
+    // Se moduleName não foi especificado, não passar userId para não aplicar filtros
+    const userIdForFilter = moduleName ? userId : undefined;
+
+    const costCenters = await CostCenterService.listCostCenters(departmentId, budgetYear, userIdForFilter, moduleName);
 
     return res.json({
       success: true,
