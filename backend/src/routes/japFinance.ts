@@ -742,7 +742,7 @@ router.get('/dashboard/metrics', requireRoutePermission('jappay', 'canAccessDash
     let departmentIds: string[] | undefined;
     if (userId && canViewAllRequests && !canViewAllCostCenters) {
       const { ModulePermissionService } = await import('../services/modulePermissionService');
-      departmentIds = await ModulePermissionService.getUserDepartmentIds(userId, 'japfinance');
+      departmentIds = await ModulePermissionService.getUserDepartmentIds(userId, 'jappay'); // Dashboard é do módulo JAPPay
     }
 
     // Usar versão otimizada com cache e raw SQL
