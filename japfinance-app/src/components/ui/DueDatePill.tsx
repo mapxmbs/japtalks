@@ -4,7 +4,7 @@ import { getDueDateLabel, createLocalDate } from '../../utils/transformers';
 
 interface DueDatePillProps {
   date: string | null | undefined;
-  paymentMethod?: 'PIX' | 'BOLETO' | 'CARD' | 'TED' | 'TRANSFER' | 'TEF' | 'ENCONTRO_DE_CONTAS' | null;
+  paymentMethod?: 'PIX' | 'BOLETO' | 'CARD' | 'TED' | 'TRANSFER' | 'TEF' | 'ENCONTRO_DE_CONTAS' | 'ARQUIVO_BANCARIO' | null;
 }
 
 export const DueDatePill = ({ date, paymentMethod }: DueDatePillProps) => {
@@ -21,17 +21,19 @@ export const DueDatePill = ({ date, paymentMethod }: DueDatePillProps) => {
   let label = '';
   let style = '';
 
+  const isPrazoMethod = paymentMethod === 'PIX' || paymentMethod === 'ENCONTRO_DE_CONTAS' || paymentMethod === 'ARQUIVO_BANCARIO';
+  
   if (diff < 0) {
     label = `Em atraso há ${Math.abs(diff)} dia(s)`;
     style = 'bg-error-50 text-error-700 border-error-200';
   } else if (diff === 0) {
-    label = paymentMethod === 'PIX' ? 'Prazo hoje' : 'Vence hoje';
+    label = isPrazoMethod ? 'Prazo hoje' : 'Vence hoje';
     style = 'bg-warning-50 text-warning-700 border-warning-200';
   } else if (diff <= 3) {
-    label = paymentMethod === 'PIX' ? `Prazo em ${diff} dia(s)` : `Vence em ${diff} dia(s)`;
+    label = isPrazoMethod ? `Prazo em ${diff} dia(s)` : `Vence em ${diff} dia(s)`;
     style = 'bg-warning-50 text-warning-700 border-warning-200';
   } else {
-    label = paymentMethod === 'PIX' ? `Prazo em ${diff} dia(s)` : `Vence em ${diff} dia(s)`;
+    label = isPrazoMethod ? `Prazo em ${diff} dia(s)` : `Vence em ${diff} dia(s)`;
     style = 'bg-success-50 text-success-700 border-success-200';
   }
 
