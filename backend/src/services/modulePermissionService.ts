@@ -405,20 +405,26 @@ export class ModulePermissionService {
         return [];
       }
 
-      // Buscar departamentos do gestor
-      const managedDepartmentIds = user.managedDepartments.map((d: { id: string }) => d.id);
+      // Se tem departmentIds configurados na permissão, usar apenas esses (não combinar com gestor/membro)
+      // Isso permite controle granular: se admin configurou departamentos específicos, usar apenas esses
+      const permissionDepartmentIds = permissionData?.departmentIds ?? [];
+      if (permissionDepartmentIds.length > 0) {
+        logger.info('🔍 [DEBUG] Usando apenas departmentIds da permissão (não combinando com gestor/membro)', {
+          userId,
+          moduleName,
+          permissionDepartmentIds,
+        });
+        return permissionDepartmentIds;
+      }
 
-      // Buscar departamentos onde o usuário é membro
+      // Se não tem departmentIds configurados, buscar departamentos onde é gestor ou membro
+      const managedDepartmentIds = user.managedDepartments.map((d: { id: string }) => d.id);
       const memberDepartmentIds = user.departmentUsers.map((du: { departmentId: string }) => du.departmentId);
 
-      // Buscar departamentos específicos da permissão
-      const permissionDepartmentIds = permissionData?.departmentIds ?? [];
-
-      // Combinar todos os IDs únicos
+      // Combinar gestor e membro
       const allDepartmentIds = [
         ...managedDepartmentIds,
         ...memberDepartmentIds,
-        ...permissionDepartmentIds,
       ];
 
       return Array.from(new Set(allDepartmentIds));
