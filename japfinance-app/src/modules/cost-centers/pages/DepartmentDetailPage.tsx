@@ -76,10 +76,14 @@ export const DepartmentDetailPage = () => {
 
       try {
         setIsLoading(true);
-        const data = await costCentersApi.getDepartment(id);
+        const data = await costCentersApi.getDepartment(id, 'japfinance');
+        console.log('Department data:', data);
+        if (data && data.costCenters) {
+          console.log('Cost centers:', data.costCenters);
+        }
         setDepartment(data);
       } catch (error) {
-        console.error(error);
+        console.error('Erro ao carregar departamento:', error);
         toast.error('Não foi possível carregar o departamento.');
         navigate('/cost-centers');
       } finally {
@@ -92,12 +96,14 @@ export const DepartmentDetailPage = () => {
 
   // Filtrar centros de custo por busca e ano
   const filteredCostCenters = useMemo(() => {
-    if (!department?.costCenters) return [];
+    if (!department?.costCenters || !Array.isArray(department.costCenters)) return [];
 
     return department.costCenters.filter((cc) => {
+      if (!cc) return false;
+      
       const matchesSearch =
         searchTerm === '' ||
-        cc.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        cc.code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         cc.description?.toLowerCase().includes(searchTerm.toLowerCase());
 
       const matchesYear = cc.budgetYear === selectedYear;
@@ -187,7 +193,7 @@ export const DepartmentDetailPage = () => {
     );
   }
 
-  const costCenter = filteredCostCenters[0]; // Um centro de custo por departamento
+  const costCenter = filteredCostCenters.length > 0 ? filteredCostCenters[0] : null; // Um centro de custo por departamento
   const balance = costCenter?.balances?.[0];
 
   return (
@@ -363,28 +369,30 @@ export const DepartmentDetailPage = () => {
                   </div>
 
                   {/* Barra de Progresso */}
-                  <div>
-                    <div className="mb-2 flex items-center justify-between text-sm">
-                      <span className="text-japhub-gray-medium">Uso do Orçamento</span>
-                      <span className="font-semibold text-japhub-black">
-                        {((balance.budgetSpent / balance.budgetTotal) * 100).toFixed(1)}%
-                      </span>
+                  {balance.budgetTotal > 0 && (
+                    <div>
+                      <div className="mb-2 flex items-center justify-between text-sm">
+                        <span className="text-japhub-gray-medium">Uso do Orçamento</span>
+                        <span className="font-semibold text-japhub-black">
+                          {((balance.budgetSpent / balance.budgetTotal) * 100).toFixed(1)}%
+                        </span>
+                      </div>
+                      <div className="h-3 overflow-hidden rounded-full bg-neutral-200">
+                        <div
+                          className={`h-full transition-all ${
+                            balance.budgetAvailable < 0
+                              ? 'bg-danger-500'
+                              : (balance.budgetSpent / balance.budgetTotal) * 100 > 80
+                                ? 'bg-warning-500'
+                                : 'bg-success-500'
+                          }`}
+                          style={{
+                            width: `${Math.min((balance.budgetSpent / balance.budgetTotal) * 100, 100)}%`,
+                          }}
+                        />
+                      </div>
                     </div>
-                    <div className="h-3 overflow-hidden rounded-full bg-neutral-200">
-                      <div
-                        className={`h-full transition-all ${
-                          balance.budgetAvailable < 0
-                            ? 'bg-danger-500'
-                            : (balance.budgetSpent / balance.budgetTotal) * 100 > 80
-                              ? 'bg-warning-500'
-                              : 'bg-success-500'
-                        }`}
-                        style={{
-                          width: `${Math.min((balance.budgetSpent / balance.budgetTotal) * 100, 100)}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
+                  )}
                 </div>
               )}
             </div>

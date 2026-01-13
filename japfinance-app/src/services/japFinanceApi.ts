@@ -343,8 +343,13 @@ export const costCentersApi = {
     return data.data;
   },
 
-  async getDepartment(id: string) {
-    const { data } = await api.get<{ success: boolean; data: any }>(`/api/cost-centers/departments/${id}`);
+  async getDepartment(id: string, moduleName?: 'japfinance' | 'jappay') {
+    const params: Record<string, unknown> = {};
+    if (moduleName) params.moduleName = moduleName;
+    
+    const { data } = await api.get<{ success: boolean; data: any }>(`/api/cost-centers/departments/${id}`, {
+      params,
+    });
     return data.data;
   },
 
