@@ -56,10 +56,11 @@ router.use(authenticateToken);
 // GET /api/cost-centers/departments
 router.get('/departments', async (req: AuthenticatedRequest, res: Response) => {
   try {
-    // Para sistema_admin, não passar userId nem moduleName para ver todos os departamentos
-    // Se moduleName não for especificado na query, não passar (permite ver todos)
     const moduleName = req.query['moduleName'] as 'japfinance' | 'jappay' | undefined;
-    const userId = moduleName ? req.user?.id : undefined; // Só passar userId se moduleName foi especificado
+    
+    // Se moduleName foi especificado, sempre passar userId para aplicar filtros de permissão
+    // Se moduleName não foi especificado, não passar userId (permite que sistema_admin veja todos)
+    const userId = moduleName ? req.user?.id : undefined;
 
     const departments = await CostCenterService.listDepartments(userId, moduleName);
 
