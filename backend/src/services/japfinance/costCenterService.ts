@@ -103,17 +103,29 @@ const mapCostCenter = (costCenter: any) => {
 const mapDepartment = (department: any) => {
   if (!department) return null;
 
-  // costCenters é um objeto singular (relação 1:1), converter para array para compatibilidade com frontend
-  const costCentersArray = department.costCenters 
-    ? [mapCostCenter(department.costCenters)]
-    : [];
+  // costCenters pode ser um array (quando usado select) ou um objeto singular (relação 1:1)
+  // Normalizar para array
+  let costCentersArray: any[] = [];
+  
+  if (Array.isArray(department.costCenters)) {
+    // Se já é um array, mapear cada item
+    costCentersArray = department.costCenters
+      .map((cc: any) => mapCostCenter(cc))
+      .filter((cc: any) => cc !== null);
+  } else if (department.costCenters) {
+    // Se é um objeto singular, converter para array
+    const mapped = mapCostCenter(department.costCenters);
+    if (mapped) {
+      costCentersArray = [mapped];
+    }
+  }
 
   return {
     ...department,
     costCenters: costCentersArray,
     // Calcular count manualmente (relação 1:1, só pode ter 0 ou 1)
     _count: {
-      costCenters: department.costCenters ? 1 : 0,
+      costCenters: costCentersArray.length,
       users: department._count?.users || 0,
     },
   };
