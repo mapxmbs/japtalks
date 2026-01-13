@@ -199,7 +199,11 @@ export const useModuleSidebar = () => {
         if (activeModule === 'jappay') {
           hasAccess = jappay.hasPermission(route.requiredPermission as any);
         } else if (activeModule === 'cost-centers') {
-          hasAccess = japfinance?.canViewAllCostCenters || false;
+          const user = getUser();
+          const isAdmin = user?.role === 'admin';
+          hasAccess = (japfinance?.canAccess && 
+                      japfinance.departmentIds && 
+                      japfinance.departmentIds.length > 0) || isAdmin;
         } else {
           hasAccess = jappay.hasPermission(route.requiredPermission as any);
         }
@@ -220,7 +224,11 @@ export const useModuleSidebar = () => {
         if (module.id === 'jappay') {
           hasAccess = jappay.hasPermission(route.requiredPermission as any);
         } else if (module.id === 'cost-centers') {
-          hasAccess = japfinance?.canViewAllCostCenters || false;
+          const user = getUser();
+          const isAdmin = user?.role === 'admin';
+          hasAccess = (japfinance?.canAccess && 
+                      japfinance.departmentIds && 
+                      japfinance.departmentIds.length > 0) || isAdmin;
         } else {
           hasAccess = jappay.hasPermission(route.requiredPermission as any);
         }
