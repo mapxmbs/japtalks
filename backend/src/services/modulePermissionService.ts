@@ -341,7 +341,19 @@ export class ModulePermissionService {
           return [];
         }
 
-        // Buscar apenas os IDs necessários (queries mais leves)
+        // Se tem departmentIds configurados na permissão, usar apenas esses (não combinar com gestor/membro)
+        // Isso permite controle granular: se admin configurou departamentos específicos, usar apenas esses
+        const permissionDepartmentIds = permission?.departmentIds ?? [];
+        if (permissionDepartmentIds.length > 0) {
+          logger.info('🔍 [DEBUG] Usando apenas departmentIds da permissão (não combinando com gestor/membro)', {
+            userId,
+            moduleName,
+            permissionDepartmentIds,
+          });
+          return permissionDepartmentIds;
+        }
+
+        // Se não tem departmentIds configurados, buscar departamentos onde é gestor ou membro
         const [managedDepartments, departmentUsers] = await Promise.all([
           prisma.department.findMany({
             where: { managerId: userId },
@@ -355,13 +367,11 @@ export class ModulePermissionService {
 
         const managedDepartmentIds = managedDepartments.map((d: { id: string }) => d.id);
         const memberDepartmentIds = departmentUsers.map((du: { departmentId: string }) => du.departmentId);
-        const permissionDepartmentIds = permission?.departmentIds ?? [];
 
-        // Combinar todos os IDs únicos
+        // Combinar gestor e membro
         const allDepartmentIds = [
           ...managedDepartmentIds,
           ...memberDepartmentIds,
-          ...permissionDepartmentIds,
         ];
 
         return Array.from(new Set(allDepartmentIds));
