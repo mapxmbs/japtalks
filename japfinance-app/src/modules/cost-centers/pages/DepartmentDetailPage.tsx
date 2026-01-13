@@ -7,14 +7,18 @@ import {
   TrendingDown,
   AlertTriangle,
   ArrowLeft,
-  Search,
   Calendar,
   User,
   Hash,
+  FileText,
+  Receipt,
+  Bell,
+  Percent,
+  Star,
+  Clock,
 } from 'lucide-react';
 import { MetricCard } from '../../../components/ui/MetricCard';
 import { EmptyState } from '../../../components/ui/EmptyState';
-import { SearchBar } from '../../../components/ui/SearchBar';
 import { costCentersApi } from '../../../services/japFinanceApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
@@ -27,6 +31,8 @@ interface CostCenter {
   budgetYear: number;
   tolerancePercentage?: number;
   priority?: number;
+  createdAt?: string;
+  updatedAt?: string;
   balances?: Array<{
     budgetYear: number;
     budgetTotal: number;
@@ -34,6 +40,11 @@ interface CostCenter {
     budgetSpent: number;
     budgetAvailable: number;
   }>;
+  _count?: {
+    expenseItems: number;
+    paymentRequests: number;
+    alerts: number;
+  };
   department?: {
     id: string;
     name: string;
@@ -67,7 +78,6 @@ export const DepartmentDetailPage = () => {
   const navigate = useNavigate();
   const [department, setDepartment] = useState<Department | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
 
   useEffect(() => {
@@ -94,23 +104,15 @@ export const DepartmentDetailPage = () => {
     fetchDepartment();
   }, [id, navigate]);
 
-  // Filtrar centros de custo por busca e ano
+  // Filtrar centros de custo por ano (sem busca, já que é 1:1)
   const filteredCostCenters = useMemo(() => {
     if (!department?.costCenters || !Array.isArray(department.costCenters)) return [];
 
     return department.costCenters.filter((cc) => {
       if (!cc) return false;
-      
-      const matchesSearch =
-        searchTerm === '' ||
-        cc.code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        cc.description?.toLowerCase().includes(searchTerm.toLowerCase());
-
-      const matchesYear = cc.budgetYear === selectedYear;
-
-      return matchesSearch && matchesYear;
+      return cc.budgetYear === selectedYear;
     });
-  }, [department?.costCenters, searchTerm, selectedYear]);
+  }, [department?.costCenters, selectedYear]);
 
   // Obter anos disponíveis
   const availableYears = useMemo(() => {
@@ -264,22 +266,19 @@ export const DepartmentDetailPage = () => {
         />
       </section>
 
-      {/* Filtros */}
+      {/* Filtro de Ano */}
       <section className="glass-card p-6">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex-1">
-            <SearchBar
-              placeholder="Buscar por código ou descrição..."
-              value={searchTerm}
-              onChange={setSearchTerm}
-            />
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-sm font-semibold text-japhub-gray-medium">Ano Orçamentário</h3>
+            <p className="mt-1 text-xs text-japhub-gray-medium">Selecione o ano para visualizar o orçamento</p>
           </div>
           <div className="flex items-center gap-2">
             <Calendar className="h-5 w-5 text-japhub-gray-medium" />
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(Number(e.target.value))}
-              className="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm text-japhub-black focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+              className="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm font-semibold text-japhub-black focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
             >
               {availableYears.map((year) => (
                 <option key={year} value={year}>
@@ -332,6 +331,81 @@ export const DepartmentDetailPage = () => {
                     <span>Ano Orçamentário</span>
                   </div>
                   <p className="font-semibold text-japhub-black">{costCenter.budgetYear}</p>
+                </div>
+
+                {/* Informações Adicionais */}
+                <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                  {costCenter._count && (
+                    <>
+                      <div className="rounded-lg border border-neutral-200 bg-japhub-gray-light p-3">
+                        <div className="flex items-center gap-2 text-xs text-japhub-gray-medium">
+                          <FileText className="h-3.5 w-3.5" />
+                          <span>Itens de Despesa</span>
+                        </div>
+                        <div className="mt-1 text-lg font-semibold text-japhub-black">
+                          {costCenter._count.expenseItems || 0}
+                        </div>
+                      </div>
+
+                      <div className="rounded-lg border border-neutral-200 bg-japhub-gray-light p-3">
+                        <div className="flex items-center gap-2 text-xs text-japhub-gray-medium">
+                          <Receipt className="h-3.5 w-3.5" />
+                          <span>Solicitações</span>
+                        </div>
+                        <div className="mt-1 text-lg font-semibold text-japhub-black">
+                          {costCenter._count.paymentRequests || 0}
+                        </div>
+                      </div>
+
+                      {costCenter._count.alerts > 0 && (
+                        <div className="rounded-lg border border-warning-200 bg-warning-50 p-3">
+                          <div className="flex items-center gap-2 text-xs text-warning-700">
+                            <Bell className="h-3.5 w-3.5" />
+                            <span>Alertas</span>
+                          </div>
+                          <div className="mt-1 text-lg font-semibold text-warning-700">
+                            {costCenter._count.alerts}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {costCenter.tolerancePercentage !== null && costCenter.tolerancePercentage !== undefined && (
+                    <div className="rounded-lg border border-neutral-200 bg-japhub-gray-light p-3">
+                      <div className="flex items-center gap-2 text-xs text-japhub-gray-medium">
+                        <Percent className="h-3.5 w-3.5" />
+                        <span>Tolerância</span>
+                      </div>
+                      <div className="mt-1 text-lg font-semibold text-japhub-black">
+                        {(costCenter.tolerancePercentage * 100).toFixed(2)}%
+                      </div>
+                    </div>
+                  )}
+
+                  {costCenter.priority && (
+                    <div className="rounded-lg border border-neutral-200 bg-japhub-gray-light p-3">
+                      <div className="flex items-center gap-2 text-xs text-japhub-gray-medium">
+                        <Star className="h-3.5 w-3.5" />
+                        <span>Prioridade</span>
+                      </div>
+                      <div className="mt-1 text-lg font-semibold text-japhub-black">
+                        {costCenter.priority}
+                      </div>
+                    </div>
+                  )}
+
+                  {costCenter.createdAt && (
+                    <div className="rounded-lg border border-neutral-200 bg-japhub-gray-light p-3">
+                      <div className="flex items-center gap-2 text-xs text-japhub-gray-medium">
+                        <Clock className="h-3.5 w-3.5" />
+                        <span>Criado em</span>
+                      </div>
+                      <div className="mt-1 text-sm font-semibold text-japhub-black">
+                        {new Date(costCenter.createdAt).toLocaleDateString('pt-BR')}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -402,11 +476,7 @@ export const DepartmentDetailPage = () => {
         <EmptyState
           icon={Building2}
           title="Nenhum centro de custo encontrado"
-          description={
-            searchTerm
-              ? `Nenhum centro de custo encontrado para "${searchTerm}" no ano ${selectedYear}.`
-              : `Nenhum centro de custo cadastrado para o ano ${selectedYear}.`
-          }
+          description={`Nenhum centro de custo cadastrado para o ano ${selectedYear}.`}
         />
       )}
     </div>

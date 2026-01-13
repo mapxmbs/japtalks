@@ -64,7 +64,6 @@ const DEPARTMENT_INCLUDE = {
       priority: true,
       metadata: true,
       itemsSpreadsheetFileId: true,
-      // itemsData: true, // Removido temporariamente até a coluna ser criada
       createdAt: true,
       updatedAt: true,
       balances: {
@@ -72,6 +71,13 @@ const DEPARTMENT_INCLUDE = {
           budgetYear: 'desc',
         },
         take: 1,
+      },
+      _count: {
+        select: {
+          expenseItems: true,
+          paymentRequests: true,
+          alerts: true,
+        },
       },
     },
   },
@@ -97,6 +103,11 @@ const mapCostCenter = (costCenter: any) => {
       budgetSpent: Number(balance.budgetSpent),
       budgetAvailable: Number(balance.budgetAvailable),
     })),
+    _count: costCenter._count || {
+      expenseItems: 0,
+      paymentRequests: 0,
+      alerts: 0,
+    },
   };
 };
 
