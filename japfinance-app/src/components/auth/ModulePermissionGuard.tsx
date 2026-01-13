@@ -218,10 +218,9 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     let hasAccess = false;
     
     if (targetModule === 'japfinance') {
-      // Para japfinance, verificar se tem canAccess E departmentIds configurados (ou é admin)
-      hasAccess = (japfinancePermissions?.canAccess && 
-                  japfinancePermissions.departmentIds && 
-                  japfinancePermissions.departmentIds.length > 0) || isAdmin;
+      // Para japfinance, verificar apenas canAccess (ou é admin)
+      // A verificação de departmentIds será feita ao listar departamentos/centros de custo
+      hasAccess = japfinancePermissions?.canAccess || isAdmin;
     } else {
       // Para jappay, usar as permissões buscadas ou fallback para contexto
       hasAccess = jappayPermissions?.canAccess || japfinanceContextPermissions.permissions?.canAccess || isAdmin;

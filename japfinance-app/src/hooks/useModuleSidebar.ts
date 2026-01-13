@@ -103,14 +103,12 @@ export const useModuleSidebar = () => {
     return MODULES.map((module) => {
       let hasAccess = false;
 
-      // Para cost-centers, verificar canAccess e departmentIds
+      // Para cost-centers, verificar apenas canAccess (ou é admin)
+      // A verificação de departmentIds será feita ao listar departamentos/centros de custo
       if (module.id === 'cost-centers') {
         const user = getUser();
         const isAdmin = user?.role === 'admin';
-        // Verificar se tem acesso ao módulo E tem departamentos configurados (ou é admin)
-        hasAccess = (japfinance?.canAccess && 
-                    japfinance.departmentIds && 
-                    japfinance.departmentIds.length > 0) || isAdmin;
+        hasAccess = japfinance?.canAccess || isAdmin;
       } else if (module.requiredPermission) {
         // Para outros módulos com requiredPermission
         if (module.id === 'jappay') {
@@ -139,9 +137,9 @@ export const useModuleSidebar = () => {
           } else if (module.id === 'cost-centers') {
             const user = getUser();
             const isAdmin = user?.role === 'admin';
-            routeHasAccess = (japfinance?.canAccess && 
-                            japfinance.departmentIds && 
-                            japfinance.departmentIds.length > 0) || isAdmin;
+            // Para rotas, verificar apenas canAccess (ou é admin)
+            // A verificação de departmentIds será feita ao listar departamentos/centros de custo
+            routeHasAccess = japfinance?.canAccess || isAdmin;
           } else {
             routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
           }
@@ -175,9 +173,8 @@ export const useModuleSidebar = () => {
         if (module.id === 'cost-centers') {
           const user = getUser();
           const isAdmin = user?.role === 'admin';
-          return (japfinance?.canAccess && 
-                  japfinance.departmentIds && 
-                  japfinance.departmentIds.length > 0) || isAdmin;
+          // Para rotas, verificar apenas canAccess (ou é admin)
+          return japfinance?.canAccess || isAdmin;
         }
         return jappay.hasPermission(route.requiredPermission as any);
       });
