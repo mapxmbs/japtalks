@@ -181,10 +181,19 @@ export class CostCenterService {
       const { ModulePermissionService } = await import('../modulePermissionService');
       const departmentIds = await ModulePermissionService.getUserDepartmentIds(userId, moduleName);
       
+      logger.info('🔍 [DEBUG] Filtrando departamentos para módulo CENTROS DE CUSTO', {
+        userId,
+        moduleName,
+        departmentIds,
+        departmentIdsLength: departmentIds.length,
+      });
+      
       if (departmentIds.length > 0) {
         where.id = { in: departmentIds };
+        logger.info('✅ Filtrando por departamentos permitidos', { departmentIds });
       } else {
         // Se não tem departamentos configurados, não ver nada
+        logger.info('❌ Usuário sem departamentos configurados, retornando array vazio');
         return [];
       }
     } else if (userId && moduleName === 'jappay') {
