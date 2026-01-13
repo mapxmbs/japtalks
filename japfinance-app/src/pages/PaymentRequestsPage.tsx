@@ -211,7 +211,7 @@ export const PaymentRequestsPage = () => {
       const prepared: CreatePaymentRequestPayload = {
         ...payload,
         amount: Number(payload.amount),
-        dueDate: new Date(payload.dueDate).toISOString(),
+        dueDate: payload.dueDate ? new Date(payload.dueDate).toISOString() : undefined,
         supplierName: hasSupplier ? (payload.supplierName?.trim() || undefined) : undefined,
         supplierCnpj: hasSupplier
           ? (payload.supplierCnpj?.replace(/[^\d]/g, '') || undefined)
