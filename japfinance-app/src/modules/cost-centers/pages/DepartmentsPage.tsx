@@ -43,7 +43,8 @@ export const DepartmentsPage = () => {
     const fetchDepartments = async () => {
       try {
         setIsLoading(true);
-        const data = await costCentersApi.listDepartments();
+        // Passar moduleName='japfinance' para filtrar por departmentIds configurados
+        const data = await costCentersApi.listDepartments('japfinance');
         setDepartments(data);
       } catch (error) {
         console.error(error);
