@@ -142,7 +142,7 @@ router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res:
       canViewAllRequests,
       excludeCardExpenses,
       canViewAllCostCenters,
-      'japfinance' // Módulo JAPFinance
+      'jappay' // Módulo JAPPay (solicitações são do módulo JAPPay, não japfinance)
     );
 
     return res.json({
