@@ -173,8 +173,10 @@ export class CostCenterService {
       isActive: true,
     };
 
-    // Verificar permissões de módulo
-    if (userId && moduleName === 'japfinance') {
+    // Se não há userId ou moduleName, não aplicar filtros (permite que sistema_admin veja todos)
+    if (!userId || !moduleName) {
+      // Não aplicar filtros - retornar todos os departamentos ativos
+    } else if (userId && moduleName === 'japfinance') {
       // Módulo CENTROS DE CUSTO: usar apenas departmentIds (sem canViewAllCostCenters)
       const { ModulePermissionService } = await import('../modulePermissionService');
       const departmentIds = await ModulePermissionService.getUserDepartmentIds(userId, moduleName);
