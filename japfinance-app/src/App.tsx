@@ -128,7 +128,7 @@ const App = () => {
                   <Route
                     path="/cost-centers"
                     element={
-                      <ModulePermissionGuard requiredPermission="canViewAllCostCenters" moduleName="japfinance">
+                      <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
                         <DepartmentsPage />
                       </ModulePermissionGuard>
                     }
@@ -136,7 +136,7 @@ const App = () => {
                   <Route
                     path="/cost-centers/departments/:id"
                     element={
-                      <ModulePermissionGuard requiredPermission="canViewAllCostCenters" moduleName="japfinance">
+                      <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
                         <DepartmentDetailPage />
                       </ModulePermissionGuard>
                     }

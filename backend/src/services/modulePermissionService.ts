@@ -315,6 +315,19 @@ export class ModulePermissionService {
     userRole?: string
   ): Promise<string[]> {
     try {
+      // Módulo CENTROS DE CUSTO: usar apenas departmentIds da permissão (sem canViewAllCostCenters)
+      if (moduleName === 'japfinance') {
+        // Se já temos a permissão, usar diretamente
+        if (permission) {
+          return permission.departmentIds ?? [];
+        }
+        
+        // Buscar permissão do módulo
+        const permissionData = await this.getUserModulePermissions(userId, moduleName);
+        return permissionData?.departmentIds ?? [];
+      }
+
+      // Módulo JAPPay: manter lógica atual com canViewAllCostCenters
       // OTIMIZAÇÃO: Se já temos a permissão e o role, não precisamos buscar o usuário completo
       if (permission && userRole) {
         // Se é admin e não tem permissão explícita, pode ver todos

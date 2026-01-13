@@ -5,7 +5,6 @@ import { useModulePermissions } from '../contexts/ModulePermissionContext';
 
 interface JapfinancePermissions {
   canAccess: boolean;
-  canViewAllCostCenters: boolean;
   departmentIds: string[];
 }
 
@@ -47,15 +46,13 @@ export const useModulePermissionsForSidebar = () => {
           console.log('[useModulePermissionsForSidebar] Permissões japfinance carregadas:', response.data.data);
           setJapfinancePermissions({
             canAccess: response.data.data.canAccess,
-            canViewAllCostCenters: response.data.data.canViewAllCostCenters,
             departmentIds: response.data.data.departmentIds || [],
           });
         } else if (isAdmin) {
           // Se for admin e a resposta não foi bem-sucedida, conceder acesso total
           setJapfinancePermissions({
             canAccess: true,
-            canViewAllCostCenters: true,
-            departmentIds: [],
+            departmentIds: [], // Admin vê todos (array vazio significa sem filtro)
           });
         }
       } catch (err: any) {
@@ -66,8 +63,7 @@ export const useModulePermissionsForSidebar = () => {
         // Se for admin, conceder acesso mesmo em caso de erro
         setJapfinancePermissions({
           canAccess: isAdmin,
-          canViewAllCostCenters: isAdmin,
-          departmentIds: [],
+          departmentIds: [], // Admin vê todos
         });
       } finally {
         setIsLoadingJapfinance(false);

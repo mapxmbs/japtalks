@@ -26,7 +26,7 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
   
   const [japfinancePermissions, setJapfinancePermissions] = useState<{
     canAccess: boolean;
-    canViewAllCostCenters: boolean;
+    departmentIds: string[];
   } | null>(null);
   const [jappayPermissions, setJappayPermissions] = useState<{
     canAccess: boolean;
@@ -74,13 +74,13 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
           if (response.data.success) {
             setJapfinancePermissions({
               canAccess: response.data.data.canAccess,
-              canViewAllCostCenters: response.data.data.canViewAllCostCenters,
+              departmentIds: response.data.data.departmentIds || [],
             });
           } else if (isAdmin) {
             // Se for admin e a resposta não foi bem-sucedida, conceder acesso total
             setJapfinancePermissions({
               canAccess: true,
-              canViewAllCostCenters: true,
+              departmentIds: [], // Admin vê todos (array vazio significa sem filtro)
             });
           }
         } catch (err: any) {
@@ -91,7 +91,7 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
           // Se for admin, conceder acesso mesmo em caso de erro
           setJapfinancePermissions({
             canAccess: isAdmin,
-            canViewAllCostCenters: isAdmin,
+            departmentIds: [], // Admin vê todos
           });
         } finally {
           setIsLoadingJapfinance(false);
@@ -218,7 +218,10 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     let hasAccess = false;
     
     if (targetModule === 'japfinance') {
-      hasAccess = japfinancePermissions?.canAccess || isAdmin;
+      // Para japfinance, verificar se tem canAccess E departmentIds configurados (ou é admin)
+      hasAccess = (japfinancePermissions?.canAccess && 
+                  japfinancePermissions.departmentIds && 
+                  japfinancePermissions.departmentIds.length > 0) || isAdmin;
     } else {
       // Para jappay, usar as permissões buscadas ou fallback para contexto
       hasAccess = jappayPermissions?.canAccess || japfinanceContextPermissions.permissions?.canAccess || isAdmin;
@@ -243,9 +246,10 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     let hasPermission = false;
     
     if (targetModule === 'japfinance') {
-      // Para japfinance, verificar canViewAllCostCenters
+      // Para japfinance, verificar se tem departmentIds ou é admin
       if (requiredPermission === 'canViewAllCostCenters') {
-        hasPermission = japfinancePermissions?.canViewAllCostCenters || isAdmin;
+        // Verificar se tem departamentos configurados ou é admin
+        hasPermission = (japfinancePermissions?.departmentIds && japfinancePermissions.departmentIds.length > 0) || isAdmin;
       } else {
         hasPermission = isAdmin; // Admin tem todas as permissões
       }

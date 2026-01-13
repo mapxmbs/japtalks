@@ -174,7 +174,19 @@ export class CostCenterService {
     };
 
     // Verificar permissões de módulo
-    if (userId && moduleName) {
+    if (userId && moduleName === 'japfinance') {
+      // Módulo CENTROS DE CUSTO: usar apenas departmentIds (sem canViewAllCostCenters)
+      const { ModulePermissionService } = await import('../modulePermissionService');
+      const departmentIds = await ModulePermissionService.getUserDepartmentIds(userId, moduleName);
+      
+      if (departmentIds.length > 0) {
+        where.id = { in: departmentIds };
+      } else {
+        // Se não tem departamentos configurados, não ver nada
+        return [];
+      }
+    } else if (userId && moduleName === 'jappay') {
+      // Módulo JAPPay: manter lógica atual com canViewAllCostCenters
       const { ModulePermissionService } = await import('../modulePermissionService');
       const canViewAll = await ModulePermissionService.canViewAllCostCenters(userId, moduleName);
       
@@ -235,7 +247,17 @@ export class CostCenterService {
     }
 
     // Verificar permissões
-    if (userId && moduleName) {
+    if (userId && moduleName === 'japfinance') {
+      // Módulo CENTROS DE CUSTO: usar apenas departmentIds (sem canViewAllCostCenters)
+      const { ModulePermissionService } = await import('../modulePermissionService');
+      const departmentIds = await ModulePermissionService.getUserDepartmentIds(userId, moduleName);
+      
+      // Verificar se tem acesso a este departamento específico
+      if (!departmentIds.includes(id)) {
+        throw new Error('Você não tem permissão para acessar este departamento.');
+      }
+    } else if (userId && moduleName === 'jappay') {
+      // Módulo JAPPay: manter lógica atual com canViewAllCostCenters
       const { ModulePermissionService } = await import('../modulePermissionService');
       const canViewAll = await ModulePermissionService.canViewAllCostCenters(userId, moduleName);
       
@@ -390,7 +412,29 @@ export class CostCenterService {
     if (!userId) {
       // Sem userId, não aplicar filtros de permissão
       // Isso permite que o sistema_admin veja todos os centros
-    } else if (userId && moduleName) {
+    } else if (userId && moduleName === 'japfinance') {
+      // Módulo CENTROS DE CUSTO: usar apenas departmentIds (sem canViewAllCostCenters)
+      const { ModulePermissionService } = await import('../modulePermissionService');
+      const departmentIds = await ModulePermissionService.getUserDepartmentIds(userId, moduleName);
+      
+      if (departmentIds.length > 0) {
+        // Se departmentId foi especificado, verificar se está na lista permitida
+        if (departmentId) {
+          if (!departmentIds.includes(departmentId)) {
+            // Usuário não tem permissão para ver este departamento específico
+            return [];
+          }
+          // Se tem permissão, o filtro já foi aplicado acima
+        } else {
+          // Filtrar por departamentos permitidos
+          where.departmentId = { in: departmentIds };
+        }
+      } else {
+        // Se não tem departamentos configurados, não ver nada
+        return [];
+      }
+    } else if (userId && moduleName === 'jappay') {
+      // Módulo JAPPay: manter lógica atual com canViewAllCostCenters
       const { ModulePermissionService } = await import('../modulePermissionService');
       const canViewAll = await ModulePermissionService.canViewAllCostCenters(userId, moduleName);
       

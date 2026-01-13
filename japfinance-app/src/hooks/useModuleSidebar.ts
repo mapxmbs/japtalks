@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useModulePermissionsForSidebar } from './useModulePermissionsForSidebar';
+import { getUser } from '@japhub/shared';
 
 export interface Module {
   id: string;
@@ -102,12 +103,14 @@ export const useModuleSidebar = () => {
     return MODULES.map((module) => {
       let hasAccess = false;
 
-      // Para cost-centers, verificar canAccess primeiro, depois canViewAllCostCenters
+      // Para cost-centers, verificar canAccess e departmentIds
       if (module.id === 'cost-centers') {
-        // Primeiro verificar se tem acesso ao módulo japfinance
-        const hasModuleAccess = japfinance?.canAccess || false;
-        // Se tem acesso ao módulo, verificar se tem permissão específica
-        hasAccess = hasModuleAccess && (japfinance?.canViewAllCostCenters || false);
+        const user = getUser();
+        const isAdmin = user?.role === 'admin';
+        // Verificar se tem acesso ao módulo E tem departamentos configurados (ou é admin)
+        hasAccess = (japfinance?.canAccess && 
+                    japfinance.departmentIds && 
+                    japfinance.departmentIds.length > 0) || isAdmin;
       } else if (module.requiredPermission) {
         // Para outros módulos com requiredPermission
         if (module.id === 'jappay') {
@@ -134,7 +137,11 @@ export const useModuleSidebar = () => {
           if (module.id === 'jappay') {
             routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
           } else if (module.id === 'cost-centers') {
-            routeHasAccess = japfinance?.canViewAllCostCenters || false;
+            const user = getUser();
+            const isAdmin = user?.role === 'admin';
+            routeHasAccess = (japfinance?.canAccess && 
+                            japfinance.departmentIds && 
+                            japfinance.departmentIds.length > 0) || isAdmin;
           } else {
             routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
           }
@@ -166,7 +173,11 @@ export const useModuleSidebar = () => {
       const availableRoute = module.routes.find((route) => {
         if (!route.requiredPermission) return true;
         if (module.id === 'cost-centers') {
-          return japfinance?.canViewAllCostCenters || false;
+          const user = getUser();
+          const isAdmin = user?.role === 'admin';
+          return (japfinance?.canAccess && 
+                  japfinance.departmentIds && 
+                  japfinance.departmentIds.length > 0) || isAdmin;
         }
         return jappay.hasPermission(route.requiredPermission as any);
       });

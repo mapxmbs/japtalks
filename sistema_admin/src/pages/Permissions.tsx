@@ -423,6 +423,7 @@ export const Permissions: React.FC = () => {
       const modulePromises = [];
       
       if (modulePermissions.japfinance) {
+        // Módulo CENTROS DE CUSTO: apenas canAccess e departmentIds
         modulePromises.push(
           axios.post(
             `${API_BASE_URL}/module-permissions`,
@@ -430,17 +431,11 @@ export const Permissions: React.FC = () => {
               userId: modulePermissions.japfinance.userId,
               moduleName: 'japfinance',
               canAccess: modulePermissions.japfinance.canAccess,
-              // Controle de visualização de solicitações
-              canViewAllRequests: modulePermissions.japfinance.canViewAllRequests,
-              canViewAllCostCenters: modulePermissions.japfinance.canViewAllCostCenters,
-              // Permissões por rota
-              canAccessDashboard: modulePermissions.japfinance.canAccessDashboard,
-              canAccessCompliance: modulePermissions.japfinance.canAccessCompliance,
-              canAccessScheduling: modulePermissions.japfinance.canAccessScheduling,
-              canAccessAccountsPayable: modulePermissions.japfinance.canAccessAccountsPayable,
-              canAccessAccountsPaid: modulePermissions.japfinance.canAccessAccountsPaid,
-              canAccessCardExpenses: modulePermissions.japfinance.canAccessCardExpenses,
               departmentIds: modulePermissions.japfinance.departmentIds,
+              // NÃO enviar:
+              // - canViewAllRequests (não há solicitações no módulo Centros de Custo)
+              // - canViewAllCostCenters (removido, usando apenas departmentIds)
+              // - Permissões de rotas (são apenas do JAPPay)
             },
             {
               headers: {
@@ -1016,134 +1011,189 @@ export const Permissions: React.FC = () => {
                             )}
                           </div>
 
-                          {/* Visualização de Solicitações */}
-                          <div className="mb-4">
-                            <label
-                              className={`flex items-center justify-between rounded-lg border p-4 transition-colors ${
-                                modulePermissions[selectedModule]!.canViewAllRequests
-                                  ? 'border-slate-900 bg-slate-900/5'
-                                  : 'border-gray-200 hover:border-slate-300'
-                              }`}
-                            >
-                              <div>
-                                <p className="text-sm font-medium text-slate-900">Ver Todas as Solicitações</p>
-                                <p className="text-xs text-slate-500">
-                                  {(() => {
-                                    const canViewAllRequests = modulePermissions[selectedModule]!.canViewAllRequests;
-                                    const canViewAllCostCenters = modulePermissions[selectedModule]!.canViewAllCostCenters;
-                                    
-                                    if (!canViewAllRequests) {
-                                      return 'Ver apenas suas próprias solicitações';
-                                    } else if (canViewAllRequests && !canViewAllCostCenters) {
-                                      return 'Ver solicitações dos seus departamentos';
-                                    } else {
-                                      return 'Ver todas as solicitações do sistema';
+                          {/* Permissões específicas do módulo */}
+                          {selectedModule === 'japfinance' ? (
+                            /* Módulo CENTROS DE CUSTO: apenas seleção de departamentos */
+                            <div>
+                              <div className="mb-3">
+                                <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide mb-2">
+                                  Departamentos Permitidos
+                                </p>
+                                <p className="text-xs text-slate-500 mb-4">
+                                  Selecione os departamentos que o usuário pode visualizar. Cada departamento possui um centro de custo associado.
+                                </p>
+                              </div>
+                              {isLoadingDepartments ? (
+                                <div className="flex items-center justify-center py-4">
+                                  <LoadingSpinner size="sm" />
+                                </div>
+                              ) : departments.length === 0 ? (
+                                <p className="text-sm text-slate-500">Nenhum departamento cadastrado.</p>
+                              ) : (
+                                <div className="max-h-48 overflow-y-auto space-y-2">
+                                  {departments.map((dept) => {
+                                    const isSelected =
+                                      modulePermissions[selectedModule]!.departmentIds?.includes(dept.id) || false;
+                                    return (
+                                      <label
+                                        key={dept.id}
+                                        className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
+                                          isSelected
+                                            ? 'border-slate-900 bg-slate-900/5'
+                                            : 'border-gray-200 hover:border-slate-300'
+                                        }`}
+                                      >
+                                        <input
+                                          type="checkbox"
+                                          checked={isSelected}
+                                          onChange={() => handleToggleDepartment(selectedModule, dept.id)}
+                                          className="rounded border-gray-300 text-slate-900 focus:ring-slate-500"
+                                        />
+                                        <div className="flex-1">
+                                          <p className="text-sm font-medium text-slate-900">{dept.name}</p>
+                                          {dept.description && (
+                                            <p className="text-xs text-slate-500">{dept.description}</p>
+                                          )}
+                                        </div>
+                                      </label>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            /* Módulo JAPPay: manter todas as permissões */
+                            <>
+                              {/* Visualização de Solicitações */}
+                              <div className="mb-4">
+                                <label
+                                  className={`flex items-center justify-between rounded-lg border p-4 transition-colors ${
+                                    modulePermissions[selectedModule]!.canViewAllRequests
+                                      ? 'border-slate-900 bg-slate-900/5'
+                                      : 'border-gray-200 hover:border-slate-300'
+                                  }`}
+                                >
+                                  <div>
+                                    <p className="text-sm font-medium text-slate-900">Ver Todas as Solicitações</p>
+                                    <p className="text-xs text-slate-500">
+                                      {(() => {
+                                        const canViewAllRequests = modulePermissions[selectedModule]!.canViewAllRequests;
+                                        const canViewAllCostCenters = modulePermissions[selectedModule]!.canViewAllCostCenters;
+                                        
+                                        if (!canViewAllRequests) {
+                                          return 'Ver apenas suas próprias solicitações';
+                                        } else if (canViewAllRequests && !canViewAllCostCenters) {
+                                          return 'Ver solicitações dos seus departamentos';
+                                        } else {
+                                          return 'Ver todas as solicitações do sistema';
+                                        }
+                                      })()}
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleToggleModulePermission(selectedModule, 'canViewAllRequests')
                                     }
-                                  })()}
-                                </p>
+                                    className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
+                                      modulePermissions[selectedModule]!.canViewAllRequests
+                                        ? 'border-slate-900 bg-slate-900 text-white'
+                                        : 'border-gray-300 text-slate-500 hover:border-slate-400'
+                                    }`}
+                                  >
+                                    {modulePermissions[selectedModule]!.canViewAllRequests ? (
+                                      <Check className="h-4 w-4" />
+                                    ) : (
+                                      <X className="h-4 w-4" />
+                                    )}
+                                  </button>
+                                </label>
                               </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleToggleModulePermission(selectedModule, 'canViewAllRequests')
-                                }
-                                className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
-                                  modulePermissions[selectedModule]!.canViewAllRequests
-                                    ? 'border-slate-900 bg-slate-900 text-white'
-                                    : 'border-gray-300 text-slate-500 hover:border-slate-400'
-                                }`}
-                              >
-                                {modulePermissions[selectedModule]!.canViewAllRequests ? (
-                                  <Check className="h-4 w-4" />
-                                ) : (
-                                  <X className="h-4 w-4" />
-                                )}
-                              </button>
-                            </label>
-                          </div>
 
-                          {/* Visualização de Centros de Custo */}
-                          <div>
-                            <label
-                              className={`flex items-center justify-between rounded-lg border p-4 transition-colors ${
-                                modulePermissions[selectedModule]!.canViewAllCostCenters
-                                  ? 'border-slate-900 bg-slate-900/5'
-                                  : 'border-gray-200 hover:border-slate-300'
-                              }`}
-                            >
+                              {/* Visualização de Centros de Custo */}
                               <div>
-                                <p className="text-sm font-medium text-slate-900">Ver Todos os Centros de Custo</p>
-                                <p className="text-xs text-slate-500">
-                                  {modulePermissions[selectedModule]!.canViewAllCostCenters
-                                    ? 'Pode visualizar todos os departamentos e centros de custo'
-                                    : 'Apenas departamentos específicos'}
-                                </p>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleToggleModulePermission(selectedModule, 'canViewAllCostCenters')
-                                }
-                                className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
-                                  modulePermissions[selectedModule]!.canViewAllCostCenters
-                                    ? 'border-slate-900 bg-slate-900 text-white'
-                                    : 'border-gray-300 text-slate-500 hover:border-slate-400'
-                                }`}
-                              >
-                                {modulePermissions[selectedModule]!.canViewAllCostCenters ? (
-                                  <Check className="h-4 w-4" />
-                                ) : (
-                                  <X className="h-4 w-4" />
-                                )}
-                              </button>
-                            </label>
+                                <label
+                                  className={`flex items-center justify-between rounded-lg border p-4 transition-colors ${
+                                    modulePermissions[selectedModule]!.canViewAllCostCenters
+                                      ? 'border-slate-900 bg-slate-900/5'
+                                      : 'border-gray-200 hover:border-slate-300'
+                                  }`}
+                                >
+                                  <div>
+                                    <p className="text-sm font-medium text-slate-900">Ver Todos os Centros de Custo</p>
+                                    <p className="text-xs text-slate-500">
+                                      {modulePermissions[selectedModule]!.canViewAllCostCenters
+                                        ? 'Pode visualizar todos os departamentos e centros de custo'
+                                        : 'Apenas departamentos específicos'}
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleToggleModulePermission(selectedModule, 'canViewAllCostCenters')
+                                    }
+                                    className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
+                                      modulePermissions[selectedModule]!.canViewAllCostCenters
+                                        ? 'border-slate-900 bg-slate-900 text-white'
+                                        : 'border-gray-300 text-slate-500 hover:border-slate-400'
+                                    }`}
+                                  >
+                                    {modulePermissions[selectedModule]!.canViewAllCostCenters ? (
+                                      <Check className="h-4 w-4" />
+                                    ) : (
+                                      <X className="h-4 w-4" />
+                                    )}
+                                  </button>
+                                </label>
 
-                            {/* Seleção de Departamentos */}
-                            {!modulePermissions[selectedModule]!.canViewAllCostCenters && (
-                              <div className="mt-4 rounded-lg border border-gray-200 p-4">
-                                <p className="text-sm font-medium text-slate-900 mb-3">
-                                  Departamentos Permitidos ({modulePermissions[selectedModule]!.departmentIds?.length || 0})
-                                </p>
-                                {isLoadingDepartments ? (
-                                  <div className="flex items-center justify-center py-4">
-                                    <LoadingSpinner size="sm" />
-                                  </div>
-                                ) : departments.length === 0 ? (
-                                  <p className="text-sm text-slate-500">Nenhum departamento cadastrado.</p>
-                                ) : (
-                                  <div className="max-h-48 overflow-y-auto space-y-2">
-                                    {departments.map((dept) => {
-                                      const isSelected =
-                                        modulePermissions[selectedModule]!.departmentIds?.includes(dept.id) || false;
-                                      return (
-                                        <label
-                                          key={dept.id}
-                                          className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
-                                            isSelected
-                                              ? 'border-slate-900 bg-slate-900/5'
-                                              : 'border-gray-200 hover:border-slate-300'
-                                          }`}
-                                        >
-                                          <input
-                                            type="checkbox"
-                                            checked={isSelected}
-                                            onChange={() => handleToggleDepartment(selectedModule, dept.id)}
-                                            className="rounded border-gray-300 text-slate-900 focus:ring-slate-500"
-                                          />
-                                          <div className="flex-1">
-                                            <p className="text-sm font-medium text-slate-900">{dept.name}</p>
-                                            {dept.description && (
-                                              <p className="text-xs text-slate-500">{dept.description}</p>
-                                            )}
-                                          </div>
-                                        </label>
-                                      );
-                                    })}
+                                {/* Seleção de Departamentos */}
+                                {!modulePermissions[selectedModule]!.canViewAllCostCenters && (
+                                  <div className="mt-4 rounded-lg border border-gray-200 p-4">
+                                    <p className="text-sm font-medium text-slate-900 mb-3">
+                                      Departamentos Permitidos ({modulePermissions[selectedModule]!.departmentIds?.length || 0})
+                                    </p>
+                                    {isLoadingDepartments ? (
+                                      <div className="flex items-center justify-center py-4">
+                                        <LoadingSpinner size="sm" />
+                                      </div>
+                                    ) : departments.length === 0 ? (
+                                      <p className="text-sm text-slate-500">Nenhum departamento cadastrado.</p>
+                                    ) : (
+                                      <div className="max-h-48 overflow-y-auto space-y-2">
+                                        {departments.map((dept) => {
+                                          const isSelected =
+                                            modulePermissions[selectedModule]!.departmentIds?.includes(dept.id) || false;
+                                          return (
+                                            <label
+                                              key={dept.id}
+                                              className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
+                                                isSelected
+                                                  ? 'border-slate-900 bg-slate-900/5'
+                                                  : 'border-gray-200 hover:border-slate-300'
+                                              }`}
+                                            >
+                                              <input
+                                                type="checkbox"
+                                                checked={isSelected}
+                                                onChange={() => handleToggleDepartment(selectedModule, dept.id)}
+                                                className="rounded border-gray-300 text-slate-900 focus:ring-slate-500"
+                                              />
+                                              <div className="flex-1">
+                                                <p className="text-sm font-medium text-slate-900">{dept.name}</p>
+                                                {dept.description && (
+                                                  <p className="text-xs text-slate-500">{dept.description}</p>
+                                                )}
+                                              </div>
+                                            </label>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
                                   </div>
                                 )}
                               </div>
-                            )}
-                          </div>
+                            </>
+                          )}
                         </div>
                       )}
                     </div>
