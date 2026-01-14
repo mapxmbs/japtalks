@@ -109,12 +109,20 @@ export const requireModuleAccess = (moduleName: 'japfinance' | 'jappay') => {
       const canAccessAccountsPayable = isAdmin || (permission?.canAccessAccountsPayable === true);
       const canAccessAccountsPaid = isAdmin || (permission?.canAccessAccountsPaid === true);
       
+      // canViewAllRequests: usar valor explícito do banco se disponível, senão inferir das rotas
+      // Isso permite que usuários vejam solicitações de departamentos específicos mesmo sem acesso a rotas específicas
+      const explicitCanViewAllRequests = permission?.canViewAllRequests;
+      const inferredCanViewAllRequests = isAdmin || canAccessCompliance || canAccessScheduling || canAccessAccountsPayable || canAccessAccountsPaid;
+      const canViewAllRequests = explicitCanViewAllRequests !== undefined 
+        ? (isAdmin || explicitCanViewAllRequests) 
+        : inferredCanViewAllRequests;
+      
       authReq.modulePermissions = {
         canAccess: isAdmin || (permission?.canAccess === true),
         // Inferir permissões funcionais a partir das rotas
         canCreateRequests: isAdmin || (permission?.canAccess === true), // Se tem acesso ao módulo, pode criar
         canViewAllCostCenters: isAdmin || (permission?.canViewAllCostCenters === true),
-        canViewAllRequests: isAdmin || canAccessCompliance || canAccessScheduling || canAccessAccountsPayable || canAccessAccountsPaid,
+        canViewAllRequests, // Usar a variável calculada acima (verifica permissão explícita do banco)
         canApprove: canAccessCompliance, // Se tem acesso à Compliance, pode aprovar
         canExecutePayments: canAccessScheduling || canAccessAccountsPayable || canAccessAccountsPaid, // Se tem acesso a qualquer uma dessas rotas, pode executar
         canAccessDashboard: isAdmin || (permission?.canAccessDashboard === true),
