@@ -235,7 +235,7 @@ router.delete('/:id', async (req: AuthenticatedRequest, res: Response) => {
         message: 'ID do arquivo é obrigatório',
       });
     }
-    await FileService.deleteFile(id);
+    await FileService.deleteFile(id, req.user.id);
 
     return res.json({
       success: true,

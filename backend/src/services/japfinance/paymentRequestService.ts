@@ -1866,11 +1866,15 @@ export class JAPFinanceService {
     if ((data as any).isUnaccountedExpense !== undefined) updateData.isUnaccountedExpense = (data as any).isUnaccountedExpense ?? false;
     if (data.invoiceLaunched !== undefined) (updateData as any).invoiceLaunched = data.invoiceLaunched ?? false;
 
-      // Se o valor ou centro de custo mudou e há orçamento comprometido, precisa revalidar
+      // Verificar mudanças para histórico
       const amountChanged = (data as any).amount !== undefined && 
         Number((data as any).amount) !== Number(existing.grossAmount);
       const costCenterChanged = data.costCenter !== undefined && 
         data.costCenter !== existing.costCenter;
+      const invoiceLaunchedChanged = data.invoiceLaunched !== undefined && 
+        data.invoiceLaunched !== existing.invoiceLaunched;
+
+      // Se o valor ou centro de custo mudou e há orçamento comprometido, precisa revalidar
 
       if ((amountChanged || costCenterChanged) && existing.budgetRequired) {
         // Reverter saldo comprometido anterior se necessário
@@ -2052,7 +2056,8 @@ export class JAPFinanceService {
                                     data.description !== undefined ||
                                     (data as any).item !== undefined ||
                                     (data as any).paymentMethod !== undefined ||
-                                    data.attachmentIds !== undefined;
+                                    data.attachmentIds !== undefined ||
+                                    invoiceLaunchedChanged;
       const paymentMethod = (data as any).paymentMethod !== undefined 
         ? (data as any).paymentMethod 
         : existing.paymentMethod;
@@ -2129,15 +2134,36 @@ export class JAPFinanceService {
             notes
           }
         });
-      } else if (amountChanged || costCenterChanged || hasSignificantChanges) {
+      } else if (amountChanged || costCenterChanged || invoiceLaunchedChanged || hasSignificantChanges) {
         // Registrar histórico mesmo sem mudança de status se valores importantes mudaram
+        let notes = '';
+        
+        if (invoiceLaunchedChanged) {
+          notes = `Nota Fiscal ${data.invoiceLaunched ? 'marcada como lançada' : 'desmarcada'} no sistema contábil.`;
+        } else {
+          const changes: string[] = [];
+          if (amountChanged) changes.push('valor alterado');
+          if (costCenterChanged) changes.push('centro de custo alterado');
+          if (data.supplierName !== undefined) changes.push('fornecedor alterado');
+          if (data.supplierCnpj !== undefined) changes.push('CNPJ alterado');
+          if (data.documentNumber !== undefined) changes.push('número do documento alterado');
+          if (data.description !== undefined) changes.push('descrição alterada');
+          if ((data as any).item !== undefined) changes.push('item alterado');
+          if ((data as any).paymentMethod !== undefined) changes.push('método de pagamento alterado');
+          if (data.attachmentIds !== undefined) changes.push('anexos atualizados');
+          
+          notes = changes.length > 0 
+            ? `Solicitação editada: ${changes.join(', ')}.`
+            : 'Solicitação atualizada pelo usuário.';
+        }
+        
         await tx.paymentStatusHistory.create({
           data: {
             requestId: id,
             fromStatus: existing.status,
             toStatus: existing.status,
             changedBy: userId,
-            notes: `Solicitação editada: ${amountChanged ? 'valor alterado' : ''} ${costCenterChanged ? 'centro de custo alterado' : ''} ${hasSignificantChanges ? 'dados atualizados' : ''}.`
+            notes
           }
         });
       }

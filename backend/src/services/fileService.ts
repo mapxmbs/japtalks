@@ -185,6 +185,45 @@ export class FileService {
         storagePath: uniqueFilename,
       });
 
+      // Registrar histórico se o arquivo está associado a uma solicitação de pagamento
+      if (options?.paymentRequestId) {
+        try {
+          // Buscar status atual da solicitação
+          const request = await prisma.paymentRequest.findUnique({
+            where: { id: options.paymentRequestId },
+            select: { status: true }
+          });
+
+          if (request) {
+            const fileSizeKB = (file.size / 1024).toFixed(2);
+            const fileType = file.originalname.split('.').pop()?.toUpperCase() || 'ARQUIVO';
+            
+            await prisma.paymentStatusHistory.create({
+              data: {
+                requestId: options.paymentRequestId,
+                fromStatus: request.status,
+                toStatus: request.status,
+                changedBy: uploadedBy,
+                notes: `Comprovante anexado: ${file.originalname} (${fileSizeKB} KB, ${fileType})`
+              }
+            });
+
+            logger.info('📝 Histórico registrado para anexo de comprovante', {
+              requestId: options.paymentRequestId,
+              fileId: fileRecord.id,
+              fileName: file.originalname
+            });
+          }
+        } catch (historyError: any) {
+          // Não falhar o upload se houver erro ao criar histórico
+          logger.error('⚠️ Erro ao registrar histórico de anexo de comprovante:', {
+            error: historyError?.message,
+            requestId: options.paymentRequestId,
+            fileId: fileRecord.id
+          });
+        }
+      }
+
       return {
         id: fileRecord.id,
         filename: fileRecord.filename,
@@ -355,8 +394,47 @@ export class FileService {
     }
   }
 
-  static async deleteFile(fileId: string): Promise<void> {
+  static async deleteFile(fileId: string, deletedBy?: string): Promise<void> {
     const file = await this.getFile(fileId);
+
+    // Salvar informações necessárias antes de deletar
+    const paymentRequestId = file.paymentRequestId;
+    const fileName = file.originalName;
+
+    // Registrar histórico antes de deletar se o arquivo está associado a uma solicitação
+    if (paymentRequestId && deletedBy) {
+      try {
+        const request = await prisma.paymentRequest.findUnique({
+          where: { id: paymentRequestId },
+          select: { status: true }
+        });
+
+        if (request) {
+          await prisma.paymentStatusHistory.create({
+            data: {
+              requestId: paymentRequestId,
+              fromStatus: request.status,
+              toStatus: request.status,
+              changedBy: deletedBy,
+              notes: `Comprovante removido: ${fileName}`
+            }
+          });
+
+          logger.info('📝 Histórico registrado para remoção de comprovante', {
+            requestId: paymentRequestId,
+            fileId: file.id,
+            fileName: fileName
+          });
+        }
+      } catch (historyError: any) {
+        // Não falhar a deleção se houver erro ao criar histórico
+        logger.error('⚠️ Erro ao registrar histórico de remoção de comprovante:', {
+          error: historyError?.message,
+          requestId: paymentRequestId,
+          fileId: file.id
+        });
+      }
+    }
 
     // Verificar se o arquivo está no Supabase Storage ou no sistema de arquivos local
     const isSupabaseStorage = !file.path.includes(path.sep) && !file.path.includes('/') && !file.path.includes('\\');
