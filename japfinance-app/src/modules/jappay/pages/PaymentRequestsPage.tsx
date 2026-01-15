@@ -1012,8 +1012,8 @@ export const PaymentRequestsPage = () => {
         expenseUnitId: shouldHideExpenseUnit ? undefined : payload.expenseUnitId,
         paymentMethod: payload.paymentMethod,
         isUnaccountedExpense: payload.isUnaccountedExpense || false,
-        isAlreadyPaid: payload.isAlreadyPaid || false,
-        executedDate: payload.isAlreadyPaid && payload.executedDate ? new Date(payload.executedDate).toISOString() : undefined,
+        isAlreadyPaid: (payload as CreatePaymentRequestPayload).isAlreadyPaid || false,
+        executedDate: (payload as CreatePaymentRequestPayload).isAlreadyPaid && (payload as CreatePaymentRequestPayload).executedDate ? new Date((payload as CreatePaymentRequestPayload).executedDate!).toISOString() : undefined,
         isBatchRequest: isInsumosDepartment && itemMode === 'batch',
         // Incluir itens em lote se for INSUMOS em modo lote
         ...(isInsumosDepartment && itemMode === 'batch' && batchItems.length > 0 ? {
