@@ -988,6 +988,10 @@ export const PaymentRequestsPage = () => {
         finalDueDateValue = new Date().toISOString();
       }
       
+      const payloadTyped = payload as CreatePaymentRequestPayload;
+      const isAlreadyPaidValue = payloadTyped.isAlreadyPaid || false;
+      const executedDateValue = isAlreadyPaidValue && payloadTyped.executedDate ? new Date(payloadTyped.executedDate).toISOString() : undefined;
+      
       const prepared: CreatePaymentRequestPayload = {
         ...payload,
         requestType: 'SUPPLIER', // Sempre SUPPLIER para JAPPAY
@@ -1012,8 +1016,8 @@ export const PaymentRequestsPage = () => {
         expenseUnitId: shouldHideExpenseUnit ? undefined : payload.expenseUnitId,
         paymentMethod: payload.paymentMethod,
         isUnaccountedExpense: payload.isUnaccountedExpense || false,
-        isAlreadyPaid: (payload as CreatePaymentRequestPayload).isAlreadyPaid || false,
-        executedDate: (payload as CreatePaymentRequestPayload).isAlreadyPaid && (payload as CreatePaymentRequestPayload).executedDate ? new Date((payload as CreatePaymentRequestPayload).executedDate!).toISOString() : undefined,
+        isAlreadyPaid: isAlreadyPaidValue,
+        executedDate: executedDateValue,
         isBatchRequest: isInsumosDepartment && itemMode === 'batch',
         // Incluir itens em lote se for INSUMOS em modo lote
         ...(isInsumosDepartment && itemMode === 'batch' && batchItems.length > 0 ? {
