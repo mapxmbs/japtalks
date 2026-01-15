@@ -136,6 +136,7 @@ export const CreatePaymentRequestSchema = z.object({
   isBatchRequest: z.boolean().optional().default(false),
   isAlreadyPaid: z.boolean().optional().default(false),
   executedDate: z.coerce.date().optional(), // Data de pagamento quando isAlreadyPaid = true
+  invoiceLaunched: z.boolean().optional().default(false), // Indica se a NF foi lançada no sistema contábil
   items: z.array(PaymentRequestItemSchema).optional(),
   installments: z.array(InstallmentSchema).optional(),
   // Campos bancários
@@ -374,8 +375,8 @@ export const CreatePaymentRequestSchema = z.object({
     });
   }
 
-  // Validar que dueDate não está no passado (exceto para cartão e encontro de contas)
-  if (data.dueDate && data.paymentMethod !== 'CARD' && data.paymentMethod !== 'ENCONTRO_DE_CONTAS') {
+  // Validar que dueDate não está no passado (exceto para cartão, encontro de contas ou pagamento já realizado)
+  if (data.dueDate && data.paymentMethod !== 'CARD' && data.paymentMethod !== 'ENCONTRO_DE_CONTAS' && !data.isAlreadyPaid) {
     // Usar UTC para garantir consistência independente do timezone do servidor
     const now = new Date();
     const todayUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));

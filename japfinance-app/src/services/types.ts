@@ -144,6 +144,7 @@ export interface PaymentRequest {
   cardInvoiceDueDate?: string | null;
   cardInvoiceStatus?: 'PENDING' | 'PAID' | 'OVERDUE' | null;
   invoiceLaunched?: boolean; // Indica se a NF foi lançada no sistema contábil
+  isAlreadyPaid?: boolean; // Indica se o pagamento já foi realizado e foi lançado diretamente
   createdAt: string;
   updatedAt: string;
   requester?: {
@@ -319,6 +320,9 @@ export interface CreatePaymentRequestPayload {
   expenseUnitId?: string;
   paymentMethod?: PaymentMethod;
   isUnaccountedExpense?: boolean;
+  isAlreadyPaid?: boolean;
+  executedDate?: string; // Data de pagamento quando isAlreadyPaid = true
+  invoiceLaunched?: boolean; // Indica se a NF foi lançada no sistema contábil
   isBatchRequest?: boolean;
   items?: Array<{
     item: string;

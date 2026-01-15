@@ -394,6 +394,7 @@ model PaymentRequest {
   validateBudgetOnCreate Boolean              @default(false) @map("validate_budget_on_create")
   invoiceLaunched        Boolean              @default(false) @map("invoice_launched")
   isBatchRequest         Boolean              @default(false) @map("is_batch_request")
+  isAlreadyPaid          Boolean              @default(false) @map("is_already_paid")
   createdAt              DateTime             @default(now()) @map("created_at")
   updatedAt              DateTime             @updatedAt @map("updated_at")
 

@@ -168,6 +168,7 @@ export const PaymentRequestsPage = () => {
       isUnaccountedExpense: false,
       isAlreadyPaid: false,
       executedDate: undefined,
+      invoiceLaunched: false,
       installments: [],
       // Campos bancários
       bankName: '',
@@ -1020,6 +1021,7 @@ export const PaymentRequestsPage = () => {
         isUnaccountedExpense: payload.isUnaccountedExpense || false,
         isAlreadyPaid: isAlreadyPaidValue,
         executedDate: executedDateValue,
+        invoiceLaunched: isAlreadyPaidValue ? (payloadAny.invoiceLaunched || false) : undefined,
         isBatchRequest: isInsumosDepartment && itemMode === 'batch',
         // Incluir itens em lote se for INSUMOS em modo lote
         ...(isInsumosDepartment && itemMode === 'batch' && batchItems.length > 0 ? {
@@ -2072,6 +2074,22 @@ export const PaymentRequestsPage = () => {
               </label>
             )}
 
+            {/* Checkbox para Nota Lançada quando isAlreadyPaid = true */}
+            {isAlreadyPaid && (
+              <div className="flex items-center gap-2 p-3 bg-success-50 rounded-lg border border-success-200">
+                <input
+                  type="checkbox"
+                  id="invoiceLaunched"
+                  className="h-4 w-4 rounded border-neutral-300 text-success-600 focus:ring-success-500"
+                  {...register('invoiceLaunched' as any)}
+                />
+                <label htmlFor="invoiceLaunched" className="text-sm font-medium text-japhub-black cursor-pointer flex items-center gap-2">
+                  <span>Nota Fiscal Lançada</span>
+                  <Tooltip content="Marque esta opção se a Nota Fiscal já foi lançada no sistema contábil" />
+                </label>
+              </div>
+            )}
+
             <div className="grid gap-3 md:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2">
@@ -2311,7 +2329,7 @@ export const PaymentRequestsPage = () => {
                     </span>
                     <input
                       type="date"
-                      min={new Date().toISOString().substring(0, 10)}
+                      min={isAlreadyPaid ? undefined : new Date().toISOString().substring(0, 10)}
                       className={`rounded-xl border ${errors.dueDate ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                       {...register('dueDate', { 
                         required: selectedPaymentMethod === 'ARQUIVO_BANCARIO' ? 'Data é obrigatória' : false 
@@ -2639,7 +2657,7 @@ export const PaymentRequestsPage = () => {
                 </span>
                 <input
                   type="date"
-                  min={new Date().toISOString().substring(0, 10)}
+                  min={isAlreadyPaid ? undefined : new Date().toISOString().substring(0, 10)}
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('dueDate', { required: true })}
                 />
@@ -2655,7 +2673,7 @@ export const PaymentRequestsPage = () => {
                 </span>
                 <input
                   type="date"
-                  min={new Date().toISOString().substring(0, 10)}
+                  min={isAlreadyPaid ? undefined : new Date().toISOString().substring(0, 10)}
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('dueDate', { required: true })}
                 />
@@ -2671,7 +2689,7 @@ export const PaymentRequestsPage = () => {
                 </span>
                 <input
                   type="date"
-                  min={new Date().toISOString().substring(0, 10)}
+                  min={isAlreadyPaid ? undefined : new Date().toISOString().substring(0, 10)}
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('dueDate', { required: true })}
                 />

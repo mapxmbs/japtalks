@@ -980,6 +980,10 @@ export class JAPFinanceService {
       // Para outras despesas, fazer validação orçamentária completa
       let costCenterMetadata: any = null;
       
+      // Verificar se é pagamento já realizado
+      const isAlreadyPaid = (data as any).isAlreadyPaid === true;
+      const executedDate = (data as any).executedDate ? new Date((data as any).executedDate) : new Date();
+
       // Verificar se é o caso especial "Compras e gastos 2025"
       const isComprasGastos2025 = data.departmentId === 'COMPRAS_GASTOS_2025';
       
@@ -1273,6 +1277,8 @@ export class JAPFinanceService {
         paymentMethod: data.paymentMethod ?? null,
         isUnaccountedExpense: data.isUnaccountedExpense ?? false,
         isBatchRequest: isInsumosDepartment || (data.isBatchRequest ?? false),
+        isAlreadyPaid: isAlreadyPaid,
+        invoiceLaunched: (data as any).invoiceLaunched ?? false,
         // Campos bancários (só incluir se tiverem valores para evitar erros se migration não foi executada)
         ...(data.bankName ? { bankName: data.bankName } : {}),
         ...(data.agency ? { agency: data.agency } : {}),
@@ -1437,6 +1443,174 @@ export class JAPFinanceService {
           });
         }
       }
+
+      // ===== LÓGICA ESPECIAL PARA PAGAMENTOS JÁ REALIZADOS =====
+      if (isAlreadyPaid) {
+        // Buscar centro de custo apenas para obter costCenterId (sem validação orçamentária)
+        if (!costCenterId && data.costCenter && !isComprasGastos2025) {
+          const costCenter = await (tx as any).costCenter.findFirst({
+            where: {
+              code: data.costCenter,
+              department: {
+                isActive: true
+              }
+            },
+            select: { id: true }
+          });
+          if (costCenter) {
+            costCenterId = costCenter.id;
+          }
+        }
+
+        // Atualizar status para PAID
+        await tx.paymentRequest.update({
+          where: { id: created.id },
+          data: { status: PaymentRequestStatus.PAID }
+        });
+        created.status = PaymentRequestStatus.PAID;
+
+        // Marcar todas as parcelas como pagas
+        if (data.installments && data.installments.length > 0) {
+          const installments = await tx.paymentInstallment.findMany({
+            where: { paymentRequestId: created.id }
+          });
+
+          for (const installment of installments) {
+            await tx.paymentInstallment.update({
+              where: { id: installment.id },
+              data: {
+                paidAt: executedDate,
+                paidAmount: installment.amount
+              }
+            });
+          }
+        }
+
+        // Criar PaymentSchedule automaticamente com status PAID
+        const scheduleData: any = {
+          requestId: created.id,
+          paymentMethod: data.paymentMethod || 'PIX',
+          scheduledDate: executedDate,
+          executedDate: executedDate,
+          status: PaymentScheduleStatus.PAID,
+          notes: 'Pagamento já realizado - lançado diretamente no sistema.',
+          responsible: {
+            connect: { id: requesterId }
+          }
+        };
+
+        // Se houver parcelas, vincular schedule à primeira parcela
+        if (data.installments && data.installments.length > 0) {
+          const firstInstallment = await tx.paymentInstallment.findFirst({
+            where: {
+              paymentRequestId: created.id,
+              installmentNumber: 1
+            }
+          });
+          if (firstInstallment) {
+            scheduleData.installment = {
+              connect: { id: firstInstallment.id }
+            };
+          }
+        }
+
+        await tx.paymentSchedule.create({
+          data: scheduleData
+        });
+
+        // Atualizar saldo do centro de custo: mover de comprometido para gasto (ou criar comprometido e já mover)
+        if (costCenterId && budgetRequired) {
+          let balance = await (tx as any).costCenterBalance.findUnique({
+            where: {
+              costCenterId_budgetYear: {
+                costCenterId,
+                budgetYear: new Date().getFullYear()
+              }
+            }
+          });
+
+          // Se não existir balance, criar
+          if (!balance) {
+            const costCenter = await (tx as any).costCenter.findUnique({
+              where: { id: costCenterId },
+              select: { budgetTotal: true }
+            });
+            const budgetTotal = costCenter?.budgetTotal ? Number(costCenter.budgetTotal) : 0;
+
+            balance = await (tx as any).costCenterBalance.create({
+              data: {
+                costCenterId,
+                budgetYear: new Date().getFullYear(),
+                budgetTotal: new Prisma.Decimal(budgetTotal.toFixed(2)),
+                budgetCommitted: new Prisma.Decimal('0.00'),
+                budgetSpent: new Prisma.Decimal('0.00'),
+                budgetAvailable: new Prisma.Decimal(budgetTotal.toFixed(2))
+              }
+            });
+          }
+
+          const currentCommitted = Number(balance.budgetCommitted);
+          const currentSpent = Number(balance.budgetSpent);
+          const amount = Number((data as any).amount);
+
+          // Mover de comprometido para gasto (ou criar comprometido e já mover)
+          const newCommitted = Math.max(0, currentCommitted - amount);
+          const newSpent = currentSpent + amount;
+          const newAvailable = Number(balance.budgetTotal) - newCommitted - newSpent;
+
+          await (tx as any).costCenterBalance.update({
+            where: {
+              costCenterId_budgetYear: {
+                costCenterId,
+                budgetYear: new Date().getFullYear()
+              }
+            },
+            data: {
+              budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
+              budgetSpent: new Prisma.Decimal(newSpent.toFixed(2)),
+              budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+              updatedAt: new Date()
+            }
+          });
+
+          // Registrar transação de orçamento
+          await (tx as any).budgetTransaction.create({
+            data: {
+              costCenterId,
+              requestId: created.id,
+              transactionType: 'approved',
+              amount: new Prisma.Decimal(amount.toFixed(2)),
+              description: `Pagamento já realizado lançado: ${data.expenseType || data.item || 'Solicitação'}`,
+            }
+          });
+        }
+
+        // Criar histórico de status
+        await tx.paymentStatusHistory.create({
+          data: {
+            requestId: created.id,
+            fromStatus: null,
+            toStatus: PaymentRequestStatus.PAID,
+            changedBy: requesterId,
+            notes: 'Pagamento já realizado - lançado diretamente no sistema sem passar pelo fluxo de aprovação.'
+          }
+        });
+
+        logger.info('✅ Pagamento já realizado criado e marcado como pago', {
+          id: created.id,
+          requesterId,
+          executedDate: executedDate.toISOString()
+        });
+
+        // Buscar novamente para garantir que todas as relações estejam atualizadas
+        const finalRequest = await tx.paymentRequest.findUnique({
+          where: { id: created.id },
+          include: PAYMENT_REQUEST_INCLUDE
+        });
+
+        return mapPaymentRequest(finalRequest);
+      }
+      // ===== FIM DA LÓGICA ESPECIAL PARA PAGAMENTOS JÁ REALIZADOS =====
 
       // Se aprovado orçamentariamente, verificar se deve pular compliance
       // Nota: Solicitações com orçamento insuficiente são bloqueadas antes da criação
