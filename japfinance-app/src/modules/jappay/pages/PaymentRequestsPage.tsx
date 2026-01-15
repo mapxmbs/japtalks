@@ -166,6 +166,8 @@ export const PaymentRequestsPage = () => {
       budgetRequired: true,
       paymentMethod: undefined,
       isUnaccountedExpense: false,
+      isAlreadyPaid: false,
+      executedDate: undefined,
       installments: [],
       // Campos bancários
       bankName: '',
@@ -174,7 +176,7 @@ export const PaymentRequestsPage = () => {
       pixKey: '',
       beneficiaryName: '',
       cardLastDigits: '',
-    },
+    } as CreatePaymentRequestPayload,
   });
 
   const selectedDepartmentId = watch('departmentId');
@@ -183,6 +185,7 @@ export const PaymentRequestsPage = () => {
   const selectedCostCenter = watch('costCenter');
   const totalAmount = watch('amount');
   const isUnaccountedExpense = watch('isUnaccountedExpense');
+  const isAlreadyPaid = watch('isAlreadyPaid' as any) as boolean | undefined;
   const selectedPaymentMethod = watch('paymentMethod');
   const [cnpjError, setCnpjError] = useState<string>('');
   const [installmentsError, setInstallmentsError] = useState<string>('');
@@ -827,7 +830,7 @@ export const PaymentRequestsPage = () => {
       } else {
         // Validações para solicitações normais
         if (isComprasGastos2025) {
-          payload.expenseType = 'Compras e gastos 2025';
+          (payload as any).expenseType = 'Compras e gastos 2025';
           // Não validar costCenter neste caso
         } else if (!payload.costCenter) {
           toast.error('Centro de custo é obrigatório');
@@ -872,9 +875,10 @@ export const PaymentRequestsPage = () => {
       const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
       const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
       const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
-      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura);
+      const isCardPayment = payload.paymentMethod === 'CARD';
+      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isCardPayment;
 
-      // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES ou LIQUIDO RESCISÕES no DP Japurá)
+      // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá ou pagamento com cartão de crédito)
       if (!shouldSkipSupplierValidation) {
         if (!payload.supplierCnpj || !payload.supplierCnpj.trim()) {
           toast.error('CNPJ é obrigatório');
@@ -984,8 +988,15 @@ export const PaymentRequestsPage = () => {
         finalDueDateValue = new Date().toISOString();
       }
       
-      const prepared: CreatePaymentRequestPayload = {
+      // Extrair valores de isAlreadyPaid e executedDate do payload (que pode não ter tipagem completa)
+      const payloadAny = payload as any;
+      const isAlreadyPaidValue = payloadAny.isAlreadyPaid || false;
+      const executedDateValue = isAlreadyPaidValue && payloadAny.executedDate ? new Date(payloadAny.executedDate).toISOString() : undefined;
+      
+      // Criar objeto sem tipagem explícita primeiro para evitar erros de TypeScript
+      const preparedBase = {
         ...payload,
+        requestType: 'SUPPLIER' as const, // Sempre SUPPLIER para JAPPAY
         amount: Number(payload.amount),
         dueDate: finalDueDateValue,
         // Para EMPRÉSTIMO COLABORADORES, não enviar fornecedor e CNPJ
@@ -1007,6 +1018,8 @@ export const PaymentRequestsPage = () => {
         expenseUnitId: shouldHideExpenseUnit ? undefined : payload.expenseUnitId,
         paymentMethod: payload.paymentMethod,
         isUnaccountedExpense: payload.isUnaccountedExpense || false,
+        isAlreadyPaid: isAlreadyPaidValue,
+        executedDate: executedDateValue,
         isBatchRequest: isInsumosDepartment && itemMode === 'batch',
         // Incluir itens em lote se for INSUMOS em modo lote
         ...(isInsumosDepartment && itemMode === 'batch' && batchItems.length > 0 ? {
@@ -1030,6 +1043,9 @@ export const PaymentRequestsPage = () => {
         beneficiaryName: payload.beneficiaryName,
         cardLastDigits: payload.cardLastDigits,
       };
+      
+      // Fazer cast para o tipo correto
+      const prepared = preparedBase as CreatePaymentRequestPayload;
 
       await japFinanceApi.createRequest(prepared);
       toast.success('Solicitação criada com sucesso!');
@@ -1905,7 +1921,7 @@ export const PaymentRequestsPage = () => {
                 
                 <label className="flex flex-col gap-1 text-sm">
                   <span className="flex items-center gap-2">
-                    Fornecedor *
+                    Fornecedor {selectedPaymentMethod !== 'CARD' && '*'}
                     <Tooltip content="Razão social completa do fornecedor ou empresa" />
                   </span>
                   <input
@@ -1913,7 +1929,7 @@ export const PaymentRequestsPage = () => {
                     className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                     placeholder="Razão social do fornecedor"
                     {...register('supplierName', { 
-                      required: 'Fornecedor é obrigatório'
+                      required: selectedPaymentMethod !== 'CARD' ? 'Fornecedor é obrigatório' : false
                     })}
                   />
                 </label>
@@ -1921,7 +1937,7 @@ export const PaymentRequestsPage = () => {
                 <div className="grid gap-3 md:grid-cols-2">
                   <label className="flex flex-col gap-1 text-sm">
                     <span className="flex items-center gap-2">
-                      CNPJ *
+                      CNPJ {selectedPaymentMethod !== 'CARD' && '*'}
                       <Tooltip content="CNPJ com dígitos verificadores válidos" />
                     </span>
                     <input
@@ -1930,7 +1946,7 @@ export const PaymentRequestsPage = () => {
                       placeholder="00.000.000/0000-00"
                       maxLength={18}
                       {...register('supplierCnpj', { 
-                        required: 'CNPJ é obrigatório',
+                        required: selectedPaymentMethod !== 'CARD' ? 'CNPJ é obrigatório' : false,
                         onChange: (e) => {
                           const maskedValue = applyCnpjMaskUtil(e.target.value);
                           e.target.value = maskedValue;
@@ -1998,6 +2014,64 @@ export const PaymentRequestsPage = () => {
             <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider flex items-center gap-2">
               💰 Valores e Pagamento
             </h3>
+            
+            {/* Checkbox para lançar pagamento já realizado */}
+            <div className="flex items-center gap-2 p-3 bg-info-50 rounded-lg border border-info-200">
+              <input
+                type="checkbox"
+                id="isAlreadyPaid"
+                className="h-4 w-4 rounded border-neutral-300 text-info-600 focus:ring-info-500"
+                {...register('isAlreadyPaid' as any)}
+                onChange={(e) => {
+                  setValue('isAlreadyPaid' as any, e.target.checked);
+                  if (e.target.checked) {
+                    // Se marcar, definir data de pagamento como hoje se não estiver definida
+                    if (!watch('executedDate' as any)) {
+                      setValue('executedDate' as any, new Date().toISOString().substring(0, 10));
+                    }
+                  }
+                }}
+              />
+              <label htmlFor="isAlreadyPaid" className="text-sm font-medium text-japhub-black cursor-pointer">
+                Lançar pagamento já realizado
+              </label>
+              <Tooltip content="Marque esta opção se o pagamento já foi realizado e deve ir direto para Pagamentos Realizados sem passar pelo fluxo de aprovação" />
+            </div>
+
+            {/* Campo de data de pagamento quando isAlreadyPaid = true */}
+            {isAlreadyPaid && (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2">
+                  Data de pagamento *
+                  <Tooltip content="Data em que o pagamento foi realizado" />
+                </span>
+                <input
+                  type="date"
+                  className={`rounded-xl border ${(errors as any).executedDate ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                  {...register('executedDate' as any, { 
+                    required: isAlreadyPaid ? 'Data de pagamento é obrigatória para pagamentos já realizados' : false,
+                    validate: (value: any) => {
+                      if (!isAlreadyPaid) return true;
+                      if (!value) return 'Data de pagamento é obrigatória';
+                      const selectedDate = new Date(value);
+                      const today = new Date();
+                      today.setHours(23, 59, 59, 999);
+                      if (selectedDate > today) {
+                        return 'Data de pagamento não pode ser futura';
+                      }
+                      return true;
+                    }
+                  })}
+                />
+                {(errors as any).executedDate && (
+                  <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                    <AlertCircle className="h-3 w-3" />
+                    {(errors as any).executedDate.message as string}
+                  </span>
+                )}
+              </label>
+            )}
+
             <div className="grid gap-3 md:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2">
@@ -2018,12 +2092,14 @@ export const PaymentRequestsPage = () => {
               </label>
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2">
-                  Forma de pagamento *
+                  Forma de pagamento {isAlreadyPaid ? '*' : '*'}
                   <Tooltip content="Selecione a forma de pagamento. Parcelamento está disponível para CARTÃO, PIX e BOLETO" />
                 </span>
                 <select
                   className={`rounded-xl border ${errors.paymentMethod ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
-                  {...register('paymentMethod', { required: 'Forma de pagamento é obrigatória' })}
+                  {...register('paymentMethod', { 
+                    required: isAlreadyPaid ? 'Forma de pagamento é obrigatória para pagamentos já realizados' : 'Forma de pagamento é obrigatória' 
+                  })}
                 >
                   <option value="">Selecione a forma de pagamento</option>
                   <option value="PIX">PIX</option>

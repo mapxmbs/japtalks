@@ -134,6 +134,8 @@ export const CreatePaymentRequestSchema = z.object({
   paymentMethod: paymentMethodEnum.optional(),
   isUnaccountedExpense: z.boolean().optional().default(false),
   isBatchRequest: z.boolean().optional().default(false),
+  isAlreadyPaid: z.boolean().optional().default(false),
+  executedDate: z.coerce.date().optional(), // Data de pagamento quando isAlreadyPaid = true
   items: z.array(PaymentRequestItemSchema).optional(),
   installments: z.array(InstallmentSchema).optional(),
   // Campos bancários
@@ -187,13 +189,14 @@ export const CreatePaymentRequestSchema = z.object({
   };
 
   // No JAPPAY (requestType === 'SUPPLIER'), fornecedor é obrigatório
-  // Exceto quando o item for "EMPRÉSTIMO COLABORADORES" ou "LIQUIDO RESCISÕES"
+  // Exceto quando o item for "EMPRÉSTIMO COLABORADORES", "LIQUIDO RESCISÕES" ou quando o método de pagamento for cartão de crédito
   if (data.requestType === 'SUPPLIER') {
     // Verificar se o item é "EMPRÉSTIMO COLABORADORES" ou "LIQUIDO RESCISÕES" (case-insensitive, sem acentos)
     const itemNormalized = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
     const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
     const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
-    const shouldSkipSupplierValidation = isEmprestimoColaboradores || isLiquidoRescisoes;
+    const isCardPayment = data.paymentMethod === 'CARD';
+    const shouldSkipSupplierValidation = isEmprestimoColaboradores || isLiquidoRescisoes || isCardPayment;
     
     if (!shouldSkipSupplierValidation) {
       if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
@@ -319,6 +322,28 @@ export const CreatePaymentRequestSchema = z.object({
         });
         break;
       }
+    }
+  }
+
+  // Validações específicas para pagamento já realizado
+  if (data.isAlreadyPaid) {
+    // Forma de pagamento é obrigatória quando isAlreadyPaid = true
+    if (!data.paymentMethod) {
+      ctx.addIssue({
+        path: ['paymentMethod'],
+        code: z.ZodIssueCode.custom,
+        message: 'Forma de pagamento é obrigatória para pagamentos já realizados.'
+      });
+    }
+
+    // Data de execução é obrigatória quando isAlreadyPaid = true (ou usar data atual)
+    // Não vamos forçar, mas vamos validar se fornecida
+    if (data.executedDate && data.executedDate > new Date()) {
+      ctx.addIssue({
+        path: ['executedDate'],
+        code: z.ZodIssueCode.custom,
+        message: 'Data de pagamento não pode ser futura.'
+      });
     }
   }
 
