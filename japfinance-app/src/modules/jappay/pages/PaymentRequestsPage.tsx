@@ -993,9 +993,10 @@ export const PaymentRequestsPage = () => {
       const isAlreadyPaidValue = payloadAny.isAlreadyPaid || false;
       const executedDateValue = isAlreadyPaidValue && payloadAny.executedDate ? new Date(payloadAny.executedDate).toISOString() : undefined;
       
-      const prepared: CreatePaymentRequestPayload = {
+      // Criar objeto sem tipagem explícita primeiro para evitar erros de TypeScript
+      const preparedBase = {
         ...payload,
-        requestType: 'SUPPLIER', // Sempre SUPPLIER para JAPPAY
+        requestType: 'SUPPLIER' as const, // Sempre SUPPLIER para JAPPAY
         amount: Number(payload.amount),
         dueDate: finalDueDateValue,
         // Para EMPRÉSTIMO COLABORADORES, não enviar fornecedor e CNPJ
@@ -1042,6 +1043,9 @@ export const PaymentRequestsPage = () => {
         beneficiaryName: payload.beneficiaryName,
         cardLastDigits: payload.cardLastDigits,
       };
+      
+      // Fazer cast para o tipo correto
+      const prepared = preparedBase as CreatePaymentRequestPayload;
 
       await japFinanceApi.createRequest(prepared);
       toast.success('Solicitação criada com sucesso!');
