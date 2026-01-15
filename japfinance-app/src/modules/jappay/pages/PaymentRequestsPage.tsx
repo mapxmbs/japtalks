@@ -988,9 +988,10 @@ export const PaymentRequestsPage = () => {
         finalDueDateValue = new Date().toISOString();
       }
       
-      const payloadTyped = payload as CreatePaymentRequestPayload;
-      const isAlreadyPaidValue = payloadTyped.isAlreadyPaid || false;
-      const executedDateValue = isAlreadyPaidValue && payloadTyped.executedDate ? new Date(payloadTyped.executedDate).toISOString() : undefined;
+      // Extrair valores de isAlreadyPaid e executedDate do payload (que pode não ter tipagem completa)
+      const payloadAny = payload as any;
+      const isAlreadyPaidValue = payloadAny.isAlreadyPaid || false;
+      const executedDateValue = isAlreadyPaidValue && payloadAny.executedDate ? new Date(payloadAny.executedDate).toISOString() : undefined;
       
       const prepared: CreatePaymentRequestPayload = {
         ...payload,
