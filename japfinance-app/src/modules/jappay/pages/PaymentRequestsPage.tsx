@@ -176,7 +176,7 @@ export const PaymentRequestsPage = () => {
       pixKey: '',
       beneficiaryName: '',
       cardLastDigits: '',
-    },
+    } as CreatePaymentRequestPayload,
   });
 
   const selectedDepartmentId = watch('departmentId');
@@ -185,7 +185,7 @@ export const PaymentRequestsPage = () => {
   const selectedCostCenter = watch('costCenter');
   const totalAmount = watch('amount');
   const isUnaccountedExpense = watch('isUnaccountedExpense');
-  const isAlreadyPaid = watch('isAlreadyPaid');
+  const isAlreadyPaid = watch('isAlreadyPaid' as any) as boolean | undefined;
   const selectedPaymentMethod = watch('paymentMethod');
   const [cnpjError, setCnpjError] = useState<string>('');
   const [installmentsError, setInstallmentsError] = useState<string>('');
@@ -830,7 +830,7 @@ export const PaymentRequestsPage = () => {
       } else {
         // Validações para solicitações normais
         if (isComprasGastos2025) {
-          payload.expenseType = 'Compras e gastos 2025';
+          (payload as any).expenseType = 'Compras e gastos 2025';
           // Não validar costCenter neste caso
         } else if (!payload.costCenter) {
           toast.error('Centro de custo é obrigatório');
@@ -990,6 +990,7 @@ export const PaymentRequestsPage = () => {
       
       const prepared: CreatePaymentRequestPayload = {
         ...payload,
+        requestType: 'SUPPLIER', // Sempre SUPPLIER para JAPPAY
         amount: Number(payload.amount),
         dueDate: finalDueDateValue,
         // Para EMPRÉSTIMO COLABORADORES, não enviar fornecedor e CNPJ
@@ -2011,13 +2012,13 @@ export const PaymentRequestsPage = () => {
                 type="checkbox"
                 id="isAlreadyPaid"
                 className="h-4 w-4 rounded border-neutral-300 text-info-600 focus:ring-info-500"
-                {...register('isAlreadyPaid')}
+                {...register('isAlreadyPaid' as any)}
                 onChange={(e) => {
-                  setValue('isAlreadyPaid', e.target.checked);
+                  setValue('isAlreadyPaid' as any, e.target.checked);
                   if (e.target.checked) {
                     // Se marcar, definir data de pagamento como hoje se não estiver definida
-                    if (!watch('executedDate')) {
-                      setValue('executedDate', new Date().toISOString().substring(0, 10));
+                    if (!watch('executedDate' as any)) {
+                      setValue('executedDate' as any, new Date().toISOString().substring(0, 10));
                     }
                   }
                 }}
@@ -2037,10 +2038,10 @@ export const PaymentRequestsPage = () => {
                 </span>
                 <input
                   type="date"
-                  className={`rounded-xl border ${errors.executedDate ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
-                  {...register('executedDate', { 
+                  className={`rounded-xl border ${(errors as any).executedDate ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                  {...register('executedDate' as any, { 
                     required: isAlreadyPaid ? 'Data de pagamento é obrigatória para pagamentos já realizados' : false,
-                    validate: (value) => {
+                    validate: (value: any) => {
                       if (!isAlreadyPaid) return true;
                       if (!value) return 'Data de pagamento é obrigatória';
                       const selectedDate = new Date(value);
@@ -2053,10 +2054,10 @@ export const PaymentRequestsPage = () => {
                     }
                   })}
                 />
-                {errors.executedDate && (
+                {(errors as any).executedDate && (
                   <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
                     <AlertCircle className="h-3 w-3" />
-                    {errors.executedDate.message as string}
+                    {(errors as any).executedDate.message as string}
                   </span>
                 )}
               </label>
