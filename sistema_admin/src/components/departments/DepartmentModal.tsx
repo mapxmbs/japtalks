@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Building2, User } from 'lucide-react';
+import { X, Building2 } from 'lucide-react';
 
 interface Department {
   id: string;

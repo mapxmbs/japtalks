@@ -4,7 +4,6 @@ import {
   FileText, 
   Settings, 
   CheckCircle,
-  XCircle,
   Clock,
   BarChart3,
   Edit
