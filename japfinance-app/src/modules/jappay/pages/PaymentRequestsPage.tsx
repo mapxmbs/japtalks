@@ -2604,7 +2604,7 @@ export const PaymentRequestsPage = () => {
 
             <FileUpload
               onFilesUploaded={handleFilesUploaded}
-              maxFiles={5}
+              maxFiles={150}
               maxSizeMB={10}
               label="Anexar documentos (NF, contratos, comprovantes)"
             />

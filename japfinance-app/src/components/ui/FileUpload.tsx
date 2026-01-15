@@ -77,8 +77,8 @@ export const FileUpload = ({
     async (newFiles: FileList | File[]) => {
       const fileArray = Array.from(newFiles);
 
-      if (files.length + fileArray.length > maxFiles) {
-        toast.error(`Máximo de ${maxFiles} arquivos permitidos`);
+      if (uploadedFiles.length + files.length + fileArray.length > maxFiles) {
+        toast.error(`Máximo de ${maxFiles} arquivos permitidos (${uploadedFiles.length} já enviados)`);
         return;
       }
 
@@ -173,7 +173,8 @@ export const FileUpload = ({
 
   const handleButtonClick = useCallback((e: React.MouseEvent) => {
     // Não prevenir o comportamento padrão - apenas disparar o click no input
-    if (fileInputRef.current && !uploading && files.length < maxFiles) {
+    const totalFiles = uploadedFiles.length + files.length;
+    if (fileInputRef.current && !uploading && totalFiles < maxFiles) {
       // Garantir que o input não esteja desabilitado
       fileInputRef.current.disabled = false;
       // Usar setTimeout para garantir que o click seja processado após o evento atual
@@ -183,7 +184,7 @@ export const FileUpload = ({
         }
       }, 0);
     }
-  }, [uploading, files.length, maxFiles]);
+  }, [uploading, files.length, uploadedFiles.length, maxFiles]);
 
   const removeFile = (index: number) => {
     setFiles((prev) => prev.filter((_, i) => i !== index));
@@ -217,7 +218,8 @@ export const FileUpload = ({
           if (isButton || isLabel || isInput) {
             return;
           }
-          if (fileInputRef.current && !uploading && files.length < maxFiles) {
+          const totalFiles = uploadedFiles.length + files.length;
+          if (fileInputRef.current && !uploading && totalFiles < maxFiles) {
             fileInputRef.current.click();
           }
         }}
@@ -234,6 +236,7 @@ export const FileUpload = ({
           </p>
           <p className="text-xs text-japhub-gray-medium mb-4">
             Máximo {maxFiles} arquivos, {maxSizeMB}MB cada
+            {uploadedFiles.length > 0 && ` (${uploadedFiles.length} enviado${uploadedFiles.length > 1 ? 's' : ''})`}
           </p>
           <input
             ref={fileInputRef}
@@ -243,13 +246,13 @@ export const FileUpload = ({
             accept={acceptedTypes.join(',')}
             onChange={handleFileInput}
             className="hidden"
-            disabled={uploading || files.length >= maxFiles}
+            disabled={uploading || (uploadedFiles.length + files.length) >= maxFiles}
           />
           <label
             htmlFor={inputId}
             className={`
               inline-flex items-center gap-2 rounded-full border border-neutral-300 px-3 py-1.5 text-xs font-semibold transition duration-150
-              ${uploading || files.length >= maxFiles 
+              ${uploading || (uploadedFiles.length + files.length) >= maxFiles 
                 ? 'cursor-not-allowed border-neutral-200 bg-neutral-100 text-neutral-400 pointer-events-none' 
                 : 'cursor-pointer border-neutral-300 text-japhub-gray-dark hover:border-info-300 hover:text-info-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-info-400 focus-visible:ring-offset-2'
               }
