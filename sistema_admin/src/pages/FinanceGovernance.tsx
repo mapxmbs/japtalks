@@ -3,11 +3,9 @@ import {
   AlertTriangle, 
   FileText, 
   Settings, 
-  TrendingUp,
   CheckCircle,
   XCircle,
   Clock,
-  DollarSign,
   BarChart3,
   Edit
 } from 'lucide-react';
@@ -89,6 +87,7 @@ export const FinanceGovernance: React.FC = () => {
 
   useEffect(() => {
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
 
   const loadData = async () => {

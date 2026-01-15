@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Building2, User, FileText } from 'lucide-react';
+import { X, Building2, User } from 'lucide-react';
 
 interface Department {
   id: string;
@@ -13,7 +13,7 @@ interface Department {
   isActive: boolean;
 }
 
-interface User {
+interface DepartmentUser {
   id: string;
   name: string;
   email: string;
@@ -22,7 +22,7 @@ interface User {
 
 interface DepartmentModalProps {
   department: Department | null;
-  users: User[];
+  users: DepartmentUser[];
   onClose: () => void;
   onSave: (data: {
     name: string;

@@ -17,6 +17,7 @@ export const Login: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const from = location.state?.from?.pathname || '/dashboard';
 
   // Redirecionar usuários já logados

@@ -11,7 +11,6 @@ import {
   AlertTriangle,
   Calendar,
   RefreshCw,
-  Eye
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -61,6 +60,7 @@ export const CostCenters: React.FC = () => {
 
   useEffect(() => {
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [yearFilter]);
 
   const loadData = async () => {

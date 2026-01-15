@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { 
   Plus, 
   Search, 
-  Filter, 
   Download, 
   Edit, 
   Trash2, 
@@ -11,7 +10,6 @@ import {
   XCircle
 } from 'lucide-react';
 import { User, UserCreateRequest, UserUpdateRequest } from '../types/user';
-import { LoadingSpinner } from '@japhub/shared';
 import { ModernLoading } from '../components/ui/ModernLoading';
 import { UserCreateModal } from '../components/users/UserCreateModal';
 import { UserEditModal } from '../components/users/UserEditModal';
@@ -175,6 +173,7 @@ export const Users: React.FC = () => {
     }
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
       case 'admin': return 'bg-red-100 text-red-800';

@@ -8,6 +8,7 @@ import { useAuth } from '../contexts/AuthContext'
 const LoginGoogle: React.FC = () => {
   const [error, setError] = useState<string>('')
   const navigate = useNavigate()
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { user, isLoading } = useAuth()
 
   const handleLoginSuccess = async (user: any) => {

@@ -24,7 +24,7 @@ interface Stats {
 }
 
 export const Dashboard: React.FC = () => {
-  const [users, setUsers] = useState<User[]>([]);
+  const [, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 

@@ -45,8 +45,7 @@ export const LiquidityPolicyModal: React.FC<LiquidityPolicyModalProps> = ({
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-    reset,
-    watch
+    reset
   } = useForm<LiquidityPolicyFormData>({
     defaultValues: {
       isActive: true

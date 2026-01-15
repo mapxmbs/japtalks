@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Plus, Edit, Trash2, Upload, FileSpreadsheet, DollarSign, Building2, Calendar, TrendingUp, TrendingDown, Eye, CheckCircle, AlertCircle, Save, Loader2 } from 'lucide-react';
+import { X, Plus, Edit, Trash2, Upload, FileSpreadsheet, DollarSign, Building2, Calendar, CheckCircle, AlertCircle, Save, Loader2 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { API_BASE_URL, getAuthHeaders } from '../../utils/apiConfig';
@@ -113,6 +113,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
 
   useEffect(() => {
     loadCostCenters();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [department.id, yearFilter]);
 
   // Debug: Monitorar mudanças no estado do modal de revisão
@@ -572,6 +573,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
     }
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleBudgetUpload = async () => {
     if (!budgetUploadFile) {
       toast.error('Selecione um arquivo para o centro de custo');

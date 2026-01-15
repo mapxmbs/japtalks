@@ -1,10 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { authService } from '../services/authService';
 import { User } from '../types/user';
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import { APP_CONFIG, redirectTo, apiUrl } from '@japhub/shared';
-import { isTokenExpired, getToken, getUser, clearAuth } from '@japhub/shared';
+import { redirectTo, apiUrl } from '@japhub/shared';
+import { isTokenExpired, clearAuth } from '@japhub/shared';
 
 interface AuthContextType {
   user: User | null;
@@ -32,7 +31,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [sessionTimeout, setSessionTimeout] = useState<NodeJS.Timeout | null>(null);
-  const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
     const initAuth = async () => {
@@ -135,6 +133,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         clearTimeout(sessionTimeout);
       }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const login = async (email: string, password: string) => {

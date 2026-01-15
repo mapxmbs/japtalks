@@ -2,19 +2,13 @@ import React, { useState } from 'react';
 import { 
   Settings as SettingsIcon, 
   User, 
-  Mail, 
   Shield, 
-  Palette, 
-  Database, 
   Bell, 
-  Save,
-  Eye,
-  EyeOff
+  Save
 } from 'lucide-react';
 
 export const Settings: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'profile' | 'system' | 'security' | 'notifications'>('profile');
-  const [showPassword, setShowPassword] = useState(false);
   
   // Estado das configurações
   const [settings, setSettings] = useState({

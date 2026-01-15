@@ -3,20 +3,17 @@ import {
   Plus, 
   Search, 
   Edit, 
-  Trash2, 
   Building2,
   User,
   Users,
   DollarSign,
-  AlertTriangle,
   CheckCircle,
   XCircle,
-  RefreshCw,
-  Eye
+  RefreshCw
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import { API_BASE_URL, buildApiUrl, getAuthHeaders } from '../utils/apiConfig';
+import { buildApiUrl, getAuthHeaders } from '../utils/apiConfig';
 import { ModernLoading } from '../components/ui/ModernLoading';
 import { DepartmentModal } from '../components/departments/DepartmentModal';
 import { DepartmentDetailModal } from '../components/departments/DepartmentDetailModal';
@@ -56,7 +53,7 @@ interface Department {
   updatedAt: string;
 }
 
-interface User {
+interface DepartmentUser {
   id: string;
   name: string;
   email: string;
@@ -65,7 +62,7 @@ interface User {
 
 export const Departments: React.FC = () => {
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
+  const [users, setUsers] = useState<DepartmentUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -77,6 +74,7 @@ export const Departments: React.FC = () => {
 
   useEffect(() => {
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadData = async () => {
