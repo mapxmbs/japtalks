@@ -630,135 +630,37 @@ export const SchedulePaymentSchema = z.object({
   status: scheduleStatusEnum.default('SCHEDULED'),
   attachmentIds: z.array(z.string().uuid()).optional()
 }).superRefine((data, ctx) => {
-  // Função auxiliar para extrair YYYY-MM-DD de uma string ISO
-  const extractDateFromISO = (isoString: string): string | null => {
-    // Se for formato ISO (YYYY-MM-DDTHH:mm:ss.sssZ ou similar)
-    const match = isoString.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (match) {
-      return `${match[1]}-${match[2]}-${match[3]}`;
-    }
-    return null;
-  };
-
-  // Função auxiliar para normalizar data para YYYY-MM-DD
-  // Usa UTC para garantir consistência independente do timezone do servidor
-  const normalizeDate = (date: Date | string, useUTC: boolean = true): string => {
-    // Se for string, tentar extrair diretamente (isso evita problemas de timezone)
-    if (typeof date === 'string') {
-      const extracted = extractDateFromISO(date);
-      if (extracted) return extracted;
-      // Se não conseguir extrair, converter para Date
-      date = new Date(date);
-    }
-    
-    // Para Date, usar UTC para garantir consistência
-    // Isso garante que a data seja interpretada corretamente independente do timezone do servidor
-    const year = useUTC ? date.getUTCFullYear() : date.getFullYear();
-    const month = String((useUTC ? date.getUTCMonth() : date.getMonth()) + 1).padStart(2, '0');
-    const day = String(useUTC ? date.getUTCDate() : date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
-
-  // Criar data de hoje usando UTC para evitar problemas de timezone
-  // Usar UTC garante que a comparação seja consistente independente do timezone do servidor
-  const now = new Date();
-  const todayUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const todayStr = normalizeDate(todayUTC);
-
   // Se tem parcelas, validar cada uma
   if (data.installments && data.installments.length > 0) {
     data.installments.forEach((installment, index) => {
-      // Normalizar a data para string YYYY-MM-DD
-      // Se for string ISO, extrair diretamente a parte da data antes de converter
-      let scheduledDateStr: string;
+      // Validar se a data é válida
+      const scheduledDate = installment.scheduledDate instanceof Date 
+        ? installment.scheduledDate 
+        : new Date(installment.scheduledDate);
       
-      if (installment.scheduledDate instanceof Date) {
-        // Se for Date, usar UTC para garantir consistência
-        const utcDate = new Date(Date.UTC(
-          installment.scheduledDate.getUTCFullYear(),
-          installment.scheduledDate.getUTCMonth(),
-          installment.scheduledDate.getUTCDate()
-        ));
-        scheduledDateStr = normalizeDate(utcDate);
-      } else {
-        const dateStr = String(installment.scheduledDate);
-        // Tentar extrair diretamente da string ISO primeiro (isso evita problemas de timezone)
-        const extracted = extractDateFromISO(dateStr);
-        if (extracted) {
-          scheduledDateStr = extracted;
-        } else {
-          // Se não conseguir extrair, converter para Date e normalizar usando UTC
-          const scheduledDate = new Date(dateStr);
-          if (isNaN(scheduledDate.getTime())) {
-            ctx.addIssue({
-              path: ['installments', index, 'scheduledDate'],
-              code: z.ZodIssueCode.custom,
-              message: 'Data programada inválida.'
-            });
-            return;
-          }
-          // Usar UTC para garantir que a data seja interpretada corretamente
-          const utcDate = new Date(Date.UTC(
-            scheduledDate.getUTCFullYear(),
-            scheduledDate.getUTCMonth(),
-            scheduledDate.getUTCDate()
-          ));
-          scheduledDateStr = normalizeDate(utcDate);
-        }
+      if (isNaN(scheduledDate.getTime())) {
+        ctx.addIssue({
+          path: ['installments', index, 'scheduledDate'],
+          code: z.ZodIssueCode.custom,
+          message: 'Data programada inválida.'
+        });
       }
-      
-      // Validação removida: agora é permitido agendar pagamentos em datas passadas
+      // Validação de data passada removida: agora é permitido agendar pagamentos em datas passadas
     });
   } else if (data.scheduledDate) {
     // Validação para pagamento único (sem parcelas)
-    // Normalizar a data para string YYYY-MM-DD
-    let scheduledDateStr: string;
+    const scheduledDate = data.scheduledDate instanceof Date 
+      ? data.scheduledDate 
+      : new Date(data.scheduledDate);
     
-    if (data.scheduledDate instanceof Date) {
-      // Se for Date, usar UTC para garantir consistência
-      const utcDate = new Date(Date.UTC(
-        data.scheduledDate.getUTCFullYear(),
-        data.scheduledDate.getUTCMonth(),
-        data.scheduledDate.getUTCDate()
-      ));
-      scheduledDateStr = normalizeDate(utcDate);
-    } else {
-      const dateStr = String(data.scheduledDate);
-      // Tentar extrair diretamente da string ISO primeiro (isso evita problemas de timezone)
-      const extracted = extractDateFromISO(dateStr);
-      if (extracted) {
-        scheduledDateStr = extracted;
-      } else {
-        // Se não conseguir extrair, converter para Date e normalizar usando UTC
-        const scheduledDate = new Date(dateStr);
-        if (isNaN(scheduledDate.getTime())) {
-          ctx.addIssue({
-            path: ['scheduledDate'],
-            code: z.ZodIssueCode.custom,
-            message: 'Data programada inválida.'
-          });
-          return;
-        }
-        // Usar UTC para garantir que a data seja interpretada corretamente
-        const utcDate = new Date(Date.UTC(
-          scheduledDate.getUTCFullYear(),
-          scheduledDate.getUTCMonth(),
-          scheduledDate.getUTCDate()
-        ));
-        scheduledDateStr = normalizeDate(utcDate);
-      }
-    }
-    
-    // Verificar se a data é válida (já normalizada)
-    if (!scheduledDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(scheduledDateStr)) {
+    if (isNaN(scheduledDate.getTime())) {
       ctx.addIssue({
         path: ['scheduledDate'],
         code: z.ZodIssueCode.custom,
         message: 'Data programada inválida.'
       });
-    } else {
-      // Validação removida: agora é permitido agendar pagamentos em datas passadas
     }
+    // Validação de data passada removida: agora é permitido agendar pagamentos em datas passadas
   } else {
     // Se não tem parcelas nem scheduledDate, é obrigatório ter um dos dois
     ctx.addIssue({
