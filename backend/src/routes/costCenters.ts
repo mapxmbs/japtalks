@@ -1163,7 +1163,7 @@ const ALLOWED_USERS_FOR_MM_ENTERPRISE = [
 ];
 
 // Função auxiliar para verificar se o usuário tem permissão
-function canUserSeeMMEnterprise(userId: string, userEmail: string, userRole: string): boolean {
+function canUserSeeMMEnterprise(userEmail: string, userRole: string): boolean {
   // Admin sempre pode ver
   if (userRole === 'admin') {
     return true;
@@ -1202,7 +1202,7 @@ router.get('/expense-units', async (req: AuthenticatedRequest, res: Response) =>
     const userRole = req.user?.role;
 
     if (userId && userEmail && userRole) {
-      const canSeeMMEnterprise = canUserSeeMMEnterprise(userId, userEmail, userRole);
+      const canSeeMMEnterprise = canUserSeeMMEnterprise(userEmail, userRole);
 
       const filteredUnits = units.filter((unit) => {
         // Se for "MM Enterprise" e o usuário não tiver permissão, ocultar
