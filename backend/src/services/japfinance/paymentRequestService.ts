@@ -1494,9 +1494,7 @@ export class JAPFinanceService {
           executedDate: executedDate,
           status: PaymentScheduleStatus.PAID,
           notes: 'Pagamento já realizado - lançado diretamente no sistema.',
-          responsible: {
-            connect: { id: requesterId }
-          }
+          responsibleId: requesterId
         };
 
         // Se houver parcelas, vincular schedule à primeira parcela
@@ -1508,9 +1506,7 @@ export class JAPFinanceService {
             }
           });
           if (firstInstallment) {
-            scheduleData.installment = {
-              connect: { id: firstInstallment.id }
-            };
+            scheduleData.installmentId = firstInstallment.id;
           }
         }
 
