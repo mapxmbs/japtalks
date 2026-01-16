@@ -2084,7 +2084,7 @@ export const PaymentRequestsPage = () => {
                   {...register('invoiceLaunched' as any)}
                 />
                 <label htmlFor="invoiceLaunched" className="text-sm font-medium text-japhub-black cursor-pointer flex items-center gap-2">
-                  <span>Nota Fiscal Lançada</span>
+                  <span>Marque essa opção se a Nota foi lançada e está sendo anexada junto a essa solicitação</span>
                   <Tooltip content="Marque esta opção se a Nota Fiscal já foi lançada no sistema contábil" />
                 </label>
               </div>
