@@ -1,103 +1,107 @@
 import React from 'react'
-import { LucideIcon } from 'lucide-react'
+import { LucideIcon, TrendingUp, TrendingDown, ArrowUpRight } from 'lucide-react'
 
 export type StatsCardVariant = 'neutral' | 'success' | 'error' | 'info'
 
 interface StatsCardProps {
-  /** Ícone a ser exibido no card */
   icon: LucideIcon
-  /** Label descritivo da estatística */
   label: string
-  /** Valor numérico ou string da estatística */
   value: string | number
-  /** Variante de cor do card (95% neutro, 5% contextual) */
   variant?: StatsCardVariant
-  /** Classe CSS adicional */
   className?: string
+  trend?: 'up' | 'down' | null
+  trendValue?: string
 }
 
-/**
- * StatsCard - Componente de card de estatísticas do Design System JapHub
- * 
- * Segue a identidade visual híbrida: 95% tons de cinza + 5% acentos contextuais
- * 
- * @example
- * ```tsx
- * <StatsCard
- *   icon={FileText}
- *   label="Total de Formulários"
- *   value={42}
- *   variant="neutral"
- * />
- * ```
- */
 export const StatsCard: React.FC<StatsCardProps> = ({
   icon: Icon,
   label,
   value,
   variant = 'neutral',
   className = '',
+  trend,
+  trendValue,
 }) => {
-  // Cores baseadas na variante
-  const variantStyles = {
+  const variantConfig = {
     neutral: {
-      iconBg: '#3E3F40',
-      labelColor: '#827F7F',
-      valueColor: '#000000',
+      iconBg: 'bg-japhub-gray-dark',
+      accent: 'text-japhub-gray-dark',
+      bg: 'bg-gray-50',
+      border: 'border-gray-200',
     },
     success: {
-      iconBg: '#059669',
-      labelColor: '#827F7F',
-      valueColor: '#000000',
+      iconBg: 'bg-accent-success',
+      accent: 'text-accent-success',
+      bg: 'bg-green-50',
+      border: 'border-green-200',
     },
     error: {
-      iconBg: '#DC2626',
-      labelColor: '#827F7F',
-      valueColor: '#000000',
+      iconBg: 'bg-accent-error',
+      accent: 'text-accent-error',
+      bg: 'bg-red-50',
+      border: 'border-red-200',
     },
     info: {
-      iconBg: '#2563EB',
-      labelColor: '#827F7F',
-      valueColor: '#000000',
+      iconBg: 'bg-accent-info',
+      accent: 'text-accent-info',
+      bg: 'bg-blue-50',
+      border: 'border-blue-200',
     },
   }
 
-  const styles = variantStyles[variant]
+  const config = variantConfig[variant]
 
   return (
     <div
       className={`
-        rounded-lg shadow-md p-6 
-        border bg-white
-        hover:shadow-lg 
-        transition-all duration-200
+        group relative overflow-hidden rounded-2xl bg-white border-2 ${config.border}
+        shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1
         ${className}
       `}
-      style={{ borderColor: '#827F7F30' }}
     >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center">
-          {/* Ícone */}
-          <div
-            className="flex-shrink-0 rounded-lg p-3 shadow-md"
-            style={{ backgroundColor: styles.iconBg }}
-          >
-            <Icon className="h-7 w-7 text-white" />
+      {/* Subtle overlay on hover */}
+      <div className="absolute inset-0 bg-gray-50 opacity-0 group-hover:opacity-30 transition-opacity duration-300" />
+      
+      <div className="relative p-6">
+        {/* Header */}
+        <div className="flex items-start justify-between mb-4">
+          <div className={`w-14 h-14 rounded-xl ${config.iconBg} flex items-center justify-center shadow-md group-hover:scale-110 transition-transform duration-300`}>
+            <Icon className="w-7 h-7 text-white" />
           </div>
+          
+          {trend && trendValue && (
+            <div className={`
+              flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold
+              ${trend === 'up' 
+                ? 'bg-green-100 text-green-700 border border-green-200' 
+                : 'bg-red-100 text-red-700 border border-red-200'
+              }
+            `}>
+              {trend === 'up' ? (
+                <TrendingUp className="w-3.5 h-3.5" />
+              ) : (
+                <TrendingDown className="w-3.5 h-3.5" />
+              )}
+              <span>{trendValue}</span>
+            </div>
+          )}
+        </div>
 
-          {/* Conteúdo */}
-          <div className="ml-4">
-            <p className="text-sm font-medium" style={{ color: styles.labelColor }}>
-              {label}
-            </p>
-            <p className="text-3xl font-bold" style={{ color: styles.valueColor }}>
-              {value}
-            </p>
-          </div>
+        {/* Value */}
+        <div className="mb-2">
+          <p className="text-4xl font-extrabold text-gray-900 mb-1">
+            {value.toLocaleString('pt-BR')}
+          </p>
+        </div>
+        
+        {/* Label */}
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-semibold text-gray-600">
+            {label}
+          </p>
+          <ArrowUpRight className={`w-4 h-4 ${config.accent} opacity-0 group-hover:opacity-100 transition-opacity`} />
         </div>
       </div>
     </div>
   )
 }
-
-

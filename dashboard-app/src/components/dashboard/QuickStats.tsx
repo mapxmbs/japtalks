@@ -13,13 +13,9 @@ interface QuickStatsProps {
   }
 }
 
-/**
- * QuickStats - Grid de estatísticas rápidas usando StatsCard do Design System
- * Refatorado para usar a nova paleta de cores JapHub
- */
 export const QuickStats: React.FC<QuickStatsProps> = ({ stats }) => {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6 mb-6 md:mb-8">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
       <StatsCard
         icon={FileText}
         label="Total de Formulários"

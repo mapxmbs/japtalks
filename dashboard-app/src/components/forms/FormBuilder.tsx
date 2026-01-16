@@ -10,7 +10,6 @@ import {
   useSensor, 
   useSensors, 
   rectIntersection,
-  DragOverlay as DndDragOverlay
 } from '@dnd-kit/core';
 import { 
   arrayMove, 
@@ -23,7 +22,20 @@ import { FormCanvas } from './FormCanvas';
 import { FieldProperties } from './FieldProperties';
 import { FormPreview } from './FormPreview';
 import { LogicOverview } from './LogicOverview';
-import { Save, Eye, Code, Settings, Loader2, Plus, FileText, X, ArrowLeft, GitBranch } from 'lucide-react';
+import { 
+  Save, 
+  Eye, 
+  Code, 
+  Settings, 
+  Loader2, 
+  Plus, 
+  X, 
+  ArrowLeft, 
+  GitBranch,
+  FileText,
+  Sparkles,
+  CheckCircle2
+} from 'lucide-react';
 import { formService } from '../../services/formService';
 import toast from 'react-hot-toast';
 import './FormBuilder.css';
@@ -55,12 +67,9 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
   const [selectedField, setSelectedField] = useState<FormField | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
-  
-  // Estado de loading para salvamento
   const [isSaving, setIsSaving] = useState(false);
-  
-  // Estado do drawer de campos
-  const [isFieldDrawerOpen, setIsFieldDrawerOpen] = useState(false);
+  const [isFieldDrawerOpen, setIsFieldDrawerOpen] = useState(true);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   
   // Configurações iniciais do formulário
   const initialSettings: FormSettings = {
@@ -77,14 +86,13 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
     successPageDescription: initialForm?.formSchema?.settings?.successPageDescription || 'Obrigado por enviar o formulário.'
   };
   
-  // Estado das configurações do formulário
   const [settings, setSettings] = useState<FormSettings>(initialSettings);
 
   // Configuração de sensores otimizada
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
-        distance: 8, // Distância mínima para iniciar o drag
+        distance: 8,
       },
     }),
     useSensor(KeyboardSensor)
@@ -95,7 +103,13 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
     return fields.map(field => field.id);
   }, [fields]);
 
-  // Função para adicionar campo
+  // Detectar mudanças não salvas
+  useEffect(() => {
+    const isDirty = JSON.stringify(settings) !== JSON.stringify(initialSettings) || 
+                   JSON.stringify(fields) !== JSON.stringify(initialForm?.formSchema?.fields || []);
+    setHasUnsavedChanges(isDirty);
+  }, [settings, fields, initialSettings, initialForm?.formSchema?.fields]);
+
   // Mapeamento de labels e placeholders em português
   const getFieldDefaults = (fieldType: FormFieldType): { label: string; placeholder: string } => {
     const defaults: Record<FormFieldType, { label: string; placeholder: string }> = {
@@ -135,19 +149,17 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
     };
 
     setFields(prev => {
-      // Se um índice foi fornecido, insere na posição específica
       if (insertAtIndex !== undefined && insertAtIndex >= 0) {
         const newFields = [...prev];
         newFields.splice(insertAtIndex, 0, newField);
         return newFields;
       }
-      // Caso contrário, adiciona no final
       return [...prev, newField];
     });
-    setSelectedField(newField); // Seleciona o novo campo automaticamente
+    setSelectedField(newField);
+    toast.success(`Campo "${label}" adicionado!`);
   }, []);
 
-  // Função para atualizar campo
   const handleUpdateField = useCallback((fieldId: string, updates: Partial<FormField>) => {
     let updatedField: FormField | null = null;
     
@@ -162,7 +174,6 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
       });
     });
     
-    // Atualizar selectedField se for o campo sendo editado
     setSelectedField(prev => {
       if (prev?.id === fieldId && updatedField) {
         return updatedField;
@@ -171,15 +182,14 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
     });
   }, []);
 
-  // Função para deletar campo
   const handleDeleteField = useCallback((fieldId: string) => {
     setFields(prev => prev.filter(field => field.id !== fieldId));
     if (selectedField?.id === fieldId) {
       setSelectedField(null);
     }
+    toast.success('Campo removido!');
   }, [selectedField]);
 
-  // Função para duplicar campo
   const handleDuplicateField = useCallback((fieldId: string) => {
     const fieldToDuplicate = fields.find(f => f.id === fieldId);
     if (!fieldToDuplicate) return;
@@ -202,73 +212,61 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
     toast.success('Campo duplicado com sucesso!');
   }, [fields]);
 
-  // Função para lidar com o início do arrasto
   const handleDragStart = useCallback((event: DragStartEvent) => {
     const { active } = event;
     setActiveId(active.id as string);
     
-    // Se está arrastando um campo existente, seleciona o campo
     if (fields.some(f => f.id === active.id)) {
       setSelectedField(fields.find(f => f.id === active.id) || null);
     }
   }, [fields]);
 
-  // Função para lidar com o arrasto sobre elementos
   const handleDragOver = useCallback((event: DragOverEvent) => {
-    const { active, over } = event;
+    const { over } = event;
     setOverId(over?.id as string || null);
   }, []);
 
-  // Função para lidar com o final do arrasto
   const handleDragEnd = useCallback((event: DragEndEvent) => {
     const { active, over } = event;
     const activeId = active.id as string;
     const overId = over?.id as string;
 
-    // Reset dos estados
     setActiveId(null);
     setOverId(null);
 
-    // CENÁRIO 1: Adicionar novo campo da paleta para o canvas
+    // Adicionar novo campo da paleta
     if (active.data.current?.type === 'field') {
       const fieldType = active.data.current.fieldType as FormFieldType;
       
-      // Se soltou sobre um campo existente, insere antes dele
       if (over && fields.some(f => f.id === overId)) {
         const targetIndex = fields.findIndex(f => f.id === overId);
         handleAddField(fieldType, targetIndex);
-      }
-      // Se soltou sobre form-canvas (área vazia), adiciona no final
-      else if (over && overId === 'form-canvas') {
+      } else if (over && overId === 'form-canvas') {
         handleAddField(fieldType);
       }
       return;
     }
 
-    // CENÁRIO 2: Reordenar campos existentes no canvas
+    // Reordenar campos existentes
     if (activeId !== overId && fields.some(f => f.id === activeId) && fields.some(f => f.id === overId)) {
       setFields((currentFields) => {
         const oldIndex = currentFields.findIndex((field) => field.id === activeId);
         const newIndex = currentFields.findIndex((field) => field.id === overId);
         
-        // Validação de índices
         if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) {
           return currentFields;
         }
 
-        // Usa arrayMove para reordenação suave
         return arrayMove(currentFields, oldIndex, newIndex);
       });
     }
   }, [fields, handleAddField]);
 
-  // Função para cancelar o arrasto
   const handleDragCancel = useCallback(() => {
     setActiveId(null);
     setOverId(null);
   }, []);
 
-  // Função para salvar
   const handleSave = async () => {
     if (!settings.title.trim()) {
       toast.error('Título do formulário é obrigatório');
@@ -299,19 +297,18 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
       let savedForm: Form;
       
       if (initialForm?.id) {
-        // Atualizar formulário existente
         savedForm = await formService.updateForm(initialForm.id, formData);
         toast.success('Formulário atualizado com sucesso!');
       } else {
-        // Criar novo formulário
         savedForm = await formService.createForm(formData);
         toast.success('Formulário criado com sucesso!');
       }
 
-      // Chamar callback se fornecido
       if (onSave) {
         onSave(savedForm);
       }
+      
+      setHasUnsavedChanges(false);
     } catch (error) {
       console.error('Erro ao salvar:', error);
       toast.error('Erro ao salvar formulário. Tente novamente.');
@@ -320,7 +317,6 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
     }
   };
 
-  // Função para atualizar configurações específicas
   const updateSetting = <K extends keyof FormSettings>(key: K, value: FormSettings[K]) => {
     setSettings(prev => ({
       ...prev,
@@ -328,11 +324,10 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
     }));
   };
 
-  // Verificar se há mudanças não salvas (dirty state)
-  const isDirty = useMemo(() => {
-    return JSON.stringify(settings) !== JSON.stringify(initialSettings) || 
-           JSON.stringify(fields) !== JSON.stringify(initialForm?.formSchema?.fields || []);
-  }, [settings, initialSettings, fields, initialForm?.formSchema?.fields]);
+  const getActiveField = () => {
+    if (!activeId) return null;
+    return fields.find(f => f.id === activeId);
+  };
 
   return (
     <DndContext
@@ -343,114 +338,132 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
     >
-      <div className="h-screen flex flex-col bg-gray-50">
-        {/* Header Moderno */}
-        <div className="bg-white border-b border-gray-200 px-8 py-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4 flex-1 max-w-2xl">
-              {/* Botão Voltar */}
-              {onBack && (
-                <button
-                  onClick={onBack}
-                  className="p-2 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all duration-200 group flex-shrink-0"
-                  title="Voltar"
-                >
-                  <ArrowLeft className="h-5 w-5 group-hover:-translate-x-1 transition-transform duration-200" />
-                </button>
-              )}
-              
-              {/* Título do FormBuilder */}
-              <div className="flex-1">
-                <h1 className="text-2xl font-bold text-gray-900">
-                  Form Builder
-                </h1>
-                <p className="text-sm text-gray-500 mt-1">
-                  Construa seu formulário arrastando campos da paleta
-                </p>
+      <div className="h-screen flex flex-col bg-gradient-to-br from-gray-50 to-gray-100">
+        {/* Header Moderno e Elegante */}
+        <div className="bg-white border-b border-gray-200 shadow-sm z-10">
+          <div className="px-6 py-4">
+            <div className="flex items-center justify-between">
+              {/* Lado Esquerdo - Navegação e Título */}
+              <div className="flex items-center gap-4 flex-1 min-w-0">
+                {onBack && (
+                  <button
+                    onClick={onBack}
+                    className="p-2 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-all duration-200 flex-shrink-0"
+                    title="Voltar"
+                  >
+                    <ArrowLeft className="h-5 w-5" />
+                  </button>
+                )}
+                
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl shadow-lg">
+                    <FileText className="h-5 w-5 text-white" />
+                  </div>
+                  <div className="min-w-0">
+                    <h1 className="text-xl font-bold text-gray-900 truncate">
+                      {settings.title || 'Novo Formulário'}
+                    </h1>
+                    <p className="text-sm text-gray-500 truncate">
+                      {initialForm?.id ? 'Editando formulário' : 'Criando novo formulário'}
+                    </p>
+                  </div>
+                </div>
+
+                {hasUnsavedChanges && (
+                  <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-lg">
+                    <div className="h-2 w-2 bg-amber-500 rounded-full animate-pulse"></div>
+                    <span className="text-xs font-medium text-amber-700">Alterações não salvas</span>
+                  </div>
+                )}
               </div>
-            </div>
-            
-            <div className="flex items-center space-x-6">
-              {/* Tabs de Navegação */}
-              <div className="flex bg-gray-100 rounded-lg p-1 shadow-inner">
+              
+              {/* Lado Direito - Tabs e Ações */}
+              <div className="flex items-center gap-4">
+                {/* Tabs de Navegação */}
+                <div className="flex bg-gray-100 rounded-xl p-1.5 shadow-inner">
+                  <button
+                    onClick={() => setActiveTab('build')}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
+                      activeTab === 'build'
+                        ? 'bg-white text-blue-600 shadow-sm'
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                    }`}
+                  >
+                    <Code className="h-4 w-4" />
+                    <span>Construir</span>
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('preview')}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
+                      activeTab === 'preview'
+                        ? 'bg-white text-blue-600 shadow-sm'
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                    }`}
+                  >
+                    <Eye className="h-4 w-4" />
+                    <span>Visualizar</span>
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('logic')}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 relative ${
+                      activeTab === 'logic'
+                        ? 'bg-white text-blue-600 shadow-sm'
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                    }`}
+                  >
+                    <GitBranch className="h-4 w-4" />
+                    <span>Lógica</span>
+                    {fields.filter(f => f.conditional).length > 0 && (
+                      <span className="ml-1 px-1.5 py-0.5 text-xs font-bold bg-purple-500 text-white rounded-full">
+                        {fields.filter(f => f.conditional).length}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('settings')}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
+                      activeTab === 'settings'
+                        ? 'bg-white text-blue-600 shadow-sm'
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                    }`}
+                  >
+                    <Settings className="h-4 w-4" />
+                    <span>Configurações</span>
+                  </button>
+                </div>
+                
+                {/* Botão de Salvar */}
                 <button
-                  onClick={() => setActiveTab('build')}
-                  className={`px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 flex items-center space-x-2 ${
-                    activeTab === 'build'
-                      ? 'bg-white text-gray-900 shadow-sm'
-                      : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+                  onClick={handleSave}
+                  disabled={isSaving || !hasUnsavedChanges}
+                  className={`px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-2 shadow-sm ${
+                    hasUnsavedChanges && !isSaving
+                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 hover:shadow-md transform hover:scale-105'
+                      : 'bg-gray-200 text-gray-400 cursor-not-allowed'
                   }`}
                 >
-                  <Code className="h-4 w-4" />
-                  <span>Construir</span>
-                </button>
-                <button
-                  onClick={() => setActiveTab('preview')}
-                  className={`px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 flex items-center space-x-2 ${
-                    activeTab === 'preview'
-                      ? 'bg-white text-gray-900 shadow-sm'
-                      : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
-                  }`}
-                >
-                  <Eye className="h-4 w-4" />
-                  <span>Visualizar</span>
-                </button>
-                <button
-                  onClick={() => setActiveTab('logic')}
-                  className={`px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 flex items-center space-x-2 ${
-                    activeTab === 'logic'
-                      ? 'bg-white text-gray-900 shadow-sm'
-                      : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
-                  }`}
-                  title="Gerenciar lógica condicional do formulário"
-                >
-                  <GitBranch className="h-4 w-4" />
-                  <span>Lógica</span>
-                  {fields.filter(f => f.conditional).length > 0 && (
-                    <span className="ml-1 px-1.5 py-0.5 text-xs font-bold bg-purple-500 text-white rounded-full">
-                      {fields.filter(f => f.conditional).length}
-                    </span>
+                  {isSaving ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Salvando...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4" />
+                      <span>Salvar</span>
+                    </>
                   )}
                 </button>
-                <button
-                  onClick={() => setActiveTab('settings')}
-                  className={`px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 flex items-center space-x-2 ${
-                    activeTab === 'settings'
-                      ? 'bg-white text-gray-900 shadow-sm'
-                      : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
-                  }`}
-                >
-                  <Settings className="h-4 w-4" />
-                  <span>Configurações</span>
-                </button>
               </div>
-              
-              {/* Botão de Salvar */}
-              <button
-                onClick={handleSave}
-                disabled={isSaving}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center space-x-2 shadow-sm ${
-                  isDirty && !isSaving
-                    ? 'bg-blue-600 text-white hover:bg-blue-700 hover:shadow-md'
-                    : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                }`}
-              >
-                {isSaving ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}
-                <span>{isSaving ? 'Salvando...' : 'Salvar'}</span>
-              </button>
             </div>
           </div>
         </div>
 
-        {/* Main Content - Layout de 3 colunas */}
-        <div className="flex-1 flex overflow-hidden bg-gray-50">
+        {/* Main Content */}
+        <div className="flex-1 flex overflow-hidden">
           {activeTab === 'build' && (
             <>
-              {/* Painel de Elementos - Esquerda (320px quando aberto) */}
+              {/* Painel de Elementos - Esquerda */}
               <div 
                 className={`bg-white border-r border-gray-200 shadow-lg transition-all duration-300 ease-in-out ${
                   isFieldDrawerOpen ? 'w-80' : 'w-0'
@@ -458,26 +471,24 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
               >
                 {isFieldDrawerOpen && (
                   <>
-                    {/* Header do Painel */}
                     <div className="p-4 border-b border-gray-200 bg-gradient-to-r from-blue-600 to-indigo-600 flex-shrink-0">
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-bold text-white flex items-center">
-                          <Plus className="h-5 w-5 mr-2" />
-                          Adicionar Campos
+                      <div className="flex items-center justify-between mb-2">
+                        <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                          <Sparkles className="h-5 w-5" />
+                          Campos Disponíveis
                         </h3>
                         <button
                           onClick={() => setIsFieldDrawerOpen(false)}
-                          className="p-1 rounded-lg text-white hover:bg-white/20 transition-colors"
+                          className="p-1.5 rounded-lg text-white hover:bg-white/20 transition-colors"
                         >
                           <X className="h-5 w-5" />
                         </button>
                       </div>
-                      <p className="text-blue-100 text-sm mt-1">
-                        Arraste ou clique para adicionar
+                      <p className="text-blue-100 text-sm">
+                        Arraste ou clique para adicionar ao formulário
                       </p>
                     </div>
 
-                    {/* Paleta de Campos */}
                     <div className="flex-1 overflow-y-auto formbuilder-scroll panel-scroll">
                       <FieldPalette onAddField={(fieldType) => {
                         handleAddField(fieldType);
@@ -487,24 +498,24 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                 )}
               </div>
 
-              {/* Form Canvas - Centro (expansível) */}
-              <div className="flex-1 flex flex-col min-h-0 relative">
-                {/* Botão para abrir/fechar painel de elementos */}
+              {/* Form Canvas - Centro */}
+              <div className="flex-1 flex flex-col min-h-0 relative bg-white">
+                {/* Botão Flutuante para Abrir/Fechar Painel */}
                 <button
                   onClick={() => setIsFieldDrawerOpen(!isFieldDrawerOpen)}
-                  className={`absolute top-4 z-30 bg-blue-600 hover:bg-blue-700 text-white rounded-full p-4 shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-110 group ${
-                    isFieldDrawerOpen ? 'left-4' : 'left-4'
+                  className={`absolute top-6 z-30 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-full p-3 shadow-xl hover:shadow-2xl transition-all duration-200 hover:scale-110 ${
+                    isFieldDrawerOpen ? 'left-6' : 'left-6'
                   }`}
                   title={isFieldDrawerOpen ? 'Fechar Painel de Campos' : 'Abrir Painel de Campos'}
                 >
                   {isFieldDrawerOpen ? (
-                    <X className="h-6 w-6 transition-transform duration-200" />
+                    <X className="h-5 w-5" />
                   ) : (
-                    <Plus className="h-6 w-6 group-hover:rotate-90 transition-transform duration-200" />
+                    <Plus className="h-5 w-5" />
                   )}
                 </button>
 
-                <div className="flex-1 mx-4 my-4 min-h-0">
+                <div className="flex-1 mx-6 my-6 min-h-0 overflow-y-auto formbuilder-scroll">
                   <SortableContext 
                     items={fieldIds} 
                     strategy={verticalListSortingStrategy}
@@ -535,21 +546,48 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                 </div>
               </div>
 
-              {/* Field Properties - Direita (420px fixo) */}
+              {/* Field Properties - Direita */}
               <div className="w-[420px] bg-white border-l border-gray-200 flex flex-col shadow-lg">
-                <FieldProperties
-                  field={selectedField}
-                  allFields={fields}
-                  onUpdateField={handleUpdateField}
-                  onDuplicateField={handleDuplicateField}
-                />
+                {selectedField ? (
+                  <FieldProperties
+                    field={selectedField}
+                    allFields={fields}
+                    onUpdateField={handleUpdateField}
+                    onDuplicateField={handleDuplicateField}
+                  />
+                ) : (
+                  <div className="flex-1 flex items-center justify-center p-8">
+                    <div className="text-center">
+                      <div className="mx-auto w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                        <Settings className="h-8 w-8 text-gray-400" />
+                      </div>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                        Nenhum campo selecionado
+                      </h3>
+                      <p className="text-sm text-gray-500">
+                        Clique em um campo para editar suas propriedades
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
             </>
           )}
 
           {activeTab === 'preview' && (
-            <div className="flex-1 overflow-y-auto p-8 bg-gray-50">
+            <div className="flex-1 overflow-y-auto p-8 bg-gray-50 formbuilder-scroll">
               <div className="max-w-4xl mx-auto">
+                <div className="mb-6 flex items-center justify-between">
+                  <div>
+                    <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                      <Eye className="h-6 w-6 text-blue-600" />
+                      Pré-visualização do Formulário
+                    </h2>
+                    <p className="text-sm text-gray-500 mt-1">
+                      Veja como seu formulário aparecerá para os usuários
+                    </p>
+                  </div>
+                </div>
                 <FormPreview
                   title={settings.title}
                   description={settings.description}
@@ -569,55 +607,60 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
           )}
 
           {activeTab === 'settings' && (
-            <div className="flex-1 overflow-y-auto p-8 bg-gray-50">
+            <div className="flex-1 overflow-y-auto p-8 bg-gray-50 formbuilder-scroll">
               <div className="max-w-5xl mx-auto">
-                <h2 className="text-2xl font-bold text-gray-900 mb-6 flex items-center">
-                  <Settings className="h-6 w-6 mr-3 text-blue-600" />
-                  Configurações do Formulário
-                </h2>
+                <div className="mb-8">
+                  <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-3 mb-2">
+                    <Settings className="h-7 w-7 text-blue-600" />
+                    Configurações do Formulário
+                  </h2>
+                  <p className="text-sm text-gray-500">
+                    Configure as opções gerais e comportamento do formulário
+                  </p>
+                </div>
                 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   {/* Informações Básicas */}
-                  <div className="bg-white border border-gray-200 rounded-xl p-8 shadow-md hover:shadow-lg transition-shadow duration-200">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                      <FileText className="h-5 w-5 mr-2 text-blue-600" />
+                  <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow duration-200">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                      <FileText className="h-5 w-5 text-blue-600" />
                       Informações Básicas
                     </h3>
                     
-                    <div className="space-y-6">
+                    <div className="space-y-5">
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-3">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
                           Título do Formulário <span className="text-red-500">*</span>
                         </label>
                         <input
                           type="text"
                           value={settings.title}
                           onChange={(e) => updateSetting('title', e.target.value)}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 hover:border-gray-400"
+                          className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
                           placeholder="Digite o título do formulário"
                           required
                         />
                       </div>
                       
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-3">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
                           Descrição
                         </label>
                         <textarea
                           value={settings.description}
                           onChange={(e) => updateSetting('description', e.target.value)}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 hover:border-gray-400 resize-none"
+                          className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 resize-none"
                           rows={3}
                           placeholder="Descreva o propósito do formulário"
                         />
                       </div>
                       
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label className="block text-sm font-medium text-gray-700 mb-3">
                           Status
                         </label>
-                        <div className="flex items-center space-x-4">
-                          <label className="flex items-center">
+                        <div className="flex items-center gap-6">
+                          <label className="flex items-center cursor-pointer">
                             <input
                               type="radio"
                               name="status"
@@ -628,7 +671,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                             />
                             <span className="ml-2 text-sm text-gray-700">Rascunho</span>
                           </label>
-                          <label className="flex items-center">
+                          <label className="flex items-center cursor-pointer">
                             <input
                               type="radio"
                               name="status"
@@ -645,13 +688,13 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                   </div>
 
                   {/* Mensagens e Textos */}
-                  <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                      <Settings className="h-5 w-5 mr-2 text-green-600" />
+                  <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow duration-200">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                      <CheckCircle2 className="h-5 w-5 text-green-600" />
                       Mensagens e Textos
                     </h3>
                     
-                    <div className="space-y-4">
+                    <div className="space-y-5">
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
                           Mensagem de Agradecimento <span className="text-red-500">*</span>
@@ -659,7 +702,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                         <textarea
                           value={settings.thankYouMessage}
                           onChange={(e) => updateSetting('thankYouMessage', e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                          className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 resize-none"
                           rows={3}
                           placeholder="Obrigado! Seu formulário foi enviado com sucesso."
                           required
@@ -674,7 +717,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                           type="text"
                           value={settings.submitButtonText}
                           onChange={(e) => updateSetting('submitButtonText', e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                          className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
                           placeholder="Enviar"
                           required
                         />
@@ -683,19 +726,19 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                   </div>
 
                   {/* Comportamento */}
-                  <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                      <Settings className="h-5 w-5 mr-2 text-orange-600" />
+                  <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow duration-200">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                      <Settings className="h-5 w-5 text-orange-600" />
                       Comportamento
                     </h3>
                     
                     <div className="space-y-4">
-                      <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                      <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
                         <div>
                           <label className="text-sm font-medium text-gray-700">
                             Permitir múltiplas submissões
                           </label>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-xs text-gray-500 mt-1">
                             Usuários podem enviar o formulário várias vezes
                           </p>
                         </div>
@@ -703,16 +746,16 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                           type="checkbox"
                           checked={settings.allowMultipleSubmissions}
                           onChange={(e) => updateSetting('allowMultipleSubmissions', e.target.checked)}
-                          className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                          className="h-5 w-5 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                         />
                       </div>
                       
-                      <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                      <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
                         <div>
                           <label className="text-sm font-medium text-gray-700">
                             Exigir autenticação
                           </label>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-xs text-gray-500 mt-1">
                             Apenas usuários logados podem enviar
                           </p>
                         </div>
@@ -720,16 +763,16 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                           type="checkbox"
                           checked={settings.requireAuthentication}
                           onChange={(e) => updateSetting('requireAuthentication', e.target.checked)}
-                          className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                          className="h-5 w-5 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                         />
                       </div>
 
-                      <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                      <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
                         <div>
                           <label className="text-sm font-medium text-gray-700">
                             Mostrar barra de progresso
                           </label>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-xs text-gray-500 mt-1">
                             Exibe progresso de preenchimento
                           </p>
                         </div>
@@ -737,16 +780,16 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                           type="checkbox"
                           checked={settings.showProgressBar}
                           onChange={(e) => updateSetting('showProgressBar', e.target.checked)}
-                          className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                          className="h-5 w-5 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                         />
                       </div>
                     </div>
                   </div>
 
                   {/* Redirecionamento */}
-                  <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                      <Settings className="h-5 w-5 mr-2 text-purple-600" />
+                  <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow duration-200">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                      <Settings className="h-5 w-5 text-purple-600" />
                       Redirecionamento
                     </h3>
                     
@@ -758,10 +801,10 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                         type="url"
                         value={settings.redirectUrl}
                         onChange={(e) => updateSetting('redirectUrl', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
                         placeholder="https://exemplo.com/obrigado"
                       />
-                      <p className="text-xs text-gray-500 mt-1">
+                      <p className="text-xs text-gray-500 mt-2">
                         URL para onde redirecionar após o envio (opcional)
                       </p>
                     </div>
@@ -770,15 +813,15 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
               </div>
             </div>
           )}
+        </div>
 
-        {/* Drag Overlay para feedback visual durante o arrasto */}
-        <DndDragOverlay>
+        {/* Drag Overlay */}
+        <DragOverlay>
           {activeId ? (
-            <div className="opacity-90 transform rotate-2 scale-105 shadow-2xl border-2 border-blue-400 bg-white rounded-lg p-4">
-              {/* Renderiza o campo sendo arrastado */}
-              {fields.find(f => f.id === activeId) ? (
+            <div className="opacity-90 transform rotate-2 scale-105 shadow-2xl border-2 border-blue-400 bg-white rounded-xl p-4">
+              {getActiveField() ? (
                 <div className="text-sm font-medium text-gray-900">
-                  {fields.find(f => f.id === activeId)?.label || 'Campo'}
+                  {getActiveField()?.label || 'Campo'}
                 </div>
               ) : (
                 <div className="text-sm font-medium text-blue-600">
@@ -793,12 +836,12 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                   {activeId === 'file' && 'Arquivo'}
                   {activeId === 'signature' && 'Assinatura'}
                   {activeId === 'table' && 'Tabela'}
+                  {activeId === 'rating' && 'Avaliação'}
                 </div>
               )}
             </div>
           ) : null}
-        </DndDragOverlay>
-        </div>
+        </DragOverlay>
       </div>
     </DndContext>
   );

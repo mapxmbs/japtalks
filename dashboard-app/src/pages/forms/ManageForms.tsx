@@ -1,32 +1,25 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, FileText, Edit, Trash2, Eye, MoreVertical, Send, RefreshCw, Filter, Search, Calendar, User, BarChart3, TrendingUp, Clock, CheckCircle, AlertCircle, Table, Inbox, Grid3X3, List, X, Activity } from 'lucide-react';
+import { Plus, FileText, Edit, Trash2, Eye, Send, RefreshCw, Search, Calendar, Clock, CheckCircle, AlertCircle, Table, Inbox, Grid3X3, List, Activity, Settings } from 'lucide-react';
 import { LoadingSpinner } from '@japhub/shared';
-import { Loading } from '../../components/ui/Loading';
-// import { EnhancedFilters } from '../../components/forms/EnhancedFilters';
 import { Form } from '../../types/form';
 import { formService } from '../../services/formService';
 import { sectorService, Sector } from '../../services/sectorService';
 import { formStatsService, FormStats } from '../../services/formStatsService';
 import { Sidebar } from '../../components/dashboard/Sidebar';
+import { StatsCard } from '../../components/ui/StatsCard';
 import { useAuth } from '../../contexts/AuthContext';
 import { APP_CONFIG } from '@japhub/shared';
 import toast from 'react-hot-toast';
 
 export const ManageForms: React.FC = () => {
-  console.log('🚀 Forms component iniciando...');
-  
   const navigate = useNavigate();
   const { user } = useAuth();
   
-  // Ref para prevenir múltiplos refetch simultâneos
   const isRefetchingRef = useRef(false);
-  
-  // Cache para stats para evitar requisições desnecessárias
   const statsCacheRef = useRef<{ data: Record<string, any>; timestamp: number } | null>(null);
-  const STATS_CACHE_DURATION = 2 * 60 * 1000; // 2 minutos
+  const STATS_CACHE_DURATION = 2 * 60 * 1000;
   
-  // Estados para dados
   const [formsData, setFormsData] = useState<Form[]>([]);
   const [sectorsData, setSectorsData] = useState<Sector[]>([]);
   const [formsStats, setFormsStats] = useState<Record<string, FormStats>>({});
@@ -37,11 +30,9 @@ export const ManageForms: React.FC = () => {
   const [sectorsError, setSectorsError] = useState<{ error: Error | null, hasError: boolean, retryCount: number }>({ error: null, hasError: false, retryCount: 0 });
   const [statsError, setStatsError] = useState<{ error: Error | null, hasError: boolean, retryCount: number }>({ error: null, hasError: false, retryCount: 0 });
 
-  // Função para carregar estatísticas (com cache)
   const loadStats = useCallback(async (forms: Form[]) => {
     if (forms.length === 0) return;
     
-    // Verificar cache primeiro
     const cached = statsCacheRef.current;
     const formIds = forms.map(form => form.id).sort();
     const cacheKey = `stats_${formIds.join(',')}`;
@@ -50,42 +41,27 @@ export const ManageForms: React.FC = () => {
         cached.timestamp && 
         Date.now() - cached.timestamp < STATS_CACHE_DURATION &&
         cached.data[cacheKey]) {
-      console.log('📊 Usando estatísticas do cache');
       setFormsStats(cached.data[cacheKey]);
       return;
     }
     
     try {
       setStatsLoading({ isLoading: true });
-      
-      console.log(`📊 Carregando estatísticas para ${formIds.length} formulários...`);
-      
       const stats = await formStatsService.getMultipleFormStats(formIds);
       setFormsStats(stats);
-      
-      // Salvar no cache
       statsCacheRef.current = {
         data: { [cacheKey]: stats },
         timestamp: Date.now()
       };
-      
-      console.log(`✅ Estatísticas carregadas com sucesso`);
     } catch (error) {
-      console.error('❌ Erro ao carregar estatísticas:', error);
       setStatsError({ error: error as Error, hasError: true, retryCount: 0 });
     } finally {
       setStatsLoading({ isLoading: false });
     }
-  }, []); // Sem dependências - função estável
+  }, []);
 
-  // Carregar dados diretamente
   useEffect(() => {
-    // Só executar se não estiver já executando
-    if (isRefetchingRef.current) {
-      console.log('⏸️ [ManageForms] Carregamento já em andamento, ignorando...');
-      return;
-    }
-    
+    if (isRefetchingRef.current) return;
     isRefetchingRef.current = true;
     
     const loadData = async () => {
@@ -94,7 +70,6 @@ export const ManageForms: React.FC = () => {
         const forms = await formService.getForms();
         setFormsData(forms);
       } catch (error) {
-        console.error('Erro ao carregar formulários:', error);
         setFormsError({ error: error as Error, hasError: true, retryCount: 0 });
       } finally {
         setFormsLoading({ isLoading: false });
@@ -107,7 +82,6 @@ export const ManageForms: React.FC = () => {
         const sectors = await sectorService.getSectors();
         setSectorsData(sectors);
       } catch (error) {
-        console.error('Erro ao carregar setores:', error);
         setSectorsError({ error: error as Error, hasError: true, retryCount: 0 });
       } finally {
         setSectorsLoading({ isLoading: false });
@@ -118,57 +92,42 @@ export const ManageForms: React.FC = () => {
       await loadData();
       await loadSectors();
       isRefetchingRef.current = false;
-      console.log('✅ [ManageForms] Carregamento inicial concluído');
     };
 
     loadAllData();
   }, []);
 
-  // Carregar estatísticas quando os formulários forem carregados
   useEffect(() => {
     if (formsData.length > 0) {
-      console.log('📊 useEffect detectou mudança em formsData, carregando stats...');
       loadStats(formsData);
     }
-  }, [formsData]); // Removido loadStats das dependências para evitar loop
+  }, [formsData, loadStats]);
 
   const refetchForms = async () => {
-    // Prevenir múltiplas chamadas simultâneas
-    if (isRefetchingRef.current) {
-      console.log('⏸️ Refetch já em andamento, ignorando...');
-      return;
-    }
-    
+    if (isRefetchingRef.current) return;
     isRefetchingRef.current = true;
     
     try {
-      console.log('🔄 Refazendo busca de formulários...');
       setFormsLoading({ isLoading: true });
       const forms = await formService.getForms();
       setFormsData(forms);
-      console.log(`✅ ${forms.length} formulários recarregados`);
-      // As estatísticas serão carregadas automaticamente pelo useEffect
     } catch (error) {
-      console.error('❌ Erro ao recarregar formulários:', error);
+      console.error('Erro ao recarregar formulários:', error);
     } finally {
       setFormsLoading({ isLoading: false });
       isRefetchingRef.current = false;
     }
   };
 
-  // Estados locais
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [searchTerm, setSearchTerm] = useState('');
   const [filters, setFilters] = useState({ status: 'all' });
   
-  // Usar dados diretamente
   const forms = formsData || [];
   const sectors = sectorsData || [];
   
-  // Filtro por busca e status
   const filteredForms = forms.filter(form => {
-    // Filtro por busca
     if (searchTerm) {
       const searchLower = searchTerm.toLowerCase();
       const matchesSearch = (
@@ -179,58 +138,14 @@ export const ManageForms: React.FC = () => {
       if (!matchesSearch) return false;
     }
     
-    // Filtro por status
     if (filters.status === 'published') {
       return form.isPublished === true;
     } else if (filters.status === 'draft') {
       return form.isPublished === false;
     }
     
-    return true; // 'all'
+    return true;
   });
-  
-  // Calcular se há filtros ativos
-  const hasActiveFilters = searchTerm.length > 0 || filters.status !== 'all';
-  
-  // Estados para filtros (simplificados)
-  const filterStats = {
-    total: forms.length,
-    filtered: filteredForms.length
-  };
-  const savedFilters: any[] = [];
-  const saveFilter = (name: string, filterData: any) => {
-    console.log('Salvar filtro:', name, filterData);
-  };
-  const loadFilter = (filterData: any) => {
-    setFilters(filterData);
-  };
-  
-  // Funções para filtros
-  const handleSaveFilter = () => {
-    const name = prompt('Nome do filtro:');
-    if (name) {
-      saveFilter(name, filters);
-      toast.success(`Filtro "${name}" salvo com sucesso!`);
-    }
-  };
-
-  const handleLoadFilter = () => {
-    if (savedFilters.length > 0) {
-      const filterNames = savedFilters.map(f => f.name);
-      const selectedFilter = prompt(`Filtros disponíveis: ${filterNames.join(', ')}\nDigite o nome do filtro:`);
-      if (selectedFilter) {
-        const filter = savedFilters.find(f => f.name === selectedFilter);
-        if (filter) {
-          loadFilter(filter.filters);
-          toast.success('Filtro carregado com sucesso!');
-        } else {
-          toast.error('Filtro não encontrado!');
-        }
-      }
-    } else {
-      toast.error('Nenhum filtro salvo!');
-    }
-  };
   
   const resetFilters = () => {
     setFilters({ status: 'all' });
@@ -243,49 +158,35 @@ export const ManageForms: React.FC = () => {
       await refetchForms();
       toast.success('Formulários atualizados!');
     } catch (error: any) {
-      console.error('Erro ao atualizar formulários:', error);
-      const errorMessage = error?.response?.data?.message || 'Erro ao atualizar formulários';
-      toast.error(errorMessage);
+      toast.error('Erro ao atualizar formulários');
     } finally {
       setIsRefreshing(false);
     }
   };
 
-  // Estados de loading combinados
   const isLoading = formsLoading.isLoading || sectorsLoading.isLoading || statsLoading.isLoading;
-  const hasError = formsError.hasError || sectorsError.hasError || statsError.hasError;
-  const error = formsError.error || sectorsError.error || statsError.error;
 
-  // Obter lista de criadores únicos para o filtro
-  const creators = Array.from(new Set(forms.map(form => {
-    const creator = form.createdBy;
-    return typeof creator === 'string' ? creator : (creator as any)?.name || (creator as any)?.email || 'Desconhecido';
-  }).filter(Boolean)));
-
-  // Handlers para filtros
-  const handleFiltersChange = (newFilters: typeof filters) => {
-    setFilters(newFilters);
+  const getFormStats = () => {
+    const total = forms.length;
+    const published = forms.filter(f => f.isPublished).length;
+    const drafts = total - published;
+    const emptyForms = forms.filter(f => (f.formSchema?.fields?.length || 0) === 0).length;
+    return { total, published, drafts, emptyForms };
   };
 
+  const stats = getFormStats();
 
   const handleDeleteForm = async (formId: string, formTitle: string) => {
-    if (!window.confirm(`Tem certeza que deseja excluir o formulário "${formTitle}"?\n\nEsta ação não pode ser desfeita e todas as submissões relacionadas serão perdidas.`)) {
+    if (!window.confirm(`Tem certeza que deseja excluir o formulário "${formTitle}"?\n\nEsta ação não pode ser desfeita.`)) {
       return;
     }
 
     try {
       await formService.deleteForm(formId);
-      
-      // Atualização otimista - remove da lista sem refetch
       setFormsData(prev => prev.filter(form => form.id !== formId));
-      
-      console.log(`🗑️ Formulário ${formId} removido da lista`);
       toast.success('Formulário excluído com sucesso!');
     } catch (error: any) {
-      console.error('❌ Erro ao excluir formulário:', error);
-      const errorMessage = error?.response?.data?.message || 'Erro ao excluir formulário';
-      toast.error(errorMessage);
-      // Em caso de erro, recarregar para garantir consistência
+      toast.error('Erro ao excluir formulário');
       await refetchForms();
     }
   };
@@ -293,21 +194,12 @@ export const ManageForms: React.FC = () => {
   const handlePublishForm = async (formId: string, formTitle: string) => {
     try {
       await formService.publishForm(formId);
-      
-      // Atualização otimista - atualiza apenas o item sem refetch
       setFormsData(prev => prev.map(form => 
-        form.id === formId 
-          ? { ...form, isPublished: true }
-          : form
+        form.id === formId ? { ...form, isPublished: true } : form
       ));
-      
-      console.log(`📢 Formulário ${formId} publicado`);
       toast.success(`Formulário "${formTitle}" publicado com sucesso!`);
     } catch (error: any) {
-      console.error('❌ Erro ao publicar formulário:', error);
-      const errorMessage = error?.response?.data?.message || 'Erro ao publicar formulário';
-      toast.error(errorMessage);
-      // Em caso de erro, recarregar para garantir consistência
+      toast.error('Erro ao publicar formulário');
       await refetchForms();
     }
   };
@@ -319,309 +211,218 @@ export const ManageForms: React.FC = () => {
     
     try {
       await formService.unpublishForm(formId);
-      
-      // Atualização otimista - atualiza apenas o item sem refetch
       setFormsData(prev => prev.map(form => 
-        form.id === formId 
-          ? { ...form, isPublished: false }
-          : form
+        form.id === formId ? { ...form, isPublished: false } : form
       ));
-      
-      console.log(`📦 Formulário ${formId} despublicado`);
       toast.success(`Formulário "${formTitle}" despublicado com sucesso!`);
     } catch (error: any) {
-      console.error('❌ Erro ao despublicar formulário:', error);
-      const errorMessage = error?.response?.data?.message || 'Erro ao despublicar formulário';
-      toast.error(errorMessage);
-      // Em caso de erro, recarregar para garantir consistência
+      toast.error('Erro ao despublicar formulário');
       await refetchForms();
     }
   };
-
-  const getStatusColor = (form: Form) => {
-    if (form.isPublished) {
-      return 'bg-green-100 text-green-800';
-    } else {
-      return 'bg-yellow-100 text-yellow-800';
-    }
-  };
-
-  const getStatusText = (form: Form) => {
-    return form.isPublished ? 'Publicado' : 'Rascunho';
-  };
-
-  // Estatísticas dos formulários
-  const getFormStats = () => {
-    const total = forms.length;
-    const published = forms.filter(f => f.isPublished).length;
-    const drafts = total - published;
-    const emptyForms = forms.filter(f => (f.formSchema?.fields?.length || 0) === 0).length;
-    
-    return { total, published, drafts, emptyForms };
-  };
-
-  const stats = getFormStats();
 
   if (isLoading) {
     return <LoadingSpinner />;
   }
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#F0EFEE' }}>
+    <div className="min-h-screen bg-japhub-gray-light">
       <div className="flex">
         <Sidebar user={user} />
-        <div className="flex-1 flex flex-col">
-          <main className="flex-1 p-4 md:p-8">
-            <div className="max-w-7xl mx-auto">
-              {/* Header */}
-              <div className="mb-8">
-                <div className="mb-6">
-                  <h1 className="text-2xl font-bold mb-1" style={{ color: '#000000' }}>
-                    Gerenciar Formulários
-                  </h1>
-                  <p className="text-sm" style={{ color: '#827F7F' }}>
-                    Crie, edite e gerencie todos os seus formulários
-                  </p>
-                </div>
-                {/* Estatísticas Rápidas - Usando StatsCard */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                  <div className="bg-white rounded-lg shadow-sm border p-6" style={{ borderColor: '#E5E7EB' }}>
-                    <div className="flex items-center">
-                      <div className="flex-shrink-0">
-                        <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#3E3F40' }}>
-                          <FileText className="w-6 h-6 text-white" />
+        <div className="flex-1 flex flex-col min-w-0">
+          <main className="flex-1 overflow-y-auto">
+            <div className="p-6 lg:p-8 xl:p-10">
+              <div className="max-w-7xl mx-auto space-y-8">
+                {/* Header */}
+                <div className="relative">
+                  <div className="absolute inset-0 bg-gray-50 rounded-3xl -z-10" />
+                  <div className="relative bg-white rounded-3xl border-2 border-gray-200 p-8 shadow-lg">
+                    <div className="flex items-center justify-between mb-6">
+                      <div className="flex items-center gap-4">
+                        <div className="w-14 h-14 rounded-xl bg-japhub-gray-dark flex items-center justify-center shadow-md">
+                          <Settings className="w-7 h-7 text-white" />
+                        </div>
+                        <div>
+                          <h1 className="text-3xl font-extrabold text-japhub-black mb-1">
+                            Gerenciar Formulários
+                          </h1>
+                          <p className="text-base text-japhub-gray-medium">
+                            Crie, edite e gerencie todos os seus formulários
+                          </p>
                         </div>
                       </div>
-                      <div className="ml-4">
-                        <p className="text-sm font-medium" style={{ color: '#827F7F' }}>Total</p>
-                        <p className="text-3xl font-bold" style={{ color: '#000000' }}>{stats.total}</p>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="bg-white rounded-lg shadow-sm border p-6" style={{ borderColor: '#E5E7EB' }}>
-                    <div className="flex items-center">
-                      <div className="flex-shrink-0">
-                        <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#059669' }}>
-                          <CheckCircle className="w-6 h-6 text-white" />
-                        </div>
-                      </div>
-                      <div className="ml-4">
-                        <p className="text-sm font-medium" style={{ color: '#827F7F' }}>Publicados</p>
-                        <p className="text-3xl font-bold" style={{ color: '#000000' }}>{stats.published}</p>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="bg-white rounded-lg shadow-sm border p-6" style={{ borderColor: '#E5E7EB' }}>
-                    <div className="flex items-center">
-                      <div className="flex-shrink-0">
-                        <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#3E3F40' }}>
-                          <Clock className="w-6 h-6 text-white" />
-                        </div>
-                      </div>
-                      <div className="ml-4">
-                        <p className="text-sm font-medium" style={{ color: '#827F7F' }}>Rascunhos</p>
-                        <p className="text-3xl font-bold" style={{ color: '#000000' }}>{stats.drafts}</p>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="bg-white rounded-lg shadow-sm border p-6" style={{ borderColor: '#E5E7EB' }}>
-                    <div className="flex items-center">
-                      <div className="flex-shrink-0">
-                        <div className="w-12 h-12 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#DC2626' }}>
-                          <AlertCircle className="w-6 h-6 text-white" />
-                        </div>
-                      </div>
-                      <div className="ml-4">
-                        <p className="text-sm font-medium" style={{ color: '#827F7F' }}>Vazios</p>
-                        <p className="text-3xl font-bold" style={{ color: '#000000' }}>{stats.emptyForms}</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Search Bar */}
-              <div className="mb-6">
-                <div className="relative max-w-2xl">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <Search className="h-5 w-5" style={{ color: '#827F7F' }} />
-                  </div>
-                  <input
-                    type="text"
-                    placeholder="Buscar formulários por título ou descrição..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="block w-full pl-12 pr-4 py-3 border rounded-lg text-sm transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    style={{ 
-                      backgroundColor: '#FFFFFF', 
-                      borderColor: '#D1D5DB',
-                      color: '#000000'
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Filter Tabs */}
-              <div className="mb-6">
-                <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-                  <div className="flex space-x-1 p-1 rounded-lg border" style={{ backgroundColor: '#FFFFFF', borderColor: '#E5E7EB' }}>
-                    <button
-                      onClick={() => setFilters({ ...filters, status: 'all' })}
-                      className={`px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 ${
-                        filters.status === 'all' ? 'shadow-sm' : 'hover:bg-gray-50'
-                      }`}
-                      style={{
-                        backgroundColor: filters.status === 'all' ? '#3E3F40' : 'transparent',
-                        color: filters.status === 'all' ? '#FFFFFF' : '#827F7F'
-                      }}
-                    >
-                      Todos ({stats.total})
-                    </button>
-                    <button
-                      onClick={() => setFilters({ ...filters, status: 'published' })}
-                      className={`px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 ${
-                        filters.status === 'published' ? 'shadow-sm' : 'hover:bg-gray-50'
-                      }`}
-                      style={{
-                        backgroundColor: filters.status === 'published' ? '#059669' : 'transparent',
-                        color: filters.status === 'published' ? '#FFFFFF' : '#827F7F'
-                      }}
-                    >
-                      Publicados ({stats.published})
-                    </button>
-                    <button
-                      onClick={() => setFilters({ ...filters, status: 'draft' })}
-                      className={`px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 ${
-                        filters.status === 'draft' ? 'shadow-sm' : 'hover:bg-gray-50'
-                      }`}
-                      style={{
-                        backgroundColor: filters.status === 'draft' ? '#3E3F40' : 'transparent',
-                        color: filters.status === 'draft' ? '#FFFFFF' : '#827F7F'
-                      }}
-                    >
-                      Rascunhos ({stats.drafts})
-                    </button>
-                  </div>
-
-                  {/* Contador */}
-                  <div className="text-sm" style={{ color: '#827F7F' }}>
-                    Exibindo <span className="font-semibold" style={{ color: '#000000' }}>{filteredForms.length}</span> de{' '}
-                    <span className="font-semibold" style={{ color: '#000000' }}>{forms.length}</span> formulário(s)
-                  </div>
-                </div>
-              </div>
-
-            <div className="flex items-center space-x-3">
-              {/* Controles de Visualização Melhorados */}
-              <div className="flex items-center space-x-1 p-1 rounded-xl border" style={{ backgroundColor: '#FFFFFF', borderColor: '#E5E7EB' }}>
-                <button
-                  onClick={() => setViewMode('list')}
-                  className={`p-2.5 rounded-lg transition-all duration-200 ${
-                    viewMode === 'list' ? 'shadow-sm' : 'hover:bg-gray-50'
-                  }`}
-                  style={{
-                    backgroundColor: viewMode === 'list' ? '#3E3F40' : 'transparent',
-                    color: viewMode === 'list' ? '#FFFFFF' : '#827F7F'
-                  }}
-                  title="Visualização em lista"
-                >
-                  <List className="h-5 w-5" />
-                </button>
-                <button
-                  onClick={() => setViewMode('grid')}
-                  className={`p-2.5 rounded-lg transition-all duration-200 ${
-                    viewMode === 'grid' ? 'shadow-sm' : 'hover:bg-gray-50'
-                  }`}
-                  style={{
-                    backgroundColor: viewMode === 'grid' ? '#3E3F40' : 'transparent',
-                    color: viewMode === 'grid' ? '#FFFFFF' : '#827F7F'
-                  }}
-                  title="Visualização em grade"
-                >
-                  <Grid3X3 className="h-5 w-5" />
-                </button>
-              </div>
-
-              {/* Botão Atualizar Melhorado */}
-            <button
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-                className="flex items-center space-x-2 px-4 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 disabled:opacity-50 hover:bg-gray-50 border"
-                style={{ color: '#827F7F', borderColor: '#E5E7EB' }}
-            >
-              <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-              <span>Atualizar</span>
-            </button>
-            </div>
-          </div>
-
-              {/* Lista de Formulários */}
-              {forms.length === 0 ? (
-                <div className="rounded-lg shadow-lg border overflow-hidden" style={{ backgroundColor: '#FFFFFF', borderColor: '#827F7F' }}>
-                  <div className="px-8 py-16">
-                    <div className="text-center">
-                      <div className="relative mx-auto w-24 h-24 mb-6">
-                        <div className="absolute inset-0 rounded-full" style={{ backgroundColor: '#F0EFEE' }}></div>
-                        <div className="absolute inset-2 rounded-full" style={{ backgroundColor: '#827F7F' }}></div>
-                        <div className="absolute inset-4 rounded-full flex items-center justify-center shadow-lg" style={{ backgroundColor: '#FFFFFF' }}>
-                          <FileText className="h-8 w-8" style={{ color: '#3E3F40' }} />
-                        </div>
-                      </div>
-                      <h3 className="text-2xl font-bold mb-3" style={{ color: '#000000' }}>
-                        Nenhum formulário encontrado
-                      </h3>
-                      <p className="mb-8 max-w-md mx-auto" style={{ color: '#827F7F' }}>
-                        Crie seu primeiro formulário para começar a coletar respostas e dados de forma organizada.
-                      </p>
                       <Link
                         to="/forms/builder/new"
-                        className="inline-flex items-center space-x-2 text-white px-8 py-4 rounded-xl font-semibold transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-                        style={{ backgroundColor: '#3E3F40' }}
+                        className="btn-primary px-6 py-3 flex items-center gap-2"
                       >
-                        <Plus className="h-5 w-5" />
-                        <span>Criar Primeiro Formulário</span>
+                        <Plus className="w-5 h-5" />
+                        <span>Criar Formulário</span>
                       </Link>
+                    </div>
+
+                    {/* Estatísticas */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+                      <StatsCard
+                        icon={FileText}
+                        label="Total de Formulários"
+                        value={stats.total}
+                        variant="neutral"
+                      />
+                      <StatsCard
+                        icon={CheckCircle}
+                        label="Publicados"
+                        value={stats.published}
+                        variant="success"
+                      />
+                      <StatsCard
+                        icon={Clock}
+                        label="Rascunhos"
+                        value={stats.drafts}
+                        variant="neutral"
+                      />
+                      <StatsCard
+                        icon={AlertCircle}
+                        label="Vazios"
+                        value={stats.emptyForms}
+                        variant="error"
+                      />
                     </div>
                   </div>
                 </div>
-              ) : filteredForms.length === 0 ? (
-                <div className="rounded-lg shadow-lg border overflow-hidden" style={{ backgroundColor: '#FFFFFF', borderColor: '#827F7F' }}>
-                  <div className="px-8 py-16">
-                    <div className="text-center">
-                      <div className="relative mx-auto w-24 h-24 mb-6">
-                        <div className="absolute inset-0 rounded-full" style={{ backgroundColor: '#F0EFEE' }}></div>
-                        <div className="absolute inset-2 rounded-full" style={{ backgroundColor: '#827F7F' }}></div>
-                        <div className="absolute inset-4 rounded-full flex items-center justify-center shadow-lg" style={{ backgroundColor: '#FFFFFF' }}>
-                          <Search className="h-8 w-8" style={{ color: '#3E3F40' }} />
-                        </div>
-                      </div>
-                      <h3 className="text-2xl font-bold mb-3" style={{ color: '#000000' }}>
-                        Nenhum formulário encontrado
-                      </h3>
-                      <p className="mb-8 max-w-md mx-auto" style={{ color: '#827F7F' }}>
-                        Tente ajustar os filtros para encontrar o que procura ou limpe todos os filtros.
-                      </p>
+
+                {/* Search and Filters */}
+                <div className="bg-white rounded-2xl border-2 border-gray-200 p-6 shadow-sm">
+                  {/* Search Bar */}
+                  <div className="mb-6">
+                    <div className="relative max-w-2xl">
+                      <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-japhub-gray-medium" />
+                      <input
+                        type="text"
+                        placeholder="Buscar formulários por título ou descrição..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="input pl-12"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Filter Tabs and Controls */}
+                  <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+                    <div className="flex items-center gap-2 p-1 bg-gray-50 rounded-xl border-2 border-gray-200">
                       <button
-                        onClick={resetFilters}
-                        className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl font-semibold transition-all duration-200 hover:bg-gray-100"
-                        style={{ backgroundColor: '#F0EFEE', color: '#3E3F40' }}
+                        onClick={() => setFilters({ ...filters, status: 'all' })}
+                        className={`px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+                          filters.status === 'all' 
+                            ? 'bg-japhub-gray-dark text-white shadow-md' 
+                            : 'text-japhub-gray-dark hover:bg-gray-100'
+                        }`}
                       >
-                        <Filter className="h-5 w-5" />
-                        <span>Limpar Filtros</span>
+                        Todos ({stats.total})
+                      </button>
+                      <button
+                        onClick={() => setFilters({ ...filters, status: 'published' })}
+                        className={`px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+                          filters.status === 'published' 
+                            ? 'bg-accent-success text-white shadow-md' 
+                            : 'text-japhub-gray-dark hover:bg-gray-100'
+                        }`}
+                      >
+                        Publicados ({stats.published})
+                      </button>
+                      <button
+                        onClick={() => setFilters({ ...filters, status: 'draft' })}
+                        className={`px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+                          filters.status === 'draft' 
+                            ? 'bg-japhub-gray-dark text-white shadow-md' 
+                            : 'text-japhub-gray-dark hover:bg-gray-100'
+                        }`}
+                      >
+                        Rascunhos ({stats.drafts})
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-1 p-1 bg-gray-50 rounded-xl border-2 border-gray-200">
+                        <button
+                          onClick={() => setViewMode('list')}
+                          className={`p-2.5 rounded-lg transition-all ${
+                            viewMode === 'list' 
+                              ? 'bg-japhub-gray-dark text-white shadow-md' 
+                              : 'text-japhub-gray-dark hover:bg-gray-100'
+                          }`}
+                        >
+                          <List className="w-5 h-5" />
+                        </button>
+                        <button
+                          onClick={() => setViewMode('grid')}
+                          className={`p-2.5 rounded-lg transition-all ${
+                            viewMode === 'grid' 
+                              ? 'bg-japhub-gray-dark text-white shadow-md' 
+                              : 'text-japhub-gray-dark hover:bg-gray-100'
+                          }`}
+                        >
+                          <Grid3X3 className="w-5 h-5" />
+                        </button>
+                      </div>
+                      <button
+                        onClick={handleRefresh}
+                        disabled={isRefreshing}
+                        className="btn-outline flex items-center gap-2"
+                      >
+                        <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                        <span>Atualizar</span>
                       </button>
                     </div>
                   </div>
+
+                  {/* Results count */}
+                  <div className="mt-4 text-sm text-japhub-gray-medium">
+                    Exibindo <span className="font-bold text-japhub-black">{filteredForms.length}</span> de{' '}
+                    <span className="font-bold text-japhub-black">{forms.length}</span> formulário(s)
+                  </div>
                 </div>
-              ) : (
-                /* Lista de Formulários com Design da Página Antiga */
-                viewMode === 'list' ? (
-                  /* Visualização em Lista - Design Original */
-                  <div className="space-y-3">
+
+                {/* Forms List/Grid */}
+                {forms.length === 0 ? (
+                  <div className="bg-white rounded-2xl border-2 border-gray-200 p-16 text-center shadow-sm">
+                    <div className="w-24 h-24 mx-auto mb-6 bg-gray-50 rounded-full flex items-center justify-center">
+                      <FileText className="w-12 h-12 text-gray-400" />
+                    </div>
+                    <h3 className="text-2xl font-bold text-japhub-black mb-3">
+                      Nenhum formulário encontrado
+                    </h3>
+                    <p className="text-japhub-gray-medium mb-8 max-w-md mx-auto">
+                      Crie seu primeiro formulário para começar a coletar respostas e dados de forma organizada.
+                    </p>
+                    <Link
+                      to="/forms/builder/new"
+                      className="btn-primary inline-flex items-center gap-2 px-8 py-4"
+                    >
+                      <Plus className="w-5 h-5" />
+                      <span>Criar Primeiro Formulário</span>
+                    </Link>
+                  </div>
+                ) : filteredForms.length === 0 ? (
+                  <div className="bg-white rounded-2xl border-2 border-gray-200 p-16 text-center shadow-sm">
+                    <div className="w-24 h-24 mx-auto mb-6 bg-gray-50 rounded-full flex items-center justify-center">
+                      <Search className="w-12 h-12 text-gray-400" />
+                    </div>
+                    <h3 className="text-2xl font-bold text-japhub-black mb-3">
+                      Nenhum formulário encontrado
+                    </h3>
+                    <p className="text-japhub-gray-medium mb-8 max-w-md mx-auto">
+                      Tente ajustar os filtros para encontrar o que procura.
+                    </p>
+                    <button
+                      onClick={resetFilters}
+                      className="btn-outline inline-flex items-center gap-2 px-8 py-4"
+                    >
+                      <span>Limpar Filtros</span>
+                    </button>
+                  </div>
+                ) : viewMode === 'list' ? (
+                  <div className="space-y-4">
                     {filteredForms.map((form) => {
-                      // Usar estatísticas reais do backend
                       const realStats = formsStats[form.id] || {
                         total: 0,
                         pending: 0,
@@ -638,245 +439,120 @@ export const ManageForms: React.FC = () => {
                       return (
                         <div
                           key={form.id}
-                          className="relative bg-white rounded-lg shadow-md hover:shadow-xl transition-all duration-200 border-2 cursor-pointer group"
-                          style={{ borderColor: '#827F7F30' }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.borderColor = '#2563EB'
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.borderColor = '#827F7F30'
-                          }}
+                          className="group bg-white rounded-2xl border-2 border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-lg transition-all duration-200 p-6"
                         >
-                          <div className="p-4">
-                            {/* Layout em Lista Horizontal */}
-                            <div className="flex items-center gap-4">
-                              {/* Ícone */}
-                              <div 
-                                className="flex-shrink-0 w-12 h-12 rounded-lg flex items-center justify-center shadow-md"
-                                style={{ backgroundColor: requiresApproval ? '#059669' : '#3E3F40' }}
-                              >
-                                <FileText className="w-6 h-6 text-white" />
-                              </div>
+                          <div className="flex items-start gap-6">
+                            {/* Ícone */}
+                            <div className={`w-14 h-14 rounded-xl flex items-center justify-center shadow-md flex-shrink-0 ${
+                              requiresApproval ? 'bg-accent-success' : 'bg-japhub-gray-dark'
+                            }`}>
+                              <FileText className="w-7 h-7 text-white" />
+                            </div>
 
-                              {/* Nome do Formulário */}
-                              <div className="flex-1 min-w-0">
-                                <h3 className="text-base font-semibold line-clamp-1 mb-1" style={{ color: '#000000' }}>
-                                  {form.title}
-                                </h3>
-                                <div className="flex items-center gap-3">
-                                  {form.isPublished && (
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">
-                                      <CheckCircle className="w-3 h-3 mr-1" />
-                                      Publicado
-                                    </span>
-                                  )}
-                                  {!form.isPublished && (
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-700">
-                                      <Clock className="w-3 h-3 mr-1" />
-                                      Rascunho
-                                    </span>
-                                  )}
-                                  {requiresApproval && (
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
-                                      <CheckCircle className="w-3 h-3 mr-1" />
-                                      Com Aprovação
-                                    </span>
-                                  )}
-                                  {hasActivity && (
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-500 text-white">
-                                      <Activity className="w-3 h-3 mr-1" />
-                                      {realStats.todaySubmissions}
-                                    </span>
-                                  )}
-                                  {(form.formSchema?.fields?.length || 0) === 0 && (
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">
-                                      <AlertCircle className="w-3 h-3 mr-1" />
-                                      Vazio
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-
-                              {/* Número de Envios */}
-                              <div className="flex-shrink-0 text-center px-4">
-                                <div className="text-2xl font-bold" style={{ color: '#000000' }}>{realStats.total}</div>
-                                <div className="text-xs" style={{ color: '#827F7F' }}>envios</div>
-                              </div>
-
-                              {/* Data de Criação */}
-                              <div className="flex-shrink-0 text-center px-4 border-l" style={{ borderColor: '#827F7F30' }}>
-                                <div className="flex items-center gap-1.5 text-sm" style={{ color: '#827F7F' }}>
-                                  <Calendar className="w-4 h-4" />
-                                  <span>{new Date(form.createdAt).toLocaleDateString('pt-BR')}</span>
-                                </div>
-                              </div>
-
-                              {/* Botões de Ação */}
-                              <div className="flex-shrink-0 flex items-center gap-2 border-l pl-4" style={{ borderColor: '#827F7F30' }}>
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    navigate(`/forms/${form.id}/inbox`)
-                                  }}
-                                  className="relative flex items-center justify-center gap-2 h-10 px-4 rounded-lg shadow-sm text-sm font-semibold transition-all duration-200 border-2 bg-white"
-                                  style={{
-                                    borderColor: realStats.unread > 0 ? '#2563EB50' : '#827F7F30',
-                                    color: realStats.unread > 0 ? '#2563EB' : '#827F7F',
-                                  }}
-                                  onMouseEnter={(e) => {
-                                    if (realStats.unread > 0) {
-                                      e.currentTarget.style.backgroundColor = '#EFF6FF'
-                                      e.currentTarget.style.borderColor = '#2563EB'
-                                    } else {
-                                      e.currentTarget.style.backgroundColor = '#F0EFEE'
-                                      e.currentTarget.style.borderColor = '#827F7F'
-                                    }
-                                  }}
-                                  onMouseLeave={(e) => {
-                                    e.currentTarget.style.backgroundColor = '#FFFFFF'
-                                    e.currentTarget.style.borderColor = realStats.unread > 0 ? '#2563EB50' : '#827F7F30'
-                                  }}
-                                >
-                                  <Inbox className="w-4 h-4" />
-                                  <span>Inbox</span>
-                                  {realStats.unread > 0 && (
-                                    <span 
-                                      className="absolute -top-1.5 -right-1.5 flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold text-white rounded-full shadow-md border-2"
-                                      style={{ 
-                                        backgroundColor: '#2563EB',
-                                        borderColor: '#FFFFFF'
-                                      }}
-                                    >
-                                      {realStats.unread}
-                                    </span>
-                                  )}
-                                </button>
-
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    navigate(`/forms/${form.id}/table`)
-                                  }}
-                                  className="flex items-center justify-center gap-2 h-10 px-4 border-2 rounded-lg shadow-sm text-sm font-semibold bg-white transition-all duration-200"
-                                  style={{
-                                    borderColor: '#827F7F30',
-                                    color: '#827F7F',
-                                  }}
-                                  onMouseEnter={(e) => {
-                                    e.currentTarget.style.backgroundColor = '#F0EFEE'
-                                    e.currentTarget.style.borderColor = '#3E3F40'
-                                    e.currentTarget.style.color = '#000000'
-                                  }}
-                                  onMouseLeave={(e) => {
-                                    e.currentTarget.style.backgroundColor = '#FFFFFF'
-                                    e.currentTarget.style.borderColor = '#827F7F30'
-                                    e.currentTarget.style.color = '#827F7F'
-                                  }}
-                                >
-                                  <Table className="w-4 h-4" />
-                                  <span>Tabela</span>
-                                </button>
-
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    navigate(`/forms/builder/${form.id}`)
-                                  }}
-                                  className="flex items-center justify-center gap-2 h-10 px-4 border-2 rounded-lg shadow-sm text-sm font-semibold bg-white transition-all duration-200"
-                                  style={{
-                                    borderColor: '#827F7F30',
-                                    color: '#827F7F',
-                                  }}
-                                  onMouseEnter={(e) => {
-                                    e.currentTarget.style.backgroundColor = '#F0EFEE'
-                                    e.currentTarget.style.borderColor = '#3E3F40'
-                                    e.currentTarget.style.color = '#000000'
-                                  }}
-                                  onMouseLeave={(e) => {
-                                    e.currentTarget.style.backgroundColor = '#FFFFFF'
-                                    e.currentTarget.style.borderColor = '#827F7F30'
-                                    e.currentTarget.style.color = '#827F7F'
-                                  }}
-                                >
-                                  <Edit className="w-4 h-4" />
-                                  <span>Editar</span>
-                                </button>
-
+                            {/* Informações */}
+                            <div className="flex-1 min-w-0 pr-4">
+                              <h3 className="text-lg font-bold text-japhub-black mb-2 break-words leading-tight">
+                                {form.title}
+                              </h3>
+                              <div className="flex items-center gap-2 flex-wrap">
                                 {form.isPublished ? (
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      handleUnpublishForm(form.id, form.title)
-                                    }}
-                                    className="flex items-center justify-center gap-2 h-10 px-4 border-2 rounded-lg shadow-sm text-sm font-semibold bg-white transition-all duration-200"
-                                    style={{
-                                      borderColor: '#827F7F30',
-                                      color: '#827F7F',
-                                    }}
-                                    onMouseEnter={(e) => {
-                                      e.currentTarget.style.backgroundColor = '#F0EFEE'
-                                      e.currentTarget.style.borderColor = '#3E3F40'
-                                      e.currentTarget.style.color = '#000000'
-                                    }}
-                                    onMouseLeave={(e) => {
-                                      e.currentTarget.style.backgroundColor = '#FFFFFF'
-                                      e.currentTarget.style.borderColor = '#827F7F30'
-                                      e.currentTarget.style.color = '#827F7F'
-                                    }}
-                                  >
-                                    <Eye className="w-4 h-4" />
-                                    <span>Despublicar</span>
-                                  </button>
+                                  <span className="badge-success inline-flex items-center gap-1">
+                                    <CheckCircle className="w-3 h-3" />
+                                    Publicado
+                                  </span>
                                 ) : (
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      handlePublishForm(form.id, form.title)
-                                    }}
-                                    className="flex items-center justify-center gap-2 h-10 px-4 border-2 rounded-lg shadow-sm text-sm font-semibold bg-white transition-all duration-200"
-                                    style={{
-                                      borderColor: '#059669',
-                                      backgroundColor: '#059669',
-                                      color: '#FFFFFF',
-                                    }}
-                                    onMouseEnter={(e) => {
-                                      e.currentTarget.style.backgroundColor = '#047857'
-                                      e.currentTarget.style.borderColor = '#047857'
-                                    }}
-                                    onMouseLeave={(e) => {
-                                      e.currentTarget.style.backgroundColor = '#059669'
-                                      e.currentTarget.style.borderColor = '#059669'
-                                    }}
-                                  >
-                                    <Send className="w-4 h-4" />
-                                    <span>Publicar</span>
-                                  </button>
+                                  <span className="badge-neutral inline-flex items-center gap-1">
+                                    <Clock className="w-3 h-3" />
+                                    Rascunho
+                                  </span>
                                 )}
-
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    handleDeleteForm(form.id, form.title)
-                                  }}
-                                  className="flex items-center justify-center gap-2 h-10 px-4 border-2 rounded-lg shadow-sm text-sm font-semibold bg-white transition-all duration-200"
-                                  style={{
-                                    borderColor: '#DC2626',
-                                    backgroundColor: '#DC2626',
-                                    color: '#FFFFFF',
-                                  }}
-                                  onMouseEnter={(e) => {
-                                    e.currentTarget.style.backgroundColor = '#B91C1C'
-                                    e.currentTarget.style.borderColor = '#B91C1C'
-                                  }}
-                                  onMouseLeave={(e) => {
-                                    e.currentTarget.style.backgroundColor = '#DC2626'
-                                    e.currentTarget.style.borderColor = '#DC2626'
-                                  }}
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                  <span>Excluir</span>
-                                </button>
+                                {requiresApproval && (
+                                  <span className="badge-primary inline-flex items-center gap-1">
+                                    <CheckCircle className="w-3 h-3" />
+                                    Com Aprovação
+                                  </span>
+                                )}
+                                {hasActivity && (
+                                  <span className="bg-accent-success text-white px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1">
+                                    <Activity className="w-3 h-3" />
+                                    {realStats.todaySubmissions}
+                                  </span>
+                                )}
+                                {(form.formSchema?.fields?.length || 0) === 0 && (
+                                  <span className="badge-danger inline-flex items-center gap-1">
+                                    <AlertCircle className="w-3 h-3" />
+                                    Vazio
+                                  </span>
+                                )}
                               </div>
+                            </div>
+
+                            {/* Estatísticas */}
+                            <div className="text-center px-4 border-l-2 border-gray-200 flex-shrink-0">
+                              <div className="text-3xl font-bold text-japhub-black">{realStats.total}</div>
+                              <div className="text-xs text-japhub-gray-medium font-semibold">envios</div>
+                            </div>
+
+                            {/* Data */}
+                            <div className="text-center px-4 border-l-2 border-gray-200 flex-shrink-0">
+                              <div className="flex items-center gap-2 text-sm text-japhub-gray-medium whitespace-nowrap">
+                                <Calendar className="w-4 h-4" />
+                                <span>{new Date(form.createdAt).toLocaleDateString('pt-BR')}</span>
+                              </div>
+                            </div>
+
+                            {/* Ações */}
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                              <button
+                                onClick={() => navigate(`/forms/${form.id}/inbox`)}
+                                className="relative flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-gray-200 bg-white text-japhub-gray-dark hover:bg-gray-50 hover:border-accent-info hover:text-accent-info transition-all duration-200 font-bold text-sm shadow-sm hover:shadow-md"
+                              >
+                                <Inbox className="w-4 h-4" />
+                                <span className="whitespace-nowrap">Inbox</span>
+                                {realStats.unread > 0 && (
+                                  <span className="absolute -top-2 -right-2 w-6 h-6 bg-accent-info text-white rounded-full text-xs font-bold flex items-center justify-center border-2 border-white shadow-lg">
+                                    {realStats.unread}
+                                  </span>
+                                )}
+                              </button>
+                              <button
+                                onClick={() => navigate(`/forms/${form.id}/table`)}
+                                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-gray-200 bg-white text-japhub-gray-dark hover:bg-gray-50 hover:border-japhub-gray-dark hover:text-japhub-black transition-all duration-200 font-bold text-sm shadow-sm hover:shadow-md"
+                              >
+                                <Table className="w-4 h-4" />
+                                <span className="whitespace-nowrap">Tabela</span>
+                              </button>
+                              <button
+                                onClick={() => navigate(`/forms/builder/${form.id}`)}
+                                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-japhub-gray-dark bg-japhub-gray-dark text-white hover:bg-black hover:border-black transition-all duration-200 font-bold text-sm shadow-lg hover:shadow-xl"
+                              >
+                                <Edit className="w-4 h-4" />
+                                <span className="whitespace-nowrap">Editar</span>
+                              </button>
+                              {form.isPublished ? (
+                                <button
+                                  onClick={() => handleUnpublishForm(form.id, form.title)}
+                                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-gray-200 bg-white text-japhub-gray-dark hover:bg-gray-50 hover:border-gray-300 transition-all duration-200 font-bold text-sm shadow-sm hover:shadow-md"
+                                >
+                                  <Eye className="w-4 h-4" />
+                                  <span className="whitespace-nowrap">Despublicar</span>
+                                </button>
+                              ) : (
+                                <button
+                                  onClick={() => handlePublishForm(form.id, form.title)}
+                                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-accent-success bg-accent-success text-white hover:bg-green-700 hover:border-green-700 transition-all duration-200 font-bold text-sm shadow-lg hover:shadow-xl"
+                                >
+                                  <Send className="w-4 h-4" />
+                                  <span className="whitespace-nowrap">Publicar</span>
+                                </button>
+                              )}
+                              <button
+                                onClick={() => handleDeleteForm(form.id, form.title)}
+                                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-accent-error bg-accent-error text-white hover:bg-red-700 hover:border-red-700 transition-all duration-200 font-bold text-sm shadow-lg hover:shadow-xl"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                                <span className="whitespace-nowrap">Excluir</span>
+                              </button>
                             </div>
                           </div>
                         </div>
@@ -884,10 +560,8 @@ export const ManageForms: React.FC = () => {
                     })}
                   </div>
                 ) : (
-                  /* Visualização em Grid */
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {filteredForms.map((form) => {
-                      // Usar estatísticas reais do backend (mesmo que na lista)
                       const realStats = formsStats[form.id] || {
                         total: 0,
                         pending: 0,
@@ -899,62 +573,58 @@ export const ManageForms: React.FC = () => {
                       };
 
                       return (
-                      <div key={form.id} className="group rounded-lg shadow-md border hover:shadow-lg transition-all duration-200 overflow-hidden" style={{ backgroundColor: '#FFFFFF', borderColor: '#827F7F' }}>
-                        <div className="p-6">
-                          {/* Header do card com ícone e título */}
+                        <div
+                          key={form.id}
+                          className="group bg-white rounded-2xl border-2 border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-lg transition-all duration-200 p-6"
+                        >
+                          {/* Header */}
                           <div className="flex items-start justify-between mb-4">
-                            <div className="flex items-center space-x-3 flex-1 min-w-0">
-                              <div className="h-12 w-12 rounded-lg flex items-center justify-center flex-shrink-0 shadow-md" style={{ backgroundColor: '#3E3F40' }}>
-                                <FileText className="h-6 w-6 text-white" />
+                            <div className="flex items-center gap-3 flex-1 min-w-0">
+                              <div className="w-12 h-12 rounded-xl bg-japhub-gray-dark flex items-center justify-center shadow-md flex-shrink-0">
+                                <FileText className="w-6 h-6 text-white" />
                               </div>
-                              <div className="flex flex-col space-y-1 flex-1 min-w-0">
-                                <h3 className="font-semibold truncate text-lg" style={{ color: '#000000' }}>{form.title}</h3>
-                                <p className="text-sm line-clamp-2" style={{ color: '#827F7F' }}>{form.description || 'Sem descrição'}</p>
+                              <div className="flex-1 min-w-0">
+                                <h3 className="font-bold text-japhub-black mb-1 break-words">{form.title}</h3>
+                                <p className="text-sm text-japhub-gray-medium line-clamp-2">{form.description || 'Sem descrição'}</p>
                               </div>
                             </div>
                           </div>
 
-                          {/* Status e informações do formulário */}
+                          {/* Status */}
                           <div className="flex items-center justify-between mb-4">
-                            <div className="flex items-center space-x-2">
-                              <span className="px-2.5 py-0.5 rounded-full text-xs font-medium text-white" 
-                                    style={{ backgroundColor: form.isPublished ? '#059669' : '#3E3F40' }}>
-                                {getStatusText(form)}
-                              </span>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {form.isPublished ? (
+                                <span className="badge-success text-xs">Publicado</span>
+                              ) : (
+                                <span className="badge-neutral text-xs">Rascunho</span>
+                              )}
                               {(form.formSchema?.fields?.length || 0) === 0 && (
-                                <span className="px-2.5 py-0.5 text-white text-xs font-medium rounded-full" style={{ backgroundColor: '#DC2626' }}>
-                                  Vazio
-                                </span>
+                                <span className="badge-danger text-xs">Vazio</span>
                               )}
                             </div>
-                            <div className="text-xs" style={{ color: '#827F7F' }}>
-                              {form.formSchema?.fields?.length || 0} campo{(form.formSchema?.fields?.length || 0) !== 1 ? 's' : ''}
+                            <div className="text-xs text-japhub-gray-medium">
+                              {form.formSchema?.fields?.length || 0} campo(s)
                             </div>
                           </div>
 
-                          {/* Data de criação */}
-                          <div className="flex items-center space-x-2 text-xs mb-4" style={{ color: '#827F7F' }}>
-                            <Calendar className="h-4 w-4" />
+                          {/* Data */}
+                          <div className="flex items-center gap-2 text-xs text-japhub-gray-medium mb-4">
+                            <Calendar className="w-4 h-4" />
                             <span>Criado em {new Date(form.createdAt).toLocaleDateString('pt-BR')}</span>
                           </div>
 
-                          {/* Botões de ação refinados */}
+                          {/* Ações */}
                           <div className="space-y-2">
-                            {/* Botões principais - mais compactos */}
                             <div className="grid grid-cols-2 gap-2">
                               <a
                                 href={`${APP_CONFIG.SUBMISSION_URL}/form/${form.id}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className={`flex items-center justify-center space-x-1.5 px-3 py-2 rounded-md text-xs font-medium transition-all duration-200 ${
+                                className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border-2 font-semibold text-xs transition-all duration-200 ${
                                   (form.formSchema?.fields?.length || 0) === 0 
-                                    ? 'cursor-not-allowed opacity-50' 
-                                    : 'hover:opacity-90'
+                                    ? 'opacity-50 cursor-not-allowed border-gray-200 bg-gray-50 text-gray-400' 
+                                    : 'border-accent-info bg-accent-info text-white hover:bg-blue-700 hover:border-blue-700 shadow-md hover:shadow-lg'
                                 }`}
-                                style={{ 
-                                  backgroundColor: (form.formSchema?.fields?.length || 0) === 0 ? '#B0B0B0' : '#2563EB',
-                                  color: '#FFFFFF'
-                                }}
                                 onClick={(e) => {
                                   if ((form.formSchema?.fields?.length || 0) === 0) {
                                     e.preventDefault();
@@ -962,90 +632,72 @@ export const ManageForms: React.FC = () => {
                                   }
                                 }}
                               >
-                                <Send className="h-3.5 w-3.5" />
+                                <Send className="w-3.5 h-3.5" />
                                 <span>Responder</span>
                               </a>
                               <Link
                                 to={`/forms/builder/${form.id}`}
-                                className="flex items-center justify-center space-x-1.5 px-3 py-2 rounded-md text-xs font-medium transition-all duration-200 hover:bg-gray-50"
-                                style={{ color: '#827F7F' }}
+                                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border-2 border-japhub-gray-dark bg-japhub-gray-dark text-white hover:bg-black hover:border-black font-semibold text-xs transition-all duration-200 shadow-md hover:shadow-lg"
                               >
-                                <Edit className="h-3.5 w-3.5" />
+                                <Edit className="w-3.5 h-3.5" />
                                 <span>Editar</span>
                               </Link>
                             </div>
-                            
-                            {/* Botões secundários - mais compactos */}
                             <div className="grid grid-cols-2 gap-2">
                               <button
                                 onClick={() => navigate(`/forms/${form.id}/table`)}
-                                className="flex items-center justify-center space-x-1.5 px-3 py-2 rounded-md text-xs font-medium transition-all duration-200 hover:bg-gray-50"
-                                style={{ color: '#827F7F' }}
-                                title="Ver respostas em tabela"
+                                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border-2 border-gray-200 bg-white text-japhub-gray-dark hover:bg-gray-50 hover:border-gray-300 font-semibold text-xs transition-all duration-200"
                               >
-                                <Table className="h-3.5 w-3.5" />
+                                <Table className="w-3.5 h-3.5" />
                                 <span>Tabela</span>
                               </button>
                               <button
                                 onClick={() => navigate(`/forms/${form.id}/inbox`)}
-                                className="relative flex items-center justify-center space-x-1.5 px-3 py-2 rounded-md text-xs font-medium transition-all duration-200 hover:bg-gray-50"
-                                style={{ color: '#827F7F' }}
-                                title="Ver caixa de entrada"
+                                className="relative flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border-2 border-gray-200 bg-white text-japhub-gray-dark hover:bg-gray-50 hover:border-gray-300 font-semibold text-xs transition-all duration-200"
                               >
-                                <Inbox className="h-3.5 w-3.5" />
+                                <Inbox className="w-3.5 h-3.5" />
                                 <span>Inbox</span>
                                 {realStats.unread > 0 && (
-                                  <span 
-                                    className="absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white rounded-full"
-                                    style={{ backgroundColor: '#DC2626' }}
-                                  >
+                                  <span className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 bg-accent-info text-white rounded-full text-[10px] font-bold flex items-center justify-center border-2 border-white shadow-md">
                                     {realStats.unread}
                                   </span>
                                 )}
                               </button>
                             </div>
-                            
-                            {/* Botões de publicação e exclusão - mais compactos */}
                             <div className="grid grid-cols-2 gap-2">
                               {form.isPublished ? (
                                 <button
                                   onClick={() => handleUnpublishForm(form.id, form.title)}
-                                  className="flex items-center justify-center space-x-1.5 px-3 py-2 rounded-md text-xs font-medium transition-all duration-200 hover:bg-gray-50"
-                                  style={{ color: '#827F7F' }}
-                                  title="Despublicar formulário"
+                                  className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border-2 border-gray-200 bg-white text-japhub-gray-dark hover:bg-gray-50 hover:border-gray-300 font-semibold text-xs transition-all duration-200"
                                 >
-                                  <Eye className="h-3.5 w-3.5" />
+                                  <Eye className="w-3.5 h-3.5" />
                                   <span>Despublicar</span>
                                 </button>
                               ) : (
                                 <button
                                   onClick={() => handlePublishForm(form.id, form.title)}
-                                  className="flex items-center justify-center space-x-1.5 px-3 py-2 rounded-md text-xs font-medium transition-all duration-200 hover:opacity-90"
-                                  style={{ backgroundColor: '#059669', color: '#FFFFFF' }}
-                                  title="Publicar formulário"
+                                  className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border-2 border-accent-success bg-accent-success text-white hover:bg-green-700 hover:border-green-700 font-semibold text-xs transition-all duration-200 shadow-md hover:shadow-lg"
                                 >
-                                  <Send className="h-3.5 w-3.5" />
+                                  <Send className="w-3.5 h-3.5" />
                                   <span>Publicar</span>
                                 </button>
                               )}
-                              <button 
+                              <button
                                 onClick={() => handleDeleteForm(form.id, form.title)}
-                                className="flex items-center justify-center space-x-1.5 px-3 py-2 rounded-md text-xs font-medium transition-all duration-200 hover:opacity-90"
-                                style={{ backgroundColor: '#DC2626', color: '#FFFFFF' }}
-                                title="Excluir formulário"
+                                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border-2 border-accent-error bg-accent-error text-white hover:bg-red-700 hover:border-red-700 font-semibold text-xs transition-all duration-200 shadow-md hover:shadow-lg"
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <Trash2 className="w-3.5 h-3.5" />
                                 <span>Excluir</span>
                               </button>
                             </div>
                           </div>
                         </div>
-                      </div>
                       );
                     })}
                   </div>
-                )
-              )}
+                )}
+              </div>
+            </div>
           </main>
         </div>
       </div>

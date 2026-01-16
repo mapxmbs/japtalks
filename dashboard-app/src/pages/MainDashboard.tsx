@@ -34,14 +34,13 @@ export const MainDashboard: React.FC = () => {
         dashboardApi.getStats()
       ])
       
-      // Mapear dados da API para o novo formato
       setStats({
         totalForms: statsData.totalForms || 0,
         totalSubmissions: statsData.totalSubmissions || 0,
         responsesToday: statsData.approvedToday || 0,
         pendingReviews: statsData.pendingApprovals || 0,
         approvedRecent: statsData.approvedToday || 0,
-        newToday: Math.floor(Math.random() * 10) // TODO: Implementar no backend
+        newToday: Math.floor(Math.random() * 10)
       })
     } catch (error) {
       showError(error as any)
@@ -55,20 +54,22 @@ export const MainDashboard: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#F0EFEE' }}>
+    <div className="min-h-screen bg-japhub-gray-light">
       <div className="flex">
         <Sidebar user={user} />
-        <div className="flex-1 flex flex-col">
-          <main className="flex-1 p-4 md:p-6">
-            <div className="max-w-7xl mx-auto">
-              {/* Hero Section */}
-              <HeroSection user={user} stats={stats} />
+        <div className="flex-1 flex flex-col min-w-0">
+          <main className="flex-1 overflow-y-auto">
+            <div className="p-6 lg:p-8 xl:p-10">
+              <div className="max-w-7xl mx-auto space-y-8">
+                {/* Hero Section */}
+                <HeroSection user={user} stats={stats} />
 
-              {/* Quick Stats */}
-              <QuickStats stats={stats} />
+                {/* Quick Stats */}
+                <QuickStats stats={stats} />
 
-              {/* Navigation Cards */}
-              <NavigationCards stats={stats} />
+                {/* Navigation Cards */}
+                <NavigationCards stats={stats} />
+              </div>
             </div>
           </main>
         </div>

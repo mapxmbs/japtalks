@@ -19,45 +19,44 @@ export const Login: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-center">
-          <div className="w-16 h-16 bg-primary-600 rounded-full flex items-center justify-center">
-            <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-            </svg>
-          </div>
-        </div>
-        <h2 className="mt-6 text-center text-3xl font-bold text-gray-900">
-          Acesso ao Dashboard
-        </h2>
-        <p className="mt-2 text-center text-sm text-gray-600">
-          Use sua conta Google Workspace para acessar a plataforma centralizada
-        </p>
-      </div>
-
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
-          <div className="space-y-6">
-            <div className="text-center">
-              <GoogleAuth onSuccess={() => navigate('/')} />
+    <div className="min-h-screen bg-gradient-to-br from-japhub-gray-light via-white to-japhub-gray-light flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
+        {/* Card de Login Moderno */}
+        <div className="card-elevated p-8 space-y-6 animate-fade-in">
+          {/* Logo e Título */}
+          <div className="text-center space-y-4">
+            <div className="w-20 h-20 mx-auto bg-japhub-gray-dark rounded-2xl flex items-center justify-center shadow-lg">
+              <img 
+                src="/logo-japura.png" 
+                alt="Japurá" 
+                className="w-12 h-12 object-contain" 
+              />
             </div>
+            <div>
+              <h1 className="text-3xl font-bold text-japhub-black">Bem-vindo</h1>
+              <p className="text-japhub-gray-medium mt-2">Acesso ao Dashboard JAPForm</p>
+            </div>
+          </div>
+
+          {/* Google Auth */}
+          <div className="space-y-4">
+            <GoogleAuth onSuccess={() => navigate('/')} />
             
-            <div className="mt-6">
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-300" />
-                </div>
-                <div className="relative flex justify-center text-sm">
-                  <span className="px-2 bg-white text-gray-500">
-                    Acesso seguro com Google Workspace
-                  </span>
-                </div>
+            {/* Divisor */}
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-gray-200"></div>
+              </div>
+              <div className="relative flex justify-center text-sm">
+                <span className="px-4 bg-white text-japhub-gray-medium">
+                  Acesso seguro com Google Workspace
+                </span>
               </div>
             </div>
 
+            {/* Info */}
             <div className="text-center">
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-japhub-gray-medium">
                 Apenas contas @japura.com.br são autorizadas
               </p>
             </div>
