@@ -2329,7 +2329,6 @@ export const PaymentRequestsPage = () => {
                     </span>
                     <input
                       type="date"
-                      min={isAlreadyPaid ? undefined : new Date().toISOString().substring(0, 10)}
                       className={`rounded-xl border ${errors.dueDate ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                       {...register('dueDate', { 
                         required: selectedPaymentMethod === 'ARQUIVO_BANCARIO' ? 'Data é obrigatória' : false 
@@ -2477,7 +2476,6 @@ export const PaymentRequestsPage = () => {
                         value={firstInstallmentDate}
                         required
                         onChange={(e) => setFirstInstallmentDate(e.target.value)}
-                        min={new Date().toISOString().substring(0, 10)}
                         className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                       />
                     </label>
@@ -2657,7 +2655,6 @@ export const PaymentRequestsPage = () => {
                 </span>
                 <input
                   type="date"
-                  min={isAlreadyPaid ? undefined : new Date().toISOString().substring(0, 10)}
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('dueDate', { required: true })}
                 />
@@ -2673,7 +2670,6 @@ export const PaymentRequestsPage = () => {
                 </span>
                 <input
                   type="date"
-                  min={isAlreadyPaid ? undefined : new Date().toISOString().substring(0, 10)}
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('dueDate', { required: true })}
                 />
@@ -2689,7 +2685,6 @@ export const PaymentRequestsPage = () => {
                 </span>
                 <input
                   type="date"
-                  min={isAlreadyPaid ? undefined : new Date().toISOString().substring(0, 10)}
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('dueDate', { required: true })}
                 />

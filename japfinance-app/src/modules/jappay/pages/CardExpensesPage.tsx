@@ -1126,7 +1126,6 @@ export const CardExpensesPage = () => {
                 type="date"
                 value={paymentDate}
                 onChange={(e) => setPaymentDate(e.target.value)}
-                max={new Date().toISOString().split('T')[0]}
                 className="w-full rounded-lg border border-neutral-200 bg-white px-4 py-2.5 text-sm text-japhub-black focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                 required
               />

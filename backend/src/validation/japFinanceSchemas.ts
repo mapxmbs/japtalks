@@ -707,15 +707,7 @@ export const SchedulePaymentSchema = z.object({
         }
       }
       
-      // Permitir hoje ou futuro (não pode ser anterior a hoje)
-      // Comparar strings YYYY-MM-DD (ordem lexicográfica funciona para datas)
-      if (scheduledDateStr < todayStr) {
-        ctx.addIssue({
-          path: ['installments', index, 'scheduledDate'],
-          code: z.ZodIssueCode.custom,
-          message: 'Data programada não pode estar no passado. Selecione uma data de hoje ou futura.'
-        });
-      }
+      // Validação removida: agora é permitido agendar pagamentos em datas passadas
     });
   } else if (data.scheduledDate) {
     // Validação para pagamento único (sem parcelas)
@@ -765,16 +757,7 @@ export const SchedulePaymentSchema = z.object({
         message: 'Data programada inválida.'
       });
     } else {
-      
-      // Permitir hoje ou futuro (não pode ser anterior a hoje)
-      // Comparar strings YYYY-MM-DD (ordem lexicográfica funciona para datas)
-      if (scheduledDateStr < todayStr) {
-        ctx.addIssue({
-          path: ['scheduledDate'],
-          code: z.ZodIssueCode.custom,
-          message: 'Data programada não pode estar no passado. Selecione uma data de hoje ou futura.'
-        });
-      }
+      // Validação removida: agora é permitido agendar pagamentos em datas passadas
     }
   } else {
     // Se não tem parcelas nem scheduledDate, é obrigatório ter um dos dois

@@ -968,7 +968,6 @@ export const SchedulingPage = () => {
                                   updated[index].scheduledDate = e.target.value;
                                   setInstallmentSchedules(updated);
                                 }}
-                                min={new Date().toISOString().substring(0, 10)}
                                 className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                                 required
                               />
