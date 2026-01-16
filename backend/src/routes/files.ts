@@ -24,10 +24,9 @@ const upload = multer({
 });
 
 router.use(authenticateToken);
-router.use(uploadLimiter);
 
 // POST /api/files/upload
-router.post('/upload', upload.single('file'), async (req: AuthenticatedRequest, res: Response) => {
+router.post('/upload', uploadLimiter, upload.single('file'), async (req: AuthenticatedRequest, res: Response) => {
   try {
     if (!req.user?.id) {
       return res.status(401).json({
