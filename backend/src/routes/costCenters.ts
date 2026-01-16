@@ -1155,6 +1155,27 @@ router.get('/expense-items', async (req: AuthenticatedRequest, res: Response) =>
 
 // ===== EXPENSE UNITS ROUTES =====
 
+// Configuração: Emails dos usuários permitidos para ver "MM Enterprise" (além do admin)
+const ALLOWED_USERS_FOR_MM_ENTERPRISE = [
+  'anatassia@japura.com.br',
+  'rejane@japura.com.br',
+  'helena@japura.com.br',
+];
+
+// Função auxiliar para verificar se o usuário tem permissão
+function canUserSeeMMEnterprise(userId: string, userEmail: string, userRole: string): boolean {
+  // Admin sempre pode ver
+  if (userRole === 'admin') {
+    return true;
+  }
+
+  // Verificar se está na lista de usuários permitidos
+  const normalizedUserEmail = userEmail.toLowerCase().trim();
+  return ALLOWED_USERS_FOR_MM_ENTERPRISE.some(
+    (allowedEmail) => allowedEmail.toLowerCase().trim() === normalizedUserEmail
+  );
+}
+
 // GET /api/cost-centers/expense-units
 router.get('/expense-units', async (req: AuthenticatedRequest, res: Response) => {
   try {
@@ -1175,6 +1196,29 @@ router.get('/expense-units', async (req: AuthenticatedRequest, res: Response) =>
 
     const units = await ExpenseUnitService.listUnits(filters);
 
+    // Filtrar "MM Enterprise" se o usuário não tiver permissão
+    const userId = req.user?.id;
+    const userEmail = req.user?.email;
+    const userRole = req.user?.role;
+
+    if (userId && userEmail && userRole) {
+      const canSeeMMEnterprise = canUserSeeMMEnterprise(userId, userEmail, userRole);
+
+      const filteredUnits = units.filter((unit) => {
+        // Se for "MM Enterprise" e o usuário não tiver permissão, ocultar
+        if (unit.name === 'MM Enterprise' && !canSeeMMEnterprise) {
+          return false;
+        }
+        return true;
+      });
+
+      return res.json({
+        success: true,
+        data: filteredUnits,
+      });
+    }
+
+    // Se não houver informações do usuário, retornar todas (não deveria acontecer com autenticação)
     return res.json({
       success: true,
       data: units,
