@@ -876,24 +876,30 @@ export const PaymentRequestsPage = () => {
       const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
       const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
       const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
+      const isDPMSM = departmentNormalized.includes('DP') && departmentNormalized.includes('MSM');
+      const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
+      const isImpostosFederaisInAllowedDepts = isImpostosFederais && (isDPJapura || isDPMSM);
       const isCardPayment = payload.paymentMethod === 'CARD';
-      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isCardPayment;
+      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isImpostosFederaisInAllowedDepts || isCardPayment;
 
-      // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá ou pagamento com cartão de crédito)
+      // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, IMPOSTOS FEDERAIS no DP Japurá/MSM ou pagamento com cartão de crédito)
       if (!shouldSkipSupplierValidation) {
-        if (!payload.supplierCnpj || !payload.supplierCnpj.trim()) {
+        // Se CNPJ foi preenchido, validar mesmo que seja opcional
+        if (payload.supplierCnpj && payload.supplierCnpj.trim()) {
+          if (!validateCNPJ(payload.supplierCnpj)) {
+            setCnpjError('CNPJ inválido. Verifique os dígitos verificadores.');
+            toast.error('CNPJ inválido. Verifique os dígitos verificadores.');
+            return;
+          }
+          setCnpjError('');
+        } else if (!isImpostosFederaisInAllowedDepts) {
+          // CNPJ é obrigatório apenas se não for IMPOSTOS FEDERAIS nos departamentos permitidos
           toast.error('CNPJ é obrigatório');
           return;
         }
         
-        if (!validateCNPJ(payload.supplierCnpj)) {
-          setCnpjError('CNPJ inválido. Verifique os dígitos verificadores.');
-          toast.error('CNPJ inválido. Verifique os dígitos verificadores.');
-          return;
-        }
-        setCnpjError('');
-        
-        if (!payload.supplierName || !payload.supplierName.trim()) {
+        // Se fornecedor foi preenchido ou não é opcional, validar
+        if (!isImpostosFederaisInAllowedDepts && (!payload.supplierName || !payload.supplierName.trim())) {
           toast.error('Fornecedor é obrigatório');
           return;
         }
@@ -1873,7 +1879,11 @@ export const PaymentRequestsPage = () => {
             const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
             const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
             const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
+            const isDPMSM = departmentNormalized.includes('DP') && departmentNormalized.includes('MSM');
+            const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
+            const isImpostosFederaisInAllowedDepts = isImpostosFederais && (isDPJapura || isDPMSM);
             const shouldHideSupplierFields = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura);
+            const shouldMakeSupplierOptional = isImpostosFederaisInAllowedDepts;
             const isUnaccountedExpense = watch('isUnaccountedExpense') || false;
             
             if (shouldHideSupplierFields) {
@@ -1918,6 +1928,7 @@ export const PaymentRequestsPage = () => {
             
             // Para outros itens: mostrar todos os campos normalmente
             const isUnaccountedExpenseOther = watch('isUnaccountedExpense') || false;
+            const isSupplierOptional = shouldMakeSupplierOptional || selectedPaymentMethod === 'CARD';
             return (
               <div className="space-y-4 pb-4 border-b border-neutral-200">
                 <div className="flex items-center justify-between">
@@ -1926,9 +1937,23 @@ export const PaymentRequestsPage = () => {
                   </h3>
                 </div>
                 
+                {shouldMakeSupplierOptional && (
+                  <div className="p-3 bg-info-50 rounded-lg border border-info-200 flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 text-info-600 mt-0.5 flex-shrink-0" />
+                    <p className="text-xs text-info-700">
+                      <strong>Para o item IMPOSTOS FEDERAIS</strong>, os campos Fornecedor e CNPJ são <strong>opcionais</strong>. Você pode preenchê-los se necessário ou deixá-los em branco.
+                    </p>
+                  </div>
+                )}
+                
                 <label className="flex flex-col gap-1 text-sm">
                   <span className="flex items-center gap-2">
-                    Fornecedor {selectedPaymentMethod !== 'CARD' && '*'}
+                    Fornecedor {!isSupplierOptional && '*'}
+                    {shouldMakeSupplierOptional && (
+                      <span className="px-2 py-0.5 text-xs font-medium bg-neutral-100 text-neutral-600 rounded">
+                        Opcional
+                      </span>
+                    )}
                     <Tooltip content="Razão social completa do fornecedor ou empresa" />
                   </span>
                   <input
@@ -1936,7 +1961,7 @@ export const PaymentRequestsPage = () => {
                     className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                     placeholder="Razão social do fornecedor"
                     {...register('supplierName', { 
-                      required: selectedPaymentMethod !== 'CARD' ? 'Fornecedor é obrigatório' : false
+                      required: !isSupplierOptional ? 'Fornecedor é obrigatório' : false
                     })}
                   />
                 </label>
@@ -1944,7 +1969,12 @@ export const PaymentRequestsPage = () => {
                 <div className="grid gap-3 md:grid-cols-2">
                   <label className="flex flex-col gap-1 text-sm">
                     <span className="flex items-center gap-2">
-                      CNPJ {selectedPaymentMethod !== 'CARD' && '*'}
+                      CNPJ {!isSupplierOptional && '*'}
+                      {shouldMakeSupplierOptional && (
+                        <span className="px-2 py-0.5 text-xs font-medium bg-neutral-100 text-neutral-600 rounded">
+                          Opcional
+                        </span>
+                      )}
                       <Tooltip content="CNPJ com dígitos verificadores válidos" />
                     </span>
                     <input
@@ -1953,19 +1983,23 @@ export const PaymentRequestsPage = () => {
                       placeholder="00.000.000/0000-00"
                       maxLength={18}
                       {...register('supplierCnpj', { 
-                        required: selectedPaymentMethod !== 'CARD' ? 'CNPJ é obrigatório' : false,
+                        required: !isSupplierOptional ? 'CNPJ é obrigatório' : false,
                         onChange: (e) => {
                           const maskedValue = applyCnpjMaskUtil(e.target.value);
                           e.target.value = maskedValue;
                           setValue('supplierCnpj', maskedValue);
                           // Validar CNPJ ao digitar apenas se estiver completo
-                          if (maskedValue.length === 18) {
+                          // Se for opcional e estiver vazio, não mostrar erro
+                          if (maskedValue.length === 0 && isSupplierOptional) {
+                            setCnpjError('');
+                          } else if (maskedValue.length === 18) {
                             if (!validateCNPJ(maskedValue)) {
                               setCnpjError('CNPJ inválido');
                             } else {
                               setCnpjError('');
                             }
-                          } else {
+                          } else if (maskedValue.length > 0) {
+                            // Limpar erro se ainda está digitando
                             setCnpjError('');
                           }
                         }
@@ -1976,6 +2010,11 @@ export const PaymentRequestsPage = () => {
                         <AlertCircle className="h-3 w-3" />
                         {cnpjError}
                       </span>
+                    )}
+                    {shouldMakeSupplierOptional && !cnpjError && (
+                      <p className="text-xs text-neutral-500 mt-1">
+                        Este campo é opcional para IMPOSTOS FEDERAIS
+                      </p>
                     )}
                   </label>
 
