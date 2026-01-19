@@ -807,26 +807,32 @@ export const PaymentRequestsTablePage = () => {
     }
 
     return [...requests].sort((a, b) => {
-      // Primeiro: ordenar por categoria de status (reprovadas > pendentes > concluídas)
-      const aRejected = isRequestRejected(a);
-      const bRejected = isRequestRejected(b);
+      // Primeiro: ordenar por categoria de status (reprovadas > pendentes > concluídas > canceladas)
+      const aRejected = a.status === 'BUDGET_REJECTED' || a.status === 'COMPLIANCE_REJECTED';
+      const bRejected = b.status === 'BUDGET_REJECTED' || b.status === 'COMPLIANCE_REJECTED';
+      const aCanceled = a.status === 'CANCELED';
+      const bCanceled = b.status === 'CANCELED';
       const aPending = isRequestPending(a);
       const bPending = isRequestPending(b);
       const aCompleted = isRequestCompleted(a);
       const bCompleted = isRequestCompleted(b);
 
-      // Reprovadas primeiro
-      if (aRejected && !bRejected) return -1;
-      if (!aRejected && bRejected) return 1;
+      // Canceladas por último
+      if (aCanceled && !bCanceled) return 1;
+      if (!aCanceled && bCanceled) return -1;
+
+      // Reprovadas primeiro (exceto canceladas)
+      if (aRejected && !bRejected && !bCanceled) return -1;
+      if (!aRejected && bRejected && !aCanceled) return 1;
 
       // Depois pendentes
-      if (!aRejected && !bRejected) {
+      if (!aRejected && !aCanceled && !bRejected && !bCanceled) {
         if (aPending && !bPending) return -1;
         if (!aPending && bPending) return 1;
       }
 
       // Depois concluídas
-      if (!aRejected && !aPending && !bRejected && !bPending) {
+      if (!aRejected && !aPending && !aCanceled && !bRejected && !bPending && !bCanceled) {
         if (aCompleted && !bCompleted) return -1;
         if (!aCompleted && bCompleted) return 1;
       }

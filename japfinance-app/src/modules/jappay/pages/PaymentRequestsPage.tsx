@@ -1130,8 +1130,8 @@ export const PaymentRequestsPage = () => {
 
   // Função auxiliar para obter prioridade de ordenação
   const getStatusPriority = useCallback((request: PaymentRequest): number => {
-    // Prioridade 1: Reprovadas (maior prioridade - aparecem primeiro)
-    if (isRequestRejected(request)) {
+    // Prioridade 1: Reprovadas (exceto canceladas - aparecem primeiro)
+    if (request.status === 'BUDGET_REJECTED' || request.status === 'COMPLIANCE_REJECTED') {
       return 1;
     }
     
@@ -1140,9 +1140,14 @@ export const PaymentRequestsPage = () => {
       return 2;
     }
     
-    // Prioridade 3: Concluídas (menor prioridade - aparecem por último)
+    // Prioridade 3: Concluídas
     if (isRequestCompleted(request)) {
       return 3;
+    }
+    
+    // Prioridade 4: Canceladas (menor prioridade - aparecem por último)
+    if (request.status === 'CANCELED') {
+      return 4;
     }
     
     // Fallback: outros status (ex: COMPLIANCE_APPROVED, SCHEDULED) = prioridade 2 (pendentes)
