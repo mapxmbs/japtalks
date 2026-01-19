@@ -1084,6 +1084,30 @@ export class JAPFinanceService {
         }
       }
 
+      // Validação adicional: Para IMPOSTOS FEDERAIS, verificar se está nos departamentos permitidos (DP Japurá ou DP MSM)
+      // Se não estiver, CNPJ e fornecedor são obrigatórios
+      if (data.item) {
+        const itemNormalized = data.item.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
+        
+        if (isImpostosFederais && departmentName) {
+          const departmentNormalized = normalizeDepartmentName(departmentName);
+          const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
+          const isDPMSM = departmentNormalized.includes('DP') && departmentNormalized.includes('MSM');
+          const isImpostosFederaisInAllowedDepts = isDPJapura || isDPMSM;
+          
+          // Se for IMPOSTOS FEDERAIS mas não estiver nos departamentos permitidos, CNPJ e fornecedor são obrigatórios
+          if (!isImpostosFederaisInAllowedDepts) {
+            if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
+              throw new Error('Fornecedor é obrigatório para IMPOSTOS FEDERAIS fora dos departamentos DP Japurá e DP MSM.');
+            }
+            if (!data.supplierCnpj || (typeof data.supplierCnpj === 'string' && !data.supplierCnpj.trim())) {
+              throw new Error('CNPJ é obrigatório para IMPOSTOS FEDERAIS fora dos departamentos DP Japurá e DP MSM.');
+            }
+          }
+        }
+      }
+
       // Se for solicitação em lote (isBatchRequest), validar que items foi fornecido
       // A validação do schema já garante que isBatchRequest requer items, mas validamos aqui também
       // para garantir consistência e calcular a soma dos itens
