@@ -1203,7 +1203,7 @@ export const PaymentRequestsPage = () => {
           <SearchBar
             value={searchTerm}
             onChange={setSearchTerm}
-            placeholder="Buscar por centro de custo, fornecedor ou documento..."
+            placeholder="Buscar por ID, fornecedor, CNPJ, item, categoria, beneficiário..."
             className="flex-1 min-w-[200px]"
           />
           <div className="flex flex-wrap items-center gap-2">

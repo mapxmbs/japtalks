@@ -460,6 +460,36 @@ const installmentBelongsToInvoice = (
   return installmentInvoiceDueDate >= invoiceMonthStart && installmentInvoiceDueDate <= invoiceMonthEnd;
 };
 
+/**
+ * Normaliza CNPJ removendo formatação (pontos, barras, hífens)
+ * @param cnpj CNPJ com ou sem formatação
+ * @returns CNPJ apenas com números
+ */
+const normalizeCnpj = (cnpj: string): string => {
+  return cnpj.replace(/[.\-\/]/g, '');
+};
+
+/**
+ * Verifica se uma string é um UUID válido
+ * @param str String para verificar
+ * @returns true se for UUID válido
+ */
+const isUUID = (str: string): boolean => {
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  return uuidRegex.test(str);
+};
+
+/**
+ * Verifica se uma string parece ser um CNPJ (apenas números ou com formatação)
+ * @param str String para verificar
+ * @returns true se parecer ser CNPJ
+ */
+const looksLikeCnpj = (str: string): boolean => {
+  const normalized = normalizeCnpj(str);
+  // CNPJ tem 14 dígitos
+  return /^\d{14}$/.test(normalized);
+};
+
 const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInput): Prisma.PaymentRequestWhereInput => {
   console.log('🔨 [BUILDBASEWHERE] Função chamada!', {
     hasCreatedStart: 'createdStart' in filters,
@@ -501,12 +531,58 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
 
   if ('search' in filters && filters.search) {
     const search = filters.search.trim();
-    where.OR = [
-      { supplierName: { contains: search, mode: 'insensitive' } },
-      { documentNumber: { contains: search, mode: 'insensitive' } },
-      { description: { contains: search, mode: 'insensitive' } },
-      { costCenter: { contains: search, mode: 'insensitive' } }
-    ];
+    if (search.length === 0) {
+      // Ignorar busca vazia
+    } else {
+      const searchConditions: Prisma.PaymentRequestWhereInput[] = [];
+      
+      // Busca exata por ID se for UUID
+      if (isUUID(search)) {
+        searchConditions.push({ id: search });
+      }
+      
+      // Busca por CNPJ (com normalização)
+      if (looksLikeCnpj(search)) {
+        const normalizedCnpj = normalizeCnpj(search);
+        searchConditions.push({
+          supplierCnpj: {
+            contains: normalizedCnpj,
+            mode: 'insensitive'
+          }
+        });
+      }
+      
+      // Busca de texto completo em múltiplos campos
+      // Campos existentes
+      searchConditions.push(
+        { supplierName: { contains: search, mode: 'insensitive' } },
+        { documentNumber: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+        { costCenter: { contains: search, mode: 'insensitive' } }
+      );
+      
+      // Novos campos adicionados
+      searchConditions.push(
+        { item: { contains: search, mode: 'insensitive' } },
+        { itemCategory: { contains: search, mode: 'insensitive' } },
+        { beneficiaryName: { contains: search, mode: 'insensitive' } }
+      );
+      
+      // Se não for UUID nem CNPJ, também buscar no supplierCnpj como texto
+      if (!isUUID(search) && !looksLikeCnpj(search)) {
+        searchConditions.push({
+          supplierCnpj: {
+            contains: search,
+            mode: 'insensitive'
+          }
+        });
+      }
+      
+      // Aplicar condições OR apenas se houver condições
+      if (searchConditions.length > 0) {
+        where.OR = searchConditions;
+      }
+    }
   }
 
   if ('dueStart' in filters || 'dueEnd' in filters) {

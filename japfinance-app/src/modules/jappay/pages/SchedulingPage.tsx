@@ -632,7 +632,7 @@ export const SchedulingPage = () => {
       <section className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex-1">
           <SearchBar
-            placeholder="Buscar por tipo de despesa ou fornecedor..."
+            placeholder="Buscar por ID, fornecedor, CNPJ, item, beneficiário..."
             value={searchTerm}
             onChange={setSearchTerm}
           />

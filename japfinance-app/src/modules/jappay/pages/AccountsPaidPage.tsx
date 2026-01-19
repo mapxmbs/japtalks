@@ -656,7 +656,7 @@ export const AccountsPaidPage = () => {
           <SearchBar
             value={searchTerm}
             onChange={setSearchTerm}
-            placeholder="Buscar por fornecedor ou descrição..."
+            placeholder="Buscar por ID, fornecedor, CNPJ, item, descrição..."
             className="flex-1 min-w-[200px]"
           />
           <div className="flex flex-wrap items-center gap-2">

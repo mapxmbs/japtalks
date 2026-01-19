@@ -1,5 +1,6 @@
-import { Search, X, Clock, ArrowUp } from 'lucide-react';
-import { ChangeEvent, useState, useEffect, useRef } from 'react';
+import { Search, X, Clock, HelpCircle, Hash, Building2 } from 'lucide-react';
+import { ChangeEvent, useState, useEffect, useRef, useMemo } from 'react';
+import { SearchHelp } from './SearchHelp';
 
 interface SearchBarProps {
   value: string;
@@ -10,22 +11,86 @@ interface SearchBarProps {
   recentSearches?: string[];
   onSearchSelect?: (search: string) => void;
   resultCount?: number;
+  showHelp?: boolean;
+  onHelpClick?: () => void;
+  isLoading?: boolean;
 }
+
+// Placeholders rotativos informativos
+const PLACEHOLDERS = [
+  'Buscar por ID, fornecedor, CNPJ, item, categoria, beneficiário...',
+  'Buscar por nome do fornecedor, documento, descrição...',
+  'Digite UUID completo para busca exata por ID',
+  'CNPJ aceita formatação: 12.345.678/0001-90 ou 12345678000190',
+];
+
+// Função para detectar tipo de busca
+const detectSearchType = (value: string): 'uuid' | 'cnpj' | 'text' => {
+  const trimmed = value.trim();
+  
+  // UUID: formato xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (uuidRegex.test(trimmed)) {
+    return 'uuid';
+  }
+  
+  // CNPJ: apenas números ou com formatação
+  const normalized = trimmed.replace(/[.\-\/]/g, '');
+  if (/^\d{14}$/.test(normalized)) {
+    return 'cnpj';
+  }
+  
+  return 'text';
+};
 
 export const SearchBar = ({
   value,
   onChange,
-  placeholder = 'Buscar...',
+  placeholder,
   onClear,
   className = '',
   recentSearches = [],
   onSearchSelect,
   resultCount,
+  showHelp = true,
+  onHelpClick,
+  isLoading = false,
 }: SearchBarProps) => {
   const [isFocused, setIsFocused] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [currentPlaceholderIndex, setCurrentPlaceholderIndex] = useState(0);
+  const [showHelpModal, setShowHelpModal] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  
+  // Placeholder dinâmico
+  const dynamicPlaceholder = useMemo(() => {
+    if (placeholder) return placeholder;
+    
+    // Rotacionar placeholders quando não há valor
+    if (!value && isFocused) {
+      return PLACEHOLDERS[currentPlaceholderIndex];
+    }
+    
+    return PLACEHOLDERS[0];
+  }, [placeholder, value, isFocused, currentPlaceholderIndex]);
+  
+  // Detectar tipo de busca para mostrar dica contextual
+  const searchType = useMemo(() => {
+    if (!value.trim()) return null;
+    return detectSearchType(value);
+  }, [value]);
+  
+  // Rotacionar placeholders quando focado
+  useEffect(() => {
+    if (!isFocused || value) return;
+    
+    const interval = setInterval(() => {
+      setCurrentPlaceholderIndex((prev) => (prev + 1) % PLACEHOLDERS.length);
+    }, 3000);
+    
+    return () => clearInterval(interval);
+  }, [isFocused, value]);
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     onChange(event.target.value);
@@ -78,11 +143,32 @@ export const SearchBar = ({
   };
 
   const showSuggestions = isFocused && recentSearches.length > 0 && !value;
+  
+  // Ícone baseado no tipo de busca
+  const getSearchIcon = () => {
+    if (searchType === 'uuid') return <Hash className="h-3.5 w-3.5 text-blue-500" />;
+    if (searchType === 'cnpj') return <Building2 className="h-3.5 w-3.5 text-green-500" />;
+    return <Search className="h-3.5 w-3.5 text-japhub-gray-medium" />;
+  };
+  
+  // Dica contextual baseada no tipo
+  const getContextualHint = () => {
+    if (!value.trim() || !isFocused) return null;
+    
+    switch (searchType) {
+      case 'uuid':
+        return <span className="text-[10px] text-blue-600">Buscando por ID exato...</span>;
+      case 'cnpj':
+        return <span className="text-[10px] text-green-600">Buscando por CNPJ...</span>;
+      default:
+        return <span className="text-[10px] text-japhub-gray-medium">Buscando em múltiplos campos...</span>;
+    }
+  };
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
       <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5">
-        <Search className="h-3.5 w-3.5 text-japhub-gray-medium" />
+        {getSearchIcon()}
       </div>
 
       <input
@@ -93,21 +179,58 @@ export const SearchBar = ({
         onFocus={handleFocus}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
-        placeholder={placeholder}
-        className="w-full rounded-lg border border-neutral-200 bg-white py-1.5 pl-8 pr-10 text-xs text-japhub-black shadow-sm transition-all duration-200 focus:border-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-1"
-        aria-label={placeholder}
+        placeholder={dynamicPlaceholder}
+        disabled={isLoading}
+        className="w-full rounded-lg border border-neutral-200 bg-white py-1.5 pl-8 pr-10 text-xs text-japhub-black shadow-sm transition-all duration-200 focus:border-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed"
+        aria-label={dynamicPlaceholder}
         aria-expanded={showSuggestions}
         aria-haspopup="listbox"
         aria-autocomplete="list"
         role="combobox"
+        aria-busy={isLoading}
       />
 
       <div className="absolute inset-y-0 right-0 flex items-center gap-1 pr-2">
-        {resultCount !== undefined && value && (
-          <span className="text-[10px] text-japhub-gray-medium px-1.5 py-0.5 rounded bg-neutral-100">
+        {/* Dica contextual */}
+        {getContextualHint() && (
+          <span className="hidden sm:inline-block mr-1">
+            {getContextualHint()}
+          </span>
+        )}
+        
+        {/* Indicador de loading */}
+        {isLoading && (
+          <div className="animate-spin rounded-full h-3 w-3 border-2 border-japhub-gray-medium border-t-transparent" />
+        )}
+        
+        {/* Contador de resultados */}
+        {resultCount !== undefined && value && !isLoading && (
+          <span className="text-[10px] text-japhub-gray-medium px-1.5 py-0.5 rounded bg-neutral-100 font-medium">
             {resultCount}
           </span>
         )}
+        
+        {/* Botão de ajuda */}
+        {showHelp && !value && isFocused && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (onHelpClick) {
+                onHelpClick();
+              } else {
+                setShowHelpModal(true);
+              }
+            }}
+            className="text-japhub-gray-medium transition-colors duration-200 hover:text-japhub-black"
+            aria-label="Ajuda sobre busca"
+            title="Ajuda sobre busca"
+          >
+            <HelpCircle className="h-3.5 w-3.5" />
+          </button>
+        )}
+        
+        {/* Botão de limpar */}
         {value && (
           <button
             type="button"
@@ -150,6 +273,9 @@ export const SearchBar = ({
           ))}
         </div>
       )}
+      
+      {/* Modal de ajuda */}
+      {showHelp && <SearchHelp isOpen={showHelpModal} onClose={() => setShowHelpModal(false)} />}
     </div>
   );
 };

@@ -321,7 +321,7 @@ export const ComplianceReviewPage = () => {
           <SearchBar
             value={searchTerm}
             onChange={setSearchTerm}
-            placeholder="Buscar por fornecedor, CNPJ, descrição..."
+            placeholder="Buscar por ID, fornecedor, CNPJ, documento, item..."
             className="flex-1 min-w-[200px]"
           />
           <div className="flex flex-wrap items-center gap-2">
