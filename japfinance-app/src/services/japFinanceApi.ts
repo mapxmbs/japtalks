@@ -24,6 +24,7 @@ import {
 
 // Em desenvolvimento, usar URLs relativas para que o proxy do Vite funcione
 // Isso permite acesso tanto via localhost quanto via IP da rede
+
 let API_BASE_URL = APP_CONFIG.IS_DEVELOPMENT 
   ? undefined // Sem baseURL em dev - usa URLs relativas
   : (import.meta.env.VITE_API_BASE_URL ?? APP_CONFIG.API_BASE_URL);
