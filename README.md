@@ -4,6 +4,8 @@
 **Status:** ✅ Produção  
 **Última Atualização:** 30 de Janeiro de 2025
 
+> Nota: Sistema em constante evolução com melhorias contínuas.
+
 ---
 
 ## 📋 O que é o JAPHub?
