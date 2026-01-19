@@ -243,12 +243,15 @@ export const ComplianceReviewPage = () => {
 
   const openComplianceModal = (request: PaymentRequest) => {
     const lastReview = request.complianceReviews?.[0];
+    const hasCnpj = request.supplierCnpj && request.supplierCnpj.trim().length > 0;
+    
     setSelectedRequest(request);
     reset({
       status: lastReview?.status ?? 'APPROVED',
       notes: lastReview?.notes ?? '',
       invoiceValid: lastReview?.invoiceValid ?? true,
-      cnpjValid: lastReview?.cnpjValid ?? true,
+      // Se não houver CNPJ, definir como false (não aplicável)
+      cnpjValid: hasCnpj ? (lastReview?.cnpjValid ?? true) : false,
       contractAttached: lastReview?.contractAttached ?? true,
       documentsComplete: lastReview?.documentsComplete ?? true,
       policyCompliant: lastReview?.policyCompliant ?? true,
@@ -469,12 +472,34 @@ export const ComplianceReviewPage = () => {
                 { field: 'documentsComplete', label: 'Documentação completa' },
                 { field: 'policyCompliant', label: 'Aderência às políticas internas' },
                 { field: 'bankDataVerified', label: 'Dados bancários conferidos' },
-              ].map((item) => (
-                <label key={item.field} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" className="h-4 w-4 rounded border-japhub-gray-medium" {...register(item.field as keyof ComplianceReviewPayload)} />
-                  {item.label}
-                </label>
-              ))}
+              ].map((item) => {
+                // Verificar se é o campo CNPJ e se não há CNPJ informado
+                const isCnpjField = item.field === 'cnpjValid';
+                const hasCnpj = selectedRequest?.supplierCnpj && selectedRequest.supplierCnpj.trim().length > 0;
+                const shouldDisableCnpjField = isCnpjField && !hasCnpj;
+
+                return (
+                  <label 
+                    key={item.field} 
+                    className={`flex items-center gap-2 text-sm ${shouldDisableCnpjField ? 'opacity-60' : ''}`}
+                  >
+                    <input 
+                      type="checkbox" 
+                      className="h-4 w-4 rounded border-japhub-gray-medium disabled:cursor-not-allowed disabled:opacity-50" 
+                      {...register(item.field as keyof ComplianceReviewPayload)}
+                      disabled={shouldDisableCnpjField}
+                    />
+                    <div className="flex flex-col">
+                      <span>{item.label}</span>
+                      {shouldDisableCnpjField && (
+                        <span className="text-xs text-neutral-500 italic">
+                          Não se aplica (CNPJ não informado)
+                        </span>
+                      )}
+                    </div>
+                  </label>
+                );
+              })}
             </div>
 
             <label className="flex flex-col gap-1 text-sm">
