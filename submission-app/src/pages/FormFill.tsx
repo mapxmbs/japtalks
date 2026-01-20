@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { Header } from '../components/layout/Header'
@@ -12,6 +12,7 @@ import { formApi } from '../services/formApi'
 import { useFormValidation } from '../hooks/useFormValidation'
 import { LoadingButton, LoadingOverlay } from '../components/ui/EnhancedLoading'
 import { toast } from 'react-hot-toast'
+import { Save, CheckCircle } from 'lucide-react'
 
 export const FormFill: React.FC = () => {
   const { id } = useParams<{ id: string }>()
@@ -25,10 +26,53 @@ export const FormFill: React.FC = () => {
   const [formData, setFormData] = useState<Record<string, any>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showSummary, setShowSummary] = useState(false)
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [draftId, setDraftId] = useState<string | null>(null)
+  
+  // Ref para debounce do salvamento
+  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const hasUnsavedChangesRef = useRef(false)
 
   // Validação em tempo real
   const validation = useFormValidation(form?.formSchema.fields || [])
 
+  // Função para salvar rascunho
+  const saveDraft = useCallback(async (data: Record<string, any>) => {
+    if (!form || !isAuthenticated) return
+    
+    try {
+      setSaveStatus('saving')
+      
+      // Processar dados: se houver arquivos (objetos com id), extrair apenas o ID
+      const processedData = { ...data }
+      Object.keys(processedData).forEach(key => {
+        const value = processedData[key]
+        if (value && typeof value === 'object' && value.id) {
+          processedData[key] = value.id
+        }
+      })
+      
+      const result = await formApi.saveDraft(form.id, processedData)
+      
+      if (result?.id) {
+        setDraftId(result.id)
+      }
+      
+      setSaveStatus('saved')
+      hasUnsavedChangesRef.current = false
+      
+      // Resetar status após 2 segundos
+      setTimeout(() => {
+        setSaveStatus('idle')
+      }, 2000)
+    } catch (error) {
+      console.error('Erro ao salvar rascunho:', error)
+      setSaveStatus('error')
+      // Não mostrar toast para não incomodar o usuário
+    }
+  }, [form, isAuthenticated])
+
+  // Carregar formulário e rascunho
   useEffect(() => {
     const loadForm = async () => {
       if (!id) return
@@ -44,6 +88,21 @@ export const FormFill: React.FC = () => {
           navigate('/login')
           return
         }
+        
+        // Carregar rascunho se usuário estiver autenticado
+        if (isAuthenticated) {
+          try {
+            const draft = await formApi.getDraft(id)
+            if (draft && draft.submissionData) {
+              setFormData(draft.submissionData as Record<string, any>)
+              setDraftId(draft.id)
+              toast.success('Rascunho carregado', { duration: 2000 })
+            }
+          } catch (err) {
+            // Rascunho não encontrado é normal, não é erro
+            console.log('Nenhum rascunho encontrado')
+          }
+        }
       } catch (err) {
         setError('Erro ao carregar formulário')
         console.error('Erro ao carregar formulário:', err)
@@ -54,6 +113,36 @@ export const FormFill: React.FC = () => {
 
     loadForm()
   }, [id, isAuthenticated, navigate])
+  
+  // Salvamento automático com debounce
+  useEffect(() => {
+    // Limpar timeout anterior
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current)
+    }
+    
+    // Não salvar se não houver dados ou se não estiver autenticado
+    if (!form || !isAuthenticated || Object.keys(formData).length === 0) {
+      return
+    }
+    
+    // Marcar que há mudanças não salvas
+    hasUnsavedChangesRef.current = true
+    
+    // Salvar após 2 segundos de inatividade
+    saveTimeoutRef.current = setTimeout(() => {
+      if (hasUnsavedChangesRef.current) {
+        saveDraft(formData)
+      }
+    }, 2000)
+    
+    // Cleanup
+    return () => {
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current)
+      }
+    }
+  }, [formData, form, isAuthenticated, saveDraft])
 
   const handleFieldChange = (fieldId: string, value: any) => {
     setFormData(prev => ({
@@ -103,6 +192,16 @@ export const FormFill: React.FC = () => {
       }
 
       const result = await formApi.submitForm(submissionData)
+      
+      // Deletar rascunho após submissão bem-sucedida
+      if (draftId && isAuthenticated) {
+        try {
+          await formApi.deleteDraft(form.id)
+        } catch (err) {
+          // Não bloquear se falhar ao deletar rascunho
+          console.warn('Erro ao deletar rascunho:', err)
+        }
+      }
       
       toast.success('Formulário enviado com sucesso!')
       navigate('/success', { 
@@ -179,10 +278,35 @@ export const FormFill: React.FC = () => {
         {/* Título do Formulário - Topo */}
         <div className="max-w-4xl mx-auto mb-6">
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-            <div className="text-center">
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
-                {form.title}
-              </h1>
+            <div className="flex items-center justify-between">
+              <div className="flex-1 text-center">
+                <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
+                  {form.title}
+                </h1>
+              </div>
+              
+              {/* Indicador de salvamento */}
+              {isAuthenticated && (
+                <div className="ml-4 flex items-center text-sm">
+                  {saveStatus === 'saving' && (
+                    <div className="flex items-center text-blue-600">
+                      <Save className="w-4 h-4 mr-1 animate-pulse" />
+                      <span>Salvando...</span>
+                    </div>
+                  )}
+                  {saveStatus === 'saved' && (
+                    <div className="flex items-center text-green-600">
+                      <CheckCircle className="w-4 h-4 mr-1" />
+                      <span>Salvo</span>
+                    </div>
+                  )}
+                  {saveStatus === 'error' && (
+                    <div className="flex items-center text-red-600">
+                      <span>Erro ao salvar</span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>

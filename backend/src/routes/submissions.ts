@@ -1162,4 +1162,235 @@ router.get('/:submissionId/history', authenticateToken, async (req: Request, res
   }
 });
 
+// POST /api/submissions/draft - Salvar rascunho
+router.post('/draft', authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { formId, submissionData } = req.body;
+    const userId = (req as any).user.id;
+    
+    if (!formId) {
+      res.status(400).json({
+        success: false,
+        message: 'formId é obrigatório'
+      });
+      return;
+    }
+    
+    if (!userId) {
+      res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+      return;
+    }
+    
+    // Verificar se formulário existe
+    const form = await prisma.form.findUnique({
+      where: { id: formId }
+    });
+    
+    if (!form) {
+      res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado'
+      });
+      return;
+    }
+    
+    // Buscar rascunho existente para este usuário e formulário
+    const existingDraft = await prisma.formSubmission.findFirst({
+      where: {
+        formId,
+        submittedBy: userId,
+        status: 'draft'
+      }
+    });
+    
+    let draft;
+    
+    if (existingDraft) {
+      // Atualizar rascunho existente
+      draft = await prisma.formSubmission.update({
+        where: { id: existingDraft.id },
+        data: {
+          submissionData: submissionData || {},
+          updatedAt: new Date()
+        },
+        include: {
+          form: {
+            select: {
+              id: true,
+              title: true
+            }
+          }
+        }
+      });
+      
+      logger.info('Rascunho atualizado', {
+        draftId: draft.id,
+        formId,
+        userId
+      });
+    } else {
+      // Criar novo rascunho
+      draft = await prisma.formSubmission.create({
+        data: {
+          formId,
+          submittedBy: userId,
+          submissionData: submissionData || {},
+          status: 'draft',
+          isApproved: false
+        },
+        include: {
+          form: {
+            select: {
+              id: true,
+              title: true
+            }
+          }
+        }
+      });
+      
+      logger.info('Rascunho criado', {
+        draftId: draft.id,
+        formId,
+        userId
+      });
+    }
+    
+    res.json({
+      success: true,
+      data: draft,
+      message: 'Rascunho salvo com sucesso'
+    });
+  } catch (error) {
+    logger.error('Erro ao salvar rascunho:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// GET /api/submissions/draft/:formId - Carregar rascunho
+router.get('/draft/:formId', authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { formId } = req.params;
+    const userId = (req as any).user.id;
+    
+    if (!formId) {
+      res.status(400).json({
+        success: false,
+        message: 'formId é obrigatório'
+      });
+      return;
+    }
+    
+    if (!userId) {
+      res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+      return;
+    }
+    
+    // Buscar rascunho do usuário para este formulário
+    const draft = await prisma.formSubmission.findFirst({
+      where: {
+        formId,
+        submittedBy: userId,
+        status: 'draft'
+      },
+      include: {
+        form: {
+          select: {
+            id: true,
+            title: true,
+            description: true
+          }
+        }
+      },
+      orderBy: {
+        updatedAt: 'desc'
+      }
+    });
+    
+    if (!draft) {
+      res.json({
+        success: true,
+        data: null,
+        message: 'Nenhum rascunho encontrado'
+      });
+      return;
+    }
+    
+    res.json({
+      success: true,
+      data: draft
+    });
+  } catch (error) {
+    logger.error('Erro ao carregar rascunho:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// DELETE /api/submissions/draft/:formId - Deletar rascunho
+router.delete('/draft/:formId', authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { formId } = req.params;
+    const userId = (req as any).user.id;
+    
+    if (!formId) {
+      res.status(400).json({
+        success: false,
+        message: 'formId é obrigatório'
+      });
+      return;
+    }
+    
+    if (!userId) {
+      res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+      return;
+    }
+    
+    // Buscar e deletar rascunho
+    const draft = await prisma.formSubmission.findFirst({
+      where: {
+        formId,
+        submittedBy: userId,
+        status: 'draft'
+      }
+    });
+    
+    if (draft) {
+      await prisma.formSubmission.delete({
+        where: { id: draft.id }
+      });
+      
+      logger.info('Rascunho deletado', {
+        draftId: draft.id,
+        formId,
+        userId
+      });
+    }
+    
+    res.json({
+      success: true,
+      message: 'Rascunho deletado com sucesso'
+    });
+  } catch (error) {
+    logger.error('Erro ao deletar rascunho:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
 export { router as submissionRoutes };
