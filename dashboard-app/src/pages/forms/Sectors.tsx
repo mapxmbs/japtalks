@@ -17,7 +17,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { Sector, sectorService, CreateSectorData, UpdateSectorData } from '../../services/sectorService';
-import { PageTransition, TableSkeleton } from '../../components/ui';
+import { PageTransition, TableSkeleton, Button } from '../../components/ui';
 import toast from 'react-hot-toast';
 
 export const Sectors: React.FC = () => {
@@ -141,15 +141,15 @@ export const Sectors: React.FC = () => {
             </div>
             
             <div className="flex items-center gap-3">
-              <button
+              <Button
                 onClick={handleRefresh}
                 disabled={isRefreshing}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 hover:bg-gray-50 border disabled:opacity-50"
-                style={{ color: '#827F7F', borderColor: '#E5E7EB', backgroundColor: '#FFFFFF' }}
+                variant="outline"
+                icon={RefreshCw}
+                loading={isRefreshing}
               >
-                <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-                <span>Atualizar</span>
-              </button>
+                Atualizar
+              </Button>
               <button
                 onClick={() => setShowCreateModal(true)}
                 className="inline-flex items-center gap-2 px-6 py-3 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"

@@ -332,15 +332,16 @@ export const FormSubmissionsTable: React.FC = () => {
         <div className="min-h-screen bg-gray-50 flex items-center justify-center">
           <div className="text-center">
             <h2 className="text-2xl font-bold text-gray-900 mb-4">Formulário não encontrado</h2>
-          <button
-            onClick={() => navigate('/responses')}
-            className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Voltar para Formulários
-          </button>
+            <button
+              onClick={() => navigate('/responses')}
+              className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Voltar para Formulários
+            </button>
+          </div>
         </div>
-      </div>
+      </PageTransition>
     )
   }
 
@@ -348,10 +349,10 @@ export const FormSubmissionsTable: React.FC = () => {
     <PageTransition>
       <div className="min-h-screen bg-gray-50">
         <div className="flex">
-        <Sidebar user={user} />
-        <div className="flex-1 flex flex-col">
-          <main className="flex-1 p-6">
-            <div className="max-w-7xl mx-auto">
+          <Sidebar user={user} />
+          <div className="flex-1 flex flex-col">
+            <main className="flex-1 p-6">
+              <div className="max-w-7xl mx-auto">
               {/* Header com Breadcrumb */}
               <div className="mb-8">
                 <button
@@ -652,12 +653,12 @@ export const FormSubmissionsTable: React.FC = () => {
                   </div>
                 )}
               </div>
-            </div>
-          </main>
+              </div>
+            </main>
+          </div>
         </div>
       </div>
       <ErrorToast error={errorToast} onDismiss={dismissError} />
-      </div>
     </PageTransition>
   )
 }

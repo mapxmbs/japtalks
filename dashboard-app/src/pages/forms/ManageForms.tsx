@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus, FileText, Edit, Trash2, Eye, Send, RefreshCw, Search, Calendar, Clock, CheckCircle, AlertCircle, Table, Inbox, Grid3X3, List, Activity, Settings } from 'lucide-react';
-import { PageTransition, FormCardSkeletonGrid } from '../../components/ui';
+import { PageTransition, FormCardSkeletonGrid, Button } from '../../components/ui';
 import { Form } from '../../types/form';
 import { formService } from '../../services/formService';
 import { sectorService, Sector } from '../../services/sectorService';
@@ -371,14 +371,15 @@ export const ManageForms: React.FC = () => {
                           <Grid3X3 className="w-5 h-5" />
                         </button>
                       </div>
-                      <button
+                      <Button
                         onClick={handleRefresh}
                         disabled={isRefreshing}
-                        className="btn-outline flex items-center gap-2"
+                        variant="outline"
+                        icon={RefreshCw}
+                        loading={isRefreshing}
                       >
-                        <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-                        <span>Atualizar</span>
-                      </button>
+                        Atualizar
+                      </Button>
                     </div>
                   </div>
 
@@ -420,12 +421,13 @@ export const ManageForms: React.FC = () => {
                     <p className="text-japhub-gray-medium mb-8 max-w-md mx-auto">
                       Tente ajustar os filtros para encontrar o que procura.
                     </p>
-                    <button
+                    <Button
                       onClick={resetFilters}
-                      className="btn-outline inline-flex items-center gap-2 px-8 py-4"
+                      variant="outline"
+                      size="lg"
                     >
-                      <span>Limpar Filtros</span>
-                    </button>
+                      Limpar Filtros
+                    </Button>
                   </div>
                 ) : viewMode === 'list' ? (
                   <div className="space-y-4">

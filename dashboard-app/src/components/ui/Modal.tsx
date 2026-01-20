@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
 
 interface ModalProps {
   isOpen: boolean
@@ -37,8 +38,6 @@ export const Modal: React.FC<ModalProps> = ({
     }
   }, [isOpen, onClose])
 
-  if (!isOpen) return null
-
   const sizeClasses = {
     sm: 'max-w-md',
     md: 'max-w-lg',
@@ -51,54 +50,87 @@ export const Modal: React.FC<ModalProps> = ({
   // e não seja afetado por overflow: hidden ou z-index dos elementos pais
   // z-[100] garante que modais fiquem acima de dropdowns (z-50)
   return createPortal(
-    <div className="fixed inset-0 z-[100] overflow-y-auto">
-      {/* Backdrop - Fundo escurecido clicável para fechar */}
-      <div
-        className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
-        aria-hidden="true"
-      />
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-[100] overflow-y-auto">
+          {/* Backdrop - Fundo escurecido clicável para fechar */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm"
+            onClick={onClose}
+            aria-hidden="true"
+          />
 
-      {/* Container de centralização */}
-      <div className="flex min-h-full items-center justify-center p-4">
-        {/* Modal Content */}
-        <div
-          className={`
-            relative w-full ${sizeClasses[size]} transform overflow-hidden rounded-xl bg-white shadow-2xl transition-all
-            ${isOpen ? 'scale-100 opacity-100' : 'scale-95 opacity-0'}
-          `}
-          onClick={(e) => e.stopPropagation()}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={title ? 'modal-title' : undefined}
-        >
-          {/* Header */}
-          {(title || showCloseButton) && (
-            <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-              {title && (
-                <h3 id="modal-title" className="text-lg font-medium text-gray-900">
-                  {title}
-                </h3>
+          {/* Container de centralização */}
+          <div className="flex min-h-full items-center justify-center p-4">
+            {/* Modal Content */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              transition={{ 
+                type: "spring", 
+                damping: 25, 
+                stiffness: 300,
+                duration: 0.3
+              }}
+              className={`relative w-full ${sizeClasses[size]} overflow-hidden rounded-3xl bg-gradient-to-br from-white via-white to-gray-50/50 shadow-2xl border border-gray-200/50`}
+              style={{
+                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05)'
+              }}
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={title ? 'modal-title' : undefined}
+            >
+              {/* Decorative gradient corner */}
+              <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-blue-100/20 to-purple-100/20 rounded-full blur-3xl -z-0" />
+              {/* Header */}
+              {(title || showCloseButton) && (
+                <div className="relative z-10 flex items-center justify-between border-b border-gray-200/50 bg-gradient-to-r from-transparent to-gray-50/30 px-8 py-5">
+                  {title && (
+                    <motion.h3 
+                      id="modal-title" 
+                      className="text-xl font-black bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 bg-clip-text text-transparent"
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.1 }}
+                    >
+                      {title}
+                    </motion.h3>
+                  )}
+                  {showCloseButton && (
+                    <motion.button
+                      onClick={onClose}
+                      className="text-gray-400 hover:text-gray-700 transition-colors p-2 rounded-xl hover:bg-gradient-to-br hover:from-gray-100 hover:to-gray-200"
+                      aria-label="Fechar modal"
+                      whileHover={{ scale: 1.15, rotate: 90 }}
+                      whileTap={{ scale: 0.9 }}
+                      transition={{ duration: 0.2, type: "spring" }}
+                    >
+                      <X className="w-5 h-5" />
+                    </motion.button>
+                  )}
+                </div>
               )}
-              {showCloseButton && (
-                <button
-                  onClick={onClose}
-                  className="text-gray-400 hover:text-gray-600 transition-colors p-1 rounded-lg hover:bg-gray-100"
-                  aria-label="Fechar modal"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              )}
-            </div>
-          )}
 
-          {/* Content */}
-          <div className="px-6 py-4">
-            {children}
+              {/* Content */}
+              <motion.div 
+                className="relative z-10 px-8 py-6"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.15 }}
+              >
+                {children}
+              </motion.div>
+            </motion.div>
           </div>
         </div>
-      </div>
-    </div>,
+      )}
+    </AnimatePresence>,
     document.body
   )
 }

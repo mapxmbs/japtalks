@@ -1,5 +1,6 @@
 import React from 'react'
 import { LucideIcon } from 'lucide-react'
+import { motion } from 'framer-motion'
 
 export type CardVariant = 'neutral' | 'success' | 'error' | 'info'
 
@@ -60,37 +61,51 @@ export const Card: React.FC<CardProps> = ({
   }
 
   return (
-    <div
+    <motion.div
       onClick={onClick}
       className={`
-        bg-white rounded-lg shadow-md
-        border-2
-        transition-all duration-200
-        ${shouldBeClickable ? 'cursor-pointer hover:shadow-xl' : ''}
+        relative overflow-hidden
+        bg-gradient-to-br from-white via-white to-gray-50/50
+        rounded-2xl shadow-lg border
+        transition-all duration-300
+        ${shouldBeClickable ? 'cursor-pointer' : ''}
         ${className}
       `}
-      style={{ borderColor: 'transparent' }}
-      onMouseEnter={(e) => {
-        if (shouldBeClickable) {
-          e.currentTarget.style.borderColor = hoverBorderColors[variant]
-        }
+      style={{
+        borderColor: '#E5E7EB',
+        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
       }}
-      onMouseLeave={(e) => {
-        if (shouldBeClickable) {
-          e.currentTarget.style.borderColor = 'transparent'
-        }
-      }}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+      whileHover={shouldBeClickable ? { 
+        y: -6, 
+        scale: 1.01,
+        boxShadow: `0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 0 0 1px ${hoverBorderColors[variant]}40`,
+        borderColor: hoverBorderColors[variant]
+      } : {}}
+      whileTap={shouldBeClickable ? { scale: 0.99 } : {}}
     >
+      {/* Decorative gradient corner */}
+      <div 
+        className="absolute top-0 right-0 w-40 h-40 opacity-5 blur-3xl"
+        style={{ background: `linear-gradient(135deg, ${hoverBorderColors[variant]} 0%, transparent 100%)` }}
+      />
+      
       {/* Header (se houver título ou ícone) */}
       {(title || Icon) && (
-        <div className="flex items-center gap-3 px-6 py-4 border-b" style={{ borderColor: '#827F7F20' }}>
+        <div className="relative flex items-center gap-3 px-6 py-5 border-b bg-gradient-to-r from-transparent to-gray-50/30" style={{ borderColor: '#E5E7EB' }}>
           {Icon && (
-            <div className="flex-shrink-0">
-              <Icon className="w-5 h-5" style={{ color: '#827F7F' }} />
-            </div>
+            <motion.div 
+              className="flex-shrink-0 p-2 rounded-lg bg-gradient-to-br from-gray-100 to-gray-50"
+              whileHover={{ scale: 1.1, rotate: 5 }}
+              transition={{ duration: 0.2 }}
+            >
+              <Icon className="w-5 h-5" style={{ color: '#4B5563' }} />
+            </motion.div>
           )}
           {title && (
-            <h3 className="text-lg font-semibold" style={{ color: '#000000' }}>
+            <h3 className="text-lg font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
               {title}
             </h3>
           )}
@@ -101,7 +116,7 @@ export const Card: React.FC<CardProps> = ({
       <div className="p-6">
         {children}
       </div>
-    </div>
+    </motion.div>
   )
 }
 

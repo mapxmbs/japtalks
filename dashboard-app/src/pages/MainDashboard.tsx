@@ -52,13 +52,13 @@ export const MainDashboard: React.FC = () => {
 
   return (
     <PageTransition>
-      <div className="min-h-screen bg-japhub-gray-light">
-        <div className="flex">
-          <Sidebar user={user} />
-          <div className="flex-1 flex flex-col min-w-0">
-            <main className="flex-1 overflow-y-auto">
-              <div className="p-6 lg:p-8 xl:p-10">
-                <div className="max-w-7xl mx-auto space-y-8">
+    <div className="min-h-screen bg-japhub-gray-light">
+      <div className="flex">
+        <Sidebar user={user} />
+        <div className="flex-1 flex flex-col min-w-0">
+          <main className="flex-1 overflow-y-auto">
+            <div className="p-6 lg:p-8 xl:p-10">
+              <div className="max-w-7xl mx-auto space-y-8">
                   {isLoading ? (
                     <>
                       {/* Hero Section Skeleton */}
@@ -95,23 +95,23 @@ export const MainDashboard: React.FC = () => {
                     </>
                   ) : (
                     <>
-                      {/* Hero Section */}
-                      <HeroSection user={user} stats={stats} />
+                {/* Hero Section */}
+                <HeroSection user={user} stats={stats} />
 
-                      {/* Quick Stats */}
-                      <QuickStats stats={stats} />
+                {/* Quick Stats */}
+                <QuickStats stats={stats} />
 
-                      {/* Navigation Cards */}
-                      <NavigationCards stats={stats} />
+                {/* Navigation Cards */}
+                <NavigationCards stats={stats} />
                     </>
                   )}
-                </div>
               </div>
-            </main>
-          </div>
+            </div>
+          </main>
         </div>
-        <ErrorToast error={errorToast} onDismiss={dismissError} />
       </div>
+      <ErrorToast error={errorToast} onDismiss={dismissError} />
+    </div>
     </PageTransition>
   )
 }

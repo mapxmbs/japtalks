@@ -9,22 +9,22 @@ interface PageTransitionProps {
 const pageVariants = {
   initial: {
     opacity: 0,
-    y: 10,
+    y: 8,
   },
-  in: {
+  animate: {
     opacity: 1,
     y: 0,
   },
-  out: {
+  exit: {
     opacity: 0,
-    y: -10,
+    y: -8,
   },
 }
 
 const pageTransition = {
   type: 'tween',
-  ease: 'anticipate',
-  duration: 0.3,
+  ease: [0.4, 0, 0.2, 1],
+  duration: 0.25,
 }
 
 export const PageTransition: React.FC<PageTransitionProps> = ({ 
@@ -34,11 +34,16 @@ export const PageTransition: React.FC<PageTransitionProps> = ({
   return (
     <motion.div
       initial="initial"
-      animate="in"
-      exit="out"
+      animate="animate"
+      exit="exit"
       variants={pageVariants}
       transition={pageTransition}
       className={className}
+      style={{ 
+        width: '100%', 
+        height: '100%',
+        minHeight: '100vh'
+      }}
     >
       {children}
     </motion.div>
