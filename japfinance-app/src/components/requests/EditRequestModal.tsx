@@ -18,6 +18,12 @@ interface CostCenter {
   code: string;
   description: string | null;
   budgetTotal: number;
+  metadata?: {
+    skipCompliance?: boolean;
+    hideExpenseUnit?: boolean;
+    itemsAreSuppliers?: boolean;
+    requiresCompanyOnly?: boolean;
+  } | null;
   balances?: Array<{
     budgetYear: number;
     budgetTotal: number;
