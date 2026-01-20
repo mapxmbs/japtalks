@@ -262,26 +262,54 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         throw new Error('Token não encontrado')
       }
 
-      // Em desenvolvimento, usar dados mockados
-      // TODO: Implementar chamada real para API quando backend estiver pronto
-      const mockUser = {
-        id: 'mock-user-1',
-        email: 'admin@japura.com.br',
-        name: 'Administrador JAPHub',
-        picture: 'https://via.placeholder.com/150',
-        role: UserRole.ADMIN,
-        domain: 'japura.com.br',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
+      // Chamada real para API
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001'}/api/auth/me`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      })
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          // Token inválido ou expirado
+          localStorage.removeItem('japhub_token')
+          setUser(null)
+          throw new Error('Sessão expirada. Faça login novamente.')
+        }
+        throw new Error(`Erro ao buscar dados do usuário: ${response.statusText}`)
+      }
+
+      const result = await response.json()
+      
+      if (!result.success || !result.data) {
+        throw new Error(result.message || 'Erro ao buscar dados do usuário')
+      }
+
+      // Mapear dados da API para o formato esperado
+      const userData = result.data
+      const user: User = {
+        id: userData.id,
+        email: userData.email,
+        name: userData.name,
+        picture: userData.picture || `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name)}&background=2563eb&color=fff`,
+        role: userData.role as UserRole,
+        domain: userData.email.split('@')[1] || '',
+        createdAt: userData.createdAt || new Date().toISOString(),
+        updatedAt: userData.updatedAt || new Date().toISOString()
       }
       
-      setUser(mockUser)
+      setUser(user)
       setError(null)
-    } catch (error) {
+    } catch (error: any) {
       console.error('Erro ao atualizar dados do usuário:', error)
-      setError('Erro ao atualizar dados do usuário')
-      localStorage.removeItem('japhub_token')
-      setUser(null)
+      setError(error.message || 'Erro ao atualizar dados do usuário')
+      // Não remover token automaticamente - pode ser erro de rede
+      if (error.message?.includes('Sessão expirada')) {
+        localStorage.removeItem('japhub_token')
+        setUser(null)
+      }
       throw error
     }
   }
