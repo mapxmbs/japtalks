@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 import { japFinanceApi, costCentersApi } from '../../services/japFinanceApi';
 import { PaymentRequest, UpdatePaymentRequestPayload, PaymentRequestType } from '../../services/types';
 import { getDueDateLabel } from '../../utils/transformers';
+import { getUser } from '@japhub/shared';
 
 interface CostCenter {
   id: string;
@@ -236,7 +237,8 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
           return;
         }
         
-        const departmentId = request?.departmentId ?? undefined;
+        // Usar o departamento selecionado no formulário ou o do request
+        const departmentId = selectedDepartmentId || request?.departmentId || undefined;
         const centers = await costCentersApi.listCostCenters(departmentId);
         setCostCenters(centers);
       } catch (error) {
@@ -250,13 +252,24 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
     if (isOpen) {
       fetchCostCenters();
     }
-  }, [isOpen, request?.departmentId, isComprasGastos2025]);
+  }, [isOpen, selectedDepartmentId, request?.departmentId, isComprasGastos2025]);
 
-  const canEdit = request && 
-    request.status !== 'PAID' && 
-    request.status !== 'CLOSED' && 
-    request.status !== 'CANCELED' &&
-    !(request.complianceReviews?.[0]?.status === 'APPROVED');
+  // Verificar se o usuário é administrador
+  const user = getUser();
+  const isAdmin = user?.role === 'admin';
+
+  // Administradores podem editar mesmo com compliance aprovado, mas não podem editar solicitações canceladas
+  // Usuários normais têm as restrições originais
+  const canEdit = request && (
+    isAdmin 
+      ? request.status !== 'CANCELED' // Admins podem editar tudo exceto CANCELED
+      : (
+          request.status !== 'PAID' && 
+          request.status !== 'CLOSED' && 
+          request.status !== 'CANCELED' &&
+          !(request.complianceReviews?.[0]?.status === 'APPROVED')
+        )
+  );
 
   const onSubmit = handleSubmit(async (payload) => {
     if (!request || !canEdit) {
@@ -360,10 +373,12 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
             <div>
               <p className="font-medium text-error-900">Não é possível editar esta solicitação</p>
               <p className="text-sm text-error-700 mt-1">
-                {request.complianceReviews?.[0]?.status === 'APPROVED'
-                  ? 'Solicitações com compliance concluído não podem ser editadas.'
-                  : request.status === 'PAID' || request.status === 'CLOSED' || request.status === 'CANCELED'
-                  ? `Solicitações com status ${request.status} não podem ser editadas.`
+                {request.status === 'CANCELED'
+                  ? 'Solicitações canceladas não podem ser editadas.'
+                  : request.complianceReviews?.[0]?.status === 'APPROVED'
+                  ? 'Solicitações com compliance concluído não podem ser editadas por usuários normais. Administradores podem editar.'
+                  : request.status === 'PAID' || request.status === 'CLOSED'
+                  ? `Solicitações com status ${request.status} não podem ser editadas por usuários normais. Administradores podem editar.`
                   : 'Não é possível editar esta solicitação.'}
               </p>
             </div>
@@ -375,10 +390,11 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
             {/* Seção: Departamento e Unidade */}
             <div className="grid gap-3 md:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm">
-                <span>Departamento</span>
+                <span>Departamento {isAdmin && <span className="text-xs text-info-600">(Admin pode editar)</span>}</span>
                 <select
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200 disabled:bg-neutral-50 disabled:text-neutral-500"
                   {...register('departmentId')}
+                  disabled={!canEdit}
                 >
                   <option value="">Selecione um departamento</option>
                   {departments.map((department) => (
@@ -420,7 +436,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
 
             <div className="grid gap-3">
               <label className="flex flex-col gap-1 text-sm">
-                <span>Centro de custo {!isComprasGastos2025 && '*'}</span>
+                <span>Centro de custo {!isComprasGastos2025 && '*'} {isAdmin && <span className="text-xs text-info-600">(Admin pode editar)</span>}</span>
                 {isComprasGastos2025 ? (
                   <div className="rounded-xl border border-info-200 bg-info-50 px-3 py-2 text-sm text-info-700">
                     Centro de custo não é necessário para "Compras e gastos 2025".
@@ -431,8 +447,9 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                   </div>
                 ) : (
                   <select
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200 disabled:bg-neutral-50 disabled:text-neutral-500"
                     {...register('costCenter', { required: !isComprasGastos2025 })}
+                    disabled={!canEdit}
                   >
                     <option value="">Selecione um centro de custo</option>
                     {costCenters.map((cc) => (

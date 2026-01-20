@@ -1857,6 +1857,13 @@ export class JAPFinanceService {
 
   static async updatePaymentRequest(id: string, data: UpdatePaymentRequestInput, userId: string) {
     return prisma.$transaction(async (tx) => {
+      // Verificar se o usuário é administrador
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: { role: true }
+      });
+      const isAdmin = user?.role === 'admin';
+
       const existing = await tx.paymentRequest.findUnique({
         where: { id },
         include: {
@@ -1881,6 +1888,7 @@ export class JAPFinanceService {
 
       // Validações de negócio: não permitir editar em certos status
       // EXCETO para invoiceLaunched que pode ser atualizado mesmo em PAID/CLOSED
+      // EXCETO para administradores que podem editar mesmo em PAID/CLOSED (mas não CANCELED)
       const nonEditableStatuses: PaymentRequestStatusEnum[] = [
         PaymentRequestStatus.PAID,
         PaymentRequestStatus.CLOSED,
@@ -1892,16 +1900,21 @@ export class JAPFinanceService {
         'invoiceLaunched' in data;
 
       // Permitir atualizar apenas invoiceLaunched quando status é PAID ou CLOSED
+      // Administradores podem editar mesmo em PAID/CLOSED (mas não CANCELED)
       if (nonEditableStatuses.includes(existing.status as PaymentRequestStatusEnum) && !isOnlyInvoiceLaunchedUpdate) {
-        throw new Error(`Não é possível editar uma solicitação com status ${existing.status}.`);
+        // Administradores podem editar mesmo em PAID/CLOSED, mas não em CANCELED
+        if (existing.status === PaymentRequestStatus.CANCELED || !isAdmin) {
+          throw new Error(`Não é possível editar uma solicitação com status ${existing.status}.`);
+        }
       }
 
       // Não permitir editar após compliance aprovado e schedule criado
       // EXCETO para invoiceLaunched que pode ser atualizado mesmo nesses casos
+      // EXCETO para administradores que podem editar mesmo nesses casos
       const lastCompliance = existing.complianceReviews?.[0];
       const hasActiveSchedule = existing.schedules && existing.schedules.length > 0;
 
-      if (lastCompliance?.status === PaymentComplianceStatus.APPROVED && hasActiveSchedule && !isOnlyInvoiceLaunchedUpdate) {
+      if (lastCompliance?.status === PaymentComplianceStatus.APPROVED && hasActiveSchedule && !isOnlyInvoiceLaunchedUpdate && !isAdmin) {
         throw new Error('Não é possível editar uma solicitação após compliance aprovado e pagamento programado.');
       }
 
