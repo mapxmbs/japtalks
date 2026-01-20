@@ -28,19 +28,10 @@ class GoogleAuthService {
   async login(): Promise<GoogleAuthResponse> {
     // Integrar com o Google Auth real do backend
     try {
-      // Simular token Google (em produção viria do Google OAuth)
-      const mockGoogleToken = 'mock-google-id-token-' + Date.now()
-      
-      // Enviar token para o backend verificar
-      const response = await fetch(`${API_BASE_URL}/auth/google/verify`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          token: mockGoogleToken
-        })
-      })
+      // TODO: Integrar com Google Identity Services para obter token real
+      // Por enquanto, redirecionar para o endpoint de autenticação do backend
+      // ou usar o componente GoogleAuth do shared
+      throw new Error('Login com Google deve ser feito através do componente GoogleAuth. Use o método signIn() do googleAuthService do dashboard-app como referência.')
 
       if (!response.ok) {
         throw new Error('Erro ao fazer login com Google')
@@ -76,8 +67,32 @@ class GoogleAuthService {
   }
 
   async refreshToken(): Promise<string> {
-    // Simular refresh token
-    return 'mock-refreshed-token-' + Date.now()
+    const refreshToken = localStorage.getItem('japhub_refresh_token')
+    if (!refreshToken) {
+      throw new Error('Refresh token não encontrado')
+    }
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ refreshToken })
+      })
+
+      if (!response.ok) {
+        throw new Error('Erro ao renovar token')
+      }
+
+      const data = await response.json()
+      const newToken = data.data.token
+      localStorage.setItem('japhub_token', newToken)
+      return newToken
+    } catch (error) {
+      console.error('Erro ao renovar token:', error)
+      throw error
+    }
   }
 
   isAuthenticated(): boolean {
