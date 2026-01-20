@@ -13,7 +13,6 @@ import { Sectors } from './pages/forms/Sectors'
 import { FormBuilder } from './pages/forms/FormBuilder'
 import { ManageForms } from './pages/forms/ManageForms'
 import { FormApprovals } from './pages/FormApprovals'
-import { VehicleMaintenance } from './pages/VehicleMaintenance'
 import { Login } from './pages/Login'
 import { Loading } from './components/ui/Loading'
 import { ErrorBoundary } from '@japhub/shared'
@@ -332,7 +331,6 @@ function App() {
                 <Route path="/forms/:formId/dashboard" element={<MainDashboard />} />
                 <Route path="/inbox" element={<InboxPage />} />
                 <Route path="/approvals" element={<FormApprovals />} />
-                <Route path="/vehicles/maintenance" element={<VehicleMaintenance />} />
                 
                 {/* Rotas antigas mantidas para compatibilidade */}
                 <Route path="/responses-old" element={<ResponsesTable />} />
