@@ -117,13 +117,62 @@ class ReportsApiService {
 
   async exportData(filters: ReportFilters, format: 'excel' | 'pdf' | 'csv'): Promise<void> {
     try {
-      await this.apiClient.post('/dashboard/reports/export', {
-        format,
-        filters
+      // Fazer requisição com responseType blob para receber arquivo
+      const response = await fetch(`${API_BASE_URL}/dashboard/reports/export`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('japhub_token') || ''}`
+        },
+        body: JSON.stringify({
+          format,
+          filters
+        })
       })
+
+      if (!response.ok) {
+        throw new Error(`Erro ao exportar: ${response.statusText}`)
+      }
+
+      // Verificar se a resposta é um arquivo (blob)
+      const contentType = response.headers.get('content-type') || ''
+      const contentDisposition = response.headers.get('content-disposition') || ''
       
-      // TODO: Implementar download do arquivo quando o endpoint suportar
-      console.log('Exportação solicitada com sucesso')
+      // Extrair nome do arquivo do header Content-Disposition
+      let filename = `export_${new Date().toISOString().split('T')[0]}`
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)
+        if (filenameMatch && filenameMatch[1]) {
+          filename = filenameMatch[1].replace(/['"]/g, '')
+          // Decodificar URI se necessário
+          try {
+            filename = decodeURIComponent(filename)
+          } catch {
+            // Se falhar, usar como está
+          }
+        }
+      }
+
+      // Adicionar extensão se não tiver
+      if (!filename.includes('.')) {
+        const extensions: Record<string, string> = {
+          excel: '.xlsx',
+          pdf: '.pdf',
+          csv: '.csv'
+        }
+        filename += extensions[format] || ''
+      }
+
+      // Criar blob e fazer download
+      const blob = await response.blob()
+      const url = window.URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
     } catch (error) {
       const apiError = this.errorHandler.handle(error, '/dashboard/reports/export')
       console.error('Erro ao exportar dados:', apiError)
