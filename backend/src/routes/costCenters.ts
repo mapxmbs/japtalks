@@ -748,7 +748,7 @@ router.post(
           const { CostCenterService } = await import('../services/japfinance/costCenterService');
           try {
             const { processedItems: budgetItems } = await CostCenterService.parseSpreadsheet(req.file.buffer);
-            const totalAnual = budgetItems.reduce((sum, item) => sum + (item.totalAnual || 0), 0);
+            const totalAnual = budgetItems.reduce((sum: number, item: any) => sum + (item.totalAnual || 0), 0);
             calculatedBudgetTotal = totalAnual;
           } catch (error: any) {
             // Se não conseguir processar como planilha de orçamento, usar apenas os itens
