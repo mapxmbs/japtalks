@@ -1084,25 +1084,27 @@ export class JAPFinanceService {
         }
       }
 
-      // Validação adicional: Para IMPOSTOS FEDERAIS, verificar se está nos departamentos permitidos (DP Japurá ou DP MSM)
+      // Validação adicional: Para IMPOSTOS FEDERAIS e FGTS, verificar se está nos departamentos permitidos (DP Japurá ou DP MSM)
       // Se não estiver, CNPJ e fornecedor são obrigatórios
       if (data.item) {
         const itemNormalized = data.item.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
+        const isFGTS = itemNormalized.includes('FGTS');
         
-        if (isImpostosFederais && departmentName) {
+        if ((isImpostosFederais || isFGTS) && departmentName) {
           const departmentNormalized = normalizeDepartmentName(departmentName);
           const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
           const isDPMSM = departmentNormalized.includes('DP') && departmentNormalized.includes('MSM');
-          const isImpostosFederaisInAllowedDepts = isDPJapura || isDPMSM;
+          const isInAllowedDepts = isDPJapura || isDPMSM;
           
-          // Se for IMPOSTOS FEDERAIS mas não estiver nos departamentos permitidos, CNPJ e fornecedor são obrigatórios
-          if (!isImpostosFederaisInAllowedDepts) {
+          // Se for IMPOSTOS FEDERAIS ou FGTS mas não estiver nos departamentos permitidos, CNPJ e fornecedor são obrigatórios
+          if (!isInAllowedDepts) {
+            const itemName = isImpostosFederais ? 'IMPOSTOS FEDERAIS' : 'FGTS';
             if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
-              throw new Error('Fornecedor é obrigatório para IMPOSTOS FEDERAIS fora dos departamentos DP Japurá e DP MSM.');
+              throw new Error(`Fornecedor é obrigatório para ${itemName} fora dos departamentos DP Japurá e DP MSM.`);
             }
             if (!data.supplierCnpj || (typeof data.supplierCnpj === 'string' && !data.supplierCnpj.trim())) {
-              throw new Error('CNPJ é obrigatório para IMPOSTOS FEDERAIS fora dos departamentos DP Japurá e DP MSM.');
+              throw new Error(`CNPJ é obrigatório para ${itemName} fora dos departamentos DP Japurá e DP MSM.`);
             }
           }
         }

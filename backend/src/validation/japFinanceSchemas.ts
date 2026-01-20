@@ -190,16 +190,17 @@ export const CreatePaymentRequestSchema = z.object({
   };
 
   // No JAPPAY (requestType === 'SUPPLIER'), fornecedor é obrigatório
-  // Exceto quando o item for "EMPRÉSTIMO COLABORADORES", "LIQUIDO RESCISÕES", "IMPOSTOS FEDERAIS" ou quando o método de pagamento for cartão de crédito
-  // Nota: Para IMPOSTOS FEDERAIS, a validação do departamento (DP Japurá ou DP MSM) é feita no service
+  // Exceto quando o item for "EMPRÉSTIMO COLABORADORES", "LIQUIDO RESCISÕES", "IMPOSTOS FEDERAIS", "FGTS" ou quando o método de pagamento for cartão de crédito
+  // Nota: Para IMPOSTOS FEDERAIS e FGTS, a validação do departamento (DP Japurá ou DP MSM) é feita no service
   if (data.requestType === 'SUPPLIER') {
-    // Verificar se o item é "EMPRÉSTIMO COLABORADORES", "LIQUIDO RESCISÕES" ou "IMPOSTOS FEDERAIS" (case-insensitive, sem acentos)
+    // Verificar se o item é "EMPRÉSTIMO COLABORADORES", "LIQUIDO RESCISÕES", "IMPOSTOS FEDERAIS" ou "FGTS" (case-insensitive, sem acentos)
     const itemNormalized = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
     const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
     const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
     const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
+    const isFGTS = itemNormalized.includes('FGTS');
     const isCardPayment = data.paymentMethod === 'CARD';
-    const shouldSkipSupplierValidation = isEmprestimoColaboradores || isLiquidoRescisoes || isImpostosFederais || isCardPayment;
+    const shouldSkipSupplierValidation = isEmprestimoColaboradores || isLiquidoRescisoes || isImpostosFederais || isFGTS || isCardPayment;
     
     if (!shouldSkipSupplierValidation) {
       if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
