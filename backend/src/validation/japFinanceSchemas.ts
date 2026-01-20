@@ -193,6 +193,8 @@ export const CreatePaymentRequestSchema = z.object({
   // Exceto quando o item for "EMPRÉSTIMO COLABORADORES", "LIQUIDO RESCISÕES", "IMPOSTOS FEDERAIS", "FGTS" ou quando o método de pagamento for cartão de crédito
   // Nota: Para IMPOSTOS FEDERAIS e FGTS, a validação do departamento (DP Japurá ou DP MSM) é feita no service
   // Nota: Para departamentos "Fiscal Japurá" e "Fiscal MSM", fornecedor e CNPJ são opcionais (validação feita no service)
+  // IMPORTANTE: A validação de obrigatoriedade de fornecedor e CNPJ é feita no service, pois o schema não tem acesso ao nome do departamento
+  // O schema apenas valida o formato quando os campos são fornecidos
   if (data.requestType === 'SUPPLIER') {
     // Verificar se o item é "EMPRÉSTIMO COLABORADORES", "LIQUIDO RESCISÕES", "IMPOSTOS FEDERAIS" ou "FGTS" (case-insensitive, sem acentos)
     const itemNormalized = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
@@ -203,34 +205,10 @@ export const CreatePaymentRequestSchema = z.object({
     const isCardPayment = data.paymentMethod === 'CARD';
     const shouldSkipSupplierValidation = isEmprestimoColaboradores || isLiquidoRescisoes || isImpostosFederais || isFGTS || isCardPayment;
     
-    if (!shouldSkipSupplierValidation) {
-      if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
-        ctx.addIssue({
-          path: ['supplierName'],
-          code: z.ZodIssueCode.custom,
-          message: 'Fornecedor é obrigatório no JAPPAY.'
-        });
-      }
-      
-      if (!data.supplierCnpj || (typeof data.supplierCnpj === 'string' && !data.supplierCnpj.trim())) {
-        ctx.addIssue({
-          path: ['supplierCnpj'],
-          code: z.ZodIssueCode.custom,
-          message: 'CNPJ é obrigatório no JAPPAY.'
-        });
-      } else if (data.supplierCnpj) {
-        // Validar formato do CNPJ quando fornecido
-        const digitsOnly = data.supplierCnpj.replace(/[^\d]/g, '');
-        if (digitsOnly.length !== 14) {
-          ctx.addIssue({
-            path: ['supplierCnpj'],
-            code: z.ZodIssueCode.custom,
-            message: 'CNPJ deve ter 14 dígitos.'
-          });
-        }
-      }
-    } else if (data.supplierCnpj) {
-      // Se CNPJ foi preenchido mesmo sendo opcional, validar formato
+    // A validação de obrigatoriedade é feita no service (que tem acesso ao nome do departamento)
+    // Aqui apenas validamos o formato quando os campos são fornecidos
+    if (data.supplierCnpj && data.supplierCnpj.trim()) {
+      // Validar formato do CNPJ quando fornecido
       const digitsOnly = data.supplierCnpj.replace(/[^\d]/g, '');
       if (digitsOnly.length !== 14) {
         ctx.addIssue({
@@ -239,6 +217,14 @@ export const CreatePaymentRequestSchema = z.object({
           message: 'CNPJ deve ter 14 dígitos.'
         });
       }
+    }
+    
+    // Para casos onde sabemos que é opcional (EMPRÉSTIMO, LIQUIDO RESCISÕES, IMPOSTOS FEDERAIS, FGTS, CARD),
+    // não exigimos no schema. Para outros casos, a validação de obrigatoriedade será feita no service.
+    // Isso permite que departamentos como "Fiscal Japurá" e "Fiscal MSM" sejam tratados corretamente no service.
+    if (!shouldSkipSupplierValidation) {
+      // Não validamos obrigatoriedade aqui - deixamos o service fazer essa validação
+      // pois o service tem acesso ao nome do departamento para verificar se é Fiscal Japurá/MSM
     }
   }
   

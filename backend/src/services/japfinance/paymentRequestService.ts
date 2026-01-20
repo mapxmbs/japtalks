@@ -1088,6 +1088,28 @@ export class JAPFinanceService {
       const isFiscalJapura = departmentName ? normalizeDepartmentName(departmentName).includes('FISCAL') && normalizeDepartmentName(departmentName).includes('JAPURA') : false;
       const isFiscalMSM = departmentName ? normalizeDepartmentName(departmentName).includes('FISCAL') && normalizeDepartmentName(departmentName).includes('MSM') : false;
       
+      // Para SUPPLIER nos departamentos Fiscal Japurá ou Fiscal MSM, fornecedor e CNPJ são opcionais
+      // Verificar outros casos onde fornecedor e CNPJ são obrigatórios
+      if (data.requestType === 'SUPPLIER' && !isFiscalJapura && !isFiscalMSM) {
+        // Verificar se é EMPRÉSTIMO COLABORADORES ou LIQUIDO RESCISÕES no DP Japurá
+        const itemNormalized = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+        const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
+        const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
+        const departmentNormalized = departmentName ? normalizeDepartmentName(departmentName) : '';
+        const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
+        const isCardPayment = data.paymentMethod === 'CARD';
+        
+        // Se não for nenhum dos casos especiais, fornecedor e CNPJ são obrigatórios
+        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isCardPayment) {
+          if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
+            throw new Error('Fornecedor é obrigatório no JAPPAY.');
+          }
+          if (!data.supplierCnpj || (typeof data.supplierCnpj === 'string' && !data.supplierCnpj.trim())) {
+            throw new Error('CNPJ é obrigatório no JAPPAY.');
+          }
+        }
+      }
+      
       // Validação adicional: Para IMPOSTOS FEDERAIS e FGTS, verificar se está nos departamentos permitidos (DP Japurá ou DP MSM)
       // Se não estiver, CNPJ e fornecedor são obrigatórios
       // NOTA: Para departamentos Fiscal Japurá e Fiscal MSM, fornecedor e CNPJ são sempre opcionais
