@@ -5,7 +5,8 @@ import { Sidebar } from '../components/dashboard/Sidebar'
 import { Charts } from '../components/reports/Charts'
 import { DataTable } from '../components/reports/DataTable'
 import { ExportButton } from '../components/reports/ExportButton'
-import { LoadingSpinner, ErrorToast, useErrorToast } from '@japhub/shared'
+import { ErrorToast, useErrorToast } from '@japhub/shared'
+import { PageTransition, ChartSkeleton, TableSkeleton } from '../components/ui'
 import { FormSubmission } from '../types/form'
 import { reportsApi } from '../services/reportsApi'
 
@@ -59,13 +60,10 @@ export const ReportsDashboard: React.FC = () => {
     }
   }
 
-  if (isLoading) {
-    return <LoadingSpinner />
-  }
-
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="flex">
+    <PageTransition>
+      <div className="min-h-screen bg-gray-50">
+        <div className="flex">
         <Sidebar user={user} />
         
         <div className="flex-1 flex flex-col">
@@ -88,11 +86,19 @@ export const ReportsDashboard: React.FC = () => {
 
               {/* Charts */}
               <div className="mb-8">
-                <Charts submissions={submissions || []} />
+                {isLoading ? (
+                  <ChartSkeleton />
+                ) : (
+                  <Charts submissions={submissions || []} />
+                )}
               </div>
 
               {/* Data Table */}
               <div className="card">
+                {isLoading ? (
+                  <TableSkeleton rows={5} cols={4} />
+                ) : (
+                  <>
                 <div className="px-6 py-4 border-b border-gray-200">
                   <h3 className="text-lg font-medium text-gray-900">
                     Dados Detalhados
@@ -103,6 +109,8 @@ export const ReportsDashboard: React.FC = () => {
                   filters={filters}
                   onFiltersChange={setFilters}
                 />
+                  </>
+                )}
               </div>
             </div>
           </main>
@@ -111,6 +119,7 @@ export const ReportsDashboard: React.FC = () => {
       
       {/* Error Toast */}
       <ErrorToast error={errorToast} onDismiss={dismissError} />
-    </div>
+      </div>
+    </PageTransition>
   )
 }

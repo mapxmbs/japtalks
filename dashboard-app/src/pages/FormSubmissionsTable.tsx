@@ -3,7 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { usePermissions } from '../contexts/PermissionContext'
 import { Sidebar } from '../components/dashboard/Sidebar'
-import { LoadingSpinner, ErrorToast, useErrorToast } from '@japhub/shared'
+import { ErrorToast, useErrorToast } from '@japhub/shared'
+import { PageTransition, TableSkeleton } from '../components/ui'
 import { FormSubmission } from '../types/form'
 import { dashboardApi } from '../services/dashboardApi'
 import { exportData } from '../utils/exportUtils'
@@ -317,17 +318,20 @@ export const FormSubmissionsTable: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <LoadingSpinner />
-      </div>
+      <PageTransition>
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+          <TableSkeleton rows={5} cols={4} />
+        </div>
+      </PageTransition>
     )
   }
 
   if (!form) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Formulário não encontrado</h2>
+      <PageTransition>
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">Formulário não encontrado</h2>
           <button
             onClick={() => navigate('/responses')}
             className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700"
@@ -341,8 +345,9 @@ export const FormSubmissionsTable: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="flex">
+    <PageTransition>
+      <div className="min-h-screen bg-gray-50">
+        <div className="flex">
         <Sidebar user={user} />
         <div className="flex-1 flex flex-col">
           <main className="flex-1 p-6">
@@ -652,7 +657,8 @@ export const FormSubmissionsTable: React.FC = () => {
         </div>
       </div>
       <ErrorToast error={errorToast} onDismiss={dismissError} />
-    </div>
+      </div>
+    </PageTransition>
   )
 }
 

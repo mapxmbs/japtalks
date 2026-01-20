@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { usePermissions } from '../contexts/PermissionContext'
 import { Sidebar } from '../components/dashboard/Sidebar'
-import { LoadingSpinner, ErrorToast, useErrorToast } from '@japhub/shared'
+import { ErrorToast, useErrorToast } from '@japhub/shared'
+import { PageTransition, TableSkeleton } from '../components/ui'
 import { FormSubmission } from '../types/form'
 import { dashboardApi } from '../services/dashboardApi'
 
@@ -141,13 +142,20 @@ export const ResponsesTable: React.FC = () => {
   }
 
   if (isLoading && !selectedForm) {
-    return <LoadingSpinner />
+    return (
+      <PageTransition>
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+          <TableSkeleton rows={5} cols={4} />
+        </div>
+      </PageTransition>
+    )
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="flex">
-        <Sidebar user={user} />
+    <PageTransition>
+      <div className="min-h-screen bg-gray-50">
+        <div className="flex">
+          <Sidebar user={user} />
         <div className="flex-1 flex flex-col">
           <main className="flex-1 p-6">
             <div className="max-w-7xl mx-auto">
@@ -341,7 +349,8 @@ export const ResponsesTable: React.FC = () => {
         </div>
       </div>
       <ErrorToast error={errorToast} onDismiss={dismissError} />
-    </div>
+      </div>
+    </PageTransition>
   )
 }
 

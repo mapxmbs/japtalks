@@ -8,7 +8,9 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePermissions } from '../contexts/PermissionContext';
 import { Sidebar } from '../components/dashboard/Sidebar';
-import { LoadingSpinner, ErrorToast, useErrorToast } from '@japhub/shared';
+import { ErrorToast, useErrorToast } from '@japhub/shared';
+import { PageTransition, LoadingState, StatsCardSkeletonGrid, ListSkeleton } from '../components/ui';
+import { SearchBar } from '../components/ui/SearchBar';
 import ApprovalConfigModal from '../components/ApprovalConfigModal';
 
 interface Form {
@@ -140,38 +142,11 @@ export const FormApprovals: React.FC = () => {
     return true; // 'all'
   });
 
-  if (loading) {
-    return <LoadingSpinner />
-  }
-
-  if (error) {
-    return (
+  return (
+    <PageTransition>
       <div className="min-h-screen bg-gray-50">
         <div className="flex">
           <Sidebar user={user} />
-          <div className="flex-1 flex items-center justify-center">
-            <div className="text-center max-w-md">
-              <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-                <p className="font-bold">Erro ao carregar página</p>
-                <p className="text-sm mt-2">{error}</p>
-              </div>
-              <button
-                onClick={loadForms}
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-              >
-                Tentar Novamente
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="flex">
-        <Sidebar user={user} />
         
         <div className="flex-1">
           {/* Header */}
@@ -197,36 +172,50 @@ export const FormApprovals: React.FC = () => {
 
           {/* Content */}
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            {/* Search and Filters */}
-            <div className="mb-6 space-y-4">
-              {/* Search Bar */}
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
+            {loading ? (
+              <>
+                {/* Search and Filters Skeleton */}
+                <div className="mb-6 space-y-4">
+                  <div className="h-12 bg-gray-200 rounded-lg animate-pulse" />
+                  <div className="h-12 bg-gray-200 rounded-lg animate-pulse" />
                 </div>
-                <input
-                  type="text"
-                  placeholder="Buscar formulários por título ou descrição..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="block w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg text-sm transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-                {searchTerm && (
-                  <button
-                    onClick={() => setSearchTerm('')}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center transition-colors hover:opacity-70 text-gray-400"
-                  >
-                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
-                )}
-              </div>
 
-              {/* Filter Tabs */}
-              <div className="flex space-x-1 p-1 rounded-xl border bg-white border-gray-200">
+                {/* Stats Skeleton */}
+                <StatsCardSkeletonGrid count={3} />
+
+                {/* List Skeleton */}
+                <div className="mt-8">
+                  <ListSkeleton items={5} />
+                </div>
+              </>
+            ) : error ? (
+              <div className="flex items-center justify-center min-h-[400px]">
+                <div className="text-center max-w-md">
+                  <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+                    <p className="font-bold">Erro ao carregar página</p>
+                    <p className="text-sm mt-2">{error}</p>
+                  </div>
+                  <button
+                    onClick={loadForms}
+                    className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                  >
+                    Tentar Novamente
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Search and Filters */}
+                <div className="mb-6 space-y-4">
+                  {/* Search Bar */}
+                  <SearchBar
+                    value={searchTerm}
+                    onChange={setSearchTerm}
+                    placeholder="Buscar formulários por título ou descrição..."
+                  />
+
+                  {/* Filter Tabs */}
+                  <div className="flex space-x-1 p-1 rounded-xl border bg-white border-gray-200">
                 <button
                   onClick={() => setFilterStatus('all')}
                   className={`flex-1 px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
@@ -251,11 +240,11 @@ export const FormApprovals: React.FC = () => {
                 >
                   Sem Aprovação ({forms.filter(f => !f.approvalWorkflow?.requiresApproval).length})
                 </button>
-              </div>
-            </div>
+                  </div>
+                </div>
 
-            {/* Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                {/* Stats */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
               <div className="rounded-lg shadow-md p-6 border bg-white border-gray-200">
                 <div className="flex items-center">
                   <div className="flex-shrink-0 rounded-lg p-3 shadow-md bg-gray-800">
@@ -319,21 +308,21 @@ export const FormApprovals: React.FC = () => {
               </div>
             </div>
 
-            {/* Results Count */}
-            {searchTerm && (
-              <div className="mb-4 text-sm text-gray-600">
-                {filteredForms.length === 0 ? (
-                  <span className="text-red-600">Nenhum resultado encontrado para "{searchTerm}"</span>
-                ) : (
-                  <span>
-                    Mostrando <strong>{filteredForms.length}</strong> de <strong>{forms.length}</strong> formulários
-                  </span>
+                {/* Results Count */}
+                {searchTerm && (
+                  <div className="mb-4 text-sm text-gray-600">
+                    {filteredForms.length === 0 ? (
+                      <span className="text-red-600">Nenhum resultado encontrado para "{searchTerm}"</span>
+                    ) : (
+                      <span>
+                        Mostrando <strong>{filteredForms.length}</strong> de <strong>{forms.length}</strong> formulários
+                      </span>
+                    )}
+                  </div>
                 )}
-              </div>
-            )}
 
-            {/* Lista de Formulários - Cards */}
-            {filteredForms.length === 0 ? (
+                {/* Lista de Formulários - Cards */}
+                {filteredForms.length === 0 ? (
               <div className="rounded-lg shadow-lg border overflow-hidden bg-white border-gray-200">
                 <div className="px-8 py-16">
                   <div className="text-center">
@@ -447,6 +436,8 @@ export const FormApprovals: React.FC = () => {
                 ))}
               </div>
             )}
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -469,7 +460,8 @@ export const FormApprovals: React.FC = () => {
           onDismiss={dismissError}
         />
       )}
-    </div>
+      </div>
+    </PageTransition>
   );
 };
 

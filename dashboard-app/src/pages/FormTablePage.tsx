@@ -3,7 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { usePermissions } from '../contexts/PermissionContext'
 // import { Sidebar } from '../components/dashboard/Sidebar' // Removido da página de tabela
-import { AdvancedDataTable, LoadingSpinner, ErrorToast, useErrorToast, HistoryModal, apiUrl } from '@japhub/shared'
+import { AdvancedDataTable, ErrorToast, useErrorToast, HistoryModal, apiUrl } from '@japhub/shared'
+import { PageTransition, TableSkeleton } from '../components/ui'
 import { Modal } from '../components/ui/Modal'
 import { FormSubmission } from '../types/form'
 import { dashboardApi } from '../services/dashboardApi'
@@ -579,76 +580,80 @@ export const FormTablePage: React.FC = () => {
     }
   }, [submissions])
 
-  if (isLoading) {
+  if (!form && !isLoading) {
     return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-        <LoadingSpinner />
-      </div>
-    )
-  }
-
-  if (!form) {
-    return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Formulário não encontrado</h2>
-          <button
-            onClick={() => navigate('/forms')}
-            className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Voltar para Formulários
-          </button>
+      <PageTransition>
+        <div className="min-h-screen bg-gray-100 flex items-center justify-center">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">Formulário não encontrado</h2>
+            <button
+              onClick={() => navigate('/forms')}
+              className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Voltar para Formulários
+            </button>
+          </div>
         </div>
-      </div>
+      </PageTransition>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      <div className="flex flex-col h-screen overflow-hidden">
-        <main className="flex-1 overflow-auto">
+    <PageTransition>
+      <div className="min-h-screen bg-gray-100">
+        <div className="flex flex-col h-screen overflow-hidden">
+          <main className="flex-1 overflow-auto">
           <div className="h-full flex flex-col px-6 py-4">
               {/* Header Compacto */}
               <div className="flex-shrink-0 mb-4">
                 <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center space-x-4">
-                    <button
-                      onClick={() => navigate('/')}
-                      className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
-                      title="Voltar ao Dashboard"
-                    >
-                      <Home className="w-4 h-4 mr-1" />
-                      Início
-                    </button>
-                    
-                    <div className="border-l border-gray-300 h-6"></div>
-                    
-                    <button
-                      onClick={() => navigate('/forms')}
-                      className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
-                    >
-                      <ArrowLeft className="w-4 h-4 mr-1" />
-                      Formulários
-                    </button>
-                    
-                    <div className="border-l border-gray-300 h-6"></div>
-                    
-                    <div>
-                      <h1 className="text-xl font-bold text-gray-900">
-                        {form.title}
-                      </h1>
-                      {form.description && (
-                        <p className="text-xs text-gray-600 mt-0.5">
-                          {form.description}
-                        </p>
-                      )}
+                  {isLoading ? (
+                    <div className="flex items-center space-x-4 flex-1">
+                      <div className="h-6 w-16 bg-gray-200 rounded animate-pulse" />
+                      <div className="h-6 w-24 bg-gray-200 rounded animate-pulse" />
+                      <div className="h-6 w-48 bg-gray-200 rounded animate-pulse" />
                     </div>
-                  </div>
+                  ) : (
+                    <div className="flex items-center space-x-4">
+                      <button
+                        onClick={() => navigate('/')}
+                        className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
+                        title="Voltar ao Dashboard"
+                      >
+                        <Home className="w-4 h-4 mr-1" />
+                        Início
+                      </button>
+                      
+                      <div className="border-l border-gray-300 h-6"></div>
+                      
+                      <button
+                        onClick={() => navigate('/forms')}
+                        className="inline-flex items-center text-sm text-gray-600 hover:text-gray-900"
+                      >
+                        <ArrowLeft className="w-4 h-4 mr-1" />
+                        Formulários
+                      </button>
+                      
+                      <div className="border-l border-gray-300 h-6"></div>
+                      
+                      <div>
+                        <h1 className="text-xl font-bold text-gray-900">
+                          {form?.title}
+                        </h1>
+                        {form?.description && (
+                          <p className="text-xs text-gray-600 mt-0.5">
+                            {form.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )}
                   
-                  <div className="flex items-center space-x-2">
-                    {/* Estatísticas Inline */}
-                    <div className="flex items-center space-x-3 mr-4 text-sm">
+                  {!isLoading && (
+                    <div className="flex items-center space-x-2">
+                      {/* Estatísticas Inline */}
+                      <div className="flex items-center space-x-3 mr-4 text-sm">
                       <div className="flex items-center">
                         <span className="text-gray-600">Total:</span>
                         <span className="ml-1.5 font-semibold text-gray-900">{stats.total}</span>
@@ -673,7 +678,7 @@ export const FormTablePage: React.FC = () => {
                       )}
                     </div>
                     
-                    {form.requiresApproval && stats.pending > 0 && (
+                    {form?.requiresApproval && stats.pending > 0 && (
                       <button
                         onClick={() => navigate(`/forms/${formId}/inbox`)}
                         className="inline-flex items-center px-3 py-1.5 border border-yellow-300 rounded-md text-sm font-medium text-yellow-700 bg-yellow-50 hover:bg-yellow-100 relative"
@@ -702,13 +707,17 @@ export const FormTablePage: React.FC = () => {
                       <Clock className="w-4 h-4 mr-1.5" />
                       Histórico
                     </button>
-                  </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
               {/* Tabela Avançada - Ocupa todo espaço restante */}
               <div className="flex-1 min-h-0">
-                <AdvancedDataTable
+                {isLoading ? (
+                  <TableSkeleton rows={8} cols={5} />
+                ) : (
+                  <AdvancedDataTable
                   data={tableData}
                   columns={columns}
                   customColumnIds={customColumnsFromBackend.map(col => col.id)}
@@ -980,7 +989,8 @@ export const FormTablePage: React.FC = () => {
                   exportFilename={`${form?.title || 'formulario'}_respostas`}
                   exportTitle={`Respostas - ${form?.title || 'Formulário'}`}
                   allowAddColumns={true}
-                />
+                  />
+                )}
               </div>
             </div>
         </main>
@@ -1048,7 +1058,8 @@ export const FormTablePage: React.FC = () => {
       />
       
       <ErrorToast error={errorToast} onDismiss={dismissError} />
-    </div>
+      </div>
+    </PageTransition>
   )
 }
 

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus, FileText, Edit, Trash2, Eye, Send, RefreshCw, Search, Calendar, Clock, CheckCircle, AlertCircle, Table, Inbox, Grid3X3, List, Activity, Settings } from 'lucide-react';
-import { LoadingSpinner } from '@japhub/shared';
+import { PageTransition, FormCardSkeletonGrid } from '../../components/ui';
 import { Form } from '../../types/form';
 import { formService } from '../../services/formService';
 import { sectorService, Sector } from '../../services/sectorService';
@@ -221,14 +221,11 @@ export const ManageForms: React.FC = () => {
     }
   };
 
-  if (isLoading) {
-    return <LoadingSpinner />;
-  }
-
   return (
-    <div className="min-h-screen bg-japhub-gray-light">
-      <div className="flex">
-        <Sidebar user={user} />
+    <PageTransition>
+      <div className="min-h-screen bg-japhub-gray-light">
+        <div className="flex">
+          <Sidebar user={user} />
         <div className="flex-1 flex flex-col min-w-0">
           <main className="flex-1 overflow-y-auto">
             <div className="p-6 lg:p-8 xl:p-10">
@@ -261,32 +258,42 @@ export const ManageForms: React.FC = () => {
                     </div>
 
                     {/* Estatísticas */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-                      <StatsCard
-                        icon={FileText}
-                        label="Total de Formulários"
-                        value={stats.total}
-                        variant="neutral"
-                      />
-                      <StatsCard
-                        icon={CheckCircle}
-                        label="Publicados"
-                        value={stats.published}
-                        variant="success"
-                      />
-                      <StatsCard
-                        icon={Clock}
-                        label="Rascunhos"
-                        value={stats.drafts}
-                        variant="neutral"
-                      />
-                      <StatsCard
-                        icon={AlertCircle}
-                        label="Vazios"
-                        value={stats.emptyForms}
-                        variant="error"
-                      />
-                    </div>
+                    {formsLoading.isLoading ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+                        {Array.from({ length: 4 }).map((_, i) => (
+                          <div key={i} className="card p-6">
+                            <div className="h-20 bg-gray-200 rounded-lg animate-pulse" />
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+                        <StatsCard
+                          icon={FileText}
+                          label="Total de Formulários"
+                          value={stats.total}
+                          variant="neutral"
+                        />
+                        <StatsCard
+                          icon={CheckCircle}
+                          label="Publicados"
+                          value={stats.published}
+                          variant="success"
+                        />
+                        <StatsCard
+                          icon={Clock}
+                          label="Rascunhos"
+                          value={stats.drafts}
+                          variant="neutral"
+                        />
+                        <StatsCard
+                          icon={AlertCircle}
+                          label="Vazios"
+                          value={stats.emptyForms}
+                          variant="error"
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -701,6 +708,7 @@ export const ManageForms: React.FC = () => {
           </main>
         </div>
       </div>
-    </div>
+      </div>
+    </PageTransition>
   );
 };
