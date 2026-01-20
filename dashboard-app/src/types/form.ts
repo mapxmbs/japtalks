@@ -102,6 +102,14 @@ export interface Form {
     approvalTimeoutHours?: number;
     approverMessage?: string;
   };
+  stats?: {
+    total: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+    unread: number;
+    todaySubmissions: number;
+  };
 }
 
 export interface FormCreateRequest {

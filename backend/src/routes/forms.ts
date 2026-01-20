@@ -9,10 +9,11 @@ const router = Router();
 // GET /api/forms
 router.get('/', authenticateToken, async (req: Request, res: Response) => {
   try {
-    const { page = 1, limit = 10, isPublished, isActive } = req.query;
+    const { page = 1, limit = 10, isPublished, isActive, include } = req.query;
     
     const skip = (Number(page) - 1) * Number(limit);
     const take = Number(limit);
+    const includeStats = include === 'stats';
     
     // Construir filtros
     const where: any = {};
@@ -41,9 +42,87 @@ router.get('/', authenticateToken, async (req: Request, res: Response) => {
       prisma.form.count({ where })
     ]);
 
+    // Se include=stats, buscar estatísticas de todas as submissões de uma vez
+    let formsWithStats = forms;
+    if (includeStats && forms.length > 0) {
+      const formIds = forms.map(f => f.id);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const todayEnd = new Date(today);
+      todayEnd.setHours(23, 59, 59, 999);
+
+      // Query otimizada: buscar todas as estatísticas de uma vez
+      const statsData = await prisma.formSubmission.groupBy({
+        by: ['formId', 'status'],
+        where: {
+          formId: { in: formIds }
+        },
+        _count: {
+          id: true
+        }
+      });
+
+      // Contar submissões de hoje
+      const todaySubmissions = await prisma.formSubmission.groupBy({
+        by: ['formId'],
+        where: {
+          formId: { in: formIds },
+          createdAt: {
+            gte: today,
+            lte: todayEnd
+          }
+        },
+        _count: {
+          id: true
+        }
+      });
+
+      // Criar mapas para acesso rápido
+      const statsMap = new Map<string, { pending: number; approved: number; rejected: number; total: number }>();
+      const todayMap = new Map<string, number>();
+
+      // Inicializar mapas
+      formIds.forEach(id => {
+        statsMap.set(id, { pending: 0, approved: 0, rejected: 0, total: 0 });
+        todayMap.set(id, 0);
+      });
+
+      // Preencher estatísticas por status
+      statsData.forEach(stat => {
+        const formStats = statsMap.get(stat.formId);
+        if (formStats) {
+          formStats.total += stat._count.id;
+          if (stat.status === 'pending') formStats.pending = stat._count.id;
+          if (stat.status === 'approved') formStats.approved = stat._count.id;
+          if (stat.status === 'rejected') formStats.rejected = stat._count.id;
+        }
+      });
+
+      // Preencher submissões de hoje
+      todaySubmissions.forEach(stat => {
+        todayMap.set(stat.formId, stat._count.id);
+      });
+
+      // Adicionar stats aos forms
+      formsWithStats = forms.map(form => {
+        const stats = statsMap.get(form.id) || { pending: 0, approved: 0, rejected: 0, total: 0 };
+        return {
+          ...form,
+          stats: {
+            total: stats.total,
+            pending: stats.pending,
+            approved: stats.approved,
+            rejected: stats.rejected,
+            unread: 0, // TODO: Implementar lógica de "não lido" se necessário
+            todaySubmissions: todayMap.get(form.id) || 0
+          }
+        };
+      });
+    }
+
     return res.json({
       success: true,
-      data: forms,
+      data: formsWithStats,
       pagination: {
         page: Number(page),
         limit: Number(limit),

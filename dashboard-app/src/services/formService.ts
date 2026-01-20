@@ -11,8 +11,9 @@ import { sharedApiClient } from './sharedApiClient';
 class FormService {
   // ===== FORMULÁRIOS =====
   
-  async getForms(): Promise<Form[]> {
-    const response = await sharedApiClient.get<Form[]>('/forms');
+  async getForms(includeStats: boolean = false): Promise<Form[]> {
+    const url = includeStats ? '/forms?include=stats' : '/forms';
+    const response = await sharedApiClient.get<Form[]>(url);
     return response || [];
   }
 

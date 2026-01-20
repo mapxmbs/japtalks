@@ -79,55 +79,9 @@ export const FormsPage: React.FC = () => {
   const loadForms = async () => {
     try {
       setIsLoading(true)
-      const formsData = await dashboardApi.getForms()
-      
-      // OTIMIZAÇÃO: Carregar estatísticas de forma mais eficiente
-      // TODO: Backend deveria retornar stats junto com os forms
-      // Por enquanto, carregamos apenas um resumo
-      const formsWithStats = await Promise.all(
-        formsData.map(async (form) => {
-          try {
-            // Busca apenas o count, não todos os dados
-            const submissions = await dashboardApi.getFormResponses(form.id, user?.id)
-            
-            // Calcula estatísticas
-            const today = new Date().toDateString()
-            const stats = {
-              total: submissions.length,
-              pending: submissions.filter(s => s.status === 'pending').length,
-              approved: submissions.filter(s => s.status === 'approved').length,
-              rejected: submissions.filter(s => s.status === 'rejected').length,
-              unread: submissions.filter(s => (s as any).isNew === true).length,
-              todaySubmissions: submissions.filter(s => {
-                try {
-                  if (!s.submittedAt) return false
-                  const submittedDate = new Date(s.submittedAt)
-                  if (isNaN(submittedDate.getTime())) return false
-                  return submittedDate.toDateString() === today
-                } catch {
-                  return false
-                }
-              }).length
-            }
-            
-            return { ...form, stats }
-          } catch (error) {
-            // Se falhar, retorna form sem stats
-            console.error('Erro ao carregar stats do form:', form.id, error)
-            return {
-              ...form,
-              stats: {
-                total: form._count?.submissions || 0,
-                pending: 0,
-                approved: 0,
-                rejected: 0,
-                unread: 0,
-                todaySubmissions: 0
-              }
-            }
-          }
-        })
-      )
+      // OTIMIZAÇÃO: Backend agora retorna stats junto com os forms
+      // Isso evita N+1 queries (uma query por form)
+      const formsWithStats = await dashboardApi.getForms(true)
       
       setForms(formsWithStats)
     } catch (error) {

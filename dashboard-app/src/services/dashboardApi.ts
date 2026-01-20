@@ -186,8 +186,9 @@ class DashboardApiService {
   /**
    * Busca lista de formulários
    */
-  async getForms(): Promise<any[]> {
-    return this.makeRequest<any[]>('/forms');
+  async getForms(includeStats: boolean = false): Promise<any[]> {
+    const endpoint = includeStats ? '/forms?include=stats' : '/forms';
+    return this.makeRequest<any[]>(endpoint);
   }
 
   /**
