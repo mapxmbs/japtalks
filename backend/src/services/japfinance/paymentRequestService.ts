@@ -1908,15 +1908,8 @@ export class JAPFinanceService {
         }
       }
 
-      // Não permitir editar após compliance aprovado e schedule criado
-      // EXCETO para invoiceLaunched que pode ser atualizado mesmo nesses casos
-      // EXCETO para administradores que podem editar mesmo nesses casos
-      const lastCompliance = existing.complianceReviews?.[0];
-      const hasActiveSchedule = existing.schedules && existing.schedules.length > 0;
-
-      if (lastCompliance?.status === PaymentComplianceStatus.APPROVED && hasActiveSchedule && !isOnlyInvoiceLaunchedUpdate && !isAdmin) {
-        throw new Error('Não é possível editar uma solicitação após compliance aprovado e pagamento programado.');
-      }
+      // Permitir edição em todas as etapas do fluxo, inclusive em pagamentos programados
+      // Não é mais necessário bloquear edição após compliance aprovado e schedule criado
 
       const normalizedCnpj = data.supplierCnpj ? sanitizeCnpj(data.supplierCnpj) : undefined;
 
@@ -2154,42 +2147,8 @@ export class JAPFinanceService {
         await linkAttachments(data.attachmentIds, id, tx);
       }
 
-      // Se a solicitação estava rejeitada ou pendente em compliance e foi editada,
-      // reenviar automaticamente para compliance (mudar status para COMPLIANCE_PENDING)
-      // Exceto se for ENCONTRO_DE_CONTAS, que pula compliance
-      const wasRejectedOrPending = existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED || 
-                                   existing.status === PaymentRequestStatus.COMPLIANCE_PENDING;
-      const statusNotExplicitlySet = data.status === undefined;
-      const hasSignificantChanges = amountChanged || costCenterChanged || 
-                                    data.supplierName !== undefined || 
-                                    data.supplierCnpj !== undefined ||
-                                    data.documentNumber !== undefined ||
-                                    data.description !== undefined ||
-                                    (data as any).item !== undefined ||
-                                    (data as any).paymentMethod !== undefined ||
-                                    data.attachmentIds !== undefined ||
-                                    invoiceLaunchedChanged;
-      const paymentMethod = (data as any).paymentMethod !== undefined 
-        ? (data as any).paymentMethod 
-        : existing.paymentMethod;
-      const isEncontroDeContas = paymentMethod === ('ENCONTRO_DE_CONTAS' as any);
-
-      if (wasRejectedOrPending && statusNotExplicitlySet && hasSignificantChanges && !isEncontroDeContas) {
-        updateData.status = PaymentRequestStatus.COMPLIANCE_PENDING;
-        logger.info('🔄 Reenviando solicitação para compliance após edição', { 
-          id, 
-          previousStatus: existing.status,
-          newStatus: PaymentRequestStatus.COMPLIANCE_PENDING
-        });
-      } else if (wasRejectedOrPending && statusNotExplicitlySet && hasSignificantChanges && isEncontroDeContas) {
-        // ENCONTRO_DE_CONTAS pula compliance e vai direto para AWAITING_SCHEDULING
-        updateData.status = PaymentRequestStatus.AWAITING_SCHEDULING;
-        logger.info('🔄 Reenviando solicitação para agendamento (Encontro de Contas - compliance pulado)', { 
-          id, 
-          previousStatus: existing.status,
-          newStatus: PaymentRequestStatus.AWAITING_SCHEDULING
-        });
-      }
+      // Não voltar para compliance após edição - manter o status atual
+      // A edição pode ser feita em todas as etapas sem alterar o status
 
       const updated = await tx.paymentRequest.update({
       where: { id },
@@ -2197,8 +2156,9 @@ export class JAPFinanceService {
       include: PAYMENT_REQUEST_INCLUDE
     });
     
-    // Notificar usuários de compliance quando reenviado após edição
-    if (wasRejectedOrPending && statusNotExplicitlySet && hasSignificantChanges && updated.status === PaymentRequestStatus.COMPLIANCE_PENDING) {
+    // Notificações removidas - não voltamos mais para compliance após edição
+    // A edição mantém o status atual
+    if (false) {
       try {
         const complianceUserIds = await NotificationService.getComplianceUsers('jappay');
         const requester = await tx.user.findUnique({
@@ -2232,9 +2192,7 @@ export class JAPFinanceService {
       const statusChanged = finalStatus !== existing.status;
       
       if (statusChanged) {
-        const notes = wasRejectedOrPending && statusNotExplicitlySet && hasSignificantChanges
-          ? 'Solicitação corrigida e reenviada para compliance automaticamente.'
-          : 'Solicitação atualizada pelo usuário.';
+        const notes = 'Solicitação atualizada pelo usuário.';
         
         await tx.paymentStatusHistory.create({
           data: {
