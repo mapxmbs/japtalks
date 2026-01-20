@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { usePermissions } from '../contexts/PermissionContext'
@@ -56,6 +56,10 @@ export const InboxPage: React.FC = () => {
   const [showViewer, setShowViewer] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [starredIds, setStarredIds] = useState<Set<string>>(new Set())
+  
+  // Ref para debounce do salvamento de seleções
+  const saveSelectionTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const hasUnsavedSelectionsRef = useRef(false)
 
   // Helper function para formatar datas com segurança
   const formatDate = (dateString: string | undefined | null, options?: Intl.DateTimeFormatOptions) => {
@@ -347,7 +351,6 @@ export const InboxPage: React.FC = () => {
       } else {
         newSet.add(id)
       }
-      // TODO: Persist to backend
       return newSet
     })
   }

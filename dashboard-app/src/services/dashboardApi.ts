@@ -207,6 +207,27 @@ class DashboardApiService {
   }
 
   /**
+   * Salva seleções do usuário no inbox
+   */
+  async saveSelection(selectedIds: string[], starredIds: string[]): Promise<void> {
+    await this.makeRequest<void>('/submissions/selection', {
+      method: 'POST',
+      body: JSON.stringify({ selectedIds, starredIds }),
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+  }
+
+  /**
+   * Carrega seleções salvas do usuário
+   */
+  async getSelection(): Promise<{ selectedIds: string[]; starredIds: string[] }> {
+    const response = await this.makeRequest<{ selectedIds: string[]; starredIds: string[] }>('/submissions/selection');
+    return response || { selectedIds: [], starredIds: [] };
+  }
+
+  /**
    * Atualiza dados de uma submissão
    */
   async updateSubmission(submissionId: string, data: Record<string, any>): Promise<void> {

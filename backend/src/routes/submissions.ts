@@ -1393,4 +1393,134 @@ router.delete('/draft/:formId', authenticateToken, async (req: Request, res: Res
   }
 });
 
+// POST /api/submissions/selection - Salvar seleções do usuário
+router.post('/selection', authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { selectedIds, starredIds } = req.body;
+    const userId = (req as any).user.id;
+    
+    if (!userId) {
+      res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+      return;
+    }
+    
+    // Salvar seleções no ActivityLog como preferência do usuário
+    const selectionData = {
+      selectedIds: Array.isArray(selectedIds) ? selectedIds : [],
+      starredIds: Array.isArray(starredIds) ? starredIds : [],
+      timestamp: new Date().toISOString()
+    };
+    
+    // Buscar seleção existente
+    const existingSelection = await prisma.activityLog.findFirst({
+      where: {
+        userId,
+        action: 'selection_saved',
+        resourceType: 'inbox_preferences'
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    });
+    
+    if (existingSelection) {
+      // Atualizar seleção existente
+      await prisma.activityLog.update({
+        where: { id: existingSelection.id },
+        data: {
+          details: selectionData as any,
+          createdAt: new Date()
+        }
+      });
+    } else {
+      // Criar nova seleção
+      const userIdString: string | null = userId ? String(userId) : null;
+      await prisma.activityLog.create({
+        data: {
+          userId: userIdString,
+          action: 'selection_saved',
+          resourceType: 'inbox_preferences',
+          details: selectionData as any,
+          ipAddress: req.ip || null,
+          userAgent: req.get('User-Agent') || null
+        }
+      });
+    }
+    
+    logger.info('Seleções salvas', {
+      userId,
+      selectedCount: selectionData.selectedIds.length,
+      starredCount: selectionData.starredIds.length
+    });
+    
+    res.json({
+      success: true,
+      message: 'Seleções salvas com sucesso'
+    });
+  } catch (error) {
+    logger.error('Erro ao salvar seleções:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// GET /api/submissions/selection - Carregar seleções do usuário
+router.get('/selection', authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const userId = (req as any).user.id;
+    
+    if (!userId) {
+      res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+      return;
+    }
+    
+    // Buscar seleções salvas
+    const selectionLog = await prisma.activityLog.findFirst({
+      where: {
+        userId,
+        action: 'selection_saved',
+        resourceType: 'inbox_preferences'
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    });
+    
+    if (!selectionLog || !selectionLog.details) {
+      res.json({
+        success: true,
+        data: {
+          selectedIds: [],
+          starredIds: []
+        }
+      });
+      return;
+    }
+    
+    const details = selectionLog.details as any;
+    
+    res.json({
+      success: true,
+      data: {
+        selectedIds: details.selectedIds || [],
+        starredIds: details.starredIds || []
+      }
+    });
+  } catch (error) {
+    logger.error('Erro ao carregar seleções:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
 export { router as submissionRoutes };
