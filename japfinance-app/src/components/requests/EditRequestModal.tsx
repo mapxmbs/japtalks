@@ -1,15 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { AlertTriangle } from 'lucide-react';
 import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
 import { FileUpload, UploadedFile } from '../ui/FileUpload';
 import { CurrencyInput } from '../ui/CurrencyInput';
+import { Autocomplete } from '../ui/Autocomplete';
 import toast from 'react-hot-toast';
 import { japFinanceApi, costCentersApi } from '../../services/japFinanceApi';
 import { PaymentRequest, UpdatePaymentRequestPayload, PaymentRequestType } from '../../services/types';
 import { getDueDateLabel } from '../../utils/transformers';
 import { getUser } from '@japhub/shared';
+import { debounce } from '../../utils/validators';
 
 interface CostCenter {
   id: string;
@@ -41,6 +43,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
   const [expenseUnits, setExpenseUnits] = useState<Array<{ id: string; name: string; code?: string }>>([]);
   const [expenseItems, setExpenseItems] = useState<Array<{ id: string; item: string; code: string; category: string; company: string }>>([]);
   const [isLoadingExpenseItems, setIsLoadingExpenseItems] = useState(false);
+  const [selectedExpenseItem, setSelectedExpenseItem] = useState<any>(null);
 
   const {
     register,
@@ -203,56 +206,69 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
     }
   }, [isOpen]);
 
-  // Buscar itens de despesa quando centro de custo mudar
+  // Função para buscar itens de despesa
+  const fetchExpenseItems = async (search: string = '') => {
+    // Se não houver centro de custo selecionado, limpar itens
+    if (!selectedCostCenter) {
+      setExpenseItems([]);
+      return;
+    }
+
+    // Se os centros de custo ainda não foram carregados, aguardar
+    if (costCenters.length === 0 && !isComprasGastos2025 && !isLoadingCostCenters) {
+      // Se não está carregando e não há centros, pode ser que o departamento não tenha centros
+      // Nesse caso, limpar itens
+      setExpenseItems([]);
+      return;
+    }
+
+    // Se ainda está carregando centros de custo, aguardar
+    if (isLoadingCostCenters) {
+      return;
+    }
+
+    try {
+      setIsLoadingExpenseItems(true);
+      // Encontrar o ID do centro de custo baseado no código selecionado
+      const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
+      if (!costCenter) {
+        setExpenseItems([]);
+        return;
+      }
+
+      const response = await costCentersApi.listExpenseItems({
+        costCenterId: costCenter.id,
+        search,
+        limit: 20,
+      });
+      setExpenseItems(response);
+    } catch (error) {
+      console.error('Erro ao carregar itens:', error);
+      setExpenseItems([]);
+    } finally {
+      setIsLoadingExpenseItems(false);
+    }
+  };
+
+  // Buscar itens quando centro de custo mudar ou modal abrir
   useEffect(() => {
-    const fetchExpenseItems = async () => {
-      // Se não houver centro de custo selecionado, limpar itens
-      if (!selectedCostCenter) {
-        setExpenseItems([]);
-        return;
-      }
-
-      // Se os centros de custo ainda não foram carregados, aguardar
-      if (costCenters.length === 0 && !isComprasGastos2025 && !isLoadingCostCenters) {
-        // Se não está carregando e não há centros, pode ser que o departamento não tenha centros
-        // Nesse caso, limpar itens
-        setExpenseItems([]);
-        return;
-      }
-
-      // Se ainda está carregando centros de custo, aguardar
-      if (isLoadingCostCenters) {
-        return;
-      }
-
-      try {
-        setIsLoadingExpenseItems(true);
-        // Encontrar o ID do centro de custo baseado no código selecionado
-        const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
-        if (!costCenter) {
-          setExpenseItems([]);
-          return;
-        }
-
-        const response = await costCentersApi.listExpenseItems({
-          costCenterId: costCenter.id,
-        });
-        setExpenseItems(response);
-      } catch (error) {
-        console.error('Erro ao carregar itens:', error);
-        setExpenseItems([]);
-      } finally {
-        setIsLoadingExpenseItems(false);
-      }
-    };
-
     if (isOpen && selectedCostCenter) {
-      fetchExpenseItems();
+      fetchExpenseItems('');
     } else if (isOpen && !selectedCostCenter) {
       // Se não houver centro de custo, limpar itens
       setExpenseItems([]);
     }
   }, [isOpen, selectedCostCenter, costCenters, isComprasGastos2025, isLoadingCostCenters]);
+
+  // Debounced search para expense items
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const debouncedFetchExpenseItems = useMemo(
+    () => debounce((search: string) => {
+      // Busca sempre - se vazio, retorna todos os itens
+      fetchExpenseItems(search);
+    }, 300),
+    [selectedCostCenter, costCenters.length, isComprasGastos2025, isLoadingCostCenters]
+  );
 
   useEffect(() => {
     const fetchCostCenters = async () => {
@@ -470,12 +486,80 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
             <div className="grid gap-3">
               <label className="flex flex-col gap-1 text-sm">
                 <span>Item</span>
-                <input
-                  type="text"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                  placeholder="Digite o item da despesa"
-                  {...register('item')}
-                />
+                {selectedCostCenter ? (
+                  <Autocomplete
+                    options={expenseItems.map((item) => ({
+                      ...item,
+                      id: item.id,
+                      label: `${item.code} - ${item.item} (${item.category})`,
+                      value: item.item,
+                    }))}
+                    value={watch('item') || ''}
+                    onChange={(value) => {
+                      setValue('item', value, { shouldValidate: true });
+                      // Buscar item com debounce (sempre, mesmo vazio para mostrar todos)
+                      if (selectedCostCenter) {
+                        debouncedFetchExpenseItems(value);
+                      }
+                    }}
+                    onFocus={() => {
+                      if (selectedCostCenter && expenseItems.length === 0) {
+                        fetchExpenseItems(''); // Buscar todos os itens ao focar
+                      }
+                    }}
+                    onSelect={(option) => {
+                      if (option) {
+                        setSelectedExpenseItem(option);
+                        setValue('item', option.item, { shouldValidate: true });
+                        setValue('itemId', option.id);
+                        setValue('itemCode', option.code);
+                        setValue('itemCategory', option.category);
+                        
+                        // Verificar metadata do centro de custo
+                        if (selectedCostCenter) {
+                          const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
+                          
+                          // Não preencher empresa automaticamente - usuário deve selecionar entre JAPURA e MSM
+                          setValue('itemCompany', ''); // Limpar para permitir seleção manual
+                          
+                          // Se itemsAreSuppliers estiver marcado, preencher fornecedor automaticamente
+                          if (costCenter?.metadata?.itemsAreSuppliers) {
+                            setValue('supplierName', option.item, { shouldValidate: true });
+                          }
+                        } else {
+                          // Se não tem centro de custo selecionado, não preencher empresa automaticamente
+                          setValue('itemCompany', '');
+                        }
+                      } else {
+                        setSelectedExpenseItem(null);
+                        setValue('item', '', { shouldValidate: true });
+                        setValue('itemId', undefined);
+                        setValue('itemCode', undefined);
+                        setValue('itemCategory', undefined);
+                        setValue('itemCompany', undefined);
+                        
+                        // Limpar fornecedor se estava preenchido automaticamente
+                        if (selectedCostCenter) {
+                          const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
+                          if (costCenter?.metadata?.itemsAreSuppliers) {
+                            setValue('supplierName', '');
+                          }
+                        }
+                      }
+                    }}
+                    placeholder="Digite para buscar ou escreva livremente"
+                    loading={isLoadingExpenseItems}
+                    displayValue={(option) => option.item}
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    placeholder="Selecione um centro de custo primeiro"
+                    {...register('item')}
+                    disabled
+                  />
+                )}
               </label>
             </div>
 
