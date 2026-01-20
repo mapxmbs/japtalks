@@ -2158,34 +2158,6 @@ export class JAPFinanceService {
     
     // Notificações removidas - não voltamos mais para compliance após edição
     // A edição mantém o status atual
-    if (false) {
-      try {
-        const complianceUserIds = await NotificationService.getComplianceUsers('jappay');
-        const requester = await tx.user.findUnique({
-          where: { id: existing.requesterId },
-          select: { name: true },
-        });
-        
-        if (complianceUserIds.length > 0) {
-          await NotificationService.createBulkNotifications(
-            complianceUserIds,
-            'Solicitação reenviada para Compliance',
-            `Solicitação #${id.substring(0, 8)} de ${requester?.name || 'Usuário'} foi editada e reenviada para análise de compliance. Valor: R$ ${Number(existing.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
-            'action',
-            {
-              resourceType: 'payment_request',
-              resourceId: id,
-              actionUrl: `/jappay/compliance`,
-            }
-          );
-        }
-      } catch (error: any) {
-        logger.error('Erro ao criar notificação de compliance (reenvio):', {
-          error: error?.message,
-          requestId: id,
-        });
-      }
-    }
 
       // Registrar histórico de status se o status mudou
       const finalStatus = updateData.status || existing.status;
@@ -2203,7 +2175,11 @@ export class JAPFinanceService {
             notes
           }
         });
-      } else if (amountChanged || costCenterChanged || invoiceLaunchedChanged || hasSignificantChanges) {
+      } else if (amountChanged || costCenterChanged || invoiceLaunchedChanged || 
+                 data.supplierName !== undefined || data.supplierCnpj !== undefined ||
+                 data.documentNumber !== undefined || data.description !== undefined ||
+                 (data as any).item !== undefined || (data as any).paymentMethod !== undefined ||
+                 data.attachmentIds !== undefined) {
         // Registrar histórico mesmo sem mudança de status se valores importantes mudaram
         let notes = '';
         
