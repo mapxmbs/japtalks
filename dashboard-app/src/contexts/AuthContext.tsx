@@ -319,23 +319,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setIsLoading(true)
       setError(null)
       
-      // Em desenvolvimento, usar dados mockados
-      const mockUser = {
-        id: 'mock-user-1',
-        email: 'admin@japura.com.br',
-        name: 'Administrador JAPHub',
-        picture: 'https://via.placeholder.com/150',
-        role: UserRole.ADMIN,
-        domain: 'japura.com.br',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
+      // Usar serviço real de Google Auth
+      const response = await googleAuthService.signIn()
+      
+      // Armazenar token
+      if (response.token) {
+        localStorage.setItem('japhub_token', response.token)
+      }
+      if (response.refreshToken) {
+        localStorage.setItem('japhub_refresh_token', response.refreshToken)
       }
       
-      localStorage.setItem('japhub_token', 'mock-token-123')
-      setUser(mockUser)
-    } catch (error) {
+      // Buscar dados do usuário usando o token
+      await refreshUser()
+    } catch (error: any) {
       console.error('Erro no login:', error)
-      setError('Erro no login com Google')
+      setError(error.message || 'Erro no login com Google')
       throw error
     } finally {
       setIsLoading(false)
