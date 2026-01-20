@@ -1,7 +1,9 @@
 import React, { useState } from 'react'
 import { FormField as FormFieldInterface } from '../../types/form'
 import { formatCPF, formatCNPJ, formatPhone, formatCEP, validateCPF } from '../../utils/validation'
-import { Star, Upload, PenTool } from 'lucide-react'
+import { Star, Upload, PenTool, Loader2, X, CheckCircle } from 'lucide-react'
+import { fileUploadService, UploadedFile } from '../../services/fileUploadService'
+import toast from 'react-hot-toast'
 
 interface FormFieldProps {
   field: FormFieldInterface
@@ -290,27 +292,12 @@ export const FormField: React.FC<FormFieldProps> = ({
 
       case 'file':
         return (
-          <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
-            <Upload className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-            <input
-              type="file"
-              id={field.id}
-              onChange={(e) => onChange(e.target.files?.[0])}
-              required={field.required}
-              className="hidden"
-            />
-            <label
-              htmlFor={field.id}
-              className="cursor-pointer inline-block px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors touch-manipulation min-h-[44px]"
-            >
-              Escolher Arquivo
-            </label>
-            {value && (
-              <p className="mt-2 text-sm text-gray-600">
-                📎 {value.name || 'Arquivo selecionado'}
-              </p>
-            )}
-          </div>
+          <FileUploadField
+            field={field}
+            value={value}
+            onChange={onChange}
+            error={error}
+          />
         )
 
       case 'signature':
@@ -414,6 +401,138 @@ export const FormField: React.FC<FormFieldProps> = ({
           </svg>
           <span className="flex-1">{error}</span>
         </p>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Componente especializado para upload de arquivos
+ */
+interface FileUploadFieldProps {
+  field: FormFieldInterface
+  value: any
+  onChange: (value: any) => void
+  error?: string | null
+}
+
+const FileUploadField: React.FC<FileUploadFieldProps> = ({
+  field,
+  value,
+  onChange,
+  error
+}) => {
+  const [uploading, setUploading] = useState(false)
+  const [uploadedFile, setUploadedFile] = useState<UploadedFile | null>(
+    typeof value === 'object' && value?.id ? value : null
+  )
+
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    // Validar arquivo
+    const maxSizeMB = field.properties?.maxSize || 10
+    const acceptedTypes = field.properties?.accept 
+      ? field.properties.accept.split(',').map(t => t.trim())
+      : undefined
+
+    const validation = fileUploadService.validateFile(file, maxSizeMB, acceptedTypes)
+    if (!validation.valid) {
+      toast.error(validation.error || 'Arquivo inválido')
+      e.target.value = '' // Limpar input
+      return
+    }
+
+    // Fazer upload
+    try {
+      setUploading(true)
+      const uploaded = await fileUploadService.uploadFile(file)
+      setUploadedFile(uploaded)
+      onChange(uploaded) // Armazenar objeto com ID do arquivo
+      toast.success('Arquivo enviado com sucesso!')
+    } catch (error: any) {
+      console.error('Erro ao fazer upload:', error)
+      toast.error(error.message || 'Erro ao fazer upload do arquivo')
+      e.target.value = '' // Limpar input em caso de erro
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const handleRemove = () => {
+    setUploadedFile(null)
+    onChange(null)
+  }
+
+  const fileInputId = `file-${field.id}`
+
+  return (
+    <div className="space-y-3">
+      <div className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
+        error 
+          ? 'border-red-300 bg-red-50' 
+          : uploading
+          ? 'border-blue-300 bg-blue-50'
+          : uploadedFile
+          ? 'border-green-300 bg-green-50'
+          : 'border-gray-300 hover:border-gray-400 bg-gray-50'
+      }`}>
+        {uploading ? (
+          <div className="flex flex-col items-center">
+            <Loader2 className="h-12 w-12 text-blue-500 mx-auto mb-3 animate-spin" />
+            <p className="text-sm text-gray-600">Enviando arquivo...</p>
+          </div>
+        ) : uploadedFile ? (
+          <div className="flex flex-col items-center">
+            <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-3" />
+            <p className="text-sm font-medium text-gray-900 mb-1">
+              {uploadedFile.originalName}
+            </p>
+            <p className="text-xs text-gray-500 mb-3">
+              {fileUploadService.formatFileSize(uploadedFile.size)}
+            </p>
+            <button
+              type="button"
+              onClick={handleRemove}
+              className="inline-flex items-center px-3 py-1.5 text-sm text-red-600 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors"
+            >
+              <X className="w-4 h-4 mr-1" />
+              Remover
+            </button>
+          </div>
+        ) : (
+          <>
+            <Upload className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+            <input
+              type="file"
+              id={fileInputId}
+              onChange={handleFileSelect}
+              required={field.required}
+              accept={field.properties?.accept}
+              className="hidden"
+            />
+            <label
+              htmlFor={fileInputId}
+              className="cursor-pointer inline-block px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors touch-manipulation min-h-[44px]"
+            >
+              Escolher Arquivo
+            </label>
+            <p className="mt-2 text-xs text-gray-500">
+              {field.properties?.maxSize 
+                ? `Tamanho máximo: ${field.properties.maxSize}MB` 
+                : 'Tamanho máximo: 10MB'}
+            </p>
+            {field.properties?.accept && (
+              <p className="mt-1 text-xs text-gray-500">
+                Formatos aceitos: {field.properties.accept}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+      {error && (
+        <p className="text-sm text-red-600">{error}</p>
       )}
     </div>
   )

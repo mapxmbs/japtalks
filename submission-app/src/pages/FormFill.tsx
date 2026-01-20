@@ -86,19 +86,29 @@ export const FormFill: React.FC = () => {
     try {
       setIsSubmitting(true)
       
+      // Processar dados: se houver arquivos (objetos com id), extrair apenas o ID
+      const processedSubmissionData = { ...formData }
+      Object.keys(processedSubmissionData).forEach(key => {
+        const value = processedSubmissionData[key]
+        // Se for um objeto de arquivo (tem id), usar apenas o ID
+        if (value && typeof value === 'object' && value.id) {
+          processedSubmissionData[key] = value.id
+        }
+      })
+
       const submissionData = {
         formId: form.id,
-        submissionData: formData,
+        submissionData: processedSubmissionData,
         submittedBy: user?.id || 'anonymous'
       }
 
-      await formApi.submitForm(submissionData)
+      const result = await formApi.submitForm(submissionData)
       
       toast.success('Formulário enviado com sucesso!')
       navigate('/success', { 
         state: { 
           formTitle: form.title,
-          submissionId: Date.now().toString() // Mock ID
+          submissionId: result.id // Usar ID real retornado pela API
         }
       })
     } catch (err) {
