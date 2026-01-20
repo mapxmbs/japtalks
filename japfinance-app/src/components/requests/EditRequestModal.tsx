@@ -142,6 +142,10 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
       } else {
         setUploadedFiles([]);
       }
+    } else if (!isOpen) {
+      // Limpar estados quando o modal fechar
+      setExpenseItems([]);
+      setCostCenters([]);
     }
   }, [isOpen, request, reset, isComprasGastos2025]);
 
@@ -199,18 +203,39 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
     }
   }, [isOpen]);
 
-  // Buscar itens de despesa quando departamento mudar
+  // Buscar itens de despesa quando centro de custo mudar
   useEffect(() => {
     const fetchExpenseItems = async () => {
-      if (!selectedDepartmentId) {
+      // Se não houver centro de custo selecionado, limpar itens
+      if (!selectedCostCenter) {
         setExpenseItems([]);
+        return;
+      }
+
+      // Se os centros de custo ainda não foram carregados, aguardar
+      if (costCenters.length === 0 && !isComprasGastos2025 && !isLoadingCostCenters) {
+        // Se não está carregando e não há centros, pode ser que o departamento não tenha centros
+        // Nesse caso, limpar itens
+        setExpenseItems([]);
+        return;
+      }
+
+      // Se ainda está carregando centros de custo, aguardar
+      if (isLoadingCostCenters) {
         return;
       }
 
       try {
         setIsLoadingExpenseItems(true);
+        // Encontrar o ID do centro de custo baseado no código selecionado
+        const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
+        if (!costCenter) {
+          setExpenseItems([]);
+          return;
+        }
+
         const response = await costCentersApi.listExpenseItems({
-          costCenterId: selectedCostCenter,
+          costCenterId: costCenter.id,
         });
         setExpenseItems(response);
       } catch (error) {
@@ -221,10 +246,13 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
       }
     };
 
-    if (isOpen && selectedDepartmentId) {
+    if (isOpen && selectedCostCenter) {
       fetchExpenseItems();
+    } else if (isOpen && !selectedCostCenter) {
+      // Se não houver centro de custo, limpar itens
+      setExpenseItems([]);
     }
-  }, [isOpen, selectedDepartmentId, selectedCostCenter]);
+  }, [isOpen, selectedCostCenter, costCenters, isComprasGastos2025, isLoadingCostCenters]);
 
   useEffect(() => {
     const fetchCostCenters = async () => {
@@ -241,6 +269,14 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         const departmentId = selectedDepartmentId || request?.departmentId || undefined;
         const centers = await costCentersApi.listCostCenters(departmentId);
         setCostCenters(centers);
+        
+        // Se o centro de custo atual não estiver na lista (departamento mudou), limpar seleção
+        if (selectedCostCenter && centers.length > 0) {
+          const currentCostCenterExists = centers.some((cc) => cc.code === selectedCostCenter);
+          if (!currentCostCenterExists) {
+            setValue('costCenter', '');
+          }
+        }
       } catch (error) {
         console.error('Erro ao carregar centros de custo:', error);
         toast.error('Erro ao carregar centros de custo');
@@ -252,14 +288,22 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
     if (isOpen) {
       fetchCostCenters();
     }
-  }, [isOpen, selectedDepartmentId, request?.departmentId, isComprasGastos2025]);
+  }, [isOpen, selectedDepartmentId, request?.departmentId, isComprasGastos2025, selectedCostCenter, setValue]);
 
   // Verificar se o usuário é administrador
   const user = getUser();
   const isAdmin = user?.role === 'admin';
 
-  // Administradores podem editar mesmo com compliance aprovado, mas não podem editar solicitações canceladas
-  // Usuários normais têm as restrições originais
+  // Verificar se há schedule ativo (SCHEDULED ou PAID)
+  const hasActiveSchedule = request?.schedules?.some(
+    (schedule) => schedule.status === 'SCHEDULED' || schedule.status === 'PAID'
+  ) ?? false;
+
+  // Verificar se compliance está aprovado
+  const isComplianceApproved = request?.complianceReviews?.[0]?.status === 'APPROVED';
+
+  // Administradores podem editar mesmo com compliance aprovado e schedule criado, mas não podem editar solicitações canceladas
+  // Usuários normais têm as restrições originais (alinhado com backend)
   const canEdit = request && (
     isAdmin 
       ? request.status !== 'CANCELED' // Admins podem editar tudo exceto CANCELED
@@ -267,7 +311,8 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
           request.status !== 'PAID' && 
           request.status !== 'CLOSED' && 
           request.status !== 'CANCELED' &&
-          !(request.complianceReviews?.[0]?.status === 'APPROVED')
+          // Não permitir editar se compliance aprovado E schedule ativo (alinhado com backend)
+          !(isComplianceApproved && hasActiveSchedule)
         )
   );
 
@@ -375,8 +420,8 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
               <p className="text-sm text-error-700 mt-1">
                 {request.status === 'CANCELED'
                   ? 'Solicitações canceladas não podem ser editadas.'
-                  : request.complianceReviews?.[0]?.status === 'APPROVED'
-                  ? 'Solicitações com compliance concluído não podem ser editadas por usuários normais. Administradores podem editar.'
+                  : isComplianceApproved && hasActiveSchedule
+                  ? 'Solicitações com compliance aprovado e pagamento programado não podem ser editadas por usuários normais. Administradores podem editar.'
                   : request.status === 'PAID' || request.status === 'CLOSED'
                   ? `Solicitações com status ${request.status} não podem ser editadas por usuários normais. Administradores podem editar.`
                   : 'Não é possível editar esta solicitação.'}
