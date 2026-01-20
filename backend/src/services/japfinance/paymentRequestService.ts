@@ -1084,9 +1084,14 @@ export class JAPFinanceService {
         }
       }
 
+      // Verificar se é departamento Fiscal Japurá ou Fiscal MSM (fornecedor e CNPJ são opcionais)
+      const isFiscalJapura = departmentName ? normalizeDepartmentName(departmentName).includes('FISCAL') && normalizeDepartmentName(departmentName).includes('JAPURA') : false;
+      const isFiscalMSM = departmentName ? normalizeDepartmentName(departmentName).includes('FISCAL') && normalizeDepartmentName(departmentName).includes('MSM') : false;
+      
       // Validação adicional: Para IMPOSTOS FEDERAIS e FGTS, verificar se está nos departamentos permitidos (DP Japurá ou DP MSM)
       // Se não estiver, CNPJ e fornecedor são obrigatórios
-      if (data.item) {
+      // NOTA: Para departamentos Fiscal Japurá e Fiscal MSM, fornecedor e CNPJ são sempre opcionais
+      if (data.item && !isFiscalJapura && !isFiscalMSM) {
         const itemNormalized = data.item.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
         const isFGTS = itemNormalized.includes('FGTS');

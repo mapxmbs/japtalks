@@ -882,9 +882,12 @@ export const PaymentRequestsPage = () => {
       const isFGTS = itemNormalized.includes('FGTS');
       const isFGTSInAllowedDepts = isFGTS && (isDPJapura || isDPMSM);
       const isCardPayment = payload.paymentMethod === 'CARD';
-      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isCardPayment;
+      // Verificar se é departamento Fiscal Japurá ou Fiscal MSM
+      const isFiscalJapura = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('JAPURA');
+      const isFiscalMSM = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('MSM');
+      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isCardPayment || isFiscalJapura || isFiscalMSM;
 
-      // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, IMPOSTOS FEDERAIS/FGTS no DP Japurá/MSM ou pagamento com cartão de crédito)
+      // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, IMPOSTOS FEDERAIS/FGTS no DP Japurá/MSM, Fiscal Japurá/MSM ou pagamento com cartão de crédito)
       if (!shouldSkipSupplierValidation) {
         // Se CNPJ foi preenchido, validar mesmo que seja opcional
         if (payload.supplierCnpj && payload.supplierCnpj.trim()) {
@@ -894,14 +897,14 @@ export const PaymentRequestsPage = () => {
             return;
           }
           setCnpjError('');
-        } else if (!isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts) {
-          // CNPJ é obrigatório apenas se não for IMPOSTOS FEDERAIS ou FGTS nos departamentos permitidos
+        } else if (!isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts && !isFiscalJapura && !isFiscalMSM) {
+          // CNPJ é obrigatório apenas se não for IMPOSTOS FEDERAIS, FGTS nos departamentos permitidos ou Fiscal Japurá/MSM
           toast.error('CNPJ é obrigatório');
           return;
         }
         
         // Se fornecedor foi preenchido ou não é opcional, validar
-        if (!isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts && (!payload.supplierName || !payload.supplierName.trim())) {
+        if (!isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts && !isFiscalJapura && !isFiscalMSM && (!payload.supplierName || !payload.supplierName.trim())) {
           toast.error('Fornecedor é obrigatório');
           return;
         }
@@ -1886,8 +1889,11 @@ export const PaymentRequestsPage = () => {
             const isImpostosFederaisInAllowedDepts = isImpostosFederais && (isDPJapura || isDPMSM);
             const isFGTS = itemNormalized.includes('FGTS');
             const isFGTSInAllowedDepts = isFGTS && (isDPJapura || isDPMSM);
+            // Verificar se é departamento Fiscal Japurá ou Fiscal MSM
+            const isFiscalJapura = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('JAPURA');
+            const isFiscalMSM = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('MSM');
             const shouldHideSupplierFields = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura);
-            const shouldMakeSupplierOptional = isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts;
+            const shouldMakeSupplierOptional = isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isFiscalJapura || isFiscalMSM;
             const isUnaccountedExpense = watch('isUnaccountedExpense') || false;
             
             if (shouldHideSupplierFields) {
@@ -1945,7 +1951,15 @@ export const PaymentRequestsPage = () => {
                   <div className="p-3 bg-info-50 rounded-lg border border-info-200 flex items-start gap-2">
                     <AlertCircle className="h-4 w-4 text-info-600 mt-0.5 flex-shrink-0" />
                     <p className="text-xs text-info-700">
-                      <strong>Para os itens IMPOSTOS FEDERAIS ou FGTS</strong>, os campos Fornecedor e CNPJ são <strong>opcionais</strong>. Você pode preenchê-los se necessário ou deixá-los em branco.
+                      {isFiscalJapura || isFiscalMSM ? (
+                        <>
+                          <strong>Para os departamentos Fiscal Japurá e Fiscal MSM</strong>, os campos Fornecedor e CNPJ são <strong>opcionais</strong>. Você pode preenchê-los se necessário ou deixá-los em branco.
+                        </>
+                      ) : (
+                        <>
+                          <strong>Para os itens IMPOSTOS FEDERAIS ou FGTS</strong>, os campos Fornecedor e CNPJ são <strong>opcionais</strong>. Você pode preenchê-los se necessário ou deixá-los em branco.
+                        </>
+                      )}
                     </p>
                   </div>
                 )}
@@ -2017,7 +2031,9 @@ export const PaymentRequestsPage = () => {
                     )}
                     {shouldMakeSupplierOptional && !cnpjError && (
                       <p className="text-xs text-neutral-500 mt-1">
-                        Este campo é opcional para IMPOSTOS FEDERAIS e FGTS
+                        {isFiscalJapura || isFiscalMSM 
+                          ? 'Este campo é opcional para os departamentos Fiscal Japurá e Fiscal MSM'
+                          : 'Este campo é opcional para IMPOSTOS FEDERAIS e FGTS'}
                       </p>
                     )}
                   </label>
