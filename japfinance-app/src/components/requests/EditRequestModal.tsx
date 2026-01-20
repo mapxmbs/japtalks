@@ -316,9 +316,27 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
   const user = getUser();
   const isAdmin = user?.role === 'admin';
 
-  // Permitir edição em todas as etapas do fluxo, inclusive em pagamentos programados
-  // A única restrição é para solicitações canceladas
-  const canEdit = request && request.status !== 'CANCELED';
+  // Verificar se há schedule ativo (SCHEDULED ou PAID)
+  const hasActiveSchedule = request?.schedules?.some(
+    (schedule) => schedule.status === 'SCHEDULED' || schedule.status === 'PAID'
+  ) ?? false;
+
+  // Verificar se compliance está aprovado
+  const isComplianceApproved = request?.complianceReviews?.[0]?.status === 'APPROVED';
+
+  // Administradores podem editar em todas as etapas (exceto CANCELED)
+  // Usuários normais têm as restrições originais
+  const canEdit = request && (
+    isAdmin 
+      ? request.status !== 'CANCELED' // Admins podem editar tudo exceto CANCELED
+      : (
+          request.status !== 'PAID' && 
+          request.status !== 'CLOSED' && 
+          request.status !== 'CANCELED' &&
+          // Não permitir editar se compliance aprovado E schedule ativo
+          !(isComplianceApproved && hasActiveSchedule)
+        )
+  );
 
   const onSubmit = handleSubmit(async (payload) => {
     if (!request || !canEdit) {
@@ -422,7 +440,13 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
             <div>
               <p className="font-medium text-error-900">Não é possível editar esta solicitação</p>
               <p className="text-sm text-error-700 mt-1">
-                Solicitações canceladas não podem ser editadas.
+                {request.status === 'CANCELED'
+                  ? 'Solicitações canceladas não podem ser editadas.'
+                  : isComplianceApproved && hasActiveSchedule
+                  ? 'Solicitações com compliance aprovado e pagamento programado não podem ser editadas por usuários normais. Apenas administradores podem editar em todas as etapas.'
+                  : request.status === 'PAID' || request.status === 'CLOSED'
+                  ? `Solicitações com status ${request.status} não podem ser editadas por usuários normais. Apenas administradores podem editar em todas as etapas.`
+                  : 'Não é possível editar esta solicitação.'}
               </p>
             </div>
           </div>

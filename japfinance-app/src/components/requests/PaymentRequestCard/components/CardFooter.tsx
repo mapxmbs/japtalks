@@ -5,6 +5,7 @@ import { Button } from '../../../ui/Button';
 import { PaymentRequestCardProgress } from '../../PaymentRequestCardProgress';
 import { usePaymentRequestDisplay } from '../hooks/usePaymentRequestDisplay';
 import { ViewContext } from './ContextualInfoSection';
+import { getUser } from '@japhub/shared';
 
 interface CardFooterProps {
   request: PaymentRequest;
@@ -54,15 +55,38 @@ export const CardFooter = memo(({
     };
   }, [showActionsMenu]);
 
+  // Verificar se o usuário é administrador
+  const user = getUser();
+  const isAdmin = user?.role === 'admin';
+
+  // Verificar se há schedule ativo (SCHEDULED ou PAID)
+  const hasActiveSchedule = request?.schedules?.some(
+    (schedule) => schedule.status === 'SCHEDULED' || schedule.status === 'PAID'
+  ) ?? false;
+
+  // Verificar se compliance está aprovado
+  const isComplianceApproved = request?.complianceReviews?.[0]?.status === 'APPROVED';
+
   const hasEditAction = useMemo(
-    () =>
+    () => {
       // Não mostrar opção de editar na aba compliance
-      viewContext !== 'compliance' &&
-      request.status !== 'CANCELED' &&
-      request.status !== 'PAID' &&
-      request.status !== 'CLOSED' &&
-      !(request.complianceReviews?.[0]?.status === 'APPROVED'),
-    [request.status, request.complianceReviews, viewContext]
+      if (viewContext === 'compliance') return false;
+      
+      // Solicitações canceladas nunca podem ser editadas
+      if (request.status === 'CANCELED') return false;
+
+      // Administradores podem editar em todas as etapas (exceto CANCELED)
+      if (isAdmin) return true;
+
+      // Usuários normais: restrições originais
+      return (
+        request.status !== 'PAID' &&
+        request.status !== 'CLOSED' &&
+        // Não permitir editar se compliance aprovado E schedule ativo
+        !(isComplianceApproved && hasActiveSchedule)
+      );
+    },
+    [request.status, request.complianceReviews, request.schedules, viewContext, isAdmin, isComplianceApproved, hasActiveSchedule]
   );
 
   const hasCancelAction = useMemo(

@@ -1908,8 +1908,19 @@ export class JAPFinanceService {
         }
       }
 
-      // Permitir edição em todas as etapas do fluxo, inclusive em pagamentos programados
-      // Não é mais necessário bloquear edição após compliance aprovado e schedule criado
+      // Permitir edição em todas as etapas do fluxo apenas para administradores
+      // Usuários normais têm restrições: não podem editar após compliance aprovado e schedule criado
+      const lastCompliance = existing.complianceReviews?.[0];
+      const hasActiveSchedule = existing.schedules && existing.schedules.length > 0;
+
+      // Verificar se é apenas atualização de invoiceLaunched
+      const isOnlyInvoiceLaunchedUpdate = Object.keys(data).filter(key => key !== 'invoiceLaunched').length === 0 && 
+        'invoiceLaunched' in data;
+
+      // Usuários normais não podem editar após compliance aprovado e schedule criado (exceto invoiceLaunched)
+      if (!isAdmin && lastCompliance?.status === PaymentComplianceStatus.APPROVED && hasActiveSchedule && !isOnlyInvoiceLaunchedUpdate) {
+        throw new Error('Não é possível editar uma solicitação após compliance aprovado e pagamento programado. Apenas administradores podem editar em todas as etapas.');
+      }
 
       const normalizedCnpj = data.supplierCnpj ? sanitizeCnpj(data.supplierCnpj) : undefined;
 
