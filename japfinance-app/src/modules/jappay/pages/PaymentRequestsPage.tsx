@@ -2414,7 +2414,7 @@ export const PaymentRequestsPage = () => {
                         {errors.dueDate.message as string}
                       </span>
                     )}
-                    {watch('dueDate') && isDateInPast(watch('dueDate') as string) && (
+                    {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
                       <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
                         <AlertCircle className="h-3 w-3" />
                         Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
@@ -2558,6 +2558,12 @@ export const PaymentRequestsPage = () => {
                         onChange={(e) => setFirstInstallmentDate(e.target.value)}
                         className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                       />
+                      {firstInstallmentDate && isDateInPast(firstInstallmentDate) && !isAlreadyPaid && (
+                        <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3" />
+                          Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
+                        </span>
+                      )}
                     </label>
                   </div>
                 )}
@@ -2585,7 +2591,7 @@ export const PaymentRequestsPage = () => {
                           onChange={(e) => setFirstInstallmentDate(e.target.value)}
                           className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                         />
-                        {firstInstallmentDate && isDateInPast(firstInstallmentDate) && (
+                        {firstInstallmentDate && isDateInPast(firstInstallmentDate) && !isAlreadyPaid && (
                           <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
                             <AlertCircle className="h-3 w-3" />
                             Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
@@ -2625,7 +2631,7 @@ export const PaymentRequestsPage = () => {
                           onChange={(e) => setFirstInstallmentDate(e.target.value)}
                           className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                         />
-                        {firstInstallmentDate && isDateInPast(firstInstallmentDate) && (
+                        {firstInstallmentDate && isDateInPast(firstInstallmentDate) && !isAlreadyPaid && (
                           <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
                             <AlertCircle className="h-3 w-3" />
                             Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
@@ -2688,13 +2694,13 @@ export const PaymentRequestsPage = () => {
                               </td>
                               <td className="px-4 py-2 text-sm">
                                 <div className="flex items-center gap-2">
-                                  <span className={isDateInPast(inst.dueDate) ? 'text-warning-600 font-medium' : 'text-gray-900'}>
+                                  <span className={isDateInPast(inst.dueDate) && !isAlreadyPaid ? 'text-warning-600 font-medium' : 'text-gray-900'}>
                                     {(() => {
                                       const date = createLocalDate(inst.dueDate);
                                       return date.toLocaleDateString('pt-BR');
                                     })()}
                                   </span>
-                                  {isDateInPast(inst.dueDate) && (
+                                  {isDateInPast(inst.dueDate) && !isAlreadyPaid && (
                                     <span className="text-xs text-warning-600 flex items-center gap-1" title="Data de vencimento já passou">
                                       <AlertCircle className="h-3 w-3" />
                                     </span>
@@ -2757,6 +2763,12 @@ export const PaymentRequestsPage = () => {
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('dueDate', { required: true })}
                 />
+                {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
+                  <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                    <AlertCircle className="h-3 w-3" />
+                    Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
+                  </span>
+                )}
               </label>
             )}
 
@@ -2772,6 +2784,12 @@ export const PaymentRequestsPage = () => {
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('dueDate', { required: true })}
                 />
+                {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
+                  <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                    <AlertCircle className="h-3 w-3" />
+                    Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
+                  </span>
+                )}
               </label>
             )}
 
@@ -2787,6 +2805,12 @@ export const PaymentRequestsPage = () => {
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('dueDate', { required: true })}
                 />
+                {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
+                  <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                    <AlertCircle className="h-3 w-3" />
+                    Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
+                  </span>
+                )}
               </label>
             )}
 
