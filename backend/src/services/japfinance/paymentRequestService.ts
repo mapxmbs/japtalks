@@ -2013,7 +2013,7 @@ export class JAPFinanceService {
         data.invoiceLaunched !== existing.invoiceLaunched;
 
       // Variável para armazenar o resultado da revalidação orçamentária (se houver)
-      let budgetEvaluationResult: PaymentBudgetStatus | null = null;
+      let budgetEvaluationResult: $Enums.PaymentBudgetStatus | null = null;
 
       // Se o valor ou centro de custo mudou e há orçamento comprometido, precisa revalidar
       if ((amountChanged || costCenterChanged) && existing.budgetRequired) {
