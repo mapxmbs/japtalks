@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Filter, CheckCircle2, Receipt, FileText, Upload, CheckSquare2, Square, Download, FileSpreadsheet, Loader2, Edit } from 'lucide-react';
+import { Filter, CheckCircle2, Receipt, FileText, Upload, CheckSquare2, Square, Download, FileSpreadsheet, Loader2 } from 'lucide-react';
 import { japFinanceApi, filesApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule, ListPaymentRequestsQuery } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
@@ -770,37 +770,27 @@ export const AccountsPaidPage = () => {
                   onExecute={() => openReceiptUpload(request)}
                   onOpenDetails={() => setSelectedRequestForDetails(request)}
                   onViewHistory={() => setSelectedRequestForHistory(request)}
+                  onEditPayment={() => setSelectedRequestForEdit(request)}
                   hidePrimaryAction={false}
                   primaryActionLabel="Inserir Comprovantes"
                   viewContext="paid"
                 />
                 
-                {/* Indicador de progresso de parcelas */}
-                {hasInstallments && !isRequestCompleted(request) && (
-                  <div className="absolute top-4 right-20 flex items-center gap-2">
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-info-100 text-info-700 border border-info-200">
-                      {paidInstallments.length} de {request.installments!.length} parcelas pagas
-                    </span>
+                {/* Indicador de progresso de parcelas e data de pagamento */}
+                {(hasInstallments && !isRequestCompleted(request)) || paidSchedule ? (
+                  <div className="absolute top-4 right-4 flex flex-col items-end gap-1">
+                    {hasInstallments && !isRequestCompleted(request) && (
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-info-100 text-info-700 border border-info-200">
+                        {paidInstallments.length} de {request.installments!.length} parcelas pagas
+                      </span>
+                    )}
+                    {paidSchedule && (
+                      <span className="text-xs text-japhub-gray-medium">
+                        Pago em: {formatDateLocal(paidSchedule.executedDate || paidSchedule.scheduledDate)}
+                      </span>
+                    )}
                   </div>
-                )}
-
-                {/* Botão de edição */}
-                <div className="absolute top-4 right-4 flex items-center gap-2">
-                  {paidSchedule && (
-                    <span className="text-xs text-japhub-gray-medium">
-                      Pago em: {formatDateLocal(paidSchedule.executedDate || paidSchedule.scheduledDate)}
-                    </span>
-                  )}
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setSelectedRequestForEdit(request)}
-                    title="Editar pagamento"
-                    className="h-7 px-2"
-                  >
-                    <Edit className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
+                ) : null}
               </div>
             );
           })}
