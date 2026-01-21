@@ -541,6 +541,40 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 <div class="info-value">${getPaymentMethodLabel(currentRequest.paymentMethod)}</div>
               </div>
               ` : ''}
+              ${(() => {
+                // Buscar data programada (primeira schedule SCHEDULED ou PAID)
+                const scheduledPayment = currentRequest.schedules?.find(s => s.status === 'SCHEDULED' || s.status === 'PAID');
+                if (scheduledPayment && scheduledPayment.scheduledDate) {
+                  return `
+                    <div class="info-item">
+                      <div class="info-label">Data Programada</div>
+                      <div class="info-value">${formatDateForPrint(scheduledPayment.scheduledDate)}</div>
+                    </div>
+                  `;
+                }
+                return '';
+              })()}
+              ${(() => {
+                // Buscar data de pagamento (primeira schedule PAID ou installment pago)
+                const paidSchedule = currentRequest.schedules?.find(s => s.status === 'PAID' && s.executedDate);
+                const paidInstallment = currentRequest.installments?.find(i => i.paidAt);
+                if (paidSchedule && paidSchedule.executedDate) {
+                  return `
+                    <div class="info-item">
+                      <div class="info-label">Data de Pagamento</div>
+                      <div class="info-value">${formatDateForPrint(paidSchedule.executedDate)}</div>
+                    </div>
+                  `;
+                } else if (paidInstallment && paidInstallment.paidAt) {
+                  return `
+                    <div class="info-item">
+                      <div class="info-label">Data de Pagamento</div>
+                      <div class="info-value">${formatDateForPrint(paidInstallment.paidAt)}</div>
+                    </div>
+                  `;
+                }
+                return '';
+              })()}
               <div class="info-item">
                 <div class="info-label">Solicitante</div>
                 <div class="info-value">${escapeHtml(currentRequest.requester?.name || 'N/A')}</div>
@@ -702,36 +736,6 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               </div>
               ` : ''}
             </div>
-          </div>
-          ` : ''}
-
-          ${currentRequest.statusHistory && currentRequest.statusHistory.length > 0 ? `
-          <div class="section">
-            <div class="section-title">Histórico de Status (${currentRequest.statusHistory.length})</div>
-            <table>
-              <thead>
-                <tr>
-                  <th>De</th>
-                  <th>Para</th>
-                  <th>Data</th>
-                  <th>Usuário</th>
-                  <th>Observações</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${currentRequest.statusHistory.map((history) => {
-                  return `
-                    <tr>
-                      <td>${history.fromStatus ? getStatusLabel(history.fromStatus) : '—'}</td>
-                      <td>${getStatusLabel(history.toStatus)}</td>
-                      <td>${formatDateForPrint(history.createdAt)}</td>
-                      <td>${history.user?.name || 'Sistema'}</td>
-                      <td>${history.notes ? escapeHtml(history.notes) : '—'}</td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
           </div>
           ` : ''}
 
