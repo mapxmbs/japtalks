@@ -1622,53 +1622,6 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           </div>
         )}
 
-        {/* Histórico de Validação Orçamentária */}
-        {currentRequest.budgetChecks && currentRequest.budgetChecks.length > 0 && (
-          <div className="rounded-xl border border-neutral-200 bg-white p-5">
-            <h3 className="mb-4 font-semibold text-japhub-black flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-info-600" />
-              Validações Orçamentárias
-              <span className="ml-2 rounded-full bg-info-100 px-2.5 py-0.5 text-xs font-medium text-info-700">
-                {currentRequest.budgetChecks.length}
-              </span>
-            </h3>
-            <div className="space-y-3">
-              {currentRequest.budgetChecks.map((check, index) => {
-                const style = getBudgetStatusStyle(check.status);
-                return (
-                  <div key={index} className="rounded-lg border border-neutral-200 bg-neutral-50/50 p-4">
-                    <div className="flex items-start justify-between mb-2">
-                      <span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase ${style.className}`}>
-                        {style.label}
-                      </span>
-                      <span className="text-xs text-japhub-gray-medium">
-                        {formatDate(check.checkedAt)}
-                      </span>
-                    </div>
-                    <div className="grid gap-2 text-sm mt-3">
-                      <div className="flex justify-between">
-                        <span className="text-japhub-gray-medium">Saldo disponível:</span>
-                        <span className="font-medium text-japhub-black">
-                          {formatCurrencyBRL(check.availableBudget)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-japhub-gray-medium">Valor solicitado:</span>
-                        <span className="font-medium text-japhub-black">
-                          {formatCurrencyBRL(check.requestedAmount)}
-                        </span>
-                      </div>
-                      {check.notes && (
-                        <p className="text-sm text-japhub-gray-medium mt-2">{check.notes}</p>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
         {/* Histórico de Compliance */}
         {currentRequest.complianceReviews && currentRequest.complianceReviews.length > 0 && (
           <div className="rounded-xl border border-neutral-200 bg-white p-5">
