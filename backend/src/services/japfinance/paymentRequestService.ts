@@ -2181,8 +2181,13 @@ export class JAPFinanceService {
         await linkAttachments(data.attachmentIds, id, tx);
       }
 
-      // Não voltar para compliance após edição - manter o status atual
-      // A edição pode ser feita em todas as etapas sem alterar o status
+      // Se a solicitação foi reprovada no compliance e está sendo editada,
+      // voltar para COMPLIANCE_PENDING para nova revisão
+      // Exceto se for apenas atualização de invoiceLaunched
+      if (existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED && 
+          !isOnlyInvoiceLaunchedUpdate) {
+        updateData.status = PaymentRequestStatus.COMPLIANCE_PENDING;
+      }
 
       const updated = await tx.paymentRequest.update({
       where: { id },
@@ -2190,15 +2195,46 @@ export class JAPFinanceService {
       include: PAYMENT_REQUEST_INCLUDE
     });
     
-    // Notificações removidas - não voltamos mais para compliance após edição
-    // A edição mantém o status atual
+    // Notificar usuários de compliance se voltou para COMPLIANCE_PENDING após edição
+    if (existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED && 
+        updated.status === PaymentRequestStatus.COMPLIANCE_PENDING) {
+      try {
+        const complianceUserIds = await NotificationService.getComplianceUsers('jappay');
+        const requester = await tx.user.findUnique({
+          where: { id: updated.requesterId },
+          select: { name: true },
+        });
+        
+        if (complianceUserIds.length > 0) {
+          await NotificationService.createBulkNotifications(
+            complianceUserIds,
+            'Solicitação editada aguardando Compliance',
+            `Solicitação #${updated.id.substring(0, 8)} de ${requester?.name || 'Usuário'} foi editada e aguarda nova análise de compliance. Valor: R$ ${Number(updated.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+            'action',
+            {
+              resourceType: 'payment_request',
+              resourceId: updated.id,
+              actionUrl: `/jappay/compliance`,
+            }
+          );
+        }
+      } catch (notificationError) {
+        // Log do erro mas não falhar a transação
+        logger.error('Erro ao notificar usuários de compliance após edição:', notificationError);
+      }
+    }
 
       // Registrar histórico de status se o status mudou
       const finalStatus = updateData.status || existing.status;
       const statusChanged = finalStatus !== existing.status;
       
       if (statusChanged) {
-        const notes = 'Solicitação atualizada pelo usuário.';
+        // Mensagem mais específica quando volta para compliance após reprovação
+        let notes = 'Solicitação atualizada pelo usuário.';
+        if (existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED && 
+            finalStatus === PaymentRequestStatus.COMPLIANCE_PENDING) {
+          notes = 'Solicitação editada após reprovação em compliance. Retornando para revisão.';
+        }
         
         await tx.paymentStatusHistory.create({
           data: {
