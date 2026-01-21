@@ -10,6 +10,8 @@ import {
   ComplianceReviewSchema,
   SchedulePaymentSchema,
   ExecutePaymentSchema,
+  UpdatePaymentSchema,
+  UpdateInstallmentSchema,
   StatusTransitionSchema,
   DashboardFiltersSchema
 } from '../validation/japFinanceSchemas';
@@ -583,6 +585,110 @@ router.post('/schedules/:scheduleId/execute', requireModulePermission('jappay', 
   } catch (error: any) {
     logger.error('Erro ao executar pagamento:', error);
     const message = error?.message ?? 'Erro interno ao executar pagamento';
+    return res.status(message.includes('não encontrada') ? 404 : 500).json({
+      success: false,
+      message
+    });
+  }
+});
+
+// PATCH /api/japfinance/schedules/:scheduleId
+router.patch('/schedules/:scheduleId', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    if (!authReq.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+
+    const { scheduleId } = req.params;
+
+    if (!scheduleId) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da programação é obrigatório'
+      });
+    }
+
+    const userId = authReq.user.id;
+    const isAdmin = authReq.user.role === 'admin';
+
+    const parseResult = UpdatePaymentSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos para atualização de pagamento',
+        errors: formatZodError(parseResult.error)
+      });
+    }
+
+    const result = await (JAPFinanceService as any).updatePayment(scheduleId, parseResult.data, userId, isAdmin);
+
+    // Invalidar cache
+    invalidatePaymentRequestCache(result.request.id);
+
+    return res.json({
+      success: true,
+      data: serializeBigInt(result.request),
+      schedule: serializeBigInt(result.schedule)
+    });
+  } catch (error: any) {
+    logger.error('Erro ao atualizar pagamento:', error);
+    const message = error?.message ?? 'Erro interno ao atualizar pagamento';
+    return res.status(message.includes('não encontrada') ? 404 : 500).json({
+      success: false,
+      message
+    });
+  }
+});
+
+// PATCH /api/japfinance/installments/:installmentId
+router.patch('/installments/:installmentId', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    if (!authReq.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+
+    const { installmentId } = req.params;
+
+    if (!installmentId) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da parcela é obrigatório'
+      });
+    }
+
+    const userId = authReq.user.id;
+    const isAdmin = authReq.user.role === 'admin';
+
+    const parseResult = UpdateInstallmentSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Dados inválidos para atualização de parcela',
+        errors: formatZodError(parseResult.error)
+      });
+    }
+
+    const result = await (JAPFinanceService as any).updateInstallment(installmentId, parseResult.data, userId, isAdmin);
+
+    // Invalidar cache
+    invalidatePaymentRequestCache(result.request.id);
+
+    return res.json({
+      success: true,
+      data: serializeBigInt(result.request),
+      installment: serializeBigInt(result.installment)
+    });
+  } catch (error: any) {
+    logger.error('Erro ao atualizar parcela:', error);
+    const message = error?.message ?? 'Erro interno ao atualizar parcela';
     return res.status(message.includes('não encontrada') ? 404 : 500).json({
       success: false,
       message

@@ -3330,6 +3330,180 @@ export class JAPFinanceService {
     };
   }
 
+  static async updatePayment(scheduleId: string, input: { executedDate?: Date; paidAmount?: number; notes?: string; paymentMethod?: string }, userId: string, isAdmin: boolean = false) {
+    const schedule = await prisma.paymentSchedule.findUnique({
+      where: { id: scheduleId },
+      include: {
+        request: {
+          include: {
+            requester: true,
+            costCenterRef: true,
+            expenseItem: true,
+            expenseUnit: true,
+            installments: true,
+            schedules: true,
+            attachments: true,
+            budgetChecks: true,
+            complianceReviews: true,
+            statusHistory: true,
+          }
+        },
+        installment: true,
+      }
+    });
+
+    if (!schedule) {
+      throw new Error('Programação de pagamento não encontrada.');
+    }
+
+    if (schedule.status !== PaymentScheduleStatus.PAID) {
+      throw new Error('Apenas pagamentos já executados podem ser editados.');
+    }
+
+    // Verificar permissões: apenas admin pode editar método de pagamento e notas
+    const updateData: any = {};
+    if (input.executedDate) {
+      updateData.executedDate = input.executedDate;
+    }
+    if (isAdmin && input.paymentMethod) {
+      updateData.paymentMethod = input.paymentMethod;
+    }
+    if (isAdmin && input.notes !== undefined) {
+      updateData.notes = input.notes;
+    }
+
+    const { updatedSchedule, updatedRequest } = await prisma.$transaction(async (tx) => {
+      const updatedSchedule = await tx.paymentSchedule.update({
+        where: { id: scheduleId },
+        data: updateData,
+        include: {
+          installment: true,
+          attachments: true,
+        }
+      });
+
+      // Se tem installment vinculado e foi informado paidAmount, atualizar installment
+      if (schedule.installmentId && input.paidAmount !== undefined) {
+        await tx.paymentInstallment.update({
+          where: { id: schedule.installmentId },
+          data: {
+            paidAt: input.executedDate || schedule.executedDate,
+            paidAmount: new Prisma.Decimal(input.paidAmount.toFixed(2)),
+          }
+        });
+      }
+
+      // Recarregar request atualizado
+      const updatedRequest = await tx.paymentRequest.findUnique({
+        where: { id: schedule.requestId },
+        include: {
+          requester: true,
+          costCenterRef: true,
+          expenseItem: true,
+          expenseUnit: true,
+          installments: true,
+          schedules: true,
+          attachments: true,
+          budgetChecks: true,
+          complianceReviews: true,
+          statusHistory: true,
+        }
+      });
+
+      return { updatedSchedule, updatedRequest };
+    });
+
+    const mappedRequest = mapPaymentRequest(updatedRequest as any);
+
+    return {
+      schedule: updatedSchedule,
+      request: mappedRequest
+    };
+  }
+
+  static async updateInstallment(installmentId: string, input: { paidAt?: Date; paidAmount?: number }, userId: string, isAdmin: boolean = false) {
+    const installment = await prisma.paymentInstallment.findUnique({
+      where: { id: installmentId },
+      include: {
+        paymentRequest: {
+          include: {
+            requester: true,
+            costCenterRef: true,
+            expenseItem: true,
+            expenseUnit: true,
+            installments: true,
+            schedules: true,
+            attachments: true,
+            budgetChecks: true,
+            complianceReviews: true,
+            statusHistory: true,
+          }
+        },
+        schedules: true,
+      }
+    });
+
+    if (!installment) {
+      throw new Error('Parcela não encontrada.');
+    }
+
+    if (!installment.paidAt) {
+      throw new Error('Apenas parcelas já pagas podem ser editadas.');
+    }
+
+    const { updatedInstallment, updatedRequest } = await prisma.$transaction(async (tx) => {
+      const updateData: any = {};
+      if (input.paidAt) {
+        updateData.paidAt = input.paidAt;
+      }
+      if (input.paidAmount !== undefined) {
+        updateData.paidAmount = new Prisma.Decimal(input.paidAmount.toFixed(2));
+      }
+
+      const updatedInstallment = await tx.paymentInstallment.update({
+        where: { id: installmentId },
+        data: updateData,
+      });
+
+      // Atualizar schedule relacionado se houver
+      const relatedSchedule = installment.schedules?.find(s => s.status === PaymentScheduleStatus.PAID);
+      if (relatedSchedule && input.paidAt) {
+        await tx.paymentSchedule.update({
+          where: { id: relatedSchedule.id },
+          data: {
+            executedDate: input.paidAt,
+          }
+        });
+      }
+
+      // Recarregar request atualizado
+      const updatedRequest = await tx.paymentRequest.findUnique({
+        where: { id: installment.paymentRequestId },
+        include: {
+          requester: true,
+          costCenterRef: true,
+          expenseItem: true,
+          expenseUnit: true,
+          installments: true,
+          schedules: true,
+          attachments: true,
+          budgetChecks: true,
+          complianceReviews: true,
+          statusHistory: true,
+        }
+      });
+
+      return { updatedInstallment, updatedRequest };
+    });
+
+    const mappedRequest = mapPaymentRequest(updatedRequest as any);
+
+    return {
+      installment: updatedInstallment,
+      request: mappedRequest
+    };
+  }
+
   static async updateStatus(requestId: string, input: StatusTransitionInput, userId: string) {
     return prisma.$transaction(async (tx) => {
       const request = await tx.paymentRequest.findUnique({

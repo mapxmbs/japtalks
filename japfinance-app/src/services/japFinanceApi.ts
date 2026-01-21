@@ -155,6 +155,22 @@ export const japFinanceApi = {
     return data.data;
   },
 
+  async updatePayment(scheduleId: string, payload: { executedDate?: string; paidAmount?: number; notes?: string; paymentMethod?: string }) {
+    const { data } = await api.patch<{ success: boolean; data: PaymentRequest; schedule: PaymentSchedule }>(
+      `/api/japfinance/schedules/${scheduleId}`,
+      payload,
+    );
+    return data;
+  },
+
+  async updateInstallment(installmentId: string, payload: { paidAt?: string; paidAmount?: number }) {
+    const { data } = await api.patch<{ success: boolean; data: PaymentRequest; installment: any }>(
+      `/api/japfinance/installments/${installmentId}`,
+      payload,
+    );
+    return data;
+  },
+
   async updateStatus(requestId: string, payload: StatusTransitionPayload) {
     const { data } = await api.patch<{ success: boolean; data: PaymentRequest }>(
       `/api/japfinance/requests/${requestId}/status`,

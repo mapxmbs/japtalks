@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Filter, CheckCircle2, Receipt, FileText, Upload, CheckSquare2, Square, Download, FileSpreadsheet, Loader2 } from 'lucide-react';
+import { Filter, CheckCircle2, Receipt, FileText, Upload, CheckSquare2, Square, Download, FileSpreadsheet, Loader2, Edit } from 'lucide-react';
 import { japFinanceApi, filesApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule, ListPaymentRequestsQuery } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
@@ -17,7 +17,9 @@ import { ReportGenerator } from '../../../components/reports/ReportGenerator';
 import { formatCurrencyBRL, formatDateLocal } from '../../../utils/transformers';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
+import { EditPaymentModal } from '../../../components/requests/EditPaymentModal';
 import { FileAttachment } from '../../../services/types';
+import { useAuthGuard } from '../../../hooks/useAuthGuard';
 import { generatePaymentReportData, exportPaymentReport } from '../../../utils/paymentReportExport';
 
 import { isRequestCompleted } from '../../../utils/status';
@@ -33,11 +35,14 @@ const ACCOUNTS_PAID_TABS: FilterTab[] = [
 ];
 
 export const AccountsPaidPage = () => {
+  const { user } = useAuthGuard();
+  const isAdmin = user?.role === 'admin';
   const [searchParams, setSearchParams] = useSearchParams();
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [selectedRequestForHistory, setSelectedRequestForHistory] = useState<PaymentRequest | null>(null);
   const [selectedRequestForReceipt, setSelectedRequestForReceipt] = useState<PaymentRequest | null>(null);
+  const [selectedRequestForEdit, setSelectedRequestForEdit] = useState<PaymentRequest | null>(null);
   const [selectedSchedule, setSelectedSchedule] = useState<PaymentSchedule | null>(null);
   const [receiptFiles, setReceiptFiles] = useState<File[]>([]);
   // Estado para armazenar arquivos por parcela (installmentId -> File[])
@@ -779,11 +784,23 @@ export const AccountsPaidPage = () => {
                   </div>
                 )}
 
-                {paidSchedule && (
-                  <div className="absolute top-4 right-4 text-xs text-japhub-gray-medium">
-                    Pago em: {formatDateLocal(paidSchedule.executedDate || paidSchedule.scheduledDate)}
-                  </div>
-                )}
+                {/* Botão de edição */}
+                <div className="absolute top-4 right-4 flex items-center gap-2">
+                  {paidSchedule && (
+                    <span className="text-xs text-japhub-gray-medium">
+                      Pago em: {formatDateLocal(paidSchedule.executedDate || paidSchedule.scheduledDate)}
+                    </span>
+                  )}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setSelectedRequestForEdit(request)}
+                    title="Editar pagamento"
+                    className="h-7 px-2"
+                  >
+                    <Edit className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </div>
             );
           })}
@@ -1169,6 +1186,18 @@ export const AccountsPaidPage = () => {
           onClose={() => setSelectedRequestForHistory(null)}
         />
       )}
+
+      {/* Modal de edição de pagamento */}
+      <EditPaymentModal
+        request={selectedRequestForEdit}
+        isOpen={!!selectedRequestForEdit}
+        onClose={() => setSelectedRequestForEdit(null)}
+        onSuccess={() => {
+          setSelectedRequestForEdit(null);
+          fetchRequests(currentPage);
+        }}
+        isAdmin={isAdmin}
+      />
 
       <ReportGenerator
         data={displayRequests}

@@ -678,6 +678,18 @@ export const ExecutePaymentSchema = z.object({
   attachmentIds: z.array(z.string().uuid()).optional()
 });
 
+export const UpdatePaymentSchema = z.object({
+  executedDate: z.coerce.date().optional(),
+  paidAmount: z.coerce.number().positive().optional(),
+  notes: z.string().max(500).optional(),
+  paymentMethod: z.enum(['PIX', 'BOLETO', 'CARD', 'TED', 'TRANSFER', 'TEF', 'ENCONTRO_DE_CONTAS', 'ARQUIVO_BANCARIO']).optional(),
+});
+
+export const UpdateInstallmentSchema = z.object({
+  paidAt: z.coerce.date().optional(),
+  paidAmount: z.coerce.number().positive().optional(),
+});
+
 export const StatusTransitionSchema = z.object({
   status: paymentStatusEnum,
   notes: z.string().max(500).optional()
