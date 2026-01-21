@@ -26,6 +26,26 @@ const ACCOUNTS_PAYABLE_STATUSES: PaymentRequestStatus[] = ['SCHEDULED', 'PAID', 
 type AccountsPayableTabKey = 'pending' | 'completed';
 
 export const AccountsPayablePage = () => {
+  // Funções helper para conversão segura de datas (evita problemas de timezone)
+  const createLocalDate = (dateString: string): Date => {
+    const [year, month, day] = dateString.split('-').map(Number);
+    return new Date(year, month - 1, day); // month é 0-indexed, cria no timezone local
+  };
+
+  // Converter data local (YYYY-MM-DD) para ISO string preservando o dia
+  const localDateStringToISO = (dateString: string): string => {
+    // Se já for uma ISO string, retornar como está
+    if (dateString.includes('T')) {
+      return dateString;
+    }
+    // Se for apenas YYYY-MM-DD, converter para ISO preservando o dia
+    const localDate = createLocalDate(dateString);
+    const year = localDate.getFullYear();
+    const month = String(localDate.getMonth() + 1).padStart(2, '0');
+    const day = String(localDate.getDate()).padStart(2, '0');
+    // Usar meio-dia no timezone local para evitar mudança de dia
+    return `${year}-${month}-${day}T12:00:00.000Z`;
+  };
   const [searchParams, setSearchParams] = useSearchParams();
   const [allRequests, setAllRequests] = useState<PaymentRequest[]>([]);
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
@@ -359,7 +379,7 @@ export const AccountsPayablePage = () => {
         await japFinanceApi.executePayment(scheduleToExecute.id, {
           ...payload,
           executedDate: payload.executedDate
-            ? new Date(payload.executedDate).toISOString()
+            ? localDateStringToISO(payload.executedDate)
             : undefined,
           attachmentIds: paymentAttachments.map((f) => f.id),
         });
@@ -369,7 +389,7 @@ export const AccountsPayablePage = () => {
         const schedule = await japFinanceApi.schedulePayment(selectedRequestForPayment.id, {
           paymentMethod: selectedRequestForPayment.paymentMethod || 'PIX',
           scheduledDate: payload.executedDate
-            ? new Date(payload.executedDate).toISOString()
+            ? localDateStringToISO(payload.executedDate)
             : new Date().toISOString(),
           notes: payload.notes || '',
           bankName: selectedRequestForPayment.bankName || undefined,
@@ -382,7 +402,7 @@ export const AccountsPayablePage = () => {
         await japFinanceApi.executePayment(schedule.id, {
           ...payload,
           executedDate: payload.executedDate
-            ? new Date(payload.executedDate).toISOString()
+            ? localDateStringToISO(payload.executedDate)
             : undefined,
           attachmentIds: paymentAttachments.map((f) => f.id),
         });
