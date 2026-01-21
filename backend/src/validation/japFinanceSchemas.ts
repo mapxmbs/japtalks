@@ -365,52 +365,28 @@ export const CreatePaymentRequestSchema = z.object({
     });
   }
 
-  // Validar que dueDate não está no passado (exceto para cartão, encontro de contas ou pagamento já realizado)
+  // Validar formato da data (mas permitir datas no passado)
+  // Nota: Datas no passado são permitidas, mas o frontend deve mostrar um aviso
   if (data.dueDate && data.paymentMethod !== 'CARD' && data.paymentMethod !== 'ENCONTRO_DE_CONTAS' && !data.isAlreadyPaid) {
-    // Usar UTC para garantir consistência independente do timezone do servidor
-    const now = new Date();
-    const todayUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-    const todayStr = normalizeDate(todayUTC, true);
-    
-    // Normalizar a data recebida
-    let dueDateStr: string;
+    // Validar apenas se a data é válida (não verificar se está no passado)
+    let dueDate: Date;
     if (data.dueDate instanceof Date) {
-      const utcDate = new Date(Date.UTC(
-        data.dueDate.getUTCFullYear(),
-        data.dueDate.getUTCMonth(),
-        data.dueDate.getUTCDate()
-      ));
-      dueDateStr = normalizeDate(utcDate, true);
+      dueDate = data.dueDate;
     } else {
       const dateStr = String(data.dueDate);
       const extracted = extractDateFromISO(dateStr);
       if (extracted) {
-        dueDateStr = extracted;
+        dueDate = new Date(extracted);
       } else {
-        const dueDate = new Date(dateStr);
-        if (isNaN(dueDate.getTime())) {
-          ctx.addIssue({
-            path: ['dueDate'],
-            code: z.ZodIssueCode.custom,
-            message: 'Data limite de pagamento inválida.'
-          });
-          return;
-        }
-        const utcDate = new Date(Date.UTC(
-          dueDate.getUTCFullYear(),
-          dueDate.getUTCMonth(),
-          dueDate.getUTCDate()
-        ));
-        dueDateStr = normalizeDate(utcDate, true);
+        dueDate = new Date(dateStr);
       }
     }
     
-    // Comparar strings YYYY-MM-DD (ordem lexicográfica funciona para datas)
-    if (dueDateStr < todayStr) {
+    if (isNaN(dueDate.getTime())) {
       ctx.addIssue({
         path: ['dueDate'],
         code: z.ZodIssueCode.custom,
-        message: 'Data limite de pagamento não pode estar no passado. Selecione uma data de hoje ou futura.'
+        message: 'Data limite de pagamento inválida.'
       });
     }
   }

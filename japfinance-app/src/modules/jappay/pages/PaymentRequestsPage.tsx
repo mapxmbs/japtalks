@@ -604,6 +604,16 @@ export const PaymentRequestsPage = () => {
     return new Date(year, month - 1, day); // month é 0-indexed, cria no timezone local
   };
 
+  // Função helper para verificar se uma data está no passado
+  const isDateInPast = (dateString: string): boolean => {
+    if (!dateString) return false;
+    const date = createLocalDate(dateString);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    date.setHours(0, 0, 0, 0);
+    return date < today;
+  };
+
   // Converter data local (YYYY-MM-DD) para ISO string preservando o dia
   const localDateStringToISO = (dateString: string): string => {
     // Se já for uma ISO string, retornar como está
@@ -2404,6 +2414,12 @@ export const PaymentRequestsPage = () => {
                         {errors.dueDate.message as string}
                       </span>
                     )}
+                    {watch('dueDate') && isDateInPast(watch('dueDate') as string) && (
+                      <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                        <AlertCircle className="h-3 w-3" />
+                        Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
+                      </span>
+                    )}
                   </label>
                 )}
               </>
@@ -2567,9 +2583,14 @@ export const PaymentRequestsPage = () => {
                           value={firstInstallmentDate}
                           required
                           onChange={(e) => setFirstInstallmentDate(e.target.value)}
-                          min={new Date().toISOString().substring(0, 10)}
                           className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                         />
+                        {firstInstallmentDate && isDateInPast(firstInstallmentDate) && (
+                          <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                            <AlertCircle className="h-3 w-3" />
+                            Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
+                          </span>
+                        )}
                       </label>
                       <label className="flex flex-col gap-1 text-sm">
                         Padrão de parcelamento *
@@ -2602,9 +2623,14 @@ export const PaymentRequestsPage = () => {
                           value={firstInstallmentDate}
                           required
                           onChange={(e) => setFirstInstallmentDate(e.target.value)}
-                          min={new Date().toISOString().substring(0, 10)}
                           className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                         />
+                        {firstInstallmentDate && isDateInPast(firstInstallmentDate) && (
+                          <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                            <AlertCircle className="h-3 w-3" />
+                            Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
+                          </span>
+                        )}
                       </label>
                       <label className="flex flex-col gap-1 text-sm">
                         Padrão de parcelamento *
@@ -2660,11 +2686,20 @@ export const PaymentRequestsPage = () => {
                                   currency: 'BRL',
                                 }).format(inst.amount)}
                               </td>
-                              <td className="px-4 py-2 text-sm text-gray-900">
-                                {(() => {
-                                  const date = createLocalDate(inst.dueDate);
-                                  return date.toLocaleDateString('pt-BR');
-                                })()}
+                              <td className="px-4 py-2 text-sm">
+                                <div className="flex items-center gap-2">
+                                  <span className={isDateInPast(inst.dueDate) ? 'text-warning-600 font-medium' : 'text-gray-900'}>
+                                    {(() => {
+                                      const date = createLocalDate(inst.dueDate);
+                                      return date.toLocaleDateString('pt-BR');
+                                    })()}
+                                  </span>
+                                  {isDateInPast(inst.dueDate) && (
+                                    <span className="text-xs text-warning-600 flex items-center gap-1" title="Data de vencimento já passou">
+                                      <AlertCircle className="h-3 w-3" />
+                                    </span>
+                                  )}
+                                </div>
                               </td>
                               <td className="px-4 py-2 text-sm text-gray-500">
                                 {inst.isDownPayment ? 'Entrada' : 'Parcela'}
