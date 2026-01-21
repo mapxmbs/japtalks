@@ -16,6 +16,7 @@ import {
   ListPaymentRequestsQuery,
   ListPaymentRequestsResponse,
   PaymentRequest,
+  PaymentSchedule,
   SchedulePaymentPayload,
   StatusTransitionPayload,
   TimelineData,
