@@ -170,24 +170,6 @@ export const CreatePaymentRequestSchema = z.object({
     return null;
   };
 
-  // Função auxiliar para normalizar data para YYYY-MM-DD
-  // Usa UTC para garantir consistência independente do timezone do servidor
-  const normalizeDate = (date: Date | string, useUTC: boolean = true): string => {
-    // Se for string, tentar extrair diretamente (isso evita problemas de timezone)
-    if (typeof date === 'string') {
-      const extracted = extractDateFromISO(date);
-      if (extracted) return extracted;
-      // Se não conseguir extrair, converter para Date
-      date = new Date(date);
-    }
-    
-    // Para Date, usar UTC para garantir consistência
-    // Isso garante que a data seja interpretada corretamente independente do timezone do servidor
-    const year = useUTC ? date.getUTCFullYear() : date.getFullYear();
-    const month = String((useUTC ? date.getUTCMonth() : date.getMonth()) + 1).padStart(2, '0');
-    const day = String(useUTC ? date.getUTCDate() : date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
 
   // No JAPPAY (requestType === 'SUPPLIER'), fornecedor é obrigatório
   // Exceto quando o item for "EMPRÉSTIMO COLABORADORES", "LIQUIDO RESCISÕES", "IMPOSTOS FEDERAIS", "FGTS" ou quando o método de pagamento for cartão de crédito
