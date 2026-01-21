@@ -74,6 +74,9 @@ export const CardFooter = memo(({
       // Não mostrar opção de editar na aba compliance
       if (viewContext === 'compliance') return false;
       
+      // Na página de pagamentos realizados, não mostrar "Editar" normal (só "Editar Pagamento")
+      if (viewContext === 'paid') return false;
+      
       // Solicitações canceladas nunca podem ser editadas
       if (request.status === 'CANCELED') return false;
 
