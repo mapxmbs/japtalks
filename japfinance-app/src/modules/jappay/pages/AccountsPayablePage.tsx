@@ -649,6 +649,14 @@ export const AccountsPayablePage = () => {
           onClose={() => setSelectedRequestForHistory(null)}
         />
       )}
+
+      {/* Modal de relatório */}
+      <ReportGenerator
+        data={requests}
+        isOpen={showReportGenerator}
+        onClose={() => setShowReportGenerator(false)}
+        fetchAllData={fetchAllDataForReport}
+      />
     </div>
   );
 };
