@@ -2012,8 +2012,10 @@ export class JAPFinanceService {
       const invoiceLaunchedChanged = data.invoiceLaunched !== undefined && 
         data.invoiceLaunched !== existing.invoiceLaunched;
 
-      // Se o valor ou centro de custo mudou e há orçamento comprometido, precisa revalidar
+      // Variável para armazenar o resultado da revalidação orçamentária (se houver)
+      let budgetEvaluationResult: PaymentBudgetStatus | null = null;
 
+      // Se o valor ou centro de custo mudou e há orçamento comprometido, precisa revalidar
       if ((amountChanged || costCenterChanged) && existing.budgetRequired) {
         // Reverter saldo comprometido anterior se necessário
         if (existing.costCenterId) {
@@ -2138,6 +2140,9 @@ export class JAPFinanceService {
               thresholdPercentage: costCenterTolerance
             });
 
+            // Armazenar o resultado da avaliação para uso posterior na atualização de status
+            budgetEvaluationResult = evaluation.status;
+
             await tx.paymentBudgetCheck.create({
               data: {
                 requestId: id,
@@ -2182,11 +2187,17 @@ export class JAPFinanceService {
       }
 
       // Se a solicitação foi reprovada no compliance e está sendo editada,
-      // voltar para COMPLIANCE_PENDING para nova revisão
+      // voltar para o status apropriado baseado na revalidação orçamentária (se houver)
       // Exceto se for apenas atualização de invoiceLaunched
       if (existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED && 
           !isOnlyInvoiceLaunchedUpdate) {
-        updateData.status = PaymentRequestStatus.COMPLIANCE_PENDING;
+        // Se houve revalidação orçamentária e foi rejeitada, ir para BUDGET_REJECTED
+        // Caso contrário, voltar para COMPLIANCE_PENDING
+        if (budgetEvaluationResult === PaymentBudgetStatus.REJECTED) {
+          updateData.status = PaymentRequestStatus.BUDGET_REJECTED;
+        } else {
+          updateData.status = PaymentRequestStatus.COMPLIANCE_PENDING;
+        }
       }
 
       const updated = await tx.paymentRequest.update({
@@ -2229,11 +2240,14 @@ export class JAPFinanceService {
       const statusChanged = finalStatus !== existing.status;
       
       if (statusChanged) {
-        // Mensagem mais específica quando volta para compliance após reprovação
+        // Mensagem mais específica quando volta para compliance ou orçamento após reprovação
         let notes = 'Solicitação atualizada pelo usuário.';
-        if (existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED && 
-            finalStatus === PaymentRequestStatus.COMPLIANCE_PENDING) {
-          notes = 'Solicitação editada após reprovação em compliance. Retornando para revisão.';
+        if (existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED) {
+          if (finalStatus === PaymentRequestStatus.COMPLIANCE_PENDING) {
+            notes = 'Solicitação editada após reprovação em compliance. Retornando para revisão.';
+          } else if (finalStatus === PaymentRequestStatus.BUDGET_REJECTED) {
+            notes = 'Solicitação editada após reprovação em compliance. Revalidação orçamentária resultou em rejeição.';
+          }
         }
         
         await tx.paymentStatusHistory.create({
