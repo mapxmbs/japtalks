@@ -129,7 +129,10 @@ export const CreatePaymentRequestSchema = z.object({
   itemId: z.string().uuid().optional(),
   itemCode: z.string().max(50).optional(),
   itemCategory: z.string().max(100).optional(),
-  itemCompany: z.string().max(150).optional(),
+  itemCompany: z.string().max(150).optional().refine(
+    (val) => !val || ['JAPURA', 'MSM', 'MM Enterprise'].includes(val),
+    { message: 'Empresa deve ser JAPURA, MSM ou MM Enterprise' }
+  ),
   expenseUnitId: z.string().uuid({ message: 'Unidade da despesa deve ser um UUID válido.' }).optional(),
   paymentMethod: paymentMethodEnum.optional(),
   isUnaccountedExpense: z.boolean().optional().default(false),
@@ -529,7 +532,10 @@ export const UpdatePaymentRequestSchema = z.object({
   ),
   itemCompany: z.preprocess(
     (val) => (val === '' || val === null ? undefined : val),
-    z.string().max(150).optional()
+    z.string().max(150).optional().refine(
+      (val) => !val || ['JAPURA', 'MSM', 'MM Enterprise'].includes(val),
+      { message: 'Empresa deve ser JAPURA, MSM ou MM Enterprise' }
+    )
   ),
   expenseUnitId: z.preprocess(
     (val) => (val === '' || val === null ? undefined : val),

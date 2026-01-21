@@ -31,12 +31,38 @@ import { FilterTab, FilterTabs } from '../../../components/ui/FilterTabs';
 import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
 import { CardPagination } from '../../../components/ui/CardPagination';
 import { ReportGenerator } from '../../../components/reports/ReportGenerator';
+import { useAuthGuard } from '../../../hooks/useAuthGuard';
 
 import {
   isRequestCompleted,
   isRequestPending,
   isRequestRejected,
 } from '../../../utils/status';
+
+// Configuração: Emails dos usuários permitidos para ver "MM Enterprise" (além do admin)
+const ALLOWED_USERS_FOR_MM_ENTERPRISE = [
+  'anatassia@japura.com.br',
+  'rejane@japura.com.br',
+  'helena@japura.com.br',
+];
+
+// Função auxiliar para verificar se o usuário tem permissão
+function canUserSeeMMEnterprise(userEmail: string | undefined, userRole: string | undefined): boolean {
+  // Admin sempre pode ver
+  if (userRole === 'admin') {
+    return true;
+  }
+
+  if (!userEmail) {
+    return false;
+  }
+
+  // Verificar se está na lista de usuários permitidos
+  const normalizedUserEmail = userEmail.toLowerCase().trim();
+  return ALLOWED_USERS_FOR_MM_ENTERPRISE.some(
+    (allowedEmail) => allowedEmail.toLowerCase().trim() === normalizedUserEmail
+  );
+}
 
 // Interface para centro de custo
 interface CostCenter {
@@ -105,6 +131,7 @@ export const PaymentRequestsPage = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { canCreateRequests, canViewAllRequests, canApprove, canExecutePayments } = useModulePermissions();
+  const { user } = useAuthGuard();
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [allRequestsForSorting, setAllRequestsForSorting] = useState<PaymentRequest[]>([]); // Todas as solicitações quando filtro = "Todas"
   const [statusFilter, setStatusFilter] = useState<StatusFilterKey>('all');
@@ -113,6 +140,11 @@ export const PaymentRequestsPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [showCreateModal, setShowCreateModal] = useState(false);
+
+  // Verificar se o usuário pode ver MM Enterprise
+  const canSeeMMEnterprise = useMemo(() => {
+    return canUserSeeMMEnterprise(user?.email, user?.role);
+  }, [user?.email, user?.role]);
   
   // Ref para cancelar requisições pendentes
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -830,12 +862,15 @@ export const PaymentRequestsPage = () => {
         
         // Validar empresa (obrigatória em ambos os modos)
         if (!payload.itemCompany || !payload.itemCompany.trim()) {
-          toast.error('Empresa é obrigatória. Selecione entre JAPURA ou MSM.');
+          const allowedCompanies = canSeeMMEnterprise ? 'JAPURA, MSM ou MM Enterprise' : 'JAPURA ou MSM';
+          toast.error(`Empresa é obrigatória. Selecione entre ${allowedCompanies}.`);
           return;
         }
         
-        if (!['JAPURA', 'MSM'].includes(payload.itemCompany)) {
-          toast.error('Empresa inválida. Selecione JAPURA ou MSM.');
+        const validCompanies = canSeeMMEnterprise ? ['JAPURA', 'MSM', 'MM Enterprise'] : ['JAPURA', 'MSM'];
+        if (!validCompanies.includes(payload.itemCompany)) {
+          const allowedCompanies = canSeeMMEnterprise ? 'JAPURA, MSM ou MM Enterprise' : 'JAPURA ou MSM';
+          toast.error(`Empresa inválida. Selecione ${allowedCompanies}.`);
           return;
         }
       } else {
@@ -864,12 +899,15 @@ export const PaymentRequestsPage = () => {
 
         // Validar empresa (obrigatória quando item é selecionado)
         if (!payload.itemCompany || !payload.itemCompany.trim()) {
-          toast.error('Empresa é obrigatória. Selecione entre JAPURA ou MSM.');
+          const allowedCompanies = canSeeMMEnterprise ? 'JAPURA, MSM ou MM Enterprise' : 'JAPURA ou MSM';
+          toast.error(`Empresa é obrigatória. Selecione entre ${allowedCompanies}.`);
           return;
         }
 
-        if (!['JAPURA', 'MSM'].includes(payload.itemCompany)) {
-          toast.error('Empresa inválida. Selecione JAPURA ou MSM.');
+        const validCompanies = canSeeMMEnterprise ? ['JAPURA', 'MSM', 'MM Enterprise'] : ['JAPURA', 'MSM'];
+        if (!validCompanies.includes(payload.itemCompany)) {
+          const allowedCompanies = canSeeMMEnterprise ? 'JAPURA, MSM ou MM Enterprise' : 'JAPURA ou MSM';
+          toast.error(`Empresa inválida. Selecione ${allowedCompanies}.`);
           return;
         }
       }
@@ -1567,6 +1605,7 @@ export const PaymentRequestsPage = () => {
                           <option value="">Selecione a empresa</option>
                           <option value="JAPURA">JAPURA</option>
                           <option value="MSM">MSM</option>
+                          {canSeeMMEnterprise && <option value="MM Enterprise">MM Enterprise</option>}
                         </select>
                         {errors.itemCompany && (
                           <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
@@ -1684,6 +1723,7 @@ export const PaymentRequestsPage = () => {
                         <option value="">Selecione a empresa</option>
                         <option value="JAPURA">JAPURA</option>
                         <option value="MSM">MSM</option>
+                        {canSeeMMEnterprise && <option value="MM Enterprise">MM Enterprise</option>}
                       </select>
                       {errors.itemCompany && (
                         <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
@@ -1824,6 +1864,7 @@ export const PaymentRequestsPage = () => {
                     <option value="">Selecione a empresa</option>
                     <option value="JAPURA">JAPURA</option>
                     <option value="MSM">MSM</option>
+                    {canSeeMMEnterprise && <option value="MM Enterprise">MM Enterprise</option>}
                   </select>
                   {errors.itemCompany && (
                     <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
@@ -1875,6 +1916,7 @@ export const PaymentRequestsPage = () => {
                     </option>
                     <option value="JAPURA">JAPURA</option>
                     <option value="MSM">MSM</option>
+                    {canSeeMMEnterprise && <option value="MM Enterprise">MM Enterprise</option>}
                   </select>
                   {errors.itemCompany && (
                     <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
