@@ -525,7 +525,8 @@ router.patch('/requests/:id/cancel', requireModuleAccess('jappay'), async (req: 
     }
 
     const userId = authReq.user.id;
-    const result = await (JAPFinanceService as any).cancelRequest(id, reason, userId);
+    const isAdmin = authReq.user.role === 'admin';
+    const result = await (JAPFinanceService as any).cancelRequest(id, reason, userId, isAdmin);
 
     // Invalidar cache de métricas e listagens
     invalidatePaymentRequestCache(id);
@@ -765,6 +766,7 @@ router.patch('/requests/:id/status', requireModuleAccess('jappay'), async (req: 
     }
 
     const userId = authReq.user.id;
+    const isAdmin = authReq.user.role === 'admin';
 
     const parseResult = StatusTransitionSchema.safeParse(req.body);
     if (!parseResult.success) {
@@ -775,7 +777,7 @@ router.patch('/requests/:id/status', requireModuleAccess('jappay'), async (req: 
       });
     }
 
-    const result = await (JAPFinanceService as any).updateStatus(id, parseResult.data, userId);
+    const result = await (JAPFinanceService as any).updateStatus(id, parseResult.data, userId, isAdmin);
 
     // Invalidar cache de métricas e listagens
     invalidatePaymentRequestCache(id);

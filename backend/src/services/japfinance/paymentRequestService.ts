@@ -3508,7 +3508,7 @@ export class JAPFinanceService {
     };
   }
 
-  static async updateStatus(requestId: string, input: StatusTransitionInput, userId: string) {
+  static async updateStatus(requestId: string, input: StatusTransitionInput, userId: string, isAdmin: boolean = false) {
     return prisma.$transaction(async (tx) => {
       const request = await tx.paymentRequest.findUnique({
         where: { id: requestId },
@@ -3530,18 +3530,33 @@ export class JAPFinanceService {
         throw new Error('Solicitação não encontrada.');
       }
 
-      // Se está cancelando e a solicitação tinha orçamento comprometido, reverter
+      // Verificar se pode cancelar (admin pode cancelar qualquer status, exceto já cancelada)
+      if (input.status === PaymentRequestStatus.CANCELED) {
+        if (request.status === PaymentRequestStatus.CANCELED) {
+          throw new Error('Solicitação já está cancelada.');
+        }
+        
+        // Se não é admin, verificar restrições normais
+        if (!isAdmin) {
+          if (request.status === PaymentRequestStatus.PAID || request.status === PaymentRequestStatus.CLOSED) {
+            throw new Error('Não é possível cancelar solicitações já pagas ou fechadas.');
+          }
+        }
+      }
+
+      // Se está cancelando e a solicitação tinha orçamento, reverter valores
       if (input.status === PaymentRequestStatus.CANCELED && request.budgetRequired) {
         const costCenter = (request as any).costCenterRef;
         if (costCenter && costCenter.balances && costCenter.balances.length > 0) {
           const balance = costCenter.balances[0];
           const currentCommitted = Number(balance.budgetCommitted);
+          const currentSpent = Number(balance.budgetSpent);
           const amount = Number(request.grossAmount);
 
-          // Só reverter se ainda não foi pago
-          if (request.status !== PaymentRequestStatus.PAID && request.status !== PaymentRequestStatus.CLOSED) {
-            const newCommitted = Math.max(0, currentCommitted - amount);
-            const newAvailable = Number(balance.budgetTotal) - newCommitted - Number(balance.budgetSpent);
+          // Se foi pago ou fechado, reverter do budgetSpent
+          if (request.status === PaymentRequestStatus.PAID || request.status === PaymentRequestStatus.CLOSED) {
+            const newSpent = Math.max(0, currentSpent - amount);
+            const newAvailable = Number(balance.budgetTotal) - currentCommitted - newSpent;
 
             await tx.costCenterBalance.update({
               where: {
@@ -3550,14 +3565,47 @@ export class JAPFinanceService {
                   budgetYear: new Date().getFullYear()
                 }
               },
-        data: {
+              data: {
+                budgetSpent: new Prisma.Decimal(newSpent.toFixed(2)),
+                budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+                updatedAt: new Date()
+              }
+            });
+
+            // Registrar transação de cancelamento (reversão de gasto)
+            await tx.budgetTransaction.create({
+              data: {
+                costCenterId: costCenter.id,
+                requestId: request.id,
+                transactionType: 'canceled',
+                amount: new Prisma.Decimal(amount.toFixed(2)),
+                description: `Solicitação cancelada (reversão de gasto): ${request.expenseType}`,
+                metadata: {
+                  reason: input.notes,
+                  reversedSpent: true
+                }
+              }
+            });
+          } else {
+            // Se ainda não foi pago, reverter do budgetCommitted
+            const newCommitted = Math.max(0, currentCommitted - amount);
+            const newAvailable = Number(balance.budgetTotal) - newCommitted - currentSpent;
+
+            await tx.costCenterBalance.update({
+              where: {
+                costCenterId_budgetYear: {
+                  costCenterId: costCenter.id,
+                  budgetYear: new Date().getFullYear()
+                }
+              },
+              data: {
                 budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
                 budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
                 updatedAt: new Date()
               }
             });
 
-            // Registrar transação de cancelamento
+            // Registrar transação de cancelamento (reversão de comprometido)
             await tx.budgetTransaction.create({
               data: {
                 costCenterId: costCenter.id,
@@ -3688,12 +3736,13 @@ export class JAPFinanceService {
   static async cancelRequest(
     requestId: string,
     reason: string,
-    userId: string
+    userId: string,
+    isAdmin: boolean = false
   ) {
     return this.updateStatus(requestId, {
       status: PaymentRequestStatus.CANCELED,
       notes: reason
-    }, userId);
+    }, userId, isAdmin);
   }
 
   /**
