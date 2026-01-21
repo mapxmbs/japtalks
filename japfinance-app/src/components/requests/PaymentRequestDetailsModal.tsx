@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
-import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers } from 'lucide-react';
+import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers, Printer } from 'lucide-react';
 import { PaymentRequest, FileAttachment } from '../../services/types';
 import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
@@ -263,6 +263,394 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     }
   };
 
+  const handlePrint = () => {
+    if (!request) return;
+
+    // Criar uma nova janela para impressão
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      toast.error('Não foi possível abrir a janela de impressão. Verifique se o bloqueador de pop-ups está desativado.');
+      return;
+    }
+
+    // Função para escapar HTML
+    const escapeHtml = (text: string | null | undefined): string => {
+      if (!text) return '';
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    };
+
+    // Formatar dados para impressão
+    const formatDateForPrint = (date: string) => {
+      return formatDateLocal(date);
+    };
+
+    const getStatusLabel = (status: string) => {
+      const statusMap: Record<string, string> = {
+        'PENDING': 'Pendente',
+        'APPROVED': 'Aprovada',
+        'REJECTED': 'Rejeitada',
+        'SCHEDULED': 'Programada',
+        'PAID': 'Paga',
+        'CLOSED': 'Fechada',
+        'CANCELED': 'Cancelada',
+        'AWAITING_SCHEDULING': 'Aguardando Programação',
+        'AWAITING_COMPLIANCE': 'Aguardando Compliance',
+      };
+      return statusMap[status] || status;
+    };
+
+    const getPaymentMethodLabel = (method: string) => {
+      const methodMap: Record<string, string> = {
+        'PIX': 'PIX',
+        'BOLETO': 'BOLETO',
+        'CARD': 'CARTÃO',
+        'TED': 'TED',
+        'TRANSFER': 'TRANSFERÊNCIA',
+        'TEF': 'TEF',
+      };
+      return methodMap[method] || method;
+    };
+
+    // Construir HTML para impressão
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="UTF-8">
+          <title>Detalhes da Solicitação - ${request.id.slice(0, 8)}</title>
+          <style>
+            @media print {
+              @page {
+                margin: 1.5cm;
+              }
+              body {
+                margin: 0;
+                padding: 0;
+              }
+            }
+            body {
+              font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+              font-size: 12px;
+              line-height: 1.6;
+              color: #1a1a1a;
+              max-width: 800px;
+              margin: 0 auto;
+              padding: 20px;
+            }
+            .header {
+              border-bottom: 3px solid #3b82f6;
+              padding-bottom: 15px;
+              margin-bottom: 20px;
+            }
+            .header h1 {
+              font-size: 24px;
+              margin: 0 0 10px 0;
+              color: #1a1a1a;
+            }
+            .header-info {
+              display: flex;
+              justify-content: space-between;
+              font-size: 11px;
+              color: #666;
+              margin-top: 10px;
+            }
+            .section {
+              margin-bottom: 25px;
+              page-break-inside: avoid;
+            }
+            .section-title {
+              font-size: 16px;
+              font-weight: bold;
+              color: #3b82f6;
+              margin-bottom: 12px;
+              padding-bottom: 8px;
+              border-bottom: 2px solid #e5e7eb;
+            }
+            .info-grid {
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 15px;
+              margin-bottom: 15px;
+            }
+            .info-item {
+              margin-bottom: 10px;
+            }
+            .info-label {
+              font-size: 10px;
+              text-transform: uppercase;
+              color: #666;
+              margin-bottom: 4px;
+              font-weight: 600;
+            }
+            .info-value {
+              font-size: 13px;
+              font-weight: 600;
+              color: #1a1a1a;
+            }
+            .highlight-box {
+              background: #eff6ff;
+              border: 1px solid #bfdbfe;
+              border-radius: 8px;
+              padding: 15px;
+              margin-bottom: 15px;
+            }
+            .highlight-value {
+              font-size: 20px;
+              font-weight: bold;
+              color: #1e40af;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-top: 10px;
+            }
+            table th {
+              background: #f3f4f6;
+              padding: 10px;
+              text-align: left;
+              font-size: 11px;
+              font-weight: 600;
+              text-transform: uppercase;
+              color: #374151;
+              border-bottom: 2px solid #d1d5db;
+            }
+            table td {
+              padding: 10px;
+              border-bottom: 1px solid #e5e7eb;
+              font-size: 12px;
+            }
+            table tr:last-child td {
+              border-bottom: none;
+            }
+            .status-badge {
+              display: inline-block;
+              padding: 4px 12px;
+              border-radius: 12px;
+              font-size: 10px;
+              font-weight: 600;
+              text-transform: uppercase;
+            }
+            .footer {
+              margin-top: 30px;
+              padding-top: 15px;
+              border-top: 1px solid #e5e7eb;
+              font-size: 10px;
+              color: #666;
+              text-align: center;
+            }
+            @media print {
+              .no-print {
+                display: none;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>${escapeHtml(request.expenseType || request.itemCategory || request.description?.substring(0, 50) || 'Solicitação de Pagamento')}</h1>
+            <div class="header-info">
+              <div>
+                <strong>ID:</strong> ${request.id}<br>
+                <strong>Criada em:</strong> ${formatDateForPrint(request.createdAt)}
+              </div>
+              <div>
+                <strong>Status:</strong> 
+                <span class="status-badge" style="background: #dbeafe; color: #1e40af;">
+                  ${getStatusLabel(request.status)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">Informações Principais</div>
+            <div class="highlight-box">
+              <div class="info-label">Valor Total</div>
+              <div class="highlight-value">${formatCurrencyBRL(request.amount ?? request.grossAmount)}</div>
+            </div>
+            <div class="info-grid">
+              <div class="info-item">
+                <div class="info-label">${getDueDateLabel(request.paymentMethod || null)}</div>
+                <div class="info-value">${formatDateForPrint(request.dueDate)}</div>
+              </div>
+              ${request.paymentMethod ? `
+              <div class="info-item">
+                <div class="info-label">Forma de Pagamento</div>
+                <div class="info-value">${getPaymentMethodLabel(request.paymentMethod)}</div>
+              </div>
+              ` : ''}
+              <div class="info-item">
+                <div class="info-label">Solicitante</div>
+                <div class="info-value">${escapeHtml(request.requester?.name || 'N/A')}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Centro de Custo</div>
+                <div class="info-value">${escapeHtml(request.costCenter)}</div>
+              </div>
+              ${request.department ? `
+              <div class="info-item">
+                <div class="info-label">Departamento</div>
+                <div class="info-value">${escapeHtml(request.department.name)}</div>
+              </div>
+              ` : ''}
+            </div>
+          </div>
+
+          ${(request.supplierName || request.supplierCnpj || request.documentNumber) ? `
+          <div class="section">
+            <div class="section-title">Fornecedor e Documentação</div>
+            <div class="info-grid">
+              ${request.supplierName ? `
+              <div class="info-item">
+                <div class="info-label">Fornecedor</div>
+                <div class="info-value">${escapeHtml(request.supplierName)}</div>
+              </div>
+              ` : ''}
+              ${request.supplierCnpj ? `
+              <div class="info-item">
+                <div class="info-label">CNPJ</div>
+                <div class="info-value">${formatCNPJ(request.supplierCnpj)}</div>
+              </div>
+              ` : ''}
+              ${request.documentNumber ? `
+              <div class="info-item">
+                <div class="info-label">Número do Documento</div>
+                <div class="info-value">${escapeHtml(request.documentNumber)}</div>
+              </div>
+              ` : ''}
+            </div>
+            ${request.invoiceLaunched !== undefined ? `
+            <div style="margin-top: 15px; padding: 10px; background: ${request.invoiceLaunched ? '#d1fae5' : '#fef3c7'}; border-radius: 6px;">
+              <strong>Status da Nota Fiscal:</strong> ${request.invoiceLaunched ? 'NF Lançada no Sistema Contábil' : 'NF Pendente de Lançamento'}
+            </div>
+            ` : ''}
+          </div>
+          ` : ''}
+
+          ${request.description ? `
+          <div class="section">
+            <div class="section-title">Descrição</div>
+            <p style="margin: 0; line-height: 1.8;">${escapeHtml(request.description)}</p>
+          </div>
+          ` : ''}
+
+          ${request.installments && request.installments.length > 0 ? `
+          <div class="section">
+            <div class="section-title">Parcelas (${request.installments.length})</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Parcela</th>
+                  <th>Valor</th>
+                  <th>Vencimento</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${request.installments.map((inst) => {
+                  const isPaid = !!inst.paidAt;
+                  const dueDate = inst.dueDate ? new Date(inst.dueDate) : null;
+                  const isOverdue = dueDate && dueDate < new Date() && !isPaid && inst.amount > 0;
+                  return `
+                    <tr>
+                      <td>${inst.isDownPayment ? 'Entrada' : `${inst.installmentNumber}ª Parcela`}</td>
+                      <td><strong>${formatCurrencyBRL(inst.amount)}</strong></td>
+                      <td>${inst.dueDate ? formatDateForPrint(inst.dueDate) : '—'}</td>
+                      <td>${isPaid ? '✓ Paga' : isOverdue ? '⚠ Vencida' : 'Pendente'}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+              <tfoot>
+                <tr style="background: #f3f4f6; font-weight: bold;">
+                  <td colspan="2">Total</td>
+                  <td colspan="2">${formatCurrencyBRL(request.installments.reduce((sum, inst) => sum + inst.amount, 0))}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          ` : ''}
+
+          ${(request.bankName || request.agency || request.account || request.pixKey || request.beneficiaryName) ? `
+          <div class="section">
+            <div class="section-title">Dados Bancários</div>
+            <div class="info-grid">
+              ${request.bankName ? `
+              <div class="info-item">
+                <div class="info-label">Banco</div>
+                <div class="info-value">${escapeHtml(request.bankName)}</div>
+              </div>
+              ` : ''}
+              ${request.agency ? `
+              <div class="info-item">
+                <div class="info-label">Agência</div>
+                <div class="info-value">${escapeHtml(request.agency)}</div>
+              </div>
+              ` : ''}
+              ${request.account ? `
+              <div class="info-item">
+                <div class="info-label">Conta</div>
+                <div class="info-value">${escapeHtml(request.account)}</div>
+              </div>
+              ` : ''}
+              ${request.pixKey ? `
+              <div class="info-item">
+                <div class="info-label">Chave PIX</div>
+                <div class="info-value">${escapeHtml(request.pixKey)}</div>
+              </div>
+              ` : ''}
+              ${request.beneficiaryName ? `
+              <div class="info-item">
+                <div class="info-label">Nome do Beneficiário</div>
+                <div class="info-value">${escapeHtml(request.beneficiaryName)}</div>
+              </div>
+              ` : ''}
+            </div>
+          </div>
+          ` : ''}
+
+          ${request.status === 'CANCELED' && request.cancellationReason ? `
+          <div class="section">
+            <div class="section-title">Motivo do Cancelamento</div>
+            <div style="padding: 15px; background: #fee2e2; border: 1px solid #fecaca; border-radius: 6px;">
+              <p style="margin: 0; color: #991b1b;">${escapeHtml(request.cancellationReason)}</p>
+            </div>
+          </div>
+          ` : ''}
+
+          ${request.complianceNotes ? `
+          <div class="section">
+            <div class="section-title">Notas de Compliance</div>
+            <div style="padding: 15px; background: #dbeafe; border: 1px solid #bfdbfe; border-radius: 6px;">
+              <p style="margin: 0; color: #1e40af;">${escapeHtml(request.complianceNotes)}</p>
+            </div>
+          </div>
+          ` : ''}
+
+          <div class="footer">
+            <p>Documento gerado em ${new Date().toLocaleString('pt-BR')}</p>
+            <p>JAPHub - Sistema de Gestão Financeira</p>
+          </div>
+        </body>
+      </html>
+    `;
+
+    // Escrever conteúdo e imprimir
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    
+    // Aguardar carregamento e imprimir
+    printWindow.onload = () => {
+      setTimeout(() => {
+        printWindow.print();
+        // Fechar a janela após impressão (opcional)
+        // printWindow.close();
+      }, 250);
+    };
+  };
+
   // Combinar anexos do request e da API (evitar duplicatas)
   // IMPORTANTE: Todos os hooks devem vir ANTES de qualquer return condicional
   const allAttachments = useMemo(() => {
@@ -329,8 +717,18 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               <span>Criada em {formatShortDate(request.createdAt)}</span>
             </div>
           </div>
-          <div className="ml-4">
-          <StatusBadge value={request.status} />
+          <div className="ml-4 flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handlePrint}
+              title="Imprimir detalhes da solicitação"
+              aria-label="Imprimir solicitação"
+            >
+              <Printer className="h-4 w-4" />
+              <span className="ml-2 hidden sm:inline">Imprimir</span>
+            </Button>
+            <StatusBadge value={request.status} />
           </div>
         </div>
 

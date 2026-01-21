@@ -111,18 +111,37 @@ export const AccountsPayablePage = () => {
       // Usar o total do backend como aproximação (pode ser ajustado se necessário)
       setTotal(response.pagination?.total || filteredData.length);
       
-      // Buscar todos os dados para calcular totais das abas (sem paginação)
-      const { data: allData } = await japFinanceApi.listRequests({
-        status: ACCOUNTS_PAYABLE_STATUSES,
-        limit: 100,
-        search: searchTerm || undefined,
-        dueStart: advancedFilters.dueStart || undefined,
-        dueEnd: advancedFilters.dueEnd || undefined,
-        createdStart: advancedFilters.createdStart || undefined,
-        createdEnd: advancedFilters.createdEnd || undefined,
-        excludePaymentMethod: 'CARD',
-        ...advancedFilters,
-      });
+      // Buscar todos os dados para calcular totais das abas (com paginação para garantir todos os dados)
+      const allData: PaymentRequest[] = [];
+      let currentPageNum = 1;
+      let hasMore = true;
+      const maxLimit = 100;
+
+      while (hasMore) {
+        const allDataResponse = await japFinanceApi.listRequests({
+          status: ACCOUNTS_PAYABLE_STATUSES,
+          page: currentPageNum,
+          limit: maxLimit,
+          search: searchTerm || undefined,
+          dueStart: advancedFilters.dueStart || undefined,
+          dueEnd: advancedFilters.dueEnd || undefined,
+          createdStart: advancedFilters.createdStart || undefined,
+          createdEnd: advancedFilters.createdEnd || undefined,
+          excludePaymentMethod: 'CARD',
+          ...advancedFilters,
+        });
+
+        allData.push(...allDataResponse.data);
+        
+        const totalPages = Math.ceil((allDataResponse.pagination?.total || 0) / maxLimit);
+        hasMore = currentPageNum < totalPages && allDataResponse.data.length === maxLimit;
+        currentPageNum++;
+
+        // Limite de segurança para evitar loops infinitos
+        if (allData.length >= 10000) {
+          hasMore = false;
+        }
+      }
       
       const allFilteredData = allData.filter((request) => {
         if (request.installments && request.installments.length > 0) {
@@ -383,11 +402,46 @@ export const AccountsPayablePage = () => {
   });
 
   const summary = useMemo(() => {
-    const awaiting = requests.filter((item) => item.status === 'AWAITING_SCHEDULING').length;
-    const scheduled = requests.filter((item) => item.status === 'SCHEDULED').length;
-    const totalValue = requests.reduce((acc, curr) => acc + curr.grossAmount, 0);
-    return { awaiting, scheduled, totalValue };
-  }, [requests]);
+    // Usar allRequests para calcular métricas corretas (todos os dados, não apenas a página atual)
+    // Para esta página, não há "Aguardando programação" - apenas SCHEDULED, PAID e CLOSED
+    const scheduled = allRequests.filter((item) => {
+      if (item.status === 'SCHEDULED') {
+        // Se tem parcelas, verificar se há parcelas não pagas
+        if (item.installments && item.installments.length > 0) {
+          const unpaidInstallments = item.installments.filter(i => !i.paidAt);
+          return unpaidInstallments.length > 0;
+        }
+        return true;
+      }
+      return false;
+    }).length;
+    
+    // Valor total: somar todas as solicitações pendentes (SCHEDULED com parcelas não pagas)
+    const totalValue = allRequests.reduce((acc, curr) => {
+      // Incluir apenas solicitações SCHEDULED (pendentes de pagamento)
+      if (curr.status === 'SCHEDULED') {
+        // Se tem parcelas, verificar se há parcelas não pagas
+        if (curr.installments && curr.installments.length > 0) {
+          const unpaidInstallments = curr.installments.filter(i => !i.paidAt);
+          if (unpaidInstallments.length > 0) {
+            // Somar apenas o valor das parcelas não pagas
+            const unpaidAmount = unpaidInstallments.reduce((sum, inst) => sum + inst.amount, 0);
+            return acc + unpaidAmount;
+          }
+          return acc;
+        }
+        // Sem parcelas, somar o valor total da solicitação
+        return acc + (curr.grossAmount || curr.amount || 0);
+      }
+      return acc;
+    }, 0);
+    
+    return { 
+      awaiting: 0, // Não há "Aguardando programação" nesta página
+      scheduled, 
+      totalValue 
+    };
+  }, [allRequests]);
 
   return (
     <div className="space-y-8">
