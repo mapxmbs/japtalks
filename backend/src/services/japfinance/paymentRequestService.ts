@@ -3330,7 +3330,7 @@ export class JAPFinanceService {
     };
   }
 
-  static async updatePayment(scheduleId: string, input: { executedDate?: Date; paidAmount?: number; notes?: string; paymentMethod?: string }, userId: string, isAdmin: boolean = false) {
+  static async updatePayment(scheduleId: string, input: { executedDate?: Date; paidAmount?: number; notes?: string; paymentMethod?: string }, _userId: string, isAdmin: boolean = false) {
     const schedule = await prisma.paymentSchedule.findUnique({
       where: { id: scheduleId },
       include: {
@@ -3361,15 +3361,19 @@ export class JAPFinanceService {
     }
 
     // Verificar permissões: apenas admin pode editar método de pagamento e notas
-    const updateData: any = {};
+    const updateData: {
+      executedDate?: Date;
+      paymentMethod?: PaymentMethodEnum;
+      notes?: string | null;
+    } = {};
     if (input.executedDate) {
       updateData.executedDate = input.executedDate;
     }
     if (isAdmin && input.paymentMethod) {
-      updateData.paymentMethod = input.paymentMethod;
+      updateData.paymentMethod = input.paymentMethod as PaymentMethodEnum;
     }
     if (isAdmin && input.notes !== undefined) {
-      updateData.notes = input.notes;
+      updateData.notes = input.notes || null;
     }
 
     const { updatedSchedule, updatedRequest } = await prisma.$transaction(async (tx) => {
@@ -3421,7 +3425,7 @@ export class JAPFinanceService {
     };
   }
 
-  static async updateInstallment(installmentId: string, input: { paidAt?: Date; paidAmount?: number }, userId: string, isAdmin: boolean = false) {
+  static async updateInstallment(installmentId: string, input: { paidAt?: Date; paidAmount?: number }, _userId: string, _isAdmin: boolean = false) {
     const installment = await prisma.paymentInstallment.findUnique({
       where: { id: installmentId },
       include: {
