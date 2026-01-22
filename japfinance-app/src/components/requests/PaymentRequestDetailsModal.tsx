@@ -67,6 +67,7 @@ const getFileTypeLabel = (mimeType?: string): string => {
 export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: PaymentRequestDetailsModalProps) => {
   const [fullRequest, setFullRequest] = useState<PaymentRequest | null>(null);
   const [isLoadingRequest, setIsLoadingRequest] = useState(false);
+  const [currentRequestId, setCurrentRequestId] = useState<string | null>(null);
   const [attachments, setAttachments] = useState<FileAttachment[]>([]);
   const [loadingAttachments, setLoadingAttachments] = useState(false);
   const [imageThumbnails, setImageThumbnails] = useState<Record<string, string>>({});
@@ -75,11 +76,31 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
   // Buscar dados atualizados quando o modal abrir ou quando o request mudar
   useEffect(() => {
-    if (isOpen && request?.id) {
-      const fetchFullRequest = async () => {
-        try {
-          setIsLoadingRequest(true);
-          const full = await japFinanceApi.getRequest(request.id);
+    // Limpar estado imediatamente quando o request.id mudar ou quando fechar
+    if (!isOpen || !request?.id) {
+      setFullRequest(null);
+      setCurrentRequestId(null);
+      setAttachments([]);
+      setImageThumbnails({});
+      setIsLoadingRequest(false);
+      return;
+    }
+
+    // Se o request.id mudou, limpar estado anterior ANTES de carregar novo request
+    if (currentRequestId !== request.id) {
+      setFullRequest(null);
+      setCurrentRequestId(request.id);
+      setAttachments([]);
+      setImageThumbnails({});
+    }
+
+    setIsLoadingRequest(true);
+
+    const fetchFullRequest = async () => {
+      try {
+        const full = await japFinanceApi.getRequest(request.id);
+        // Só atualizar se ainda estamos carregando o mesmo request (evita race condition)
+        if (currentRequestId === request.id || currentRequestId === null) {
           // Garantir que arrays estejam definidos
           if (full) {
             if (!Array.isArray(full.statusHistory)) {
@@ -99,20 +120,22 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             }
           }
           setFullRequest(full);
-        } catch (error: any) {
-          console.error('Erro ao carregar solicitação atualizada:', error);
-          // Usar o request original como fallback
-          setFullRequest(request);
-        } finally {
-          setIsLoadingRequest(false);
+          setCurrentRequestId(request.id);
         }
-      };
+      } catch (error: any) {
+        console.error('Erro ao carregar solicitação atualizada:', error);
+        // Só usar fallback se ainda estamos no mesmo request
+        if (currentRequestId === request.id || currentRequestId === null) {
+          setFullRequest(request);
+          setCurrentRequestId(request.id);
+        }
+      } finally {
+        setIsLoadingRequest(false);
+      }
+    };
 
-      fetchFullRequest();
-    } else {
-      setFullRequest(null);
-    }
-  }, [isOpen, request?.id]);
+    fetchFullRequest();
+  }, [isOpen, request?.id, currentRequestId]);
   
   // Recarregar quando o request prop mudar (mesmo que o ID seja o mesmo)
   useEffect(() => {
@@ -159,8 +182,9 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     }
   }, [isOpen, request, fullRequest?.id]);
 
-  // Usar fullRequest se disponível, senão usar request original
-  const displayRequest = fullRequest || request;
+  // Usar fullRequest se disponível, senão usar request original (mas só se o ID corresponder)
+  // Isso evita mostrar dados do request antigo quando o ID mudar
+  const displayRequest = fullRequest || (request?.id === currentRequestId ? request : null);
 
   const loadAttachments = async () => {
     const currentRequest = displayRequest || request;
