@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Filter, CheckCircle2, Receipt, FileText, Upload, CheckSquare2, Square, Download, FileSpreadsheet, Loader2 } from 'lucide-react';
+import { Filter, CheckCircle2, Receipt, FileText, Upload, CheckSquare2, Square, FileSpreadsheet } from 'lucide-react';
 import { japFinanceApi, filesApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule, ListPaymentRequestsQuery } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
@@ -20,7 +20,6 @@ import { PaymentRequestHistoryModal } from '../../../components/requests/Payment
 import { EditPaymentModal } from '../../../components/requests/EditPaymentModal';
 import { FileAttachment } from '../../../services/types';
 import { useAuthGuard } from '../../../hooks/useAuthGuard';
-import { generatePaymentReportData, exportPaymentReport } from '../../../utils/paymentReportExport';
 
 import { isRequestCompleted } from '../../../utils/status';
 
@@ -56,8 +55,6 @@ export const AccountsPaidPage = () => {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [updatingInvoiceLaunched, setUpdatingInvoiceLaunched] = useState<string | null>(null);
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
-  const [showExportModal, setShowExportModal] = useState(false);
-  const [isExporting, setIsExporting] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [sortBy, setSortBy] = useState<string>('dueDate');
@@ -614,31 +611,6 @@ export const AccountsPaidPage = () => {
     return { fullyPaid, partiallyPaid, totalPaidValue };
   }, [requests, tabCounts]);
 
-  const handleExportReport = async (format: 'excel' | 'pdf' | 'csv') => {
-    try {
-      setIsExporting(true);
-      
-      // Determinar período para o relatório
-      // Se não há filtro de data, usar data atual
-      const today = new Date().toISOString().split('T')[0];
-      const reportStart = advancedFilters.dueStart || today;
-      const reportEnd = advancedFilters.dueEnd || today;
-      
-      // Gerar dados do relatório
-      const reportData = generatePaymentReportData(requests, reportStart, reportEnd);
-      
-      // Exportar
-      exportPaymentReport(reportData, format);
-      
-      toast.success('Relatório gerado com sucesso!');
-      setShowExportModal(false);
-    } catch (error: any) {
-      console.error('Erro ao exportar relatório:', error);
-      toast.error(error?.message || 'Erro ao gerar relatório. Verifique se há pagamentos no período selecionado.');
-    } finally {
-      setIsExporting(false);
-    }
-  };
 
   return (
     <div className="space-y-6">
@@ -681,14 +653,6 @@ export const AccountsPaidPage = () => {
             >
               <FileSpreadsheet className="h-4 w-4" />
               <span className="ml-2 hidden sm:inline">Relatório</span>
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setShowExportModal(true)}
-            >
-              <Download className="h-4 w-4 mr-2" />
-              Baixar Relatório
             </Button>
           </div>
           <AdvancedFilters
@@ -1211,81 +1175,6 @@ export const AccountsPaidPage = () => {
         fetchAllData={fetchAllDataForReport}
       />
 
-      {/* Modal de Exportação */}
-      <OverlayModal
-        isOpen={showExportModal}
-        onClose={() => !isExporting && setShowExportModal(false)}
-        title="Baixar Relatório de Pagamentos"
-      >
-        <div className="space-y-6">
-          <div className="text-sm text-japhub-gray-medium">
-            <p className="mb-2">
-              Selecione o formato desejado para exportar o relatório de pagamentos realizados.
-            </p>
-            {advancedFilters.dueStart || advancedFilters.dueEnd ? (
-              <p className="text-xs">
-                Período: {advancedFilters.dueStart ? formatDateLocal(advancedFilters.dueStart) : 'Início'} 
-                {advancedFilters.dueEnd && advancedFilters.dueStart !== advancedFilters.dueEnd ? ` a ${formatDateLocal(advancedFilters.dueEnd)}` : ''}
-              </p>
-            ) : (
-              <p className="text-xs">
-                Período: Hoje ({formatDateLocal(new Date().toISOString())})
-              </p>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 gap-3">
-            <button
-              onClick={() => handleExportReport('excel')}
-              disabled={isExporting}
-              className="flex items-center gap-3 p-4 rounded-lg border-2 border-info-200 bg-info-50 hover:bg-info-100 hover:border-info-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <FileSpreadsheet className="h-6 w-6 text-green-600" />
-              <div className="flex-1 text-left">
-                <div className="font-semibold text-japhub-black">Excel (.xlsx)</div>
-                <div className="text-xs text-japhub-gray-medium">Planilha com formatação e estilos</div>
-              </div>
-              {isExporting && <Loader2 className="h-5 w-5 animate-spin text-info-600" />}
-            </button>
-
-            <button
-              onClick={() => handleExportReport('pdf')}
-              disabled={isExporting}
-              className="flex items-center gap-3 p-4 rounded-lg border-2 border-neutral-200 bg-white hover:bg-neutral-50 hover:border-neutral-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <FileText className="h-6 w-6 text-red-600" />
-              <div className="flex-1 text-left">
-                <div className="font-semibold text-japhub-black">PDF (.pdf)</div>
-                <div className="text-xs text-japhub-gray-medium">Documento portátil formatado</div>
-              </div>
-              {isExporting && <Loader2 className="h-5 w-5 animate-spin text-info-600" />}
-            </button>
-
-            <button
-              onClick={() => handleExportReport('csv')}
-              disabled={isExporting}
-              className="flex items-center gap-3 p-4 rounded-lg border-2 border-neutral-200 bg-white hover:bg-neutral-50 hover:border-neutral-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <FileText className="h-6 w-6 text-blue-600" />
-              <div className="flex-1 text-left">
-                <div className="font-semibold text-japhub-black">CSV (.csv)</div>
-                <div className="text-xs text-japhub-gray-medium">Valores separados por vírgula</div>
-              </div>
-              {isExporting && <Loader2 className="h-5 w-5 animate-spin text-info-600" />}
-            </button>
-          </div>
-
-          <div className="flex justify-end gap-3 pt-4 border-t border-neutral-200">
-            <Button
-              variant="secondary"
-              onClick={() => setShowExportModal(false)}
-              disabled={isExporting}
-            >
-              Cancelar
-            </Button>
-          </div>
-        </div>
-      </OverlayModal>
     </div>
   );
 };
