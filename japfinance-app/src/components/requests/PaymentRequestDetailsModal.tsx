@@ -693,7 +693,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 </tr>
               </thead>
               <tbody>
-                ${currentRequest.installments.map((inst) => {
+                ${(currentRequest.installments || []).map((inst) => {
                   const isPaid = !!inst.paidAt;
                   const dueDate = inst.dueDate ? new Date(inst.dueDate) : null;
                   const isOverdue = dueDate && dueDate < new Date() && !isPaid && inst.amount > 0;
@@ -712,7 +712,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               <tfoot>
                 <tr style="background: #f3f4f6; font-weight: bold;">
                   <td colspan="2">Total</td>
-                  <td colspan="4">${formatCurrencyBRL(currentRequest.installments.reduce((sum, inst) => sum + inst.amount, 0))}</td>
+                  <td colspan="4">${formatCurrencyBRL((currentRequest.installments || []).reduce((sum, inst) => sum + inst.amount, 0))}</td>
                 </tr>
               </tfoot>
             </table>
@@ -1450,14 +1450,15 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           // - E installmentNumber é 1
           // - E não é entrada (isDownPayment = false)
           // Isso indica que foi criado apenas para armazenar o valor pago de um pagamento único
-          const hasRealInstallments = currentRequest.installments && currentRequest.installments.length > 0;
+          const installments = currentRequest.installments;
+          const hasRealInstallments = installments && installments.length > 0;
           if (!hasRealInstallments) return false;
           
           const isArtificialInstallment = 
-            currentRequest.installments.length === 1 &&
-            currentRequest.installments[0].paidAt &&
-            currentRequest.installments[0].installmentNumber === 1 &&
-            !currentRequest.installments[0].isDownPayment;
+            installments!.length === 1 &&
+            installments![0].paidAt &&
+            installments![0].installmentNumber === 1 &&
+            !installments![0].isDownPayment;
           
           // Só mostrar se não for um installment artificial
           return !isArtificialInstallment;
@@ -1468,7 +1469,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 <Calendar className="h-5 w-5 text-info-600" />
                 Parcelas
                 <span className="ml-2 rounded-full bg-info-100 px-2.5 py-0.5 text-xs font-medium text-info-700">
-                  {currentRequest.installments.length}
+                  {currentRequest.installments?.length || 0}
                 </span>
               </h3>
               {/* Mostrar método de pagamento se houver */}
@@ -1509,7 +1510,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-200 bg-white">
-                  {currentRequest.installments && currentRequest.installments.length > 0 ? currentRequest.installments.map((inst, idx) => {
+                  {currentRequest.installments && currentRequest.installments.length > 0 ? (currentRequest.installments || []).map((inst, idx) => {
                     const isPaid = !!inst.paidAt;
                     const dueDate = inst.dueDate ? new Date(inst.dueDate) : null;
                     const isOverdue = dueDate && dueDate < new Date() && !isPaid && inst.amount > 0;
@@ -1556,10 +1557,10 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       Total
                     </td>
                     <td className="px-4 py-3 text-sm font-bold text-success-600">
-                      {formatCurrencyBRL(currentRequest.installments.reduce((sum, inst) => sum + (inst.paidAmount || 0), 0))}
+                      {formatCurrencyBRL((currentRequest.installments || []).reduce((sum, inst) => sum + (inst.paidAmount || 0), 0))}
                     </td>
                     <td className="px-4 py-3 text-sm font-bold text-japhub-black">
-                      {formatCurrencyBRL(currentRequest.installments.reduce((sum, inst) => sum + inst.amount, 0))}
+                      {formatCurrencyBRL((currentRequest.installments || []).reduce((sum, inst) => sum + inst.amount, 0))}
                     </td>
                     <td></td>
                   </tr>

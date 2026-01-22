@@ -1190,7 +1190,7 @@ export const AccountsPaidPage = () => {
           await fetchRequests(currentPage);
           
           // Se o modal de detalhes está aberto para o mesmo request, recarregar os dados
-          if (selectedRequestForDetails?.id === editedRequestId) {
+          if (selectedRequestForDetails?.id === editedRequestId && editedRequestId) {
             try {
               const updatedRequest = await japFinanceApi.getRequest(editedRequestId);
               if (updatedRequest) {
