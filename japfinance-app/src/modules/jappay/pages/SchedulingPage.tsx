@@ -985,7 +985,7 @@ export const SchedulingPage = () => {
             {/* Campos de dados bancários - Só mostrar quando estiver editando */}
             {isEditingPaymentData && (
               <>
-                {(method === 'TED' || method === 'TRANSFER' || method === 'TEF') && (
+                {method === 'TRANSFER' && (
                   <div className="grid gap-3 md:grid-cols-3">
                     <label className="flex flex-col gap-1 text-sm">
                       Agência *

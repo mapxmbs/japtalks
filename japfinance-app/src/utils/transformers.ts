@@ -53,12 +53,8 @@ export const getDueDateLabel = (paymentMethod?: 'PIX' | 'BOLETO' | 'CARD' | 'TED
       return 'Data de pagamento';
     case 'PIX':
       return 'Data limite (PIX)';
-    case 'TED':
-      return 'Data limite (TED)';
     case 'TRANSFER':
       return 'Data limite (TRANSFERÊNCIA)';
-    case 'TEF':
-      return 'Data limite (TEF)';
     case 'ENCONTRO_DE_CONTAS':
       return 'Data limite (ENCONTRO DE CONTAS)';
     case 'ARQUIVO_BANCARIO':

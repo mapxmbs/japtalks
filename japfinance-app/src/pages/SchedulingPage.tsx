@@ -311,7 +311,7 @@ export const SchedulingPage = () => {
               </label>
             </div>
 
-            {(method === 'TED' || method === 'TRANSFER' || method === 'TEF') && (
+            {method === 'TRANSFER' && (
               <div className="grid gap-3 md:grid-cols-3">
                 <label className="flex flex-col gap-1 text-sm">
                   Agência

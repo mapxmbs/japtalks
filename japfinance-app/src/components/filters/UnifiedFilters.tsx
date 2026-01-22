@@ -177,7 +177,7 @@ export const UnifiedFilters = ({
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-medium text-japhub-gray-medium">Método:</span>
             <div className="flex gap-1">
-              {(['all', 'PIX', 'BOLETO', 'TED', 'TRANSFER'] as const).map((method) => {
+              {(['all', 'PIX', 'BOLETO', 'TRANSFER'] as const).map((method) => {
                 const isActive = localFilters.paymentMethodFilter === method;
                 return (
                   <button

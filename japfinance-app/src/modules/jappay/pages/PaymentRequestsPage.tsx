@@ -2274,9 +2274,7 @@ export const PaymentRequestsPage = () => {
                   <option value="PIX">PIX</option>
                   <option value="BOLETO">BOLETO</option>
                   <option value="CARD">CARTÃO</option>
-                  <option value="TED">TED</option>
                   <option value="TRANSFER">TRANSFERÊNCIA</option>
-                  <option value="TEF">TEF</option>
                   <option value="ENCONTRO_DE_CONTAS">ENCONTRO DE CONTAS</option>
                   <option value="ARQUIVO_BANCARIO">ARQUIVO BANCÁRIO</option>
                   <option value="DINHEIRO">DINHEIRO</option>
@@ -2393,7 +2391,7 @@ export const PaymentRequestsPage = () => {
                   </label>
                 )}
 
-                {(selectedPaymentMethod === 'TED' || selectedPaymentMethod === 'TRANSFER' || selectedPaymentMethod === 'TEF') && (
+                {selectedPaymentMethod === 'TRANSFER' && (
                   <div className="grid gap-3 md:grid-cols-3">
                     <label className="flex flex-col gap-1 text-sm">
                       <span className="flex items-center gap-2">
@@ -2405,7 +2403,7 @@ export const PaymentRequestsPage = () => {
                         className={`rounded-xl border ${errors.bankName ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                         placeholder="Ex: Banco do Brasil"
                         {...register('bankName', { 
-                          required: ['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '') ? 'Banco é obrigatório' : false 
+                          required: selectedPaymentMethod === 'TRANSFER' ? 'Banco é obrigatório' : false 
                         })}
                       />
                       {errors.bankName && (
@@ -2425,9 +2423,9 @@ export const PaymentRequestsPage = () => {
                         className={`rounded-xl border ${errors.agency ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                         placeholder="0000"
                         {...register('agency', { 
-                          required: ['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '') ? 'Agência é obrigatória' : false,
+                          required: selectedPaymentMethod === 'TRANSFER' ? 'Agência é obrigatória' : false,
                           validate: (value) => {
-                            if (!['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '')) return true;
+                            if (selectedPaymentMethod !== 'TRANSFER') return true;
                             if (!value) return true; // required já trata isso
                             if (!validateAgency(value)) {
                               return 'Agência inválida. Use o formato 0000 ou 0000-0';
@@ -2453,9 +2451,9 @@ export const PaymentRequestsPage = () => {
                         className={`rounded-xl border ${errors.account ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                         placeholder="00000-0"
                         {...register('account', { 
-                          required: ['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '') ? 'Conta é obrigatória' : false,
+                          required: selectedPaymentMethod === 'TRANSFER' ? 'Conta é obrigatória' : false,
                           validate: (value) => {
-                            if (!['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '')) return true;
+                            if (selectedPaymentMethod !== 'TRANSFER') return true;
                             if (!value) return true; // required já trata isso
                             if (!validateAccount(value)) {
                               return 'Conta inválida. Use o formato 00000-0 ou 00000/0';
