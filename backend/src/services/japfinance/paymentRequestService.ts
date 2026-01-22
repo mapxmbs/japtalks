@@ -3069,7 +3069,7 @@ export class JAPFinanceService {
     const { updatedSchedule, updatedRequest, nextStatus } = await prisma.$transaction(
       async (tx) => {
         // Determinar o valor pago baseado no tipo de pagamento
-        let paidAmountValue: Prisma.Decimal | undefined = undefined;
+        let paidAmountValue: Prisma.Decimal | null = null;
         const targetStatus = input.status ?? PaymentScheduleStatus.PAID;
         if (targetStatus === PaymentScheduleStatus.PAID) {
           const scheduleInstallment = (schedule as any).installment;
@@ -3387,7 +3387,7 @@ export class JAPFinanceService {
     // Verificar permissões: apenas admin pode editar método de pagamento e notas
     const updateData: {
       executedDate?: Date;
-      paidAmount?: Prisma.Decimal;
+      paidAmount?: Prisma.Decimal | null;
       paymentMethod?: PaymentMethodEnum;
       notes?: string | null;
     } = {};
