@@ -431,6 +431,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         'ENCONTRO_DE_CONTAS': 'ENCONTRO DE CONTAS',
         'ARQUIVO_BANCARIO': 'ARQUIVO BANCÁRIO',
         'DINHEIRO': 'DINHEIRO',
+        'DINHEIRO_LOGISTICA': 'DINHEIRO LOGÍSTICA',
       };
       return methodMap[method] || method;
     };
@@ -1011,6 +1012,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       {currentRequest.paymentMethod === 'ENCONTRO_DE_CONTAS' && 'ENCONTRO DE CONTAS'}
                       {currentRequest.paymentMethod === 'ARQUIVO_BANCARIO' && 'ARQUIVO BANCÁRIO'}
                       {currentRequest.paymentMethod === 'DINHEIRO' && 'DINHEIRO'}
+                      {currentRequest.paymentMethod === 'DINHEIRO_LOGISTICA' && 'DINHEIRO LOGÍSTICA'}
                     </p>
                   </div>
                 </div>
@@ -1513,6 +1515,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                   {currentRequest.paymentMethod === 'ENCONTRO_DE_CONTAS' && 'ENCONTRO DE CONTAS'}
                   {currentRequest.paymentMethod === 'ARQUIVO_BANCARIO' && 'ARQUIVO BANCÁRIO'}
                   {currentRequest.paymentMethod === 'DINHEIRO' && 'DINHEIRO'}
+                  {currentRequest.paymentMethod === 'DINHEIRO_LOGISTICA' && 'DINHEIRO LOGÍSTICA'}
                 </span>
               )}
             </div>

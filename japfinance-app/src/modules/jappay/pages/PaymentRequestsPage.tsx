@@ -2240,11 +2240,12 @@ export const PaymentRequestsPage = () => {
                   <option value="BOLETO">BOLETO</option>
                   <option value="CARD">CARTÃO</option>
                   <option value="TED">TED</option>
-                  <option value="TRANSFER">Transferência</option>
+                  <option value="TRANSFER">TRANSFERÊNCIA</option>
                   <option value="TEF">TEF</option>
-                  <option value="ENCONTRO_DE_CONTAS">Encontro de Contas</option>
-                  <option value="ARQUIVO_BANCARIO">Arquivo Bancário</option>
-                  <option value="DINHEIRO">Dinheiro</option>
+                  <option value="ENCONTRO_DE_CONTAS">ENCONTRO DE CONTAS</option>
+                  <option value="ARQUIVO_BANCARIO">ARQUIVO BANCÁRIO</option>
+                  <option value="DINHEIRO">DINHEIRO</option>
+                  <option value="DINHEIRO_LOGISTICA">DINHEIRO LOGÍSTICA</option>
                 </select>
                 {errors.paymentMethod && (
                   <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
@@ -2498,11 +2499,11 @@ export const PaymentRequestsPage = () => {
             <div className="border-t border-gray-200 pt-4">
               <h3 className="text-sm font-medium text-gray-900 mb-4 flex items-center gap-2">
                 Parcelamento {
-                  selectedPaymentMethod === 'CARD' ? '(Cartão)' : 
+                  selectedPaymentMethod === 'CARD' ? '(CARTÃO)' : 
                   selectedPaymentMethod === 'PIX' ? '(PIX)' : 
-                  selectedPaymentMethod === 'BOLETO' ? '(Boleto)' : 
-                  selectedPaymentMethod === 'TRANSFER' ? '(Transferência)' : 
-                  selectedPaymentMethod === 'ENCONTRO_DE_CONTAS' ? '(Encontro de Contas)' : ''
+                  selectedPaymentMethod === 'BOLETO' ? '(BOLETO)' : 
+                  selectedPaymentMethod === 'TRANSFER' ? '(TRANSFERÊNCIA)' : 
+                  selectedPaymentMethod === 'ENCONTRO_DE_CONTAS' ? '(ENCONTRO DE CONTAS)' : ''
                 }
                 <Tooltip content="Configure as parcelas do pagamento. A soma deve igualar o valor total" />
               </h3>
@@ -2816,7 +2817,7 @@ export const PaymentRequestsPage = () => {
             )}
 
             {/* Data limite para à vista (não exibir para cartão, boleto, arquivo bancário, encontro de contas e dinheiro) */}
-            {installmentType === 'single' && selectedPaymentMethod && !['CARD', 'BOLETO', 'ARQUIVO_BANCARIO', 'ENCONTRO_DE_CONTAS', 'DINHEIRO'].includes(selectedPaymentMethod) && (
+            {installmentType === 'single' && selectedPaymentMethod && !['CARD', 'BOLETO', 'ARQUIVO_BANCARIO', 'ENCONTRO_DE_CONTAS', 'DINHEIRO', 'DINHEIRO_LOGISTICA'].includes(selectedPaymentMethod) && (
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2">
                   Data limite *
@@ -2859,6 +2860,27 @@ export const PaymentRequestsPage = () => {
 
             {/* Data de pagamento para dinheiro */}
             {installmentType === 'single' && selectedPaymentMethod === 'DINHEIRO' && (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2">
+                  Data de pagamento *
+                  <Tooltip content="Data em que o pagamento será realizado" />
+                </span>
+                <input
+                  type="date"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  {...register('dueDate', { required: true })}
+                />
+                {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
+                  <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                    <AlertCircle className="h-3 w-3" />
+                    Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
+                  </span>
+                )}
+              </label>
+            )}
+
+            {/* Data de pagamento para dinheiro logística */}
+            {installmentType === 'single' && selectedPaymentMethod === 'DINHEIRO_LOGISTICA' && (
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2">
                   Data de pagamento *

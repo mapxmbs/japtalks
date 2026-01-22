@@ -31,14 +31,15 @@ const REQUEST_TYPE_LABELS: Record<PaymentRequestType, string> = {
 
 const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   PIX: 'PIX',
-  BOLETO: 'Boleto',
-  CARD: 'Cartão',
+  BOLETO: 'BOLETO',
+  CARD: 'CARTÃO',
   TED: 'TED',
-  TRANSFER: 'Transferência',
+  TRANSFER: 'TRANSFERÊNCIA',
   TEF: 'TEF',
-  ENCONTRO_DE_CONTAS: 'Encontro de Contas',
-  ARQUIVO_BANCARIO: 'Arquivo Bancário',
-  DINHEIRO: 'Dinheiro',
+  ENCONTRO_DE_CONTAS: 'ENCONTRO DE CONTAS',
+  ARQUIVO_BANCARIO: 'ARQUIVO BANCÁRIO',
+  DINHEIRO: 'DINHEIRO',
+  DINHEIRO_LOGISTICA: 'DINHEIRO LOGÍSTICA',
 };
 
 export const UnifiedFilters = ({

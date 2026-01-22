@@ -343,6 +343,7 @@ enum PaymentMethod {
   ENCONTRO_DE_CONTAS
   ARQUIVO_BANCARIO
   DINHEIRO
+  DINHEIRO_LOGISTICA
 }
 
 enum CardInvoiceStatus {

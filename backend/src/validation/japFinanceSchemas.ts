@@ -66,7 +66,7 @@ const paymentStatusEnum = z.enum([
   'CLOSED',
   'CANCELED'
 ]);
-const paymentMethodEnum = z.enum(['PIX', 'BOLETO', 'CARD', 'TED', 'TRANSFER', 'TEF', 'ENCONTRO_DE_CONTAS', 'ARQUIVO_BANCARIO', 'DINHEIRO']);
+const paymentMethodEnum = z.enum(['PIX', 'BOLETO', 'CARD', 'TED', 'TRANSFER', 'TEF', 'ENCONTRO_DE_CONTAS', 'ARQUIVO_BANCARIO', 'DINHEIRO', 'DINHEIRO_LOGISTICA']);
 const complianceStatusEnum = z.enum(['PENDING', 'APPROVED', 'REJECTED']);
 const scheduleStatusEnum = z.enum(['PENDING', 'SCHEDULED', 'PAID', 'CANCELED']);
 
@@ -682,7 +682,7 @@ export const UpdatePaymentSchema = z.object({
   executedDate: z.coerce.date().optional(),
   paidAmount: z.coerce.number().positive().optional(),
   notes: z.string().max(500).optional(),
-  paymentMethod: z.enum(['PIX', 'BOLETO', 'CARD', 'TED', 'TRANSFER', 'TEF', 'ENCONTRO_DE_CONTAS', 'ARQUIVO_BANCARIO', 'DINHEIRO']).optional(),
+  paymentMethod: z.enum(['PIX', 'BOLETO', 'CARD', 'TED', 'TRANSFER', 'TEF', 'ENCONTRO_DE_CONTAS', 'ARQUIVO_BANCARIO', 'DINHEIRO', 'DINHEIRO_LOGISTICA']).optional(),
 });
 
 export const UpdateInstallmentSchema = z.object({
