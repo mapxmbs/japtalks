@@ -1364,7 +1364,8 @@ export class JAPFinanceService {
             }
           },
           requestType: data.requestType,
-          expenseType: (data.expenseType && typeof data.expenseType === 'string' && data.expenseType.trim() !== '') ? data.expenseType : null,
+          // Só incluir expenseType se tiver valor válido (evita erro de constraint NOT NULL)
+          ...(data.expenseType && typeof data.expenseType === 'string' && data.expenseType.trim() !== '' ? { expenseType: data.expenseType } : {}),
           costCenter: isComprasGastos2025 ? '' : (data.costCenter || ''),
           ...(costCenterId && !isComprasGastos2025 ? {
             costCenterRef: {
@@ -1949,8 +1950,9 @@ export class JAPFinanceService {
 
     const updateData: Prisma.PaymentRequestUpdateInput = {};
 
-    if (data.expenseType !== undefined) {
-      updateData.expenseType = (data.expenseType && typeof data.expenseType === 'string' && data.expenseType.trim() !== '') ? data.expenseType : null;
+    // Só atualizar expenseType se tiver valor válido (evita erro de constraint NOT NULL)
+    if (data.expenseType !== undefined && data.expenseType && typeof data.expenseType === 'string' && data.expenseType.trim() !== '') {
+      updateData.expenseType = data.expenseType;
     }
     // Se for "Compras e gastos 2025", não atualizar costCenter (deve ficar vazio)
     const isComprasGastos2025 = (data as any).departmentId === 'COMPRAS_GASTOS_2025' || existing.expenseType === 'Compras e gastos 2025';
