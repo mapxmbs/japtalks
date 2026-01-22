@@ -134,7 +134,12 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
         }
 
         if (response.data.success) {
-          setPermissions(response.data.data);
+          setPermissions({
+            ...response.data.data,
+            departmentIds: Array.isArray(response.data.data.departmentIds) 
+              ? response.data.data.departmentIds 
+              : [],
+          });
         } else {
           throw new Error(response.data.message || 'Erro ao buscar permissões');
         }
