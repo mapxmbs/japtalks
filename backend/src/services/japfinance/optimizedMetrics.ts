@@ -75,15 +75,15 @@ function buildWhereClause(
 
   // Lógica de filtragem por permissões:
   // 1. Se canViewAllRequests = false → ver apenas próprias (requesterId)
-  // 2. Se canViewAllRequests = true E canViewAllCostCenters = false → ver dos departamentos
+  // 2. Se canViewAllRequests = true E canViewAllCostCenters = false → ver dos departamentos OU próprias
   // 3. Se canViewAllRequests = true E canViewAllCostCenters = true → ver todas (sem filtro)
   if (userId && !canViewAllRequests) {
     // Caso 1: Ver apenas próprias solicitações
     conditions.push(`pr.requester_id = '${userId}'`);
   } else if (userId && canViewAllRequests && !canViewAllCostCenters && departmentIds && departmentIds.length > 0) {
-    // Caso 2: Ver solicitações dos departamentos do usuário
+    // Caso 2: Ver solicitações dos departamentos do usuário OU solicitações que ele criou
     const departmentIdsList = departmentIds.map(id => `'${id}'`).join(', ');
-    conditions.push(`pr.department_id IN (${departmentIdsList})`);
+    conditions.push(`(pr.department_id IN (${departmentIdsList}) OR pr.requester_id = '${userId}')`);
   }
   // Caso 3: canViewAllRequests = true E canViewAllCostCenters = true → sem filtro (ver todas)
 
