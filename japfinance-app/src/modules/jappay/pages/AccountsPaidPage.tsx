@@ -5,6 +5,7 @@ import { Filter, CheckCircle2, Receipt, FileText, Upload, CheckSquare2, Square, 
 import { japFinanceApi, filesApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule, ListPaymentRequestsQuery } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -705,15 +706,13 @@ export const AccountsPaidPage = () => {
       </section>
 
       {/* Lista de solicitações */}
-      {displayRequests.length === 0 ? (
+      {isLoading && displayRequests.length === 0 ? (
+        <PaymentRequestCardSkeleton count={5} />
+      ) : displayRequests.length === 0 ? (
         <EmptyState
           icon={CheckCircle2}
-          title={isLoading ? 'Carregando contas pagas...' : 'Nenhuma conta paga encontrada'}
-          description={
-            isLoading
-              ? 'Buscando solicitações pagas ou fechadas.'
-              : 'Não há contas pagas no momento.'
-          }
+          title="Nenhuma conta paga encontrada"
+          description="Não há contas pagas no momento."
         />
       ) : (
         <>

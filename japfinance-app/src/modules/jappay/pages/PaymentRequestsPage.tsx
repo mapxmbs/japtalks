@@ -20,6 +20,7 @@ import {
 } from '../../../services/types';
 import { Button } from '../../../components/ui/Button';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
 import { CancelRequestModal } from '../../../components/requests/CancelRequestModal';
@@ -495,59 +496,30 @@ export const PaymentRequestsPage = () => {
 
       const filters = STATUS_FILTERS[statusFilter].statuses;
 
-      // Quando o filtro for "Todas", carregar todas as solicitações de uma vez para ordenação global
-      if (statusFilter === 'all') {
-        // Carregar todas as páginas (backend tem limite máximo de 100 por página)
-        const allRequests: PaymentRequest[] = [];
-        let currentPageNum = 1;
-        let hasMore = true;
-        const maxLimit = 100; // Limite máximo do backend
+      // Usar paginação do backend para todos os filtros (incluindo "Todas")
+      // Isso é muito mais rápido e eficiente do que carregar todas as páginas sequencialmente
+      const limit = statusFilter === 'all' ? 50 : 20; // Limite maior para "Todas" para melhor UX
+      
+      const response = await japFinanceApi.listRequests({
+        page,
+        limit,
+        status: filters,
+        search: searchTerm || undefined,
+        ...advancedFilters,
+      }, abortControllerRef.current.signal);
 
-        while (hasMore && !abortControllerRef.current.signal.aborted) {
-          const response = await japFinanceApi.listRequests({
-            page: currentPageNum,
-            limit: maxLimit,
-            status: filters,
-            search: searchTerm || undefined,
-            ...advancedFilters,
-          }, abortControllerRef.current.signal);
-
-          if (abortControllerRef.current.signal.aborted) {
-            break;
-          }
-
-          allRequests.push(...response.data);
-          const totalPages = Math.ceil((response.pagination?.total || 0) / maxLimit);
-          hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
-          currentPageNum++;
-
-          // Limitar a 1000 itens no total para evitar sobrecarga
-          if (allRequests.length >= 1000) {
-            hasMore = false;
-          }
-        }
-
-        if (!abortControllerRef.current.signal.aborted) {
-          setAllRequestsForSorting(allRequests);
-          setTotal(allRequests.length);
-          setCurrentPage(1); // Resetar para página 1 quando carregar todas
-        }
-      } else {
-        // Para filtros específicos, usar paginação normal do backend
-        const response = await japFinanceApi.listRequests({
-          page,
-          limit: 20,
-          status: filters,
-          search: searchTerm || undefined,
-          ...advancedFilters,
-        }, abortControllerRef.current.signal);
-
-        if (!abortControllerRef.current.signal.aborted) {
+      if (!abortControllerRef.current.signal.aborted) {
+        if (statusFilter === 'all') {
+          // Para "Todas", armazenar em allRequestsForSorting para ordenação customizada
+          setAllRequestsForSorting(response.data);
+          setRequests([]); // Limpar requests quando for "Todas"
+        } else {
+          // Para filtros específicos, usar requests normal
           setRequests(response.data);
           setAllRequestsForSorting([]); // Limpar quando não for "Todas"
-          setTotal(response.pagination?.total || 0);
-          setCurrentPage(page);
         }
+        setTotal(response.pagination?.total || 0);
+        setCurrentPage(page);
       }
     } catch (error: any) {
       // Ignorar erros de cancelamento
@@ -1221,7 +1193,7 @@ export const PaymentRequestsPage = () => {
       return requests; // Manter ordem do backend quando há filtro específico
     }
 
-    // Ordenar todas as solicitações carregadas
+    // Ordenar as solicitações da página atual (backend já faz paginação)
     const sorted = [...allRequestsForSorting].sort((a, b) => {
       // Primeiro: ordenar por prioridade de status (reprovadas > pendentes > concluídas)
       const priorityA = getStatusPriority(a);
@@ -1237,11 +1209,8 @@ export const PaymentRequestsPage = () => {
       return dateB - dateA;
     });
 
-    // Aplicar paginação no frontend
-    const startIndex = (currentPage - 1) * 20;
-    const endIndex = startIndex + 20;
-    return sorted.slice(startIndex, endIndex);
-  }, [allRequestsForSorting, requests, statusFilter, currentPage, getStatusPriority]);
+    return sorted; // Retornar todos os itens da página (já paginados pelo backend)
+  }, [allRequestsForSorting, requests, statusFilter, getStatusPriority]);
 
   return (
     <div className="space-y-6">
@@ -1322,7 +1291,9 @@ export const PaymentRequestsPage = () => {
         </div>
       )}
 
-      {(statusFilter === 'all' ? allRequestsForSorting.length === 0 : requests.length === 0) && !isLoading ? (
+      {isLoading && (statusFilter === 'all' ? allRequestsForSorting.length === 0 : requests.length === 0) ? (
+        <PaymentRequestCardSkeleton count={5} />
+      ) : (statusFilter === 'all' ? allRequestsForSorting.length === 0 : requests.length === 0) && !isLoading ? (
         <EmptyState
           icon={FileText}
           title="Nenhum resultado para o filtro atual"
@@ -1356,15 +1327,12 @@ export const PaymentRequestsPage = () => {
           {total > 0 && (
             <CardPagination
               page={currentPage}
-              limit={20}
+              limit={statusFilter === 'all' ? 50 : 20}
               total={total}
               onPageChange={(newPage) => {
                 setCurrentPage(newPage);
-                // Se não for filtro "Todas", buscar nova página do backend
-                if (statusFilter !== 'all') {
-                  fetchRequests(newPage);
-                }
-                // Se for "Todas", apenas atualizar página (dados já estão carregados e ordenados)
+                // Buscar nova página do backend para todos os filtros
+                fetchRequests(newPage);
               }}
             />
           )}

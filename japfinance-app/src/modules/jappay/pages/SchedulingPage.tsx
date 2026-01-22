@@ -14,6 +14,7 @@ import {
   ListPaymentRequestsQuery,
 } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -701,15 +702,13 @@ export const SchedulingPage = () => {
         />
       </section>
 
-      {requests.length === 0 ? (
+      {isLoading && requests.length === 0 ? (
+        <PaymentRequestCardSkeleton count={5} />
+      ) : requests.length === 0 ? (
         <EmptyState
           icon={CreditCard}
-          title={isLoading ? 'Carregando solicitações...' : 'Nenhum pagamento pendente'}
-          description={
-            isLoading
-              ? 'Buscando solicitações aguardando programação ou execução.'
-              : 'Todos os pagamentos foram executados ou não há solicitações aprovadas.'
-          }
+          title="Nenhum pagamento pendente"
+          description="Todos os pagamentos foram executados ou não há solicitações aprovadas."
         />
       ) : (
         <>

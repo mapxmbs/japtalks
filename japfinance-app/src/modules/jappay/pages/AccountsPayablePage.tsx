@@ -6,6 +6,7 @@ import { Clock4, CreditCard, Receipt, CheckCircle2, FileSpreadsheet } from 'luci
 import { japFinanceApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule, ExecutePaymentPayload, ListPaymentRequestsQuery } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -536,15 +537,13 @@ export const AccountsPayablePage = () => {
       </section>
 
       {/* Lista de solicitações */}
-      {requests.length === 0 ? (
+      {isLoading && requests.length === 0 ? (
+        <PaymentRequestCardSkeleton count={5} />
+      ) : requests.length === 0 ? (
         <EmptyState
           icon={CreditCard}
-          title={isLoading ? 'Carregando contas a pagar...' : 'Nenhuma conta a pagar encontrada'}
-          description={
-            isLoading
-              ? 'Buscando solicitações aguardando programação ou execução.'
-              : 'Não há contas a pagar no momento.'
-          }
+          title="Nenhuma conta a pagar encontrada"
+          description="Não há contas a pagar no momento."
         />
       ) : (
         <>
