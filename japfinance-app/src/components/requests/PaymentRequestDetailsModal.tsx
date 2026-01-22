@@ -73,7 +73,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
   const [previewingImage, setPreviewingImage] = useState<string | null>(null);
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
 
-  // Buscar dados atualizados quando o modal abrir
+  // Buscar dados atualizados quando o modal abrir ou quando o request mudar
   useEffect(() => {
     if (isOpen && request?.id) {
       const fetchFullRequest = async () => {
@@ -113,6 +113,51 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
       setFullRequest(null);
     }
   }, [isOpen, request?.id]);
+  
+  // Recarregar quando o request prop mudar (mesmo que o ID seja o mesmo)
+  useEffect(() => {
+    if (isOpen && request?.id && fullRequest?.id === request.id) {
+      // Se o request prop mudou mas o ID é o mesmo, recarregar os dados
+      const fetchFullRequest = async () => {
+        try {
+          setIsLoadingRequest(true);
+          const full = await japFinanceApi.getRequest(request.id);
+          if (full) {
+            if (!Array.isArray(full.statusHistory)) {
+              full.statusHistory = [];
+            }
+            if (!Array.isArray(full.schedules)) {
+              full.schedules = [];
+            }
+            if (!Array.isArray(full.installments)) {
+              full.installments = [];
+            }
+            if (!Array.isArray(full.budgetChecks)) {
+              full.budgetChecks = [];
+            }
+            if (!Array.isArray(full.complianceReviews)) {
+              full.complianceReviews = [];
+            }
+          }
+          setFullRequest(full);
+        } catch (error: any) {
+          console.error('Erro ao recarregar solicitação:', error);
+        } finally {
+          setIsLoadingRequest(false);
+        }
+      };
+      
+      // Só recarregar se o request realmente mudou (comparar installments/schedules)
+      const currentInstallments = JSON.stringify(fullRequest?.installments || []);
+      const newInstallments = JSON.stringify(request?.installments || []);
+      const currentSchedules = JSON.stringify(fullRequest?.schedules || []);
+      const newSchedules = JSON.stringify(request?.schedules || []);
+      
+      if (currentInstallments !== newInstallments || currentSchedules !== newSchedules) {
+        fetchFullRequest();
+      }
+    }
+  }, [isOpen, request, fullRequest?.id]);
 
   // Usar fullRequest se disponível, senão usar request original
   const displayRequest = fullRequest || request;
@@ -892,6 +937,27 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 </p>
               </div>
               
+              {/* Valor Pago - Mostrar sempre que houver valor pago */}
+              {(() => {
+                // Calcular valor total pago (soma de todos os paidAmount das parcelas)
+                const totalPaid = currentRequest.installments?.reduce((sum, inst) => sum + (inst.paidAmount || 0), 0) || 0;
+                
+                if (totalPaid > 0) {
+                  return (
+                    <div className="rounded-lg border border-success-200 bg-success-50/50 p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <CheckCircle2 className="h-5 w-5 text-success-600" />
+                        <span className="text-sm font-medium text-japhub-gray-medium">Valor Pago</span>
+                      </div>
+                      <p className="text-2xl font-bold text-success-700">
+                        {formatCurrencyBRL(totalPaid)}
+                      </p>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
+              
               {/* Data Limite / Vencimento */}
               <div className="flex items-start gap-3">
                 <Calendar className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
@@ -1375,8 +1441,27 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               </div>
             )}
 
-        {/* Parcelas */}
-        {currentRequest.installments && currentRequest.installments.length > 0 && (
+        {/* Parcelas - Só mostrar se realmente houver parcelas (não apenas installment artificial para pagamento único) */}
+        {(() => {
+          // Verificar se os installments são reais ou artificiais
+          // Um installment é considerado artificial se:
+          // - Há apenas 1 installment
+          // - E ele tem paidAt (foi pago)
+          // - E installmentNumber é 1
+          // - E não é entrada (isDownPayment = false)
+          // Isso indica que foi criado apenas para armazenar o valor pago de um pagamento único
+          const hasRealInstallments = currentRequest.installments && currentRequest.installments.length > 0;
+          if (!hasRealInstallments) return false;
+          
+          const isArtificialInstallment = 
+            currentRequest.installments.length === 1 &&
+            currentRequest.installments[0].paidAt &&
+            currentRequest.installments[0].installmentNumber === 1 &&
+            !currentRequest.installments[0].isDownPayment;
+          
+          // Só mostrar se não for um installment artificial
+          return !isArtificialInstallment;
+        })() && (
           <div className="rounded-xl border border-neutral-200 bg-white p-5">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-semibold text-japhub-black flex items-center gap-2">
@@ -1413,6 +1498,9 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       Valor
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                      Valor Pago
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
                       Vencimento
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
@@ -1432,6 +1520,13 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                         </td>
                         <td className="px-4 py-3 text-sm font-semibold text-japhub-black">
                           {formatCurrencyBRL(inst.amount)}
+                        </td>
+                        <td className="px-4 py-3 text-sm font-semibold text-japhub-black">
+                          {inst.paidAmount ? (
+                            <span className="text-success-600">{formatCurrencyBRL(inst.paidAmount)}</span>
+                          ) : (
+                            <span className="text-japhub-gray-medium">—</span>
+                          )}
                         </td>
                         <td className={`px-4 py-3 text-sm ${isOverdue ? 'text-red-600 font-semibold' : 'text-japhub-black'}`}>
                           <div className="flex items-center gap-2">
@@ -1459,6 +1554,9 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                   <tr>
                     <td colSpan={2} className="px-4 py-3 text-sm font-bold text-japhub-black">
                       Total
+                    </td>
+                    <td className="px-4 py-3 text-sm font-bold text-success-600">
+                      {formatCurrencyBRL(currentRequest.installments.reduce((sum, inst) => sum + (inst.paidAmount || 0), 0))}
                     </td>
                     <td className="px-4 py-3 text-sm font-bold text-japhub-black">
                       {formatCurrencyBRL(currentRequest.installments.reduce((sum, inst) => sum + inst.amount, 0))}

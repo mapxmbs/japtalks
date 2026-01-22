@@ -1182,9 +1182,24 @@ export const AccountsPaidPage = () => {
         request={selectedRequestForEdit}
         isOpen={!!selectedRequestForEdit}
         onClose={() => setSelectedRequestForEdit(null)}
-        onSuccess={() => {
+        onSuccess={async () => {
+          const editedRequestId = selectedRequestForEdit?.id;
           setSelectedRequestForEdit(null);
-          fetchRequests(currentPage);
+          
+          // Recarregar lista de requests
+          await fetchRequests(currentPage);
+          
+          // Se o modal de detalhes está aberto para o mesmo request, recarregar os dados
+          if (selectedRequestForDetails?.id === editedRequestId) {
+            try {
+              const updatedRequest = await japFinanceApi.getRequest(editedRequestId);
+              if (updatedRequest) {
+                setSelectedRequestForDetails(updatedRequest);
+              }
+            } catch (error) {
+              console.error('Erro ao recarregar request nos detalhes:', error);
+            }
+          }
         }}
         isAdmin={isAdmin}
       />

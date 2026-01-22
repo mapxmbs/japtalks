@@ -1364,7 +1364,7 @@ export class JAPFinanceService {
             }
           },
           requestType: data.requestType,
-          expenseType: data.expenseType,
+          expenseType: (data.expenseType && typeof data.expenseType === 'string' && data.expenseType.trim() !== '') ? data.expenseType : null,
           costCenter: isComprasGastos2025 ? '' : (data.costCenter || ''),
           ...(costCenterId && !isComprasGastos2025 ? {
             costCenterRef: {
@@ -1373,13 +1373,13 @@ export class JAPFinanceService {
               }
             }
           } : {}),
-          supplierName: finalSupplierName,
-          supplierCnpj: finalSupplierCnpj,
-          documentNumber: data.documentNumber ?? null,
+          supplierName: (finalSupplierName && typeof finalSupplierName === 'string' && finalSupplierName.trim() !== '') ? finalSupplierName : null,
+          supplierCnpj: (finalSupplierCnpj && typeof finalSupplierCnpj === 'string' && finalSupplierCnpj.trim() !== '') ? finalSupplierCnpj : null,
+          documentNumber: (data.documentNumber && typeof data.documentNumber === 'string' && data.documentNumber.trim() !== '') ? data.documentNumber : null,
           grossAmount: new Prisma.Decimal((data as any).amount.toFixed(2)),
           netAmount: null, // Removido: não usamos mais valor líquido
           dueDate: data.dueDate || (data.paymentMethod === 'CARD' ? new Date() : new Date()), // Para cartão sem dueDate, usar data atual
-          description: data.description ?? null,
+          description: (data.description && typeof data.description === 'string' && data.description.trim() !== '') ? data.description : null,
           budgetRequired: budgetRequired, // Sempre requer validação orçamentária
         status: initialStatus,
         // Novos campos
@@ -1389,15 +1389,15 @@ export class JAPFinanceService {
             connect: { id: data.departmentId }
           }
         } : {}),
-        item: isInsumosDepartment ? null : (data.item ?? null), // Para INSUMOS, item fica null (usa items)
+        item: isInsumosDepartment ? null : (data.item && typeof data.item === 'string' && data.item.trim() !== '' ? data.item : null), // Para INSUMOS, item fica null (usa items)
         ...(isInsumosDepartment ? {} : (data.itemId ? {
           expenseItem: {
             connect: { id: data.itemId }
           }
         } : {})),
-        itemCode: isInsumosDepartment ? null : (data.itemCode ?? null),
-        itemCategory: isInsumosDepartment ? null : (data.itemCategory ?? null),
-        itemCompany: data.itemCompany ?? null, // Empresa é para toda a solicitação
+        itemCode: isInsumosDepartment ? null : (data.itemCode && typeof data.itemCode === 'string' && data.itemCode.trim() !== '' ? data.itemCode : null),
+        itemCategory: isInsumosDepartment ? null : (data.itemCategory && typeof data.itemCategory === 'string' && data.itemCategory.trim() !== '' ? data.itemCategory : null),
+        itemCompany: (data.itemCompany && typeof data.itemCompany === 'string' && data.itemCompany.trim() !== '') ? data.itemCompany : null, // Empresa é para toda a solicitação
         ...(data.expenseUnitId ? {
           expenseUnit: {
             connect: { id: data.expenseUnitId }
@@ -1949,7 +1949,9 @@ export class JAPFinanceService {
 
     const updateData: Prisma.PaymentRequestUpdateInput = {};
 
-    if (data.expenseType !== undefined) updateData.expenseType = data.expenseType;
+    if (data.expenseType !== undefined) {
+      updateData.expenseType = (data.expenseType && typeof data.expenseType === 'string' && data.expenseType.trim() !== '') ? data.expenseType : null;
+    }
     // Se for "Compras e gastos 2025", não atualizar costCenter (deve ficar vazio)
     const isComprasGastos2025 = (data as any).departmentId === 'COMPRAS_GASTOS_2025' || existing.expenseType === 'Compras e gastos 2025';
     if (isComprasGastos2025) {
@@ -1959,9 +1961,15 @@ export class JAPFinanceService {
     } else if (data.costCenter !== undefined) {
       updateData.costCenter = data.costCenter;
     }
-    if (data.supplierName !== undefined) updateData.supplierName = data.supplierName ?? null;
-    if (normalizedCnpj !== undefined) updateData.supplierCnpj = normalizedCnpj;
-    if (data.documentNumber !== undefined) updateData.documentNumber = data.documentNumber ?? null;
+    if (data.supplierName !== undefined) {
+      updateData.supplierName = (data.supplierName && typeof data.supplierName === 'string' && data.supplierName.trim() !== '') ? data.supplierName : null;
+    }
+    if (normalizedCnpj !== undefined) {
+      updateData.supplierCnpj = (normalizedCnpj && typeof normalizedCnpj === 'string' && normalizedCnpj.trim() !== '') ? normalizedCnpj : null;
+    }
+    if (data.documentNumber !== undefined) {
+      updateData.documentNumber = (data.documentNumber && typeof data.documentNumber === 'string' && data.documentNumber.trim() !== '') ? data.documentNumber : null;
+    }
       if ((data as any).amount !== undefined) {
         updateData.grossAmount = new Prisma.Decimal((data as any).amount.toFixed(2));
         updateData.netAmount = null; // Sempre null agora
@@ -3386,16 +3394,68 @@ export class JAPFinanceService {
         }
       });
 
-      // Se tem installment vinculado e foi informado paidAmount, atualizar installment
-      if (schedule.installmentId && input.paidAmount !== undefined) {
-        await tx.paymentInstallment.update({
-          where: { id: schedule.installmentId },
-          data: {
-            paidAt: input.executedDate || schedule.executedDate,
-            paidAmount: new Prisma.Decimal(input.paidAmount.toFixed(2)),
+      // Se foi informado paidAmount, atualizar ou criar installment
+      if (input.paidAmount !== undefined) {
+        if (schedule.installmentId) {
+          // Se tem installment vinculado, atualizar
+          await tx.paymentInstallment.update({
+            where: { id: schedule.installmentId },
+            data: {
+              paidAt: input.executedDate || schedule.executedDate,
+              paidAmount: new Prisma.Decimal(input.paidAmount.toFixed(2)),
+            }
+          });
+        } else {
+          // Se não tem installment vinculado (pagamento único), verificar se já existe um installment pago
+          // Se não existir, criar um installment para armazenar o valor pago
+          let installment = schedule.request.installments?.find(i => i.paidAt);
+          
+          if (!installment) {
+            // Criar novo installment para armazenar o valor pago
+            installment = await tx.paymentInstallment.create({
+              data: {
+                paymentRequestId: schedule.requestId,
+                installmentNumber: 1,
+                amount: schedule.request.grossAmount,
+                dueDate: schedule.executedDate || schedule.scheduledDate,
+                isDownPayment: false,
+                paidAt: input.executedDate || schedule.executedDate,
+                paidAmount: new Prisma.Decimal(input.paidAmount.toFixed(2)),
+              }
+            });
+          } else {
+            // Atualizar installment existente
+            await tx.paymentInstallment.update({
+              where: { id: installment.id },
+              data: {
+                paidAt: input.executedDate || schedule.executedDate,
+                paidAmount: new Prisma.Decimal(input.paidAmount.toFixed(2)),
+              }
+            });
           }
-        });
+
+          // Vincular o installment ao schedule se ainda não estiver vinculado
+          if (!schedule.installmentId && installment) {
+            await tx.paymentSchedule.update({
+              where: { id: scheduleId },
+              data: {
+                installmentId: installment.id,
+              }
+            });
+            // Atualizar o updatedSchedule para refletir a mudança
+            (updatedSchedule as any).installmentId = installment.id;
+          }
+        }
       }
+
+      // Recarregar schedule atualizado com installment
+      const scheduleWithInstallment = await tx.paymentSchedule.findUnique({
+        where: { id: scheduleId },
+        include: {
+          installment: true,
+          attachments: true,
+        }
+      });
 
       // Recarregar request atualizado
       const updatedRequest = await tx.paymentRequest.findUnique({
@@ -3414,7 +3474,7 @@ export class JAPFinanceService {
         }
       });
 
-      return { updatedSchedule, updatedRequest };
+      return { updatedSchedule: scheduleWithInstallment || updatedSchedule, updatedRequest };
     });
 
     const mappedRequest = mapPaymentRequest(updatedRequest as any);
