@@ -77,6 +77,7 @@ export interface PaymentSchedule {
   pixKey?: string | null;
   scheduledDate: string;
   executedDate?: string | null;
+  paidAmount?: number | null; // Valor efetivamente pago nesta execução
   status: PaymentScheduleStatus;
   notes?: string | null;
   createdAt: string;

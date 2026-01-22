@@ -939,8 +939,12 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               
               {/* Valor Pago - Mostrar sempre que houver valor pago */}
               {(() => {
-                // Calcular valor total pago (soma de todos os paidAmount das parcelas)
-                const totalPaid = currentRequest.installments?.reduce((sum, inst) => sum + (inst.paidAmount || 0), 0) || 0;
+                // Calcular valor total pago:
+                // 1. Soma dos paidAmount dos schedules (prática recomendada - Single Source of Truth)
+                // 2. Fallback: soma dos paidAmount das parcelas (para compatibilidade)
+                const totalPaidFromSchedules = currentRequest.schedules?.reduce((sum, sched) => sum + (sched.paidAmount || 0), 0) || 0;
+                const totalPaidFromInstallments = currentRequest.installments?.reduce((sum, inst) => sum + (inst.paidAmount || 0), 0) || 0;
+                const totalPaid = totalPaidFromSchedules > 0 ? totalPaidFromSchedules : totalPaidFromInstallments;
                 
                 if (totalPaid > 0) {
                   return (

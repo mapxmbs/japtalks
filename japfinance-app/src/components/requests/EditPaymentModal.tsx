@@ -87,7 +87,7 @@ export const EditPaymentModal = ({
         paidDate: paidSchedule.executedDate 
           ? new Date(paidSchedule.executedDate).toISOString().substring(0, 10)
           : '',
-        paidAmount: request.amount || request.grossAmount || 0,
+        paidAmount: paidSchedule.paidAmount || request.amount || request.grossAmount || 0,
         paymentMethod: paidSchedule.paymentMethod || request.paymentMethod || '',
         notes: paidSchedule.notes || '',
       });

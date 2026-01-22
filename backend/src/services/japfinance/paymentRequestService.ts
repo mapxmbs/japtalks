@@ -362,6 +362,7 @@ const mapPaymentRequest = (request: any) => {
         pixKey: schedule.pixKey,
         scheduledDate: schedule.scheduledDate ? new Date(schedule.scheduledDate).toISOString() : null,
         executedDate: schedule.executedDate ? new Date(schedule.executedDate).toISOString() : null,
+        paidAmount: schedule.paidAmount != null ? Number(schedule.paidAmount) : null,
         status: schedule.status,
         notes: schedule.notes,
         installmentId: schedule.installmentId || null, // ID da parcela vinculada
@@ -1364,8 +1365,7 @@ export class JAPFinanceService {
             }
           },
           requestType: data.requestType,
-          // Sempre incluir expenseType com valor válido ou string vazia (evita erro de constraint NOT NULL)
-          expenseType: (data.expenseType && typeof data.expenseType === 'string' && data.expenseType.trim() !== '') ? data.expenseType : '',
+          expenseType: (data.expenseType && typeof data.expenseType === 'string' && data.expenseType.trim() !== '') ? data.expenseType : null,
           costCenter: isComprasGastos2025 ? '' : (data.costCenter || ''),
           ...(costCenterId && !isComprasGastos2025 ? {
             costCenterRef: {
@@ -1950,9 +1950,8 @@ export class JAPFinanceService {
 
     const updateData: Prisma.PaymentRequestUpdateInput = {};
 
-    // Só atualizar expenseType se tiver valor válido (evita erro de constraint NOT NULL)
-    if (data.expenseType !== undefined && data.expenseType && typeof data.expenseType === 'string' && data.expenseType.trim() !== '') {
-      updateData.expenseType = data.expenseType;
+    if (data.expenseType !== undefined) {
+      updateData.expenseType = (data.expenseType && typeof data.expenseType === 'string' && data.expenseType.trim() !== '') ? data.expenseType : null;
     }
     // Se for "Compras e gastos 2025", não atualizar costCenter (deve ficar vazio)
     const isComprasGastos2025 = (data as any).departmentId === 'COMPRAS_GASTOS_2025' || existing.expenseType === 'Compras e gastos 2025';
@@ -3069,11 +3068,26 @@ export class JAPFinanceService {
 
     const { updatedSchedule, updatedRequest, nextStatus } = await prisma.$transaction(
       async (tx) => {
+        // Determinar o valor pago baseado no tipo de pagamento
+        let paidAmountValue: Prisma.Decimal | undefined = undefined;
+        const targetStatus = input.status ?? PaymentScheduleStatus.PAID;
+        if (targetStatus === PaymentScheduleStatus.PAID) {
+          const scheduleInstallment = (schedule as any).installment;
+          if (scheduleInstallment) {
+            // Pagamento parcelado: usar valor da parcela
+            paidAmountValue = scheduleInstallment.amount;
+          } else {
+            // Pagamento único: usar valor do request
+            paidAmountValue = request.grossAmount;
+          }
+        }
+
         const updatedSchedule = await tx.paymentSchedule.update({
           where: { id: scheduleId },
           data: {
             executedDate: input.executedDate ?? new Date(),
-            status: input.status ?? PaymentScheduleStatus.PAID,
+            status: targetStatus,
+            paidAmount: paidAmountValue,
             notes: input.notes ?? null
           },
           include: {
@@ -3373,11 +3387,16 @@ export class JAPFinanceService {
     // Verificar permissões: apenas admin pode editar método de pagamento e notas
     const updateData: {
       executedDate?: Date;
+      paidAmount?: Prisma.Decimal;
       paymentMethod?: PaymentMethodEnum;
       notes?: string | null;
     } = {};
     if (input.executedDate) {
       updateData.executedDate = input.executedDate;
+    }
+    if (input.paidAmount !== undefined) {
+      // Salvar paidAmount diretamente no schedule (prática recomendada)
+      updateData.paidAmount = new Prisma.Decimal(input.paidAmount.toFixed(2));
     }
     if (isAdmin && input.paymentMethod) {
       updateData.paymentMethod = input.paymentMethod as PaymentMethodEnum;
@@ -3396,58 +3415,16 @@ export class JAPFinanceService {
         }
       });
 
-      // Se foi informado paidAmount, atualizar ou criar installment
-      if (input.paidAmount !== undefined) {
-        if (schedule.installmentId) {
-          // Se tem installment vinculado, atualizar
-          await tx.paymentInstallment.update({
-            where: { id: schedule.installmentId },
-            data: {
-              paidAt: input.executedDate || schedule.executedDate,
-              paidAmount: new Prisma.Decimal(input.paidAmount.toFixed(2)),
-            }
-          });
-        } else {
-          // Se não tem installment vinculado (pagamento único), verificar se já existe um installment pago
-          // Se não existir, criar um installment para armazenar o valor pago
-          let installment = schedule.request.installments?.find(i => i.paidAt);
-          
-          if (!installment) {
-            // Criar novo installment para armazenar o valor pago
-            installment = await tx.paymentInstallment.create({
-              data: {
-                paymentRequestId: schedule.requestId,
-                installmentNumber: 1,
-                amount: schedule.request.grossAmount,
-                dueDate: schedule.executedDate || schedule.scheduledDate,
-                isDownPayment: false,
-                paidAt: input.executedDate || schedule.executedDate,
-                paidAmount: new Prisma.Decimal(input.paidAmount.toFixed(2)),
-              }
-            });
-          } else {
-            // Atualizar installment existente
-            await tx.paymentInstallment.update({
-              where: { id: installment.id },
-              data: {
-                paidAt: input.executedDate || schedule.executedDate,
-                paidAmount: new Prisma.Decimal(input.paidAmount.toFixed(2)),
-              }
-            });
+      // Se foi informado paidAmount e tem installment vinculado, atualizar também o installment
+      // (para manter consistência com pagamentos parcelados)
+      if (input.paidAmount !== undefined && schedule.installmentId) {
+        await tx.paymentInstallment.update({
+          where: { id: schedule.installmentId },
+          data: {
+            paidAt: input.executedDate || schedule.executedDate,
+            paidAmount: new Prisma.Decimal(input.paidAmount.toFixed(2)),
           }
-
-          // Vincular o installment ao schedule se ainda não estiver vinculado
-          if (!schedule.installmentId && installment) {
-            await tx.paymentSchedule.update({
-              where: { id: scheduleId },
-              data: {
-                installmentId: installment.id,
-              }
-            });
-            // Atualizar o updatedSchedule para refletir a mudança
-            (updatedSchedule as any).installmentId = installment.id;
-          }
-        }
+        });
       }
 
       // Recarregar schedule atualizado com installment

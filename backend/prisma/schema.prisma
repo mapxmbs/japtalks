@@ -582,6 +582,7 @@ model PaymentSchedule {
   pixKey        String?               @map("pix_key")
   scheduledDate DateTime              @map("scheduled_date")
   executedDate  DateTime?             @map("executed_date")
+  paidAmount    Decimal?              @map("paid_amount") @db.Decimal(14, 2)
   status        PaymentScheduleStatus @default(PENDING)
   responsibleId String?               @map("responsible_id")
   notes         String?
