@@ -239,11 +239,21 @@ export const Permissions: React.FC = () => {
         };
 
         const japfinancePerm = japfinanceResponse.data?.success && japfinanceResponse.data.data
-          ? japfinanceResponse.data.data
+          ? {
+              ...japfinanceResponse.data.data,
+              departmentIds: Array.isArray(japfinanceResponse.data.data.departmentIds) 
+                ? japfinanceResponse.data.data.departmentIds 
+                : [],
+            }
           : defaultJapfinancePerm;
 
         const jappayPerm = jappayResponse.data?.success && jappayResponse.data.data
-          ? jappayResponse.data.data
+          ? {
+              ...jappayResponse.data.data,
+              departmentIds: Array.isArray(jappayResponse.data.data.departmentIds) 
+                ? jappayResponse.data.data.departmentIds 
+                : [],
+            }
           : defaultJappayPerm;
 
         setModulePermissions({
