@@ -66,7 +66,7 @@ const paymentStatusEnum = z.enum([
   'CLOSED',
   'CANCELED'
 ]);
-const paymentMethodEnum = z.enum(['PIX', 'BOLETO', 'CARD', 'TED', 'TRANSFER', 'TEF', 'ENCONTRO_DE_CONTAS', 'ARQUIVO_BANCARIO']);
+const paymentMethodEnum = z.enum(['PIX', 'BOLETO', 'CARD', 'TED', 'TRANSFER', 'TEF', 'ENCONTRO_DE_CONTAS', 'ARQUIVO_BANCARIO', 'DINHEIRO']);
 const complianceStatusEnum = z.enum(['PENDING', 'APPROVED', 'REJECTED']);
 const scheduleStatusEnum = z.enum(['PENDING', 'SCHEDULED', 'PAID', 'CANCELED']);
 
@@ -341,8 +341,8 @@ export const CreatePaymentRequestSchema = z.object({
     });
   }
 
-  // Validar dueDate (obrigatório exceto para cartão e encontro de contas)
-  if (data.paymentMethod !== 'CARD' && data.paymentMethod !== 'ENCONTRO_DE_CONTAS' && !data.dueDate) {
+  // Validar dueDate (obrigatório exceto para cartão, dinheiro e encontro de contas)
+  if (data.paymentMethod !== 'CARD' && data.paymentMethod !== 'DINHEIRO' && data.paymentMethod !== 'ENCONTRO_DE_CONTAS' && !data.dueDate) {
     ctx.addIssue({
       path: ['dueDate'],
       code: z.ZodIssueCode.custom,
@@ -352,7 +352,7 @@ export const CreatePaymentRequestSchema = z.object({
 
   // Validar formato da data (mas permitir datas no passado)
   // Nota: Datas no passado são permitidas, mas o frontend deve mostrar um aviso
-  if (data.dueDate && data.paymentMethod !== 'CARD' && data.paymentMethod !== 'ENCONTRO_DE_CONTAS' && !data.isAlreadyPaid) {
+  if (data.dueDate && data.paymentMethod !== 'CARD' && data.paymentMethod !== 'DINHEIRO' && data.paymentMethod !== 'ENCONTRO_DE_CONTAS' && !data.isAlreadyPaid) {
     // Validar apenas se a data é válida (não verificar se está no passado)
     let dueDate: Date;
     if (data.dueDate instanceof Date) {
@@ -682,7 +682,7 @@ export const UpdatePaymentSchema = z.object({
   executedDate: z.coerce.date().optional(),
   paidAmount: z.coerce.number().positive().optional(),
   notes: z.string().max(500).optional(),
-  paymentMethod: z.enum(['PIX', 'BOLETO', 'CARD', 'TED', 'TRANSFER', 'TEF', 'ENCONTRO_DE_CONTAS', 'ARQUIVO_BANCARIO']).optional(),
+  paymentMethod: z.enum(['PIX', 'BOLETO', 'CARD', 'TED', 'TRANSFER', 'TEF', 'ENCONTRO_DE_CONTAS', 'ARQUIVO_BANCARIO', 'DINHEIRO']).optional(),
 });
 
 export const UpdateInstallmentSchema = z.object({

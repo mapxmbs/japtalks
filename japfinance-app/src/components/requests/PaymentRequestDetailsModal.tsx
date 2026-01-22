@@ -359,6 +359,9 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         'TED': 'TED',
         'TRANSFER': 'TRANSFERÊNCIA',
         'TEF': 'TEF',
+        'ENCONTRO_DE_CONTAS': 'ENCONTRO DE CONTAS',
+        'ARQUIVO_BANCARIO': 'ARQUIVO BANCÁRIO',
+        'DINHEIRO': 'DINHEIRO',
       };
       return methodMap[method] || method;
     };
@@ -911,10 +914,58 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       {currentRequest.paymentMethod === 'TED' && 'TED'}
                       {currentRequest.paymentMethod === 'TRANSFER' && 'TRANSFERÊNCIA'}
                       {currentRequest.paymentMethod === 'TEF' && 'TEF'}
+                      {currentRequest.paymentMethod === 'ENCONTRO_DE_CONTAS' && 'ENCONTRO DE CONTAS'}
+                      {currentRequest.paymentMethod === 'ARQUIVO_BANCARIO' && 'ARQUIVO BANCÁRIO'}
+                      {currentRequest.paymentMethod === 'DINHEIRO' && 'DINHEIRO'}
                     </p>
                   </div>
                 </div>
               )}
+
+              {/* Data Programada */}
+              {(() => {
+                const scheduledPayment = currentRequest.schedules?.find(s => s.status === 'SCHEDULED' || s.status === 'PAID');
+                if (scheduledPayment && scheduledPayment.scheduledDate) {
+                  return (
+                    <div className="flex items-start gap-3">
+                      <Calendar className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Data Programada</p>
+                        <p className="text-sm font-semibold text-japhub-black">{formatShortDate(scheduledPayment.scheduledDate)}</p>
+                      </div>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
+
+              {/* Data de Pagamento */}
+              {(() => {
+                const paidSchedule = currentRequest.schedules?.find(s => s.status === 'PAID' && s.executedDate);
+                const paidInstallment = currentRequest.installments?.find(i => i.paidAt);
+                if (paidSchedule && paidSchedule.executedDate) {
+                  return (
+                    <div className="flex items-start gap-3">
+                      <CheckCircle2 className="h-5 w-5 text-success-600 shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Data de Pagamento</p>
+                        <p className="text-sm font-semibold text-success-700">{formatShortDate(paidSchedule.executedDate)}</p>
+                      </div>
+                    </div>
+                  );
+                } else if (paidInstallment && paidInstallment.paidAt) {
+                  return (
+                    <div className="flex items-start gap-3">
+                      <CheckCircle2 className="h-5 w-5 text-success-600 shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Data de Pagamento</p>
+                        <p className="text-sm font-semibold text-success-700">{formatShortDate(paidInstallment.paidAt)}</p>
+                      </div>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
             </div>
 
             {/* Coluna Direita - Informações de Requisição e Fornecedor */}
@@ -1345,6 +1396,9 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                   {currentRequest.paymentMethod === 'TED' && 'TED'}
                   {currentRequest.paymentMethod === 'TRANSFER' && 'TRANSFERÊNCIA'}
                   {currentRequest.paymentMethod === 'TEF' && 'TEF'}
+                  {currentRequest.paymentMethod === 'ENCONTRO_DE_CONTAS' && 'ENCONTRO DE CONTAS'}
+                  {currentRequest.paymentMethod === 'ARQUIVO_BANCARIO' && 'ARQUIVO BANCÁRIO'}
+                  {currentRequest.paymentMethod === 'DINHEIRO' && 'DINHEIRO'}
                 </span>
               )}
             </div>

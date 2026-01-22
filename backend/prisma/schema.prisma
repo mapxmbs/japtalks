@@ -342,6 +342,7 @@ enum PaymentMethod {
   TEF
   ENCONTRO_DE_CONTAS
   ARQUIVO_BANCARIO
+  DINHEIRO
 }
 
 enum CardInvoiceStatus {

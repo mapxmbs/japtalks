@@ -684,7 +684,8 @@ export const DashboardPage = () => {
     TRANSFER: 'Transferência',
     TEF: 'TEF',
     ENCONTRO_DE_CONTAS: 'Encontro de Contas',
-    ARQUIVO_BANCARIO: 'Arquivo Bancário'
+    ARQUIVO_BANCARIO: 'Arquivo Bancário',
+    DINHEIRO: 'Dinheiro'
   };
 
   // Preparar dados para gráfico de métodos de pagamento
