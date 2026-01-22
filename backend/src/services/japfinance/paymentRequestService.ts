@@ -4360,15 +4360,48 @@ export class JAPFinanceService {
   static async getDashboardMetrics(
     filters: DashboardFiltersInput,
     userId?: string,
-    canViewAllRequests?: boolean
+    canViewAllRequests?: boolean,
+    canViewAllCostCenters?: boolean,
+    departmentIds?: string[]
   ) {
     const where = buildBaseWhere(filters);
 
-    // Filtrar por requesterId se o usuário não pode ver todas as solicitações
+    // Lógica de filtragem por permissões:
+    // 1. Se canViewAllRequests = false → ver apenas próprias (requesterId)
+    // 2. Se canViewAllRequests = true E canViewAllCostCenters = false → ver dos departamentos OU próprias
+    // 3. Se canViewAllRequests = true E canViewAllCostCenters = true → ver todas (sem filtro)
     if (userId && !canViewAllRequests) {
+      // Caso 1: Ver apenas próprias solicitações
       where.requesterId = userId;
       logger.info('Filtrando métricas do dashboard por requesterId', { userId });
+    } else if (userId && canViewAllRequests && !canViewAllCostCenters && departmentIds && departmentIds.length > 0) {
+      // Caso 2: Ver solicitações dos departamentos do usuário OU solicitações que ele criou
+      // Se já existe um OR (de busca, por exemplo), precisamos envolver tudo em um AND
+      if (where.OR) {
+        // Salvar o OR existente
+        const existingOR = where.OR;
+        // Criar novo filtro que combina: (busca existente) AND (departamentos OU próprias)
+        where.AND = [
+          { OR: existingOR },
+          {
+            OR: [
+              { departmentId: { in: departmentIds } },
+              { requesterId: userId }
+            ]
+          }
+        ];
+        // Remover o OR antigo pois agora está dentro do AND
+        delete where.OR;
+      } else {
+        // Se não há OR existente, simplesmente criar o OR
+        where.OR = [
+          { departmentId: { in: departmentIds } },
+          { requesterId: userId }
+        ];
+      }
+      logger.info('Filtrando métricas do dashboard por departamentos OU solicitações próprias', { userId, departmentIds });
     }
+    // Caso 3: canViewAllRequests = true E canViewAllCostCenters = true → sem filtro (ver todas)
 
     const now = new Date();
     const nextThreeDays = new Date();
