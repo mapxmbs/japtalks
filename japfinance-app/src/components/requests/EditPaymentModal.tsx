@@ -4,6 +4,7 @@ import { X, Calendar, DollarSign, AlertCircle } from 'lucide-react';
 import { PaymentRequest, PaymentSchedule, PaymentInstallment } from '../../services/types';
 import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
+import { CurrencyInput } from '../ui/CurrencyInput';
 import { formatCurrencyBRL, formatDateLocal } from '../../utils/transformers';
 import toast from 'react-hot-toast';
 import { japFinanceApi } from '../../services/japFinanceApi';
@@ -40,6 +41,7 @@ export const EditPaymentModal = ({
     handleSubmit,
     reset,
     watch,
+    setValue,
     formState: { errors },
   } = useForm<EditPaymentFormData>({
     defaultValues: {
@@ -234,25 +236,31 @@ export const EditPaymentModal = ({
               <DollarSign className="h-4 w-4 text-info-600" />
               Valor Pago *
             </label>
+            {/* Campo oculto para validação do react-hook-form */}
             <input
-              type="number"
-              step="0.01"
-              min="0"
+              type="hidden"
               {...register('paidAmount', { 
                 required: 'Valor pago é obrigatório',
                 min: { value: 0.01, message: 'Valor deve ser maior que zero' },
                 valueAsNumber: true,
               })}
+            />
+            <CurrencyInput
+              value={watch('paidAmount')}
+              onChange={(value) => {
+                const numValue = value ?? 0;
+                setValue('paidAmount', numValue, { 
+                  shouldValidate: true,
+                  shouldDirty: true 
+                });
+              }}
               className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
               placeholder="0,00"
+              required
+              min={0.01}
             />
             {errors.paidAmount && (
               <p className="mt-1 text-xs text-red-600">{errors.paidAmount.message}</p>
-            )}
-            {watch('paidAmount') && (
-              <p className="mt-1 text-xs text-japhub-gray-medium">
-                {formatCurrencyBRL(watch('paidAmount') || 0)}
-              </p>
             )}
           </div>
 
