@@ -3791,6 +3791,9 @@ export class JAPFinanceService {
       }
 
       return mapPaymentRequest(updated);
+    }, {
+      maxWait: 10000, // 10 segundos para esperar a transação começar
+      timeout: 30000, // 30 segundos para a transação completar (aumentado de 5s padrão)
     });
   }
 
