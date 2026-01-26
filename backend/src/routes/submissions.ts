@@ -309,6 +309,7 @@ router.post('/', authenticateToken, validateBody(CreateSubmissionSchema), async 
         success: false,
         message: 'Formulário não encontrado'
       });
+      return;
     }
     
     if (!form?.isActive) {
@@ -340,10 +341,14 @@ router.post('/', authenticateToken, validateBody(CreateSubmissionSchema), async 
         message: 'Dados da submissão inválidos',
         errors: validationResult.errors
       });
+      return;
     }
     
     // Verificar se usuário já submeteu este formulário (se não permitir múltiplas submissões)
-    if (!formSchema?.settings?.allowMultipleSubmissions) {
+    // Por padrão, permitir múltiplas submissões se a configuração não estiver definida
+    const allowMultiple = formSchema?.settings?.allowMultipleSubmissions !== false;
+    
+    if (!allowMultiple) {
       const existingSubmission = await prisma.formSubmission.findFirst({
         where: {
           formId,
@@ -354,8 +359,9 @@ router.post('/', authenticateToken, validateBody(CreateSubmissionSchema), async 
       if (existingSubmission) {
         res.status(409).json({
           success: false,
-          message: 'Você já submeteu este formulário'
+          message: 'Você já submeteu este formulário. Este formulário não permite múltiplas submissões.'
         });
+        return;
       }
     }
     
@@ -392,6 +398,39 @@ router.post('/', authenticateToken, validateBody(CreateSubmissionSchema), async 
       userId,
       fieldsCount: Object.keys(submissionData).length
     });
+    console.log('✅ [DEBUG] Submissão criada:', newSubmission.id);
+
+    // Executar integrações de forma assíncrona (não bloquear resposta)
+    logger.info('Iniciando execução de integrações', {
+      submissionId: newSubmission.id,
+      formId: newSubmission.formId
+    });
+    console.log('🔗 [DEBUG] Iniciando execução de integrações para formId:', newSubmission.formId);
+    
+    // Usar import dinâmico para evitar dependência circular
+    (async () => {
+      try {
+        console.log('📦 [DEBUG] Importando IntegrationService...');
+        const { IntegrationService } = await import('../services/integrations/integrationService');
+        console.log('📦 [DEBUG] IntegrationService importado com sucesso');
+        logger.info('IntegrationService importado com sucesso');
+        
+        console.log('🚀 [DEBUG] Executando executeSubmissionIntegrations...');
+        await IntegrationService.executeSubmissionIntegrations(newSubmission);
+        
+        console.log('✅ [DEBUG] Execução de integrações concluída');
+        logger.info('Execução de integrações concluída', {
+          submissionId: newSubmission.id
+        });
+      } catch (error: any) {
+        console.error('❌ [DEBUG] Erro ao executar integrações:', error);
+        logger.error('Erro ao executar integrações (não crítico):', {
+          submissionId: newSubmission.id,
+          error: error.message,
+          stack: error.stack
+        });
+      }
+    })();
     
     res.status(201).json({
       success: true,
@@ -695,6 +734,12 @@ router.post('/:id/approve', validateParams(ParamsSchema), authenticateToken, req
       formId: existingSubmission?.formId,
       approverId: userId,
       submitterId: existingSubmission?.submittedBy
+    });
+
+    // Executar integrações de forma assíncrona (não bloquear resposta)
+    const { IntegrationService } = await import('../services/integrations/integrationService');
+    IntegrationService.executeApprovalIntegrations(approvedSubmission, true).catch(error => {
+      logger.error('Erro ao executar integrações (não crítico):', error);
     });
     
     res.json({

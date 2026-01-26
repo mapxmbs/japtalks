@@ -688,16 +688,52 @@ router.get('/stats/batch', authenticateToken, async (req: Request, res: Response
   try {
     const { formIds } = req.query;
     
-    if (!formIds || !Array.isArray(formIds)) {
+    // Log para debug
+    logger.debug('Stats batch request', {
+      formIds,
+      formIdsType: typeof formIds,
+      isArray: Array.isArray(formIds),
+      query: req.query
+    });
+    
+    if (!formIds) {
+      logger.warn('Stats batch: formIds não fornecido');
       return res.status(400).json({
         success: false,
-        message: 'formIds é obrigatório e deve ser um array'
+        message: 'formIds é obrigatório'
+      });
+    }
+    
+    // Normalizar formIds para array
+    let formIdsArray: string[] = [];
+    
+    if (Array.isArray(formIds)) {
+      formIdsArray = formIds as string[];
+    } else if (typeof formIds === 'string') {
+      // Se for string, pode ser separada por vírgula ou ser um único ID
+      formIdsArray = formIds.split(',').map(id => id.trim()).filter(id => id.length > 0);
+    } else {
+      logger.warn('Stats batch: formIds em formato inválido', {
+        formIds,
+        type: typeof formIds
+      });
+      return res.status(400).json({
+        success: false,
+        message: 'formIds deve ser um array ou string separada por vírgulas'
+      });
+    }
+    
+    if (formIdsArray.length === 0) {
+      logger.warn('Stats batch: formIds vazio após normalização');
+      return res.status(400).json({
+        success: false,
+        message: 'formIds não pode estar vazio'
       });
     }
     
     const statsMap: Record<string, any> = {};
     
-    for (const formId of formIds as string[]) {
+    for (const formId of formIdsArray) {
       const form = await prisma.form.findUnique({
         where: { id: formId }
       });

@@ -14,6 +14,7 @@ import { InboxPage } from './pages/InboxPage'
 import { Sectors } from './pages/forms/Sectors'
 import { FormBuilder } from './pages/forms/FormBuilder'
 import { ManageForms } from './pages/forms/ManageForms'
+import { JotformMigration } from './pages/forms/JotformMigration'
 import { FormApprovals } from './pages/FormApprovals'
 import { Login } from './pages/Login'
 import { Loading } from './components/ui/Loading'
@@ -344,6 +345,7 @@ function AnimatedRoutes() {
           <Route path="/forms/sectors" element={<Sectors />} />
           <Route path="/forms/builder/new" element={<FormBuilder />} />
           <Route path="/forms/builder/:id" element={<FormBuilder />} />
+          <Route path="/forms/migration" element={<JotformMigration />} />
           <Route path="/forms/:formId/table" element={<FormTablePage />} />
           <Route path="/forms/:formId/inbox" element={<InboxPage />} />
           <Route path="/forms/:formId/dashboard" element={<MainDashboard />} />

@@ -6,6 +6,7 @@ export interface FormField {
   id: string;
   type: FormFieldType;
   label: string;
+  name?: string; // Nome único do campo (usado para popular campos via URL e passar dados entre formulários)
   placeholder?: string;
   required: boolean;
   options?: string[];

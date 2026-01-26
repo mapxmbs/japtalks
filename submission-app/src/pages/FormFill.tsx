@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react'
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { Header } from '../components/layout/Header'
@@ -10,6 +10,7 @@ import { FormSummary } from '../components/forms/FormSummary'
 import { Form } from '../types/form'
 import { formApi } from '../services/formApi'
 import { useFormValidation } from '../hooks/useFormValidation'
+import { useConditionalLogic } from '../hooks/useConditionalLogic'
 import { LoadingButton, LoadingOverlay } from '../components/ui/EnhancedLoading'
 import { toast } from 'react-hot-toast'
 import { Save, CheckCircle } from 'lucide-react'
@@ -33,8 +34,38 @@ export const FormFill: React.FC = () => {
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const hasUnsavedChangesRef = useRef(false)
 
-  // Validação em tempo real
-  const validation = useFormValidation(form?.formSchema.fields || [])
+  // Lógica condicional - filtrar campos visíveis
+  const conditionalLogic = useConditionalLogic(form?.formSchema.fields || [])
+  
+  // Sincronizar valores do formData com o hook de lógica condicional
+  // Usar useRef para evitar loop infinito
+  const lastFormDataRef = useRef<string>('')
+  
+  useEffect(() => {
+    if (!form) return
+    
+    // Serializar formData para comparar mudanças
+    const formDataStr = JSON.stringify(formData)
+    
+    // Só atualizar se os dados realmente mudaram
+    if (formDataStr !== lastFormDataRef.current) {
+      lastFormDataRef.current = formDataStr
+      
+      // Atualizar todos os valores de uma vez
+      Object.keys(formData).forEach(fieldId => {
+        conditionalLogic.updateFieldValue(fieldId, formData[fieldId])
+      })
+    }
+  }, [formData, form]) // Remover conditionalLogic das dependências
+
+  // Campos visíveis baseados na lógica condicional
+  const visibleFields = useMemo(() => {
+    if (!form) return []
+    return conditionalLogic.visibleFields
+  }, [form, conditionalLogic.visibleFields])
+
+  // Validação em tempo real - apenas para campos visíveis
+  const validation = useFormValidation(visibleFields)
 
   // Função para salvar rascunho
   const saveDraft = useCallback(async (data: Record<string, any>) => {
@@ -149,6 +180,14 @@ export const FormFill: React.FC = () => {
       ...prev,
       [fieldId]: value
     }))
+    
+    // Atualizar lógica condicional
+    conditionalLogic.applyConditionalActions(fieldId, value)
+    
+    // Ajustar currentStep se o campo atual foi ocultado
+    if (currentStep >= visibleFields.length) {
+      setCurrentStep(Math.max(0, visibleFields.length - 1))
+    }
   }
 
   const handleFieldValidate = (fieldId: string, value: any) => {
@@ -156,7 +195,8 @@ export const FormFill: React.FC = () => {
   }
 
   const handleNext = () => {
-    if (form && currentStep < form.formSchema.fields.length - 1) {
+    // Usar campos visíveis ao invés de todos os campos
+    if (visibleFields.length > 0 && currentStep < visibleFields.length - 1) {
       setCurrentStep(prev => prev + 1)
     } else {
       setShowSummary(true)
@@ -168,6 +208,13 @@ export const FormFill: React.FC = () => {
       setCurrentStep(prev => prev - 1)
     }
   }
+  
+  // Ajustar currentStep quando campos visíveis mudarem
+  useEffect(() => {
+    if (visibleFields.length > 0 && currentStep >= visibleFields.length) {
+      setCurrentStep(Math.max(0, visibleFields.length - 1))
+    }
+  }, [visibleFields.length, currentStep])
 
   const handleSubmit = async () => {
     if (!form) return
@@ -259,9 +306,24 @@ export const FormFill: React.FC = () => {
     )
   }
 
-  const currentField = form.formSchema.fields[currentStep]
-  const totalSteps = form.formSchema.fields.length
-  const progress = ((currentStep + 1) / totalSteps) * 100
+  // Usar campos visíveis ao invés de todos os campos
+  const currentField = visibleFields[currentStep]
+  const totalSteps = visibleFields.length
+  const progress = totalSteps > 0 ? ((currentStep + 1) / totalSteps) * 100 : 0
+  
+  // Se não houver campos visíveis ou campo atual não existe, mostrar loading
+  if (!currentField && visibleFields.length > 0) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header user={user} isAuthenticated={isAuthenticated} />
+        <div className="container mx-auto px-4 py-8">
+          <div className="flex items-center justify-center min-h-[400px]">
+            <Loading />
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -317,13 +379,17 @@ export const FormFill: React.FC = () => {
               <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 lg:p-8 min-h-[400px] flex flex-col justify-center">
                 {/* Pergunta Atual - Centralizada */}
                 <div className="mb-6 sm:mb-8 text-center">
-                  <FormField
-                    field={currentField}
-                    value={formData[currentField.id] || ''}
-                    onChange={(value) => handleFieldChange(currentField.id, value)}
-                    error={validation.getError(currentField.id)}
-                    onValidate={handleFieldValidate}
-                  />
+                  {currentField && (
+                    <div className="animate-fade-in">
+                      <FormField
+                        field={currentField}
+                        value={formData[currentField.id] || ''}
+                        onChange={(value) => handleFieldChange(currentField.id, value)}
+                        error={validation.getError(currentField.id)}
+                        onValidate={handleFieldValidate}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* Botões de Navegação */}
@@ -332,7 +398,7 @@ export const FormFill: React.FC = () => {
                   totalSteps={totalSteps}
                   onPrevious={handlePrevious}
                   onNext={handleNext}
-                  isNextDisabled={!formData[currentField.id] || validation.hasError(currentField.id)}
+                  isNextDisabled={!currentField || !formData[currentField.id] || validation.hasError(currentField.id)}
                 />
 
                 {/* Barra de Progresso Minimalista */}
@@ -354,6 +420,7 @@ export const FormFill: React.FC = () => {
             <FormSummary
               form={form}
               formData={formData}
+              visibleFields={visibleFields}
               onBack={handleBackToForm}
               onSubmit={handleSubmit}
               isSubmitting={isSubmitting}

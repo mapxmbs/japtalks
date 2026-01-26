@@ -33,6 +33,7 @@ export interface ApiRequestConfig {
   retries?: number;
   retryDelay?: number;
   skipAuth?: boolean; // Pula headers de autenticação para rotas públicas
+  signal?: AbortSignal; // Signal para cancelar requisição
 }
 
 export interface ApiClientConfig {

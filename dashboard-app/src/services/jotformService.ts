@@ -1,0 +1,144 @@
+import { sharedApiClient } from './sharedApiClient';
+
+export interface JotFormForm {
+  id: string;
+  title: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  url: string;
+  count?: number;
+}
+
+export interface JotFormFormDetails {
+  form: any;
+  questions: Record<string, any>;
+  conditionalLogic: Record<string, any>;
+  webhooks: any[];
+  emailSettings: any;
+  fieldsCount: number;
+  integrationsCount: number;
+}
+
+export interface ImportResult {
+  form: any;
+  integrations: any[];
+  warnings: string[];
+  errors: string[];
+}
+
+export interface BatchImportResult {
+  results: Array<ImportResult & { jotformFormId: string }>;
+  summary: {
+    total: number;
+    success: number;
+    errors: number;
+  };
+}
+
+class JotFormService {
+  /**
+   * Testar conexão com a API do JotForm
+   */
+  async testConnection(apiKey: string, customDomain?: string): Promise<boolean> {
+    try {
+      const response = await sharedApiClient.post<{ connected: boolean }>('/jotform/connect', {
+        apiKey,
+        customDomain
+      });
+      return response?.connected || false;
+    } catch (error: any) {
+      console.error('Erro ao testar conexão com JotForm:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Listar formulários disponíveis no JotForm
+   */
+  async getForms(apiKey: string, customDomain?: string, signal?: AbortSignal): Promise<JotFormForm[]> {
+    try {
+      const params = new URLSearchParams({ apiKey });
+      if (customDomain) {
+        params.append('customDomain', customDomain);
+      }
+      const response = await sharedApiClient.get<JotFormForm[]>(
+        `/jotform/forms?${params.toString()}`,
+        signal ? { signal } : {}
+      );
+      return response || [];
+    } catch (error: any) {
+      if (error?.name === 'AbortError') {
+        throw error; // Re-throw para que o componente possa tratar
+      }
+      console.error('Erro ao listar formulários do JotForm:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Obter detalhes de um formulário do JotForm (sem importar)
+   */
+  async getFormDetails(formId: string, apiKey: string, customDomain?: string, signal?: AbortSignal): Promise<JotFormFormDetails> {
+    try {
+      const params = new URLSearchParams({ apiKey });
+      if (customDomain) {
+        params.append('customDomain', customDomain);
+      }
+      const response = await sharedApiClient.get<JotFormFormDetails>(
+        `/jotform/forms/${formId}?${params.toString()}`,
+        signal ? { signal } : {}
+      );
+      return response;
+    } catch (error: any) {
+      if (error?.name === 'AbortError') {
+        throw error; // Re-throw para que o componente possa tratar
+      }
+      console.error('Erro ao obter detalhes do formulário JotForm:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Importar um formulário específico do JotForm
+   */
+  async importForm(formId: string, apiKey: string, customDomain?: string, signal?: AbortSignal): Promise<ImportResult> {
+    try {
+      const response = await sharedApiClient.post<{ form: any; integrations: any[]; warnings: string[]; errors: string[] }>(
+        `/jotform/import/${formId}`,
+        { apiKey, customDomain },
+        signal ? { signal } : {}
+      );
+      return {
+        form: response.form,
+        integrations: response.integrations || [],
+        warnings: response.warnings || [],
+        errors: response.errors || []
+      };
+    } catch (error: any) {
+      if (error?.name === 'AbortError') {
+        throw error; // Re-throw para que o componente possa tratar
+      }
+      console.error('Erro ao importar formulário do JotForm:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Importar múltiplos formulários do JotForm
+   */
+  async importForms(formIds: string[], apiKey: string, customDomain?: string): Promise<BatchImportResult> {
+    try {
+      const response = await sharedApiClient.post<BatchImportResult>(
+        '/jotform/import/batch',
+        { apiKey, formIds, customDomain }
+      );
+      return response;
+    } catch (error: any) {
+      console.error('Erro ao importar formulários em lote do JotForm:', error);
+      throw error;
+    }
+  }
+}
+
+export const jotformService = new JotFormService();

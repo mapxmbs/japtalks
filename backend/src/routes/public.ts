@@ -202,6 +202,46 @@ router.post('/submissions', async (req, res) => {
       }
     })
 
+    logger.info('Submissão criada (pública)', {
+      submissionId: submission.id,
+      formId,
+      submittedBy: submittedBy || 'anonymous',
+      fieldsCount: Object.keys(submissionData).length
+    });
+    console.log('[DEBUG] Submissão criada (pública):', submission.id);
+
+    // Executar integrações de forma assíncrona (não bloquear resposta)
+    logger.info('Iniciando execução de integrações (pública)', {
+      submissionId: submission.id,
+      formId: submission.formId
+    });
+    console.log('[DEBUG] Iniciando execução de integrações para formId:', submission.formId);
+    
+    // Usar import dinâmico para evitar dependência circular
+    (async () => {
+      try {
+        console.log('[DEBUG] Importando IntegrationService...');
+        const { IntegrationService } = await import('../services/integrations/integrationService');
+        console.log('[DEBUG] IntegrationService importado com sucesso');
+        logger.info('IntegrationService importado com sucesso (pública)');
+        
+        console.log('[DEBUG] Executando executeSubmissionIntegrations...');
+        await IntegrationService.executeSubmissionIntegrations(submission);
+        
+        console.log('[DEBUG] Execução de integrações concluída (pública)');
+        logger.info('Execução de integrações concluída (pública)', {
+          submissionId: submission.id
+        });
+      } catch (error: any) {
+        console.error('[DEBUG] Erro ao executar integrações (pública):', error);
+        logger.error('Erro ao executar integrações (não crítico - pública):', {
+          submissionId: submission.id,
+          error: error.message,
+          stack: error.stack
+        });
+      }
+    })();
+
     return res.status(201).json({
       success: true,
       data: submission,

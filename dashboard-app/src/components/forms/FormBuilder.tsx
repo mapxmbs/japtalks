@@ -22,6 +22,7 @@ import { FormCanvas } from './FormCanvas';
 import { FieldProperties } from './FieldProperties';
 import { FormPreview } from './FormPreview';
 import { LogicOverview } from './LogicOverview';
+import { IntegrationsTab } from './IntegrationsTab';
 import { 
   Save, 
   Eye, 
@@ -34,7 +35,8 @@ import {
   GitBranch,
   FileText,
   Sparkles,
-  CheckCircle2
+  CheckCircle2,
+  Plug
 } from 'lucide-react';
 import { formService } from '../../services/formService';
 import toast from 'react-hot-toast';
@@ -62,7 +64,7 @@ interface FormBuilderProps {
 }
 
 export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, onBack }) => {
-  const [activeTab, setActiveTab] = useState<'build' | 'preview' | 'logic' | 'settings'>('build');
+  const [activeTab, setActiveTab] = useState<'build' | 'preview' | 'logic' | 'integrations' | 'settings'>('build');
   const [fields, setFields] = useState<FormField[]>(initialForm?.formSchema?.fields || []);
   const [selectedField, setSelectedField] = useState<FormField | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -135,14 +137,42 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
     return defaults[fieldType] || { label: 'Novo Campo', placeholder: 'Digite aqui...' };
   };
 
+  // Função para gerar nome único a partir do label
+  const generateUniqueName = useCallback((label: string, excludeFieldId?: string): string => {
+    if (!label) return '';
+    
+    // Normalizar: remover acentos, converter para minúsculas, substituir espaços por underscore
+    const normalized = label
+      .toLowerCase()
+      .normalize('NFD') // Decompor caracteres acentuados
+      .replace(/[\u0300-\u036f]/g, '') // Remover diacríticos (acentos)
+      .replace(/[^a-z0-9]+/g, '_') // Substituir caracteres não alfanuméricos por underscore
+      .replace(/^_+|_+$/g, '') // Remover underscores no início/fim
+      .substring(0, 50); // Limitar tamanho
+    
+    // Garantir que seja único
+    let uniqueName = normalized;
+    let counter = 1;
+    while (fields.some(f => (excludeFieldId ? f.id !== excludeFieldId : true) && f.name === uniqueName)) {
+      uniqueName = `${normalized}_${counter}`;
+      counter++;
+    }
+    
+    return uniqueName;
+  }, [fields]);
+
   const handleAddField = useCallback((fieldType: FormFieldType, insertAtIndex?: number) => {
     const fieldId = `field_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     const { label, placeholder } = getFieldDefaults(fieldType);
+    
+    // Gerar nome único automaticamente baseado no label
+    const uniqueName = generateUniqueName(label);
     
     const newField: FormField = {
       id: fieldId,
       type: fieldType,
       label,
+      name: uniqueName, // Nome único gerado automaticamente
       placeholder,
       required: false,
       properties: {},
@@ -420,6 +450,17 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                     )}
                   </button>
                   <button
+                    onClick={() => setActiveTab('integrations')}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
+                      activeTab === 'integrations'
+                        ? 'bg-white text-blue-600 shadow-sm'
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                    }`}
+                  >
+                    <Plug className="h-4 w-4" />
+                    <span>Integrações</span>
+                  </button>
+                  <button
                     onClick={() => setActiveTab('settings')}
                     className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 ${
                       activeTab === 'settings'
@@ -603,6 +644,22 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                 fields={fields}
                 onUpdateField={handleUpdateField}
               />
+            </div>
+          )}
+
+          {activeTab === 'integrations' && initialForm?.id && (
+            <IntegrationsTab formId={initialForm.id} formFields={fields} />
+          )}
+          
+          {activeTab === 'integrations' && !initialForm?.id && (
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="max-w-4xl mx-auto">
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
+                  <p className="text-yellow-800">
+                    ⚠️ Você precisa salvar o formulário antes de configurar integrações.
+                  </p>
+                </div>
+              </div>
             </div>
           )}
 
