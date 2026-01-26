@@ -182,9 +182,10 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     }
   }, [isOpen, request, fullRequest?.id]);
 
-  // Usar fullRequest se disponível, senão usar request original (mas só se o ID corresponder)
-  // Isso evita mostrar dados do request antigo quando o ID mudar
-  const displayRequest = fullRequest || (request?.id === currentRequestId ? request : null);
+  // Usar fullRequest se disponível. 
+  // IMPORTANTE: Não usar request prop enquanto está carregando para evitar mostrar dados antigos
+  // Só usar request como fallback se a requisição falhar E ainda estivermos no mesmo request
+  const displayRequest = fullRequest || (isLoadingRequest ? null : (request?.id === currentRequestId ? request : null));
 
   const loadAttachments = async () => {
     const currentRequest = displayRequest || request;
@@ -877,7 +878,28 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     return Array.from(uniqueAttachments.values());
   }, [displayRequest, displayRequest?.attachments, request, request?.attachments, attachments]);
 
-  const currentRequest = displayRequest || request;
+  // Não usar request prop enquanto está carregando para evitar mostrar dados antigos
+  // Se displayRequest for null e estiver carregando, mostrar loading
+  // Se displayRequest for null e não estiver carregando, usar request como fallback (caso de erro)
+  const currentRequest = displayRequest || (!isLoadingRequest ? request : null);
+  
+  // Mostrar loading se estiver carregando e não tiver dados para exibir
+  if (isLoadingRequest && !currentRequest) {
+    return (
+      <OverlayModal isOpen={isOpen} onClose={onClose} title="Detalhes da Solicitação" size="xl">
+        <div className="flex items-center justify-center py-16">
+          <div className="flex flex-col items-center gap-4">
+            <div className="h-8 w-8 animate-spin rounded-full border-3 border-info-200 border-t-info-600"></div>
+            <div className="text-center">
+              <p className="text-sm font-medium text-japhub-gray-medium">Carregando detalhes...</p>
+              <p className="mt-1 text-xs text-japhub-gray-medium">Por favor, aguarde</p>
+            </div>
+          </div>
+        </div>
+      </OverlayModal>
+    );
+  }
+  
   if (!currentRequest) return null;
 
   const formatDate = (date: string) => {
