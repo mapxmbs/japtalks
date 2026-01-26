@@ -1776,14 +1776,52 @@ export class JAPFinanceService {
       } else if (initialStatus === PaymentRequestStatus.BUDGET_APPROVED || initialStatus === PaymentRequestStatus.BUDGET_WARNING) {
         // Verificar se deve pular compliance baseado no metadata do centro de custo ou forma de pagamento
         const isEncontroDeContas = created.paymentMethod === ('ENCONTRO_DE_CONTAS' as any);
-        if (shouldSkipCompliance(costCenterMetadata) || isEncontroDeContas) {
-          // Pular compliance e ir direto para AWAITING_SCHEDULING
-          finalStatus = PaymentRequestStatus.AWAITING_SCHEDULING;
-          await tx.paymentRequest.update({
-            where: { id: created.id },
-            data: { status: PaymentRequestStatus.AWAITING_SCHEDULING }
-          });
-          created.status = PaymentRequestStatus.AWAITING_SCHEDULING;
+        const isDebitoAutomatico = created.paymentMethod === ('DEBITO_AUTOMATICO' as any);
+        if (shouldSkipCompliance(costCenterMetadata) || isEncontroDeContas || isDebitoAutomatico) {
+          // Para DEBITO_AUTOMATICO, criar schedule automaticamente e ir direto para SCHEDULED
+          // Isso faz com que apareça em AccountsPayable (Pendente de Pagamento) sem passar por programação
+          if (isDebitoAutomatico) {
+            // Criar PaymentSchedule automaticamente com status SCHEDULED
+            const scheduleData: any = {
+              requestId: created.id,
+              paymentMethod: created.paymentMethod || 'DEBITO_AUTOMATICO',
+              scheduledDate: created.dueDate, // Usar a data de vencimento
+              status: PaymentScheduleStatus.SCHEDULED,
+              notes: 'Débito Automático - aguardando confirmação no banco',
+              responsibleId: requesterId
+            };
+
+            // Se houver parcelas, vincular schedule à primeira parcela
+            if (data.installments && data.installments.length > 0) {
+              const firstInstallment = await tx.paymentInstallment.findFirst({
+                where: { paymentRequestId: created.id },
+                orderBy: { installmentNumber: 'asc' }
+              });
+              if (firstInstallment) {
+                scheduleData.installmentId = firstInstallment.id;
+              }
+            }
+
+            await tx.paymentSchedule.create({
+              data: scheduleData
+            });
+
+            // Atualizar status para SCHEDULED (aparece em AccountsPayable)
+            finalStatus = PaymentRequestStatus.SCHEDULED;
+            await tx.paymentRequest.update({
+              where: { id: created.id },
+              data: { status: PaymentRequestStatus.SCHEDULED }
+            });
+            created.status = PaymentRequestStatus.SCHEDULED;
+          } else {
+            // Para ENCONTRO_DE_CONTAS e outros, ir direto para AWAITING_SCHEDULING
+            finalStatus = PaymentRequestStatus.AWAITING_SCHEDULING;
+            await tx.paymentRequest.update({
+              where: { id: created.id },
+              data: { status: PaymentRequestStatus.AWAITING_SCHEDULING }
+            });
+            created.status = PaymentRequestStatus.AWAITING_SCHEDULING;
+          }
         } else {
           // Aprovado orçamentariamente - deve passar por Compliance
           finalStatus = PaymentRequestStatus.COMPLIANCE_PENDING;
@@ -1804,8 +1842,8 @@ export class JAPFinanceService {
           toStatus: finalStatus,
           changedBy: requesterId,
           notes: budgetCheckResult
-            ? (shouldSkipCompliance(costCenterMetadata) || created.paymentMethod === ('ENCONTRO_DE_CONTAS' as any))
-              ? `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Compliance pulado${created.paymentMethod === ('ENCONTRO_DE_CONTAS' as any) ? ' (Encontro de Contas)' : ' (centro de custo especial)'}.`
+            ? (shouldSkipCompliance(costCenterMetadata) || created.paymentMethod === ('ENCONTRO_DE_CONTAS' as any) || created.paymentMethod === ('DEBITO_AUTOMATICO' as any))
+              ? `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Compliance pulado${created.paymentMethod === ('ENCONTRO_DE_CONTAS' as any) ? ' (Encontro de Contas)' : created.paymentMethod === ('DEBITO_AUTOMATICO' as any) ? ' (Débito Automático - vai direto para pendente de pagamento)' : ' (centro de custo especial)'}.`
               : `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Aguardando aprovação de compliance.`
             : 'Solicitação criada pelo usuário. Aguardando validação orçamentária.'
         }

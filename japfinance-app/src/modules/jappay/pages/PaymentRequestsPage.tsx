@@ -2279,6 +2279,7 @@ export const PaymentRequestsPage = () => {
                   <option value="ARQUIVO_BANCARIO">ARQUIVO BANCÁRIO</option>
                   <option value="DINHEIRO">DINHEIRO</option>
                   <option value="DINHEIRO_LOGISTICA">DINHEIRO LOGÍSTICA</option>
+                  <option value="DEBITO_AUTOMATICO">DÉBITO AUTOMÁTICO</option>
                 </select>
                 {errors.paymentMethod && (
                   <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
@@ -2495,6 +2496,34 @@ export const PaymentRequestsPage = () => {
                       <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
                         <AlertCircle className="h-3 w-3" />
                         Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
+                      </span>
+                    )}
+                  </label>
+                )}
+
+                {selectedPaymentMethod === 'DEBITO_AUTOMATICO' && (
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span className="flex items-center gap-2">
+                      Data de Vencimento *
+                      <Tooltip content="Data de vencimento do débito automático. O pagamento vai direto para PENDENTE DE PAGAMENTO para consulta no banco." />
+                    </span>
+                    <input
+                      type="date"
+                      className={`rounded-xl border ${errors.dueDate ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                      {...register('dueDate', { 
+                        required: selectedPaymentMethod === 'DEBITO_AUTOMATICO' ? 'Data de vencimento é obrigatória' : false 
+                      })}
+                    />
+                    {errors.dueDate && (
+                      <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                        <AlertCircle className="h-3 w-3" />
+                        {errors.dueDate.message as string}
+                      </span>
+                    )}
+                    {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
+                      <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                        <AlertCircle className="h-3 w-3" />
+                        Atenção: A data de vencimento já passou.
                       </span>
                     )}
                   </label>

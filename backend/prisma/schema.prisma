@@ -344,6 +344,7 @@ enum PaymentMethod {
   ARQUIVO_BANCARIO
   DINHEIRO
   DINHEIRO_LOGISTICA
+  DEBITO_AUTOMATICO
 }
 
 enum CardInvoiceStatus {
