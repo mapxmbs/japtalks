@@ -77,13 +77,33 @@ function buildWhereClause(
   // 1. Se canViewAllRequests = false → ver apenas próprias (requesterId)
   // 2. Se canViewAllRequests = true E canViewAllCostCenters = false → ver dos departamentos OU próprias
   // 3. Se canViewAllRequests = true E canViewAllCostCenters = true → ver todas (sem filtro)
+  //
+  // IMPORTANTE: O usuário SEMPRE deve poder ver suas próprias solicitações, independente do departamento.
+  // Se houver um filtro de departmentId aplicado, ele deve ser combinado com requesterId usando OR
+  // para garantir que as solicitações próprias apareçam.
+  
   if (userId && !canViewAllRequests) {
     // Caso 1: Ver apenas próprias solicitações
+    // CORREÇÃO: Se houver filtro de departmentId, ignorá-lo pois o usuário só pode ver suas próprias
+    // solicitações independente do departamento
     conditions.push(`pr.requester_id = '${userId}'`);
+    // Nota: O filtro de departmentId abaixo será ignorado neste caso (ver comentário abaixo)
   } else if (userId && canViewAllRequests && !canViewAllCostCenters && departmentIds && departmentIds.length > 0) {
     // Caso 2: Ver solicitações dos departamentos do usuário OU solicitações que ele criou
-    const departmentIdsList = departmentIds.map(id => `'${id}'`).join(', ');
-    conditions.push(`(pr.department_id IN (${departmentIdsList}) OR pr.requester_id = '${userId}')`);
+    // CORREÇÃO: Se houver filtro de departmentId, combiná-lo com a lógica de permissões
+    if (filters.departmentId) {
+      // Usuário quer filtrar por um departamento específico
+      // Mostrar: (solicitações do dept filtrado que estão nos permitidos) OU (próprias)
+      const departmentIdsList = departmentIds.map(id => `'${id}'`).join(', ');
+      conditions.push(`((pr.department_id = '${filters.departmentId}' AND pr.department_id IN (${departmentIdsList})) OR pr.requester_id = '${userId}')`);
+    } else {
+      const departmentIdsList = departmentIds.map(id => `'${id}'`).join(', ');
+      conditions.push(`(pr.department_id IN (${departmentIdsList}) OR pr.requester_id = '${userId}')`);
+    }
+  } else if (filters.departmentId && userId && canViewAllRequests && !canViewAllCostCenters) {
+    // Caso especial: tem filtro de departamento mas não tem departmentIds
+    // Mostrar apenas próprias (o filtro de departamento é ignorado)
+    conditions.push(`pr.requester_id = '${userId}'`);
   }
   // Caso 3: canViewAllRequests = true E canViewAllCostCenters = true → sem filtro (ver todas)
 
@@ -106,8 +126,9 @@ function buildWhereClause(
     conditions.push(`pr.cost_center ILIKE '%${filters.costCenter}%'`);
   }
 
-  // Filtro por departmentId
-  if (filters.departmentId) {
+  // Filtro por departmentId - CORREÇÃO: Só aplicar se o usuário pode ver todas as solicitações
+  // OU se canViewAllCostCenters é true. Caso contrário, o filtro já foi tratado acima.
+  if (filters.departmentId && (canViewAllCostCenters || (!userId))) {
     conditions.push(`pr.department_id = '${filters.departmentId}'`);
   }
 
