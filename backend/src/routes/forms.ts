@@ -9,10 +9,11 @@ const router = Router();
 // GET /api/forms
 router.get('/', authenticateToken, async (req: Request, res: Response) => {
   try {
-    const { page = 1, limit = 10, isPublished, isActive, include } = req.query;
+    const { page = 1, limit, isPublished, isActive, include } = req.query;
     
-    const skip = (Number(page) - 1) * Number(limit);
-    const take = Number(limit);
+    // Se limit não for especificado, buscar todos os formulários (sem limite)
+    const limitValue = limit ? Number(limit) : undefined;
+    const skip = limitValue ? (Number(page) - 1) * limitValue : 0;
     const includeStats = include === 'stats';
     
     // Construir filtros
@@ -20,25 +21,31 @@ router.get('/', authenticateToken, async (req: Request, res: Response) => {
     if (isPublished !== undefined) where.isPublished = isPublished === 'true';
     if (isActive !== undefined) where.isActive = isActive === 'true';
     
+    // Construir query do Prisma (sem take se não houver limite)
+    const findManyOptions: any = {
+      where,
+      skip,
+      include: {
+        creator: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    };
+    
+    if (limitValue !== undefined) {
+      findManyOptions.take = limitValue;
+    }
+    
     // Buscar formulários com paginação
     const [forms, total] = await Promise.all([
-      prisma.form.findMany({
-        where,
-        skip,
-        take,
-        include: {
-          creator: {
-            select: {
-              id: true,
-              name: true,
-              email: true
-            }
-          }
-        },
-        orderBy: {
-          createdAt: 'desc'
-        }
-      }),
+      prisma.form.findMany(findManyOptions),
       prisma.form.count({ where })
     ]);
 
@@ -125,9 +132,9 @@ router.get('/', authenticateToken, async (req: Request, res: Response) => {
       data: formsWithStats,
       pagination: {
         page: Number(page),
-        limit: Number(limit),
+        limit: limitValue || total,
         total: Number(total),
-        pages: Math.ceil(Number(total) / Number(limit))
+        pages: limitValue ? Math.ceil(Number(total) / limitValue) : 1
       }
     });
   } catch (error) {

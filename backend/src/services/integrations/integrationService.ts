@@ -157,15 +157,29 @@ export class IntegrationService {
         formId: submission.formId
       });
 
-      // Buscar formulário completo para obter formSchema
-      let formSchema = submission.form?.formSchema;
-      if (!formSchema) {
+      // Buscar formulário completo para obter formSchema (IMPORTANTE: incluir formSchema completo)
+      let formWithSchema = submission.form;
+      if (!formWithSchema?.formSchema) {
         const form = await prisma.form.findUnique({
           where: { id: submission.formId },
-          select: { formSchema: true }
+          select: { 
+            id: true,
+            title: true,
+            description: true,
+            formSchema: true // ✅ Incluir formSchema completo
+          }
         });
-        formSchema = form?.formSchema;
+        if (form) {
+          formWithSchema = {
+            id: form.id,
+            title: form.title,
+            description: form.description,
+            formSchema: form.formSchema
+          };
+        }
       }
+
+      const formSchema = formWithSchema?.formSchema;
 
       // Transformar dados de submissão (IDs -> Nomes Únicos)
       const transformedSubmissionData = formSchema
@@ -202,7 +216,7 @@ export class IntegrationService {
 
           return this.executeIntegration(integration, 'submission', {
             submission: submissionWithTransformedData,
-            form: submission.form,
+            form: formWithSchema, // ✅ Passar form com formSchema completo
             submitter: submission.submitter
           }).catch(error => {
             logger.error('❌ Erro ao executar integração:', {
@@ -433,7 +447,11 @@ export class IntegrationService {
       logger.info('🔗 Executando integração N8N', {
         event,
         webhookUrl: config.webhookUrl ? 'configurado' : 'não configurado',
-        method: config.method || 'POST'
+        method: config.method || 'POST',
+        hasBodyTemplate: !!config.bodyTemplate,
+        bodyTemplateLength: config.bodyTemplate?.length || 0,
+        bodyTemplatePreview: config.bodyTemplate?.substring(0, 200) || 'N/A',
+        configKeys: Object.keys(config)
       });
 
       const { N8NService } = await import('./n8nService');

@@ -46,34 +46,128 @@ export class IntegrationImporter {
 
   /**
    * Converter webhook do JotForm para integração N8N do JAPFORM
+   * Aceita tanto strings (URLs) quanto objetos com propriedades
    */
   static convertJotFormWebhookToN8N(
     jotformWebhook: any,
     fieldNameMap: Map<string, string> // Mapeamento: JotForm QID → Nome Único JAPFORM
   ): N8NIntegrationConfig {
+    // Se for apenas uma string (URL), normalizar para objeto
+    const webhookObj = typeof jotformWebhook === 'string' 
+      ? { url: jotformWebhook, events: ['form_submit'] }
+      : jotformWebhook;
+    
+    // Extrair URL (pode estar em webhookObj.url ou ser a string diretamente)
+    const webhookUrl = webhookObj.url || (typeof jotformWebhook === 'string' ? jotformWebhook : null);
+    
+    if (!webhookUrl) {
+      throw new Error('Webhook URL é obrigatória');
+    }
+    
     // Se o webhook do JotForm usa nomes de campos no bodyTemplate,
     // precisamos mapear para os nomes únicos do JAPFORM
-    let bodyTemplate = jotformWebhook.bodyTemplate || '{}';
+    let bodyTemplate = webhookObj.bodyTemplate || '{}';
 
-    // Substituir referências de campos do JotForm (q1, q2, etc.) pelos nomes únicos
-    fieldNameMap.forEach((uniqueName, jotformQid) => {
-      // Substituir ${q1}, ${q2}, etc. pelos nomes únicos
-      const regex = new RegExp(`\\$\\{${jotformQid}\\}`, 'g');
-      bodyTemplate = bodyTemplate.replace(regex, `\${${uniqueName}}`);
-      
-      // Também substituir formato alternativo: q1, q2, etc.
-      const regex2 = new RegExp(`"${jotformQid}"`, 'g');
-      bodyTemplate = bodyTemplate.replace(regex2, `"${uniqueName}"`);
+    // Se não houver bodyTemplate customizado, gerar um compatível com formato JotForm
+    if (!bodyTemplate || bodyTemplate === '{}') {
+      bodyTemplate = this.generateJotFormCompatibleTemplate(fieldNameMap);
+      logger.info('BodyTemplate compatível com JotForm gerado automaticamente', {
+        fieldCount: fieldNameMap.size
+      });
+    } else {
+      // Substituir referências de campos do JotForm (q1, q2, etc.) pelos nomes únicos
+      fieldNameMap.forEach((uniqueName, jotformQid) => {
+        // Substituir ${q1}, ${q2}, etc. pelos nomes únicos
+        const regex = new RegExp(`\\$\\{${jotformQid}\\}`, 'g');
+        bodyTemplate = bodyTemplate.replace(regex, `\${${uniqueName}}`);
+        
+        // Também substituir formato alternativo: q1, q2, etc.
+        const regex2 = new RegExp(`"${jotformQid}"`, 'g');
+        bodyTemplate = bodyTemplate.replace(regex2, `"${uniqueName}"`);
+      });
+    }
+
+    // Garantir que bodyTemplate seja sempre uma string válida (não undefined)
+    // Se não houver template ou for vazio, usar o template gerado automaticamente
+    const finalBodyTemplate = bodyTemplate && bodyTemplate !== '{}' 
+      ? bodyTemplate 
+      : this.generateJotFormCompatibleTemplate(fieldNameMap);
+    
+    logger.debug('BodyTemplate final para N8N', {
+      hadOriginalTemplate: !!bodyTemplate && bodyTemplate !== '{}',
+      finalTemplateLength: finalBodyTemplate.length,
+      fieldNameMapSize: fieldNameMap.size
     });
 
     return {
       type: 'n8n',
-      webhookUrl: jotformWebhook.url,
+      webhookUrl: webhookUrl,
       method: 'POST', // JotForm sempre usa POST
-      events: this.mapJotFormEventsForN8N(jotformWebhook.events || ['form_submit']), // N8N não suporta 'reminder'
-      bodyTemplate: bodyTemplate !== '{}' ? bodyTemplate : undefined,
-      headers: jotformWebhook.headers || {}
+      events: this.mapJotFormEventsForN8N(webhookObj.events || ['form_submit']), // N8N não suporta 'reminder'
+      bodyTemplate: finalBodyTemplate, // Sempre incluir template (gerado automaticamente se necessário)
+      headers: webhookObj.headers || {}
     };
+  }
+
+  /**
+   * Gerar template compatível com formato JotForm (q{QID}_{nomeUnico})
+   * Mantém compatibilidade com workflows N8N existentes
+   */
+  static generateJotFormCompatibleTemplate(
+    fieldNameMap: Map<string, string>
+  ): string {
+    // Criar objeto com campos no formato JotForm: q30_motorista, q35_rota, etc.
+    const jotformFields: Record<string, string> = {};
+    const prettyParts: string[] = [];
+    
+    fieldNameMap.forEach((uniqueName, qid) => {
+      // Formato JotForm: q30_motorista
+      jotformFields[`q${qid}_${uniqueName}`] = `{{submissionData.${uniqueName}}}`;
+      
+      // Criar pretty format (formato legível)
+      // Capitalizar primeira letra e substituir underscores por espaços
+      const label = uniqueName
+        .charAt(0)
+        .toUpperCase() + 
+        uniqueName
+          .slice(1)
+          .replace(/_/g, ' ')
+          .replace(/([A-Z])/g, ' $1')
+          .trim();
+      prettyParts.push(`${label}:{{submissionData.${uniqueName}}}`);
+    });
+    
+    // Template compatível com formato JotForm
+    const template = {
+      formID: "{{formId}}",
+      submissionID: "{{submissionId}}",
+      formTitle: "{{formTitle}}",
+      username: "{{submitterName}}",
+      event: "{{event}}",
+      type: "WEB",
+      action: "",
+      customParams: "",
+      product: "",
+      customTitle: "",
+      documentID: "",
+      teamID: "",
+      subject: "",
+      isSilent: "",
+      customBody: "",
+      fromTable: "",
+      appID: "",
+      unread: "",
+      parent: "",
+      ip: "",
+      // Campos no formato JotForm: q30_motorista, q35_rota, etc.
+      ...jotformFields,
+      // rawRequest com todos os dados (JSON stringificado)
+      rawRequest: "{{rawRequest}}",
+      // pretty format (legível)
+      pretty: prettyParts.join(', ')
+    };
+    
+    return JSON.stringify(template);
   }
 
   /**

@@ -1,5 +1,6 @@
 import axios, { AxiosInstance } from 'axios';
 import { logger } from '../../utils/logger';
+import { JotFormFormProperties, JotFormPropertiesResponse } from './types';
 
 /**
  * Gerenciador global de rate limiting para compartilhar fila entre todas as instâncias
@@ -208,15 +209,31 @@ export class JotFormApiClient {
             }
           }
 
-          logger.error('Erro na resposta JotForm API:', {
-            status: error.response?.status,
-            statusText: error.response?.statusText,
-            url: error.config?.url,
-            baseURL: error.config?.baseURL,
-            data: typeof error.response?.data === 'string' && error.response.data.length > 500 
-              ? error.response.data.substring(0, 500) + '...' 
-              : error.response?.data
-          });
+          // Endpoints opcionais que podem retornar 404 (isso é esperado)
+          const optionalEndpoints = ['/conditions', '/emails'];
+          const isOptionalEndpoint = error.config?.url && optionalEndpoints.some(endpoint => 
+            error.config.url.includes(endpoint)
+          );
+          
+          // Se for 404 em endpoint opcional, logar como debug em vez de error
+          if (error.response?.status === 404 && isOptionalEndpoint) {
+            logger.debug('Endpoint opcional não encontrado (esperado):', {
+              status: error.response?.status,
+              url: error.config?.url,
+              baseURL: error.config?.baseURL,
+              message: error.response?.data?.message || 'Endpoint não disponível'
+            });
+          } else {
+            logger.error('Erro na resposta JotForm API:', {
+              status: error.response?.status,
+              statusText: error.response?.statusText,
+              url: error.config?.url,
+              baseURL: error.config?.baseURL,
+              data: typeof error.response?.data === 'string' && error.response.data.length > 500 
+                ? error.response.data.substring(0, 500) + '...' 
+                : error.response?.data
+            });
+          }
           return Promise.reject(error);
         }
       );
@@ -747,9 +764,9 @@ export class JotFormApiClient {
    * Obter propriedades de um formulário (tema, cores, etc.)
    * As condições podem estar dentro das propriedades
    */
-  async getFormProperties(formId: string): Promise<any> {
+  async getFormProperties(formId: string): Promise<JotFormFormProperties> {
     try {
-      const response = await this.client.get(`form/${formId}/properties`);
+      const response = await this.client.get<JotFormPropertiesResponse>(`form/${formId}/properties`);
 
       logger.debug('Resposta de properties do JotForm', {
         formId,
@@ -763,6 +780,14 @@ export class JotFormApiClient {
         hasConditions: !!(response.data?.content?.conditions || 
                           response.data?.content?.conditionalLogic ||
                           response.data?.content?.showWhen),
+        conditionsCount: Array.isArray(response.data?.content?.conditions) 
+          ? response.data.content.conditions.length 
+          : null,
+        hasEmails: !!response.data?.content?.emails,
+        emailsCount: Array.isArray(response.data?.content?.emails) 
+          ? response.data.content.emails.length 
+          : null,
+        hasIntegrations: !!response.data?.content?.integrations,
         contentSample: response.data?.content && typeof response.data.content === 'object'
           ? JSON.stringify(Object.entries(response.data.content).slice(0, 10))
           : null
@@ -772,7 +797,7 @@ export class JotFormApiClient {
         return {};
       }
 
-      const content = response.data.content || {};
+      const content: JotFormFormProperties = response.data.content || {};
       
       // Log COMPLETO das condições para entender o formato exato
       if (content.conditions) {

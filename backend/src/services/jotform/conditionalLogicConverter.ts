@@ -236,10 +236,16 @@ export class ConditionalLogicConverter {
       conditionsCount: conditionsArray.length
     });
 
+    let processedCount = 0;
+    let skippedCount = 0;
+    const skipReasons: Record<string, number> = {};
+
     conditionsArray.forEach((condition, index) => {
       try {
         // Ignorar condições desabilitadas
         if (condition.disabled === '1' || condition.disabled === 1) {
+          skippedCount++;
+          skipReasons['disabled'] = (skipReasons['disabled'] || 0) + 1;
           logger.debug('Condição desabilitada ignorada', { index, conditionId: condition.id });
           return;
         }
@@ -247,13 +253,27 @@ export class ConditionalLogicConverter {
         // Processar apenas condições do tipo "field" (mostrar/ocultar campos)
         // Ignorar tipo "email" por enquanto (são notificações condicionais)
         if (condition.type !== 'field') {
+          skippedCount++;
+          skipReasons[`type_${condition.type}`] = (skipReasons[`type_${condition.type}`] || 0) + 1;
           logger.debug('Condição do tipo não-field ignorada', { 
             index, 
             type: condition.type,
-            conditionId: condition.id 
+            conditionId: condition.id,
+            disabled: condition.disabled
           });
           return;
         }
+        
+        // Log para debug de condições que estão sendo processadas
+        logger.debug('Processando condição do tipo field', {
+          index,
+          conditionId: condition.id,
+          disabled: condition.disabled,
+          isError: condition.isError,
+          link: condition.link,
+          hasTerms: !!condition.terms,
+          hasAction: !!condition.action
+        });
 
         // Parsear terms e action (são strings JSON)
         let terms: any[] = [];
@@ -282,12 +302,26 @@ export class ConditionalLogicConverter {
           return;
         }
 
-        if (terms.length === 0 || actions.length === 0) {
-          logger.debug('Condição sem terms ou actions válidos', {
+        if (terms.length === 0) {
+          skippedCount++;
+          skipReasons['no_terms'] = (skipReasons['no_terms'] || 0) + 1;
+          logger.warn('Condição sem terms válidos', {
             index,
             conditionId: condition.id,
-            termsCount: terms.length,
-            actionsCount: actions.length
+            termsRaw: condition.terms,
+            termsParsed: terms
+          });
+          return;
+        }
+        
+        if (actions.length === 0) {
+          skippedCount++;
+          skipReasons['no_actions'] = (skipReasons['no_actions'] || 0) + 1;
+          logger.warn('Condição sem actions válidos', {
+            index,
+            conditionId: condition.id,
+            actionRaw: condition.action,
+            actionsParsed: actions
           });
           return;
         }
@@ -318,6 +352,8 @@ export class ConditionalLogicConverter {
         });
 
         if (rules.length === 0) {
+          skippedCount++;
+          skipReasons['no_rules'] = (skipReasons['no_rules'] || 0) + 1;
           logger.warn('Nenhuma regra válida encontrada na condição', {
             conditionIndex: index,
             conditionId: condition.id,
@@ -329,11 +365,17 @@ export class ConditionalLogicConverter {
         // Determinar lógica (AND/OR)
         const logic: 'AND' | 'OR' = (condition.link === 'Any' || condition.link === 'OR') ? 'OR' : 'AND';
 
+        // Contador para verificar se pelo menos uma ação foi processada
+        let actionsProcessed = 0;
+
         // Processar ações - cada ação pode afetar um ou múltiplos campos
         actions.forEach((action: any) => {
-          // Ação de visibilidade (Show/Hide)
-          if (action.visibility === 'Show' || action.visibility === 'Hide') {
-            const actionType = action.visibility === 'Show' ? 'show' : 'hide';
+          // Ação de visibilidade (Show/Hide/ShowMultiple/HideMultiple)
+          const isShow = action.visibility === 'Show' || action.visibility === 'ShowMultiple';
+          const isHide = action.visibility === 'Hide' || action.visibility === 'HideMultiple';
+          
+          if (isShow || isHide) {
+            const actionType = isShow ? 'show' : 'hide';
             
             // Pode afetar um campo único ou múltiplos campos
             const targetFields: string[] = [];
@@ -344,6 +386,15 @@ export class ConditionalLogicConverter {
               targetFields.push(...action.fields.map((f: any) => String(f)));
             }
 
+            if (targetFields.length === 0) {
+              logger.warn('Ação sem campos alvo', {
+                conditionIndex: index,
+                conditionId: condition.id,
+                action
+              });
+              return;
+            }
+
             targetFields.forEach((targetFieldQid: string) => {
               const targetFieldName = fieldNameMap.get(targetFieldQid);
               
@@ -351,7 +402,8 @@ export class ConditionalLogicConverter {
                 logger.warn('Campo alvo não encontrado no mapeamento', {
                   targetFieldQid,
                   conditionIndex: index,
-                  conditionId: condition.id
+                  conditionId: condition.id,
+                  availableQids: Array.from(fieldNameMap.keys()).slice(0, 10)
                 });
                 return;
               }
@@ -404,11 +456,29 @@ export class ConditionalLogicConverter {
                 targetFieldName,
                 rulesCount: rules.length,
                 logic,
-                actionType
+                actionType,
+                visibility: action.visibility
               });
+              
+              actionsProcessed++;
+            });
+          } else {
+            logger.debug('Ação de visibilidade não reconhecida', {
+              conditionIndex: index,
+              conditionId: condition.id,
+              visibility: action.visibility,
+              action
             });
           }
         });
+        
+        // Marcar como processada se pelo menos uma ação foi processada
+        if (actionsProcessed > 0) {
+          processedCount++;
+        } else {
+          skippedCount++;
+          skipReasons['no_actions_processed'] = (skipReasons['no_actions_processed'] || 0) + 1;
+        }
       } catch (error: any) {
         logger.error('Erro ao converter condição do array', {
           conditionIndex: index,
@@ -420,6 +490,9 @@ export class ConditionalLogicConverter {
 
     logger.info('Conversão de array de condições concluída', {
       totalConditions: conditionsArray.length,
+      processedCount,
+      skippedCount,
+      skipReasons,
       convertedCount: Object.keys(result).length,
       convertedQids: Object.keys(result)
     });

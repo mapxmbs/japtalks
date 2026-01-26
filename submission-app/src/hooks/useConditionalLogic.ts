@@ -12,11 +12,23 @@ export const useConditionalLogic = (fields: FormField[]): ConditionalLogicHook =
   const [fieldValues, setFieldValues] = useState<Record<string, any>>({});
 
   // Função para verificar se uma regra individual é verdadeira
-  const evaluateRule = (rule: any, values: Record<string, any>): boolean => {
+  const evaluateRule = (rule: any, values: Record<string, any>, fields: FormField[]): boolean => {
     if (!rule || !rule.field) return true;
 
-    const { field: fieldId, operator, value: conditionValue } = rule;
-    const fieldValue = values[fieldId];
+    // A regra usa field.name (nome único) do campo de referência
+    const { field: fieldName, operator, value: conditionValue } = rule;
+    
+    // Buscar o valor do campo usando o nome único
+    // Primeiro tentar buscar diretamente pelo nome
+    let fieldValue = values[fieldName];
+    
+    // Se não encontrar, tentar buscar pelo ID do campo
+    if (fieldValue === undefined) {
+      const referencedField = fields.find(f => f.name === fieldName);
+      if (referencedField) {
+        fieldValue = values[referencedField.id];
+      }
+    }
 
     // Operadores que não precisam de valor
     if (operator === 'is_empty') {
@@ -81,7 +93,7 @@ export const useConditionalLogic = (fields: FormField[]): ConditionalLogicHook =
   };
 
   // Função para verificar se todas as condições de um campo são verdadeiras
-  const evaluateConditional = (conditional: any, values: Record<string, any>): boolean => {
+  const evaluateConditional = (conditional: any, values: Record<string, any>, fields: FormField[]): boolean => {
     if (!conditional) return true;
 
     // Estrutura do submission-app (conditionalLogic) - formato simples
@@ -92,7 +104,8 @@ export const useConditionalLogic = (fields: FormField[]): ConditionalLogicHook =
           operator: conditional.operator,
           value: conditional.value
         },
-        values
+        values,
+        fields
       );
     }
 
@@ -101,15 +114,15 @@ export const useConditionalLogic = (fields: FormField[]): ConditionalLogicHook =
       const logic = conditional.logic || 'AND';
       
       if (logic === 'AND') {
-        return conditional.rules.every((rule: any) => evaluateRule(rule, values));
+        return conditional.rules.every((rule: any) => evaluateRule(rule, values, fields));
       } else {
-        return conditional.rules.some((rule: any) => evaluateRule(rule, values));
+        return conditional.rules.some((rule: any) => evaluateRule(rule, values, fields));
       }
     }
 
     // Estrutura antiga (single rule) - retrocompatibilidade
     if (conditional.field) {
-      return evaluateRule(conditional, values);
+      return evaluateRule(conditional, values, fields);
     }
 
     return true;
@@ -122,22 +135,21 @@ export const useConditionalLogic = (fields: FormField[]): ConditionalLogicHook =
       const conditional = (field as any).conditionalLogic || (field as any).conditional;
       if (!conditional) return true;
       
-      // Verificar se a ação é 'show' (padrão) ou se não há ações definidas
-      const actions = conditional.actions || [];
-      const hasShowAction = actions.length === 0 || actions.some((action: any) => action.type === 'show');
-      const hasHideAction = actions.some((action: any) => action.type === 'hide');
+      const conditionMet = evaluateConditional(conditional, fieldValues, fields);
       
-      const conditionMet = evaluateConditional(conditional, fieldValues);
-      
-      // Se a condição for atendida:
-      // - Se tem ação 'show', mostrar o campo
-      // - Se tem ação 'hide', ocultar o campo
-      // - Se não tem ações, mostrar quando condição for atendida (comportamento padrão)
-      if (hasHideAction) {
-        return !conditionMet; // Ocultar quando condição for atendida
+      // Se há ações definidas, verificar o tipo de ação
+      if (conditional.actions && conditional.actions.length > 0) {
+        // Verificar se há ação 'hide' - se sim, ocultar quando condição for atendida
+        const hasHideAction = conditional.actions.some((action: any) => action.type === 'hide');
+        if (hasHideAction) {
+          return !conditionMet; // Ocultar quando condição for atendida
+        }
+        // Se há ação 'show' ou nenhuma ação específica, mostrar quando condição for atendida
+        return conditionMet;
       }
       
-      return conditionMet; // Mostrar quando condição for atendida
+      // Comportamento padrão: mostrar quando condição for atendida
+      return conditionMet;
     });
   }, [fields, fieldValues]);
 
@@ -173,12 +185,21 @@ export const useConditionalLogic = (fields: FormField[]): ConditionalLogicHook =
 
       // Verificar se há ações condicionais que devem ser aplicadas
       fields.forEach(field => {
-        if (field.conditionalLogic && field.conditionalLogic.fieldId === fieldId) {
-          const conditionMet = evaluateConditional(field.conditionalLogic, updatedValues);
+        const conditional = (field as any).conditionalLogic || (field as any).conditional;
+        if (conditional) {
+          // Verificar se a regra referencia o campo que foi alterado
+          const referencesField = 
+            (conditional.fieldId === fieldId) ||
+            (conditional.field === fieldId) ||
+            (conditional.rules && conditional.rules.some((rule: any) => rule.field === fieldId));
+          
+          if (referencesField) {
+            const conditionMet = evaluateConditional(conditional, updatedValues, fields);
 
-          // Se a condição for atendida e houver ações, aplicá-las
-          // Por enquanto, apenas atualizamos os valores visíveis
-          // Ações mais complexas (set_value, clear_value) serão implementadas depois
+            // Se a condição for atendida e houver ações, aplicá-las
+            // Por enquanto, apenas atualizamos os valores visíveis
+            // Ações mais complexas (set_value, clear_value) serão implementadas depois
+          }
         }
       });
 

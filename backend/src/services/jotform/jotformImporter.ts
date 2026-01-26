@@ -292,14 +292,14 @@ export class JotFormImporter {
 
       // Adicionar propriedades de tema se disponíveis
       if (jotformProperties) {
-        if (jotformProperties.theme) {
-          formSettings.theme = jotformProperties.theme;
+        if (jotformProperties.theme || jotformProperties.themeID || jotformProperties.defaultTheme) {
+          formSettings.theme = jotformProperties.theme || jotformProperties.themeID || jotformProperties.defaultTheme;
         }
         if (jotformProperties.formWidth) {
           formSettings.formWidth = jotformProperties.formWidth;
         }
-        if (jotformProperties.backgroundColor) {
-          formSettings.backgroundColor = jotformProperties.backgroundColor;
+        if (jotformProperties.backgroundColor || jotformProperties.background) {
+          formSettings.backgroundColor = jotformProperties.backgroundColor || jotformProperties.background;
         }
       }
 
@@ -309,7 +309,12 @@ export class JotFormImporter {
           description: jotformForm.description || null,
           formSchema: {
             fields,
-            settings: formSettings
+            settings: formSettings,
+            // Salvar mapeamento QID → nome único para compatibilidade com webhooks JotForm
+            metadata: {
+              jotformFormId: jotformFormId,
+              jotformQidMapping: Object.fromEntries(fieldNameMap) // Converter Map para objeto: { "30": "motorista", "35": "rota", ... }
+            }
           },
           createdBy: targetUserId,
           isPublished: jotformForm.status === 'ENABLED',
@@ -331,18 +336,37 @@ export class JotFormImporter {
 
       // 5.1. Webhooks (N8N)
       // Garantir que jotformWebhooks seja um array
-      const webhooksArray = Array.isArray(jotformWebhooks) 
+      let webhooksArray = Array.isArray(jotformWebhooks) 
         ? jotformWebhooks 
         : (jotformWebhooks && typeof jotformWebhooks === 'object' 
             ? Object.values(jotformWebhooks) 
             : []);
+
+      // Normalizar webhooks: se for string (URL), converter para objeto
+      // O endpoint /webhooks pode retornar apenas URLs como strings
+      webhooksArray = webhooksArray.map((webhook: any) => {
+        // Se for apenas uma string (URL), converter para objeto
+        if (typeof webhook === 'string') {
+          return {
+            url: webhook,
+            status: 'ENABLED', // Assumir habilitado se está no endpoint
+            events: ['form_submit'] // Evento padrão
+          };
+        }
+        // Se já for objeto, retornar como está
+        return webhook;
+      });
 
       logger.info('Webhooks processados', { 
         formId: form.id,
         originalType: typeof jotformWebhooks,
         isArray: Array.isArray(jotformWebhooks),
         arrayLength: webhooksArray.length,
-        webhooks: webhooksArray
+        webhooks: webhooksArray.map((w: any) => ({
+          url: typeof w === 'string' ? w : w.url,
+          status: typeof w === 'string' ? 'ENABLED' : w.status,
+          type: typeof w
+        }))
       });
 
       if (webhooksArray.length > 0) {
@@ -353,8 +377,26 @@ export class JotFormImporter {
 
       for (const webhook of webhooksArray) {
         try {
-          if (webhook && webhook.status === 'ENABLED' && webhook.url) {
-            const n8nConfig = IntegrationImporter.convertJotFormWebhookToN8N(webhook, fieldNameMap);
+          // Aceitar tanto objetos com status quanto strings normalizadas
+          const webhookUrl = typeof webhook === 'string' ? webhook : webhook.url;
+          const webhookStatus = webhook.status || 'ENABLED';
+          
+          if (webhookUrl && (webhookStatus === 'ENABLED' || !webhook.status)) {
+            // Normalizar para objeto se necessário
+            const webhookObj = typeof webhook === 'string' 
+              ? { url: webhook, status: 'ENABLED', events: ['form_submit'] }
+              : webhook;
+              
+            const n8nConfig = IntegrationImporter.convertJotFormWebhookToN8N(webhookObj, fieldNameMap);
+            
+            logger.debug('Configuração N8N gerada', {
+              formId: form.id,
+              webhookUrl: n8nConfig.webhookUrl,
+              hasBodyTemplate: !!n8nConfig.bodyTemplate,
+              bodyTemplateLength: n8nConfig.bodyTemplate?.length || 0,
+              bodyTemplatePreview: n8nConfig.bodyTemplate?.substring(0, 200) || 'N/A',
+              events: n8nConfig.events
+            });
             
             const integration = await prisma.formIntegration.create({
               data: {
@@ -366,7 +408,18 @@ export class JotFormImporter {
             });
 
             integrations.push(integration);
-            logger.info('Integração N8N criada', { integrationId: integration.id });
+            logger.info('Integração N8N criada', { 
+              integrationId: integration.id,
+              webhookUrl: webhookUrl,
+              hasBodyTemplate: !!n8nConfig.bodyTemplate,
+              bodyTemplateLength: n8nConfig.bodyTemplate?.length || 0
+            });
+          } else {
+            logger.debug('Webhook ignorado (desabilitado ou sem URL)', {
+              webhook,
+              url: webhookUrl,
+              status: webhookStatus
+            });
           }
         } catch (error: any) {
           const errorMsg = `Erro ao importar webhook: ${error.message}`;

@@ -19,13 +19,137 @@ export class N8NService {
         return false;
       }
 
+      logger.debug('🔍 Configuração N8N recebida', {
+        hasBodyTemplate: !!bodyTemplate,
+        bodyTemplateLength: bodyTemplate?.length || 0,
+        bodyTemplatePreview: bodyTemplate?.substring(0, 200) || 'N/A',
+        webhookUrl: webhookUrl.substring(0, 50) + '...'
+      });
+
       // Preparar body do webhook
       let body: any = {};
+      
+      // Se não houver bodyTemplate, tentar gerar um automaticamente usando o mapeamento JotForm
+      let finalBodyTemplate = bodyTemplate;
+      if (!finalBodyTemplate || !finalBodyTemplate.trim() || finalBodyTemplate === '{}') {
+        const jotformQidMapping = form?.formSchema?.metadata?.jotformQidMapping || {};
+        if (jotformQidMapping && Object.keys(jotformQidMapping).length > 0) {
+          // Gerar template compatível com JotForm
+          const { IntegrationImporter } = await import('../jotform/integrationImporter');
+          // Garantir que os valores sejam strings (corrigir tipo TypeScript)
+          const fieldNameMap = new Map<string, string>();
+          Object.entries(jotformQidMapping).forEach(([qid, uniqueName]) => {
+            if (typeof uniqueName === 'string') {
+              fieldNameMap.set(qid, uniqueName);
+            }
+          });
+          finalBodyTemplate = IntegrationImporter.generateJotFormCompatibleTemplate(fieldNameMap);
+          logger.info('📝 BodyTemplate gerado automaticamente (não estava salvo)', {
+            fieldCount: fieldNameMap.size,
+            templateLength: finalBodyTemplate.length
+          });
+        }
+      }
 
-      if (bodyTemplate) {
-        // Se houver template customizado, usar substituição de variáveis
+      // Buscar mapeamento JotForm QID → nome único (se existir)
+      const jotformQidMapping = form?.formSchema?.metadata?.jotformQidMapping || {};
+      const hasJotFormMapping = jotformQidMapping && Object.keys(jotformQidMapping).length > 0;
+      
+      logger.debug('Processando webhook N8N', {
+        hasFormSchema: !!form?.formSchema,
+        hasMetadata: !!form?.formSchema?.metadata,
+        hasQidMapping: hasJotFormMapping,
+        qidMappingSize: Object.keys(jotformQidMapping).length,
+        hasBodyTemplate: !!finalBodyTemplate && finalBodyTemplate !== '{}',
+        submissionDataKeys: Object.keys(submission.submissionData as Record<string, any> || {})
+      });
+      
+      // Expandir submissionData para incluir campos no formato JotForm (q{QID}_{nomeUnico})
+      const submissionData = submission.submissionData as Record<string, any> || {};
+      
+      if (hasJotFormMapping) {
+        // Criar body no formato JotForm (compatível com N8N existente)
+        const prettyParts: string[] = [];
+        
+        // Construir objeto com campos no formato JotForm
+        body = {
+          formID: submission.formId,
+          submissionID: submission.id,
+          formTitle: form?.title || 'Formulário',
+          username: submitter?.name || 'Usuário',
+          event: event,
+          type: "WEB",
+          action: "",
+          customParams: "",
+          product: "",
+          customTitle: "",
+          documentID: "",
+          teamID: "",
+          subject: "",
+          isSilent: "",
+          customBody: "",
+          fromTable: "",
+          appID: "",
+          unread: "",
+          parent: "",
+          ip: ""
+        };
+        
+        // Adicionar campos no formato JotForm: q30_motorista, q35_rota, etc.
+        Object.entries(jotformQidMapping).forEach(([qid, uniqueName]: [string, any]) => {
+          const jotformFieldName = `q${qid}_${uniqueName}`;
+          const value = submissionData[uniqueName] ?? '';
+          body[jotformFieldName] = value;
+          
+          // Criar pretty format
+          const label = uniqueName
+            .charAt(0)
+            .toUpperCase() + 
+            uniqueName
+              .slice(1)
+              .replace(/_/g, ' ')
+              .replace(/([A-Z])/g, ' $1')
+              .trim();
+          prettyParts.push(`${label}:${value}`);
+        });
+        
+        // Criar rawRequest no formato JotForm
+        const rawRequestData: Record<string, any> = {
+          formID: submission.formId,
+          submissionID: submission.id,
+          formTitle: form?.title || 'Formulário',
+          submitter: {
+            name: submitter?.name || 'Usuário',
+            email: submitter?.email || ''
+          },
+          createdAt: submission.createdAt,
+          updatedAt: submission.updatedAt
+        };
+        
+        // Adicionar campos originais ao rawRequest
+        Object.entries(submissionData).forEach(([key, value]) => {
+          rawRequestData[key] = value;
+        });
+        
+        // Adicionar campos no formato JotForm ao rawRequest
+        Object.entries(jotformQidMapping).forEach(([qid, uniqueName]: [string, any]) => {
+          const jotformFieldName = `q${qid}_${uniqueName}`;
+          rawRequestData[jotformFieldName] = submissionData[uniqueName] ?? '';
+        });
+        
+        body.rawRequest = JSON.stringify(rawRequestData);
+        body.pretty = prettyParts.join(', ');
+        
+        logger.info('📝 Body JotForm gerado', {
+          fieldCount: Object.keys(jotformQidMapping).length,
+          bodyKeys: Object.keys(body).filter(k => k.startsWith('q')).length,
+          hasRawRequest: !!body.rawRequest,
+          hasPretty: !!body.pretty
+        });
+      } else if (finalBodyTemplate && finalBodyTemplate.trim() && finalBodyTemplate !== '{}') {
+        // Se houver template customizado mas SEM mapeamento JotForm, usar substituição simples
         try {
-          body = JSON.parse(this.replaceVariables(bodyTemplate, {
+          const variables: Record<string, any> = {
             event,
             submissionId: submission.id,
             formId: submission.formId,
@@ -35,17 +159,32 @@ export class N8NService {
             approverName: approver?.name || '',
             approved: approved || false,
             status: submission.status,
-            submissionData: submission.submissionData,
+            submissionData: submissionData,
             createdAt: submission.createdAt,
             updatedAt: submission.updatedAt
-          }));
-        } catch (error) {
-          logger.error('Erro ao processar template N8N:', error);
-          // Fallback para body padrão
+          };
+          
+          // Adicionar campos individuais
+          Object.entries(submissionData).forEach(([key, value]) => {
+            variables[key] = value;
+          });
+          
+          body = JSON.parse(this.replaceVariables(finalBodyTemplate, variables));
+        } catch (error: any) {
+          logger.error('Erro ao processar template N8N:', {
+            error: error.message,
+            bodyTemplate: bodyTemplate?.substring(0, 500)
+          });
           body = this.getDefaultBody(event, data);
         }
       } else {
-        // Body padrão
+        // Body padrão (quando não há template ou template está vazio)
+        logger.warn('⚠️ Usando body padrão (sem bodyTemplate)', {
+          hasBodyTemplate: !!bodyTemplate,
+          bodyTemplateValue: bodyTemplate,
+          formId: submission.formId,
+          hasJotFormMapping: !!form?.formSchema?.metadata?.jotformQidMapping
+        });
         body = this.getDefaultBody(event, data);
       }
 
@@ -60,18 +199,23 @@ export class N8NService {
       });
 
       if (!response.ok) {
+        const errorText = await response.text().catch(() => 'Não foi possível ler resposta');
         logger.error('Erro ao enviar webhook N8N:', {
           status: response.status,
           statusText: response.statusText,
-          webhookUrl
+          webhookUrl,
+          errorResponse: errorText.substring(0, 500),
+          bodySent: JSON.stringify(body).substring(0, 500)
         });
         return false;
       }
 
-      logger.info('Webhook N8N enviado com sucesso', {
+      logger.info('✅ Webhook N8N enviado com sucesso', {
         event,
         submissionId: submission.id,
-        webhookUrl
+        webhookUrl,
+        bodySize: JSON.stringify(body).length,
+        hasJotFormFields: Object.keys(body).some(k => k.startsWith('q') && k.includes('_'))
       });
 
       return true;
@@ -126,22 +270,96 @@ export class N8NService {
 
   /**
    * Substituir variáveis em template
+   * Suporta variáveis simples: {{key}}
+   * E propriedades aninhadas: {{key.property}} ou {{key.property.subproperty}}
+   * IMPORTANTE: Detecta se a variável está dentro de uma string JSON e ajusta o escape
    */
   private static replaceVariables(template: string, variables: Record<string, any>): string {
     let result = template;
     
-    Object.keys(variables).forEach(key => {
-      const value = variables[key];
-      let stringValue: string;
+    // Função auxiliar para escapar valor para dentro de string JSON
+    const escapeForJsonString = (value: any): string => {
+      if (value === null || value === undefined) {
+        return '';
+      }
+      if (typeof value === 'string') {
+        // Escapar caracteres especiais para dentro de string JSON
+        return value
+          .replace(/\\/g, '\\\\')
+          .replace(/"/g, '\\"')
+          .replace(/\n/g, '\\n')
+          .replace(/\r/g, '\\r')
+          .replace(/\t/g, '\\t');
+      }
+      return String(value);
+    };
+    
+    // Função auxiliar para obter valor como JSON (para valores fora de strings)
+    const getJsonValue = (value: any): string => {
+      return JSON.stringify(value);
+    };
+    
+    // Primeiro, substituir propriedades aninhadas dentro de aspas (ex: "{{submissionData.motorista}}")
+    const nestedInQuotesPattern = /"\{\{\s*(\w+(?:\.\w+)+)\s*\}\}"/g;
+    result = result.replace(nestedInQuotesPattern, (_match, path) => {
+      const parts = path.split('.');
+      let value: any = variables;
       
-      if (typeof value === 'object' && value !== null) {
-        stringValue = JSON.stringify(value);
-      } else {
-        stringValue = String(value);
+      for (const part of parts) {
+        if (value && typeof value === 'object' && part in value) {
+          value = value[part];
+        } else {
+          return '""';
+        }
       }
       
-      const regex = new RegExp(`{{\\s*${key}\\s*}}`, 'g');
-      result = result.replace(regex, stringValue);
+      // Manter as aspas externas e escapar o valor
+      return `"${escapeForJsonString(value)}"`;
+    });
+    
+    // Depois, substituir propriedades aninhadas fora de aspas (ex: {{rawRequest}})
+    const nestedPattern = /\{\{\s*(\w+(?:\.\w+)+)\s*\}\}/g;
+    result = result.replace(nestedPattern, (_match, path) => {
+      const parts = path.split('.');
+      let value: any = variables;
+      
+      for (const part of parts) {
+        if (value && typeof value === 'object' && part in value) {
+          value = value[part];
+        } else {
+          return 'null';
+        }
+      }
+      
+      return getJsonValue(value);
+    });
+    
+    // Por último, substituir variáveis simples dentro de aspas (ex: "{{formId}}")
+    Object.keys(variables).forEach(key => {
+      const value = variables[key];
+      
+      // Tratamento especial para rawRequest: já é uma string JSON, então quando está dentro de aspas,
+      // precisamos inserir o valor diretamente (escapando apenas para dentro de string JSON)
+      if (key === 'rawRequest' && typeof value === 'string') {
+        // Substituir dentro de aspas: "{{rawRequest}}" -> "valor_ja_escapado"
+        // O valor já é uma string JSON, então precisamos escapar para dentro de outra string JSON
+        const inQuotesPattern = new RegExp(`"\\{\\{\\s*${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\}\\}"`, 'g');
+        result = result.replace(inQuotesPattern, `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`);
+        
+        // Substituir fora de aspas: {{rawRequest}} -> "valor_ja_escapado"
+        const outQuotesPattern = new RegExp(`\\{\\{\\s*${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\}\\}`, 'g');
+        result = result.replace(outQuotesPattern, JSON.stringify(value));
+      } else {
+        const escapedValue = escapeForJsonString(value);
+        
+        // Substituir dentro de aspas
+        const inQuotesPattern = new RegExp(`"\\{\\{\\s*${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\}\\}"`, 'g');
+        result = result.replace(inQuotesPattern, `"${escapedValue}"`);
+        
+        // Substituir fora de aspas (se ainda não foi substituído)
+        const outQuotesPattern = new RegExp(`\\{\\{\\s*${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\}\\}`, 'g');
+        result = result.replace(outQuotesPattern, getJsonValue(value));
+      }
     });
 
     return result;
