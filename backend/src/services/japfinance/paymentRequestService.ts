@@ -2157,9 +2157,8 @@ export class JAPFinanceService {
 
       // Verificar se a solicitação já foi paga (PAID ou CLOSED)
       // Para solicitações pagas, o valor está em budgetSpent, não em budgetCommitted
-      const isPaidOrClosed = [PaymentRequestStatus.PAID, PaymentRequestStatus.CLOSED].includes(
-        existing.status as PaymentRequestStatusEnum
-      );
+      const isPaidOrClosed = existing.status === PaymentRequestStatus.PAID || 
+                             existing.status === PaymentRequestStatus.CLOSED;
 
       // Se o valor ou centro de custo mudou e há orçamento, precisa ajustar os saldos
       if ((amountChanged || costCenterChanged) && existing.budgetRequired) {
