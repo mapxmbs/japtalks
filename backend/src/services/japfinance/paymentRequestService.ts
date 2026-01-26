@@ -855,10 +855,31 @@ export class JAPFinanceService {
         // 1. Se canViewAllRequests = false → ver apenas próprias (requesterId)
         // 2. Se canViewAllRequests = true E canViewAllCostCenters = false → ver dos departamentos OU próprias
         // 3. Se canViewAllRequests = true E canViewAllCostCenters = true → ver todas (sem filtro)
+        // 
+        // IMPORTANTE: O usuário SEMPRE deve poder ver suas próprias solicitações, independente do departamento.
+        // Se houver um filtro de departmentId aplicado (de filtros avançados), ele deve ser combinado com
+        // requesterId usando OR para garantir que as solicitações próprias apareçam.
+        
         if (userId && !canViewAllRequests) {
           // Caso 1: Ver apenas próprias solicitações
-          where.requesterId = userId;
-          logger.info('Filtrando solicitações por requesterId', { userId });
+          // CORREÇÃO: Se houver filtro de departmentId, combinar com requesterId usando OR
+          // para garantir que o usuário sempre veja suas próprias solicitações
+          if (where.departmentId) {
+            const departmentFilter = where.departmentId;
+            delete where.departmentId;
+            
+            // Criar filtro que mostra: (solicitações do departamento filtrado E do usuário) OU (todas do usuário)
+            // Na prática, como estamos no modo "apenas próprias", ignoramos o filtro de departamento
+            // e mostramos todas as solicitações do usuário
+            where.requesterId = userId;
+            logger.info('Filtrando solicitações por requesterId (filtro de departamento ignorado para próprias)', { 
+              userId, 
+              ignoredDepartmentFilter: departmentFilter 
+            });
+          } else {
+            where.requesterId = userId;
+            logger.info('Filtrando solicitações por requesterId', { userId });
+          }
         } else if (userId && canViewAllRequests && !canViewAllCostCenters && moduleName) {
           // Caso 2: Ver solicitações dos departamentos do usuário OU solicitações que ele criou
           const { ModulePermissionService } = await import('../modulePermissionService');
@@ -888,35 +909,85 @@ export class JAPFinanceService {
             permissionCanViewAllCostCenters: permission?.canViewAllCostCenters,
           });
           
+          // CORREÇÃO: Capturar filtro de departmentId existente (de filtros avançados)
+          // e incorporá-lo na lógica de permissões corretamente
+          const existingDepartmentFilter = where.departmentId;
+          if (existingDepartmentFilter) {
+            delete where.departmentId;
+          }
+          
           if (departmentIds.length > 0) {
-            // Se já existe um OR (de busca, por exemplo), precisamos envolver tudo em um AND
-            if (where.OR) {
-              // Salvar o OR existente
-              const existingOR = where.OR;
-              // Criar novo filtro que combina: (busca existente) AND (departamentos OU próprias)
-              where.AND = [
-                { OR: existingOR },
-                {
-                  OR: [
-                    { departmentId: { in: departmentIds } },
-                    { requesterId: userId }
-                  ]
-                }
-              ];
-              // Remover o OR antigo pois agora está dentro do AND
-              delete where.OR;
+            // Construir o filtro de permissões: (departamentos permitidos) OU (próprias)
+            const permissionFilter: Prisma.PaymentRequestWhereInput[] = [
+              { departmentId: { in: departmentIds } },
+              { requesterId: userId }
+            ];
+            
+            // Se há um filtro de departamento específico do usuário, combinar com a lógica de permissões
+            // O resultado deve ser: (filtro do usuário) AND (permissões)
+            // Onde permissões = (departamentos permitidos OR próprias)
+            if (existingDepartmentFilter) {
+              // O usuário quer filtrar por um departamento específico
+              // Mostrar: (solicitações do dept filtrado que estão nos permitidos) OU (próprias no dept filtrado)
+              // Simplificando: filtrar pelo departamento, mas sempre incluir as próprias
+              if (where.OR) {
+                const existingOR = where.OR;
+                where.AND = [
+                  { OR: existingOR },
+                  {
+                    OR: [
+                      { departmentId: existingDepartmentFilter },
+                      { requesterId: userId }
+                    ]
+                  },
+                  { OR: permissionFilter }
+                ];
+                delete where.OR;
+              } else {
+                where.AND = [
+                  {
+                    OR: [
+                      { departmentId: existingDepartmentFilter },
+                      { requesterId: userId }
+                    ]
+                  },
+                  { OR: permissionFilter }
+                ];
+              }
+              logger.info('Filtrando por departamento específico com permissões', { 
+                userId, 
+                departmentIds, 
+                filteredDepartment: existingDepartmentFilter 
+              });
             } else {
-              // Se não há OR existente, simplesmente criar o OR
-              where.OR = [
-                { departmentId: { in: departmentIds } },
-                { requesterId: userId }
-              ];
+              // Sem filtro de departamento específico - usar apenas permissões
+              if (where.OR) {
+                const existingOR = where.OR;
+                where.AND = [
+                  { OR: existingOR },
+                  { OR: permissionFilter }
+                ];
+                delete where.OR;
+              } else {
+                where.OR = permissionFilter;
+              }
+              logger.info('Filtrando solicitações por departamentos do usuário OU solicitações próprias', { userId, departmentIds });
             }
-            logger.info('Filtrando solicitações por departamentos do usuário OU solicitações próprias', { userId, departmentIds });
           } else {
             // Se não tem departamentos, ver apenas próprias
-            where.requesterId = userId;
-            logger.info('Usuário sem departamentos, filtrando por requesterId', { userId });
+            // Mas se há filtro de departamento, aplicar para filtrar as próprias
+            if (existingDepartmentFilter) {
+              // Usuário quer ver suas solicitações em um departamento específico
+              // Mostrar todas as próprias (o filtro de departamento é ignorado pois não tem permissão de ver por departamento)
+              where.requesterId = userId;
+              logger.info('Usuário sem departamentos, mostrando apenas próprias (filtro de departamento ignorado)', { 
+                userId,
+                ignoredDepartmentFilter: existingDepartmentFilter
+              });
+            } else {
+              where.requesterId = userId;
+              logger.info('Usuário sem departamentos, filtrando por requesterId', { userId });
+            }
           }
         }
         // Caso 3: canViewAllRequests = true E canViewAllCostCenters = true → sem filtro (ver todas)
@@ -2084,9 +2155,18 @@ export class JAPFinanceService {
       // Variável para armazenar o resultado da revalidação orçamentária (se houver)
       let budgetEvaluationResult: $Enums.PaymentBudgetStatus | null = null;
 
-      // Se o valor ou centro de custo mudou e há orçamento comprometido, precisa revalidar
+      // Verificar se a solicitação já foi paga (PAID ou CLOSED)
+      // Para solicitações pagas, o valor está em budgetSpent, não em budgetCommitted
+      const isPaidOrClosed = [PaymentRequestStatus.PAID, PaymentRequestStatus.CLOSED].includes(
+        existing.status as PaymentRequestStatusEnum
+      );
+
+      // Se o valor ou centro de custo mudou e há orçamento, precisa ajustar os saldos
       if ((amountChanged || costCenterChanged) && existing.budgetRequired) {
-        // Reverter saldo comprometido anterior se necessário
+        const oldAmount = Number(existing.grossAmount);
+        const newAmount = (data as any).amount ? Number((data as any).amount) : oldAmount;
+        
+        // Reverter saldo do centro de custo anterior se necessário
         if (existing.costCenterId) {
           const oldBalance = await (tx as any).costCenterBalance.findUnique({
             where: {
@@ -2098,23 +2178,54 @@ export class JAPFinanceService {
           });
 
           if (oldBalance) {
-            const oldAmount = Number(existing.grossAmount);
-            const newCommitted = Math.max(0, Number(oldBalance.budgetCommitted) - oldAmount);
-            const newAvailable = Number(oldBalance.budgetTotal) - newCommitted - Number(oldBalance.budgetSpent);
+            const currentCommitted = Number(oldBalance.budgetCommitted);
+            const currentSpent = Number(oldBalance.budgetSpent);
+            const budgetTotal = Number(oldBalance.budgetTotal);
 
-            await (tx as any).costCenterBalance.update({
-              where: {
-                costCenterId_budgetYear: {
-                  costCenterId: existing.costCenterId,
-                  budgetYear: new Date().getFullYear()
+            if (isPaidOrClosed) {
+              // Para solicitações PAID/CLOSED: ajustar budgetSpent
+              const newSpent = Math.max(0, currentSpent - oldAmount);
+              const newAvailable = budgetTotal - currentCommitted - newSpent;
+
+              await (tx as any).costCenterBalance.update({
+                where: {
+                  costCenterId_budgetYear: {
+                    costCenterId: existing.costCenterId,
+                    budgetYear: new Date().getFullYear()
+                  }
+                },
+                data: {
+                  budgetSpent: new Prisma.Decimal(newSpent.toFixed(2)),
+                  budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+                  updatedAt: new Date()
                 }
-              },
-              data: {
-                budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
-                budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
-                updatedAt: new Date()
-              }
-            });
+              });
+
+              logger.info('💰 Saldo do CC antigo ajustado (solicitação paga)', {
+                costCenterId: existing.costCenterId,
+                oldAmount,
+                oldSpent: currentSpent,
+                newSpent
+              });
+            } else {
+              // Para outras solicitações: ajustar budgetCommitted
+              const newCommitted = Math.max(0, currentCommitted - oldAmount);
+              const newAvailable = budgetTotal - newCommitted - currentSpent;
+
+              await (tx as any).costCenterBalance.update({
+                where: {
+                  costCenterId_budgetYear: {
+                    costCenterId: existing.costCenterId,
+                    budgetYear: new Date().getFullYear()
+                  }
+                },
+                data: {
+                  budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
+                  budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+                  updatedAt: new Date()
+                }
+              });
+            }
           }
         }
 
@@ -2130,8 +2241,8 @@ export class JAPFinanceService {
           }
         }
 
-        // Validar novo orçamento se necessário
-        if (newCostCenterId && (data as any).amount) {
+        // Atualizar o novo centro de custo
+        if (newCostCenterId) {
           const newCostCenter = await (tx as any).costCenter.findUnique({
             where: { id: newCostCenterId },
             include: {
@@ -2144,93 +2255,16 @@ export class JAPFinanceService {
 
           if (newCostCenter && newCostCenter.balances?.[0]) {
             const balance = newCostCenter.balances[0];
-            const requestedAmount = Number((data as any).amount);
+            const requestedAmount = newAmount;
             const budgetTotal = Number(balance.budgetTotal);
             const budgetCommitted = Number(balance.budgetCommitted);
-            
-            // Calcular pendingBudget: soma de solicitações pendentes do mesmo centro de custo
-            // excluindo a solicitação atual que está sendo editada
-            // Incluir apenas solicitações em status SUBMITTED (ainda não validadas)
-            // ou que têm status pendente mas não têm PaymentBudgetCheck aprovado
-            const pendingRequests = await tx.paymentRequest.findMany({
-              where: {
-                costCenterId: newCostCenterId,
-                id: { not: id }, // Excluir a solicitação atual
-                OR: [
-                  // Solicitações em SUBMITTED (ainda não validadas)
-                  {
-                    status: PaymentRequestStatus.SUBMITTED,
-                    budgetRequired: true
-                  },
-                  // Solicitações em outros status pendentes mas sem budget check aprovado
-                  {
-                    status: {
-                      in: [
-                        PaymentRequestStatus.BUDGET_APPROVED,
-                        PaymentRequestStatus.BUDGET_WARNING,
-                        PaymentRequestStatus.COMPLIANCE_PENDING
-                      ]
-                    },
-                    budgetRequired: true,
-                    budgetChecks: {
-                      none: {
-                        status: {
-                          in: [
-                            PaymentBudgetStatus.APPROVED,
-                            PaymentBudgetStatus.WARNING
-                          ]
-                        }
-                      }
-                    }
-                  }
-                ]
-              },
-              select: {
-                grossAmount: true
-              }
-            });
+            const budgetSpent = Number(balance.budgetSpent);
 
-            const pendingBudget = pendingRequests.reduce((sum, req) => {
-              return sum + Number(req.grossAmount);
-            }, 0);
-
-            // Buscar tolerance do centro de custo
-            const costCenterTolerance = newCostCenter.tolerancePercentage
-              ? Number(newCostCenter.tolerancePercentage)
-              : 0.85;
-
-            // Criar nova validação orçamentária usando budgetEngine
-            // IMPORTANTE: usar budgetTotal como availableBudget (não budgetAvailable)
-            const evaluation = evaluateBudgetScenario({
-              availableBudget: budgetTotal,
-              committedBudget: budgetCommitted,
-              pendingBudget: pendingBudget,
-              requestedAmount: requestedAmount,
-              thresholdPercentage: costCenterTolerance
-            });
-
-            // Armazenar o resultado da avaliação para uso posterior na atualização de status
-            budgetEvaluationResult = evaluation.status;
-
-            await tx.paymentBudgetCheck.create({
-              data: {
-                requestId: id,
-                status: evaluation.status,
-                availableBudget: new Prisma.Decimal(budgetTotal.toFixed(2)),
-                committedBudget: new Prisma.Decimal(budgetCommitted.toFixed(2)),
-                pendingBudget: new Prisma.Decimal(pendingBudget.toFixed(2)),
-                requestedAmount: new Prisma.Decimal(requestedAmount.toFixed(2)),
-                thresholdExceeded: evaluation.thresholdExceeded,
-                notes: 'Revalidação orçamentária após edição da solicitação.',
-                checkedBy: userId
-              }
-            });
-
-            // Atualizar saldo comprometido
-            if (evaluation.status !== PaymentBudgetStatus.REJECTED) {
-              const budgetSpent = Number(balance.budgetSpent);
-              const newCommitted = budgetCommitted + requestedAmount;
-              const newAvailable = budgetTotal - newCommitted - budgetSpent;
+            if (isPaidOrClosed) {
+              // Para solicitações PAID/CLOSED: adicionar ao budgetSpent do novo CC
+              // Não precisa de validação orçamentária pois já foi pago
+              const newSpent = budgetSpent + requestedAmount;
+              const newAvailable = budgetTotal - budgetCommitted - newSpent;
 
               await (tx as any).costCenterBalance.update({
                 where: {
@@ -2240,11 +2274,126 @@ export class JAPFinanceService {
                   }
                 },
                 data: {
-                  budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
+                  budgetSpent: new Prisma.Decimal(newSpent.toFixed(2)),
                   budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
                   updatedAt: new Date()
                 }
               });
+
+              // Criar registro de transação orçamentária para rastreabilidade
+              await (tx as any).budgetTransaction.create({
+                data: {
+                  costCenterId: newCostCenterId,
+                  requestId: id,
+                  transactionType: 'transfer',
+                  amount: new Prisma.Decimal(requestedAmount.toFixed(2)),
+                  description: `Transferência de centro de custo após edição (solicitação paga)`,
+                }
+              });
+
+              logger.info('💰 Saldo do CC novo ajustado (solicitação paga)', {
+                costCenterId: newCostCenterId,
+                amount: requestedAmount,
+                oldSpent: budgetSpent,
+                newSpent
+              });
+            } else {
+              // Para outras solicitações: validar orçamento e adicionar ao budgetCommitted
+              // Calcular pendingBudget: soma de solicitações pendentes do mesmo centro de custo
+              // excluindo a solicitação atual que está sendo editada
+              const pendingRequests = await tx.paymentRequest.findMany({
+                where: {
+                  costCenterId: newCostCenterId,
+                  id: { not: id }, // Excluir a solicitação atual
+                  OR: [
+                    // Solicitações em SUBMITTED (ainda não validadas)
+                    {
+                      status: PaymentRequestStatus.SUBMITTED,
+                      budgetRequired: true
+                    },
+                    // Solicitações em outros status pendentes mas sem budget check aprovado
+                    {
+                      status: {
+                        in: [
+                          PaymentRequestStatus.BUDGET_APPROVED,
+                          PaymentRequestStatus.BUDGET_WARNING,
+                          PaymentRequestStatus.COMPLIANCE_PENDING
+                        ]
+                      },
+                      budgetRequired: true,
+                      budgetChecks: {
+                        none: {
+                          status: {
+                            in: [
+                              PaymentBudgetStatus.APPROVED,
+                              PaymentBudgetStatus.WARNING
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                select: {
+                  grossAmount: true
+                }
+              });
+
+              const pendingBudget = pendingRequests.reduce((sum, req) => {
+                return sum + Number(req.grossAmount);
+              }, 0);
+
+              // Buscar tolerance do centro de custo
+              const costCenterTolerance = newCostCenter.tolerancePercentage
+                ? Number(newCostCenter.tolerancePercentage)
+                : 0.85;
+
+              // Criar nova validação orçamentária usando budgetEngine
+              // IMPORTANTE: usar budgetTotal como availableBudget (não budgetAvailable)
+              const evaluation = evaluateBudgetScenario({
+                availableBudget: budgetTotal,
+                committedBudget: budgetCommitted,
+                pendingBudget: pendingBudget,
+                requestedAmount: requestedAmount,
+                thresholdPercentage: costCenterTolerance
+              });
+
+              // Armazenar o resultado da avaliação para uso posterior na atualização de status
+              budgetEvaluationResult = evaluation.status;
+
+              await tx.paymentBudgetCheck.create({
+                data: {
+                  requestId: id,
+                  status: evaluation.status,
+                  availableBudget: new Prisma.Decimal(budgetTotal.toFixed(2)),
+                  committedBudget: new Prisma.Decimal(budgetCommitted.toFixed(2)),
+                  pendingBudget: new Prisma.Decimal(pendingBudget.toFixed(2)),
+                  requestedAmount: new Prisma.Decimal(requestedAmount.toFixed(2)),
+                  thresholdExceeded: evaluation.thresholdExceeded,
+                  notes: 'Revalidação orçamentária após edição da solicitação.',
+                  checkedBy: userId
+                }
+              });
+
+              // Atualizar saldo comprometido
+              if (evaluation.status !== PaymentBudgetStatus.REJECTED) {
+                const newCommitted = budgetCommitted + requestedAmount;
+                const newAvailable = budgetTotal - newCommitted - budgetSpent;
+
+                await (tx as any).costCenterBalance.update({
+                  where: {
+                    costCenterId_budgetYear: {
+                      costCenterId: newCostCenterId,
+                      budgetYear: new Date().getFullYear()
+                    }
+                  },
+                  data: {
+                    budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
+                    budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+                    updatedAt: new Date()
+                  }
+                });
+              }
             }
           }
         }
