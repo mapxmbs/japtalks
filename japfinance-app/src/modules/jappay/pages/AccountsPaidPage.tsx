@@ -39,7 +39,11 @@ export const AccountsPaidPage = () => {
   const isAdmin = user?.role === 'admin';
   const [searchParams, setSearchParams] = useSearchParams();
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
-  const [allRequests, setAllRequests] = useState<PaymentRequest[]>([]);
+  const [summaryData, setSummaryData] = useState<{
+    total: number;
+    totalAmount: number;
+    countsByStatus: Array<{ status: string; count: number; amount: number }>;
+  } | null>(null);
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [selectedRequestForHistory, setSelectedRequestForHistory] = useState<PaymentRequest | null>(null);
   const [selectedRequestForReceipt, setSelectedRequestForReceipt] = useState<PaymentRequest | null>(null);
@@ -142,17 +146,25 @@ export const AccountsPaidPage = () => {
         backendStatusFilter = ACCOUNTS_PAID_STATUSES;
       }
       
-      // Buscar lista paginada (não precisa mais buscar tudo)
-      const response = await japFinanceApi.listRequests({
-        status: backendStatusFilter,
-        page,
-        limit: 20,
-        search: searchTerm || undefined,
-        excludePaymentMethod: 'CARD',
-        sortBy: sortBy || 'dueDate',
-        sortOrder: sortBy ? sortOrder : 'asc',
-        ...advancedFilters,
-      });
+      // Buscar lista paginada e summary em paralelo
+      const [response, summary] = await Promise.all([
+        japFinanceApi.listRequests({
+          status: backendStatusFilter,
+          page,
+          limit: 20,
+          search: searchTerm || undefined,
+          excludePaymentMethod: 'CARD',
+          sortBy: sortBy || 'dueDate',
+          sortOrder: sortBy ? sortOrder : 'asc',
+          ...advancedFilters,
+        }),
+        japFinanceApi.getRequestsSummary({
+          status: ACCOUNTS_PAID_STATUSES,
+          search: searchTerm || undefined,
+          excludePaymentMethod: 'CARD',
+          ...advancedFilters,
+        })
+      ]);
       
       // Filtrar no frontend para garantir que "Em Andamento" só mostre o que tem pagamentos
       const filteredData = response.data.filter(req => {
@@ -169,29 +181,8 @@ export const AccountsPaidPage = () => {
       setRequests(filteredData);
       setTotal(response.pagination?.total || filteredData.length);
       
-      // Buscar todos os dados para calcular métricas corretamente
-      try {
-        const allDataResponse = await japFinanceApi.listRequests({
-          status: ACCOUNTS_PAID_STATUSES,
-          limit: 200, // Limitar para performance
-          search: searchTerm || undefined,
-          excludePaymentMethod: 'CARD',
-          ...advancedFilters,
-        });
-        // Aplicar o mesmo filtro para allRequests
-        const allFiltered = allDataResponse.data.filter(req => {
-          const hasInstallments = req.installments && req.installments.length > 0;
-          const hasPaidInstallments = hasInstallments && req.installments!.some(i => i.paidAt !== null);
-          if (req.status === 'SCHEDULED') {
-            return hasPaidInstallments;
-          }
-          return true;
-        });
-        setAllRequests(allFiltered);
-      } catch (err) {
-        console.warn('Erro ao buscar dados para métricas:', err);
-        setAllRequests(filteredData);
-      }
+      // Usar o summary para métricas
+      setSummaryData(summary);
     } catch (error) {
       console.error(error);
       toast.error('Erro ao carregar contas pagas.');
@@ -600,16 +591,28 @@ export const AccountsPaidPage = () => {
   };
 
   const tabCounts = useMemo(() => {
-    // Usar allRequests para calcular métricas corretas (todos os dados, não apenas a página atual)
+    // Usar summaryData da API para calcular métricas corretas
+    if (!summaryData?.countsByStatus) {
+      return { all: 0, completed: 0, in_progress: 0 };
+    }
+    
+    const paidCount = summaryData.countsByStatus.find(s => s.status === 'PAID')?.count || 0;
+    const closedCount = summaryData.countsByStatus.find(s => s.status === 'CLOSED')?.count || 0;
+    const scheduledCount = summaryData.countsByStatus.find(s => s.status === 'SCHEDULED')?.count || 0;
+    
+    // Para "in_progress", usamos os requests filtrados da página atual
+    // (porque o summary não tem informação sobre parcelas)
+    const inProgressCount = requests.filter(req => {
+      const hasInstallments = req.installments && req.installments.length > 0;
+      return hasInstallments && !isRequestCompleted(req);
+    }).length;
+    
     return {
-      all: allRequests.length,
-      completed: allRequests.filter(isRequestCompleted).length,
-      in_progress: allRequests.filter(req => {
-        const hasInstallments = req.installments && req.installments.length > 0;
-        return hasInstallments && !isRequestCompleted(req);
-      }).length,
+      all: paidCount + closedCount + scheduledCount,
+      completed: paidCount + closedCount,
+      in_progress: inProgressCount,
     };
-  }, [allRequests]);
+  }, [summaryData, requests]);
 
   const tabsWithCounts = useMemo(() => 
     ACCOUNTS_PAID_TABS.map(tab => ({
@@ -621,20 +624,16 @@ export const AccountsPaidPage = () => {
     const fullyPaid = tabCounts.completed;
     const partiallyPaid = tabCounts.in_progress;
     
-    // Valor total pago (apenas o que já saiu do caixa, não o bruto da solicitação)
-    // Usar allRequests para calcular corretamente
-    const totalPaidValue = allRequests.reduce((acc, req) => {
-      if (req.installments && req.installments.length > 0) {
-        const paidInstallmentsSum = req.installments
-          .filter(i => i.paidAt !== null)
-          .reduce((sum, inst) => sum + inst.amount, 0);
-        return acc + paidInstallmentsSum;
-      }
-      return req.status === 'PAID' || req.status === 'CLOSED' ? acc + (req.amount || req.grossAmount) : acc;
-    }, 0);
+    // Valor total pago - usar o amount do summary para PAID e CLOSED
+    let totalPaidValue = 0;
+    if (summaryData?.countsByStatus) {
+      const paidAmount = summaryData.countsByStatus.find(s => s.status === 'PAID')?.amount || 0;
+      const closedAmount = summaryData.countsByStatus.find(s => s.status === 'CLOSED')?.amount || 0;
+      totalPaidValue = paidAmount + closedAmount;
+    }
 
     return { fullyPaid, partiallyPaid, totalPaidValue };
-  }, [allRequests, tabCounts]);
+  }, [summaryData, tabCounts]);
 
 
   return (

@@ -48,8 +48,12 @@ export const AccountsPayablePage = () => {
     return `${year}-${month}-${day}T12:00:00.000Z`;
   };
   const [searchParams, setSearchParams] = useSearchParams();
-  const [allRequests, setAllRequests] = useState<PaymentRequest[]>([]);
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
+  const [summaryData, setSummaryData] = useState<{
+    total: number;
+    totalAmount: number;
+    countsByStatus: Array<{ status: string; count: number; amount: number }>;
+  } | null>(null);
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [selectedRequestForHistory, setSelectedRequestForHistory] = useState<PaymentRequest | null>(null);
   const [selectedRequestForPayment, setSelectedRequestForPayment] = useState<PaymentRequest | null>(null);
@@ -139,20 +143,8 @@ export const AccountsPayablePage = () => {
       setRequests(filteredData);
       setTotal(response.pagination?.total || filteredData.length);
       
-      // Buscar todos os dados para calcular métricas corretamente (incluindo AWAITING_SCHEDULING)
-      try {
-        const allDataResponse = await japFinanceApi.listRequests({
-          status: ACCOUNTS_PAYABLE_STATUSES,
-          limit: 200, // Limitar para performance
-          search: searchTerm || undefined,
-          excludePaymentMethod: 'CARD',
-          ...advancedFilters,
-        });
-        setAllRequests(allDataResponse.data);
-      } catch (err) {
-        console.warn('Erro ao buscar dados para métricas:', err);
-        setAllRequests(filteredData);
-      }
+      // Usar os dados do summary para as métricas (já foi buscado em paralelo)
+      setSummaryData(summary);
       
     } catch (error) {
       console.error(error);
@@ -237,32 +229,22 @@ export const AccountsPayablePage = () => {
     }
   }, [tabFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
 
-  // Calcular totais para as abas
+  // Calcular totais para as abas usando o summary da API
   const tabCounts = useMemo(() => {
-    const pending = allRequests.filter((item) => {
-      // Se tem parcelas, verificar se há parcelas não pagas
-      if (item.installments && item.installments.length > 0) {
-        const unpaidInstallments = item.installments.filter(i => !i.paidAt);
-        // Só contar como pendente se tem parcelas não pagas E está em SCHEDULED (já programado)
-        return unpaidInstallments.length > 0 && item.status === 'SCHEDULED';
-      }
-      // Para solicitações sem parcelas, apenas SCHEDULED (já programado)
-      // AWAITING_SCHEDULING deve aparecer apenas em "Programação de Pagamentos"
-      return item.status === 'SCHEDULED';
-    }).length;
+    if (!summaryData?.countsByStatus) {
+      return { pending: 0, completed: 0 };
+    }
     
-    const completed = allRequests.filter((item) => {
-      // Se tem parcelas, só contar como concluído se TODAS foram pagas
-      if (item.installments && item.installments.length > 0) {
-        const unpaidInstallments = item.installments.filter(i => !i.paidAt);
-        return unpaidInstallments.length === 0 && (item.status === 'PAID' || item.status === 'CLOSED');
-      }
-      // Para solicitações sem parcelas, usar filtro de status padrão
-      return item.status === 'PAID' || item.status === 'CLOSED';
-    }).length;
+    // Contar por status do summary da API
+    const scheduledCount = summaryData.countsByStatus.find(s => s.status === 'SCHEDULED')?.count || 0;
+    const paidCount = summaryData.countsByStatus.find(s => s.status === 'PAID')?.count || 0;
+    const closedCount = summaryData.countsByStatus.find(s => s.status === 'CLOSED')?.count || 0;
     
-    return { pending, completed };
-  }, [allRequests]);
+    return { 
+      pending: scheduledCount,  // Solicitações SCHEDULED
+      completed: paidCount + closedCount  // Solicitações PAID ou CLOSED
+    };
+  }, [summaryData]);
 
   const accountsPayableTabsWithCounts: FilterTab[] = useMemo(() => [
     { id: 'pending', label: 'Pendente', variant: 'warning', count: tabCounts.pending },
@@ -278,8 +260,8 @@ export const AccountsPayablePage = () => {
   // Abrir modal de detalhes se houver requestId na query string (vindo de notificação)
   useEffect(() => {
     const requestId = searchParams.get('requestId');
-    if (requestId && allRequests.length > 0) {
-      const request = allRequests.find(r => r.id === requestId);
+    if (requestId && requests.length > 0) {
+      const request = requests.find(r => r.id === requestId);
       if (request) {
         setSelectedRequestForDetails(request);
         // Limpar query param após abrir o modal
@@ -288,7 +270,7 @@ export const AccountsPayablePage = () => {
         setSearchParams(newSearchParams, { replace: true });
       }
     }
-  }, [searchParams, allRequests, setSearchParams]);
+  }, [searchParams, requests, setSearchParams]);
 
   const openMarkAsPaid = async (request: PaymentRequest) => {
     try {
@@ -402,48 +384,26 @@ export const AccountsPayablePage = () => {
   });
 
   const summary = useMemo(() => {
-    // Usar allRequests para calcular métricas corretas (todos os dados, não apenas a página atual)
-    // Contar AWAITING_SCHEDULING para o card "Aguardando programação"
-    const awaiting = allRequests.filter((item) => item.status === 'AWAITING_SCHEDULING').length;
+    // Usar summaryData da API para calcular métricas corretas
+    if (!summaryData?.countsByStatus) {
+      return { awaiting: 0, scheduled: 0, totalValue: 0 };
+    }
     
-    const scheduled = allRequests.filter((item) => {
-      if (item.status === 'SCHEDULED') {
-        // Se tem parcelas, verificar se há parcelas não pagas
-        if (item.installments && item.installments.length > 0) {
-          const unpaidInstallments = item.installments.filter(i => !i.paidAt);
-          return unpaidInstallments.length > 0;
-        }
-        return true;
-      }
-      return false;
-    }).length;
+    // Buscar contagens por status
+    const awaitingData = summaryData.countsByStatus.find(s => s.status === 'AWAITING_SCHEDULING');
+    const scheduledData = summaryData.countsByStatus.find(s => s.status === 'SCHEDULED');
     
-    // Valor total: somar todas as solicitações pendentes (SCHEDULED com parcelas não pagas)
-    const totalValue = allRequests.reduce((acc, curr) => {
-      // Incluir apenas solicitações SCHEDULED (pendentes de pagamento)
-      if (curr.status === 'SCHEDULED') {
-        // Se tem parcelas, verificar se há parcelas não pagas
-        if (curr.installments && curr.installments.length > 0) {
-          const unpaidInstallments = curr.installments.filter(i => !i.paidAt);
-          if (unpaidInstallments.length > 0) {
-            // Somar apenas o valor das parcelas não pagas
-            const unpaidAmount = unpaidInstallments.reduce((sum, inst) => sum + inst.amount, 0);
-            return acc + unpaidAmount;
-          }
-          return acc;
-        }
-        // Sem parcelas, somar o valor total da solicitação
-        return acc + (curr.grossAmount || curr.amount || 0);
-      }
-      return acc;
-    }, 0);
+    const awaiting = awaitingData?.count || 0;
+    const scheduled = scheduledData?.count || 0;
+    // O valor total é a soma dos valores das solicitações SCHEDULED (pendentes de pagamento)
+    const totalValue = scheduledData?.amount || 0;
     
     return { 
       awaiting, 
       scheduled, 
       totalValue 
     };
-  }, [allRequests]);
+  }, [summaryData]);
 
   return (
     <div className="space-y-8">
