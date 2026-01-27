@@ -53,6 +53,10 @@ export interface GoogleDriveIntegrationConfig {
   folderId: string;
   fileName?: string;
   events: Array<'submission' | 'approval' | 'rejection'>;
+  // OAuth tokens (opcionais - podem vir do FormIntegration)
+  accessToken?: string;
+  refreshToken?: string;
+  tokenExpiry?: Date | string;
 }
 
 export interface GoogleSheetsIntegrationConfig {
@@ -60,6 +64,10 @@ export interface GoogleSheetsIntegrationConfig {
   spreadsheetId: string;
   sheetName?: string;
   events: Array<'submission' | 'approval' | 'rejection'>;
+  // OAuth tokens (opcionais - podem vir do FormIntegration)
+  accessToken?: string;
+  refreshToken?: string;
+  tokenExpiry?: Date | string;
 }
 
 export interface GoogleCalendarIntegrationConfig {
@@ -68,6 +76,10 @@ export interface GoogleCalendarIntegrationConfig {
   eventTitle?: string;
   eventDescription?: string;
   events: Array<'submission' | 'approval' | 'rejection'>;
+  // OAuth tokens (opcionais - podem vir do FormIntegration)
+  accessToken?: string;
+  refreshToken?: string;
+  tokenExpiry?: Date | string;
 }
 
 /**
