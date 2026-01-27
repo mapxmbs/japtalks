@@ -245,15 +245,20 @@ router.get('/requests/counts', requireModuleAccess('jappay'), async (req: Reques
       canViewAllRequests
     });
 
+    // Normalizar status para array de strings
+    const statusArray = status 
+      ? (Array.isArray(status) ? status.map(s => String(s)) : [String(status)])
+      : undefined;
+
     const counts = await withCache(
       requestsCache,
       cacheKey,
       () => JAPFinanceService.getRequestCountsByStatus({
-        status: status ? (Array.isArray(status) ? status : [status]) : undefined,
+        status: statusArray,
         search: search as string,
         excludePaymentMethod: excludePaymentMethod as string,
       }, userId, canViewAllRequests),
-      20 // 20 segundos de cache
+      { ttl: 20 } // 20 segundos de cache
     );
 
     return res.json({
