@@ -228,7 +228,10 @@ export const AccountsPaidPage = () => {
         // OTIMIZAÇÃO: Limitar a 500 itens para relatórios (melhor performance)
         if (allRequests.length >= 500) {
           hasMore = false;
-          toast.info('Relatório limitado aos primeiros 500 registros para melhor performance.');
+          toast('Relatório limitado aos primeiros 500 registros para melhor performance.', {
+            icon: 'ℹ️',
+            duration: 4000,
+          });
         }
       }
 
