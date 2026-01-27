@@ -1178,9 +1178,17 @@ export const PaymentRequestsPage = () => {
 
   // Ordenar solicitações por prioridade de status + data
   // Prioridade: 1-Reprovadas, 2-Pendentes, 3-Concluídas, 4-Canceladas
+  // NOTA: Ordenação por prioridade só é aplicada para filtro "Todas"
+  //       Para filtros específicos, mantém a ordem do backend (por data)
   const sortedRequests = useMemo(() => {
     if (requests.length === 0) return [];
     
+    // Para filtros específicos, manter ordem do backend (já ordenado por createdAt)
+    if (statusFilter !== 'all') {
+      return requests;
+    }
+    
+    // Para filtro "Todas", ordenar por prioridade de status
     return [...requests].sort((a, b) => {
       // Primeiro: ordenar por prioridade de status
       const priorityA = getStatusPriority(a);
@@ -1195,7 +1203,7 @@ export const PaymentRequestsPage = () => {
       const dateB = new Date(b.createdAt).getTime();
       return dateB - dateA;
     });
-  }, [requests, getStatusPriority]);
+  }, [requests, statusFilter, getStatusPriority]);
 
   return (
     <div className="space-y-6">
