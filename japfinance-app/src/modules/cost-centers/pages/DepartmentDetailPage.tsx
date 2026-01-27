@@ -22,6 +22,7 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { costCentersApi } from '../../../services/japFinanceApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
+import { CostCenterExpenses } from '../components/CostCenterExpenses';
 
 interface CostCenter {
   id: string;
@@ -484,6 +485,11 @@ export const DepartmentDetailPage = () => {
           title="Nenhum centro de custo encontrado"
           description={`Nenhum centro de custo cadastrado para o ano ${selectedYear}.`}
         />
+      )}
+
+      {/* Seção de Gastos (Pipeline) */}
+      {costCenter && (
+        <CostCenterExpenses costCenterId={costCenter.id} year={selectedYear} />
       )}
     </div>
   );

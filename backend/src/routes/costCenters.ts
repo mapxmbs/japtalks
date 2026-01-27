@@ -1420,5 +1420,78 @@ router.delete('/expense-units/:id', requireRole(['admin']), async (req: Authenti
   }
 });
 
+// GET /api/cost-centers/cost-centers/:costCenterId/requests
+// Lista e agrega solicitações por centro de custo (com filtros e estatísticas)
+router.get('/cost-centers/:costCenterId/requests', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { costCenterId } = req.params;
+    const userId = req.user?.id;
+
+    if (!costCenterId) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID do centro de custo é obrigatório',
+      });
+    }
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado',
+      });
+    }
+
+    // Parse query params
+    const year = req.query['year'] ? Number(req.query['year']) : new Date().getFullYear();
+    const dueStart = req.query['dueStart'] as string | undefined;
+    const dueEnd = req.query['dueEnd'] as string | undefined;
+    const itemId = req.query['itemId'] as string | undefined;
+    const category = req.query['category'] as string | undefined;
+    const supplierName = req.query['supplierName'] as string | undefined;
+    const status = req.query['status'] ? 
+      (Array.isArray(req.query['status']) ? req.query['status'] : [req.query['status']]) as string[] 
+      : undefined;
+    const page = req.query['page'] ? Number(req.query['page']) : 1;
+    const limit = req.query['limit'] ? Number(req.query['limit']) : 20;
+
+    const { CostCenterAnalyticsService } = await import('../services/japfinance/costCenterAnalyticsService');
+    
+    // Build filters object, only including defined values
+    const filters: any = {
+      costCenterId,
+      page,
+      limit,
+    };
+    
+    if (!dueStart && !dueEnd) {
+      filters.year = year;
+    }
+    if (dueStart) filters.dueStart = dueStart;
+    if (dueEnd) filters.dueEnd = dueEnd;
+    if (itemId) filters.itemId = itemId;
+    if (category) filters.category = category;
+    if (supplierName) filters.supplierName = supplierName;
+    if (status) filters.status = status;
+    
+    const result = await CostCenterAnalyticsService.listRequests(
+      filters,
+      userId
+    );
+
+    return res.json({
+      success: true,
+      ...result,
+    });
+  } catch (error: any) {
+    logger.error('Erro ao listar solicitações do centro de custo:', error);
+    const message = error?.message ?? 'Erro interno ao listar solicitações';
+    const statusCode = message.includes('permissão') ? 403 : message.includes('não encontrado') ? 404 : 500;
+    return res.status(statusCode).json({
+      success: false,
+      message,
+    });
+  }
+});
+
 export default router;
 
