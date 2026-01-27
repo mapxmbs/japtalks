@@ -221,15 +221,10 @@ export const AccountsPaidPage = () => {
 
         // Filtrar por statusFilter se necessário
         let finalData = filteredData;
-        if (statusFilter === 'completed') {
-          finalData = filteredData.filter(req => isRequestCompleted(req));
-        } else if (statusFilter === 'in_progress') {
-          finalData = filteredData.filter(req => {
-            const hasInstallments = req.installments && req.installments.length > 0;
-            const hasPaidInstallments = hasInstallments && req.installments!.some(i => i.paidAt !== null);
-            const hasUnpaidInstallments = hasInstallments && req.installments!.some(i => i.paidAt === null);
-            return hasPaidInstallments && hasUnpaidInstallments;
-          });
+        if (statusFilter === 'to_launch') {
+          finalData = filteredData.filter(req => !req.invoiceLaunched);
+        } else if (statusFilter === 'launched_nf') {
+          finalData = filteredData.filter(req => req.invoiceLaunched === true);
         }
 
         allRequests.push(...finalData);
@@ -316,7 +311,7 @@ export const AccountsPaidPage = () => {
         // A Lançar: NF ainda não foi lançada
         return !req.invoiceLaunched;
       }
-      if (statusFilter === 'launched') {
+      if (statusFilter === 'launched_nf') {
         // Lançados: NF já foi lançada
         return req.invoiceLaunched === true;
       }
