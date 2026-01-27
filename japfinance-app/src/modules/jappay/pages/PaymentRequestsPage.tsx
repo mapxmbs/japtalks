@@ -1176,11 +1176,26 @@ export const PaymentRequestsPage = () => {
     return 2;
   }, []);
 
-  // OTIMIZAÇÃO: Agora usa sempre `requests` do backend (já ordenado por createdAt desc)
-  // Não precisa mais de ordenação em memória, o backend já retorna ordenado
+  // Ordenar solicitações por prioridade de status + data
+  // Prioridade: 1-Reprovadas, 2-Pendentes, 3-Concluídas, 4-Canceladas
   const sortedRequests = useMemo(() => {
-    return requests; // Backend já ordena por createdAt desc
-  }, [requests]);
+    if (requests.length === 0) return [];
+    
+    return [...requests].sort((a, b) => {
+      // Primeiro: ordenar por prioridade de status
+      const priorityA = getStatusPriority(a);
+      const priorityB = getStatusPriority(b);
+      
+      if (priorityA !== priorityB) {
+        return priorityA - priorityB; // Menor número = maior prioridade (aparece primeiro)
+      }
+
+      // Dentro da mesma categoria, ordenar por data (mais recente primeiro)
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
+      return dateB - dateA;
+    });
+  }, [requests, getStatusPriority]);
 
   return (
     <div className="space-y-6">
