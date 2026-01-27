@@ -1003,12 +1003,10 @@ export class JAPFinanceService {
       'dueDate': 'dueDate',
       'supplier': 'supplierName',
       'costCenter': 'costCenter',
-      'statusPriority': 'statusPriority', // Ordenação especial por prioridade de status
     };
 
     // Construir orderBy
-    let orderBy: Prisma.PaymentRequestOrderByWithRelationInput | Prisma.PaymentRequestOrderByWithRelationInput[] = { createdAt: 'desc' }; // Default
-    let useStatusPrioritySort = false;
+    let orderBy: Prisma.PaymentRequestOrderByWithRelationInput = { createdAt: 'desc' }; // Default
     
     if (filters.sortBy && columnMapping[filters.sortBy]) {
       const field = columnMapping[filters.sortBy];
@@ -1043,10 +1041,6 @@ export class JAPFinanceService {
         case 'costCenter':
           orderBy = { costCenter: direction };
           break;
-        case 'statusPriority':
-          // Ordenação especial: usar raw query para ordenar por prioridade de status
-          useStatusPrioritySort = true;
-          break;
         default:
           // Manter default
           break;
@@ -1058,67 +1052,23 @@ export class JAPFinanceService {
       where: JSON.stringify(where),
       skip,
       limit,
-      orderBy: JSON.stringify(orderBy),
-      useStatusPrioritySort
+      orderBy: JSON.stringify(orderBy)
     });
 
-    let requests: any[];
-    let total: number;
-
-    if (useStatusPrioritySort) {
-      // Ordenação GLOBAL por prioridade de status
-      // Para funcionar globalmente: buscar TODOS os registros, ordenar, depois paginar
-      // Limite máximo de 500 registros para performance
-      const MAX_RECORDS_FOR_PRIORITY_SORT = 500;
-      
-      // Função para obter prioridade do status
-      const getStatusPriority = (status: string): number => {
-        if (status === 'BUDGET_REJECTED' || status === 'COMPLIANCE_REJECTED') return 1;
-        if (status === 'PAID' || status === 'CLOSED') return 3;
-        if (status === 'CANCELED') return 4;
-        return 2; // Todos os outros são considerados "pendentes"
-      };
-
-      // Buscar TODOS os registros (até o limite) SEM paginação
-      const allRequests = await prisma.paymentRequest.findMany({
+    // Executar queries em paralelo para melhor performance
+    const [requests, total] = await Promise.all([
+      prisma.paymentRequest.findMany({
         where,
-        include: PAYMENT_REQUEST_LIST_INCLUDE,
-        orderBy: { createdAt: 'desc' },
-        take: MAX_RECORDS_FOR_PRIORITY_SORT // Limitar para performance
-      });
-
-      total = await prisma.paymentRequest.count({ where });
-
-      // Ordenar TODOS por prioridade de status
-      const sortedRequests = allRequests.sort((a: any, b: any) => {
-        const priorityA = getStatusPriority(a.status);
-        const priorityB = getStatusPriority(b.status);
-        
-        if (priorityA !== priorityB) {
-          return priorityA - priorityB;
-        }
-        
-        // Dentro da mesma prioridade, ordenar por data (mais recente primeiro)
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      });
-
-      // Aplicar paginação APÓS a ordenação
-      requests = sortedRequests.slice(skip, skip + limit);
-      
-      logger.info(`Ordenação por prioridade: ${allRequests.length} registros carregados, retornando ${requests.length} após paginação`);
-    } else {
-      // Ordenação padrão usando Prisma
-      [requests, total] = await Promise.all([
-        prisma.paymentRequest.findMany({
-          where,
-          include: PAYMENT_REQUEST_LIST_INCLUDE,
-          orderBy,
-          skip,
-          take: limit
-        }),
-        prisma.paymentRequest.count({ where })
-      ]);
-    }
+        include: PAYMENT_REQUEST_LIST_INCLUDE, // Usar include leve para listagem
+        orderBy,
+        skip,
+        take: limit
+      }),
+      // Count otimizado - Prisma já otimiza internamente
+      prisma.paymentRequest.count({ 
+        where,
+      })
+    ]);
 
     logger.info('Query executada com sucesso:', {
       requestsCount: requests.length,
