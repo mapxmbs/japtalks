@@ -26,12 +26,11 @@ import { isRequestCompleted } from '../../../utils/status';
 
 const ACCOUNTS_PAID_STATUSES: PaymentRequestStatus[] = ['PAID', 'CLOSED', 'SCHEDULED'];
 
-type AccountsPaidFilterKey = 'all' | 'completed' | 'in_progress';
+type AccountsPaidFilterKey = 'to_launch' | 'launched';
 
 const ACCOUNTS_PAID_TABS: FilterTab[] = [
-  { id: 'all', label: 'Todas' },
-  { id: 'completed', label: 'Concluídas', variant: 'success' },
-  { id: 'in_progress', label: 'Em Andamento', variant: 'info' },
+  { id: 'to_launch', label: 'A Lançar', variant: 'warning' },
+  { id: 'launched', label: 'Lançados (NF)', variant: 'success' },
 ];
 
 export const AccountsPaidPage = () => {
@@ -57,7 +56,7 @@ export const AccountsPaidPage = () => {
   const [isUploading, setIsUploading] = useState(false);
   const [isLoadingReceipts, setIsLoadingReceipts] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<AccountsPaidFilterKey>('all');
+  const [statusFilter, setStatusFilter] = useState<AccountsPaidFilterKey>('to_launch');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [updatingInvoiceLaunched, setUpdatingInvoiceLaunched] = useState<string | null>(null);
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
@@ -136,20 +135,11 @@ export const AccountsPaidPage = () => {
     try {
       setIsLoading(true);
       
-      // Determinar statuses baseado no filtro selecionado para otimizar a query do backend
-      let backendStatusFilter: PaymentRequestStatus[] = [];
-      if (statusFilter === 'completed') {
-        backendStatusFilter = ['PAID', 'CLOSED'];
-      } else if (statusFilter === 'in_progress') {
-        backendStatusFilter = ['SCHEDULED'];
-      } else {
-        backendStatusFilter = ACCOUNTS_PAID_STATUSES;
-      }
-      
+      // Buscar todos os pagamentos realizados (PAID, CLOSED, SCHEDULED com pagamentos)
       // Buscar lista paginada e summary em paralelo
       const [response, summary] = await Promise.all([
         japFinanceApi.listRequests({
-          status: backendStatusFilter,
+          status: ACCOUNTS_PAID_STATUSES,
           page,
           limit: 20,
           search: searchTerm || undefined,
@@ -166,16 +156,22 @@ export const AccountsPaidPage = () => {
         })
       ]);
       
-      // Filtrar no frontend para garantir que "Em Andamento" só mostre o que tem pagamentos
+      // Filtrar solicitações que têm pagamentos realizados (incluindo SCHEDULED com parcelas pagas)
       const filteredData = response.data.filter(req => {
         const hasInstallments = req.installments && req.installments.length > 0;
         const hasPaidInstallments = hasInstallments && req.installments!.some(i => i.paidAt !== null);
         
+        // Incluir PAID e CLOSED sempre
+        if (req.status === 'PAID' || req.status === 'CLOSED') {
+          return true;
+        }
+        
+        // Incluir SCHEDULED apenas se tiver parcelas pagas
         if (req.status === 'SCHEDULED') {
           return hasPaidInstallments;
         }
         
-        return true;
+        return false;
       });
 
       setRequests(filteredData);
@@ -189,7 +185,7 @@ export const AccountsPaidPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [statusFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
+  }, [searchTerm, advancedFilters, sortBy, sortOrder]);
 
   // Função para buscar todos os dados para relatório (ignorando paginação)
   const fetchAllDataForReport = useCallback(async (): Promise<PaymentRequest[]> => {
@@ -314,15 +310,15 @@ export const AccountsPaidPage = () => {
   }, [fetchRequests]);
 
   const displayRequests = useMemo(() => {
-    if (statusFilter === 'all') return requests;
-
+    // Filtrar por status de lançamento da NF
     return requests.filter(req => {
-      if (statusFilter === 'completed') {
-        return isRequestCompleted(req);
+      if (statusFilter === 'to_launch') {
+        // A Lançar: NF ainda não foi lançada
+        return !req.invoiceLaunched;
       }
-      if (statusFilter === 'in_progress') {
-        const hasInstallments = req.installments && req.installments.length > 0;
-        return hasInstallments && !isRequestCompleted(req);
+      if (statusFilter === 'launched') {
+        // Lançados: NF já foi lançada
+        return req.invoiceLaunched === true;
       }
       return true;
     });
@@ -591,28 +587,15 @@ export const AccountsPaidPage = () => {
   };
 
   const tabCounts = useMemo(() => {
-    // Usar summaryData da API para calcular métricas corretas
-    if (!summaryData?.countsByStatus) {
-      return { all: 0, completed: 0, in_progress: 0 };
-    }
-    
-    const paidCount = summaryData.countsByStatus.find(s => s.status === 'PAID')?.count || 0;
-    const closedCount = summaryData.countsByStatus.find(s => s.status === 'CLOSED')?.count || 0;
-    const scheduledCount = summaryData.countsByStatus.find(s => s.status === 'SCHEDULED')?.count || 0;
-    
-    // Para "in_progress", usamos os requests filtrados da página atual
-    // (porque o summary não tem informação sobre parcelas)
-    const inProgressCount = requests.filter(req => {
-      const hasInstallments = req.installments && req.installments.length > 0;
-      return hasInstallments && !isRequestCompleted(req);
-    }).length;
+    // Contar por status de lançamento da NF
+    const toLaunch = requests.filter(req => !req.invoiceLaunched).length;
+    const launched = requests.filter(req => req.invoiceLaunched === true).length;
     
     return {
-      all: paidCount + closedCount + scheduledCount,
-      completed: paidCount + closedCount,
-      in_progress: inProgressCount,
+      to_launch: toLaunch,
+      launched: launched,
     };
-  }, [summaryData, requests]);
+  }, [requests]);
 
   const tabsWithCounts = useMemo(() => 
     ACCOUNTS_PAID_TABS.map(tab => ({
@@ -621,19 +604,40 @@ export const AccountsPaidPage = () => {
     })), [tabCounts]);
 
   const summary = useMemo(() => {
-    const fullyPaid = tabCounts.completed;
-    const partiallyPaid = tabCounts.in_progress;
+    const toLaunchCount = tabCounts.to_launch;
+    const launchedCount = tabCounts.launched;
     
-    // Valor total pago - usar o amount do summary para PAID e CLOSED
-    let totalPaidValue = 0;
-    if (summaryData?.countsByStatus) {
-      const paidAmount = summaryData.countsByStatus.find(s => s.status === 'PAID')?.amount || 0;
-      const closedAmount = summaryData.countsByStatus.find(s => s.status === 'CLOSED')?.amount || 0;
-      totalPaidValue = paidAmount + closedAmount;
-    }
+    // Calcular valores por status de NF
+    const toLaunchValue = requests
+      .filter(req => !req.invoiceLaunched)
+      .reduce((acc, req) => {
+        // Somar valor pago (parcelas pagas ou valor total se PAID/CLOSED)
+        if (req.installments && req.installments.length > 0) {
+          const paidSum = req.installments
+            .filter(i => i.paidAt !== null)
+            .reduce((sum, inst) => sum + inst.amount, 0);
+          return acc + paidSum;
+        }
+        return acc + (req.amount || req.grossAmount || 0);
+      }, 0);
+    
+    const launchedValue = requests
+      .filter(req => req.invoiceLaunched === true)
+      .reduce((acc, req) => {
+        // Somar valor pago (parcelas pagas ou valor total se PAID/CLOSED)
+        if (req.installments && req.installments.length > 0) {
+          const paidSum = req.installments
+            .filter(i => i.paidAt !== null)
+            .reduce((sum, inst) => sum + inst.amount, 0);
+          return acc + paidSum;
+        }
+        return acc + (req.amount || req.grossAmount || 0);
+      }, 0);
+    
+    const totalPaidValue = toLaunchValue + launchedValue;
 
-    return { fullyPaid, partiallyPaid, totalPaidValue };
-  }, [summaryData, tabCounts]);
+    return { toLaunchCount, launchedCount, toLaunchValue, launchedValue, totalPaidValue };
+  }, [requests, tabCounts]);
 
 
   return (
@@ -709,19 +713,19 @@ export const AccountsPaidPage = () => {
       {/* Métricas */}
       <section className="grid gap-6 md:grid-cols-3">
         <MetricCard
-          title="Totalmente pagas"
-          value={`${summary.fullyPaid}`}
-          caption="Pagamentos 100% concluídos."
-          icon={<CheckCircle2 className="h-8 w-8" />}
-        />
-        <MetricCard
-          title="Em andamento"
-          value={`${summary.partiallyPaid}`}
-          caption="Parcelamentos com pagamentos parciais."
+          title="A Lançar"
+          value={`${summary.toLaunchCount}`}
+          caption={`${formatCurrencyBRL(summary.toLaunchValue)} • Notas fiscais pendentes de lançamento.`}
           icon={<Receipt className="h-8 w-8" />}
         />
         <MetricCard
-          title="Valor total pago"
+          title="Lançados (NF)"
+          value={`${summary.launchedCount}`}
+          caption={`${formatCurrencyBRL(summary.launchedValue)} • Notas fiscais já lançadas no sistema.`}
+          icon={<CheckCircle2 className="h-8 w-8" />}
+        />
+        <MetricCard
+          title="Valor Total Pago"
           value={formatCurrencyBRL(summary.totalPaidValue)}
           caption="Total efetivamente pago (saída de caixa)."
           icon={<FileText className="h-8 w-8" />}
