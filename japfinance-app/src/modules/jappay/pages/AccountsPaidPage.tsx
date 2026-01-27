@@ -26,11 +26,11 @@ import { isRequestCompleted } from '../../../utils/status';
 
 const ACCOUNTS_PAID_STATUSES: PaymentRequestStatus[] = ['PAID', 'CLOSED', 'SCHEDULED'];
 
-type AccountsPaidFilterKey = 'to_launch' | 'launched';
+type AccountsPaidFilterKey = 'to_launch' | 'launched_nf';
 
 const ACCOUNTS_PAID_TABS: FilterTab[] = [
   { id: 'to_launch', label: 'A Lançar', variant: 'warning' },
-  { id: 'launched', label: 'Lançados (NF)', variant: 'success' },
+  { id: 'launched_nf', label: 'Lançados (NF)', variant: 'success' },
 ];
 
 export const AccountsPaidPage = () => {
