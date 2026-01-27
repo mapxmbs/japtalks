@@ -141,10 +141,51 @@ export const useConditionalLogic = (fields: FormField[]): ConditionalLogicHook =
 
   // Função para atualizar o valor de um campo
   const updateFieldValue = (fieldId: string, value: any) => {
-    setFieldValues(prev => ({
-      ...prev,
-      [fieldId]: value
-    }));
+    setFieldValues(prev => {
+      const newValues = {
+        ...prev,
+        [fieldId]: value
+      };
+      
+      // Aplicar ações condicionais após atualizar valor
+      return applyConditionalActions(fields, newValues);
+    });
+  };
+
+  // Aplica ações condicionais (set_value, clear_value) aos campos
+  const applyConditionalActions = (fields: FormField[], values: Record<string, any>): Record<string, any> => {
+    const newValues = { ...values };
+    
+    fields.forEach(field => {
+      if (!field.conditional || !field.conditional.rules || !field.conditional.actions) {
+        return;
+      }
+      
+      // Avaliar se as condições são atendidas
+      const conditionMet = evaluateConditional(field.conditional, values, fields);
+      
+      // Se condições atendidas, aplicar ações
+      if (conditionMet && field.conditional.actions) {
+        field.conditional.actions.forEach((action: any) => {
+          // Buscar o ID do campo alvo (pode estar usando name em vez de id)
+          let targetFieldId = action.targetField;
+          
+          // Se targetField é um name, buscar o ID
+          const targetField = fields.find(f => f.name === action.targetField || f.id === action.targetField);
+          if (targetField) {
+            targetFieldId = targetField.id;
+          }
+          
+          if (action.type === 'set_value' && action.value !== undefined) {
+            newValues[targetFieldId] = action.value;
+          } else if (action.type === 'clear_value') {
+            newValues[targetFieldId] = '';
+          }
+        });
+      }
+    });
+    
+    return newValues;
   };
 
   // Log de debug (pode ser removido em produção)

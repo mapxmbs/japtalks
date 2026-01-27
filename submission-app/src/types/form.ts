@@ -3,6 +3,8 @@ export type FormFieldType =
   | 'email' 
   | 'number' 
   | 'date' 
+  | 'time'
+  | 'datetime'
   | 'select' 
   | 'textarea' 
   | 'file' 
@@ -15,7 +17,9 @@ export type FormFieldType =
   | 'phone' 
   | 'cep' 
   | 'cpf' 
-  | 'cnpj';
+  | 'cnpj'
+  | 'geolocation'
+  | 'address';
 
 export interface FormField {
   id: string;
@@ -42,6 +46,17 @@ export interface FormField {
     hidden?: boolean;
     readOnly?: boolean;
     className?: string;
+    // Time/DateTime specific
+    includeTime?: boolean;
+    timeFormat?: '12' | '24';
+    minDate?: string;
+    maxDate?: string;
+    // Geolocation specific
+    autoCapture?: boolean;
+    allowManualInput?: boolean;
+    // Signature specific
+    signatureWidth?: number;
+    signatureHeight?: number;
   };
   conditionalLogic?: {
     fieldId: string;

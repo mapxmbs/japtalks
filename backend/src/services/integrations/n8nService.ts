@@ -1,7 +1,78 @@
 import { logger } from '../../utils/logger';
 import { N8NIntegrationConfig } from './integrationService';
+import { prisma } from '../../lib/prisma';
+import { supabase, FILES_BUCKET } from '../../lib/supabase';
 
 export class N8NService {
+  /**
+   * Converter IDs de arquivos em signed URLs
+   * @param fileIds - String com ID único ou array de IDs
+   * @returns Array de signed URLs (expiração: 7 dias)
+   */
+  private static async convertFileIdsToUrls(fileIds: string | string[]): Promise<string[]> {
+    try {
+      // Normalizar para array
+      const ids = Array.isArray(fileIds) ? fileIds : [fileIds];
+      const urls: string[] = [];
+
+      for (const fileId of ids) {
+        if (!fileId || typeof fileId !== 'string') {
+          logger.warn('ID de arquivo inválido detectado', { fileId });
+          continue;
+        }
+
+        try {
+          // Buscar arquivo no banco
+          const file = await prisma.file.findUnique({
+            where: { id: fileId },
+            select: { path: true, filename: true }
+          });
+
+          if (!file) {
+            logger.warn('Arquivo não encontrado no banco', { fileId });
+            continue;
+          }
+
+          // Gerar signed URL com expiração de 7 dias (604800 segundos)
+          const { data: signedUrlData, error } = await supabase.storage
+            .from(FILES_BUCKET)
+            .createSignedUrl(file.path, 604800);
+
+          if (error) {
+            logger.error('Erro ao gerar signed URL', {
+              fileId,
+              path: file.path,
+              error: error.message
+            });
+            continue;
+          }
+
+          if (signedUrlData?.signedUrl) {
+            urls.push(signedUrlData.signedUrl);
+            logger.debug('Signed URL gerada com sucesso', {
+              fileId,
+              filename: file.filename,
+              expiresIn: '7 dias'
+            });
+          }
+        } catch (fileError: any) {
+          logger.error('Erro ao processar arquivo individual', {
+            fileId,
+            error: fileError.message
+          });
+        }
+      }
+
+      return urls;
+    } catch (error: any) {
+      logger.error('Erro ao converter IDs de arquivo em URLs', {
+        fileIds,
+        error: error.message
+      });
+      return [];
+    }
+  }
+
   /**
    * Enviar webhook para N8N
    */
@@ -51,21 +122,28 @@ export class N8NService {
         }
       }
 
-      // Buscar mapeamento JotForm QID → nome único (se existir)
+      // Buscar mapeamentos JotForm (se existirem)
       const jotformQidMapping = form?.formSchema?.metadata?.jotformQidMapping || {};
-      const hasJotFormMapping = jotformQidMapping && Object.keys(jotformQidMapping).length > 0;
+      // Mapeamento detalhado com nomes originais e tipos: { "30": { uniqueName: "motorista", jotformOriginalName: "motorista", type: "control_textbox" }, ... }
+      const jotformFieldMapping = form?.formSchema?.metadata?.jotformFieldMapping || {};
+      const hasJotFormMapping = Object.keys(jotformFieldMapping).length > 0 || Object.keys(jotformQidMapping).length > 0;
       
       logger.debug('Processando webhook N8N', {
         hasFormSchema: !!form?.formSchema,
         hasMetadata: !!form?.formSchema?.metadata,
-        hasQidMapping: hasJotFormMapping,
+        hasQidMapping: Object.keys(jotformQidMapping).length > 0,
+        hasDetailedMapping: Object.keys(jotformFieldMapping).length > 0,
         qidMappingSize: Object.keys(jotformQidMapping).length,
+        detailedMappingSample: Object.entries(jotformFieldMapping).slice(0, 3),
         hasBodyTemplate: !!finalBodyTemplate && finalBodyTemplate !== '{}',
         submissionDataKeys: Object.keys(submission.submissionData as Record<string, any> || {})
       });
       
       // Expandir submissionData para incluir campos no formato JotForm (q{QID}_{nomeUnico})
       const submissionData = submission.submissionData as Record<string, any> || {};
+      
+      // Tipos de campos que são upload de arquivos
+      const uploadFieldTypes = ['control_fileupload', 'control_signature', 'control_image'];
       
       if (hasJotFormMapping) {
         // Criar body no formato JotForm (compatível com N8N existente)
@@ -95,25 +173,71 @@ export class N8NService {
           ip: ""
         };
         
-        // Adicionar campos no formato JotForm: q30_motorista, q35_rota, etc.
-        Object.entries(jotformQidMapping).forEach(([qid, uniqueName]: [string, any]) => {
-          const jotformFieldName = `q${qid}_${uniqueName}`;
-          const value = submissionData[uniqueName] ?? '';
+        // Usar mapeamento detalhado se disponível, senão fallback para mapeamento simples
+        const mappingEntries: Array<[string, { uniqueName: string; jotformOriginalName: string; type: string }]> = 
+          Object.keys(jotformFieldMapping).length > 0
+            ? Object.entries(jotformFieldMapping).map(([qid, mapping]: [string, any]) => [qid, mapping as { uniqueName: string; jotformOriginalName: string; type: string }])
+            : Object.entries(jotformQidMapping).map(([qid, uniqueName]: [string, any]) => [qid, { uniqueName: String(uniqueName), jotformOriginalName: String(uniqueName), type: 'text' }]);
+        
+        // Adicionar campos no formato JotForm EXATO: q30_motorista (camelCase preservado!)
+        for (const [qid, mapping] of mappingEntries) {
+          const uniqueName = mapping.uniqueName;
+          const jotformOriginalName = mapping.jotformOriginalName;
+          const fieldType = mapping.type;
+          
+          // IMPORTANTE: Usar nome ORIGINAL do JotForm (preserva camelCase)
+          // Ex: q5_numeroDa (não q5_numeroda)
+          const jotformFieldName = `q${qid}_${jotformOriginalName}`;
+          let value = submissionData[uniqueName] ?? '';
+          
+          // Se for campo de upload, converter IDs para signed URLs
+          if (uploadFieldTypes.includes(fieldType)) {
+            // Normalizar para array
+            if (!Array.isArray(value)) {
+              value = value ? [value] : [];
+            }
+            
+            // Converter IDs de arquivo em signed URLs
+            const urls = await this.convertFileIdsToUrls(value);
+            value = urls;
+            
+            // Adicionar campo SEM prefixo também (JotForm envia assim para uploads)
+            // Ex: fotoDa: ["https://..."], registroDe: ["https://..."]
+            body[jotformOriginalName] = value;
+            
+            logger.debug(`Campo de upload processado: ${jotformOriginalName}`, {
+              qid,
+              jotformFieldName,
+              urlsCount: value.length,
+              urls: value
+            });
+          }
+          
+          // Adicionar com prefixo q{QID}_ (formato padrão JotForm)
           body[jotformFieldName] = value;
           
-          // Criar pretty format
-          const label = uniqueName
+          // Criar pretty format usando nome original
+          const label = jotformOriginalName
             .charAt(0)
             .toUpperCase() + 
-            uniqueName
+            jotformOriginalName
               .slice(1)
               .replace(/_/g, ' ')
               .replace(/([A-Z])/g, ' $1')
               .trim();
-          prettyParts.push(`${label}:${value}`);
-        });
+          
+          // Para arrays, mostrar apenas os nomes dos arquivos
+          const prettyValue = Array.isArray(value) 
+            ? value.map((url: string) => {
+                // Extrair nome do arquivo da URL
+                const parts = url.split('/');
+                return parts[parts.length - 1] || url;
+              }).join(', ')
+            : value;
+          prettyParts.push(`${label}:${prettyValue}`);
+        }
         
-        // Criar rawRequest no formato JotForm
+        // Criar rawRequest no formato JotForm (JSON stringificado)
         const rawRequestData: Record<string, any> = {
           formID: submission.formId,
           submissionID: submission.id,
@@ -126,23 +250,40 @@ export class N8NService {
           updatedAt: submission.updatedAt
         };
         
-        // Adicionar campos originais ao rawRequest
-        Object.entries(submissionData).forEach(([key, value]) => {
-          rawRequestData[key] = value;
-        });
-        
-        // Adicionar campos no formato JotForm ao rawRequest
-        Object.entries(jotformQidMapping).forEach(([qid, uniqueName]: [string, any]) => {
-          const jotformFieldName = `q${qid}_${uniqueName}`;
-          rawRequestData[jotformFieldName] = submissionData[uniqueName] ?? '';
-        });
+        // Adicionar campos ao rawRequest (usando nomes ORIGINAIS do JotForm)
+        for (const [qid, mapping] of mappingEntries) {
+          const uniqueName = mapping.uniqueName;
+          const jotformOriginalName = mapping.jotformOriginalName;
+          const fieldType = mapping.type;
+          const jotformFieldName = `q${qid}_${jotformOriginalName}`;
+          
+          let value = submissionData[uniqueName] ?? '';
+          
+          // Converter IDs de upload em signed URLs
+          if (uploadFieldTypes.includes(fieldType)) {
+            if (!Array.isArray(value)) {
+              value = value ? [value] : [];
+            }
+            const urls = await this.convertFileIdsToUrls(value);
+            value = urls;
+          }
+          
+          // Adicionar campo com prefixo
+          rawRequestData[jotformFieldName] = value;
+          
+          // Para uploads, adicionar também sem prefixo
+          if (uploadFieldTypes.includes(fieldType)) {
+            rawRequestData[jotformOriginalName] = value;
+          }
+        }
         
         body.rawRequest = JSON.stringify(rawRequestData);
         body.pretty = prettyParts.join(', ');
         
-        logger.info('📝 Body JotForm gerado', {
-          fieldCount: Object.keys(jotformQidMapping).length,
+        logger.info('📝 Body JotForm gerado (formato exato)', {
+          fieldCount: mappingEntries.length,
           bodyKeys: Object.keys(body).filter(k => k.startsWith('q')).length,
+          uploadFieldsWithoutPrefix: Object.keys(body).filter(k => !k.startsWith('q') && !['formID', 'submissionID', 'formTitle', 'username', 'event', 'type', 'action', 'customParams', 'product', 'customTitle', 'documentID', 'teamID', 'subject', 'isSilent', 'customBody', 'fromTable', 'appID', 'unread', 'parent', 'ip', 'rawRequest', 'pretty'].includes(k)),
           hasRawRequest: !!body.rawRequest,
           hasPretty: !!body.pretty
         });

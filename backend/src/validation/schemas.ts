@@ -5,8 +5,9 @@ export const FieldSchema = z.object({
   id: z.string().min(1, 'ID do campo é obrigatório'),
   type: z.enum([
     'text', 'email', 'number', 'radio', 'select', 'checkbox', 
-    'textarea', 'date', 'file', 'signature', 'table',
-    'rating', 'url', 'phone', 'cep', 'cpf', 'cnpj'
+    'textarea', 'date', 'time', 'datetime', 'file', 'signature', 
+    'table', 'rating', 'url', 'phone', 'cep', 'cpf', 'cnpj',
+    'geolocation', 'address'
   ], {
     errorMap: () => ({ message: 'Tipo de campo inválido' })
   }),
@@ -31,7 +32,18 @@ export const FieldSchema = z.object({
     helpText: z.string().max(200).optional(),
     hidden: z.boolean().optional(),
     readOnly: z.boolean().optional(),
-    className: z.string().max(100).optional()
+    className: z.string().max(100).optional(),
+    // Propriedades para datetime/time
+    includeTime: z.boolean().optional(),
+    timeFormat: z.enum(['12', '24']).optional(),
+    minDate: z.string().optional(),
+    maxDate: z.string().optional(),
+    // Propriedades para geolocation
+    autoCapture: z.boolean().optional(),
+    allowManualInput: z.boolean().optional(),
+    // Propriedades para signature
+    signatureWidth: z.number().optional(),
+    signatureHeight: z.number().optional()
   }).optional(),
   conditional: z.object({
     field: z.string().min(1, 'Campo de referência é obrigatório'),

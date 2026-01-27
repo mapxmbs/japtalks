@@ -403,11 +403,14 @@ export const JotformMigration: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Sidebar />
-      <div className="ml-64 p-8">
-        <PageTransition>
-          <div className="max-w-6xl mx-auto">
+    <PageTransition>
+      <div className="min-h-screen bg-gray-50">
+        <div className="flex">
+          <Sidebar />
+          <div className="flex-1 flex flex-col min-w-0">
+            <main className="flex-1 overflow-y-auto">
+              <div className="p-6 lg:p-8 xl:p-10">
+                <div className="max-w-6xl mx-auto">
             {/* Header */}
             <div className="mb-8">
               <button
@@ -873,9 +876,12 @@ export const JotformMigration: React.FC = () => {
                 )}
               </div>
             </div>
+                </div>
+              </div>
+            </main>
           </div>
-        </PageTransition>
+        </div>
       </div>
-    </div>
+    </PageTransition>
   );
 };

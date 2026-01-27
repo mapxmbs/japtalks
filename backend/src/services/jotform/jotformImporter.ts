@@ -118,11 +118,12 @@ export class JotFormImporter {
       });
 
       // 2. Converter campos e preservar nomes únicos
-      const { fields, fieldNameMap } = FieldMapper.convertJotFormFields(jotformQuestions);
+      const { fields, fieldNameMap, fieldMappingDetailed } = FieldMapper.convertJotFormFields(jotformQuestions);
 
       logger.info('Campos convertidos', {
         count: fields.length,
-        fieldNameMapSize: fieldNameMap.size
+        fieldNameMapSize: fieldNameMap.size,
+        fieldMappingDetailedSample: Array.from(fieldMappingDetailed.entries()).slice(0, 5)
       });
 
       // 2.5. Verificar se as condições estão dentro das propriedades
@@ -303,6 +304,13 @@ export class JotFormImporter {
         }
       }
 
+      // Converter mapeamento detalhado para objeto serializável
+      // Formato: { "30": { uniqueName: "motorista", jotformOriginalName: "motorista", type: "control_textbox" }, ... }
+      const jotformFieldMappingDetailed: Record<string, { uniqueName: string; jotformOriginalName: string; type: string }> = {};
+      fieldMappingDetailed.forEach((mapping, qid) => {
+        jotformFieldMappingDetailed[qid] = mapping;
+      });
+
       const form = await prisma.form.create({
         data: {
           title: jotformForm.title || `Formulário Importado ${Date.now()}`,
@@ -310,10 +318,12 @@ export class JotFormImporter {
           formSchema: {
             fields,
             settings: formSettings,
-            // Salvar mapeamento QID → nome único para compatibilidade com webhooks JotForm
+            // Salvar mapeamento QID → informações completas para compatibilidade com webhooks JotForm
             metadata: {
               jotformFormId: jotformFormId,
-              jotformQidMapping: Object.fromEntries(fieldNameMap) // Converter Map para objeto: { "30": "motorista", "35": "rota", ... }
+              jotformQidMapping: Object.fromEntries(fieldNameMap), // Compatibilidade: { "30": "motorista", ... }
+              // NOVO: Mapeamento detalhado com nomes originais e tipos
+              jotformFieldMapping: jotformFieldMappingDetailed // { "30": { uniqueName: "motorista", jotformOriginalName: "motorista", type: "control_textbox" }, ... }
             }
           },
           createdBy: targetUserId,

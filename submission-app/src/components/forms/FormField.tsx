@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { FormField as FormFieldInterface } from '../../types/form'
 import { formatCPF, formatCNPJ, formatPhone, formatCEP, validateCPF } from '../../utils/validation'
-import { Star, Upload, PenTool, Loader2, X, CheckCircle } from 'lucide-react'
+import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation } from 'lucide-react'
 import { fileUploadService, UploadedFile } from '../../services/fileUploadService'
 import toast from 'react-hot-toast'
 
@@ -11,6 +11,125 @@ interface FormFieldProps {
   onChange: (value: any) => void
   error?: string | null
   onValidate?: (fieldId: string, value: any) => void
+}
+
+// Componente para campo de Geolocalização
+const GeolocationField: React.FC<{
+  field: FormFieldInterface
+  value: any
+  onChange: (value: any) => void
+}> = ({ field, value, onChange }) => {
+  const [isCapturing, setIsCapturing] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const captureLocation = () => {
+    if (!navigator.geolocation) {
+      setError('Geolocalização não é suportada pelo seu navegador')
+      toast.error('Geolocalização não é suportada pelo seu navegador')
+      return
+    }
+
+    setIsCapturing(true)
+    setError(null)
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const geoData = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+          accuracy: position.coords.accuracy
+        }
+        onChange(geoData)
+        setIsCapturing(false)
+        toast.success('Localização capturada com sucesso!')
+      },
+      (error) => {
+        setIsCapturing(false)
+        let errorMessage = 'Erro ao capturar localização'
+        
+        switch (error.code) {
+          case error.PERMISSION_DENIED:
+            errorMessage = 'Permissão de localização negada'
+            break
+          case error.POSITION_UNAVAILABLE:
+            errorMessage = 'Localização indisponível'
+            break
+          case error.TIMEOUT:
+            errorMessage = 'Tempo esgotado para capturar localização'
+            break
+        }
+        
+        setError(errorMessage)
+        toast.error(errorMessage)
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0
+      }
+    )
+  }
+
+  const hasLocation = value && typeof value === 'object' && value.lat && value.lng
+
+  return (
+    <div className="space-y-3">
+      <button
+        type="button"
+        onClick={captureLocation}
+        disabled={isCapturing}
+        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg transition-colors"
+      >
+        {isCapturing ? (
+          <>
+            <Loader2 className="w-5 h-5 animate-spin" />
+            Capturando localização...
+          </>
+        ) : (
+          <>
+            <Navigation className="w-5 h-5" />
+            {hasLocation ? 'Capturar Nova Localização' : 'Capturar Minha Localização'}
+          </>
+        )}
+      </button>
+
+      {hasLocation && (
+        <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+          <div className="flex items-start gap-3">
+            <MapPin className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
+            <div className="flex-1 space-y-1">
+              <p className="text-sm font-medium text-green-900">Localização Capturada</p>
+              <div className="text-xs text-green-700 space-y-0.5">
+                <p>Latitude: {value.lat.toFixed(6)}</p>
+                <p>Longitude: {value.lng.toFixed(6)}</p>
+                {value.accuracy && (
+                  <p>Precisão: ~{Math.round(value.accuracy)}m</p>
+                )}
+              </div>
+              <a
+                href={`https://www.google.com/maps?q=${value.lat},${value.lng}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block mt-2 text-xs text-blue-600 hover:text-blue-700 underline"
+              >
+                Ver no Google Maps
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+          <p className="text-sm text-red-700">{error}</p>
+        </div>
+      )}
+
+      {field.properties?.helpText && (
+        <p className="text-sm text-gray-500">{field.properties.helpText}</p>
+      )}
+    </div>
+  )
 }
 
 export const FormField: React.FC<FormFieldProps> = ({
@@ -350,6 +469,38 @@ export const FormField: React.FC<FormFieldProps> = ({
               </tbody>
             </table>
           </div>
+        )
+
+      case 'datetime':
+        return (
+          <input
+            type="datetime-local"
+            id={field.id}
+            value={value || ''}
+            onChange={handleChange}
+            required={field.required}
+            className="input w-full text-base sm:text-sm touch-manipulation"
+            min={field.properties?.minDate}
+            max={field.properties?.maxDate}
+            style={{ fontSize: '16px' }}
+          />
+        )
+
+      case 'geolocation':
+        return <GeolocationField field={field} value={value} onChange={onChange} />
+
+      case 'address':
+        return (
+          <textarea
+            id={field.id}
+            value={value || ''}
+            onChange={handleChange}
+            placeholder={field.placeholder || 'Digite o endereço completo'}
+            required={field.required}
+            rows={3}
+            className="input w-full resize-none text-base sm:text-sm touch-manipulation"
+            style={{ fontSize: '16px' }}
+          />
         )
 
       default:

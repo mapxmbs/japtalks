@@ -318,6 +318,45 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
           />
         );
 
+      case 'time':
+        return (
+          <input
+            type="time"
+            className={baseClasses}
+            disabled={!isPreview}
+            onChange={(e) => onChange?.(e.target.value)}
+          />
+        );
+
+      case 'datetime':
+        return (
+          <input
+            type="datetime-local"
+            className={baseClasses}
+            disabled={!isPreview}
+            onChange={(e) => onChange?.(e.target.value)}
+          />
+        );
+
+      case 'geolocation':
+        return (
+          <div className="bg-blue-50 border-2 border-dashed border-blue-300 rounded-lg p-4 text-center">
+            <div className="text-blue-600 font-medium mb-1">📍 Campo de Geolocalização</div>
+            <div className="text-sm text-blue-500">Captura automática de coordenadas GPS</div>
+          </div>
+        );
+
+      case 'address':
+        return (
+          <textarea
+            placeholder={field.placeholder || "Digite o endereço completo"}
+            className={baseClasses + " resize-none"}
+            rows={3}
+            disabled={!isPreview}
+            onChange={(e) => onChange?.(e.target.value)}
+          />
+        );
+
       default:
         return (
           <input

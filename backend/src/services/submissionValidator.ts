@@ -140,12 +140,36 @@ export class SubmissionValidator {
         break;
         
       case 'checkbox':
-        if (typeof value !== 'boolean') {
-          errors.push({
-            field: field.id,
-            message: `Campo '${field.label}' deve ser verdadeiro ou falso`,
-            code: 'INVALID_BOOLEAN'
-          });
+        // Se o campo tem opções, é um checkbox multi-select (array de strings)
+        // Senão, é um checkbox simples (boolean)
+        if (field.options && field.options.length > 0) {
+          // Checkbox multi-select: aceitar array de strings
+          if (!Array.isArray(value)) {
+            errors.push({
+              field: field.id,
+              message: `Campo '${field.label}' deve ser uma lista de opções selecionadas`,
+              code: 'INVALID_CHECKBOX_MULTI'
+            });
+          } else {
+            // Validar que todos os valores estão nas opções disponíveis
+            const invalidValues = value.filter((v: any) => !field.options?.includes(v));
+            if (invalidValues.length > 0) {
+              errors.push({
+                field: field.id,
+                message: `Campo '${field.label}' contém opções inválidas: ${invalidValues.join(', ')}. Opções válidas: ${field.options.join(', ')}`,
+                code: 'INVALID_CHECKBOX_OPTIONS'
+              });
+            }
+          }
+        } else {
+          // Checkbox simples: aceitar boolean
+          if (typeof value !== 'boolean') {
+            errors.push({
+              field: field.id,
+              message: `Campo '${field.label}' deve ser verdadeiro ou falso`,
+              code: 'INVALID_BOOLEAN'
+            });
+          }
         }
         break;
         
@@ -155,6 +179,26 @@ export class SubmissionValidator {
             field: field.id,
             message: `Campo '${field.label}' deve ser uma data válida`,
             code: 'INVALID_DATE'
+          });
+        }
+        break;
+      
+      case 'time':
+        if (!this.isValidTime(value)) {
+          errors.push({
+            field: field.id,
+            message: `Campo '${field.label}' deve ser um horário válido (HH:MM)`,
+            code: 'INVALID_TIME'
+          });
+        }
+        break;
+      
+      case 'datetime':
+        if (!this.isValidDateTime(value)) {
+          errors.push({
+            field: field.id,
+            message: `Campo '${field.label}' deve ser uma data e hora válidas`,
+            code: 'INVALID_DATETIME'
           });
         }
         break;
@@ -259,6 +303,27 @@ export class SubmissionValidator {
             field: field.id,
             message: `Campo '${field.label}' deve ser um CNPJ válido`,
             code: 'INVALID_CNPJ'
+          });
+        }
+        break;
+      
+      case 'geolocation':
+        if (!this.isValidGeolocation(value)) {
+          errors.push({
+            field: field.id,
+            message: `Campo '${field.label}' deve ser uma geolocalização válida`,
+            code: 'INVALID_GEOLOCATION'
+          });
+        }
+        break;
+      
+      case 'address':
+        // Address pode ser string ou objeto estruturado
+        if (typeof value !== 'string' && !this.isValidAddressObject(value)) {
+          errors.push({
+            field: field.id,
+            message: `Campo '${field.label}' deve ser um endereço válido`,
+            code: 'INVALID_ADDRESS'
           });
         }
         break;
@@ -505,5 +570,75 @@ export class SubmissionValidator {
     }
     
     return true;
+  }
+
+  /**
+   * Valida horário (formato HH:MM ou HH:MM:SS)
+   */
+  private static isValidTime(value: any): boolean {
+    if (typeof value !== 'string') return false;
+    
+    // Formato HH:MM ou HH:MM:SS
+    const timeRegex = /^([0-1][0-9]|2[0-3]):([0-5][0-9])(:([0-5][0-9]))?$/;
+    return timeRegex.test(value);
+  }
+
+  /**
+   * Valida data e hora (formato ISO ou datetime local)
+   */
+  private static isValidDateTime(value: any): boolean {
+    if (typeof value !== 'string') return false;
+    
+    // Tentar parsear como ISO date ou datetime-local
+    const date = new Date(value);
+    if (date instanceof Date && !isNaN(date.getTime())) {
+      return true;
+    }
+    
+    // Formato datetime-local: YYYY-MM-DDTHH:MM
+    const datetimeLocalRegex = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
+    return datetimeLocalRegex.test(value);
+  }
+
+  /**
+   * Valida objeto de geolocalização
+   * Formato esperado: { lat: number, lng: number, accuracy?: number }
+   */
+  private static isValidGeolocation(value: any): boolean {
+    if (typeof value !== 'object' || value === null) {
+      return false;
+    }
+    
+    const { lat, lng } = value;
+    
+    // Verificar se lat e lng existem e são números válidos
+    if (typeof lat !== 'number' || typeof lng !== 'number') {
+      return false;
+    }
+    
+    // Verificar ranges válidos
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      return false;
+    }
+    
+    return true;
+  }
+
+  /**
+   * Valida objeto de endereço estruturado
+   * Formato esperado: { street?: string, city?: string, state?: string, zip?: string, country?: string }
+   */
+  private static isValidAddressObject(value: any): boolean {
+    if (typeof value !== 'object' || value === null) {
+      return false;
+    }
+    
+    // Verificar se tem pelo menos um campo de endereço
+    const addressFields = ['street', 'city', 'state', 'zip', 'country'];
+    const hasAddressField = addressFields.some(field => 
+      field in value && typeof value[field] === 'string'
+    );
+    
+    return hasAddressField;
   }
 }

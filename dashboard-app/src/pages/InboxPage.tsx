@@ -8,6 +8,7 @@ import { LoadingSpinner, ErrorToast, useErrorToast } from '@japhub/shared'
 import { FormSubmission } from '../types/form'
 import { dashboardApi } from '../services/dashboardApi'
 import { mapUserToApproverId } from '../utils/approverMapping'
+import { requiresApproval, isApprover, getApprovers } from '../utils/approvalHelpers'
 import { mapSubmissionDataToLabels } from '../utils/fieldMapping'
 import { toast } from 'react-hot-toast'
 import { 
@@ -219,13 +220,13 @@ export const InboxPage: React.FC = () => {
         formId: submission?.formId,
         formTitle: submission?.form?.title,
         form: submission?.form,  // ✨ Ver objeto completo
-        requiresApproval: submission?.form?.approvalWorkflow?.requiresApproval,
-        approvers: submission?.form?.approvalWorkflow?.approvers,
-        isInApproversList: submission?.form?.approvalWorkflow?.approvers?.includes(approverId)
+        requiresApproval: requiresApproval(submission?.form),
+        approvers: getApprovers(submission?.form),
+        isInApproversList: isApprover(submission?.form, approverId)
       });
       
       // Verificação adicional
-      if (!submission?.form?.approvalWorkflow?.requiresApproval) {
+      if (!requiresApproval(submission?.form)) {
         console.warn('⚠️ Este formulário NÃO tem approvalWorkflow configurado!');
         console.log('📋 Dados do formulário:', submission?.form);
       }
@@ -363,7 +364,7 @@ export const InboxPage: React.FC = () => {
       // Filtrar apenas submissões que requerem aprovação
       const submissionsToApprove = submissions.filter(sub => 
         selectedIds.has(sub.id) && 
-        sub.form?.approvalWorkflow?.requiresApproval === true
+        requiresApproval(sub.form)
       );
       
       if (submissionsToApprove.length === 0) {
@@ -408,7 +409,7 @@ export const InboxPage: React.FC = () => {
       // Filtrar apenas submissões que requerem aprovação
       const submissionsToReject = submissions.filter(sub => 
         selectedIds.has(sub.id) && 
-        sub.form?.approvalWorkflow?.requiresApproval === true
+        requiresApproval(sub.form)
       );
       
       if (submissionsToReject.length === 0) {
@@ -461,7 +462,7 @@ export const InboxPage: React.FC = () => {
       // Filtrar apenas pendentes que requerem aprovação
       filtered = filtered.filter(sub => 
         sub.status === 'pending' && 
-        sub.form?.approvalWorkflow?.requiresApproval === true
+        requiresApproval(sub.form)
       )
     } else if (filterStatus !== 'all') {
       filtered = filtered.filter(sub => sub.status === filterStatus)
@@ -492,24 +493,24 @@ export const InboxPage: React.FC = () => {
   const stats = useMemo(() => {
     // Verificar se há formulários que requerem aprovação
     const hasApprovalWorkflow = submissions.some(s => 
-      s.form?.approvalWorkflow?.requiresApproval === true
+      requiresApproval(s.form)
     )
     
     // Apenas contar como "pending" se requer aprovação
     const pending = submissions.filter(s => 
       s.status === 'pending' && 
-      s.form?.approvalWorkflow?.requiresApproval === true
+      requiresApproval(s.form)
     ).length
     
     // Contar aprovadas/rejeitadas apenas de formulários com aprovação
     const approved = submissions.filter(s => 
       s.status === 'approved' && 
-      s.form?.approvalWorkflow?.requiresApproval === true
+      requiresApproval(s.form)
     ).length
     
     const rejected = submissions.filter(s => 
       s.status === 'rejected' && 
-      s.form?.approvalWorkflow?.requiresApproval === true
+      requiresApproval(s.form)
     ).length
     
     return { 
@@ -884,7 +885,7 @@ export const InboxPage: React.FC = () => {
             <>
               {/* Approval Status Banner - apenas se requer aprovação */}
               {selectedSubmission.status === 'pending' && 
-               selectedSubmission.form?.approvalWorkflow?.requiresApproval === true && (
+               requiresApproval(selectedSubmission.form) && (
                 <div className="p-4 lg:p-6 bg-warning-50 border-b flex-shrink-0" style={{ borderColor: '#F59E0B30' }}>
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full flex items-center justify-center shadow-md" style={{ backgroundColor: '#F59E0B' }}>
@@ -954,9 +955,9 @@ export const InboxPage: React.FC = () => {
 
               {/* Action Buttons - Conditional based on approval workflow */}
               {selectedSubmission.status === 'pending' && (() => {
-                const requiresApproval = selectedSubmission.form?.approvalWorkflow?.requiresApproval === true;
+                const needsApproval = requiresApproval(selectedSubmission.form);
                 
-                if (requiresApproval) {
+                if (needsApproval) {
                   return (
                     <div className="p-4 lg:p-6 bg-blue-50 border-b flex-shrink-0" style={{ borderColor: '#2563EB30' }}>
                       <div className="flex items-center justify-between">

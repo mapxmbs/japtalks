@@ -18,12 +18,13 @@ export class FieldMapper {
       'control_url': 'url',
       'control_password': 'text', // Password como text (sem máscara especial)
       'control_fullname': 'text', // Nome completo como text
-      'control_address': 'textarea', // Endereço como textarea
-      'control_address_autocomplete': 'textarea', // Endereço autocomplete como textarea
+      'control_address': 'address', // Endereço estruturado
+      'control_address_autocomplete': 'address', // Endereço autocomplete
       'control_city': 'text',
       'control_state': 'text',
       'control_country': 'text',
       'control_zip': 'text',
+      'control_geolocation': 'geolocation', // Geolocalização nativa
       
       // Números
       'control_number': 'number',
@@ -31,9 +32,9 @@ export class FieldMapper {
       'control_calculated': 'number', // Campo calculado como number
       
       // Datas
-      'control_datetime': 'date',
+      'control_datetime': 'datetime',
       'control_date': 'date',
-      'control_time': 'date',
+      'control_time': 'time',
       'control_birthdate': 'date',
       
       // Seleção
@@ -172,6 +173,16 @@ export class FieldMapper {
     // 4. Processar opções (para select, radio, checkbox)
     if (['select', 'radio', 'checkbox'].includes(type)) {
       const options: string[] = [];
+      
+      // Caso especial: control_yesno sempre deve ter opções ['Sim', 'Não']
+      if (jotformQuestion.type === 'control_yesno') {
+        field.options = ['Sim', 'Não'];
+        logger.info('Campo yes/no detectado com opções padrão', {
+          questionId,
+          label,
+          options: field.options
+        });
+      } else {
       
       // Log para debug
       logger.debug('Processando opções do campo', {
@@ -420,29 +431,31 @@ export class FieldMapper {
         }
       }
 
-      if (options.length > 0) {
-        field.options = options;
-        logger.info('Opções processadas com sucesso', {
-          questionId,
-          type,
-          label,
-          optionsCount: options.length,
-          options: options.slice(0, 5) // Log das primeiras 5 opções
-        });
-      } else {
-        // Se não houver opções, adicionar warning
-        logger.warn('Campo de seleção sem opções encontradas', {
-          questionId,
-          type,
-          label,
-          questionData: {
-            hasOptions: !!jotformQuestion.options,
-            hasListItems: !!jotformQuestion.listItems,
-            hasAnswerChoices: !!jotformQuestion.answerChoices,
-            hasChoices: !!jotformQuestion.choices,
-            questionKeys: Object.keys(jotformQuestion)
-          }
-        });
+        if (options.length > 0) {
+          field.options = options;
+          logger.info('Opções processadas com sucesso', {
+            questionId,
+            type,
+            label,
+            optionsCount: options.length,
+            options: options.slice(0, 5) // Log das primeiras 5 opções
+          });
+        } else {
+          // Se não houver opções, adicionar warning mais detalhado
+          logger.warn('⚠️ Campo de seleção sem opções encontradas - pode precisar de revisão manual', {
+            questionId,
+            jotformType: jotformQuestion.type,
+            type,
+            label,
+            questionData: {
+              hasOptions: !!jotformQuestion.options,
+              hasListItems: !!jotformQuestion.listItems,
+              hasAnswerChoices: !!jotformQuestion.answerChoices,
+              hasChoices: !!jotformQuestion.choices,
+              questionKeys: Object.keys(jotformQuestion).slice(0, 10)
+            }
+          });
+        }
       }
     }
 
@@ -549,13 +562,33 @@ export class FieldMapper {
   }
 
   /**
+   * Informações do campo mapeado do JotForm
+   */
+  static JotFormFieldMapping = class {
+    uniqueName: string; // Nome sanitizado usado no JAPFORM
+    jotformOriginalName: string; // Nome original do JotForm (preserva camelCase)
+    type: string; // Tipo do campo (para identificar uploads)
+
+    constructor(uniqueName: string, jotformOriginalName: string, type: string) {
+      this.uniqueName = uniqueName;
+      this.jotformOriginalName = jotformOriginalName;
+      this.type = type;
+    }
+  };
+
+  /**
    * Converter múltiplos campos do JotForm
    */
   static convertJotFormFields(
     jotformQuestions: Record<string, any>
-  ): { fields: any[]; fieldNameMap: Map<string, string> } {
+  ): { 
+    fields: any[]; 
+    fieldNameMap: Map<string, string>;
+    fieldMappingDetailed: Map<string, { uniqueName: string; jotformOriginalName: string; type: string }>;
+  } {
     const fields: any[] = [];
-    const fieldNameMap = new Map<string, string>(); // qid → uniqueName
+    const fieldNameMap = new Map<string, string>(); // qid → uniqueName (compatibilidade)
+    const fieldMappingDetailed = new Map<string, { uniqueName: string; jotformOriginalName: string; type: string }>();
     const existingNames = new Set<string>();
 
     // Ordenar questões por order (se disponível)
@@ -579,6 +612,17 @@ export class FieldMapper {
         // Armazenar mapeamento: JotForm QID → Nome Único JAPFORM
         if (field && field.name) {
           fieldNameMap.set(questionId, field.name);
+          
+          // Preservar nome original do JotForm (importante para webhooks)
+          // O nome original está em question.name (ex: "numeroDa", "fotoDa", "registroDe")
+          const jotformOriginalName = question.name || field.name;
+          const fieldType = question.type || 'text';
+          
+          fieldMappingDetailed.set(questionId, {
+            uniqueName: field.name,
+            jotformOriginalName: jotformOriginalName,
+            type: fieldType
+          });
         }
       } catch (error: any) {
         logger.error('Erro ao processar campo do JotForm', {
@@ -592,9 +636,10 @@ export class FieldMapper {
     logger.info('Conversão de campos concluída', {
       totalQuestions: Object.keys(jotformQuestions).length,
       convertedFields: fields.length,
-      fieldNameMapSize: fieldNameMap.size
+      fieldNameMapSize: fieldNameMap.size,
+      fieldMappingDetailedSample: Array.from(fieldMappingDetailed.entries()).slice(0, 5)
     });
 
-    return { fields, fieldNameMap };
+    return { fields, fieldNameMap, fieldMappingDetailed };
   }
 }

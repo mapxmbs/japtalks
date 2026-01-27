@@ -17,7 +17,11 @@ import {
   Phone,
   MapPin,
   CreditCard,
-  Building2
+  Building2,
+  Clock,
+  CalendarClock,
+  Navigation,
+  Home
 } from 'lucide-react';
 import { FormFieldType } from '../../types/form';
 
@@ -216,6 +220,34 @@ const fieldTypes = [
     icon: Building2,
     description: 'CNPJ com validação brasileira',
     color: 'bg-orange-500'
+  },
+  {
+    type: 'time' as FormFieldType,
+    label: 'Horário',
+    icon: Clock,
+    description: 'Seletor de horário',
+    color: 'bg-blue-500'
+  },
+  {
+    type: 'datetime' as FormFieldType,
+    label: 'Data e Hora',
+    icon: CalendarClock,
+    description: 'Seletor de data e horário',
+    color: 'bg-violet-500'
+  },
+  {
+    type: 'geolocation' as FormFieldType,
+    label: 'Geolocalização',
+    icon: Navigation,
+    description: 'Captura de localização GPS',
+    color: 'bg-emerald-500'
+  },
+  {
+    type: 'address' as FormFieldType,
+    label: 'Endereço',
+    icon: Home,
+    description: 'Campo de endereço completo',
+    color: 'bg-slate-500'
   }
 ];
 

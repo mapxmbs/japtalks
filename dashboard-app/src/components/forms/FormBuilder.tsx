@@ -36,9 +36,12 @@ import {
   FileText,
   Sparkles,
   CheckCircle2,
-  Plug
+  Plug,
+  Users,
+  AlertCircle
 } from 'lucide-react';
 import { formService } from '../../services/formService';
+import ApprovalConfigModal from '../ApprovalConfigModal';
 import toast from 'react-hot-toast';
 import './FormBuilder.css';
 
@@ -64,7 +67,7 @@ interface FormBuilderProps {
 }
 
 export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, onBack }) => {
-  const [activeTab, setActiveTab] = useState<'build' | 'preview' | 'logic' | 'integrations' | 'settings'>('build');
+  const [activeTab, setActiveTab] = useState<'build' | 'preview' | 'logic' | 'integrations' | 'workflow' | 'settings'>('build');
   const [fields, setFields] = useState<FormField[]>(initialForm?.formSchema?.fields || []);
   const [selectedField, setSelectedField] = useState<FormField | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -72,6 +75,10 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
   const [isSaving, setIsSaving] = useState(false);
   const [isFieldDrawerOpen, setIsFieldDrawerOpen] = useState(true);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [showApprovalModal, setShowApprovalModal] = useState(false);
+  const [approvalWorkflow, setApprovalWorkflow] = useState<any>(
+    initialForm?.formSchema?.approvalWorkflow || null
+  );
   
   // Configurações iniciais do formulário
   const initialSettings: FormSettings = {
@@ -354,6 +361,31 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
     }));
   };
 
+  const handlePublishToggle = async () => {
+    if (!initialForm?.id) {
+      toast.error('Salve o formulário antes de publicar');
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+      if (settings.status === 'PUBLISHED') {
+        await formService.unpublishForm(initialForm.id);
+        updateSetting('status', 'DRAFT');
+        toast.success('Formulário despublicado com sucesso!');
+      } else {
+        await formService.publishForm(initialForm.id);
+        updateSetting('status', 'PUBLISHED');
+        toast.success('Formulário publicado com sucesso!');
+      }
+    } catch (error) {
+      console.error('Erro ao alterar status:', error);
+      toast.error('Erro ao alterar status do formulário');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const getActiveField = () => {
     if (!activeId) return null;
     return fields.find(f => f.id === activeId);
@@ -459,6 +491,22 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                   >
                     <Plug className="h-4 w-4" />
                     <span>Integrações</span>
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('workflow')}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 relative ${
+                      activeTab === 'workflow'
+                        ? 'bg-white text-blue-600 shadow-sm'
+                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                    }`}
+                  >
+                    <Users className="h-4 w-4" />
+                    <span>Workflow</span>
+                    {approvalWorkflow?.requiresApproval && (
+                      <span className="ml-1 px-1.5 py-0.5 text-xs font-bold bg-green-500 text-white rounded-full">
+                        ✓
+                      </span>
+                    )}
                   </button>
                   <button
                     onClick={() => setActiveTab('settings')}
@@ -655,8 +703,116 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
             <div className="flex-1 overflow-y-auto p-6">
               <div className="max-w-4xl mx-auto">
                 <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
-                  <p className="text-yellow-800">
-                    ⚠️ Você precisa salvar o formulário antes de configurar integrações.
+                  <Plug className="h-12 w-12 text-yellow-600 mx-auto mb-4" />
+                  <p className="text-yellow-800 font-semibold mb-2">
+                    Salve o formulário primeiro
+                  </p>
+                  <p className="text-yellow-700 text-sm">
+                    Você precisa salvar o formulário antes de configurar integrações.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'workflow' && initialForm?.id && (
+            <div className="flex-1 overflow-y-auto p-8 bg-gray-50 formbuilder-scroll">
+              <div className="max-w-5xl mx-auto">
+                <div className="mb-8">
+                  <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-3 mb-2">
+                    <Users className="h-7 w-7 text-blue-600" />
+                    Workflow de Aprovação
+                  </h2>
+                  <p className="text-sm text-gray-500">
+                    Configure se este formulário requer aprovação e quem pode aprovar as submissões
+                  </p>
+                </div>
+
+                {/* Status Atual */}
+                <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm mb-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <CheckCircle2 className="h-5 w-5 text-blue-600" />
+                    Status Atual
+                  </h3>
+                  
+                  {approvalWorkflow?.requiresApproval ? (
+                    <div className="space-y-4">
+                      <div className="flex items-start gap-3 p-4 bg-green-50 border border-green-200 rounded-xl">
+                        <CheckCircle2 className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+                        <div className="flex-1">
+                          <p className="text-sm font-semibold text-green-900 mb-1">
+                            Aprovação Ativada
+                          </p>
+                          <p className="text-xs text-green-700">
+                            Este formulário requer aprovação antes das submissões serem consideradas finalizadas
+                          </p>
+                        </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="p-4 bg-gray-50 rounded-xl">
+                          <p className="text-xs font-medium text-gray-500 mb-1">Tipo de Aprovação</p>
+                          <p className="text-sm font-semibold text-gray-900">
+                            {approvalWorkflow.approvalType === 'single' && 'Simples'}
+                            {approvalWorkflow.approvalType === 'multiple' && 'Múltipla'}
+                            {approvalWorkflow.approvalType === 'sequential' && 'Sequencial'}
+                          </p>
+                        </div>
+                        
+                        <div className="p-4 bg-gray-50 rounded-xl">
+                          <p className="text-xs font-medium text-gray-500 mb-1">Aprovadores</p>
+                          <p className="text-sm font-semibold text-gray-900">
+                            {approvalWorkflow.approvers?.length || 0} usuário(s)
+                          </p>
+                        </div>
+                        
+                        <div className="p-4 bg-gray-50 rounded-xl">
+                          <p className="text-xs font-medium text-gray-500 mb-1">Auto-aprovação</p>
+                          <p className="text-sm font-semibold text-gray-900">
+                            {approvalWorkflow.allowSelfApproval ? 'Permitida' : 'Bloqueada'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-start gap-3 p-4 bg-gray-50 border border-gray-200 rounded-xl">
+                      <AlertCircle className="h-5 w-5 text-gray-400 mt-0.5 flex-shrink-0" />
+                      <div className="flex-1">
+                        <p className="text-sm font-semibold text-gray-700 mb-1">
+                          Aprovação Desativada
+                        </p>
+                        <p className="text-xs text-gray-600">
+                          As submissões deste formulário não precisam de aprovação e são finalizadas automaticamente
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Botão Configurar */}
+                <div className="flex justify-center">
+                  <button
+                    onClick={() => setShowApprovalModal(true)}
+                    className="px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-semibold hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 flex items-center gap-2 shadow-md hover:shadow-lg transform hover:scale-105"
+                  >
+                    <Settings className="h-5 w-5" />
+                    <span>Configurar Aprovação</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+          
+          {activeTab === 'workflow' && !initialForm?.id && (
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="max-w-4xl mx-auto">
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
+                  <AlertCircle className="h-12 w-12 text-yellow-600 mx-auto mb-4" />
+                  <p className="text-yellow-800 font-semibold mb-2">
+                    Salve o formulário primeiro
+                  </p>
+                  <p className="text-yellow-700 text-sm">
+                    Você precisa salvar o formulário antes de configurar o workflow de aprovação.
                   </p>
                 </div>
               </div>
@@ -675,6 +831,64 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                     Configure as opções gerais e comportamento do formulário
                   </p>
                 </div>
+
+                {/* Card de Status Publicação */}
+                {initialForm?.id && (
+                  <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm mb-6">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                          settings.status === 'PUBLISHED' 
+                            ? 'bg-green-100' 
+                            : 'bg-gray-100'
+                        }`}>
+                          <CheckCircle2 className={`h-6 w-6 ${
+                            settings.status === 'PUBLISHED' 
+                              ? 'text-green-600' 
+                              : 'text-gray-400'
+                          }`} />
+                        </div>
+                        <div>
+                          <h3 className="text-lg font-semibold text-gray-900">
+                            Status do Formulário
+                          </h3>
+                          <p className="text-sm text-gray-600">
+                            {settings.status === 'PUBLISHED' 
+                              ? 'Formulário está publicado e pode receber submissões' 
+                              : 'Formulário está em rascunho e não está visível para usuários'
+                            }
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={handlePublishToggle}
+                        disabled={isSaving}
+                        className={`px-6 py-3 rounded-xl font-semibold transition-all duration-200 flex items-center gap-2 shadow-sm ${
+                          settings.status === 'PUBLISHED'
+                            ? 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                            : 'bg-gradient-to-r from-green-600 to-emerald-600 text-white hover:from-green-700 hover:to-emerald-700 transform hover:scale-105'
+                        }`}
+                      >
+                        {isSaving ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <span>Processando...</span>
+                          </>
+                        ) : settings.status === 'PUBLISHED' ? (
+                          <>
+                            <X className="h-4 w-4" />
+                            <span>Despublicar</span>
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 className="h-4 w-4" />
+                            <span>Publicar</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
                 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   {/* Informações Básicas */}
@@ -899,6 +1113,27 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
             </div>
           ) : null}
         </DragOverlay>
+        
+        {/* Modal de Aprovação */}
+        {initialForm?.id && (
+          <ApprovalConfigModal
+            formId={initialForm.id}
+            formTitle={settings.title}
+            isOpen={showApprovalModal}
+            onClose={() => setShowApprovalModal(false)}
+            onSave={async () => {
+              // Recarregar o formulário para pegar o approvalWorkflow atualizado
+              try {
+                const updatedForm = await formService.getForm(initialForm.id);
+                setApprovalWorkflow(updatedForm.formSchema?.approvalWorkflow || null);
+                toast.success('Workflow de aprovação atualizado!');
+              } catch (error) {
+                console.error('Erro ao recarregar formulário:', error);
+                toast.error('Erro ao recarregar configuração');
+              }
+            }}
+          />
+        )}
       </div>
     </DndContext>
   );
