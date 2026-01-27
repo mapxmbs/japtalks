@@ -249,19 +249,20 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           }
         } catch (apiError: any) {
           console.error('Erro ao buscar anexos da API:', apiError);
-        
-        // Se a API falhar, usar anexos do request se disponíveis
-        if (requestAttachments.length > 0) {
-          setAttachments(requestAttachments);
-          console.log(`⚠️ Usando ${requestAttachments.length} anexo(s) do request (API falhou)`);
-        } else {
-          setAttachments([]);
-        }
-        
-        // Só mostrar erro se não for 404 (arquivo não encontrado é ok)
-        if (apiError?.response?.status && apiError.response.status !== 404) {
-          const errorMessage = apiError?.response?.data?.message || apiError?.message || 'Erro desconhecido';
-          toast.error(`Não foi possível carregar os anexos: ${errorMessage}`);
+          
+          // Se a API falhar, usar anexos do request se disponíveis
+          if (requestAttachments.length > 0) {
+            setAttachments(requestAttachments);
+            console.log(`⚠️ Usando ${requestAttachments.length} anexo(s) do request (API falhou)`);
+          } else {
+            setAttachments([]);
+          }
+          
+          // Só mostrar erro se não for 404 (arquivo não encontrado é ok)
+          if (apiError?.response?.status && apiError.response.status !== 404) {
+            const errorMessage = apiError?.response?.data?.message || apiError?.message || 'Erro desconhecido';
+            toast.error(`Não foi possível carregar os anexos: ${errorMessage}`);
+          }
         }
       }
     } catch (error: any) {
