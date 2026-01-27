@@ -17,6 +17,7 @@ export interface PaymentRequestCardProps {
   onViewHistory?: (request: PaymentRequest) => void;
   onCancel?: (request: PaymentRequest) => void;
   onEdit?: (request: PaymentRequest) => void;
+  onEditPayment?: (request: PaymentRequest) => void;
   hidePrimaryAction?: boolean;
   isPrimaryActionLoading?: boolean;
   primaryActionLabel?: string; // Label customizado para o botão primário (sobrescreve o gerado pelo hook)
@@ -47,6 +48,7 @@ const PaymentRequestCardComponent = ({
   onViewHistory,
   onCancel,
   onEdit,
+  onEditPayment,
   hidePrimaryAction = false,
   isPrimaryActionLoading = false,
   primaryActionLabel: customPrimaryActionLabel,
@@ -120,6 +122,7 @@ const PaymentRequestCardComponent = ({
           onViewHistory={() => onViewHistory?.(request)}
           onCancel={() => onCancel?.(request)}
           onEdit={() => onEdit?.(request)}
+          onEditPayment={() => onEditPayment?.(request)}
           onPrimaryAction={primaryActionHandler}
           primaryActionLabel={primaryActionLabel}
           hidePrimaryAction={hidePrimaryAction}

@@ -66,7 +66,7 @@ const paymentStatusEnum = z.enum([
   'CLOSED',
   'CANCELED'
 ]);
-const paymentMethodEnum = z.enum(['PIX', 'BOLETO', 'CARD', 'TED', 'TRANSFER', 'TEF', 'ENCONTRO_DE_CONTAS', 'ARQUIVO_BANCARIO']);
+const paymentMethodEnum = z.enum(['PIX', 'BOLETO', 'CARD', 'TED', 'TRANSFER', 'TEF', 'ENCONTRO_DE_CONTAS', 'ARQUIVO_BANCARIO', 'DINHEIRO', 'DINHEIRO_LOGISTICA', 'DEBITO_AUTOMATICO']);
 const complianceStatusEnum = z.enum(['PENDING', 'APPROVED', 'REJECTED']);
 const scheduleStatusEnum = z.enum(['PENDING', 'SCHEDULED', 'PAID', 'CANCELED']);
 
@@ -129,7 +129,10 @@ export const CreatePaymentRequestSchema = z.object({
   itemId: z.string().uuid().optional(),
   itemCode: z.string().max(50).optional(),
   itemCategory: z.string().max(100).optional(),
-  itemCompany: z.string().max(150).optional(),
+  itemCompany: z.string().max(150).optional().refine(
+    (val) => !val || ['JAPURA', 'MSM', 'MM Enterprise'].includes(val),
+    { message: 'Empresa deve ser JAPURA, MSM ou MM Enterprise' }
+  ),
   expenseUnitId: z.string().uuid({ message: 'Unidade da despesa deve ser um UUID válido.' }).optional(),
   paymentMethod: paymentMethodEnum.optional(),
   isUnaccountedExpense: z.boolean().optional().default(false),
@@ -170,28 +173,13 @@ export const CreatePaymentRequestSchema = z.object({
     return null;
   };
 
-  // Função auxiliar para normalizar data para YYYY-MM-DD
-  // Usa UTC para garantir consistência independente do timezone do servidor
-  const normalizeDate = (date: Date | string, useUTC: boolean = true): string => {
-    // Se for string, tentar extrair diretamente (isso evita problemas de timezone)
-    if (typeof date === 'string') {
-      const extracted = extractDateFromISO(date);
-      if (extracted) return extracted;
-      // Se não conseguir extrair, converter para Date
-      date = new Date(date);
-    }
-    
-    // Para Date, usar UTC para garantir consistência
-    // Isso garante que a data seja interpretada corretamente independente do timezone do servidor
-    const year = useUTC ? date.getUTCFullYear() : date.getFullYear();
-    const month = String((useUTC ? date.getUTCMonth() : date.getMonth()) + 1).padStart(2, '0');
-    const day = String(useUTC ? date.getUTCDate() : date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
 
   // No JAPPAY (requestType === 'SUPPLIER'), fornecedor é obrigatório
   // Exceto quando o item for "EMPRÉSTIMO COLABORADORES", "LIQUIDO RESCISÕES", "IMPOSTOS FEDERAIS", "FGTS" ou quando o método de pagamento for cartão de crédito
   // Nota: Para IMPOSTOS FEDERAIS e FGTS, a validação do departamento (DP Japurá ou DP MSM) é feita no service
+  // Nota: Para departamentos "Fiscal Japurá" e "Fiscal MSM", fornecedor e CNPJ são opcionais (validação feita no service)
+  // IMPORTANTE: A validação de obrigatoriedade de fornecedor e CNPJ é feita no service, pois o schema não tem acesso ao nome do departamento
+  // O schema apenas valida o formato quando os campos são fornecidos
   if (data.requestType === 'SUPPLIER') {
     // Verificar se o item é "EMPRÉSTIMO COLABORADORES", "LIQUIDO RESCISÕES", "IMPOSTOS FEDERAIS" ou "FGTS" (case-insensitive, sem acentos)
     const itemNormalized = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
@@ -202,34 +190,10 @@ export const CreatePaymentRequestSchema = z.object({
     const isCardPayment = data.paymentMethod === 'CARD';
     const shouldSkipSupplierValidation = isEmprestimoColaboradores || isLiquidoRescisoes || isImpostosFederais || isFGTS || isCardPayment;
     
-    if (!shouldSkipSupplierValidation) {
-      if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
-        ctx.addIssue({
-          path: ['supplierName'],
-          code: z.ZodIssueCode.custom,
-          message: 'Fornecedor é obrigatório no JAPPAY.'
-        });
-      }
-      
-      if (!data.supplierCnpj || (typeof data.supplierCnpj === 'string' && !data.supplierCnpj.trim())) {
-        ctx.addIssue({
-          path: ['supplierCnpj'],
-          code: z.ZodIssueCode.custom,
-          message: 'CNPJ é obrigatório no JAPPAY.'
-        });
-      } else if (data.supplierCnpj) {
-        // Validar formato do CNPJ quando fornecido
-        const digitsOnly = data.supplierCnpj.replace(/[^\d]/g, '');
-        if (digitsOnly.length !== 14) {
-          ctx.addIssue({
-            path: ['supplierCnpj'],
-            code: z.ZodIssueCode.custom,
-            message: 'CNPJ deve ter 14 dígitos.'
-          });
-        }
-      }
-    } else if (data.supplierCnpj) {
-      // Se CNPJ foi preenchido mesmo sendo opcional, validar formato
+    // A validação de obrigatoriedade é feita no service (que tem acesso ao nome do departamento)
+    // Aqui apenas validamos o formato quando os campos são fornecidos
+    if (data.supplierCnpj && data.supplierCnpj.trim()) {
+      // Validar formato do CNPJ quando fornecido
       const digitsOnly = data.supplierCnpj.replace(/[^\d]/g, '');
       if (digitsOnly.length !== 14) {
         ctx.addIssue({
@@ -238,6 +202,14 @@ export const CreatePaymentRequestSchema = z.object({
           message: 'CNPJ deve ter 14 dígitos.'
         });
       }
+    }
+    
+    // Para casos onde sabemos que é opcional (EMPRÉSTIMO, LIQUIDO RESCISÕES, IMPOSTOS FEDERAIS, FGTS, CARD),
+    // não exigimos no schema. Para outros casos, a validação de obrigatoriedade será feita no service.
+    // Isso permite que departamentos como "Fiscal Japurá" e "Fiscal MSM" sejam tratados corretamente no service.
+    if (!shouldSkipSupplierValidation) {
+      // Não validamos obrigatoriedade aqui - deixamos o service fazer essa validação
+      // pois o service tem acesso ao nome do departamento para verificar se é Fiscal Japurá/MSM
     }
   }
   
@@ -369,8 +341,8 @@ export const CreatePaymentRequestSchema = z.object({
     });
   }
 
-  // Validar dueDate (obrigatório exceto para cartão e encontro de contas)
-  if (data.paymentMethod !== 'CARD' && data.paymentMethod !== 'ENCONTRO_DE_CONTAS' && !data.dueDate) {
+  // Validar dueDate (obrigatório exceto para cartão, dinheiro e encontro de contas)
+  if (data.paymentMethod !== 'CARD' && data.paymentMethod !== 'DINHEIRO' && data.paymentMethod !== 'ENCONTRO_DE_CONTAS' && !data.dueDate) {
     ctx.addIssue({
       path: ['dueDate'],
       code: z.ZodIssueCode.custom,
@@ -378,52 +350,28 @@ export const CreatePaymentRequestSchema = z.object({
     });
   }
 
-  // Validar que dueDate não está no passado (exceto para cartão, encontro de contas ou pagamento já realizado)
-  if (data.dueDate && data.paymentMethod !== 'CARD' && data.paymentMethod !== 'ENCONTRO_DE_CONTAS' && !data.isAlreadyPaid) {
-    // Usar UTC para garantir consistência independente do timezone do servidor
-    const now = new Date();
-    const todayUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-    const todayStr = normalizeDate(todayUTC, true);
-    
-    // Normalizar a data recebida
-    let dueDateStr: string;
+  // Validar formato da data (mas permitir datas no passado)
+  // Nota: Datas no passado são permitidas, mas o frontend deve mostrar um aviso
+  if (data.dueDate && data.paymentMethod !== 'CARD' && data.paymentMethod !== 'DINHEIRO' && data.paymentMethod !== 'ENCONTRO_DE_CONTAS' && !data.isAlreadyPaid) {
+    // Validar apenas se a data é válida (não verificar se está no passado)
+    let dueDate: Date;
     if (data.dueDate instanceof Date) {
-      const utcDate = new Date(Date.UTC(
-        data.dueDate.getUTCFullYear(),
-        data.dueDate.getUTCMonth(),
-        data.dueDate.getUTCDate()
-      ));
-      dueDateStr = normalizeDate(utcDate, true);
+      dueDate = data.dueDate;
     } else {
       const dateStr = String(data.dueDate);
       const extracted = extractDateFromISO(dateStr);
       if (extracted) {
-        dueDateStr = extracted;
+        dueDate = new Date(extracted);
       } else {
-        const dueDate = new Date(dateStr);
-        if (isNaN(dueDate.getTime())) {
-          ctx.addIssue({
-            path: ['dueDate'],
-            code: z.ZodIssueCode.custom,
-            message: 'Data limite de pagamento inválida.'
-          });
-          return;
-        }
-        const utcDate = new Date(Date.UTC(
-          dueDate.getUTCFullYear(),
-          dueDate.getUTCMonth(),
-          dueDate.getUTCDate()
-        ));
-        dueDateStr = normalizeDate(utcDate, true);
+        dueDate = new Date(dateStr);
       }
     }
     
-    // Comparar strings YYYY-MM-DD (ordem lexicográfica funciona para datas)
-    if (dueDateStr < todayStr) {
+    if (isNaN(dueDate.getTime())) {
       ctx.addIssue({
         path: ['dueDate'],
         code: z.ZodIssueCode.custom,
-        message: 'Data limite de pagamento não pode estar no passado. Selecione uma data de hoje ou futura.'
+        message: 'Data limite de pagamento inválida.'
       });
     }
   }
@@ -584,7 +532,10 @@ export const UpdatePaymentRequestSchema = z.object({
   ),
   itemCompany: z.preprocess(
     (val) => (val === '' || val === null ? undefined : val),
-    z.string().max(150).optional()
+    z.string().max(150).optional().refine(
+      (val) => !val || ['JAPURA', 'MSM', 'MM Enterprise'].includes(val),
+      { message: 'Empresa deve ser JAPURA, MSM ou MM Enterprise' }
+    )
   ),
   expenseUnitId: z.preprocess(
     (val) => (val === '' || val === null ? undefined : val),
@@ -725,6 +676,18 @@ export const ExecutePaymentSchema = z.object({
   status: scheduleStatusEnum.default('PAID'),
   notes: z.string().max(500).optional(),
   attachmentIds: z.array(z.string().uuid()).optional()
+});
+
+export const UpdatePaymentSchema = z.object({
+  executedDate: z.coerce.date().optional(),
+  paidAmount: z.coerce.number().positive().optional(),
+  notes: z.string().max(500).optional(),
+  paymentMethod: z.enum(['PIX', 'BOLETO', 'CARD', 'TED', 'TRANSFER', 'TEF', 'ENCONTRO_DE_CONTAS', 'ARQUIVO_BANCARIO', 'DINHEIRO', 'DINHEIRO_LOGISTICA']).optional(),
+});
+
+export const UpdateInstallmentSchema = z.object({
+  paidAt: z.coerce.date().optional(),
+  paidAmount: z.coerce.number().positive().optional(),
 });
 
 export const StatusTransitionSchema = z.object({

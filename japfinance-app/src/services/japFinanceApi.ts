@@ -16,6 +16,7 @@ import {
   ListPaymentRequestsQuery,
   ListPaymentRequestsResponse,
   PaymentRequest,
+  PaymentSchedule,
   SchedulePaymentPayload,
   StatusTransitionPayload,
   TimelineData,
@@ -153,6 +154,22 @@ export const japFinanceApi = {
       payload,
     );
     return data.data;
+  },
+
+  async updatePayment(scheduleId: string, payload: { executedDate?: string; paidAmount?: number; notes?: string; paymentMethod?: string }) {
+    const { data } = await api.patch<{ success: boolean; data: PaymentRequest; schedule: PaymentSchedule }>(
+      `/api/japfinance/schedules/${scheduleId}`,
+      payload,
+    );
+    return data;
+  },
+
+  async updateInstallment(installmentId: string, payload: { paidAt?: string; paidAmount?: number }) {
+    const { data } = await api.patch<{ success: boolean; data: PaymentRequest; installment: any }>(
+      `/api/japfinance/installments/${installmentId}`,
+      payload,
+    );
+    return data;
   },
 
   async updateStatus(requestId: string, payload: StatusTransitionPayload) {
@@ -430,6 +447,65 @@ export const costCentersApi = {
       params,
     });
     return data.data;
+  },
+
+  async listCostCenterRequests(filters: {
+    costCenterId: string;
+    year?: number;
+    dueStart?: string;
+    dueEnd?: string;
+    itemId?: string;
+    category?: string;
+    supplierName?: string;
+    status?: string[];
+    page?: number;
+    limit?: number;
+  }) {
+    const params: Record<string, unknown> = {};
+    if (filters.year) params.year = filters.year;
+    if (filters.dueStart) params.dueStart = filters.dueStart;
+    if (filters.dueEnd) params.dueEnd = filters.dueEnd;
+    if (filters.itemId) params.itemId = filters.itemId;
+    if (filters.category) params.category = filters.category;
+    if (filters.supplierName) params.supplierName = filters.supplierName;
+    if (filters.status) params.status = filters.status;
+    if (filters.page) params.page = filters.page;
+    if (filters.limit) params.limit = filters.limit;
+
+    const { data } = await api.get<{ 
+      success: boolean; 
+      data: any[];
+      pagination: {
+        page: number;
+        limit: number;
+        total: number;
+        pages: number;
+      };
+      summaryByStatus: Array<{
+        status: string;
+        count: number;
+        totalAmount: number;
+      }>;
+      topItems: Array<{
+        itemId: string | null;
+        itemName: string;
+        count: number;
+        totalAmount: number;
+      }>;
+      topCategories: Array<{
+        category: string;
+        count: number;
+        totalAmount: number;
+      }>;
+      topSuppliers: Array<{
+        supplierName: string;
+        count: number;
+        totalAmount: number;
+      }>;
+    }>(`/api/cost-centers/cost-centers/${filters.costCenterId}/requests`, {
+      params,
+    });
+    return data;
   },
 };
 

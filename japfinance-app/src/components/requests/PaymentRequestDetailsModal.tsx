@@ -1,12 +1,12 @@
 import { useEffect, useState, useMemo } from 'react';
-import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers } from 'lucide-react';
+import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers, Printer } from 'lucide-react';
 import { PaymentRequest, FileAttachment } from '../../services/types';
 import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
 import { StatusBadge } from '../ui/StatusBadge';
 import { LazyImage } from '../ui/LazyImage';
 import { formatCurrencyBRL, formatCNPJ, getDueDateLabel, formatDateLocal } from '../../utils/transformers';
-import { filesApi } from '../../services/japFinanceApi';
+import { filesApi, japFinanceApi } from '../../services/japFinanceApi';
 import toast from 'react-hot-toast';
 import { getBudgetStatusStyle, getComplianceStatusStyle } from '../../utils/status';
 
@@ -65,14 +65,131 @@ const getFileTypeLabel = (mimeType?: string): string => {
 };
 
 export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: PaymentRequestDetailsModalProps) => {
+  const [fullRequest, setFullRequest] = useState<PaymentRequest | null>(null);
+  const [isLoadingRequest, setIsLoadingRequest] = useState(false);
+  const [currentRequestId, setCurrentRequestId] = useState<string | null>(null);
   const [attachments, setAttachments] = useState<FileAttachment[]>([]);
   const [loadingAttachments, setLoadingAttachments] = useState(false);
   const [imageThumbnails, setImageThumbnails] = useState<Record<string, string>>({});
   const [previewingImage, setPreviewingImage] = useState<string | null>(null);
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
 
+  // Buscar dados atualizados quando o modal abrir ou quando o request mudar
+  useEffect(() => {
+    // Limpar estado imediatamente quando o request.id mudar ou quando fechar
+    if (!isOpen || !request?.id) {
+      setFullRequest(null);
+      setCurrentRequestId(null);
+      setAttachments([]);
+      setImageThumbnails({});
+      setIsLoadingRequest(false);
+      return;
+    }
+
+    // Se o request.id mudou, limpar estado anterior ANTES de carregar novo request
+    if (currentRequestId !== request.id) {
+      setFullRequest(null);
+      setCurrentRequestId(request.id);
+      setAttachments([]);
+      setImageThumbnails({});
+    }
+
+    setIsLoadingRequest(true);
+
+    const fetchFullRequest = async () => {
+      try {
+        const full = await japFinanceApi.getRequest(request.id);
+        // Só atualizar se ainda estamos carregando o mesmo request (evita race condition)
+        if (currentRequestId === request.id || currentRequestId === null) {
+          // Garantir que arrays estejam definidos
+          if (full) {
+            if (!Array.isArray(full.statusHistory)) {
+              full.statusHistory = [];
+            }
+            if (!Array.isArray(full.schedules)) {
+              full.schedules = [];
+            }
+            if (!Array.isArray(full.installments)) {
+              full.installments = [];
+            }
+            if (!Array.isArray(full.budgetChecks)) {
+              full.budgetChecks = [];
+            }
+            if (!Array.isArray(full.complianceReviews)) {
+              full.complianceReviews = [];
+            }
+          }
+          setFullRequest(full);
+          setCurrentRequestId(request.id);
+        }
+      } catch (error: any) {
+        console.error('Erro ao carregar solicitação atualizada:', error);
+        // Só usar fallback se ainda estamos no mesmo request
+        if (currentRequestId === request.id || currentRequestId === null) {
+          setFullRequest(request);
+          setCurrentRequestId(request.id);
+        }
+      } finally {
+        setIsLoadingRequest(false);
+      }
+    };
+
+    fetchFullRequest();
+  }, [isOpen, request?.id, currentRequestId]);
+  
+  // Recarregar quando o request prop mudar (mesmo que o ID seja o mesmo)
+  useEffect(() => {
+    if (isOpen && request?.id && fullRequest?.id === request.id) {
+      // Se o request prop mudou mas o ID é o mesmo, recarregar os dados
+      const fetchFullRequest = async () => {
+        try {
+          setIsLoadingRequest(true);
+          const full = await japFinanceApi.getRequest(request.id);
+          if (full) {
+            if (!Array.isArray(full.statusHistory)) {
+              full.statusHistory = [];
+            }
+            if (!Array.isArray(full.schedules)) {
+              full.schedules = [];
+            }
+            if (!Array.isArray(full.installments)) {
+              full.installments = [];
+            }
+            if (!Array.isArray(full.budgetChecks)) {
+              full.budgetChecks = [];
+            }
+            if (!Array.isArray(full.complianceReviews)) {
+              full.complianceReviews = [];
+            }
+          }
+          setFullRequest(full);
+        } catch (error: any) {
+          console.error('Erro ao recarregar solicitação:', error);
+        } finally {
+          setIsLoadingRequest(false);
+        }
+      };
+      
+      // Só recarregar se o request realmente mudou (comparar installments/schedules)
+      const currentInstallments = JSON.stringify(fullRequest?.installments || []);
+      const newInstallments = JSON.stringify(request?.installments || []);
+      const currentSchedules = JSON.stringify(fullRequest?.schedules || []);
+      const newSchedules = JSON.stringify(request?.schedules || []);
+      
+      if (currentInstallments !== newInstallments || currentSchedules !== newSchedules) {
+        fetchFullRequest();
+      }
+    }
+  }, [isOpen, request, fullRequest?.id]);
+
+  // Usar fullRequest se disponível. 
+  // IMPORTANTE: Não usar request prop enquanto está carregando para evitar mostrar dados antigos
+  // Só usar request como fallback se a requisição falhar E ainda estivermos no mesmo request
+  const displayRequest = fullRequest || (isLoadingRequest ? null : (request?.id === currentRequestId ? request : null));
+
   const loadAttachments = async () => {
-    if (!request?.id) {
+    const currentRequest = displayRequest || request;
+    if (!currentRequest?.id) {
       setAttachments([]);
       return;
     }
@@ -82,8 +199,8 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
       
       // Primeiro, verificar se o request já tem attachments (pode vir do backend)
       let requestAttachments: FileAttachment[] = [];
-      if (request.attachments && Array.isArray(request.attachments) && request.attachments.length > 0) {
-        requestAttachments = request.attachments.map((att: any) => ({
+      if (currentRequest.attachments && Array.isArray(currentRequest.attachments) && currentRequest.attachments.length > 0) {
+        requestAttachments = currentRequest.attachments.map((att: any) => ({
           id: att.id,
           filename: att.filename || att.id,
           originalName: att.originalName || att.filename || 'Arquivo sem nome',
@@ -96,7 +213,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
       
       // Sempre buscar anexos da API para garantir dados atualizados e completos
       try {
-        const apiFiles = await filesApi.getFilesByPaymentRequest(request.id);
+        const apiFiles = await filesApi.getFilesByPaymentRequest(currentRequest.id);
         
         // Normalizar estrutura retornada pela API para FileAttachment
         const apiAttachments: FileAttachment[] = (apiFiles || []).map((file: any) => ({
@@ -135,9 +252,9 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         
         // Log para debug
         if (allAttachmentsArray.length > 0) {
-          console.log(`✅ ${allAttachmentsArray.length} anexo(s) encontrado(s) para a solicitação ${request.id}`);
+          console.log(`✅ ${allAttachmentsArray.length} anexo(s) encontrado(s) para a solicitação ${currentRequest.id}`);
         } else {
-          console.log(`ℹ️ Nenhum anexo encontrado para a solicitação ${request.id}`);
+          console.log(`ℹ️ Nenhum anexo encontrado para a solicitação ${currentRequest.id}`);
         }
       } catch (apiError: any) {
         console.error('Erro ao buscar anexos da API:', apiError);
@@ -165,7 +282,8 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
   };
 
   useEffect(() => {
-    if (request?.id && isOpen) {
+    const currentRequest = displayRequest || request;
+    if (currentRequest?.id && isOpen) {
       // Sempre recarregar anexos quando o modal abrir
       loadAttachments();
     } else {
@@ -174,7 +292,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
       setLoadingAttachments(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [request?.id, isOpen]);
+  }, [displayRequest?.id, isOpen]);
 
   // Limpar preview ao fechar o modal
   useEffect(() => {
@@ -212,9 +330,10 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
   }, [isOpen]);
 
   const handleCopyId = async () => {
-    if (!request) return;
+    const currentRequest = displayRequest || request;
+    if (!currentRequest) return;
     try {
-      await navigator.clipboard.writeText(request.id);
+      await navigator.clipboard.writeText(currentRequest.id);
       toast.success('ID copiado para a área de transferência!');
     } catch (error) {
       console.error('Erro ao copiar ID:', error);
@@ -263,12 +382,484 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     }
   };
 
+  const handlePrint = () => {
+    const currentRequest = displayRequest || request;
+    if (!currentRequest) return;
+
+    // Criar uma nova janela para impressão
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      toast.error('Não foi possível abrir a janela de impressão. Verifique se o bloqueador de pop-ups está desativado.');
+      return;
+    }
+
+    // Função para escapar HTML
+    const escapeHtml = (text: string | null | undefined): string => {
+      if (!text) return '';
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    };
+
+    // Formatar dados para impressão
+    const formatDateForPrint = (date: string) => {
+      return formatDateLocal(date);
+    };
+
+    const getStatusLabel = (status: string) => {
+      const statusMap: Record<string, string> = {
+        'PENDING': 'Pendente',
+        'APPROVED': 'Aprovada',
+        'REJECTED': 'Rejeitada',
+        'SCHEDULED': 'Programada',
+        'PAID': 'Paga',
+        'CLOSED': 'Fechada',
+        'CANCELED': 'Cancelada',
+        'AWAITING_SCHEDULING': 'Aguardando Programação',
+        'AWAITING_COMPLIANCE': 'Aguardando Compliance',
+      };
+      return statusMap[status] || status;
+    };
+
+    const getPaymentMethodLabel = (method: string) => {
+      const methodMap: Record<string, string> = {
+        'PIX': 'PIX',
+        'BOLETO': 'BOLETO',
+        'CARD': 'CARTÃO',
+        'TED': 'TED',
+        'TRANSFER': 'TRANSFERÊNCIA',
+        'TEF': 'TEF',
+        'ENCONTRO_DE_CONTAS': 'ENCONTRO DE CONTAS',
+        'ARQUIVO_BANCARIO': 'ARQUIVO BANCÁRIO',
+        'DINHEIRO': 'DINHEIRO',
+        'DINHEIRO_LOGISTICA': 'DINHEIRO LOGÍSTICA',
+      };
+      return methodMap[method] || method;
+    };
+
+    // Construir HTML para impressão
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="UTF-8">
+            <title>Detalhes da Solicitação - ${currentRequest.id.slice(0, 8)}</title>
+          <style>
+            @media print {
+              @page {
+                margin: 1.5cm;
+              }
+              body {
+                margin: 0;
+                padding: 0;
+              }
+            }
+            body {
+              font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+              font-size: 12px;
+              line-height: 1.6;
+              color: #1a1a1a;
+              max-width: 800px;
+              margin: 0 auto;
+              padding: 20px;
+            }
+            .header {
+              border-bottom: 3px solid #3b82f6;
+              padding-bottom: 15px;
+              margin-bottom: 20px;
+            }
+            .header h1 {
+              font-size: 24px;
+              margin: 0 0 10px 0;
+              color: #1a1a1a;
+            }
+            .header-info {
+              display: flex;
+              justify-content: space-between;
+              font-size: 11px;
+              color: #666;
+              margin-top: 10px;
+            }
+            .section {
+              margin-bottom: 25px;
+              page-break-inside: avoid;
+            }
+            .section-title {
+              font-size: 16px;
+              font-weight: bold;
+              color: #3b82f6;
+              margin-bottom: 12px;
+              padding-bottom: 8px;
+              border-bottom: 2px solid #e5e7eb;
+            }
+            .info-grid {
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 15px;
+              margin-bottom: 15px;
+            }
+            .info-item {
+              margin-bottom: 10px;
+            }
+            .info-label {
+              font-size: 10px;
+              text-transform: uppercase;
+              color: #666;
+              margin-bottom: 4px;
+              font-weight: 600;
+            }
+            .info-value {
+              font-size: 13px;
+              font-weight: 600;
+              color: #1a1a1a;
+            }
+            .highlight-box {
+              background: #eff6ff;
+              border: 1px solid #bfdbfe;
+              border-radius: 8px;
+              padding: 15px;
+              margin-bottom: 15px;
+            }
+            .highlight-value {
+              font-size: 20px;
+              font-weight: bold;
+              color: #1e40af;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-top: 10px;
+            }
+            table th {
+              background: #f3f4f6;
+              padding: 10px;
+              text-align: left;
+              font-size: 11px;
+              font-weight: 600;
+              text-transform: uppercase;
+              color: #374151;
+              border-bottom: 2px solid #d1d5db;
+            }
+            table td {
+              padding: 10px;
+              border-bottom: 1px solid #e5e7eb;
+              font-size: 12px;
+            }
+            table tr:last-child td {
+              border-bottom: none;
+            }
+            .status-badge {
+              display: inline-block;
+              padding: 4px 12px;
+              border-radius: 12px;
+              font-size: 10px;
+              font-weight: 600;
+              text-transform: uppercase;
+            }
+            .footer {
+              margin-top: 30px;
+              padding-top: 15px;
+              border-top: 1px solid #e5e7eb;
+              font-size: 10px;
+              color: #666;
+              text-align: center;
+            }
+            @media print {
+              .no-print {
+                display: none;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>${escapeHtml(currentRequest.expenseType || currentRequest.itemCategory || currentRequest.description?.substring(0, 50) || 'Solicitação de Pagamento')}</h1>
+            <div class="header-info">
+              <div>
+                <strong>ID:</strong> ${currentRequest.id}<br>
+                <strong>Criada em:</strong> ${formatDateForPrint(currentRequest.createdAt)}
+                ${currentRequest.updatedAt && currentRequest.updatedAt !== currentRequest.createdAt ? `<br><strong>Atualizada em:</strong> ${formatDateForPrint(currentRequest.updatedAt)}` : ''}
+              </div>
+              <div>
+                <strong>Status:</strong> 
+                <span class="status-badge" style="background: #dbeafe; color: #1e40af;">
+                  ${getStatusLabel(currentRequest.status)}
+                </span>
+                <div style="margin-top: 8px; font-size: 10px; color: #666;">
+                  Relatório gerado em: ${new Date().toLocaleString('pt-BR', { 
+                    day: '2-digit', 
+                    month: '2-digit', 
+                    year: 'numeric', 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">Informações Principais</div>
+            <div class="highlight-box">
+              <div class="info-label">Valor Total</div>
+              <div class="highlight-value">${formatCurrencyBRL(currentRequest.amount ?? currentRequest.grossAmount)}</div>
+            </div>
+            <div class="info-grid">
+              <div class="info-item">
+                <div class="info-label">${getDueDateLabel(currentRequest.paymentMethod || null)}</div>
+                <div class="info-value">${formatDateForPrint(currentRequest.dueDate)}</div>
+              </div>
+              ${currentRequest.paymentMethod ? `
+              <div class="info-item">
+                <div class="info-label">Forma de Pagamento</div>
+                <div class="info-value">${getPaymentMethodLabel(currentRequest.paymentMethod)}</div>
+              </div>
+              ` : ''}
+              ${(() => {
+                // Buscar data programada (primeira schedule SCHEDULED ou PAID)
+                const scheduledPayment = currentRequest.schedules?.find(s => s.status === 'SCHEDULED' || s.status === 'PAID');
+                if (scheduledPayment && scheduledPayment.scheduledDate) {
+                  return `
+                    <div class="info-item">
+                      <div class="info-label">Data Programada</div>
+                      <div class="info-value">${formatDateForPrint(scheduledPayment.scheduledDate)}</div>
+                    </div>
+                  `;
+                }
+                return '';
+              })()}
+              ${(() => {
+                // Buscar data de pagamento (primeira schedule PAID ou installment pago)
+                const paidSchedule = currentRequest.schedules?.find(s => s.status === 'PAID' && s.executedDate);
+                const paidInstallment = currentRequest.installments?.find(i => i.paidAt);
+                if (paidSchedule && paidSchedule.executedDate) {
+                  return `
+                    <div class="info-item">
+                      <div class="info-label">Data de Pagamento</div>
+                      <div class="info-value">${formatDateForPrint(paidSchedule.executedDate)}</div>
+                    </div>
+                  `;
+                } else if (paidInstallment && paidInstallment.paidAt) {
+                  return `
+                    <div class="info-item">
+                      <div class="info-label">Data de Pagamento</div>
+                      <div class="info-value">${formatDateForPrint(paidInstallment.paidAt)}</div>
+                    </div>
+                  `;
+                }
+                return '';
+              })()}
+              <div class="info-item">
+                <div class="info-label">Solicitante</div>
+                <div class="info-value">${escapeHtml(currentRequest.requester?.name || 'N/A')}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Centro de Custo</div>
+                <div class="info-value">${escapeHtml(currentRequest.costCenter)}</div>
+              </div>
+              ${currentRequest.department ? `
+              <div class="info-item">
+                <div class="info-label">Departamento</div>
+                <div class="info-value">${escapeHtml(currentRequest.department.name)}</div>
+              </div>
+              ` : ''}
+            </div>
+          </div>
+
+          ${(currentRequest.supplierName || currentRequest.supplierCnpj || currentRequest.documentNumber) ? `
+          <div class="section">
+            <div class="section-title">Fornecedor e Documentação</div>
+            <div class="info-grid">
+              ${currentRequest.supplierName ? `
+              <div class="info-item">
+                <div class="info-label">Fornecedor</div>
+                <div class="info-value">${escapeHtml(currentRequest.supplierName)}</div>
+              </div>
+              ` : ''}
+              ${currentRequest.supplierCnpj ? `
+              <div class="info-item">
+                <div class="info-label">CNPJ</div>
+                <div class="info-value">${formatCNPJ(currentRequest.supplierCnpj)}</div>
+              </div>
+              ` : ''}
+              ${currentRequest.documentNumber ? `
+              <div class="info-item">
+                <div class="info-label">Número do Documento</div>
+                <div class="info-value">${escapeHtml(currentRequest.documentNumber)}</div>
+              </div>
+              ` : ''}
+            </div>
+            ${currentRequest.invoiceLaunched !== undefined ? `
+            <div style="margin-top: 15px; padding: 10px; background: ${currentRequest.invoiceLaunched ? '#d1fae5' : '#fef3c7'}; border-radius: 6px;">
+              <strong>Status da Nota Fiscal:</strong> ${currentRequest.invoiceLaunched ? 'NF Lançada no Sistema Contábil' : 'NF Pendente de Lançamento'}
+            </div>
+            ` : ''}
+          </div>
+          ` : ''}
+
+          ${currentRequest.description ? `
+          <div class="section">
+            <div class="section-title">Descrição</div>
+            <p style="margin: 0; line-height: 1.8;">${escapeHtml(currentRequest.description)}</p>
+          </div>
+          ` : ''}
+
+          ${currentRequest.installments && currentRequest.installments.length > 0 ? `
+          <div class="section">
+            <div class="section-title">Parcelas (${currentRequest.installments.length})</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Parcela</th>
+                  <th>Valor</th>
+                  <th>Vencimento</th>
+                  <th>Valor Pago</th>
+                  <th>Data Pagamento</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${(currentRequest.installments || []).map((inst) => {
+                  const isPaid = !!inst.paidAt;
+                  const dueDate = inst.dueDate ? new Date(inst.dueDate) : null;
+                  const isOverdue = dueDate && dueDate < new Date() && !isPaid && inst.amount > 0;
+                  return `
+                    <tr>
+                      <td>${inst.isDownPayment ? 'Entrada' : `${inst.installmentNumber}ª Parcela`}</td>
+                      <td><strong>${formatCurrencyBRL(inst.amount)}</strong></td>
+                      <td>${inst.dueDate ? formatDateForPrint(inst.dueDate) : '—'}</td>
+                      <td>${inst.paidAmount ? formatCurrencyBRL(inst.paidAmount) : '—'}</td>
+                      <td>${inst.paidAt ? formatDateForPrint(inst.paidAt) : '—'}</td>
+                      <td>${isPaid ? '✓ Paga' : isOverdue ? '⚠ Vencida' : 'Pendente'}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+              <tfoot>
+                <tr style="background: #f3f4f6; font-weight: bold;">
+                  <td colspan="2">Total</td>
+                  <td colspan="4">${formatCurrencyBRL((currentRequest.installments || []).reduce((sum, inst) => sum + inst.amount, 0))}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          ` : ''}
+
+          ${currentRequest.schedules && currentRequest.schedules.length > 0 ? `
+          <div class="section">
+            <div class="section-title">Programações de Pagamento (${currentRequest.schedules.length})</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Método</th>
+                  <th>Data Programada</th>
+                  <th>Data Executada</th>
+                  <th>Status</th>
+                  <th>Observações</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${currentRequest.schedules.map((schedule) => {
+                  return `
+                    <tr>
+                      <td>${getPaymentMethodLabel(schedule.paymentMethod)}</td>
+                      <td>${formatDateForPrint(schedule.scheduledDate)}</td>
+                      <td>${schedule.executedDate ? formatDateForPrint(schedule.executedDate) : '—'}</td>
+                      <td>${schedule.status === 'PAID' ? '✓ Paga' : schedule.status === 'SCHEDULED' ? 'Programada' : schedule.status === 'PENDING' ? 'Pendente' : schedule.status === 'CANCELED' ? 'Cancelada' : schedule.status}</td>
+                      <td>${schedule.notes ? escapeHtml(schedule.notes) : '—'}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+          ` : ''}
+
+          ${(currentRequest.bankName || currentRequest.agency || currentRequest.account || currentRequest.pixKey || currentRequest.beneficiaryName) ? `
+          <div class="section">
+            <div class="section-title">Dados Bancários</div>
+            <div class="info-grid">
+              ${currentRequest.bankName ? `
+              <div class="info-item">
+                <div class="info-label">Banco</div>
+                <div class="info-value">${escapeHtml(currentRequest.bankName)}</div>
+              </div>
+              ` : ''}
+              ${currentRequest.agency ? `
+              <div class="info-item">
+                <div class="info-label">Agência</div>
+                <div class="info-value">${escapeHtml(currentRequest.agency)}</div>
+              </div>
+              ` : ''}
+              ${currentRequest.account ? `
+              <div class="info-item">
+                <div class="info-label">Conta</div>
+                <div class="info-value">${escapeHtml(currentRequest.account)}</div>
+              </div>
+              ` : ''}
+              ${currentRequest.pixKey ? `
+              <div class="info-item">
+                <div class="info-label">Chave PIX</div>
+                <div class="info-value">${escapeHtml(currentRequest.pixKey)}</div>
+              </div>
+              ` : ''}
+              ${currentRequest.beneficiaryName ? `
+              <div class="info-item">
+                <div class="info-label">Nome do Beneficiário</div>
+                <div class="info-value">${escapeHtml(currentRequest.beneficiaryName)}</div>
+              </div>
+              ` : ''}
+            </div>
+          </div>
+          ` : ''}
+
+          ${currentRequest.status === 'CANCELED' && currentRequest.cancellationReason ? `
+          <div class="section">
+            <div class="section-title">Motivo do Cancelamento</div>
+            <div style="padding: 15px; background: #fee2e2; border: 1px solid #fecaca; border-radius: 6px;">
+              <p style="margin: 0; color: #991b1b;">${escapeHtml(currentRequest.cancellationReason)}</p>
+            </div>
+          </div>
+          ` : ''}
+
+          ${currentRequest.complianceNotes ? `
+          <div class="section">
+            <div class="section-title">Notas de Compliance</div>
+            <div style="padding: 15px; background: #dbeafe; border: 1px solid #bfdbfe; border-radius: 6px;">
+              <p style="margin: 0; color: #1e40af;">${escapeHtml(currentRequest.complianceNotes)}</p>
+            </div>
+          </div>
+          ` : ''}
+
+          <div class="footer">
+            <p>Documento gerado em ${new Date().toLocaleString('pt-BR')}</p>
+            <p>JAPHub - Sistema de Gestão Financeira</p>
+          </div>
+        </body>
+      </html>
+    `;
+
+    // Escrever conteúdo e imprimir
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    
+    // Aguardar carregamento e imprimir
+    printWindow.onload = () => {
+      setTimeout(() => {
+        printWindow.print();
+        // Fechar a janela após impressão (opcional)
+        // printWindow.close();
+      }, 250);
+    };
+  };
+
   // Combinar anexos do request e da API (evitar duplicatas)
   // IMPORTANTE: Todos os hooks devem vir ANTES de qualquer return condicional
   const allAttachments = useMemo(() => {
-    if (!request) return [];
+    const currentRequest = displayRequest || request;
+    if (!currentRequest) return [];
     
-    const requestAttachments: FileAttachment[] = request.attachments || [];
+    const requestAttachments: FileAttachment[] = currentRequest.attachments || [];
     const apiAttachments: FileAttachment[] = attachments || [];
     
     // Criar um mapa para evitar duplicatas baseado no ID
@@ -285,9 +876,31 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     });
     
     return Array.from(uniqueAttachments.values());
-  }, [request, request?.attachments, attachments]);
+  }, [displayRequest, displayRequest?.attachments, request, request?.attachments, attachments]);
 
-  if (!request) return null;
+  // Não usar request prop enquanto está carregando para evitar mostrar dados antigos
+  // Se displayRequest for null e estiver carregando, mostrar loading
+  // Se displayRequest for null e não estiver carregando, usar request como fallback (caso de erro)
+  const currentRequest = displayRequest || (!isLoadingRequest ? request : null);
+  
+  // Mostrar loading se estiver carregando e não tiver dados para exibir
+  if (isLoadingRequest && !currentRequest) {
+    return (
+      <OverlayModal isOpen={isOpen} onClose={onClose} title="Detalhes da Solicitação" size="xl">
+        <div className="flex items-center justify-center py-16">
+          <div className="flex flex-col items-center gap-4">
+            <div className="h-8 w-8 animate-spin rounded-full border-3 border-info-200 border-t-info-600"></div>
+            <div className="text-center">
+              <p className="text-sm font-medium text-japhub-gray-medium">Carregando detalhes...</p>
+              <p className="mt-1 text-xs text-japhub-gray-medium">Por favor, aguarde</p>
+            </div>
+          </div>
+        </div>
+      </OverlayModal>
+    );
+  }
+  
+  if (!currentRequest) return null;
 
   const formatDate = (date: string) => {
     return new Date(date).toLocaleString('pt-BR', {
@@ -303,7 +916,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     return formatDateLocal(date);
   };
 
-  const displayTitle = request.expenseType || request.itemCategory || request.description?.substring(0, 50) || 'Solicitação de pagamento';
+  const displayTitle = currentRequest.expenseType || currentRequest.itemCategory || currentRequest.description?.substring(0, 50) || 'Solicitação de pagamento';
 
   return (
     <OverlayModal isOpen={isOpen} onClose={onClose} title="Detalhes da Solicitação" size="xl">
@@ -312,8 +925,8 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         <div className="flex items-start justify-between border-b border-neutral-200 pb-5">
           <div className="flex-1">
             <h2 className="font-sans text-2xl font-semibold text-japhub-black">{displayTitle}</h2>
-            {request.description && (
-              <p className="mt-2 text-sm text-japhub-gray-medium leading-relaxed">{request.description}</p>
+            {currentRequest.description && (
+              <p className="mt-2 text-sm text-japhub-gray-medium leading-relaxed">{currentRequest.description}</p>
             )}
             <div className="mt-3 flex items-center gap-4 text-xs text-japhub-gray-medium">
               <button
@@ -322,15 +935,32 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 title="Clique para copiar ID completo"
                 aria-label="Copiar ID da solicitação"
               >
-                <span className="font-mono">ID: {request.id.slice(0, 8)}...</span>
+                <span className="font-mono">ID: {currentRequest.id.slice(0, 8)}...</span>
                 <Copy className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100 transition-opacity" />
               </button>
               <span>•</span>
-              <span>Criada em {formatShortDate(request.createdAt)}</span>
+              <span>Criada em {formatShortDate(currentRequest.createdAt)}</span>
+              {currentRequest.updatedAt && currentRequest.updatedAt !== currentRequest.createdAt && (
+                <>
+                  <span>•</span>
+                  <span>Atualizada em {formatShortDate(currentRequest.updatedAt)}</span>
+                </>
+              )}
             </div>
           </div>
-          <div className="ml-4">
-          <StatusBadge value={request.status} />
+          <div className="ml-4 flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handlePrint}
+              title="Imprimir detalhes da solicitação"
+              aria-label="Imprimir solicitação"
+              disabled={isLoadingRequest}
+            >
+              <Printer className="h-4 w-4" />
+              <span className="ml-2 hidden sm:inline">Imprimir</span>
+            </Button>
+            <StatusBadge value={currentRequest.status} />
           </div>
         </div>
 
@@ -350,36 +980,110 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                   <span className="text-sm font-medium text-japhub-gray-medium">Valor Total</span>
                 </div>
                 <p className="text-2xl font-bold text-japhub-black">
-                  {formatCurrencyBRL(request.amount ?? request.grossAmount)}
+                  {formatCurrencyBRL(currentRequest.amount ?? currentRequest.grossAmount)}
                 </p>
               </div>
+              
+              {/* Valor Pago - Mostrar sempre que houver valor pago */}
+              {(() => {
+                // Calcular valor total pago:
+                // 1. Soma dos paidAmount dos schedules (prática recomendada - Single Source of Truth)
+                // 2. Fallback: soma dos paidAmount das parcelas (para compatibilidade)
+                const totalPaidFromSchedules = currentRequest.schedules?.reduce((sum, sched) => sum + (sched.paidAmount || 0), 0) || 0;
+                const totalPaidFromInstallments = currentRequest.installments?.reduce((sum, inst) => sum + (inst.paidAmount || 0), 0) || 0;
+                const totalPaid = totalPaidFromSchedules > 0 ? totalPaidFromSchedules : totalPaidFromInstallments;
+                
+                if (totalPaid > 0) {
+                  return (
+                    <div className="rounded-lg border border-success-200 bg-success-50/50 p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <CheckCircle2 className="h-5 w-5 text-success-600" />
+                        <span className="text-sm font-medium text-japhub-gray-medium">Valor Pago</span>
+                      </div>
+                      <p className="text-2xl font-bold text-success-700">
+                        {formatCurrencyBRL(totalPaid)}
+                      </p>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
               
               {/* Data Limite / Vencimento */}
               <div className="flex items-start gap-3">
                 <Calendar className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">{getDueDateLabel(request.paymentMethod || null)}</p>
-                  <p className="text-sm font-semibold text-japhub-black">{formatShortDate(request.dueDate)}</p>
+                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">{getDueDateLabel(currentRequest.paymentMethod || null)}</p>
+                  <p className="text-sm font-semibold text-japhub-black">{formatShortDate(currentRequest.dueDate)}</p>
                 </div>
               </div>
 
               {/* Forma de Pagamento */}
-              {request.paymentMethod && (
+              {currentRequest.paymentMethod && (
                 <div className="flex items-start gap-3">
                   <CreditCard className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
                   <div className="flex-1">
                     <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Forma de Pagamento</p>
                     <p className="text-sm font-semibold text-japhub-black">
-                      {request.paymentMethod === 'PIX' && 'PIX'}
-                      {request.paymentMethod === 'BOLETO' && 'BOLETO'}
-                      {request.paymentMethod === 'CARD' && 'CARTÃO'}
-                      {request.paymentMethod === 'TED' && 'TED'}
-                      {request.paymentMethod === 'TRANSFER' && 'TRANSFERÊNCIA'}
-                      {request.paymentMethod === 'TEF' && 'TEF'}
+                      {currentRequest.paymentMethod === 'PIX' && 'PIX'}
+                      {currentRequest.paymentMethod === 'BOLETO' && 'BOLETO'}
+                      {currentRequest.paymentMethod === 'CARD' && 'CARTÃO'}
+                      {currentRequest.paymentMethod === 'TED' && 'TED'}
+                      {currentRequest.paymentMethod === 'TRANSFER' && 'TRANSFERÊNCIA'}
+                      {currentRequest.paymentMethod === 'TEF' && 'TEF'}
+                      {currentRequest.paymentMethod === 'ENCONTRO_DE_CONTAS' && 'ENCONTRO DE CONTAS'}
+                      {currentRequest.paymentMethod === 'ARQUIVO_BANCARIO' && 'ARQUIVO BANCÁRIO'}
+                      {currentRequest.paymentMethod === 'DINHEIRO' && 'DINHEIRO'}
+                      {currentRequest.paymentMethod === 'DINHEIRO_LOGISTICA' && 'DINHEIRO LOGÍSTICA'}
                     </p>
                   </div>
                 </div>
               )}
+
+              {/* Data Programada */}
+              {(() => {
+                const scheduledPayment = currentRequest.schedules?.find(s => s.status === 'SCHEDULED' || s.status === 'PAID');
+                if (scheduledPayment && scheduledPayment.scheduledDate) {
+                  return (
+                    <div className="flex items-start gap-3">
+                      <Calendar className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Data Programada</p>
+                        <p className="text-sm font-semibold text-japhub-black">{formatShortDate(scheduledPayment.scheduledDate)}</p>
+                      </div>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
+
+              {/* Data de Pagamento */}
+              {(() => {
+                const paidSchedule = currentRequest.schedules?.find(s => s.status === 'PAID' && s.executedDate);
+                const paidInstallment = currentRequest.installments?.find(i => i.paidAt);
+                if (paidSchedule && paidSchedule.executedDate) {
+                  return (
+                    <div className="flex items-start gap-3">
+                      <CheckCircle2 className="h-5 w-5 text-success-600 shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Data de Pagamento</p>
+                        <p className="text-sm font-semibold text-success-700">{formatShortDate(paidSchedule.executedDate)}</p>
+                      </div>
+                    </div>
+                  );
+                } else if (paidInstallment && paidInstallment.paidAt) {
+                  return (
+                    <div className="flex items-start gap-3">
+                      <CheckCircle2 className="h-5 w-5 text-success-600 shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Data de Pagamento</p>
+                        <p className="text-sm font-semibold text-success-700">{formatShortDate(paidInstallment.paidAt)}</p>
+                      </div>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
             </div>
 
             {/* Coluna Direita - Informações de Requisição e Fornecedor */}
@@ -389,9 +1093,9 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 <User className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
                 <div className="flex-1">
                   <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Solicitante</p>
-                  <p className="text-sm font-semibold text-japhub-black">{request.requester?.name ?? 'N/A'}</p>
-                  {request.requester?.email && (
-                    <p className="text-xs text-japhub-gray-medium mt-0.5">{request.requester.email}</p>
+                  <p className="text-sm font-semibold text-japhub-black">{currentRequest.requester?.name ?? 'N/A'}</p>
+                  {currentRequest.requester?.email && (
+                    <p className="text-xs text-japhub-gray-medium mt-0.5">{currentRequest.requester.email}</p>
                   )}
                 </div>
               </div>
@@ -401,17 +1105,17 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 <Building2 className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
                 <div className="flex-1">
                   <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Centro de Custo</p>
-                  <p className="text-sm font-semibold text-japhub-black">{request.costCenter}</p>
+                  <p className="text-sm font-semibold text-japhub-black">{currentRequest.costCenter}</p>
                 </div>
               </div>
 
               {/* Departamento */}
-              {request.department && (
+              {currentRequest.department && (
                 <div className="flex items-start gap-3">
                   <MapPin className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
                   <div className="flex-1">
                     <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Departamento</p>
-                    <p className="text-sm font-semibold text-japhub-black">{request.department.name}</p>
+                    <p className="text-sm font-semibold text-japhub-black">{currentRequest.department.name}</p>
             </div>
             </div>
               )}
@@ -420,40 +1124,40 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           </div>
 
         {/* Informações do Fornecedor (se aplicável) */}
-        {(request.supplierName || request.supplierCnpj || request.documentNumber) && (
+        {(currentRequest.supplierName || currentRequest.supplierCnpj || currentRequest.documentNumber) && (
           <div className="rounded-xl border border-neutral-200 bg-white p-5">
             <h3 className="mb-4 font-semibold text-japhub-black flex items-center gap-2">
               <Building2 className="h-5 w-5 text-info-600" />
               Fornecedor e Documentação
             </h3>
             <div className="grid gap-4 md:grid-cols-3">
-            {request.supplierName && (
+            {currentRequest.supplierName && (
                 <div>
                   <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Fornecedor</p>
-                  <p className="text-sm font-semibold text-japhub-black">{request.supplierName}</p>
+                  <p className="text-sm font-semibold text-japhub-black">{currentRequest.supplierName}</p>
               </div>
             )}
-            {request.supplierCnpj && (
+            {currentRequest.supplierCnpj && (
                 <div>
                   <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">CNPJ</p>
-                  <p className="text-sm font-semibold text-japhub-black">{formatCNPJ(request.supplierCnpj)}</p>
+                  <p className="text-sm font-semibold text-japhub-black">{formatCNPJ(currentRequest.supplierCnpj)}</p>
               </div>
             )}
-            {request.documentNumber && (
+            {currentRequest.documentNumber && (
                 <div>
                   <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Número do Documento</p>
-                  <p className="text-sm font-semibold text-japhub-black">{request.documentNumber}</p>
+                  <p className="text-sm font-semibold text-japhub-black">{currentRequest.documentNumber}</p>
               </div>
             )}
             </div>
             
             {/* Status NF Lançada */}
-            {request.invoiceLaunched !== undefined && (
+            {currentRequest.invoiceLaunched !== undefined && (
               <div className="mt-4 pt-4 border-t border-neutral-200">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className={`p-2 rounded-lg ${request.invoiceLaunched ? 'bg-success-100' : 'bg-neutral-100'}`}>
-                      {request.invoiceLaunched ? (
+                    <div className={`p-2 rounded-lg ${currentRequest.invoiceLaunched ? 'bg-success-100' : 'bg-neutral-100'}`}>
+                      {currentRequest.invoiceLaunched ? (
                         <FileCheck className="h-5 w-5 text-success-600" />
                       ) : (
                         <Receipt className="h-5 w-5 text-neutral-400" />
@@ -461,12 +1165,12 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     </div>
                     <div>
                       <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Status da Nota Fiscal</p>
-                      <p className={`text-sm font-semibold ${request.invoiceLaunched ? 'text-success-700' : 'text-japhub-gray-medium'}`}>
-                        {request.invoiceLaunched ? 'NF Lançada no Sistema Contábil' : 'NF Pendente de Lançamento'}
+                      <p className={`text-sm font-semibold ${currentRequest.invoiceLaunched ? 'text-success-700' : 'text-japhub-gray-medium'}`}>
+                        {currentRequest.invoiceLaunched ? 'NF Lançada no Sistema Contábil' : 'NF Pendente de Lançamento'}
                       </p>
                     </div>
                   </div>
-                  {request.invoiceLaunched && (
+                  {currentRequest.invoiceLaunched && (
                     <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium bg-success-100 text-success-700 border border-success-200">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Lançada
@@ -481,12 +1185,12 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         {/* Informações Complementares */}
         {(() => {
           // Para solicitações em lote, não mostrar item individual nas informações complementares
-          const isBatchRequest = request.isBatchRequest && request.items && request.items.length > 0;
-          const hasValidItem = !isBatchRequest && request.item && request.item.trim() !== '' && request.item !== '0';
-          const hasValidCategory = !isBatchRequest && request.itemCategory && request.itemCategory.trim() !== '' && request.itemCategory !== '0';
-          const hasValidCompany = !isBatchRequest && request.itemCompany && request.itemCompany.trim() !== '' && request.itemCompany !== '0';
-          const hasValidExpenseUnit = request.expenseUnit && request.expenseUnit.name && request.expenseUnit.name.trim() !== '' && request.expenseUnit.name !== '0';
-          const hasSchedules = request.schedules && request.schedules.length > 0;
+          const isBatchRequest = currentRequest.isBatchRequest && currentRequest.items && currentRequest.items.length > 0;
+          const hasValidItem = !isBatchRequest && currentRequest.item && currentRequest.item.trim() !== '' && currentRequest.item !== '0';
+          const hasValidCategory = !isBatchRequest && currentRequest.itemCategory && currentRequest.itemCategory.trim() !== '' && currentRequest.itemCategory !== '0';
+          const hasValidCompany = !isBatchRequest && currentRequest.itemCompany && currentRequest.itemCompany.trim() !== '' && currentRequest.itemCompany !== '0';
+          const hasValidExpenseUnit = currentRequest.expenseUnit && currentRequest.expenseUnit.name && currentRequest.expenseUnit.name.trim() !== '' && currentRequest.expenseUnit.name !== '0';
+          const hasSchedules = currentRequest.schedules && currentRequest.schedules.length > 0;
           
           const hasAnyValidData = hasValidItem || hasValidCategory || hasValidCompany || hasValidExpenseUnit || hasSchedules;
           
@@ -503,8 +1207,8 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 <div>
                   <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Item</p>
                   <p className="text-sm font-semibold text-japhub-black">
-                    {request.item} {request.itemCode && request.itemCode.trim() !== '' && request.itemCode !== '0' && (
-                      <span className="text-japhub-gray-medium">({request.itemCode})</span>
+                    {currentRequest.item} {currentRequest.itemCode && currentRequest.itemCode.trim() !== '' && currentRequest.itemCode !== '0' && (
+                      <span className="text-japhub-gray-medium">({currentRequest.itemCode})</span>
                     )}
                   </p>
               </div>
@@ -512,30 +1216,30 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 {hasValidCategory && (
                   <div>
                     <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Categoria</p>
-                    <p className="text-sm font-semibold text-japhub-black">{request.itemCategory}</p>
+                    <p className="text-sm font-semibold text-japhub-black">{currentRequest.itemCategory}</p>
                   </div>
                 )}
                 {hasValidCompany && (
                   <div>
                     <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Empresa</p>
-                    <p className="text-sm font-semibold text-japhub-black">{request.itemCompany}</p>
+                    <p className="text-sm font-semibold text-japhub-black">{currentRequest.itemCompany}</p>
               </div>
             )}
-                {hasValidExpenseUnit && request.expenseUnit && (
+                {hasValidExpenseUnit && currentRequest.expenseUnit && (
                   <div>
                     <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Unidade da Despesa</p>
                     <p className="text-sm font-semibold text-japhub-black">
-                      {request.expenseUnit.name} {request.expenseUnit.code && request.expenseUnit.code.trim() !== '' && request.expenseUnit.code !== '0' && (
-                        <span className="text-japhub-gray-medium">({request.expenseUnit.code})</span>
+                      {currentRequest.expenseUnit.name} {currentRequest.expenseUnit.code && currentRequest.expenseUnit.code.trim() !== '' && currentRequest.expenseUnit.code !== '0' && (
+                        <span className="text-japhub-gray-medium">({currentRequest.expenseUnit.code})</span>
                       )}
                     </p>
               </div>
             )}
-                {hasSchedules && (
+                {hasSchedules && currentRequest.schedules && currentRequest.schedules.length > 0 && (
                   <div>
                     <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Programado para</p>
                     <p className="text-sm font-semibold text-japhub-black">
-                      {formatShortDate(request.schedules[0].scheduledDate)}
+                      {formatShortDate(currentRequest.schedules[0].scheduledDate)}
                     </p>
               </div>
             )}
@@ -545,11 +1249,11 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         })()}
 
         {/* Itens em Lote - apenas para solicitações em lote */}
-        {request.isBatchRequest && request.items && request.items.length > 0 && (
+        {currentRequest.isBatchRequest && currentRequest.items && currentRequest.items.length > 0 && (
           <div className="rounded-xl border border-info-200 bg-info-50/30 p-5">
             <h3 className="mb-4 font-semibold text-japhub-black flex items-center gap-2">
               <Layers className="h-5 w-5 text-info-600" />
-              Itens em Lote ({request.items.length} {request.items.length === 1 ? 'item' : 'itens'})
+              Itens em Lote ({currentRequest.items.length} {currentRequest.items.length === 1 ? 'item' : 'itens'})
             </h3>
             <div className="overflow-x-auto">
               <table className="w-full border-collapse">
@@ -558,12 +1262,12 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     <th className="text-left py-2 px-3 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
                       Item
                     </th>
-                    {request.items.some(item => item.itemCode) && (
+                    {currentRequest.items.some(item => item.itemCode) && (
                       <th className="text-left py-2 px-3 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
                         Código
                       </th>
                     )}
-                    {request.items.some(item => item.itemCategory) && (
+                    {currentRequest.items.some(item => item.itemCategory) && (
                       <th className="text-left py-2 px-3 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
                         Categoria
                       </th>
@@ -574,17 +1278,17 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                   </tr>
                 </thead>
                 <tbody>
-                  {request.items.map((item, index) => (
+                  {currentRequest.items.map((item, index) => (
                     <tr key={item.id || index} className="border-b border-info-100 last:border-b-0 hover:bg-info-50/50 transition-colors">
                       <td className="py-3 px-3 text-sm font-medium text-japhub-black">
                         {item.item}
                       </td>
-                      {request.items?.some(i => i.itemCode) && (
+                      {currentRequest.items?.some(i => i.itemCode) && (
                         <td className="py-3 px-3 text-sm text-japhub-gray-medium">
                           {item.itemCode || '—'}
                         </td>
                       )}
-                      {request.items?.some(i => i.itemCategory) && (
+                      {currentRequest.items?.some(i => i.itemCategory) && (
                         <td className="py-3 px-3 text-sm text-japhub-gray-medium">
                           {item.itemCategory || '—'}
                         </td>
@@ -599,8 +1303,8 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                   <tr className="border-t-2 border-info-300 bg-info-100/50">
                     <td 
                       colSpan={(() => {
-                        const hasCode = request.items.some(i => i.itemCode);
-                        const hasCategory = request.items.some(i => i.itemCategory);
+                        const hasCode = currentRequest.items.some(i => i.itemCode);
+                        const hasCategory = currentRequest.items.some(i => i.itemCategory);
                         if (hasCode && hasCategory) return 3;
                         if (hasCode || hasCategory) return 2;
                         return 1;
@@ -610,16 +1314,16 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       Total:
                     </td>
                     <td className="py-3 px-3 text-sm font-bold text-japhub-black text-right">
-                      {formatCurrencyBRL(request.items.reduce((sum, item) => sum + item.amount, 0))}
+                      {formatCurrencyBRL(currentRequest.items.reduce((sum, item) => sum + item.amount, 0))}
                     </td>
                   </tr>
                 </tfoot>
               </table>
             </div>
-            {request.itemCompany && (
+            {currentRequest.itemCompany && (
               <div className="mt-4 pt-4 border-t border-info-200">
                 <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Empresa</p>
-                <p className="text-sm font-semibold text-japhub-black">{request.itemCompany}</p>
+                <p className="text-sm font-semibold text-japhub-black">{currentRequest.itemCompany}</p>
               </div>
             )}
           </div>
@@ -633,37 +1337,37 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           </h3>
           <div className="grid gap-4 md:grid-cols-2">
             {/* Tipo de Despesa */}
-            {request.expenseType && (
+            {currentRequest.expenseType && (
               <div>
                 <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Tipo de Despesa</p>
-                <p className="text-sm font-semibold text-japhub-black">{request.expenseType}</p>
+                <p className="text-sm font-semibold text-japhub-black">{currentRequest.expenseType}</p>
               </div>
             )}
 
             {/* Data de Criação */}
             <div>
               <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Data de Criação</p>
-              <p className="text-sm font-semibold text-japhub-black">{formatDate(request.createdAt)}</p>
+              <p className="text-sm font-semibold text-japhub-black">{formatDate(currentRequest.createdAt)}</p>
             </div>
 
             {/* Data de Atualização */}
-            {request.updatedAt && (
+            {currentRequest.updatedAt && (
               <div>
                 <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Última Atualização</p>
-                <p className="text-sm font-semibold text-japhub-black">{formatDate(request.updatedAt)}</p>
+                <p className="text-sm font-semibold text-japhub-black">{formatDate(currentRequest.updatedAt)}</p>
               </div>
             )}
           </div>
 
           {/* Motivo do Cancelamento */}
-          {request.status === 'CANCELED' && request.cancellationReason && (
+          {currentRequest.status === 'CANCELED' && currentRequest.cancellationReason && (
             <div className="mt-4 pt-4 border-t border-neutral-200">
               <div className="rounded-lg border border-red-200 bg-red-50 p-4">
                 <div className="flex items-start gap-3">
                   <XCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
                   <div className="flex-1">
                     <p className="text-xs font-medium text-red-900 uppercase tracking-wide mb-1">Motivo do Cancelamento</p>
-                    <p className="text-sm text-red-800">{request.cancellationReason}</p>
+                    <p className="text-sm text-red-800">{currentRequest.cancellationReason}</p>
                   </div>
                 </div>
               </div>
@@ -671,14 +1375,14 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           )}
 
           {/* Notas de Compliance */}
-          {request.complianceNotes && (
+          {currentRequest.complianceNotes && (
             <div className="mt-4 pt-4 border-t border-neutral-200">
               <div className="rounded-lg border border-info-200 bg-info-50 p-4">
                 <div className="flex items-start gap-3">
                   <FileText className="h-5 w-5 text-info-600 shrink-0 mt-0.5" />
                   <div className="flex-1">
                     <p className="text-xs font-medium text-info-900 uppercase tracking-wide mb-1">Notas de Compliance</p>
-                    <p className="text-sm text-info-800">{request.complianceNotes}</p>
+                    <p className="text-sm text-info-800">{currentRequest.complianceNotes}</p>
                   </div>
                 </div>
               </div>
@@ -687,41 +1391,41 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         </div>
 
         {/* Dados Bancários (quando aplicável) */}
-        {(request.bankName || request.agency || request.account || request.pixKey || request.beneficiaryName) && (
+        {(currentRequest.bankName || currentRequest.agency || currentRequest.account || currentRequest.pixKey || currentRequest.beneficiaryName) && (
           <div className="rounded-xl border border-neutral-200 bg-white p-5">
             <h3 className="mb-4 font-semibold text-japhub-black flex items-center gap-2">
               <Building2 className="h-5 w-5 text-info-600" />
               Dados Bancários
             </h3>
             <div className="grid gap-4 md:grid-cols-2">
-              {request.bankName && (
+              {currentRequest.bankName && (
                 <div>
                   <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Banco</p>
-                  <p className="text-sm font-semibold text-japhub-black">{request.bankName}</p>
+                  <p className="text-sm font-semibold text-japhub-black">{currentRequest.bankName}</p>
                 </div>
               )}
-              {request.agency && (
+              {currentRequest.agency && (
                 <div>
                   <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Agência</p>
-                  <p className="text-sm font-semibold text-japhub-black">{request.agency}</p>
+                  <p className="text-sm font-semibold text-japhub-black">{currentRequest.agency}</p>
                 </div>
               )}
-              {request.account && (
+              {currentRequest.account && (
                 <div>
                   <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Conta</p>
-                  <p className="text-sm font-semibold text-japhub-black">{request.account}</p>
+                  <p className="text-sm font-semibold text-japhub-black">{currentRequest.account}</p>
                 </div>
               )}
-              {request.pixKey && (
+              {currentRequest.pixKey && (
                 <div>
                   <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Chave PIX</p>
-                  <p className="text-sm font-semibold text-japhub-black">{request.pixKey}</p>
+                  <p className="text-sm font-semibold text-japhub-black">{currentRequest.pixKey}</p>
                 </div>
               )}
-              {request.beneficiaryName && (
+              {currentRequest.beneficiaryName && (
                 <div className="md:col-span-2">
                   <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Nome do Beneficiário</p>
-                  <p className="text-sm font-semibold text-japhub-black">{request.beneficiaryName}</p>
+                  <p className="text-sm font-semibold text-japhub-black">{currentRequest.beneficiaryName}</p>
                 </div>
               )}
             </div>
@@ -729,41 +1433,41 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         )}
 
         {/* Informações de Cartão (quando paymentMethod === 'CARD') */}
-        {request.paymentMethod === 'CARD' && (request.cardLastDigits || request.cardInvoiceDueDate || request.cardInvoiceStatus) && (
+        {currentRequest.paymentMethod === 'CARD' && (currentRequest.cardLastDigits || currentRequest.cardInvoiceDueDate || currentRequest.cardInvoiceStatus) && (
           <div className="rounded-xl border border-neutral-200 bg-white p-5">
             <h3 className="mb-4 font-semibold text-japhub-black flex items-center gap-2">
               <CreditCard className="h-5 w-5 text-info-600" />
               Informações do Cartão
             </h3>
             <div className="grid gap-4 md:grid-cols-2">
-              {request.cardLastDigits && (
+              {currentRequest.cardLastDigits && (
                 <div>
                   <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Últimos Dígitos</p>
-                  <p className="text-sm font-semibold text-japhub-black">**** {request.cardLastDigits}</p>
+                  <p className="text-sm font-semibold text-japhub-black">**** {currentRequest.cardLastDigits}</p>
                 </div>
               )}
-              {request.cardInvoiceDueDate && (
+              {currentRequest.cardInvoiceDueDate && (
                 <div>
                   <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Vencimento da Fatura</p>
-                  <p className="text-sm font-semibold text-japhub-black">{formatShortDate(request.cardInvoiceDueDate)}</p>
+                  <p className="text-sm font-semibold text-japhub-black">{formatShortDate(currentRequest.cardInvoiceDueDate)}</p>
                 </div>
               )}
-              {request.cardInvoiceStatus && (
+              {currentRequest.cardInvoiceStatus && (
                 <div>
                   <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Status da Fatura</p>
                   <p className="text-sm font-semibold text-japhub-black">
-                    {request.cardInvoiceStatus === 'PENDING' && (
+                    {currentRequest.cardInvoiceStatus === 'PENDING' && (
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-yellow-100 px-2.5 py-1 text-xs font-medium text-yellow-700">
                         Pendente
                       </span>
                     )}
-                    {request.cardInvoiceStatus === 'PAID' && (
+                    {currentRequest.cardInvoiceStatus === 'PAID' && (
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-success-100 px-2.5 py-1 text-xs font-medium text-success-700">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         Paga
                       </span>
                     )}
-                    {request.cardInvoiceStatus === 'OVERDUE' && (
+                    {currentRequest.cardInvoiceStatus === 'OVERDUE' && (
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-700">
                         <AlertTriangle className="h-3.5 w-3.5" />
                         Vencida
@@ -777,7 +1481,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         )}
 
         {/* Alerta de Despesa Não Contabilizada */}
-        {request.isUnaccountedExpense && (
+        {currentRequest.isUnaccountedExpense && (
           <div className="rounded-xl border border-yellow-300 bg-yellow-50 p-4">
             <div className="flex items-center gap-3">
               <AlertTriangle className="h-5 w-5 text-yellow-600 shrink-0" />
@@ -789,27 +1493,51 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               </div>
             )}
 
-        {/* Parcelas */}
-        {request.installments && request.installments.length > 0 && (
+        {/* Parcelas - Só mostrar se realmente houver parcelas (não apenas installment artificial para pagamento único) */}
+        {(() => {
+          // Verificar se os installments são reais ou artificiais
+          // Um installment é considerado artificial se:
+          // - Há apenas 1 installment
+          // - E ele tem paidAt (foi pago)
+          // - E installmentNumber é 1
+          // - E não é entrada (isDownPayment = false)
+          // Isso indica que foi criado apenas para armazenar o valor pago de um pagamento único
+          const installments = currentRequest.installments;
+          const hasRealInstallments = installments && installments.length > 0;
+          if (!hasRealInstallments) return false;
+          
+          const isArtificialInstallment = 
+            installments!.length === 1 &&
+            installments![0].paidAt &&
+            installments![0].installmentNumber === 1 &&
+            !installments![0].isDownPayment;
+          
+          // Só mostrar se não for um installment artificial
+          return !isArtificialInstallment;
+        })() && (
           <div className="rounded-xl border border-neutral-200 bg-white p-5">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-semibold text-japhub-black flex items-center gap-2">
                 <Calendar className="h-5 w-5 text-info-600" />
                 Parcelas
                 <span className="ml-2 rounded-full bg-info-100 px-2.5 py-0.5 text-xs font-medium text-info-700">
-                  {request.installments.length}
+                  {currentRequest.installments?.length || 0}
                 </span>
               </h3>
               {/* Mostrar método de pagamento se houver */}
-              {request.paymentMethod && (
+              {currentRequest.paymentMethod && (
                 <span className="text-xs font-medium text-japhub-gray-medium">
                   Pagamento via{' '}
-                  {request.paymentMethod === 'PIX' && 'PIX'}
-                  {request.paymentMethod === 'BOLETO' && 'BOLETO'}
-                  {request.paymentMethod === 'CARD' && 'CARTÃO'}
-                  {request.paymentMethod === 'TED' && 'TED'}
-                  {request.paymentMethod === 'TRANSFER' && 'TRANSFERÊNCIA'}
-                  {request.paymentMethod === 'TEF' && 'TEF'}
+                  {currentRequest.paymentMethod === 'PIX' && 'PIX'}
+                  {currentRequest.paymentMethod === 'BOLETO' && 'BOLETO'}
+                  {currentRequest.paymentMethod === 'CARD' && 'CARTÃO'}
+                  {currentRequest.paymentMethod === 'TED' && 'TED'}
+                  {currentRequest.paymentMethod === 'TRANSFER' && 'TRANSFERÊNCIA'}
+                  {currentRequest.paymentMethod === 'TEF' && 'TEF'}
+                  {currentRequest.paymentMethod === 'ENCONTRO_DE_CONTAS' && 'ENCONTRO DE CONTAS'}
+                  {currentRequest.paymentMethod === 'ARQUIVO_BANCARIO' && 'ARQUIVO BANCÁRIO'}
+                  {currentRequest.paymentMethod === 'DINHEIRO' && 'DINHEIRO'}
+                  {currentRequest.paymentMethod === 'DINHEIRO_LOGISTICA' && 'DINHEIRO LOGÍSTICA'}
                 </span>
               )}
             </div>
@@ -824,6 +1552,9 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       Valor
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                      Valor Pago
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
                       Vencimento
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
@@ -832,7 +1563,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-200 bg-white">
-                  {request.installments.map((inst, idx) => {
+                  {currentRequest.installments && currentRequest.installments.length > 0 ? (currentRequest.installments || []).map((inst, idx) => {
                     const isPaid = !!inst.paidAt;
                     const dueDate = inst.dueDate ? new Date(inst.dueDate) : null;
                     const isOverdue = dueDate && dueDate < new Date() && !isPaid && inst.amount > 0;
@@ -843,6 +1574,13 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                         </td>
                         <td className="px-4 py-3 text-sm font-semibold text-japhub-black">
                           {formatCurrencyBRL(inst.amount)}
+                        </td>
+                        <td className="px-4 py-3 text-sm font-semibold text-japhub-black">
+                          {inst.paidAmount ? (
+                            <span className="text-success-600">{formatCurrencyBRL(inst.paidAmount)}</span>
+                          ) : (
+                            <span className="text-japhub-gray-medium">—</span>
+                          )}
                         </td>
                         <td className={`px-4 py-3 text-sm ${isOverdue ? 'text-red-600 font-semibold' : 'text-japhub-black'}`}>
                           <div className="flex items-center gap-2">
@@ -864,15 +1602,18 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                         </td>
                       </tr>
                     );
-                  })}
+                  }) : null}
                 </tbody>
                 <tfoot className="bg-neutral-50 border-t-2 border-neutral-200">
                   <tr>
                     <td colSpan={2} className="px-4 py-3 text-sm font-bold text-japhub-black">
                       Total
                     </td>
+                    <td className="px-4 py-3 text-sm font-bold text-success-600">
+                      {formatCurrencyBRL((currentRequest.installments || []).reduce((sum, inst) => sum + (inst.paidAmount || 0), 0))}
+                    </td>
                     <td className="px-4 py-3 text-sm font-bold text-japhub-black">
-                      {formatCurrencyBRL(request.installments.reduce((sum, inst) => sum + inst.amount, 0))}
+                      {formatCurrencyBRL((currentRequest.installments || []).reduce((sum, inst) => sum + inst.amount, 0))}
                     </td>
                     <td></td>
                   </tr>
@@ -1091,65 +1832,18 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           </div>
         )}
 
-        {/* Histórico de Validação Orçamentária */}
-        {request.budgetChecks && request.budgetChecks.length > 0 && (
-          <div className="rounded-xl border border-neutral-200 bg-white p-5">
-            <h3 className="mb-4 font-semibold text-japhub-black flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-info-600" />
-              Validações Orçamentárias
-              <span className="ml-2 rounded-full bg-info-100 px-2.5 py-0.5 text-xs font-medium text-info-700">
-                {request.budgetChecks.length}
-              </span>
-            </h3>
-            <div className="space-y-3">
-              {request.budgetChecks.map((check, index) => {
-                const style = getBudgetStatusStyle(check.status);
-                return (
-                  <div key={index} className="rounded-lg border border-neutral-200 bg-neutral-50/50 p-4">
-                    <div className="flex items-start justify-between mb-2">
-                      <span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase ${style.className}`}>
-                        {style.label}
-                      </span>
-                      <span className="text-xs text-japhub-gray-medium">
-                        {formatDate(check.checkedAt)}
-                      </span>
-                    </div>
-                    <div className="grid gap-2 text-sm mt-3">
-                      <div className="flex justify-between">
-                        <span className="text-japhub-gray-medium">Saldo disponível:</span>
-                        <span className="font-medium text-japhub-black">
-                          {formatCurrencyBRL(check.availableBudget)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-japhub-gray-medium">Valor solicitado:</span>
-                        <span className="font-medium text-japhub-black">
-                          {formatCurrencyBRL(check.requestedAmount)}
-                        </span>
-                      </div>
-                      {check.notes && (
-                        <p className="text-sm text-japhub-gray-medium mt-2">{check.notes}</p>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
         {/* Histórico de Compliance */}
-        {request.complianceReviews && request.complianceReviews.length > 0 && (
+        {currentRequest.complianceReviews && currentRequest.complianceReviews.length > 0 && (
           <div className="rounded-xl border border-neutral-200 bg-white p-5">
             <h3 className="mb-4 font-semibold text-japhub-black flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-info-600" />
               Revisões de Compliance
               <span className="ml-2 rounded-full bg-info-100 px-2.5 py-0.5 text-xs font-medium text-info-700">
-                {request.complianceReviews.length}
+                {currentRequest.complianceReviews.length}
               </span>
             </h3>
             <div className="space-y-3">
-              {request.complianceReviews.map((review, index) => {
+              {currentRequest.complianceReviews.map((review, index) => {
                 const style = getComplianceStatusStyle(review.status);
                 return (
                   <div key={index} className="rounded-lg border border-neutral-200 bg-neutral-50/50 p-4">
@@ -1210,17 +1904,17 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         )}
 
         {/* Histórico de Status */}
-        {request.statusHistory && request.statusHistory.length > 0 && (
+        {currentRequest.statusHistory && currentRequest.statusHistory.length > 0 && (
           <div className="rounded-xl border border-neutral-200 bg-white p-5">
             <h3 className="mb-4 font-semibold text-japhub-black flex items-center gap-2">
               <Clock className="h-5 w-5 text-info-600" />
               Histórico de Status
               <span className="ml-2 rounded-full bg-info-100 px-2.5 py-0.5 text-xs font-medium text-info-700">
-                {request.statusHistory.length}
+                {currentRequest.statusHistory.length}
               </span>
             </h3>
             <div className="space-y-3">
-              {request.statusHistory.map((history, index) => (
+              {currentRequest.statusHistory.map((history, index) => (
                 <div key={index} className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-neutral-50/50 p-3">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">

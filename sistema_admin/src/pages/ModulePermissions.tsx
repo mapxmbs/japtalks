@@ -126,7 +126,12 @@ export const ModulePermissions: React.FC = () => {
             });
           } else {
             console.log('Permissão encontrada:', response.data.data);
-            setPermission(response.data.data);
+            setPermission({
+              ...response.data.data,
+              departmentIds: Array.isArray(response.data.data.departmentIds) 
+                ? response.data.data.departmentIds 
+                : [],
+            });
           }
         } else {
           // Se não existe, criar objeto vazio

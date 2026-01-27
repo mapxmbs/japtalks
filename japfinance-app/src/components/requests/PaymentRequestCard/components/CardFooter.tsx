@@ -14,6 +14,7 @@ interface CardFooterProps {
   onViewHistory?: () => void;
   onCancel: () => void;
   onEdit: () => void;
+  onEditPayment?: () => void;
   onPrimaryAction: () => void;
   primaryActionLabel: string;
   hidePrimaryAction?: boolean;
@@ -28,6 +29,7 @@ export const CardFooter = memo(({
   onViewHistory,
   onCancel,
   onEdit,
+  onEditPayment,
   onPrimaryAction,
   primaryActionLabel,
   hidePrimaryAction = false,
@@ -72,6 +74,9 @@ export const CardFooter = memo(({
       // Não mostrar opção de editar na aba compliance
       if (viewContext === 'compliance') return false;
       
+      // Na página de pagamentos realizados, não mostrar "Editar" normal (só "Editar Pagamento")
+      if (viewContext === 'paid') return false;
+      
       // Solicitações canceladas nunca podem ser editadas
       if (request.status === 'CANCELED') return false;
 
@@ -98,8 +103,18 @@ export const CardFooter = memo(({
   );
 
   const hasHistory = !!onViewHistory;
+  // Para página de pagamentos realizados, permitir editar pagamento se estiver pago
+  const hasEditPaymentAction = viewContext === 'paid' && 
+    (request.status === 'PAID' || request.status === 'CLOSED' || 
+     (request.installments && request.installments.some(i => i.paidAt))) &&
+    !!onEditPayment;
+  
   const secondaryActionsCount =
-    (hasEditAction ? 1 : 0) + (hasCancelAction ? 1 : 0) + 1 + (hasHistory ? 1 : 0);
+    (hasEditAction ? 1 : 0) + 
+    (hasEditPaymentAction ? 1 : 0) +
+    (hasCancelAction ? 1 : 0) + 
+    1 + 
+    (hasHistory ? 1 : 0);
 
   return (
     <footer className="flex flex-col gap-2 pt-3 border-t border-neutral-100">
@@ -178,6 +193,19 @@ export const CardFooter = memo(({
                       Editar
                     </button>
                   )}
+                  {hasEditPaymentAction && (
+                    <button
+                      onClick={() => {
+                        onEditPayment?.();
+                        setShowActionsMenu(false);
+                      }}
+                      className="w-full px-4 py-2 text-left text-sm text-info-600 hover:bg-info-50 flex items-center gap-2"
+                      role="menuitem"
+                    >
+                      <Edit className="h-4 w-4" aria-hidden="true" />
+                      Editar Pagamento
+                    </button>
+                  )}
                   {hasCancelAction && (
                     <button
                       onClick={() => {
@@ -223,6 +251,17 @@ export const CardFooter = memo(({
                   onClick={onEdit}
                   className="px-2 text-info-600 hover:bg-info-50"
                   aria-label="Editar solicitação"
+                >
+                  <Edit className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              )}
+              {hasEditPaymentAction && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onEditPayment}
+                  className="px-2 text-info-600 hover:bg-info-50"
+                  aria-label="Editar pagamento"
                 >
                   <Edit className="h-4 w-4" aria-hidden="true" />
                 </Button>

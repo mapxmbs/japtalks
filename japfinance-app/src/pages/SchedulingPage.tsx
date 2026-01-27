@@ -27,13 +27,16 @@ const SCHEDULING_STATUSES: PaymentRequestStatus[] = [
 
 const METHOD_LABELS: Record<PaymentMethod, string> = {
   PIX: 'PIX',
-  BOLETO: 'Boleto',
-  CARD: 'Cartão',
+  BOLETO: 'BOLETO',
+  CARD: 'CARTÃO',
   TED: 'TED',
-  TRANSFER: 'Transferência',
+  TRANSFER: 'TRANSFERÊNCIA',
   TEF: 'TEF',
-  ENCONTRO_DE_CONTAS: 'Encontro de Contas',
-  ARQUIVO_BANCARIO: 'Arquivo Bancário',
+  ENCONTRO_DE_CONTAS: 'ENCONTRO DE CONTAS',
+  ARQUIVO_BANCARIO: 'ARQUIVO BANCÁRIO',
+  DINHEIRO: 'DINHEIRO',
+  DINHEIRO_LOGISTICA: 'DINHEIRO LOGÍSTICA',
+  DEBITO_AUTOMATICO: 'DÉBITO AUTOMÁTICO',
 };
 
 export const SchedulingPage = () => {
@@ -309,7 +312,7 @@ export const SchedulingPage = () => {
               </label>
             </div>
 
-            {(method === 'TED' || method === 'TRANSFER' || method === 'TEF') && (
+            {method === 'TRANSFER' && (
               <div className="grid gap-3 md:grid-cols-3">
                 <label className="flex flex-col gap-1 text-sm">
                   Agência

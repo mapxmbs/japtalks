@@ -6,6 +6,7 @@ import { Clock4, CreditCard, Receipt, CheckCircle2, FileSpreadsheet } from 'luci
 import { japFinanceApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule, ExecutePaymentPayload, ListPaymentRequestsQuery } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -26,6 +27,26 @@ const ACCOUNTS_PAYABLE_STATUSES: PaymentRequestStatus[] = ['SCHEDULED', 'PAID', 
 type AccountsPayableTabKey = 'pending' | 'completed';
 
 export const AccountsPayablePage = () => {
+  // Funções helper para conversão segura de datas (evita problemas de timezone)
+  const createLocalDate = (dateString: string): Date => {
+    const [year, month, day] = dateString.split('-').map(Number);
+    return new Date(year, month - 1, day); // month é 0-indexed, cria no timezone local
+  };
+
+  // Converter data local (YYYY-MM-DD) para ISO string preservando o dia
+  const localDateStringToISO = (dateString: string): string => {
+    // Se já for uma ISO string, retornar como está
+    if (dateString.includes('T')) {
+      return dateString;
+    }
+    // Se for apenas YYYY-MM-DD, converter para ISO preservando o dia
+    const localDate = createLocalDate(dateString);
+    const year = localDate.getFullYear();
+    const month = String(localDate.getMonth() + 1).padStart(2, '0');
+    const day = String(localDate.getDate()).padStart(2, '0');
+    // Usar meio-dia no timezone local para evitar mudança de dia
+    return `${year}-${month}-${day}T12:00:00.000Z`;
+  };
   const [searchParams, setSearchParams] = useSearchParams();
   const [allRequests, setAllRequests] = useState<PaymentRequest[]>([]);
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
@@ -111,18 +132,37 @@ export const AccountsPayablePage = () => {
       // Usar o total do backend como aproximação (pode ser ajustado se necessário)
       setTotal(response.pagination?.total || filteredData.length);
       
-      // Buscar todos os dados para calcular totais das abas (sem paginação)
-      const { data: allData } = await japFinanceApi.listRequests({
-        status: ACCOUNTS_PAYABLE_STATUSES,
-        limit: 100,
-        search: searchTerm || undefined,
-        dueStart: advancedFilters.dueStart || undefined,
-        dueEnd: advancedFilters.dueEnd || undefined,
-        createdStart: advancedFilters.createdStart || undefined,
-        createdEnd: advancedFilters.createdEnd || undefined,
-        excludePaymentMethod: 'CARD',
-        ...advancedFilters,
-      });
+      // Buscar todos os dados para calcular totais das abas (com paginação para garantir todos os dados)
+      const allData: PaymentRequest[] = [];
+      let currentPageNum = 1;
+      let hasMore = true;
+      const maxLimit = 100;
+
+      while (hasMore) {
+        const allDataResponse = await japFinanceApi.listRequests({
+          status: ACCOUNTS_PAYABLE_STATUSES,
+          page: currentPageNum,
+          limit: maxLimit,
+          search: searchTerm || undefined,
+          dueStart: advancedFilters.dueStart || undefined,
+          dueEnd: advancedFilters.dueEnd || undefined,
+          createdStart: advancedFilters.createdStart || undefined,
+          createdEnd: advancedFilters.createdEnd || undefined,
+          excludePaymentMethod: 'CARD',
+          ...advancedFilters,
+        });
+
+        allData.push(...allDataResponse.data);
+        
+        const totalPages = Math.ceil((allDataResponse.pagination?.total || 0) / maxLimit);
+        hasMore = currentPageNum < totalPages && allDataResponse.data.length === maxLimit;
+        currentPageNum++;
+
+        // Limite de segurança para evitar loops infinitos
+        if (allData.length >= 10000) {
+          hasMore = false;
+        }
+      }
       
       const allFilteredData = allData.filter((request) => {
         if (request.installments && request.installments.length > 0) {
@@ -340,7 +380,7 @@ export const AccountsPayablePage = () => {
         await japFinanceApi.executePayment(scheduleToExecute.id, {
           ...payload,
           executedDate: payload.executedDate
-            ? new Date(payload.executedDate).toISOString()
+            ? localDateStringToISO(payload.executedDate)
             : undefined,
           attachmentIds: paymentAttachments.map((f) => f.id),
         });
@@ -350,7 +390,7 @@ export const AccountsPayablePage = () => {
         const schedule = await japFinanceApi.schedulePayment(selectedRequestForPayment.id, {
           paymentMethod: selectedRequestForPayment.paymentMethod || 'PIX',
           scheduledDate: payload.executedDate
-            ? new Date(payload.executedDate).toISOString()
+            ? localDateStringToISO(payload.executedDate)
             : new Date().toISOString(),
           notes: payload.notes || '',
           bankName: selectedRequestForPayment.bankName || undefined,
@@ -363,7 +403,7 @@ export const AccountsPayablePage = () => {
         await japFinanceApi.executePayment(schedule.id, {
           ...payload,
           executedDate: payload.executedDate
-            ? new Date(payload.executedDate).toISOString()
+            ? localDateStringToISO(payload.executedDate)
             : undefined,
           attachmentIds: paymentAttachments.map((f) => f.id),
         });
@@ -383,11 +423,46 @@ export const AccountsPayablePage = () => {
   });
 
   const summary = useMemo(() => {
-    const awaiting = requests.filter((item) => item.status === 'AWAITING_SCHEDULING').length;
-    const scheduled = requests.filter((item) => item.status === 'SCHEDULED').length;
-    const totalValue = requests.reduce((acc, curr) => acc + curr.grossAmount, 0);
-    return { awaiting, scheduled, totalValue };
-  }, [requests]);
+    // Usar allRequests para calcular métricas corretas (todos os dados, não apenas a página atual)
+    // Para esta página, não há "Aguardando programação" - apenas SCHEDULED, PAID e CLOSED
+    const scheduled = allRequests.filter((item) => {
+      if (item.status === 'SCHEDULED') {
+        // Se tem parcelas, verificar se há parcelas não pagas
+        if (item.installments && item.installments.length > 0) {
+          const unpaidInstallments = item.installments.filter(i => !i.paidAt);
+          return unpaidInstallments.length > 0;
+        }
+        return true;
+      }
+      return false;
+    }).length;
+    
+    // Valor total: somar todas as solicitações pendentes (SCHEDULED com parcelas não pagas)
+    const totalValue = allRequests.reduce((acc, curr) => {
+      // Incluir apenas solicitações SCHEDULED (pendentes de pagamento)
+      if (curr.status === 'SCHEDULED') {
+        // Se tem parcelas, verificar se há parcelas não pagas
+        if (curr.installments && curr.installments.length > 0) {
+          const unpaidInstallments = curr.installments.filter(i => !i.paidAt);
+          if (unpaidInstallments.length > 0) {
+            // Somar apenas o valor das parcelas não pagas
+            const unpaidAmount = unpaidInstallments.reduce((sum, inst) => sum + inst.amount, 0);
+            return acc + unpaidAmount;
+          }
+          return acc;
+        }
+        // Sem parcelas, somar o valor total da solicitação
+        return acc + (curr.grossAmount || curr.amount || 0);
+      }
+      return acc;
+    }, 0);
+    
+    return { 
+      awaiting: 0, // Não há "Aguardando programação" nesta página
+      scheduled, 
+      totalValue 
+    };
+  }, [allRequests]);
 
   return (
     <div className="space-y-8">
@@ -462,15 +537,13 @@ export const AccountsPayablePage = () => {
       </section>
 
       {/* Lista de solicitações */}
-      {requests.length === 0 ? (
+      {isLoading && requests.length === 0 ? (
+        <PaymentRequestCardSkeleton count={5} />
+      ) : requests.length === 0 ? (
         <EmptyState
           icon={CreditCard}
-          title={isLoading ? 'Carregando contas a pagar...' : 'Nenhuma conta a pagar encontrada'}
-          description={
-            isLoading
-              ? 'Buscando solicitações aguardando programação ou execução.'
-              : 'Não há contas a pagar no momento.'
-          }
+          title="Nenhuma conta a pagar encontrada"
+          description="Não há contas a pagar no momento."
         />
       ) : (
         <>
@@ -649,6 +722,14 @@ export const AccountsPayablePage = () => {
           onClose={() => setSelectedRequestForHistory(null)}
         />
       )}
+
+      {/* Modal de relatório */}
+      <ReportGenerator
+        data={requests}
+        isOpen={showReportGenerator}
+        onClose={() => setShowReportGenerator(false)}
+        fetchAllData={fetchAllDataForReport}
+      />
     </div>
   );
 };

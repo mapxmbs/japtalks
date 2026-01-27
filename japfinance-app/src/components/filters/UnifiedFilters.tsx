@@ -31,13 +31,16 @@ const REQUEST_TYPE_LABELS: Record<PaymentRequestType, string> = {
 
 const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   PIX: 'PIX',
-  BOLETO: 'Boleto',
-  CARD: 'Cartão',
+  BOLETO: 'BOLETO',
+  CARD: 'CARTÃO',
   TED: 'TED',
-  TRANSFER: 'Transferência',
+  TRANSFER: 'TRANSFERÊNCIA',
   TEF: 'TEF',
-  ENCONTRO_DE_CONTAS: 'Encontro de Contas',
-  ARQUIVO_BANCARIO: 'Arquivo Bancário',
+  ENCONTRO_DE_CONTAS: 'ENCONTRO DE CONTAS',
+  ARQUIVO_BANCARIO: 'ARQUIVO BANCÁRIO',
+  DINHEIRO: 'DINHEIRO',
+  DINHEIRO_LOGISTICA: 'DINHEIRO LOGÍSTICA',
+  DEBITO_AUTOMATICO: 'DÉBITO AUTOMÁTICO',
 };
 
 export const UnifiedFilters = ({
@@ -175,7 +178,7 @@ export const UnifiedFilters = ({
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-medium text-japhub-gray-medium">Método:</span>
             <div className="flex gap-1">
-              {(['all', 'PIX', 'BOLETO', 'TED', 'TRANSFER'] as const).map((method) => {
+              {(['all', 'PIX', 'BOLETO', 'TRANSFER'] as const).map((method) => {
                 const isActive = localFilters.paymentMethodFilter === method;
                 return (
                   <button

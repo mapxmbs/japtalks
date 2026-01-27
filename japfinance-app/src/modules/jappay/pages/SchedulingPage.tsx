@@ -14,6 +14,7 @@ import {
   ListPaymentRequestsQuery,
 } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -38,13 +39,16 @@ type SchedulingTabKey = 'pending' | 'completed';
 
 const METHOD_LABELS: Record<PaymentMethod, string> = {
   PIX: 'PIX',
-  BOLETO: 'Boleto',
-  CARD: 'Cartão',
+  BOLETO: 'BOLETO',
+  CARD: 'CARTÃO',
   TED: 'TED',
-  TRANSFER: 'Transferência',
+  TRANSFER: 'TRANSFERÊNCIA',
   TEF: 'TEF',
-  ENCONTRO_DE_CONTAS: 'Encontro de Contas',
-  ARQUIVO_BANCARIO: 'Arquivo Bancário',
+  ENCONTRO_DE_CONTAS: 'ENCONTRO DE CONTAS',
+  ARQUIVO_BANCARIO: 'ARQUIVO BANCÁRIO',
+  DINHEIRO: 'DINHEIRO',
+  DINHEIRO_LOGISTICA: 'DINHEIRO LOGÍSTICA',
+  DEBITO_AUTOMATICO: 'DÉBITO AUTOMÁTICO',
 };
 
 export const SchedulingPage = () => {
@@ -699,15 +703,13 @@ export const SchedulingPage = () => {
         />
       </section>
 
-      {requests.length === 0 ? (
+      {isLoading && requests.length === 0 ? (
+        <PaymentRequestCardSkeleton count={5} />
+      ) : requests.length === 0 ? (
         <EmptyState
           icon={CreditCard}
-          title={isLoading ? 'Carregando solicitações...' : 'Nenhum pagamento pendente'}
-          description={
-            isLoading
-              ? 'Buscando solicitações aguardando programação ou execução.'
-              : 'Todos os pagamentos foram executados ou não há solicitações aprovadas.'
-          }
+          title="Nenhum pagamento pendente"
+          description="Todos os pagamentos foram executados ou não há solicitações aprovadas."
         />
       ) : (
         <>
@@ -984,7 +986,7 @@ export const SchedulingPage = () => {
             {/* Campos de dados bancários - Só mostrar quando estiver editando */}
             {isEditingPaymentData && (
               <>
-                {(method === 'TED' || method === 'TRANSFER' || method === 'TEF') && (
+                {method === 'TRANSFER' && (
                   <div className="grid gap-3 md:grid-cols-3">
                     <label className="flex flex-col gap-1 text-sm">
                       Agência *

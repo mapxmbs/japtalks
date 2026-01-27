@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Filter, CheckCircle2, Receipt, FileText, Upload, CheckSquare2, Square, Download, FileSpreadsheet, Loader2 } from 'lucide-react';
+import { Filter, CheckCircle2, Receipt, FileText, Upload, CheckSquare2, Square, FileSpreadsheet } from 'lucide-react';
 import { japFinanceApi, filesApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule, ListPaymentRequestsQuery } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -17,8 +18,9 @@ import { ReportGenerator } from '../../../components/reports/ReportGenerator';
 import { formatCurrencyBRL, formatDateLocal } from '../../../utils/transformers';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
+import { EditPaymentModal } from '../../../components/requests/EditPaymentModal';
 import { FileAttachment } from '../../../services/types';
-import { generatePaymentReportData, exportPaymentReport } from '../../../utils/paymentReportExport';
+import { useAuthGuard } from '../../../hooks/useAuthGuard';
 
 import { isRequestCompleted } from '../../../utils/status';
 
@@ -33,11 +35,14 @@ const ACCOUNTS_PAID_TABS: FilterTab[] = [
 ];
 
 export const AccountsPaidPage = () => {
+  const { user } = useAuthGuard();
+  const isAdmin = user?.role === 'admin';
   const [searchParams, setSearchParams] = useSearchParams();
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [selectedRequestForHistory, setSelectedRequestForHistory] = useState<PaymentRequest | null>(null);
   const [selectedRequestForReceipt, setSelectedRequestForReceipt] = useState<PaymentRequest | null>(null);
+  const [selectedRequestForEdit, setSelectedRequestForEdit] = useState<PaymentRequest | null>(null);
   const [selectedSchedule, setSelectedSchedule] = useState<PaymentSchedule | null>(null);
   const [receiptFiles, setReceiptFiles] = useState<File[]>([]);
   // Estado para armazenar arquivos por parcela (installmentId -> File[])
@@ -51,8 +56,6 @@ export const AccountsPaidPage = () => {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [updatingInvoiceLaunched, setUpdatingInvoiceLaunched] = useState<string | null>(null);
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
-  const [showExportModal, setShowExportModal] = useState(false);
-  const [isExporting, setIsExporting] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [sortBy, setSortBy] = useState<string>('dueDate');
@@ -609,31 +612,6 @@ export const AccountsPaidPage = () => {
     return { fullyPaid, partiallyPaid, totalPaidValue };
   }, [requests, tabCounts]);
 
-  const handleExportReport = async (format: 'excel' | 'pdf' | 'csv') => {
-    try {
-      setIsExporting(true);
-      
-      // Determinar período para o relatório
-      // Se não há filtro de data, usar data atual
-      const today = new Date().toISOString().split('T')[0];
-      const reportStart = advancedFilters.dueStart || today;
-      const reportEnd = advancedFilters.dueEnd || today;
-      
-      // Gerar dados do relatório
-      const reportData = generatePaymentReportData(requests, reportStart, reportEnd);
-      
-      // Exportar
-      exportPaymentReport(reportData, format);
-      
-      toast.success('Relatório gerado com sucesso!');
-      setShowExportModal(false);
-    } catch (error: any) {
-      console.error('Erro ao exportar relatório:', error);
-      toast.error(error?.message || 'Erro ao gerar relatório. Verifique se há pagamentos no período selecionado.');
-    } finally {
-      setIsExporting(false);
-    }
-  };
 
   return (
     <div className="space-y-6">
@@ -676,14 +654,6 @@ export const AccountsPaidPage = () => {
             >
               <FileSpreadsheet className="h-4 w-4" />
               <span className="ml-2 hidden sm:inline">Relatório</span>
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setShowExportModal(true)}
-            >
-              <Download className="h-4 w-4 mr-2" />
-              Baixar Relatório
             </Button>
           </div>
           <AdvancedFilters
@@ -736,15 +706,13 @@ export const AccountsPaidPage = () => {
       </section>
 
       {/* Lista de solicitações */}
-      {displayRequests.length === 0 ? (
+      {isLoading && displayRequests.length === 0 ? (
+        <PaymentRequestCardSkeleton count={5} />
+      ) : displayRequests.length === 0 ? (
         <EmptyState
           icon={CheckCircle2}
-          title={isLoading ? 'Carregando contas pagas...' : 'Nenhuma conta paga encontrada'}
-          description={
-            isLoading
-              ? 'Buscando solicitações pagas ou fechadas.'
-              : 'Não há contas pagas no momento.'
-          }
+          title="Nenhuma conta paga encontrada"
+          description="Não há contas pagas no momento."
         />
       ) : (
         <>
@@ -765,25 +733,27 @@ export const AccountsPaidPage = () => {
                   onExecute={() => openReceiptUpload(request)}
                   onOpenDetails={() => setSelectedRequestForDetails(request)}
                   onViewHistory={() => setSelectedRequestForHistory(request)}
+                  onEditPayment={() => setSelectedRequestForEdit(request)}
                   hidePrimaryAction={false}
                   primaryActionLabel="Inserir Comprovantes"
                   viewContext="paid"
                 />
                 
-                {/* Indicador de progresso de parcelas */}
-                {hasInstallments && !isRequestCompleted(request) && (
-                  <div className="absolute top-4 right-20 flex items-center gap-2">
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-info-100 text-info-700 border border-info-200">
-                      {paidInstallments.length} de {request.installments!.length} parcelas pagas
-                    </span>
+                {/* Indicador de progresso de parcelas e data de pagamento */}
+                {(hasInstallments && !isRequestCompleted(request)) || paidSchedule ? (
+                  <div className="absolute top-4 right-4 flex flex-col items-end gap-1">
+                    {hasInstallments && !isRequestCompleted(request) && (
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-info-100 text-info-700 border border-info-200">
+                        {paidInstallments.length} de {request.installments!.length} parcelas pagas
+                      </span>
+                    )}
+                    {paidSchedule && (
+                      <span className="text-xs text-japhub-gray-medium">
+                        Pago em: {formatDateLocal(paidSchedule.executedDate || paidSchedule.scheduledDate)}
+                      </span>
+                    )}
                   </div>
-                )}
-
-                {paidSchedule && (
-                  <div className="absolute top-4 right-4 text-xs text-japhub-gray-medium">
-                    Pago em: {formatDateLocal(paidSchedule.executedDate || paidSchedule.scheduledDate)}
-                  </div>
-                )}
+                ) : null}
               </div>
             );
           })}
@@ -1170,6 +1140,33 @@ export const AccountsPaidPage = () => {
         />
       )}
 
+      {/* Modal de edição de pagamento */}
+      <EditPaymentModal
+        request={selectedRequestForEdit}
+        isOpen={!!selectedRequestForEdit}
+        onClose={() => setSelectedRequestForEdit(null)}
+        onSuccess={async () => {
+          const editedRequestId = selectedRequestForEdit?.id;
+          setSelectedRequestForEdit(null);
+          
+          // Recarregar lista de requests
+          await fetchRequests(currentPage);
+          
+          // Se o modal de detalhes está aberto para o mesmo request, recarregar os dados
+          if (selectedRequestForDetails?.id === editedRequestId && editedRequestId) {
+            try {
+              const updatedRequest = await japFinanceApi.getRequest(editedRequestId);
+              if (updatedRequest) {
+                setSelectedRequestForDetails(updatedRequest);
+              }
+            } catch (error) {
+              console.error('Erro ao recarregar request nos detalhes:', error);
+            }
+          }
+        }}
+        isAdmin={isAdmin}
+      />
+
       <ReportGenerator
         data={displayRequests}
         isOpen={showReportGenerator}
@@ -1177,81 +1174,6 @@ export const AccountsPaidPage = () => {
         fetchAllData={fetchAllDataForReport}
       />
 
-      {/* Modal de Exportação */}
-      <OverlayModal
-        isOpen={showExportModal}
-        onClose={() => !isExporting && setShowExportModal(false)}
-        title="Baixar Relatório de Pagamentos"
-      >
-        <div className="space-y-6">
-          <div className="text-sm text-japhub-gray-medium">
-            <p className="mb-2">
-              Selecione o formato desejado para exportar o relatório de pagamentos realizados.
-            </p>
-            {advancedFilters.dueStart || advancedFilters.dueEnd ? (
-              <p className="text-xs">
-                Período: {advancedFilters.dueStart ? formatDateLocal(advancedFilters.dueStart) : 'Início'} 
-                {advancedFilters.dueEnd && advancedFilters.dueStart !== advancedFilters.dueEnd ? ` a ${formatDateLocal(advancedFilters.dueEnd)}` : ''}
-              </p>
-            ) : (
-              <p className="text-xs">
-                Período: Hoje ({formatDateLocal(new Date().toISOString())})
-              </p>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 gap-3">
-            <button
-              onClick={() => handleExportReport('excel')}
-              disabled={isExporting}
-              className="flex items-center gap-3 p-4 rounded-lg border-2 border-info-200 bg-info-50 hover:bg-info-100 hover:border-info-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <FileSpreadsheet className="h-6 w-6 text-green-600" />
-              <div className="flex-1 text-left">
-                <div className="font-semibold text-japhub-black">Excel (.xlsx)</div>
-                <div className="text-xs text-japhub-gray-medium">Planilha com formatação e estilos</div>
-              </div>
-              {isExporting && <Loader2 className="h-5 w-5 animate-spin text-info-600" />}
-            </button>
-
-            <button
-              onClick={() => handleExportReport('pdf')}
-              disabled={isExporting}
-              className="flex items-center gap-3 p-4 rounded-lg border-2 border-neutral-200 bg-white hover:bg-neutral-50 hover:border-neutral-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <FileText className="h-6 w-6 text-red-600" />
-              <div className="flex-1 text-left">
-                <div className="font-semibold text-japhub-black">PDF (.pdf)</div>
-                <div className="text-xs text-japhub-gray-medium">Documento portátil formatado</div>
-              </div>
-              {isExporting && <Loader2 className="h-5 w-5 animate-spin text-info-600" />}
-            </button>
-
-            <button
-              onClick={() => handleExportReport('csv')}
-              disabled={isExporting}
-              className="flex items-center gap-3 p-4 rounded-lg border-2 border-neutral-200 bg-white hover:bg-neutral-50 hover:border-neutral-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <FileText className="h-6 w-6 text-blue-600" />
-              <div className="flex-1 text-left">
-                <div className="font-semibold text-japhub-black">CSV (.csv)</div>
-                <div className="text-xs text-japhub-gray-medium">Valores separados por vírgula</div>
-              </div>
-              {isExporting && <Loader2 className="h-5 w-5 animate-spin text-info-600" />}
-            </button>
-          </div>
-
-          <div className="flex justify-end gap-3 pt-4 border-t border-neutral-200">
-            <Button
-              variant="secondary"
-              onClick={() => setShowExportModal(false)}
-              disabled={isExporting}
-            >
-              Cancelar
-            </Button>
-          </div>
-        </div>
-      </OverlayModal>
     </div>
   );
 };

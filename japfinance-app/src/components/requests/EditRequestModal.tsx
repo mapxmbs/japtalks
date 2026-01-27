@@ -694,10 +694,11 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                   <option value="PIX">PIX</option>
                   <option value="BOLETO">BOLETO</option>
                   <option value="CARD">CARTÃO</option>
-                  <option value="TED">TED</option>
                   <option value="TRANSFER">TRANSFERÊNCIA</option>
-                  <option value="TEF">TEF</option>
-                  <option value="ENCONTRO_DE_CONTAS">Encontro de Contas</option>
+                  <option value="ENCONTRO_DE_CONTAS">ENCONTRO DE CONTAS</option>
+                  <option value="ARQUIVO_BANCARIO">ARQUIVO BANCÁRIO</option>
+                  <option value="DINHEIRO">DINHEIRO</option>
+                  <option value="DINHEIRO_LOGISTICA">DINHEIRO LOGÍSTICA</option>
                 </select>
               </label>
             </div>

@@ -5,6 +5,7 @@ import { Button } from '../ui/Button';
 import toast from 'react-hot-toast';
 import { japFinanceApi } from '../../services/japFinanceApi';
 import { PaymentRequest } from '../../services/types';
+import { getUser } from '@japhub/shared';
 
 interface CancelRequestModalProps {
   request: PaymentRequest | null;
@@ -17,11 +18,18 @@ export const CancelRequestModal = ({ request, isOpen, onClose, onCanceled }: Can
   const [reason, setReason] = useState('');
   const [isCanceling, setIsCanceling] = useState(false);
 
+  const user = getUser();
+  const isAdmin = user?.role === 'admin';
+
+  // Admin pode cancelar qualquer solicitação, exceto as já canceladas
+  // Usuários normais só podem cancelar se não estiver paga, fechada ou cancelada
   const canCancel = request && 
     request.status !== 'CANCELED' && 
-    request.status !== 'PAID' && 
-    request.status !== 'CLOSED' &&
-    !(request.complianceReviews?.[0]?.status === 'APPROVED');
+    (isAdmin || (
+      request.status !== 'PAID' && 
+      request.status !== 'CLOSED' &&
+      !(request.complianceReviews?.[0]?.status === 'APPROVED')
+    ));
 
   const handleCancel = async () => {
     if (!request || !reason.trim()) {
@@ -95,7 +103,9 @@ export const CancelRequestModal = ({ request, isOpen, onClose, onCanceled }: Can
               <div>
                 <p className="font-medium text-warning-900">Atenção</p>
                 <p className="text-sm text-warning-700 mt-1">
-                  Ao cancelar esta solicitação, o orçamento comprometido será revertido automaticamente.
+                  {request.status === 'PAID' || request.status === 'CLOSED' 
+                    ? 'Ao cancelar esta solicitação, o valor gasto será revertido no orçamento automaticamente.'
+                    : 'Ao cancelar esta solicitação, o orçamento comprometido será revertido automaticamente.'}
                 </p>
               </div>
             </div>

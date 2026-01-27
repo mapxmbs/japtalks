@@ -20,6 +20,7 @@ import {
 } from '../../../services/types';
 import { Button } from '../../../components/ui/Button';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
 import { CancelRequestModal } from '../../../components/requests/CancelRequestModal';
@@ -31,12 +32,38 @@ import { FilterTab, FilterTabs } from '../../../components/ui/FilterTabs';
 import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
 import { CardPagination } from '../../../components/ui/CardPagination';
 import { ReportGenerator } from '../../../components/reports/ReportGenerator';
+import { useAuthGuard } from '../../../hooks/useAuthGuard';
 
 import {
   isRequestCompleted,
   isRequestPending,
   isRequestRejected,
 } from '../../../utils/status';
+
+// Configuração: Emails dos usuários permitidos para ver "MM Enterprise" (além do admin)
+const ALLOWED_USERS_FOR_MM_ENTERPRISE = [
+  'anatassia@japura.com.br',
+  'rejane@japura.com.br',
+  'helena@japura.com.br',
+];
+
+// Função auxiliar para verificar se o usuário tem permissão
+function canUserSeeMMEnterprise(userEmail: string | undefined, userRole: string | undefined): boolean {
+  // Admin sempre pode ver
+  if (userRole === 'admin') {
+    return true;
+  }
+
+  if (!userEmail) {
+    return false;
+  }
+
+  // Verificar se está na lista de usuários permitidos
+  const normalizedUserEmail = userEmail.toLowerCase().trim();
+  return ALLOWED_USERS_FOR_MM_ENTERPRISE.some(
+    (allowedEmail) => allowedEmail.toLowerCase().trim() === normalizedUserEmail
+  );
+}
 
 // Interface para centro de custo
 interface CostCenter {
@@ -105,6 +132,7 @@ export const PaymentRequestsPage = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { canCreateRequests, canViewAllRequests, canApprove, canExecutePayments } = useModulePermissions();
+  const { user } = useAuthGuard();
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [allRequestsForSorting, setAllRequestsForSorting] = useState<PaymentRequest[]>([]); // Todas as solicitações quando filtro = "Todas"
   const [statusFilter, setStatusFilter] = useState<StatusFilterKey>('all');
@@ -113,6 +141,11 @@ export const PaymentRequestsPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [showCreateModal, setShowCreateModal] = useState(false);
+
+  // Verificar se o usuário pode ver MM Enterprise
+  const canSeeMMEnterprise = useMemo(() => {
+    return canUserSeeMMEnterprise(user?.email, user?.role);
+  }, [user?.email, user?.role]);
   
   // Ref para cancelar requisições pendentes
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -463,42 +496,74 @@ export const PaymentRequestsPage = () => {
 
       const filters = STATUS_FILTERS[statusFilter].statuses;
 
-      // Quando o filtro for "Todas", carregar todas as solicitações de uma vez para ordenação global
+      // Quando o filtro for "Todas", carregar múltiplas páginas em paralelo para ordenação global correta
       if (statusFilter === 'all') {
-        // Carregar todas as páginas (backend tem limite máximo de 100 por página)
         const allRequests: PaymentRequest[] = [];
-        let currentPageNum = 1;
-        let hasMore = true;
         const maxLimit = 100; // Limite máximo do backend
-
-        while (hasMore && !abortControllerRef.current.signal.aborted) {
-          const response = await japFinanceApi.listRequests({
-            page: currentPageNum,
+        const pagesToLoad = 5; // Carregar primeiras 5 páginas em paralelo para ordenação melhor
+        
+        // Carregar primeiras páginas em paralelo para ordenação global
+        if (!abortControllerRef.current) {
+          return;
+        }
+        
+        const pagePromises = Array.from({ length: pagesToLoad }, (_, i) => 
+          japFinanceApi.listRequests({
+            page: i + 1,
             limit: maxLimit,
             status: filters,
             search: searchTerm || undefined,
             ...advancedFilters,
-          }, abortControllerRef.current.signal);
+          }, abortControllerRef.current!.signal)
+        );
 
-          if (abortControllerRef.current.signal.aborted) {
-            break;
-          }
+        const responses = await Promise.all(pagePromises);
 
+        // Verificar se foi cancelado
+        if (abortControllerRef.current.signal.aborted) {
+          return;
+        }
+
+        // Combinar todos os resultados
+        responses.forEach(response => {
           allRequests.push(...response.data);
-          const totalPages = Math.ceil((response.pagination?.total || 0) / maxLimit);
-          hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
-          currentPageNum++;
+        });
 
-          // Limitar a 1000 itens no total para evitar sobrecarga
-          if (allRequests.length >= 1000) {
-            hasMore = false;
+        // Verificar se há mais páginas e carregar se necessário (até 1000 itens)
+        const totalFromFirstPage = responses[0]?.pagination?.total || 0;
+        const totalPages = Math.ceil(totalFromFirstPage / maxLimit);
+        
+        if (totalPages > pagesToLoad && allRequests.length < 1000 && abortControllerRef.current) {
+          // Carregar páginas restantes sequencialmente (com limite de segurança)
+          let currentPageNum = pagesToLoad + 1;
+          while (currentPageNum <= totalPages && allRequests.length < 1000 && abortControllerRef.current && !abortControllerRef.current.signal.aborted) {
+            const response = await japFinanceApi.listRequests({
+              page: currentPageNum,
+              limit: maxLimit,
+              status: filters,
+              search: searchTerm || undefined,
+              ...advancedFilters,
+            }, abortControllerRef.current.signal);
+
+            if (abortControllerRef.current.signal.aborted) {
+              break;
+            }
+
+            allRequests.push(...response.data);
+            currentPageNum++;
+
+            // Limitar a 1000 itens para evitar sobrecarga
+            if (allRequests.length >= 1000) {
+              break;
+            }
           }
         }
 
         if (!abortControllerRef.current.signal.aborted) {
           setAllRequestsForSorting(allRequests);
-          setTotal(allRequests.length);
-          setCurrentPage(1); // Resetar para página 1 quando carregar todas
+          setRequests([]);
+          setTotal(totalFromFirstPage);
+          setCurrentPage(1);
         }
       } else {
         // Para filtros específicos, usar paginação normal do backend
@@ -512,7 +577,7 @@ export const PaymentRequestsPage = () => {
 
         if (!abortControllerRef.current.signal.aborted) {
           setRequests(response.data);
-          setAllRequestsForSorting([]); // Limpar quando não for "Todas"
+          setAllRequestsForSorting([]);
           setTotal(response.pagination?.total || 0);
           setCurrentPage(page);
         }
@@ -602,6 +667,16 @@ export const PaymentRequestsPage = () => {
   const createLocalDate = (dateString: string): Date => {
     const [year, month, day] = dateString.split('-').map(Number);
     return new Date(year, month - 1, day); // month é 0-indexed, cria no timezone local
+  };
+
+  // Função helper para verificar se uma data está no passado
+  const isDateInPast = (dateString: string): boolean => {
+    if (!dateString) return false;
+    const date = createLocalDate(dateString);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    date.setHours(0, 0, 0, 0);
+    return date < today;
   };
 
   // Converter data local (YYYY-MM-DD) para ISO string preservando o dia
@@ -820,12 +895,15 @@ export const PaymentRequestsPage = () => {
         
         // Validar empresa (obrigatória em ambos os modos)
         if (!payload.itemCompany || !payload.itemCompany.trim()) {
-          toast.error('Empresa é obrigatória. Selecione entre JAPURA ou MSM.');
+          const allowedCompanies = canSeeMMEnterprise ? 'JAPURA, MSM ou MM Enterprise' : 'JAPURA ou MSM';
+          toast.error(`Empresa é obrigatória. Selecione entre ${allowedCompanies}.`);
           return;
         }
         
-        if (!['JAPURA', 'MSM'].includes(payload.itemCompany)) {
-          toast.error('Empresa inválida. Selecione JAPURA ou MSM.');
+        const validCompanies = canSeeMMEnterprise ? ['JAPURA', 'MSM', 'MM Enterprise'] : ['JAPURA', 'MSM'];
+        if (!validCompanies.includes(payload.itemCompany)) {
+          const allowedCompanies = canSeeMMEnterprise ? 'JAPURA, MSM ou MM Enterprise' : 'JAPURA ou MSM';
+          toast.error(`Empresa inválida. Selecione ${allowedCompanies}.`);
           return;
         }
       } else {
@@ -854,12 +932,15 @@ export const PaymentRequestsPage = () => {
 
         // Validar empresa (obrigatória quando item é selecionado)
         if (!payload.itemCompany || !payload.itemCompany.trim()) {
-          toast.error('Empresa é obrigatória. Selecione entre JAPURA ou MSM.');
+          const allowedCompanies = canSeeMMEnterprise ? 'JAPURA, MSM ou MM Enterprise' : 'JAPURA ou MSM';
+          toast.error(`Empresa é obrigatória. Selecione entre ${allowedCompanies}.`);
           return;
         }
 
-        if (!['JAPURA', 'MSM'].includes(payload.itemCompany)) {
-          toast.error('Empresa inválida. Selecione JAPURA ou MSM.');
+        const validCompanies = canSeeMMEnterprise ? ['JAPURA', 'MSM', 'MM Enterprise'] : ['JAPURA', 'MSM'];
+        if (!validCompanies.includes(payload.itemCompany)) {
+          const allowedCompanies = canSeeMMEnterprise ? 'JAPURA, MSM ou MM Enterprise' : 'JAPURA ou MSM';
+          toast.error(`Empresa inválida. Selecione ${allowedCompanies}.`);
           return;
         }
       }
@@ -882,9 +963,12 @@ export const PaymentRequestsPage = () => {
       const isFGTS = itemNormalized.includes('FGTS');
       const isFGTSInAllowedDepts = isFGTS && (isDPJapura || isDPMSM);
       const isCardPayment = payload.paymentMethod === 'CARD';
-      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isCardPayment;
+      // Verificar se é departamento Fiscal Japurá ou Fiscal MSM
+      const isFiscalJapura = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('JAPURA');
+      const isFiscalMSM = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('MSM');
+      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isCardPayment || isFiscalJapura || isFiscalMSM;
 
-      // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, IMPOSTOS FEDERAIS/FGTS no DP Japurá/MSM ou pagamento com cartão de crédito)
+      // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, IMPOSTOS FEDERAIS/FGTS no DP Japurá/MSM, Fiscal Japurá/MSM ou pagamento com cartão de crédito)
       if (!shouldSkipSupplierValidation) {
         // Se CNPJ foi preenchido, validar mesmo que seja opcional
         if (payload.supplierCnpj && payload.supplierCnpj.trim()) {
@@ -894,14 +978,14 @@ export const PaymentRequestsPage = () => {
             return;
           }
           setCnpjError('');
-        } else if (!isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts) {
-          // CNPJ é obrigatório apenas se não for IMPOSTOS FEDERAIS ou FGTS nos departamentos permitidos
+        } else if (!isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts && !isFiscalJapura && !isFiscalMSM) {
+          // CNPJ é obrigatório apenas se não for IMPOSTOS FEDERAIS, FGTS nos departamentos permitidos ou Fiscal Japurá/MSM
           toast.error('CNPJ é obrigatório');
           return;
         }
         
         // Se fornecedor foi preenchido ou não é opcional, validar
-        if (!isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts && (!payload.supplierName || !payload.supplierName.trim())) {
+        if (!isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts && !isFiscalJapura && !isFiscalMSM && (!payload.supplierName || !payload.supplierName.trim())) {
           toast.error('Fornecedor é obrigatório');
           return;
         }
@@ -1172,7 +1256,7 @@ export const PaymentRequestsPage = () => {
 
     // Ordenar todas as solicitações carregadas
     const sorted = [...allRequestsForSorting].sort((a, b) => {
-      // Primeiro: ordenar por prioridade de status (reprovadas > pendentes > concluídas)
+      // Primeiro: ordenar por prioridade de status (reprovadas > pendentes > concluídas > canceladas)
       const priorityA = getStatusPriority(a);
       const priorityB = getStatusPriority(b);
       
@@ -1271,7 +1355,9 @@ export const PaymentRequestsPage = () => {
         </div>
       )}
 
-      {(statusFilter === 'all' ? allRequestsForSorting.length === 0 : requests.length === 0) && !isLoading ? (
+      {isLoading && (statusFilter === 'all' ? allRequestsForSorting.length === 0 : requests.length === 0) ? (
+        <PaymentRequestCardSkeleton count={5} />
+      ) : (statusFilter === 'all' ? allRequestsForSorting.length === 0 : requests.length === 0) && !isLoading ? (
         <EmptyState
           icon={FileText}
           title="Nenhum resultado para o filtro atual"
@@ -1306,7 +1392,7 @@ export const PaymentRequestsPage = () => {
             <CardPagination
               page={currentPage}
               limit={20}
-              total={total}
+              total={statusFilter === 'all' ? allRequestsForSorting.length : total}
               onPageChange={(newPage) => {
                 setCurrentPage(newPage);
                 // Se não for filtro "Todas", buscar nova página do backend
@@ -1554,6 +1640,7 @@ export const PaymentRequestsPage = () => {
                           <option value="">Selecione a empresa</option>
                           <option value="JAPURA">JAPURA</option>
                           <option value="MSM">MSM</option>
+                          {canSeeMMEnterprise && <option value="MM Enterprise">MM Enterprise</option>}
                         </select>
                         {errors.itemCompany && (
                           <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
@@ -1671,6 +1758,7 @@ export const PaymentRequestsPage = () => {
                         <option value="">Selecione a empresa</option>
                         <option value="JAPURA">JAPURA</option>
                         <option value="MSM">MSM</option>
+                        {canSeeMMEnterprise && <option value="MM Enterprise">MM Enterprise</option>}
                       </select>
                       {errors.itemCompany && (
                         <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
@@ -1811,6 +1899,7 @@ export const PaymentRequestsPage = () => {
                     <option value="">Selecione a empresa</option>
                     <option value="JAPURA">JAPURA</option>
                     <option value="MSM">MSM</option>
+                    {canSeeMMEnterprise && <option value="MM Enterprise">MM Enterprise</option>}
                   </select>
                   {errors.itemCompany && (
                     <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
@@ -1862,6 +1951,7 @@ export const PaymentRequestsPage = () => {
                     </option>
                     <option value="JAPURA">JAPURA</option>
                     <option value="MSM">MSM</option>
+                    {canSeeMMEnterprise && <option value="MM Enterprise">MM Enterprise</option>}
                   </select>
                   {errors.itemCompany && (
                     <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
@@ -1886,8 +1976,11 @@ export const PaymentRequestsPage = () => {
             const isImpostosFederaisInAllowedDepts = isImpostosFederais && (isDPJapura || isDPMSM);
             const isFGTS = itemNormalized.includes('FGTS');
             const isFGTSInAllowedDepts = isFGTS && (isDPJapura || isDPMSM);
+            // Verificar se é departamento Fiscal Japurá ou Fiscal MSM
+            const isFiscalJapura = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('JAPURA');
+            const isFiscalMSM = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('MSM');
             const shouldHideSupplierFields = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura);
-            const shouldMakeSupplierOptional = isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts;
+            const shouldMakeSupplierOptional = isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isFiscalJapura || isFiscalMSM;
             const isUnaccountedExpense = watch('isUnaccountedExpense') || false;
             
             if (shouldHideSupplierFields) {
@@ -1945,7 +2038,15 @@ export const PaymentRequestsPage = () => {
                   <div className="p-3 bg-info-50 rounded-lg border border-info-200 flex items-start gap-2">
                     <AlertCircle className="h-4 w-4 text-info-600 mt-0.5 flex-shrink-0" />
                     <p className="text-xs text-info-700">
-                      <strong>Para os itens IMPOSTOS FEDERAIS ou FGTS</strong>, os campos Fornecedor e CNPJ são <strong>opcionais</strong>. Você pode preenchê-los se necessário ou deixá-los em branco.
+                      {isFiscalJapura || isFiscalMSM ? (
+                        <>
+                          <strong>Para os departamentos Fiscal Japurá e Fiscal MSM</strong>, os campos Fornecedor e CNPJ são <strong>opcionais</strong>. Você pode preenchê-los se necessário ou deixá-los em branco.
+                        </>
+                      ) : (
+                        <>
+                          <strong>Para os itens IMPOSTOS FEDERAIS ou FGTS</strong>, os campos Fornecedor e CNPJ são <strong>opcionais</strong>. Você pode preenchê-los se necessário ou deixá-los em branco.
+                        </>
+                      )}
                     </p>
                   </div>
                 )}
@@ -2017,7 +2118,9 @@ export const PaymentRequestsPage = () => {
                     )}
                     {shouldMakeSupplierOptional && !cnpjError && (
                       <p className="text-xs text-neutral-500 mt-1">
-                        Este campo é opcional para IMPOSTOS FEDERAIS e FGTS
+                        {isFiscalJapura || isFiscalMSM 
+                          ? 'Este campo é opcional para os departamentos Fiscal Japurá e Fiscal MSM'
+                          : 'Este campo é opcional para IMPOSTOS FEDERAIS e FGTS'}
                       </p>
                     )}
                   </label>
@@ -2171,11 +2274,12 @@ export const PaymentRequestsPage = () => {
                   <option value="PIX">PIX</option>
                   <option value="BOLETO">BOLETO</option>
                   <option value="CARD">CARTÃO</option>
-                  <option value="TED">TED</option>
-                  <option value="TRANSFER">Transferência</option>
-                  <option value="TEF">TEF</option>
-                  <option value="ENCONTRO_DE_CONTAS">Encontro de Contas</option>
-                  <option value="ARQUIVO_BANCARIO">Arquivo Bancário</option>
+                  <option value="TRANSFER">TRANSFERÊNCIA</option>
+                  <option value="ENCONTRO_DE_CONTAS">ENCONTRO DE CONTAS</option>
+                  <option value="ARQUIVO_BANCARIO">ARQUIVO BANCÁRIO</option>
+                  <option value="DINHEIRO">DINHEIRO</option>
+                  <option value="DINHEIRO_LOGISTICA">DINHEIRO LOGÍSTICA</option>
+                  <option value="DEBITO_AUTOMATICO">DÉBITO AUTOMÁTICO</option>
                 </select>
                 {errors.paymentMethod && (
                   <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
@@ -2288,7 +2392,7 @@ export const PaymentRequestsPage = () => {
                   </label>
                 )}
 
-                {(selectedPaymentMethod === 'TED' || selectedPaymentMethod === 'TRANSFER' || selectedPaymentMethod === 'TEF') && (
+                {selectedPaymentMethod === 'TRANSFER' && (
                   <div className="grid gap-3 md:grid-cols-3">
                     <label className="flex flex-col gap-1 text-sm">
                       <span className="flex items-center gap-2">
@@ -2300,7 +2404,7 @@ export const PaymentRequestsPage = () => {
                         className={`rounded-xl border ${errors.bankName ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                         placeholder="Ex: Banco do Brasil"
                         {...register('bankName', { 
-                          required: ['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '') ? 'Banco é obrigatório' : false 
+                          required: selectedPaymentMethod === 'TRANSFER' ? 'Banco é obrigatório' : false 
                         })}
                       />
                       {errors.bankName && (
@@ -2320,9 +2424,9 @@ export const PaymentRequestsPage = () => {
                         className={`rounded-xl border ${errors.agency ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                         placeholder="0000"
                         {...register('agency', { 
-                          required: ['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '') ? 'Agência é obrigatória' : false,
+                          required: selectedPaymentMethod === 'TRANSFER' ? 'Agência é obrigatória' : false,
                           validate: (value) => {
-                            if (!['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '')) return true;
+                            if (selectedPaymentMethod !== 'TRANSFER') return true;
                             if (!value) return true; // required já trata isso
                             if (!validateAgency(value)) {
                               return 'Agência inválida. Use o formato 0000 ou 0000-0';
@@ -2348,9 +2452,9 @@ export const PaymentRequestsPage = () => {
                         className={`rounded-xl border ${errors.account ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                         placeholder="00000-0"
                         {...register('account', { 
-                          required: ['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '') ? 'Conta é obrigatória' : false,
+                          required: selectedPaymentMethod === 'TRANSFER' ? 'Conta é obrigatória' : false,
                           validate: (value) => {
-                            if (!['TED', 'TRANSFER', 'TEF'].includes(selectedPaymentMethod || '')) return true;
+                            if (selectedPaymentMethod !== 'TRANSFER') return true;
                             if (!value) return true; // required já trata isso
                             if (!validateAccount(value)) {
                               return 'Conta inválida. Use o formato 00000-0 ou 00000/0';
@@ -2388,6 +2492,40 @@ export const PaymentRequestsPage = () => {
                         {errors.dueDate.message as string}
                       </span>
                     )}
+                    {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
+                      <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                        <AlertCircle className="h-3 w-3" />
+                        Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
+                      </span>
+                    )}
+                  </label>
+                )}
+
+                {selectedPaymentMethod === 'DEBITO_AUTOMATICO' && (
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span className="flex items-center gap-2">
+                      Data de Vencimento *
+                      <Tooltip content="Data de vencimento do débito automático. O pagamento vai direto para PENDENTE DE PAGAMENTO para consulta no banco." />
+                    </span>
+                    <input
+                      type="date"
+                      className={`rounded-xl border ${errors.dueDate ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                      {...register('dueDate', { 
+                        required: selectedPaymentMethod === 'DEBITO_AUTOMATICO' ? 'Data de vencimento é obrigatória' : false 
+                      })}
+                    />
+                    {errors.dueDate && (
+                      <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                        <AlertCircle className="h-3 w-3" />
+                        {errors.dueDate.message as string}
+                      </span>
+                    )}
+                    {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
+                      <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                        <AlertCircle className="h-3 w-3" />
+                        Atenção: A data de vencimento já passou.
+                      </span>
+                    )}
                   </label>
                 )}
               </>
@@ -2423,11 +2561,11 @@ export const PaymentRequestsPage = () => {
             <div className="border-t border-gray-200 pt-4">
               <h3 className="text-sm font-medium text-gray-900 mb-4 flex items-center gap-2">
                 Parcelamento {
-                  selectedPaymentMethod === 'CARD' ? '(Cartão)' : 
+                  selectedPaymentMethod === 'CARD' ? '(CARTÃO)' : 
                   selectedPaymentMethod === 'PIX' ? '(PIX)' : 
-                  selectedPaymentMethod === 'BOLETO' ? '(Boleto)' : 
-                  selectedPaymentMethod === 'TRANSFER' ? '(Transferência)' : 
-                  selectedPaymentMethod === 'ENCONTRO_DE_CONTAS' ? '(Encontro de Contas)' : ''
+                  selectedPaymentMethod === 'BOLETO' ? '(BOLETO)' : 
+                  selectedPaymentMethod === 'TRANSFER' ? '(TRANSFERÊNCIA)' : 
+                  selectedPaymentMethod === 'ENCONTRO_DE_CONTAS' ? '(ENCONTRO DE CONTAS)' : ''
                 }
                 <Tooltip content="Configure as parcelas do pagamento. A soma deve igualar o valor total" />
               </h3>
@@ -2526,6 +2664,12 @@ export const PaymentRequestsPage = () => {
                         onChange={(e) => setFirstInstallmentDate(e.target.value)}
                         className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                       />
+                      {firstInstallmentDate && isDateInPast(firstInstallmentDate) && !isAlreadyPaid && (
+                        <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                          <AlertCircle className="h-3 w-3" />
+                          Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
+                        </span>
+                      )}
                     </label>
                   </div>
                 )}
@@ -2551,9 +2695,14 @@ export const PaymentRequestsPage = () => {
                           value={firstInstallmentDate}
                           required
                           onChange={(e) => setFirstInstallmentDate(e.target.value)}
-                          min={new Date().toISOString().substring(0, 10)}
                           className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                         />
+                        {firstInstallmentDate && isDateInPast(firstInstallmentDate) && !isAlreadyPaid && (
+                          <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                            <AlertCircle className="h-3 w-3" />
+                            Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
+                          </span>
+                        )}
                       </label>
                       <label className="flex flex-col gap-1 text-sm">
                         Padrão de parcelamento *
@@ -2586,9 +2735,14 @@ export const PaymentRequestsPage = () => {
                           value={firstInstallmentDate}
                           required
                           onChange={(e) => setFirstInstallmentDate(e.target.value)}
-                          min={new Date().toISOString().substring(0, 10)}
                           className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                         />
+                        {firstInstallmentDate && isDateInPast(firstInstallmentDate) && !isAlreadyPaid && (
+                          <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                            <AlertCircle className="h-3 w-3" />
+                            Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
+                          </span>
+                        )}
                       </label>
                       <label className="flex flex-col gap-1 text-sm">
                         Padrão de parcelamento *
@@ -2644,11 +2798,20 @@ export const PaymentRequestsPage = () => {
                                   currency: 'BRL',
                                 }).format(inst.amount)}
                               </td>
-                              <td className="px-4 py-2 text-sm text-gray-900">
-                                {(() => {
-                                  const date = createLocalDate(inst.dueDate);
-                                  return date.toLocaleDateString('pt-BR');
-                                })()}
+                              <td className="px-4 py-2 text-sm">
+                                <div className="flex items-center gap-2">
+                                  <span className={isDateInPast(inst.dueDate) && !isAlreadyPaid ? 'text-warning-600 font-medium' : 'text-gray-900'}>
+                                    {(() => {
+                                      const date = createLocalDate(inst.dueDate);
+                                      return date.toLocaleDateString('pt-BR');
+                                    })()}
+                                  </span>
+                                  {isDateInPast(inst.dueDate) && !isAlreadyPaid && (
+                                    <span className="text-xs text-warning-600 flex items-center gap-1" title="Data de vencimento já passou">
+                                      <AlertCircle className="h-3 w-3" />
+                                    </span>
+                                  )}
+                                </div>
                               </td>
                               <td className="px-4 py-2 text-sm text-gray-500">
                                 {inst.isDownPayment ? 'Entrada' : 'Parcela'}
@@ -2706,11 +2869,17 @@ export const PaymentRequestsPage = () => {
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('dueDate', { required: true })}
                 />
+                {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
+                  <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                    <AlertCircle className="h-3 w-3" />
+                    Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
+                  </span>
+                )}
               </label>
             )}
 
-            {/* Data limite para à vista (não exibir para cartão, boleto, arquivo bancário e encontro de contas) */}
-            {installmentType === 'single' && selectedPaymentMethod && !['CARD', 'BOLETO', 'ARQUIVO_BANCARIO', 'ENCONTRO_DE_CONTAS'].includes(selectedPaymentMethod) && (
+            {/* Data limite para à vista (não exibir para cartão, boleto, arquivo bancário, encontro de contas e dinheiro) */}
+            {installmentType === 'single' && selectedPaymentMethod && !['CARD', 'BOLETO', 'ARQUIVO_BANCARIO', 'ENCONTRO_DE_CONTAS', 'DINHEIRO', 'DINHEIRO_LOGISTICA'].includes(selectedPaymentMethod) && (
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2">
                   Data limite *
@@ -2721,6 +2890,12 @@ export const PaymentRequestsPage = () => {
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('dueDate', { required: true })}
                 />
+                {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
+                  <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                    <AlertCircle className="h-3 w-3" />
+                    Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
+                  </span>
+                )}
               </label>
             )}
 
@@ -2736,6 +2911,54 @@ export const PaymentRequestsPage = () => {
                   className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('dueDate', { required: true })}
                 />
+                {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
+                  <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                    <AlertCircle className="h-3 w-3" />
+                    Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
+                  </span>
+                )}
+              </label>
+            )}
+
+            {/* Data de pagamento para dinheiro */}
+            {installmentType === 'single' && selectedPaymentMethod === 'DINHEIRO' && (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2">
+                  Data de pagamento *
+                  <Tooltip content="Data em que o pagamento será realizado" />
+                </span>
+                <input
+                  type="date"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  {...register('dueDate', { required: true })}
+                />
+                {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
+                  <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                    <AlertCircle className="h-3 w-3" />
+                    Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
+                  </span>
+                )}
+              </label>
+            )}
+
+            {/* Data de pagamento para dinheiro logística */}
+            {installmentType === 'single' && selectedPaymentMethod === 'DINHEIRO_LOGISTICA' && (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2">
+                  Data de pagamento *
+                  <Tooltip content="Data em que o pagamento será realizado" />
+                </span>
+                <input
+                  type="date"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  {...register('dueDate', { required: true })}
+                />
+                {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
+                  <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
+                    <AlertCircle className="h-3 w-3" />
+                    Atenção: A data de vencimento do boleto ou da forma de pagamento já passou.
+                  </span>
+                )}
               </label>
             )}
 

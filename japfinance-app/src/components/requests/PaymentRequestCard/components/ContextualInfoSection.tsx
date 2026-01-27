@@ -73,11 +73,15 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
                 <span className="text-neutral-500">Método de Pagamento: </span>
                 <span className="font-medium text-japhub-black">
                   {request.paymentMethod === 'PIX' ? 'PIX' :
-                   request.paymentMethod === 'BOLETO' ? 'Boleto' :
+                   request.paymentMethod === 'BOLETO' ? 'BOLETO' :
                    request.paymentMethod === 'TED' ? 'TED' :
-                   request.paymentMethod === 'TRANSFER' ? 'Transferência' :
+                   request.paymentMethod === 'TRANSFER' ? 'TRANSFERÊNCIA' :
                    request.paymentMethod === 'TEF' ? 'TEF' :
-                   request.paymentMethod === 'CARD' ? 'Cartão' :
+                   request.paymentMethod === 'CARD' ? 'CARTÃO' :
+                   request.paymentMethod === 'ENCONTRO_DE_CONTAS' ? 'ENCONTRO DE CONTAS' :
+                   request.paymentMethod === 'ARQUIVO_BANCARIO' ? 'ARQUIVO BANCÁRIO' :
+                   request.paymentMethod === 'DINHEIRO' ? 'DINHEIRO' :
+                   request.paymentMethod === 'DINHEIRO_LOGISTICA' ? 'DINHEIRO LOGÍSTICA' :
                    request.paymentMethod}
                 </span>
               </div>

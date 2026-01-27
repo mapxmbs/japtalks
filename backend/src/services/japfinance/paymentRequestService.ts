@@ -362,6 +362,7 @@ const mapPaymentRequest = (request: any) => {
         pixKey: schedule.pixKey,
         scheduledDate: schedule.scheduledDate ? new Date(schedule.scheduledDate).toISOString() : null,
         executedDate: schedule.executedDate ? new Date(schedule.executedDate).toISOString() : null,
+        paidAmount: schedule.paidAmount != null ? Number(schedule.paidAmount) : null,
         status: schedule.status,
         notes: schedule.notes,
         installmentId: schedule.installmentId || null, // ID da parcela vinculada
@@ -852,14 +853,35 @@ export class JAPFinanceService {
 
         // Lógica de filtragem por permissões:
         // 1. Se canViewAllRequests = false → ver apenas próprias (requesterId)
-        // 2. Se canViewAllRequests = true E canViewAllCostCenters = false → ver dos departamentos
+        // 2. Se canViewAllRequests = true E canViewAllCostCenters = false → ver dos departamentos OU próprias
         // 3. Se canViewAllRequests = true E canViewAllCostCenters = true → ver todas (sem filtro)
+        // 
+        // IMPORTANTE: O usuário SEMPRE deve poder ver suas próprias solicitações, independente do departamento.
+        // Se houver um filtro de departmentId aplicado (de filtros avançados), ele deve ser combinado com
+        // requesterId usando OR para garantir que as solicitações próprias apareçam.
+        
         if (userId && !canViewAllRequests) {
           // Caso 1: Ver apenas próprias solicitações
-          where.requesterId = userId;
-          logger.info('Filtrando solicitações por requesterId', { userId });
+          // CORREÇÃO: Se houver filtro de departmentId, combinar com requesterId usando OR
+          // para garantir que o usuário sempre veja suas próprias solicitações
+          if (where.departmentId) {
+            const departmentFilter = where.departmentId;
+            delete where.departmentId;
+            
+            // Criar filtro que mostra: (solicitações do departamento filtrado E do usuário) OU (todas do usuário)
+            // Na prática, como estamos no modo "apenas próprias", ignoramos o filtro de departamento
+            // e mostramos todas as solicitações do usuário
+            where.requesterId = userId;
+            logger.info('Filtrando solicitações por requesterId (filtro de departamento ignorado para próprias)', { 
+              userId, 
+              ignoredDepartmentFilter: departmentFilter 
+            });
+          } else {
+            where.requesterId = userId;
+            logger.info('Filtrando solicitações por requesterId', { userId });
+          }
         } else if (userId && canViewAllRequests && !canViewAllCostCenters && moduleName) {
-          // Caso 2: Ver solicitações dos departamentos do usuário
+          // Caso 2: Ver solicitações dos departamentos do usuário OU solicitações que ele criou
           const { ModulePermissionService } = await import('../modulePermissionService');
           
           // Buscar permissão para passar como parâmetro e evitar queries duplicadas
@@ -887,13 +909,85 @@ export class JAPFinanceService {
             permissionCanViewAllCostCenters: permission?.canViewAllCostCenters,
           });
           
+          // CORREÇÃO: Capturar filtro de departmentId existente (de filtros avançados)
+          // e incorporá-lo na lógica de permissões corretamente
+          const existingDepartmentFilter = where.departmentId;
+          if (existingDepartmentFilter) {
+            delete where.departmentId;
+          }
+          
           if (departmentIds.length > 0) {
-            where.departmentId = { in: departmentIds };
-            logger.info('Filtrando solicitações por departamentos do usuário', { userId, departmentIds });
+            // Construir o filtro de permissões: (departamentos permitidos) OU (próprias)
+            const permissionFilter: Prisma.PaymentRequestWhereInput[] = [
+              { departmentId: { in: departmentIds } },
+              { requesterId: userId }
+            ];
+            
+            // Se há um filtro de departamento específico do usuário, combinar com a lógica de permissões
+            // O resultado deve ser: (filtro do usuário) AND (permissões)
+            // Onde permissões = (departamentos permitidos OR próprias)
+            if (existingDepartmentFilter) {
+              // O usuário quer filtrar por um departamento específico
+              // Mostrar: (solicitações do dept filtrado que estão nos permitidos) OU (próprias no dept filtrado)
+              // Simplificando: filtrar pelo departamento, mas sempre incluir as próprias
+              if (where.OR) {
+                const existingOR = where.OR;
+                where.AND = [
+                  { OR: existingOR },
+                  {
+                    OR: [
+                      { departmentId: existingDepartmentFilter },
+                      { requesterId: userId }
+                    ]
+                  },
+                  { OR: permissionFilter }
+                ];
+                delete where.OR;
+              } else {
+                where.AND = [
+                  {
+                    OR: [
+                      { departmentId: existingDepartmentFilter },
+                      { requesterId: userId }
+                    ]
+                  },
+                  { OR: permissionFilter }
+                ];
+              }
+              logger.info('Filtrando por departamento específico com permissões', { 
+                userId, 
+                departmentIds, 
+                filteredDepartment: existingDepartmentFilter 
+              });
+            } else {
+              // Sem filtro de departamento específico - usar apenas permissões
+              if (where.OR) {
+                const existingOR = where.OR;
+                where.AND = [
+                  { OR: existingOR },
+                  { OR: permissionFilter }
+                ];
+                delete where.OR;
+              } else {
+                where.OR = permissionFilter;
+              }
+              logger.info('Filtrando solicitações por departamentos do usuário OU solicitações próprias', { userId, departmentIds });
+            }
           } else {
             // Se não tem departamentos, ver apenas próprias
-            where.requesterId = userId;
-            logger.info('Usuário sem departamentos, filtrando por requesterId', { userId });
+            // Mas se há filtro de departamento, aplicar para filtrar as próprias
+            if (existingDepartmentFilter) {
+              // Usuário quer ver suas solicitações em um departamento específico
+              // Mostrar todas as próprias (o filtro de departamento é ignorado pois não tem permissão de ver por departamento)
+              where.requesterId = userId;
+              logger.info('Usuário sem departamentos, mostrando apenas próprias (filtro de departamento ignorado)', { 
+                userId,
+                ignoredDepartmentFilter: existingDepartmentFilter
+              });
+            } else {
+              where.requesterId = userId;
+              logger.info('Usuário sem departamentos, filtrando por requesterId', { userId });
+            }
           }
         }
         // Caso 3: canViewAllRequests = true E canViewAllCostCenters = true → sem filtro (ver todas)
@@ -1084,9 +1178,36 @@ export class JAPFinanceService {
         }
       }
 
+      // Verificar se é departamento Fiscal Japurá ou Fiscal MSM (fornecedor e CNPJ são opcionais)
+      const isFiscalJapura = departmentName ? normalizeDepartmentName(departmentName).includes('FISCAL') && normalizeDepartmentName(departmentName).includes('JAPURA') : false;
+      const isFiscalMSM = departmentName ? normalizeDepartmentName(departmentName).includes('FISCAL') && normalizeDepartmentName(departmentName).includes('MSM') : false;
+      
+      // Para SUPPLIER nos departamentos Fiscal Japurá ou Fiscal MSM, fornecedor e CNPJ são opcionais
+      // Verificar outros casos onde fornecedor e CNPJ são obrigatórios
+      if (data.requestType === 'SUPPLIER' && !isFiscalJapura && !isFiscalMSM) {
+        // Verificar se é EMPRÉSTIMO COLABORADORES ou LIQUIDO RESCISÕES no DP Japurá
+        const itemNormalized = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+        const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
+        const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
+        const departmentNormalized = departmentName ? normalizeDepartmentName(departmentName) : '';
+        const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
+        const isCardPayment = data.paymentMethod === 'CARD';
+        
+        // Se não for nenhum dos casos especiais, fornecedor e CNPJ são obrigatórios
+        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isCardPayment) {
+          if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
+            throw new Error('Fornecedor é obrigatório no JAPPAY.');
+          }
+          if (!data.supplierCnpj || (typeof data.supplierCnpj === 'string' && !data.supplierCnpj.trim())) {
+            throw new Error('CNPJ é obrigatório no JAPPAY.');
+          }
+        }
+      }
+      
       // Validação adicional: Para IMPOSTOS FEDERAIS e FGTS, verificar se está nos departamentos permitidos (DP Japurá ou DP MSM)
       // Se não estiver, CNPJ e fornecedor são obrigatórios
-      if (data.item) {
+      // NOTA: Para departamentos Fiscal Japurá e Fiscal MSM, fornecedor e CNPJ são sempre opcionais
+      if (data.item && !isFiscalJapura && !isFiscalMSM) {
         const itemNormalized = data.item.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
         const isFGTS = itemNormalized.includes('FGTS');
@@ -1337,7 +1458,7 @@ export class JAPFinanceService {
             }
           },
           requestType: data.requestType,
-          expenseType: data.expenseType,
+          expenseType: (data.expenseType && typeof data.expenseType === 'string' && data.expenseType.trim() !== '') ? data.expenseType : null,
           costCenter: isComprasGastos2025 ? '' : (data.costCenter || ''),
           ...(costCenterId && !isComprasGastos2025 ? {
             costCenterRef: {
@@ -1346,13 +1467,13 @@ export class JAPFinanceService {
               }
             }
           } : {}),
-          supplierName: finalSupplierName,
-          supplierCnpj: finalSupplierCnpj,
-          documentNumber: data.documentNumber ?? null,
+          supplierName: (finalSupplierName && typeof finalSupplierName === 'string' && finalSupplierName.trim() !== '') ? finalSupplierName : null,
+          supplierCnpj: (finalSupplierCnpj && typeof finalSupplierCnpj === 'string' && finalSupplierCnpj.trim() !== '') ? finalSupplierCnpj : null,
+          documentNumber: (data.documentNumber && typeof data.documentNumber === 'string' && data.documentNumber.trim() !== '') ? data.documentNumber : null,
           grossAmount: new Prisma.Decimal((data as any).amount.toFixed(2)),
           netAmount: null, // Removido: não usamos mais valor líquido
           dueDate: data.dueDate || (data.paymentMethod === 'CARD' ? new Date() : new Date()), // Para cartão sem dueDate, usar data atual
-          description: data.description ?? null,
+          description: (data.description && typeof data.description === 'string' && data.description.trim() !== '') ? data.description : null,
           budgetRequired: budgetRequired, // Sempre requer validação orçamentária
         status: initialStatus,
         // Novos campos
@@ -1362,15 +1483,15 @@ export class JAPFinanceService {
             connect: { id: data.departmentId }
           }
         } : {}),
-        item: isInsumosDepartment ? null : (data.item ?? null), // Para INSUMOS, item fica null (usa items)
+        item: isInsumosDepartment ? null : (data.item && typeof data.item === 'string' && data.item.trim() !== '' ? data.item : null), // Para INSUMOS, item fica null (usa items)
         ...(isInsumosDepartment ? {} : (data.itemId ? {
           expenseItem: {
             connect: { id: data.itemId }
           }
         } : {})),
-        itemCode: isInsumosDepartment ? null : (data.itemCode ?? null),
-        itemCategory: isInsumosDepartment ? null : (data.itemCategory ?? null),
-        itemCompany: data.itemCompany ?? null, // Empresa é para toda a solicitação
+        itemCode: isInsumosDepartment ? null : (data.itemCode && typeof data.itemCode === 'string' && data.itemCode.trim() !== '' ? data.itemCode : null),
+        itemCategory: isInsumosDepartment ? null : (data.itemCategory && typeof data.itemCategory === 'string' && data.itemCategory.trim() !== '' ? data.itemCategory : null),
+        itemCompany: (data.itemCompany && typeof data.itemCompany === 'string' && data.itemCompany.trim() !== '') ? data.itemCompany : null, // Empresa é para toda a solicitação
         ...(data.expenseUnitId ? {
           expenseUnit: {
             connect: { id: data.expenseUnitId }
@@ -1726,14 +1847,52 @@ export class JAPFinanceService {
       } else if (initialStatus === PaymentRequestStatus.BUDGET_APPROVED || initialStatus === PaymentRequestStatus.BUDGET_WARNING) {
         // Verificar se deve pular compliance baseado no metadata do centro de custo ou forma de pagamento
         const isEncontroDeContas = created.paymentMethod === ('ENCONTRO_DE_CONTAS' as any);
-        if (shouldSkipCompliance(costCenterMetadata) || isEncontroDeContas) {
-          // Pular compliance e ir direto para AWAITING_SCHEDULING
-          finalStatus = PaymentRequestStatus.AWAITING_SCHEDULING;
-          await tx.paymentRequest.update({
-            where: { id: created.id },
-            data: { status: PaymentRequestStatus.AWAITING_SCHEDULING }
-          });
-          created.status = PaymentRequestStatus.AWAITING_SCHEDULING;
+        const isDebitoAutomatico = created.paymentMethod === ('DEBITO_AUTOMATICO' as any);
+        if (shouldSkipCompliance(costCenterMetadata) || isEncontroDeContas || isDebitoAutomatico) {
+          // Para DEBITO_AUTOMATICO, criar schedule automaticamente e ir direto para SCHEDULED
+          // Isso faz com que apareça em AccountsPayable (Pendente de Pagamento) sem passar por programação
+          if (isDebitoAutomatico) {
+            // Criar PaymentSchedule automaticamente com status SCHEDULED
+            const scheduleData: any = {
+              requestId: created.id,
+              paymentMethod: created.paymentMethod || 'DEBITO_AUTOMATICO',
+              scheduledDate: created.dueDate, // Usar a data de vencimento
+              status: PaymentScheduleStatus.SCHEDULED,
+              notes: 'Débito Automático - aguardando confirmação no banco',
+              responsibleId: requesterId
+            };
+
+            // Se houver parcelas, vincular schedule à primeira parcela
+            if (data.installments && data.installments.length > 0) {
+              const firstInstallment = await tx.paymentInstallment.findFirst({
+                where: { paymentRequestId: created.id },
+                orderBy: { installmentNumber: 'asc' }
+              });
+              if (firstInstallment) {
+                scheduleData.installmentId = firstInstallment.id;
+              }
+            }
+
+            await tx.paymentSchedule.create({
+              data: scheduleData
+            });
+
+            // Atualizar status para SCHEDULED (aparece em AccountsPayable)
+            finalStatus = PaymentRequestStatus.SCHEDULED;
+            await tx.paymentRequest.update({
+              where: { id: created.id },
+              data: { status: PaymentRequestStatus.SCHEDULED }
+            });
+            created.status = PaymentRequestStatus.SCHEDULED;
+          } else {
+            // Para ENCONTRO_DE_CONTAS e outros, ir direto para AWAITING_SCHEDULING
+            finalStatus = PaymentRequestStatus.AWAITING_SCHEDULING;
+            await tx.paymentRequest.update({
+              where: { id: created.id },
+              data: { status: PaymentRequestStatus.AWAITING_SCHEDULING }
+            });
+            created.status = PaymentRequestStatus.AWAITING_SCHEDULING;
+          }
         } else {
           // Aprovado orçamentariamente - deve passar por Compliance
           finalStatus = PaymentRequestStatus.COMPLIANCE_PENDING;
@@ -1754,8 +1913,8 @@ export class JAPFinanceService {
           toStatus: finalStatus,
           changedBy: requesterId,
           notes: budgetCheckResult
-            ? (shouldSkipCompliance(costCenterMetadata) || created.paymentMethod === ('ENCONTRO_DE_CONTAS' as any))
-              ? `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Compliance pulado${created.paymentMethod === ('ENCONTRO_DE_CONTAS' as any) ? ' (Encontro de Contas)' : ' (centro de custo especial)'}.`
+            ? (shouldSkipCompliance(costCenterMetadata) || created.paymentMethod === ('ENCONTRO_DE_CONTAS' as any) || created.paymentMethod === ('DEBITO_AUTOMATICO' as any))
+              ? `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Compliance pulado${created.paymentMethod === ('ENCONTRO_DE_CONTAS' as any) ? ' (Encontro de Contas)' : created.paymentMethod === ('DEBITO_AUTOMATICO' as any) ? ' (Débito Automático - vai direto para pendente de pagamento)' : ' (centro de custo especial)'}.`
               : `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Aguardando aprovação de compliance.`
             : 'Solicitação criada pelo usuário. Aguardando validação orçamentária.'
         }
@@ -1922,7 +2081,9 @@ export class JAPFinanceService {
 
     const updateData: Prisma.PaymentRequestUpdateInput = {};
 
-    if (data.expenseType !== undefined) updateData.expenseType = data.expenseType;
+    if (data.expenseType !== undefined) {
+      updateData.expenseType = (data.expenseType && typeof data.expenseType === 'string' && data.expenseType.trim() !== '') ? data.expenseType : null;
+    }
     // Se for "Compras e gastos 2025", não atualizar costCenter (deve ficar vazio)
     const isComprasGastos2025 = (data as any).departmentId === 'COMPRAS_GASTOS_2025' || existing.expenseType === 'Compras e gastos 2025';
     if (isComprasGastos2025) {
@@ -1932,9 +2093,15 @@ export class JAPFinanceService {
     } else if (data.costCenter !== undefined) {
       updateData.costCenter = data.costCenter;
     }
-    if (data.supplierName !== undefined) updateData.supplierName = data.supplierName ?? null;
-    if (normalizedCnpj !== undefined) updateData.supplierCnpj = normalizedCnpj;
-    if (data.documentNumber !== undefined) updateData.documentNumber = data.documentNumber ?? null;
+    if (data.supplierName !== undefined) {
+      updateData.supplierName = (data.supplierName && typeof data.supplierName === 'string' && data.supplierName.trim() !== '') ? data.supplierName : null;
+    }
+    if (normalizedCnpj !== undefined) {
+      updateData.supplierCnpj = (normalizedCnpj && typeof normalizedCnpj === 'string' && normalizedCnpj.trim() !== '') ? normalizedCnpj : null;
+    }
+    if (data.documentNumber !== undefined) {
+      updateData.documentNumber = (data.documentNumber && typeof data.documentNumber === 'string' && data.documentNumber.trim() !== '') ? data.documentNumber : null;
+    }
       if ((data as any).amount !== undefined) {
         updateData.grossAmount = new Prisma.Decimal((data as any).amount.toFixed(2));
         updateData.netAmount = null; // Sempre null agora
@@ -1985,10 +2152,20 @@ export class JAPFinanceService {
       const invoiceLaunchedChanged = data.invoiceLaunched !== undefined && 
         data.invoiceLaunched !== existing.invoiceLaunched;
 
-      // Se o valor ou centro de custo mudou e há orçamento comprometido, precisa revalidar
+      // Variável para armazenar o resultado da revalidação orçamentária (se houver)
+      let budgetEvaluationResult: $Enums.PaymentBudgetStatus | null = null;
 
+      // Verificar se a solicitação já foi paga (PAID ou CLOSED)
+      // Para solicitações pagas, o valor está em budgetSpent, não em budgetCommitted
+      const isPaidOrClosed = existing.status === PaymentRequestStatus.PAID || 
+                             existing.status === PaymentRequestStatus.CLOSED;
+
+      // Se o valor ou centro de custo mudou e há orçamento, precisa ajustar os saldos
       if ((amountChanged || costCenterChanged) && existing.budgetRequired) {
-        // Reverter saldo comprometido anterior se necessário
+        const oldAmount = Number(existing.grossAmount);
+        const newAmount = (data as any).amount ? Number((data as any).amount) : oldAmount;
+        
+        // Reverter saldo do centro de custo anterior se necessário
         if (existing.costCenterId) {
           const oldBalance = await (tx as any).costCenterBalance.findUnique({
             where: {
@@ -2000,23 +2177,54 @@ export class JAPFinanceService {
           });
 
           if (oldBalance) {
-            const oldAmount = Number(existing.grossAmount);
-            const newCommitted = Math.max(0, Number(oldBalance.budgetCommitted) - oldAmount);
-            const newAvailable = Number(oldBalance.budgetTotal) - newCommitted - Number(oldBalance.budgetSpent);
+            const currentCommitted = Number(oldBalance.budgetCommitted);
+            const currentSpent = Number(oldBalance.budgetSpent);
+            const budgetTotal = Number(oldBalance.budgetTotal);
 
-            await (tx as any).costCenterBalance.update({
-              where: {
-                costCenterId_budgetYear: {
-                  costCenterId: existing.costCenterId,
-                  budgetYear: new Date().getFullYear()
+            if (isPaidOrClosed) {
+              // Para solicitações PAID/CLOSED: ajustar budgetSpent
+              const newSpent = Math.max(0, currentSpent - oldAmount);
+              const newAvailable = budgetTotal - currentCommitted - newSpent;
+
+              await (tx as any).costCenterBalance.update({
+                where: {
+                  costCenterId_budgetYear: {
+                    costCenterId: existing.costCenterId,
+                    budgetYear: new Date().getFullYear()
+                  }
+                },
+                data: {
+                  budgetSpent: new Prisma.Decimal(newSpent.toFixed(2)),
+                  budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+                  updatedAt: new Date()
                 }
-              },
-              data: {
-                budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
-                budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
-                updatedAt: new Date()
-              }
-            });
+              });
+
+              logger.info('💰 Saldo do CC antigo ajustado (solicitação paga)', {
+                costCenterId: existing.costCenterId,
+                oldAmount,
+                oldSpent: currentSpent,
+                newSpent
+              });
+            } else {
+              // Para outras solicitações: ajustar budgetCommitted
+              const newCommitted = Math.max(0, currentCommitted - oldAmount);
+              const newAvailable = budgetTotal - newCommitted - currentSpent;
+
+              await (tx as any).costCenterBalance.update({
+                where: {
+                  costCenterId_budgetYear: {
+                    costCenterId: existing.costCenterId,
+                    budgetYear: new Date().getFullYear()
+                  }
+                },
+                data: {
+                  budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
+                  budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+                  updatedAt: new Date()
+                }
+              });
+            }
           }
         }
 
@@ -2032,8 +2240,8 @@ export class JAPFinanceService {
           }
         }
 
-        // Validar novo orçamento se necessário
-        if (newCostCenterId && (data as any).amount) {
+        // Atualizar o novo centro de custo
+        if (newCostCenterId) {
           const newCostCenter = await (tx as any).costCenter.findUnique({
             where: { id: newCostCenterId },
             include: {
@@ -2046,90 +2254,16 @@ export class JAPFinanceService {
 
           if (newCostCenter && newCostCenter.balances?.[0]) {
             const balance = newCostCenter.balances[0];
-            const requestedAmount = Number((data as any).amount);
+            const requestedAmount = newAmount;
             const budgetTotal = Number(balance.budgetTotal);
             const budgetCommitted = Number(balance.budgetCommitted);
-            
-            // Calcular pendingBudget: soma de solicitações pendentes do mesmo centro de custo
-            // excluindo a solicitação atual que está sendo editada
-            // Incluir apenas solicitações em status SUBMITTED (ainda não validadas)
-            // ou que têm status pendente mas não têm PaymentBudgetCheck aprovado
-            const pendingRequests = await tx.paymentRequest.findMany({
-              where: {
-                costCenterId: newCostCenterId,
-                id: { not: id }, // Excluir a solicitação atual
-                OR: [
-                  // Solicitações em SUBMITTED (ainda não validadas)
-                  {
-                    status: PaymentRequestStatus.SUBMITTED,
-                    budgetRequired: true
-                  },
-                  // Solicitações em outros status pendentes mas sem budget check aprovado
-                  {
-                    status: {
-                      in: [
-                        PaymentRequestStatus.BUDGET_APPROVED,
-                        PaymentRequestStatus.BUDGET_WARNING,
-                        PaymentRequestStatus.COMPLIANCE_PENDING
-                      ]
-                    },
-                    budgetRequired: true,
-                    budgetChecks: {
-                      none: {
-                        status: {
-                          in: [
-                            PaymentBudgetStatus.APPROVED,
-                            PaymentBudgetStatus.WARNING
-                          ]
-                        }
-                      }
-                    }
-                  }
-                ]
-              },
-              select: {
-                grossAmount: true
-              }
-            });
+            const budgetSpent = Number(balance.budgetSpent);
 
-            const pendingBudget = pendingRequests.reduce((sum, req) => {
-              return sum + Number(req.grossAmount);
-            }, 0);
-
-            // Buscar tolerance do centro de custo
-            const costCenterTolerance = newCostCenter.tolerancePercentage
-              ? Number(newCostCenter.tolerancePercentage)
-              : 0.85;
-
-            // Criar nova validação orçamentária usando budgetEngine
-            // IMPORTANTE: usar budgetTotal como availableBudget (não budgetAvailable)
-            const evaluation = evaluateBudgetScenario({
-              availableBudget: budgetTotal,
-              committedBudget: budgetCommitted,
-              pendingBudget: pendingBudget,
-              requestedAmount: requestedAmount,
-              thresholdPercentage: costCenterTolerance
-            });
-
-            await tx.paymentBudgetCheck.create({
-              data: {
-                requestId: id,
-                status: evaluation.status,
-                availableBudget: new Prisma.Decimal(budgetTotal.toFixed(2)),
-                committedBudget: new Prisma.Decimal(budgetCommitted.toFixed(2)),
-                pendingBudget: new Prisma.Decimal(pendingBudget.toFixed(2)),
-                requestedAmount: new Prisma.Decimal(requestedAmount.toFixed(2)),
-                thresholdExceeded: evaluation.thresholdExceeded,
-                notes: 'Revalidação orçamentária após edição da solicitação.',
-                checkedBy: userId
-              }
-            });
-
-            // Atualizar saldo comprometido
-            if (evaluation.status !== PaymentBudgetStatus.REJECTED) {
-              const budgetSpent = Number(balance.budgetSpent);
-              const newCommitted = budgetCommitted + requestedAmount;
-              const newAvailable = budgetTotal - newCommitted - budgetSpent;
+            if (isPaidOrClosed) {
+              // Para solicitações PAID/CLOSED: adicionar ao budgetSpent do novo CC
+              // Não precisa de validação orçamentária pois já foi pago
+              const newSpent = budgetSpent + requestedAmount;
+              const newAvailable = budgetTotal - budgetCommitted - newSpent;
 
               await (tx as any).costCenterBalance.update({
                 where: {
@@ -2139,11 +2273,126 @@ export class JAPFinanceService {
                   }
                 },
                 data: {
-                  budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
+                  budgetSpent: new Prisma.Decimal(newSpent.toFixed(2)),
                   budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
                   updatedAt: new Date()
                 }
               });
+
+              // Criar registro de transação orçamentária para rastreabilidade
+              await (tx as any).budgetTransaction.create({
+                data: {
+                  costCenterId: newCostCenterId,
+                  requestId: id,
+                  transactionType: 'transfer',
+                  amount: new Prisma.Decimal(requestedAmount.toFixed(2)),
+                  description: `Transferência de centro de custo após edição (solicitação paga)`,
+                }
+              });
+
+              logger.info('💰 Saldo do CC novo ajustado (solicitação paga)', {
+                costCenterId: newCostCenterId,
+                amount: requestedAmount,
+                oldSpent: budgetSpent,
+                newSpent
+              });
+            } else {
+              // Para outras solicitações: validar orçamento e adicionar ao budgetCommitted
+              // Calcular pendingBudget: soma de solicitações pendentes do mesmo centro de custo
+              // excluindo a solicitação atual que está sendo editada
+              const pendingRequests = await tx.paymentRequest.findMany({
+                where: {
+                  costCenterId: newCostCenterId,
+                  id: { not: id }, // Excluir a solicitação atual
+                  OR: [
+                    // Solicitações em SUBMITTED (ainda não validadas)
+                    {
+                      status: PaymentRequestStatus.SUBMITTED,
+                      budgetRequired: true
+                    },
+                    // Solicitações em outros status pendentes mas sem budget check aprovado
+                    {
+                      status: {
+                        in: [
+                          PaymentRequestStatus.BUDGET_APPROVED,
+                          PaymentRequestStatus.BUDGET_WARNING,
+                          PaymentRequestStatus.COMPLIANCE_PENDING
+                        ]
+                      },
+                      budgetRequired: true,
+                      budgetChecks: {
+                        none: {
+                          status: {
+                            in: [
+                              PaymentBudgetStatus.APPROVED,
+                              PaymentBudgetStatus.WARNING
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                select: {
+                  grossAmount: true
+                }
+              });
+
+              const pendingBudget = pendingRequests.reduce((sum, req) => {
+                return sum + Number(req.grossAmount);
+              }, 0);
+
+              // Buscar tolerance do centro de custo
+              const costCenterTolerance = newCostCenter.tolerancePercentage
+                ? Number(newCostCenter.tolerancePercentage)
+                : 0.85;
+
+              // Criar nova validação orçamentária usando budgetEngine
+              // IMPORTANTE: usar budgetTotal como availableBudget (não budgetAvailable)
+              const evaluation = evaluateBudgetScenario({
+                availableBudget: budgetTotal,
+                committedBudget: budgetCommitted,
+                pendingBudget: pendingBudget,
+                requestedAmount: requestedAmount,
+                thresholdPercentage: costCenterTolerance
+              });
+
+              // Armazenar o resultado da avaliação para uso posterior na atualização de status
+              budgetEvaluationResult = evaluation.status;
+
+              await tx.paymentBudgetCheck.create({
+                data: {
+                  requestId: id,
+                  status: evaluation.status,
+                  availableBudget: new Prisma.Decimal(budgetTotal.toFixed(2)),
+                  committedBudget: new Prisma.Decimal(budgetCommitted.toFixed(2)),
+                  pendingBudget: new Prisma.Decimal(pendingBudget.toFixed(2)),
+                  requestedAmount: new Prisma.Decimal(requestedAmount.toFixed(2)),
+                  thresholdExceeded: evaluation.thresholdExceeded,
+                  notes: 'Revalidação orçamentária após edição da solicitação.',
+                  checkedBy: userId
+                }
+              });
+
+              // Atualizar saldo comprometido
+              if (evaluation.status !== PaymentBudgetStatus.REJECTED) {
+                const newCommitted = budgetCommitted + requestedAmount;
+                const newAvailable = budgetTotal - newCommitted - budgetSpent;
+
+                await (tx as any).costCenterBalance.update({
+                  where: {
+                    costCenterId_budgetYear: {
+                      costCenterId: newCostCenterId,
+                      budgetYear: new Date().getFullYear()
+                    }
+                  },
+                  data: {
+                    budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
+                    budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+                    updatedAt: new Date()
+                  }
+                });
+              }
             }
           }
         }
@@ -2154,8 +2403,19 @@ export class JAPFinanceService {
         await linkAttachments(data.attachmentIds, id, tx);
       }
 
-      // Não voltar para compliance após edição - manter o status atual
-      // A edição pode ser feita em todas as etapas sem alterar o status
+      // Se a solicitação foi reprovada no compliance e está sendo editada,
+      // voltar para o status apropriado baseado na revalidação orçamentária (se houver)
+      // Exceto se for apenas atualização de invoiceLaunched
+      if (existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED && 
+          !isOnlyInvoiceLaunchedUpdate) {
+        // Se houve revalidação orçamentária e foi rejeitada, ir para BUDGET_REJECTED
+        // Caso contrário, voltar para COMPLIANCE_PENDING
+        if (budgetEvaluationResult === PaymentBudgetStatus.REJECTED) {
+          updateData.status = PaymentRequestStatus.BUDGET_REJECTED;
+        } else {
+          updateData.status = PaymentRequestStatus.COMPLIANCE_PENDING;
+        }
+      }
 
       const updated = await tx.paymentRequest.update({
       where: { id },
@@ -2163,15 +2423,49 @@ export class JAPFinanceService {
       include: PAYMENT_REQUEST_INCLUDE
     });
     
-    // Notificações removidas - não voltamos mais para compliance após edição
-    // A edição mantém o status atual
+    // Notificar usuários de compliance se voltou para COMPLIANCE_PENDING após edição
+    if (existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED && 
+        updated.status === PaymentRequestStatus.COMPLIANCE_PENDING) {
+      try {
+        const complianceUserIds = await NotificationService.getComplianceUsers('jappay');
+        const requester = await tx.user.findUnique({
+          where: { id: updated.requesterId },
+          select: { name: true },
+        });
+        
+        if (complianceUserIds.length > 0) {
+          await NotificationService.createBulkNotifications(
+            complianceUserIds,
+            'Solicitação editada aguardando Compliance',
+            `Solicitação #${updated.id.substring(0, 8)} de ${requester?.name || 'Usuário'} foi editada e aguarda nova análise de compliance. Valor: R$ ${Number(updated.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+            'action',
+            {
+              resourceType: 'payment_request',
+              resourceId: updated.id,
+              actionUrl: `/jappay/compliance`,
+            }
+          );
+        }
+      } catch (notificationError) {
+        // Log do erro mas não falhar a transação
+        logger.error('Erro ao notificar usuários de compliance após edição:', notificationError);
+      }
+    }
 
       // Registrar histórico de status se o status mudou
       const finalStatus = updateData.status || existing.status;
       const statusChanged = finalStatus !== existing.status;
       
       if (statusChanged) {
-        const notes = 'Solicitação atualizada pelo usuário.';
+        // Mensagem mais específica quando volta para compliance ou orçamento após reprovação
+        let notes = 'Solicitação atualizada pelo usuário.';
+        if (existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED) {
+          if (finalStatus === PaymentRequestStatus.COMPLIANCE_PENDING) {
+            notes = 'Solicitação editada após reprovação em compliance. Retornando para revisão.';
+          } else if (finalStatus === PaymentRequestStatus.BUDGET_REJECTED) {
+            notes = 'Solicitação editada após reprovação em compliance. Revalidação orçamentária resultou em rejeição.';
+          }
+        }
         
         await tx.paymentStatusHistory.create({
           data: {
@@ -2982,11 +3276,26 @@ export class JAPFinanceService {
 
     const { updatedSchedule, updatedRequest, nextStatus } = await prisma.$transaction(
       async (tx) => {
+        // Determinar o valor pago baseado no tipo de pagamento
+        let paidAmountValue: Prisma.Decimal | null = null;
+        const targetStatus = input.status ?? PaymentScheduleStatus.PAID;
+        if (targetStatus === PaymentScheduleStatus.PAID) {
+          const scheduleInstallment = (schedule as any).installment;
+          if (scheduleInstallment) {
+            // Pagamento parcelado: usar valor da parcela
+            paidAmountValue = scheduleInstallment.amount;
+          } else {
+            // Pagamento único: usar valor do request
+            paidAmountValue = request.grossAmount;
+          }
+        }
+
         const updatedSchedule = await tx.paymentSchedule.update({
           where: { id: scheduleId },
           data: {
             executedDate: input.executedDate ?? new Date(),
-            status: input.status ?? PaymentScheduleStatus.PAID,
+            status: targetStatus,
+            paidAmount: paidAmountValue,
             notes: input.notes ?? null
           },
           include: {
@@ -3253,7 +3562,200 @@ export class JAPFinanceService {
     };
   }
 
-  static async updateStatus(requestId: string, input: StatusTransitionInput, userId: string) {
+  static async updatePayment(scheduleId: string, input: { executedDate?: Date; paidAmount?: number; notes?: string; paymentMethod?: string }, _userId: string, isAdmin: boolean = false) {
+    const schedule = await prisma.paymentSchedule.findUnique({
+      where: { id: scheduleId },
+      include: {
+        request: {
+          include: {
+            requester: true,
+            costCenterRef: true,
+            expenseItem: true,
+            expenseUnit: true,
+            installments: true,
+            schedules: true,
+            attachments: true,
+            budgetChecks: true,
+            complianceReviews: true,
+            statusHistory: true,
+          }
+        },
+        installment: true,
+      }
+    });
+
+    if (!schedule) {
+      throw new Error('Programação de pagamento não encontrada.');
+    }
+
+    if (schedule.status !== PaymentScheduleStatus.PAID) {
+      throw new Error('Apenas pagamentos já executados podem ser editados.');
+    }
+
+    // Verificar permissões: apenas admin pode editar método de pagamento e notas
+    const updateData: {
+      executedDate?: Date;
+      paidAmount?: Prisma.Decimal | null;
+      paymentMethod?: PaymentMethodEnum;
+      notes?: string | null;
+    } = {};
+    if (input.executedDate) {
+      updateData.executedDate = input.executedDate;
+    }
+    if (input.paidAmount !== undefined) {
+      // Salvar paidAmount diretamente no schedule (prática recomendada)
+      updateData.paidAmount = new Prisma.Decimal(input.paidAmount.toFixed(2));
+    }
+    if (isAdmin && input.paymentMethod) {
+      updateData.paymentMethod = input.paymentMethod as PaymentMethodEnum;
+    }
+    if (isAdmin && input.notes !== undefined) {
+      updateData.notes = input.notes || null;
+    }
+
+    const { updatedSchedule, updatedRequest } = await prisma.$transaction(async (tx) => {
+      const updatedSchedule = await tx.paymentSchedule.update({
+        where: { id: scheduleId },
+        data: updateData,
+        include: {
+          installment: true,
+          attachments: true,
+        }
+      });
+
+      // Se foi informado paidAmount e tem installment vinculado, atualizar também o installment
+      // (para manter consistência com pagamentos parcelados)
+      if (input.paidAmount !== undefined && schedule.installmentId) {
+        await tx.paymentInstallment.update({
+          where: { id: schedule.installmentId },
+          data: {
+            paidAt: input.executedDate || schedule.executedDate,
+            paidAmount: new Prisma.Decimal(input.paidAmount.toFixed(2)),
+          }
+        });
+      }
+
+      // Recarregar schedule atualizado com installment
+      const scheduleWithInstallment = await tx.paymentSchedule.findUnique({
+        where: { id: scheduleId },
+        include: {
+          installment: true,
+          attachments: true,
+        }
+      });
+
+      // Recarregar request atualizado
+      const updatedRequest = await tx.paymentRequest.findUnique({
+        where: { id: schedule.requestId },
+        include: {
+          requester: true,
+          costCenterRef: true,
+          expenseItem: true,
+          expenseUnit: true,
+          installments: true,
+          schedules: true,
+          attachments: true,
+          budgetChecks: true,
+          complianceReviews: true,
+          statusHistory: true,
+        }
+      });
+
+      return { updatedSchedule: scheduleWithInstallment || updatedSchedule, updatedRequest };
+    });
+
+    const mappedRequest = mapPaymentRequest(updatedRequest as any);
+
+    return {
+      schedule: updatedSchedule,
+      request: mappedRequest
+    };
+  }
+
+  static async updateInstallment(installmentId: string, input: { paidAt?: Date; paidAmount?: number }, _userId: string, _isAdmin: boolean = false) {
+    const installment = await prisma.paymentInstallment.findUnique({
+      where: { id: installmentId },
+      include: {
+        paymentRequest: {
+          include: {
+            requester: true,
+            costCenterRef: true,
+            expenseItem: true,
+            expenseUnit: true,
+            installments: true,
+            schedules: true,
+            attachments: true,
+            budgetChecks: true,
+            complianceReviews: true,
+            statusHistory: true,
+          }
+        },
+        schedules: true,
+      }
+    });
+
+    if (!installment) {
+      throw new Error('Parcela não encontrada.');
+    }
+
+    if (!installment.paidAt) {
+      throw new Error('Apenas parcelas já pagas podem ser editadas.');
+    }
+
+    const { updatedInstallment, updatedRequest } = await prisma.$transaction(async (tx) => {
+      const updateData: any = {};
+      if (input.paidAt) {
+        updateData.paidAt = input.paidAt;
+      }
+      if (input.paidAmount !== undefined) {
+        updateData.paidAmount = new Prisma.Decimal(input.paidAmount.toFixed(2));
+      }
+
+      const updatedInstallment = await tx.paymentInstallment.update({
+        where: { id: installmentId },
+        data: updateData,
+      });
+
+      // Atualizar schedule relacionado se houver
+      const relatedSchedule = installment.schedules?.find(s => s.status === PaymentScheduleStatus.PAID);
+      if (relatedSchedule && input.paidAt) {
+        await tx.paymentSchedule.update({
+          where: { id: relatedSchedule.id },
+          data: {
+            executedDate: input.paidAt,
+          }
+        });
+      }
+
+      // Recarregar request atualizado
+      const updatedRequest = await tx.paymentRequest.findUnique({
+        where: { id: installment.paymentRequestId },
+        include: {
+          requester: true,
+          costCenterRef: true,
+          expenseItem: true,
+          expenseUnit: true,
+          installments: true,
+          schedules: true,
+          attachments: true,
+          budgetChecks: true,
+          complianceReviews: true,
+          statusHistory: true,
+        }
+      });
+
+      return { updatedInstallment, updatedRequest };
+    });
+
+    const mappedRequest = mapPaymentRequest(updatedRequest as any);
+
+    return {
+      installment: updatedInstallment,
+      request: mappedRequest
+    };
+  }
+
+  static async updateStatus(requestId: string, input: StatusTransitionInput, userId: string, isAdmin: boolean = false) {
     return prisma.$transaction(async (tx) => {
       const request = await tx.paymentRequest.findUnique({
         where: { id: requestId },
@@ -3275,18 +3777,33 @@ export class JAPFinanceService {
         throw new Error('Solicitação não encontrada.');
       }
 
-      // Se está cancelando e a solicitação tinha orçamento comprometido, reverter
+      // Verificar se pode cancelar (admin pode cancelar qualquer status, exceto já cancelada)
+      if (input.status === PaymentRequestStatus.CANCELED) {
+        if (request.status === PaymentRequestStatus.CANCELED) {
+          throw new Error('Solicitação já está cancelada.');
+        }
+        
+        // Se não é admin, verificar restrições normais
+        if (!isAdmin) {
+          if (request.status === PaymentRequestStatus.PAID || request.status === PaymentRequestStatus.CLOSED) {
+            throw new Error('Não é possível cancelar solicitações já pagas ou fechadas.');
+          }
+        }
+      }
+
+      // Se está cancelando e a solicitação tinha orçamento, reverter valores
       if (input.status === PaymentRequestStatus.CANCELED && request.budgetRequired) {
         const costCenter = (request as any).costCenterRef;
         if (costCenter && costCenter.balances && costCenter.balances.length > 0) {
           const balance = costCenter.balances[0];
           const currentCommitted = Number(balance.budgetCommitted);
+          const currentSpent = Number(balance.budgetSpent);
           const amount = Number(request.grossAmount);
 
-          // Só reverter se ainda não foi pago
-          if (request.status !== PaymentRequestStatus.PAID && request.status !== PaymentRequestStatus.CLOSED) {
-            const newCommitted = Math.max(0, currentCommitted - amount);
-            const newAvailable = Number(balance.budgetTotal) - newCommitted - Number(balance.budgetSpent);
+          // Se foi pago ou fechado, reverter do budgetSpent
+          if (request.status === PaymentRequestStatus.PAID || request.status === PaymentRequestStatus.CLOSED) {
+            const newSpent = Math.max(0, currentSpent - amount);
+            const newAvailable = Number(balance.budgetTotal) - currentCommitted - newSpent;
 
             await tx.costCenterBalance.update({
               where: {
@@ -3295,14 +3812,47 @@ export class JAPFinanceService {
                   budgetYear: new Date().getFullYear()
                 }
               },
-        data: {
+              data: {
+                budgetSpent: new Prisma.Decimal(newSpent.toFixed(2)),
+                budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+                updatedAt: new Date()
+              }
+            });
+
+            // Registrar transação de cancelamento (reversão de gasto)
+            await tx.budgetTransaction.create({
+              data: {
+                costCenterId: costCenter.id,
+                requestId: request.id,
+                transactionType: 'canceled',
+                amount: new Prisma.Decimal(amount.toFixed(2)),
+                description: `Solicitação cancelada (reversão de gasto): ${request.expenseType}`,
+                metadata: {
+                  reason: input.notes,
+                  reversedSpent: true
+                }
+              }
+            });
+          } else {
+            // Se ainda não foi pago, reverter do budgetCommitted
+            const newCommitted = Math.max(0, currentCommitted - amount);
+            const newAvailable = Number(balance.budgetTotal) - newCommitted - currentSpent;
+
+            await tx.costCenterBalance.update({
+              where: {
+                costCenterId_budgetYear: {
+                  costCenterId: costCenter.id,
+                  budgetYear: new Date().getFullYear()
+                }
+              },
+              data: {
                 budgetCommitted: new Prisma.Decimal(newCommitted.toFixed(2)),
                 budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
                 updatedAt: new Date()
               }
             });
 
-            // Registrar transação de cancelamento
+            // Registrar transação de cancelamento (reversão de comprometido)
             await tx.budgetTransaction.create({
               data: {
                 costCenterId: costCenter.id,
@@ -3427,18 +3977,22 @@ export class JAPFinanceService {
       }
 
       return mapPaymentRequest(updated);
+    }, {
+      maxWait: 10000, // 10 segundos para esperar a transação começar
+      timeout: 30000, // 30 segundos para a transação completar (aumentado de 5s padrão)
     });
   }
 
   static async cancelRequest(
     requestId: string,
     reason: string,
-    userId: string
+    userId: string,
+    isAdmin: boolean = false
   ) {
     return this.updateStatus(requestId, {
       status: PaymentRequestStatus.CANCELED,
       notes: reason
-    }, userId);
+    }, userId, isAdmin);
   }
 
   /**
@@ -3995,15 +4549,48 @@ export class JAPFinanceService {
   static async getDashboardMetrics(
     filters: DashboardFiltersInput,
     userId?: string,
-    canViewAllRequests?: boolean
+    canViewAllRequests?: boolean,
+    canViewAllCostCenters?: boolean,
+    departmentIds?: string[]
   ) {
     const where = buildBaseWhere(filters);
 
-    // Filtrar por requesterId se o usuário não pode ver todas as solicitações
+    // Lógica de filtragem por permissões:
+    // 1. Se canViewAllRequests = false → ver apenas próprias (requesterId)
+    // 2. Se canViewAllRequests = true E canViewAllCostCenters = false → ver dos departamentos OU próprias
+    // 3. Se canViewAllRequests = true E canViewAllCostCenters = true → ver todas (sem filtro)
     if (userId && !canViewAllRequests) {
+      // Caso 1: Ver apenas próprias solicitações
       where.requesterId = userId;
       logger.info('Filtrando métricas do dashboard por requesterId', { userId });
+    } else if (userId && canViewAllRequests && !canViewAllCostCenters && departmentIds && departmentIds.length > 0) {
+      // Caso 2: Ver solicitações dos departamentos do usuário OU solicitações que ele criou
+      // Se já existe um OR (de busca, por exemplo), precisamos envolver tudo em um AND
+      if (where.OR) {
+        // Salvar o OR existente
+        const existingOR = where.OR;
+        // Criar novo filtro que combina: (busca existente) AND (departamentos OU próprias)
+        where.AND = [
+          { OR: existingOR },
+          {
+            OR: [
+              { departmentId: { in: departmentIds } },
+              { requesterId: userId }
+            ]
+          }
+        ];
+        // Remover o OR antigo pois agora está dentro do AND
+        delete where.OR;
+      } else {
+        // Se não há OR existente, simplesmente criar o OR
+        where.OR = [
+          { departmentId: { in: departmentIds } },
+          { requesterId: userId }
+        ];
+      }
+      logger.info('Filtrando métricas do dashboard por departamentos OU solicitações próprias', { userId, departmentIds });
     }
+    // Caso 3: canViewAllRequests = true E canViewAllCostCenters = true → sem filtro (ver todas)
 
     const now = new Date();
     const nextThreeDays = new Date();
@@ -4713,14 +5300,36 @@ export class JAPFinanceService {
 
     // Lógica de filtragem por permissões:
     // 1. Se canViewAllRequests = false → ver apenas próprias (requesterId)
-    // 2. Se canViewAllRequests = true E canViewAllCostCenters = false → ver dos departamentos
+    // 2. Se canViewAllRequests = true E canViewAllCostCenters = false → ver dos departamentos OU próprias
     // 3. Se canViewAllRequests = true E canViewAllCostCenters = true → ver todas (sem filtro)
     if (userId && !canViewAllRequests) {
       // Caso 1: Ver apenas próprias solicitações
       where.requesterId = userId;
     } else if (userId && canViewAllRequests && !canViewAllCostCenters && departmentIds && departmentIds.length > 0) {
-      // Caso 2: Ver solicitações dos departamentos do usuário
-      where.departmentId = { in: departmentIds };
+      // Caso 2: Ver solicitações dos departamentos do usuário OU solicitações que ele criou
+      // Se já existe um OR (de busca, por exemplo), precisamos envolver tudo em um AND
+      if (where.OR) {
+        // Salvar o OR existente
+        const existingOR = where.OR;
+        // Criar novo filtro que combina: (busca existente) AND (departamentos OU próprias)
+        where.AND = [
+          { OR: existingOR },
+          {
+            OR: [
+              { departmentId: { in: departmentIds } },
+              { requesterId: userId }
+            ]
+          }
+        ];
+        // Remover o OR antigo pois agora está dentro do AND
+        delete where.OR;
+      } else {
+        // Se não há OR existente, simplesmente criar o OR
+        where.OR = [
+          { departmentId: { in: departmentIds } },
+          { requesterId: userId }
+        ];
+      }
     }
     // Caso 3: canViewAllRequests = true E canViewAllCostCenters = true → sem filtro (ver todas)
 
