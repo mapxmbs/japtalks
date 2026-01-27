@@ -135,6 +135,23 @@ export const japFinanceApi = {
       signal,
     });
     return data.data;
+  }
+
+  /**
+   * Buscar contadores por status (SUPER RÁPIDO - apenas COUNT no SQL)
+   */
+  async getRequestCounts(
+    query?: Partial<ListPaymentRequestsQuery>,
+    signal?: AbortSignal
+  ): Promise<Record<string, number>> {
+    const { data } = await api.get<{ success: boolean; data: Record<string, number> }>(
+      '/api/japfinance/requests/counts',
+      {
+        params: normalizeQuery(query),
+        signal,
+      }
+    );
+    return data.data;
   },
 
   async createRequest(payload: CreatePaymentRequestPayload): Promise<PaymentRequest> {

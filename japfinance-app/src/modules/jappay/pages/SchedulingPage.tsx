@@ -54,6 +54,7 @@ const METHOD_LABELS: Record<PaymentMethod, string> = {
 export const SchedulingPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [allRequests, setAllRequests] = useState<PaymentRequest[]>([]);
+  const [tabCountsState, setTabCounts] = useState({ pending: 0, completed: 0 });
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [selectedRequest, setSelectedRequest] = useState<PaymentRequest | null>(null);
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
@@ -203,70 +204,33 @@ export const SchedulingPage = () => {
       // Usar o total do backend como aproximação
       setTotal(response.pagination?.total || filteredByTab.length);
       
-      // Buscar TODOS os dados para calcular totais das abas (limitar a 200 para performance)
-      const allDataForCounts: PaymentRequest[] = [];
-      let countPage = 1;
-      let hasMoreForCount = true;
-      const countLimit = 100;
-      
+      // OTIMIZAÇÃO: Usar endpoint de contadores rápido (apenas COUNT no SQL)
+      // Não carrega registros completos, apenas números
       try {
-        while (hasMoreForCount && allDataForCounts.length < 200) {
-          const countResponse = await japFinanceApi.listRequests({
-            status: SCHEDULING_STATUSES,
-            page: countPage,
-            limit: countLimit,
-            search: searchTerm || undefined,
-            dueStart: advancedFilters.dueStart || undefined,
-            dueEnd: advancedFilters.dueEnd || undefined,
-            createdStart: advancedFilters.createdStart || undefined,
-            createdEnd: advancedFilters.createdEnd || undefined,
-            excludePaymentMethod: 'CARD',
-            ...advancedFilters,
-          });
-          
-          // Aplicar o mesmo filtro para calcular totais
-          const filtered = countResponse.data.filter((request) => {
-            if (request.installments && request.installments.length > 0) {
-              const unpaidInstallments = request.installments.filter(i => !i.paidAt);
-              if (unpaidInstallments.length > 0) {
-                const pendingSchedules = request.schedules?.filter(s => 
-                  (s.status === 'SCHEDULED' || s.status === 'PENDING') &&
-                  unpaidInstallments.some(inst => inst.id === (s as any).installmentId)
-                ) || [];
-                
-                if (pendingSchedules.length > 0) {
-                  return true;
-                }
-                
-                const nextInstallment = unpaidInstallments
-                  .sort((a, b) => {
-                    const dateA = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
-                    const dateB = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
-                    return dateA - dateB;
-                  })[0];
-                
-                if (nextInstallment && nextInstallment.dueDate) {
-                  const daysUntilDue = Math.ceil(
-                    (new Date(nextInstallment.dueDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
-                  );
-                  return daysUntilDue <= 30;
-                }
-              }
-            }
-            return SCHEDULING_STATUSES.includes(request.status);
-          });
-          
-          allDataForCounts.push(...filtered);
-          
-          const totalPages = Math.ceil((countResponse.pagination?.total || 0) / countLimit);
-          hasMoreForCount = countPage < totalPages && countResponse.data.length === countLimit;
-          countPage++;
-        }
+        const counts = await japFinanceApi.getRequestCounts({
+          status: SCHEDULING_STATUSES,
+          search: searchTerm || undefined,
+          excludePaymentMethod: 'CARD',
+        });
+        
+        // Calcular totais para as abas usando os contadores
+        const pendingCount = counts['AWAITING_SCHEDULING'] || 0;
+        const paidCount = (counts['PAID'] || 0) + (counts['CLOSED'] || 0);
+        
+        // Guardar no allRequests apenas os dados da página atual
+        // (suficiente para abrir modais de notificações)
+        setAllRequests(filteredByTab);
+        
+        // Armazenar contadores separadamente se necessário
+        setTabCounts({
+          pending: pendingCount,
+          completed: paidCount
+        });
       } catch (err) {
-        console.warn('Erro ao buscar dados para contadores:', err);
+        console.warn('Erro ao buscar contadores:', err);
+        // Fallback: usar dados da página atual
+        setAllRequests(filteredByTab);
       }
-      
-      setAllRequests(allDataForCounts);
     } catch (error) {
       console.error(error);
       toast.error('Erro ao carregar solicitações para programação.');
@@ -370,18 +334,20 @@ export const SchedulingPage = () => {
   }, [tabFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
 
   // Calcular totais para as abas
+  // Usar contadores do backend (vindo do endpoint /counts) ou fallback local
   const tabCounts = useMemo(() => {
-    // Contar apenas AWAITING_SCHEDULING como pendente
-    // SCHEDULED deve aparecer apenas em "Pendentes de Pagamento"
+    // Se temos contadores do backend, usar eles
+    if (tabCountsState.pending > 0 || tabCountsState.completed > 0) {
+      return tabCountsState;
+    }
+    // Fallback: calcular localmente se não temos do backend
     const pending = allRequests.filter((item) => 
       item.status === 'AWAITING_SCHEDULING'
     ).length;
-    // Contar concluídas: PAID, CLOSED e solicitações com todas as parcelas pagas
     const completed = allRequests.filter((item) => {
       if (item.status === 'PAID' || item.status === 'CLOSED') {
         return true;
       }
-      // Se tem parcelas, verificar se todas foram pagas
       if (item.installments && item.installments.length > 0) {
         const allInstallmentsPaid = item.installments.every(i => i.paidAt !== null);
         return allInstallmentsPaid;
@@ -389,7 +355,7 @@ export const SchedulingPage = () => {
       return false;
     }).length;
     return { pending, completed };
-  }, [allRequests]);
+  }, [tabCountsState, allRequests]);
 
   const schedulingTabsWithCounts: FilterTab[] = useMemo(() => [
     { id: 'pending', label: 'Pendente', variant: 'warning', count: tabCounts.pending },

@@ -227,6 +227,49 @@ router.get('/requests/summary', requireModuleAccess('jappay'), async (req: Reque
   }
 });
 
+// GET /api/japfinance/requests/counts - Contadores rápidos (apenas COUNT no SQL)
+router.get('/requests/counts', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    const { status, search, excludePaymentMethod } = req.query;
+    const userId = authReq.user?.id;
+    const canViewAllRequests = authReq.modulePermissions?.canViewAllRequests ?? false;
+
+    // Usar cache com TTL de 20s para contadores
+    const { requestsCache, withCache, generateCacheKey } = await import('../utils/cache');
+    const cacheKey = generateCacheKey('requests-counts', {
+      status,
+      search,
+      excludePaymentMethod,
+      userId,
+      canViewAllRequests
+    });
+
+    const counts = await withCache(
+      requestsCache,
+      cacheKey,
+      () => JAPFinanceService.getRequestCountsByStatus({
+        status: status ? (Array.isArray(status) ? status : [status]) : undefined,
+        search: search as string,
+        excludePaymentMethod: excludePaymentMethod as string,
+      }, userId, canViewAllRequests),
+      20 // 20 segundos de cache
+    );
+
+    return res.json({
+      success: true,
+      data: serializeBigInt(counts)
+    });
+  } catch (error: any) {
+    logger.error('Erro ao buscar contadores:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno ao buscar contadores',
+      error: process.env['NODE_ENV'] === 'development' ? error?.message : undefined
+    });
+  }
+});
+
 // GET /api/japfinance/requests/:id
 router.get('/requests/:id', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
   try {
