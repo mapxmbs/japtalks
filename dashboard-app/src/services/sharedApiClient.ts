@@ -20,9 +20,10 @@ const getApiBaseURL = (): string => {
 };
 
 // Instância global do ApiClient com configuração específica do dashboard-app
+// Timeout aumentado para 5 minutos (300000ms) para suportar importações longas
 export const sharedApiClient = new ApiClient({
   baseURL: getApiBaseURL(),
-  timeout: 10000,
+  timeout: 300000, // 5 minutos para importações longas
   retries: 3,
   retryDelay: 1000
 });

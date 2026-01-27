@@ -8,8 +8,11 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePermissions } from '../contexts/PermissionContext';
 import { Sidebar } from '../components/dashboard/Sidebar';
-import { LoadingSpinner, ErrorToast, useErrorToast } from '@japhub/shared';
+import { ErrorToast, useErrorToast } from '@japhub/shared';
+import { PageTransition, LoadingState, StatsCardSkeletonGrid, ListSkeleton } from '../components/ui';
+import { SearchBar } from '../components/ui/SearchBar';
 import ApprovalConfigModal from '../components/ApprovalConfigModal';
+import { requiresApproval } from '../utils/approvalHelpers';
 
 interface Form {
   id: string;
@@ -131,47 +134,20 @@ export const FormApprovals: React.FC = () => {
 
     // Filtro de status
     if (filterStatus === 'with') {
-      return form.approvalWorkflow?.requiresApproval === true;
+      return requiresApproval(form);
     }
     if (filterStatus === 'without') {
-      return !form.approvalWorkflow?.requiresApproval;
+      return !requiresApproval(form);
     }
     
     return true; // 'all'
   });
 
-  if (loading) {
-    return <LoadingSpinner />
-  }
-
-  if (error) {
-    return (
+  return (
+    <PageTransition>
       <div className="min-h-screen bg-gray-50">
         <div className="flex">
           <Sidebar user={user} />
-          <div className="flex-1 flex items-center justify-center">
-            <div className="text-center max-w-md">
-              <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-                <p className="font-bold">Erro ao carregar página</p>
-                <p className="text-sm mt-2">{error}</p>
-              </div>
-              <button
-                onClick={loadForms}
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-              >
-                Tentar Novamente
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="flex">
-        <Sidebar user={user} />
         
         <div className="flex-1">
           {/* Header */}
@@ -197,36 +173,50 @@ export const FormApprovals: React.FC = () => {
 
           {/* Content */}
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            {/* Search and Filters */}
-            <div className="mb-6 space-y-4">
-              {/* Search Bar */}
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
+            {loading ? (
+              <>
+                {/* Search and Filters Skeleton */}
+                <div className="mb-6 space-y-4">
+                  <div className="h-12 bg-gray-200 rounded-lg animate-pulse" />
+                  <div className="h-12 bg-gray-200 rounded-lg animate-pulse" />
                 </div>
-                <input
-                  type="text"
-                  placeholder="Buscar formulários por título ou descrição..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="block w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg text-sm transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-                {searchTerm && (
-                  <button
-                    onClick={() => setSearchTerm('')}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center transition-colors hover:opacity-70 text-gray-400"
-                  >
-                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
-                )}
-              </div>
 
-              {/* Filter Tabs */}
-              <div className="flex space-x-1 p-1 rounded-xl border bg-white border-gray-200">
+                {/* Stats Skeleton */}
+                <StatsCardSkeletonGrid count={3} />
+
+                {/* List Skeleton */}
+                <div className="mt-8">
+                  <ListSkeleton items={5} />
+                </div>
+              </>
+            ) : error ? (
+              <div className="flex items-center justify-center min-h-[400px]">
+                <div className="text-center max-w-md">
+                  <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+                    <p className="font-bold">Erro ao carregar página</p>
+                    <p className="text-sm mt-2">{error}</p>
+                  </div>
+                  <button
+                    onClick={loadForms}
+                    className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                  >
+                    Tentar Novamente
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Search and Filters */}
+                <div className="mb-6 space-y-4">
+                  {/* Search Bar */}
+                  <SearchBar
+                    value={searchTerm}
+                    onChange={setSearchTerm}
+                    placeholder="Buscar formulários por título ou descrição..."
+                  />
+
+                  {/* Filter Tabs */}
+                  <div className="flex space-x-1 p-1 rounded-xl border bg-white border-gray-200">
                 <button
                   onClick={() => setFilterStatus('all')}
                   className={`flex-1 px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
@@ -241,7 +231,7 @@ export const FormApprovals: React.FC = () => {
                     filterStatus === 'with' ? 'shadow-sm bg-green-600 text-white' : 'hover:bg-gray-50 text-gray-600'
                   }`}
                 >
-                  Com Aprovação ({forms.filter(f => f.approvalWorkflow?.requiresApproval).length})
+                  Com Aprovação ({forms.filter(f => requiresApproval(f)).length})
                 </button>
                 <button
                   onClick={() => setFilterStatus('without')}
@@ -249,13 +239,13 @@ export const FormApprovals: React.FC = () => {
                     filterStatus === 'without' ? 'shadow-sm bg-gray-800 text-white' : 'hover:bg-gray-50 text-gray-600'
                   }`}
                 >
-                  Sem Aprovação ({forms.filter(f => !f.approvalWorkflow?.requiresApproval).length})
+                  Sem Aprovação ({forms.filter(f => !requiresApproval(f)).length})
                 </button>
-              </div>
-            </div>
+                  </div>
+                </div>
 
-            {/* Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                {/* Stats */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
               <div className="rounded-lg shadow-md p-6 border bg-white border-gray-200">
                 <div className="flex items-center">
                   <div className="flex-shrink-0 rounded-lg p-3 shadow-md bg-gray-800">
@@ -280,13 +270,13 @@ export const FormApprovals: React.FC = () => {
                   <div className="ml-4">
                     <p className="text-sm font-medium text-gray-600">Com Aprovação</p>
                     <p className="text-3xl font-bold text-gray-900">
-                      {forms.filter(f => f.approvalWorkflow?.requiresApproval).length}
+                      {forms.filter(f => requiresApproval(f)).length}
                     </p>
                     <div className="mt-1 w-24 rounded-full h-1.5 bg-gray-200">
                       <div 
                         className="h-1.5 rounded-full transition-all bg-green-600" 
                         style={{ 
-                          width: `${(forms.filter(f => f.approvalWorkflow?.requiresApproval).length / forms.length) * 100}%`
+                          width: `${(forms.filter(f => requiresApproval(f)).length / forms.length) * 100}%`
                         }}
                       />
                     </div>
@@ -304,13 +294,13 @@ export const FormApprovals: React.FC = () => {
                   <div className="ml-4">
                     <p className="text-sm font-medium text-gray-600">Sem Aprovação</p>
                     <p className="text-3xl font-bold text-gray-900">
-                      {forms.filter(f => !f.approvalWorkflow?.requiresApproval).length}
+                      {forms.filter(f => !requiresApproval(f)).length}
                     </p>
                     <div className="mt-1 w-24 rounded-full h-1.5 bg-gray-200">
                       <div 
                         className="h-1.5 rounded-full transition-all bg-red-600" 
                         style={{ 
-                          width: `${(forms.filter(f => !f.approvalWorkflow?.requiresApproval).length / forms.length) * 100}%`
+                          width: `${(forms.filter(f => !requiresApproval(f)).length / forms.length) * 100}%`
                         }}
                       />
                     </div>
@@ -319,21 +309,21 @@ export const FormApprovals: React.FC = () => {
               </div>
             </div>
 
-            {/* Results Count */}
-            {searchTerm && (
-              <div className="mb-4 text-sm text-gray-600">
-                {filteredForms.length === 0 ? (
-                  <span className="text-red-600">Nenhum resultado encontrado para "{searchTerm}"</span>
-                ) : (
-                  <span>
-                    Mostrando <strong>{filteredForms.length}</strong> de <strong>{forms.length}</strong> formulários
-                  </span>
+                {/* Results Count */}
+                {searchTerm && (
+                  <div className="mb-4 text-sm text-gray-600">
+                    {filteredForms.length === 0 ? (
+                      <span className="text-red-600">Nenhum resultado encontrado para "{searchTerm}"</span>
+                    ) : (
+                      <span>
+                        Mostrando <strong>{filteredForms.length}</strong> de <strong>{forms.length}</strong> formulários
+                      </span>
+                    )}
+                  </div>
                 )}
-              </div>
-            )}
 
-            {/* Lista de Formulários - Cards */}
-            {filteredForms.length === 0 ? (
+                {/* Lista de Formulários - Cards */}
+                {filteredForms.length === 0 ? (
               <div className="rounded-lg shadow-lg border overflow-hidden bg-white border-gray-200">
                 <div className="px-8 py-16">
                   <div className="text-center">
@@ -371,7 +361,7 @@ export const FormApprovals: React.FC = () => {
                           {/* Header com ícone */}
                           <div className="flex items-center gap-3 mb-3">
                             <div className="flex-shrink-0 w-12 h-12 rounded-lg flex items-center justify-center shadow-md"
-                                 style={{ backgroundColor: form.approvalWorkflow?.requiresApproval ? '#059669' : '#374151' }}>
+                                 style={{ backgroundColor: requiresApproval(form) ? '#059669' : '#374151' }}>
                               <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                               </svg>
@@ -381,8 +371,8 @@ export const FormApprovals: React.FC = () => {
                                 {form.title}
                               </h3>
                               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium text-white mt-1"
-                                    style={{ backgroundColor: form.approvalWorkflow?.requiresApproval ? '#059669' : '#6B7280' }}>
-                                {form.approvalWorkflow?.requiresApproval ? (
+                                    style={{ backgroundColor: requiresApproval(form) ? '#059669' : '#6B7280' }}>
+                                {requiresApproval(form) ? (
                                   <>
                                     <svg className="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
                                       <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
@@ -402,7 +392,7 @@ export const FormApprovals: React.FC = () => {
                           </p>
 
                           {/* Detalhes de Aprovação */}
-                          {form.approvalWorkflow?.requiresApproval ? (
+                          {requiresApproval(form) ? (
                             <div className="flex items-center gap-4 text-sm">
                               <div className="flex items-center gap-2 px-3 py-1.5 rounded-md text-white bg-green-600">
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -447,6 +437,8 @@ export const FormApprovals: React.FC = () => {
                 ))}
               </div>
             )}
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -469,7 +461,8 @@ export const FormApprovals: React.FC = () => {
           onDismiss={dismissError}
         />
       )}
-    </div>
+      </div>
+    </PageTransition>
   );
 };
 

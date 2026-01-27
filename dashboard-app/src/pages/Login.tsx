@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { GoogleAuth } from '../components/auth/GoogleAuth'
 import { Loading } from '../components/ui/Loading'
+import { PageTransition } from '../components/ui'
 
 export const Login: React.FC = () => {
   const { user, isLoading, loginWithGoogle } = useAuth()
@@ -19,6 +20,7 @@ export const Login: React.FC = () => {
   }
 
   return (
+    <PageTransition>
     <div className="min-h-screen bg-gradient-to-br from-japhub-gray-light via-white to-japhub-gray-light flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Card de Login Moderno */}
@@ -64,5 +66,6 @@ export const Login: React.FC = () => {
         </div>
       </div>
     </div>
+    </PageTransition>
   )
 }

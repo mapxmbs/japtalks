@@ -1,12 +1,12 @@
-﻿# ­ƒºæÔÇì­ƒÆ╗ Instala├º├úo do JAPHub para Desenvolvimento (Windows)
+# 🧑‍💻 Instalação do JAPHub para Desenvolvimento (Windows)
 
-Este documento explica como instalar e rodar o **JAPHub** em uma m├íquina nova para **desenvolvimento local**.
+Este documento explica como instalar e rodar o **JAPHub** em uma máquina nova para **desenvolvimento local**.
 
-## Vis├úo r├ípida (o que vai rodar)
+## Visão rápida (o que vai rodar)
 
 | App | Porta | URL |
 |---|---:|---|
-| Auth (login ├║nico) | 5175 | http://localhost:5175 |
+| Auth (login único) | 5175 | http://localhost:5175 |
 | Dashboard | 5173 | http://localhost:5173 |
 | Submission | 5174 | http://localhost:5174 |
 | JAPFinance | 5176 | http://localhost:5176 |
@@ -17,18 +17,18 @@ Este documento explica como instalar e rodar o **JAPHub** em uma m├íquina nov
 
 ---
 
-## Pr├®-requisitos
+## Pré-requisitos
 
 - **Windows 10/11**
 - **Node.js 18+** (recomendado: **Node 20 LTS**)
   - Verificar: `node --version` e `npm --version`
 - **Git**
   - Verificar: `git --version`
-- (Opcional) **VS Code** + extens├Áes: ESLint / Prettier / Prisma
+- (Opcional) **VS Code** + extensões: ESLint / Prettier / Prisma
 
 ---
 
-## 1) Clonar o reposit├│rio
+## 1) Clonar o repositório
 
 No PowerShell:
 
@@ -39,7 +39,7 @@ cd JapHub-restored
 
 ---
 
-## 2) Instalar depend├¬ncias (todas as apps)
+## 2) Instalar dependências (todas as apps)
 
 Na raiz do repo:
 
@@ -47,7 +47,7 @@ Na raiz do repo:
 npm run install:all
 ```
 
-Se der erro com depend├¬ncias ÔÇ£travadasÔÇØ, tente:
+Se der erro com dependências “travadas”, tente:
 
 ```powershell
 npm cache clean --force
@@ -64,32 +64,32 @@ npm run install:all
 
 1. Acesse `https://app.supabase.com`
 2. **New project**
-3. Defina nome, regi├úo e a senha do banco (guarde a senha)
+3. Defina nome, região e a senha do banco (guarde a senha)
 
 ### 3.2 Coletar credenciais
 
 No Supabase:
 
-- **Project Settings ÔåÆ API**
+- **Project Settings → API**
   - **Project URL** (vira `SUPABASE_URL`)
   - **anon key** (vira `SUPABASE_ANON_KEY`)
   - **service_role key** (vira `SUPABASE_SERVICE_ROLE_KEY`, **segredo**)
-- **Project Settings ÔåÆ Database ÔåÆ Connection string**
+- **Project Settings → Database → Connection string**
   - **Pooler (PgBouncer)** (recomendado para runtime do backend)
-  - **Direct connection** (necess├írio para opera├º├Áes espec├¡ficas do Prisma)
+  - **Direct connection** (necessário para operações específicas do Prisma)
 
 ### 3.3 Pooler vs Direct (o que usar aqui)
 
-- **Pooler (PgBouncer)**: reduz risco de estourar limite de conex├Áes. **Recomendado para `DATABASE_URL`.**
-- **Direct connection**: m├íxima compatibilidade com ferramentas/DDL. **Use em `DIRECT_URL`.**
+- **Pooler (PgBouncer)**: reduz risco de estourar limite de conexões. **Recomendado para `DATABASE_URL`.**
+- **Direct connection**: máxima compatibilidade com ferramentas/DDL. **Use em `DIRECT_URL`.**
 
-No nosso padr├úo:
+No nosso padrão:
 - `DATABASE_URL` = **Pooler** (porta **6543**, com `pgbouncer=true`)
 - `DIRECT_URL` = **Direta** (porta **5432**, com `sslmode=require`)
 
 ---
 
-## 4) Configurar vari├íveis de ambiente (`.env`)
+## 4) Configurar variáveis de ambiente (`.env`)
 
 ### 4.1 Backend (`backend/.env`)
 
@@ -107,7 +107,7 @@ copy env.example .env
 # Pooler (PgBouncer) - runtime normal do backend (Prisma)
 DATABASE_URL="postgresql://postgres:<DB_PASSWORD>@aws-<POOLER_HOST>.pooler.supabase.com:6543/postgres?pgbouncer=true"
 
-# Direct connection - Prisma para opera├º├Áes que precisam de conex├úo direta
+# Direct connection - Prisma para operações que precisam de conexão direta
 DIRECT_URL="postgresql://postgres:<DB_PASSWORD>@db.<PROJECT_REF>.supabase.co:5432/postgres?sslmode=require"
 
 SUPABASE_URL="https://<PROJECT_REF>.supabase.co"
@@ -122,7 +122,7 @@ PORT=3001
 JWT_SECRET="<GERAR_UM_SECRET_FORTE>"
 JWT_REFRESH_SECRET="<GERAR_OUTRO_SECRET_FORTE>"
 
-# Google OAuth (se aplic├ível)
+# Google OAuth (se aplicável)
 GOOGLE_CLIENT_ID="<GOOGLE_CLIENT_ID>"
 GOOGLE_CLIENT_SECRET="<GOOGLE_CLIENT_SECRET>"
 GOOGLE_REDIRECT_URI="http://localhost:3000/auth/callback"
@@ -136,11 +136,11 @@ AUTH_APP_URL="http://localhost:5175"
 CORS_ORIGINS="http://localhost:3000,http://localhost:5173,http://localhost:5174,http://localhost:5175"
 ```
 
-> **Nunca** coloque `SUPABASE_SERVICE_ROLE_KEY` em frontends (qualquer vari├ível exposta no browser vira p├║blica).
+> **Nunca** coloque `SUPABASE_SERVICE_ROLE_KEY` em frontends (qualquer variável exposta no browser vira pública).
 
-### 4.2 Frontends (j├í existe `.env.development` no repo, mas confira)
+### 4.2 Frontends (já existe `.env.development` no repo, mas confira)
 
-Normalmente, em dev voc├¬s s├│ precisam apontar URLs:
+Normalmente, em dev vocês só precisam apontar URLs:
 
 - `auth-app/.env.development`
 - `dashboard-app/.env.development`
@@ -148,7 +148,7 @@ Normalmente, em dev voc├¬s s├│ precisam apontar URLs:
 - `sistema_admin/.env.development`
 - `japfinance-app/.env` (ou criar via `env.example`)
 
-Valores esperados (refer├¬ncia):
+Valores esperados (referência):
 - Backend: `http://localhost:3001`
 - Auth: `http://localhost:5175`
 
@@ -165,9 +165,9 @@ npm run db:migrate
 npm run db:seed
 ```
 
-### (Recomendado) Aplicar ├¡ndices de performance
+### (Recomendado) Aplicar índices de performance
 
-No Supabase Dashboard ÔåÆ **SQL Editor**, execute o conte├║do de:
+No Supabase Dashboard → **SQL Editor**, execute o conteúdo de:
 - `backend/apply-indexes.sql`
 
 ---
@@ -186,7 +186,7 @@ npm run build
 
 ## 7) Subir tudo em desenvolvimento
 
-### Op├º├úo A (recomendada): comando ├║nico
+### Opção A (recomendada): comando único
 
 Na raiz do repo:
 
@@ -195,9 +195,9 @@ cd ..
 npm run dev:all
 ```
 
-> Esse comando chama `start-all-with-auth.ps1` e abre uma janela por servi├ºo.
+> Esse comando chama `start-all-with-auth.ps1` e abre uma janela por serviço.
 
-### Op├º├úo B: subir manualmente (uma janela por app)
+### Opção B: subir manualmente (uma janela por app)
 
 ```powershell
 # Backend
@@ -237,17 +237,17 @@ npm start
 
 ---
 
-## 8) Checks r├ípidos (defini├º├úo de ÔÇ£t├í rodandoÔÇØ)
+## 8) Checks rápidos (definição de “tá rodando”)
 
 ### 8.1 Health-check do backend
 
 Abra no navegador:
 - `http://localhost:3001/api/health`
 
-### 8.2 Login e navega├º├úo
+### 8.2 Login e navegação
 
 1. Abra `http://localhost:5175`
-2. Fa├ºa login e valide que voc├¬ consegue abrir:
+2. Faça login e valide que você consegue abrir:
    - Dashboard (5173)
    - Submission (5174)
    - JAPFinance (5176)
@@ -274,11 +274,11 @@ netstat -ano | findstr :3001
 taskkill /PID <PID> /F
 ```
 
-### Prisma n├úo conecta no Supabase
+### Prisma não conecta no Supabase
 
 - Confirme `DATABASE_URL` (pooler, 6543, `pgbouncer=true`)
 - Confirme `DIRECT_URL` (direta, 5432, `sslmode=require`)
-- Confirme que o IP/rede permite acesso e que a senha est├í correta
+- Confirme que o IP/rede permite acesso e que a senha está correta
 
 ### Erro `@japhub/shared` / pacote local
 

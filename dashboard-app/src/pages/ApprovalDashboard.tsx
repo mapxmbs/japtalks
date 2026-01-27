@@ -4,7 +4,8 @@ import { usePermissions } from '../contexts/PermissionContext'
 import { Sidebar } from '../components/dashboard/Sidebar'
 import { SubmissionCard } from '../components/approval/SubmissionCard'
 import { SubmissionFilters } from '../components/approval/SubmissionFilters'
-import { LoadingSpinner, ErrorToast, useErrorToast } from '@japhub/shared'
+import { ErrorToast, useErrorToast } from '@japhub/shared'
+import { PageTransition, ListSkeleton } from '../components/ui'
 import { FormSubmission } from '../types/form'
 import { approvalApi } from '../services/approvalApi'
 import { mapUserToApproverId } from '../utils/approverMapping'
@@ -83,13 +84,10 @@ export const ApprovalDashboard: React.FC = () => {
     }
   }
 
-  if (isLoading) {
-    return <LoadingSpinner />
-  }
-
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="flex">
+    <PageTransition>
+      <div className="min-h-screen bg-gray-50">
+        <div className="flex">
         <Sidebar user={user} />
         
         <div className="flex-1 flex flex-col">
@@ -115,7 +113,9 @@ export const ApprovalDashboard: React.FC = () => {
 
               {/* Submissions List */}
               <div className="space-y-4">
-                {submissions && submissions.length === 0 ? (
+                {isLoading ? (
+                  <ListSkeleton items={5} />
+                ) : submissions && submissions.length === 0 ? (
                   <div className="empty-state">
                     <div className="empty-state-icon">
                       <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -146,6 +146,7 @@ export const ApprovalDashboard: React.FC = () => {
       
       {/* Error Toast */}
       <ErrorToast error={errorToast} onDismiss={dismissError} />
-    </div>
+      </div>
+    </PageTransition>
   )
 }

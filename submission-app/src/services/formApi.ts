@@ -119,6 +119,53 @@ class FormApiService {
       throw apiError
     }
   }
+
+  // ===== RASCUNHOS =====
+
+  async saveDraft(formId: string, submissionData: Record<string, any>): Promise<any> {
+    try {
+      const response = await this.apiClient.post<any>('/submissions/draft', {
+        formId,
+        submissionData
+      }, {
+        headers: this.getAuthHeaders()
+      })
+      return response
+    } catch (error) {
+      const apiError = this.errorHandler.handle(error, '/submissions/draft')
+      console.error('Erro ao salvar rascunho:', apiError)
+      throw apiError
+    }
+  }
+
+  async getDraft(formId: string): Promise<any | null> {
+    try {
+      const response = await this.apiClient.get<any>(`/submissions/draft/${formId}`, {
+        headers: this.getAuthHeaders()
+      })
+      return response || null
+    } catch (error) {
+      const apiError = this.errorHandler.handle(error, `/submissions/draft/${formId}`)
+      // Se não encontrar rascunho, não é erro - retornar null
+      if (apiError.status === 404) {
+        return null
+      }
+      console.error('Erro ao carregar rascunho:', apiError)
+      throw apiError
+    }
+  }
+
+  async deleteDraft(formId: string): Promise<void> {
+    try {
+      await this.apiClient.delete(`/submissions/draft/${formId}`, {
+        headers: this.getAuthHeaders()
+      })
+    } catch (error) {
+      const apiError = this.errorHandler.handle(error, `/submissions/draft/${formId}`)
+      console.error('Erro ao deletar rascunho:', apiError)
+      throw apiError
+    }
+  }
 }
 
 export const formApi = new FormApiService()

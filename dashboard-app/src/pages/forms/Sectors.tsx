@@ -17,7 +17,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { Sector, sectorService, CreateSectorData, UpdateSectorData } from '../../services/sectorService';
-import { LoadingSpinner } from '@japhub/shared';
+import { PageTransition, TableSkeleton, Button } from '../../components/ui';
 import toast from 'react-hot-toast';
 
 export const Sectors: React.FC = () => {
@@ -121,14 +121,11 @@ export const Sectors: React.FC = () => {
     (sector.description && sector.description.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
-  if (isLoading) {
-    return <LoadingSpinner />;
-  }
-
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#F0EFEE' }}>
-      {/* Header com Nova Identidade Visual */}
-      <div className="border-b" style={{ backgroundColor: '#FFFFFF', borderColor: '#827F7F' }}>
+    <PageTransition>
+      <div className="min-h-screen" style={{ backgroundColor: '#F0EFEE' }}>
+        {/* Header com Nova Identidade Visual */}
+        <div className="border-b" style={{ backgroundColor: '#FFFFFF', borderColor: '#827F7F' }}>
         <div className="max-w-7xl mx-auto px-6 py-8">
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
             <div className="flex items-center gap-4">
@@ -144,15 +141,15 @@ export const Sectors: React.FC = () => {
             </div>
             
             <div className="flex items-center gap-3">
-              <button
+              <Button
                 onClick={handleRefresh}
                 disabled={isRefreshing}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 hover:bg-gray-50 border disabled:opacity-50"
-                style={{ color: '#827F7F', borderColor: '#E5E7EB', backgroundColor: '#FFFFFF' }}
+                variant="outline"
+                icon={RefreshCw}
+                loading={isRefreshing}
               >
-                <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-                <span>Atualizar</span>
-              </button>
+                Atualizar
+              </Button>
               <button
                 onClick={() => setShowCreateModal(true)}
                 className="inline-flex items-center gap-2 px-6 py-3 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
@@ -245,7 +242,9 @@ export const Sectors: React.FC = () => {
         </div>
 
         {/* Lista de Setores */}
-        {filteredSectors.length === 0 ? (
+        {isLoading ? (
+          <TableSkeleton rows={5} cols={4} />
+        ) : filteredSectors.length === 0 ? (
           <div className="rounded-lg shadow-lg border overflow-hidden" style={{ backgroundColor: '#FFFFFF', borderColor: '#827F7F' }}>
             <div className="px-8 py-16">
               <div className="text-center">
@@ -375,7 +374,8 @@ export const Sectors: React.FC = () => {
         )}
         </div>
       </div>
-    </div>
+      </div>
+    </PageTransition>
   );
 };
 

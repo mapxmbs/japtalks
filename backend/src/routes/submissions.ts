@@ -309,6 +309,7 @@ router.post('/', authenticateToken, validateBody(CreateSubmissionSchema), async 
         success: false,
         message: 'Formulário não encontrado'
       });
+      return;
     }
     
     if (!form?.isActive) {
@@ -340,10 +341,14 @@ router.post('/', authenticateToken, validateBody(CreateSubmissionSchema), async 
         message: 'Dados da submissão inválidos',
         errors: validationResult.errors
       });
+      return;
     }
     
     // Verificar se usuário já submeteu este formulário (se não permitir múltiplas submissões)
-    if (!formSchema?.settings?.allowMultipleSubmissions) {
+    // Por padrão, permitir múltiplas submissões se a configuração não estiver definida
+    const allowMultiple = formSchema?.settings?.allowMultipleSubmissions !== false;
+    
+    if (!allowMultiple) {
       const existingSubmission = await prisma.formSubmission.findFirst({
         where: {
           formId,
@@ -354,8 +359,9 @@ router.post('/', authenticateToken, validateBody(CreateSubmissionSchema), async 
       if (existingSubmission) {
         res.status(409).json({
           success: false,
-          message: 'Você já submeteu este formulário'
+          message: 'Você já submeteu este formulário. Este formulário não permite múltiplas submissões.'
         });
+        return;
       }
     }
     
@@ -392,6 +398,39 @@ router.post('/', authenticateToken, validateBody(CreateSubmissionSchema), async 
       userId,
       fieldsCount: Object.keys(submissionData).length
     });
+    console.log('✅ [DEBUG] Submissão criada:', newSubmission.id);
+
+    // Executar integrações de forma assíncrona (não bloquear resposta)
+    logger.info('Iniciando execução de integrações', {
+      submissionId: newSubmission.id,
+      formId: newSubmission.formId
+    });
+    console.log('🔗 [DEBUG] Iniciando execução de integrações para formId:', newSubmission.formId);
+    
+    // Usar import dinâmico para evitar dependência circular
+    (async () => {
+      try {
+        console.log('📦 [DEBUG] Importando IntegrationService...');
+        const { IntegrationService } = await import('../services/integrations/integrationService');
+        console.log('📦 [DEBUG] IntegrationService importado com sucesso');
+        logger.info('IntegrationService importado com sucesso');
+        
+        console.log('🚀 [DEBUG] Executando executeSubmissionIntegrations...');
+        await IntegrationService.executeSubmissionIntegrations(newSubmission);
+        
+        console.log('✅ [DEBUG] Execução de integrações concluída');
+        logger.info('Execução de integrações concluída', {
+          submissionId: newSubmission.id
+        });
+      } catch (error: any) {
+        console.error('❌ [DEBUG] Erro ao executar integrações:', error);
+        logger.error('Erro ao executar integrações (não crítico):', {
+          submissionId: newSubmission.id,
+          error: error.message,
+          stack: error.stack
+        });
+      }
+    })();
     
     res.status(201).json({
       success: true,
@@ -695,6 +734,12 @@ router.post('/:id/approve', validateParams(ParamsSchema), authenticateToken, req
       formId: existingSubmission?.formId,
       approverId: userId,
       submitterId: existingSubmission?.submittedBy
+    });
+
+    // Executar integrações de forma assíncrona (não bloquear resposta)
+    const { IntegrationService } = await import('../services/integrations/integrationService');
+    IntegrationService.executeApprovalIntegrations(approvedSubmission, true).catch(error => {
+      logger.error('Erro ao executar integrações (não crítico):', error);
     });
     
     res.json({
@@ -1156,6 +1201,367 @@ router.get('/:submissionId/history', authenticateToken, async (req: Request, res
   } catch (error) {
     logger.error('Erro ao buscar histórico de submissão:', error);
     return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// POST /api/submissions/draft - Salvar rascunho
+router.post('/draft', authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { formId, submissionData } = req.body;
+    const userId = (req as any).user.id;
+    
+    if (!formId) {
+      res.status(400).json({
+        success: false,
+        message: 'formId é obrigatório'
+      });
+      return;
+    }
+    
+    if (!userId) {
+      res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+      return;
+    }
+    
+    // Verificar se formulário existe
+    const form = await prisma.form.findUnique({
+      where: { id: formId }
+    });
+    
+    if (!form) {
+      res.status(404).json({
+        success: false,
+        message: 'Formulário não encontrado'
+      });
+      return;
+    }
+    
+    // Buscar rascunho existente para este usuário e formulário
+    const existingDraft = await prisma.formSubmission.findFirst({
+      where: {
+        formId,
+        submittedBy: userId,
+        status: 'draft'
+      }
+    });
+    
+    let draft;
+    
+    if (existingDraft) {
+      // Atualizar rascunho existente
+      draft = await prisma.formSubmission.update({
+        where: { id: existingDraft.id },
+        data: {
+          submissionData: submissionData || {},
+          updatedAt: new Date()
+        },
+        include: {
+          form: {
+            select: {
+              id: true,
+              title: true
+            }
+          }
+        }
+      });
+      
+      logger.info('Rascunho atualizado', {
+        draftId: draft.id,
+        formId,
+        userId
+      });
+    } else {
+      // Criar novo rascunho
+      draft = await prisma.formSubmission.create({
+        data: {
+          formId,
+          submittedBy: userId,
+          submissionData: submissionData || {},
+          status: 'draft',
+          isApproved: false
+        },
+        include: {
+          form: {
+            select: {
+              id: true,
+              title: true
+            }
+          }
+        }
+      });
+      
+      logger.info('Rascunho criado', {
+        draftId: draft.id,
+        formId,
+        userId
+      });
+    }
+    
+    res.json({
+      success: true,
+      data: draft,
+      message: 'Rascunho salvo com sucesso'
+    });
+  } catch (error) {
+    logger.error('Erro ao salvar rascunho:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// GET /api/submissions/draft/:formId - Carregar rascunho
+router.get('/draft/:formId', authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { formId } = req.params;
+    const userId = (req as any).user.id;
+    
+    if (!formId) {
+      res.status(400).json({
+        success: false,
+        message: 'formId é obrigatório'
+      });
+      return;
+    }
+    
+    if (!userId) {
+      res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+      return;
+    }
+    
+    // Buscar rascunho do usuário para este formulário
+    const draft = await prisma.formSubmission.findFirst({
+      where: {
+        formId,
+        submittedBy: userId,
+        status: 'draft'
+      },
+      include: {
+        form: {
+          select: {
+            id: true,
+            title: true,
+            description: true
+          }
+        }
+      },
+      orderBy: {
+        updatedAt: 'desc'
+      }
+    });
+    
+    if (!draft) {
+      res.json({
+        success: true,
+        data: null,
+        message: 'Nenhum rascunho encontrado'
+      });
+      return;
+    }
+    
+    res.json({
+      success: true,
+      data: draft
+    });
+  } catch (error) {
+    logger.error('Erro ao carregar rascunho:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// DELETE /api/submissions/draft/:formId - Deletar rascunho
+router.delete('/draft/:formId', authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { formId } = req.params;
+    const userId = (req as any).user.id;
+    
+    if (!formId) {
+      res.status(400).json({
+        success: false,
+        message: 'formId é obrigatório'
+      });
+      return;
+    }
+    
+    if (!userId) {
+      res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+      return;
+    }
+    
+    // Buscar e deletar rascunho
+    const draft = await prisma.formSubmission.findFirst({
+      where: {
+        formId,
+        submittedBy: userId,
+        status: 'draft'
+      }
+    });
+    
+    if (draft) {
+      await prisma.formSubmission.delete({
+        where: { id: draft.id }
+      });
+      
+      logger.info('Rascunho deletado', {
+        draftId: draft.id,
+        formId,
+        userId
+      });
+    }
+    
+    res.json({
+      success: true,
+      message: 'Rascunho deletado com sucesso'
+    });
+  } catch (error) {
+    logger.error('Erro ao deletar rascunho:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// POST /api/submissions/selection - Salvar seleções do usuário
+router.post('/selection', authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { selectedIds, starredIds } = req.body;
+    const userId = (req as any).user.id;
+    
+    if (!userId) {
+      res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+      return;
+    }
+    
+    // Salvar seleções no ActivityLog como preferência do usuário
+    const selectionData = {
+      selectedIds: Array.isArray(selectedIds) ? selectedIds : [],
+      starredIds: Array.isArray(starredIds) ? starredIds : [],
+      timestamp: new Date().toISOString()
+    };
+    
+    // Buscar seleção existente
+    const existingSelection = await prisma.activityLog.findFirst({
+      where: {
+        userId,
+        action: 'selection_saved',
+        resourceType: 'inbox_preferences'
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    });
+    
+    if (existingSelection) {
+      // Atualizar seleção existente
+      await prisma.activityLog.update({
+        where: { id: existingSelection.id },
+        data: {
+          details: selectionData as any,
+          createdAt: new Date()
+        }
+      });
+    } else {
+      // Criar nova seleção
+      const userIdString: string | null = userId ? String(userId) : null;
+      await prisma.activityLog.create({
+        data: {
+          userId: userIdString,
+          action: 'selection_saved',
+          resourceType: 'inbox_preferences',
+          details: selectionData as any,
+          ipAddress: req.ip || null,
+          userAgent: req.get('User-Agent') || null
+        }
+      });
+    }
+    
+    logger.info('Seleções salvas', {
+      userId,
+      selectedCount: selectionData.selectedIds.length,
+      starredCount: selectionData.starredIds.length
+    });
+    
+    res.json({
+      success: true,
+      message: 'Seleções salvas com sucesso'
+    });
+  } catch (error) {
+    logger.error('Erro ao salvar seleções:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// GET /api/submissions/selection - Carregar seleções do usuário
+router.get('/selection', authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const userId = (req as any).user.id;
+    
+    if (!userId) {
+      res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+      return;
+    }
+    
+    // Buscar seleções salvas
+    const selectionLog = await prisma.activityLog.findFirst({
+      where: {
+        userId,
+        action: 'selection_saved',
+        resourceType: 'inbox_preferences'
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    });
+    
+    if (!selectionLog || !selectionLog.details) {
+      res.json({
+        success: true,
+        data: {
+          selectedIds: [],
+          starredIds: []
+        }
+      });
+      return;
+    }
+    
+    const details = selectionLog.details as any;
+    
+    res.json({
+      success: true,
+      data: {
+        selectedIds: details.selectedIds || [],
+        starredIds: details.starredIds || []
+      }
+    });
+  } catch (error) {
+    logger.error('Erro ao carregar seleções:', error);
+    res.status(500).json({
       success: false,
       message: 'Erro interno do servidor'
     });

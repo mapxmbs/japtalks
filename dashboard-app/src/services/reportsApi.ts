@@ -68,62 +68,164 @@ class ReportsApiService {
       if (filters.status) queryParams.append('status', filters.status)
       if (filters.sector) queryParams.append('sector', filters.sector)
 
-      const url = `/dashboard/reports/submissions?${queryParams}`
+      // Usar endpoint de dashboard/submissions que já existe
+      const url = `/dashboard/submissions?${queryParams}`
       const response = await this.apiClient.get<FormSubmission[]>(url)
       return response || []
     } catch (error) {
-      const apiError = this.errorHandler.handle(error, '/dashboard/reports/submissions')
+      const apiError = this.errorHandler.handle(error, '/dashboard/submissions')
       console.error('Erro ao buscar submissões para relatórios:', apiError)
-      // Retornar dados mockados em caso de erro
-      return this.getMockSubmissions()
+      throw apiError
     }
   }
 
   async getChartData(chartType: string, filters: ReportFilters = {}): Promise<ChartData[]> {
     try {
-      const queryParams = new URLSearchParams()
-      queryParams.append('chartType', chartType)
+      // Buscar submissões e calcular dados do gráfico localmente
+      // TODO: Implementar endpoint específico no backend quando necessário
+      const submissions = await this.getSubmissions(filters)
       
-      if (filters.dateRange?.start) queryParams.append('startDate', filters.dateRange.start)
-      if (filters.dateRange?.end) queryParams.append('endDate', filters.dateRange.end)
-
-      const url = `/dashboard/reports/charts?${queryParams}`
-      const response = await this.apiClient.get<ChartData[]>(url)
-      return response || []
+      // Calcular dados do gráfico baseado no tipo
+      if (chartType === 'submissions_by_status') {
+        const statusCounts = submissions.reduce((acc, sub) => {
+          acc[sub.status] = (acc[sub.status] || 0) + 1
+          return acc
+        }, {} as Record<string, number>)
+        
+        const statusColors: Record<string, string> = {
+          approved: '#22c55e',
+          pending: '#f59e0b',
+          rejected: '#ef4444'
+        }
+        
+        return Object.entries(statusCounts).map(([status, count]) => ({
+          name: status === 'approved' ? 'Aprovadas' : status === 'pending' ? 'Pendentes' : 'Rejeitadas',
+          value: count,
+          color: statusColors[status] || '#6b7280'
+        }))
+      }
+      
+      if (chartType === 'submissions_by_department') {
+        // Extrair departamento dos dados de submissão
+        const deptCounts = submissions.reduce((acc, sub) => {
+          const dept = (sub.submissionData as any)?.departamento || 'Outros'
+          acc[dept] = (acc[dept] || 0) + 1
+          return acc
+        }, {} as Record<string, number>)
+        
+        const colors = ['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b']
+        let colorIndex = 0
+        
+        return Object.entries(deptCounts)
+          .sort(([, a], [, b]) => b - a)
+          .map(([dept, count]) => ({
+            name: dept,
+            value: count,
+            color: colors[colorIndex++ % colors.length]
+          }))
+      }
+      
+      return []
     } catch (error) {
       const apiError = this.errorHandler.handle(error, '/dashboard/reports/charts')
       console.error('Erro ao buscar dados do gráfico:', apiError)
-      return this.getMockChartData(chartType)
+      throw apiError
     }
   }
 
   async getTimeSeriesData(metric: string, filters: ReportFilters = {}): Promise<TimeSeriesData[]> {
     try {
-      const queryParams = new URLSearchParams()
-      queryParams.append('metric', metric)
+      // Buscar submissões e calcular série temporal localmente
+      // TODO: Implementar endpoint específico no backend quando necessário
+      const submissions = await this.getSubmissions(filters)
       
-      if (filters.dateRange?.start) queryParams.append('startDate', filters.dateRange.start)
-      if (filters.dateRange?.end) queryParams.append('endDate', filters.dateRange.end)
-
-      const url = `/dashboard/reports/timeseries?${queryParams}`
-      const response = await this.apiClient.get<TimeSeriesData[]>(url)
-      return response || []
+      // Agrupar por data
+      const dateGroups = submissions.reduce((acc, sub) => {
+        if (!sub.submittedAt) return acc
+        
+        const date = new Date(sub.submittedAt)
+        const dateKey = date.toISOString().split('T')[0] // YYYY-MM-DD
+        
+        if (!acc[dateKey]) {
+          acc[dateKey] = 0
+        }
+        acc[dateKey]++
+        return acc
+      }, {} as Record<string, number>)
+      
+      // Converter para array e ordenar por data
+      return Object.entries(dateGroups)
+        .map(([date, value]) => ({
+          date,
+          value,
+          label: new Date(date).toLocaleDateString('pt-BR')
+        }))
+        .sort((a, b) => a.date.localeCompare(b.date))
     } catch (error) {
       const apiError = this.errorHandler.handle(error, '/dashboard/reports/timeseries')
       console.error('Erro ao buscar dados de série temporal:', apiError)
-      return this.getMockTimeSeriesData(metric)
+      throw apiError
     }
   }
 
   async exportData(filters: ReportFilters, format: 'excel' | 'pdf' | 'csv'): Promise<void> {
     try {
-      await this.apiClient.post('/dashboard/reports/export', {
-        format,
-        filters
+      // Fazer requisição com responseType blob para receber arquivo
+      const response = await fetch(`${API_BASE_URL}/dashboard/reports/export`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('japhub_token') || ''}`
+        },
+        body: JSON.stringify({
+          format,
+          filters
+        })
       })
+
+      if (!response.ok) {
+        throw new Error(`Erro ao exportar: ${response.statusText}`)
+      }
+
+      // Verificar se a resposta é um arquivo (blob)
+      const contentType = response.headers.get('content-type') || ''
+      const contentDisposition = response.headers.get('content-disposition') || ''
       
-      // TODO: Implementar download do arquivo quando o endpoint suportar
-      console.log('Exportação solicitada com sucesso')
+      // Extrair nome do arquivo do header Content-Disposition
+      let filename = `export_${new Date().toISOString().split('T')[0]}`
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)
+        if (filenameMatch && filenameMatch[1]) {
+          filename = filenameMatch[1].replace(/['"]/g, '')
+          // Decodificar URI se necessário
+          try {
+            filename = decodeURIComponent(filename)
+          } catch {
+            // Se falhar, usar como está
+          }
+        }
+      }
+
+      // Adicionar extensão se não tiver
+      if (!filename.includes('.')) {
+        const extensions: Record<string, string> = {
+          excel: '.xlsx',
+          pdf: '.pdf',
+          csv: '.csv'
+        }
+        filename += extensions[format] || ''
+      }
+
+      // Criar blob e fazer download
+      const blob = await response.blob()
+      const url = window.URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
     } catch (error) {
       const apiError = this.errorHandler.handle(error, '/dashboard/reports/export')
       console.error('Erro ao exportar dados:', apiError)
@@ -131,76 +233,6 @@ class ReportsApiService {
     }
   }
 
-  private getMockSubmissions(): FormSubmission[] {
-    return [
-      {
-        id: 'sub-1',
-        formId: 'form-1',
-        submittedBy: 'user-1',
-        submissionData: { nome: 'João Silva', departamento: 'TI' },
-        status: 'approved',
-        submittedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-        isApproved: true,
-        approvedBy: 'admin-1',
-        approvedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-        createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-        updatedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-        form: { id: 'form-1', title: 'Solicitação de Férias', description: 'Formulário de férias' },
-        submitter: { id: 'user-1', name: 'João Silva', email: 'joao@japura.com.br' }
-      },
-      {
-        id: 'sub-2',
-        formId: 'form-2',
-        submittedBy: 'user-2',
-        submissionData: { nome: 'Maria Santos', departamento: 'RH' },
-        status: 'rejected',
-        submittedAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString(),
-        isApproved: false,
-        approvedBy: 'admin-1',
-        approvedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-        createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString(),
-        updatedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-        form: { id: 'form-2', title: 'Solicitação de Material', description: 'Formulário de material' },
-        submitter: { id: 'user-2', name: 'Maria Santos', email: 'maria@japura.com.br' }
-      }
-    ]
-  }
-
-  private getMockChartData(chartType: string): ChartData[] {
-    switch (chartType) {
-      case 'submissions_by_status':
-        return [
-          { name: 'Aprovadas', value: 45, color: '#22c55e' },
-          { name: 'Pendentes', value: 12, color: '#f59e0b' },
-          { name: 'Rejeitadas', value: 8, color: '#ef4444' }
-        ]
-      case 'submissions_by_department':
-        return [
-          { name: 'TI', value: 25, color: '#3b82f6' },
-          { name: 'RH', value: 18, color: '#8b5cf6' },
-          { name: 'Financeiro', value: 15, color: '#06b6d4' },
-          { name: 'Vendas', value: 12, color: '#10b981' }
-        ]
-      default:
-        return []
-    }
-  }
-
-  private getMockTimeSeriesData(metric: string): TimeSeriesData[] {
-    const data: TimeSeriesData[] = []
-    const now = new Date()
-    
-    for (let i = 29; i >= 0; i--) {
-      const date = new Date(now.getTime() - i * 24 * 60 * 60 * 1000)
-      data.push({
-        date: date.toISOString().split('T')[0],
-        value: Math.floor(Math.random() * 20) + 5,
-        label: date.toLocaleDateString('pt-BR')
-      })
-    }
-    
-    return data
-  }
 }
 
 export const reportsApi = new ReportsApiService()

@@ -186,8 +186,9 @@ class DashboardApiService {
   /**
    * Busca lista de formulários
    */
-  async getForms(): Promise<any[]> {
-    return this.makeRequest<any[]>('/forms');
+  async getForms(includeStats: boolean = false): Promise<any[]> {
+    const endpoint = includeStats ? '/forms?include=stats' : '/forms';
+    return this.makeRequest<any[]>(endpoint);
   }
 
   /**
@@ -203,6 +204,27 @@ class DashboardApiService {
 
     const endpoint = `/submissions?${params.toString()}`;
     return this.makeRequest<FormSubmission[]>(endpoint);
+  }
+
+  /**
+   * Salva seleções do usuário no inbox
+   */
+  async saveSelection(selectedIds: string[], starredIds: string[]): Promise<void> {
+    await this.makeRequest<void>('/submissions/selection', {
+      method: 'POST',
+      body: JSON.stringify({ selectedIds, starredIds }),
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+  }
+
+  /**
+   * Carrega seleções salvas do usuário
+   */
+  async getSelection(): Promise<{ selectedIds: string[]; starredIds: string[] }> {
+    const response = await this.makeRequest<{ selectedIds: string[]; starredIds: string[] }>('/submissions/selection');
+    return response || { selectedIds: [], starredIds: [] };
   }
 
   /**

@@ -1,47 +1,25 @@
 /**
  * Helper para mapear usuário logado para ID de aprovador
- * Resolve incompatibilidade entre IDs do Google Auth e IDs mockados
+ * Agora usa IDs reais do banco de dados em vez de IDs mockados
  */
 
 /**
- * Mapeia email ou ID do usuário para ID de aprovador mockado
+ * Retorna o ID real do usuário para usar como aprovador
+ * Não há mais necessidade de mapeamento - usa o ID real do usuário
  */
-export const mapUserToApproverId = (user: any): string => {
+export const mapUserToApproverId = (user: any): string | null => {
   if (!user) {
-    return 'admin_001'; // Fallback padrão
+    return null;
   }
 
-  // Se já tem um ID mockado válido, usar direto
-  if (user.id && (user.id.startsWith('admin_') || user.id?.startsWith('tech_') || user.id?.startsWith('hr_') || user.id?.startsWith('ops_'))) {
+  // Usar o ID real do usuário (UUID do banco de dados)
+  if (user.id) {
     return user.id;
   }
 
-  // Mapear por email
-  const emailMap: Record<string, string> = {
-    'admin@japura.com.br': 'admin_001',
-    'gerente.financeiro@japura.com.br': 'manager_002',
-    'tech.lead@japura.com.br': 'tech_lead_003',
-    'gerente.rh@japura.com.br': 'hr_manager_004',
-    'gerente.ops@japura.com.br': 'ops_manager_005',
-  };
-
-  // Tentar mapear por email
-  if (user.email && emailMap[user.email]) {
-    return emailMap[user.email];
-  }
-
-  // Mapear por role (fallback)
-  const roleMap: Record<string, string> = {
-    'admin': 'admin_001',
-  };
-
-  if (user.role && roleMap[user.role]) {
-    return roleMap[user.role];
-  }
-
-  // Se chegou aqui, usar admin_001 como fallback
-  console.warn('⚠️ Usuário não mapeado, usando admin_001 como fallback:', user);
-  return 'admin_001';
+  // Se não tem ID, retornar null (não pode aprovar)
+  console.warn('⚠️ Usuário sem ID, não pode aprovar:', user);
+  return null;
 };
 
 /**
@@ -53,9 +31,18 @@ export const canUserApprove = (user: any, submission: any): boolean => {
     return false;
   }
 
-  const approverId = mapUserToApproverId(user);
-  const approvers = submission.form.approvalWorkflow.approvers || [];
+  // Se o usuário é admin, sempre pode aprovar
+  if (user?.role === 'admin') {
+    return true;
+  }
 
+  const approverId = mapUserToApproverId(user);
+  if (!approverId) {
+    return false;
+  }
+
+  // Verificar se o usuário está na lista de aprovadores
+  const approvers = submission.form.approvalWorkflow.approvers || [];
   return approvers.includes(approverId);
 };
 

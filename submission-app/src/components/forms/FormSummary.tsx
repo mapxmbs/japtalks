@@ -1,10 +1,11 @@
 import React from 'react'
 import { ArrowLeft, Send, CheckCircle } from 'lucide-react'
-import { Form } from '../../types/form'
+import { Form, FormField } from '../../types/form'
 
 interface FormSummaryProps {
   form: Form
   formData: Record<string, any>
+  visibleFields?: FormField[]
   onBack: () => void
   onSubmit: () => void
   isSubmitting: boolean
@@ -13,10 +14,13 @@ interface FormSummaryProps {
 export const FormSummary: React.FC<FormSummaryProps> = ({
   form,
   formData,
+  visibleFields,
   onBack,
   onSubmit,
   isSubmitting
 }) => {
+  // Usar campos visíveis se fornecidos, senão usar todos os campos
+  const fieldsToShow = visibleFields || form.formSchema.fields
   const formatValue = (field: any, value: any) => {
     if (value === null || value === undefined || value === '') {
       return 'Não informado'
@@ -58,7 +62,7 @@ export const FormSummary: React.FC<FormSummaryProps> = ({
 
       {/* Resumo das Respostas */}
       <div className="space-y-4 sm:space-y-6 mb-6 sm:mb-8">
-        {form.formSchema.fields.map((field, index) => (
+        {fieldsToShow.map((field, index) => (
           <div key={field.id} className="border-b border-gray-200 pb-3 sm:pb-4 last:border-b-0">
             <div className="flex items-start justify-between mb-2">
               <div className="flex-1 min-w-0 pr-2">

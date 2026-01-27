@@ -144,10 +144,11 @@ router.get('/recent-submissions', requireRole(['admin']), async (req, res) => {
 // GET /api/dashboard/forms - Listar formulários para o dashboard
 router.get('/forms', requireRole(['admin']), async (req, res) => {
   try {
-    const { page = 1, limit = 10, isPublished, isActive, sector } = req.query
+    const { page = 1, limit, isPublished, isActive, sector } = req.query
     
-    const skip = (Number(page) - 1) * Number(limit)
-    const take = Number(limit)
+    // Se limit não for especificado, buscar todos os formulários (sem limite)
+    const limitValue = limit ? Number(limit) : undefined;
+    const skip = limitValue ? (Number(page) - 1) * limitValue : 0;
     
     // Construir filtros
     const where: any = {}
@@ -155,38 +156,44 @@ router.get('/forms', requireRole(['admin']), async (req, res) => {
     if (isActive !== undefined) where.isActive = isActive === 'true'
     if (sector) where.sectorId = sector
     
-    // Buscar formulários com paginação
-    const [forms, total] = await Promise.all([
-      prisma.form.findMany({
-        where,
-        skip,
-        take,
-        include: {
-          creator: {
-            select: {
-              id: true,
-              name: true,
-              email: true
-            }
-          },
-          sector: {
-            select: {
-              id: true,
-              name: true,
-              color: true,
-              icon: true
-            }
-          },
-          _count: {
-            select: {
-              submissions: true
-            }
+    // Construir query do Prisma (sem take se não houver limite)
+    const findManyOptions: any = {
+      where,
+      skip,
+      include: {
+        creator: {
+          select: {
+            id: true,
+            name: true,
+            email: true
           }
         },
-        orderBy: {
-          createdAt: 'desc'
+        sector: {
+          select: {
+            id: true,
+            name: true,
+            color: true,
+            icon: true
+          }
+        },
+        _count: {
+          select: {
+            submissions: true
+          }
         }
-      }),
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    };
+    
+    if (limitValue !== undefined) {
+      findManyOptions.take = limitValue;
+    }
+    
+    // Buscar formulários com paginação
+    const [forms, total] = await Promise.all([
+      prisma.form.findMany(findManyOptions),
       prisma.form.count({ where })
     ])
 
@@ -195,9 +202,9 @@ router.get('/forms', requireRole(['admin']), async (req, res) => {
       data: forms,
       pagination: {
         page: Number(page),
-        limit: Number(limit),
+        limit: limitValue || total,
         total: Number(total),
-        pages: Math.ceil(Number(total) / Number(limit))
+        pages: limitValue ? Math.ceil(Number(total) / limitValue) : 1
       }
     })
   } catch (error) {

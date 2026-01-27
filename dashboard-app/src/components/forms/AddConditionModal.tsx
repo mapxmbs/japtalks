@@ -2,14 +2,32 @@ import React, { useState } from 'react';
 import { FormField } from '../../types/form';
 import { X, Plus, Eye, EyeOff, GitBranch } from 'lucide-react';
 
+interface ConditionRule {
+  id: string;
+  rules: Array<{
+    id: string;
+    field: string;
+    operator: string;
+    value: string;
+  }>;
+  logic: 'AND' | 'OR';
+  actions: Array<{
+    type: 'show' | 'hide' | 'set_value' | 'clear_value';
+    targetField: string;
+    value?: string;
+  }>;
+  targetFields?: string[];
+}
+
 interface AddConditionModalProps {
   isOpen: boolean;
   onClose: () => void;
   fields: FormField[];
-  onAddCondition: (condition: any) => void;
+  onAddCondition: (condition: ConditionRule) => void;
+  editingCondition?: ConditionRule | null;
 }
 
-interface ConditionRule {
+interface ConditionRuleItem {
   id: string;
   field: string;
   operator: string;
@@ -26,12 +44,47 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
   isOpen,
   onClose,
   fields,
-  onAddCondition
+  onAddCondition,
+  editingCondition
 }) => {
-  const [selectedConditionType, setSelectedConditionType] = useState<string>('');
-  const [rules, setRules] = useState<ConditionRule[]>([]);
+  const [selectedConditionType, setSelectedConditionType] = useState<string>('show_hide_field');
+  const [rules, setRules] = useState<ConditionRuleItem[]>([]);
   const [actions, setActions] = useState<ConditionAction[]>([]);
   const [logic, setLogic] = useState<'AND' | 'OR'>('AND');
+
+  // Carregar dados da condição sendo editada
+  React.useEffect(() => {
+    if (editingCondition) {
+      // Converter nomes únicos para IDs (se necessário) para o modal funcionar
+      const convertedRules = editingCondition.rules.map(rule => {
+        // Buscar campo por nome único ou ID
+        const field = fields.find(f => f.name === rule.field) || fields.find(f => f.id === rule.field);
+        return {
+          ...rule,
+          field: field?.id || rule.field // Usar ID para o select
+        };
+      });
+
+      const convertedActions = editingCondition.actions.map(action => {
+        // Buscar campo por nome único ou ID
+        const field = fields.find(f => f.name === action.targetField) || fields.find(f => f.id === action.targetField);
+        return {
+          ...action,
+          targetField: field?.id || action.targetField // Usar ID para o select
+        };
+      });
+
+      setRules(convertedRules);
+      setActions(convertedActions);
+      setLogic(editingCondition.logic || 'AND');
+      setSelectedConditionType('show_hide_field');
+    } else {
+      setRules([]);
+      setActions([]);
+      setLogic('AND');
+      setSelectedConditionType('show_hide_field');
+    }
+  }, [editingCondition, isOpen, fields]);
 
   // Opções de tipos de condição
   const conditionTypes = [
@@ -75,16 +128,16 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
   ];
 
   const handleAddRule = () => {
-    const newRule: ConditionRule = {
-      id: `rule_${Date.now()}`,
-      field: '',
+    const newRule: ConditionRuleItem = {
+      id: `rule_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      field: fields.length > 0 ? fields[0].id : '',
       operator: 'equals',
       value: ''
     };
     setRules([...rules, newRule]);
   };
 
-  const handleUpdateRule = (ruleId: string, updates: Partial<ConditionRule>) => {
+  const handleUpdateRule = (ruleId: string, updates: Partial<ConditionRuleItem>) => {
     setRules(rules.map(rule => 
       rule.id === ruleId ? { ...rule, ...updates } : rule
     ));
@@ -114,15 +167,56 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
   };
 
   const handleSave = () => {
-    if (rules.length === 0 || actions.length === 0) {
-      alert('Adicione pelo menos uma regra e uma ação');
+    if (rules.length === 0) {
+      alert('Adicione pelo menos uma regra');
       return;
     }
 
-    const condition = {
-      rules,
-      logic,
-      actions
+    if (actions.length === 0) {
+      alert('Adicione pelo menos uma ação');
+      return;
+    }
+
+    // Validar que todas as regras têm campo selecionado
+    const invalidRules = rules.filter(r => !r.field);
+    if (invalidRules.length > 0) {
+      alert('Preencha todos os campos das regras');
+      return;
+    }
+
+    // Validar que todas as ações têm campo alvo selecionado
+    const invalidActions = actions.filter(a => !a.targetField);
+    if (invalidActions.length > 0) {
+      alert('Selecione os campos alvo para todas as ações');
+      return;
+    }
+
+    // Converter IDs para nomes únicos (se existirem) para manter compatibilidade com backend
+    // As condições do backend usam field.name (nome único), mas o modal trabalha com field.id
+    const convertedRules = rules.map(rule => {
+      const field = findFieldByIdentifier(rule.field);
+      // Se o campo tem nome único, usar ele. Caso contrário, manter o ID
+      return {
+        ...rule,
+        field: field?.name || field?.id || rule.field
+      };
+    });
+
+    const convertedActions = actions.map(action => {
+      const field = findFieldByIdentifier(action.targetField);
+      // Se o campo tem nome único, usar ele. Caso contrário, manter o ID
+      return {
+        ...action,
+        targetField: field?.name || field?.id || action.targetField
+      };
+    });
+
+    const condition: ConditionRule = {
+      id: editingCondition?.id || `condition_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      rules: convertedRules,
+      logic: logic,
+      actions: convertedActions,
+      targetFields: convertedActions.map(a => a.targetField)
     };
 
     onAddCondition(condition);
@@ -137,9 +231,16 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
     onClose();
   };
 
-  const getFieldLabel = (fieldId: string) => {
-    const field = fields.find(f => f.id === fieldId);
-    return field ? field.label : fieldId;
+  const getFieldLabel = (fieldIdentifier: string) => {
+    // Primeiro tentar buscar por ID
+    let field = fields.find(f => f.id === fieldIdentifier);
+    
+    // Se não encontrar, tentar buscar por nome único (name)
+    if (!field) {
+      field = fields.find(f => f.name === fieldIdentifier);
+    }
+    
+    return field ? field.label : fieldIdentifier;
   };
 
   const getOperatorLabel = (operator: string) => {
@@ -194,9 +295,14 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
     return hints[fieldType] || 'Digite o valor desejado';
   };
 
+  // Função auxiliar para buscar campo por ID ou nome único
+  const findFieldByIdentifier = (identifier: string) => {
+    return fields.find(f => f.id === identifier) || fields.find(f => f.name === identifier);
+  };
+
   // Função para renderizar o input de valor baseado no tipo de campo
-  const renderValueInput = (rule: ConditionRule) => {
-    const selectedField = fields.find(f => f.id === rule.field);
+  const renderValueInput = (rule: ConditionRuleItem) => {
+    const selectedField = findFieldByIdentifier(rule.field);
     
     // Se não há campo selecionado ou operador não precisa de valor
     if (!selectedField || rule.operator === 'is_empty' || rule.operator === 'is_not_empty') {
@@ -496,11 +602,14 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
                                 </option>
                               ))}
                             </select>
-                            {rule.field && (
-                              <div className="mt-1 text-xs text-gray-500">
-                                {getFieldLabel(rule.field)} - {fields.find(f => f.id === rule.field)?.type}
-                              </div>
-                            )}
+                            {rule.field && (() => {
+                              const field = fields.find(f => f.id === rule.field) || fields.find(f => f.name === rule.field);
+                              return field ? (
+                                <div className="mt-1 text-xs text-gray-500">
+                                  {getFieldLabel(rule.field)} - {field.type}
+                                </div>
+                              ) : null;
+                            })()}
                           </div>
 
                           {/* Operador */}
@@ -523,18 +632,24 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
                           <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1">
                               Valor
-                              {rule.field && fields.find(f => f.id === rule.field)?.type && (
-                                <span className="ml-2 text-xs text-blue-600 font-normal">
-                                  ({getFieldTypeLabel(fields.find(f => f.id === rule.field)?.type || '')})
-                                </span>
-                              )}
+                              {rule.field && (() => {
+                                const field = findFieldByIdentifier(rule.field);
+                                return field?.type ? (
+                                  <span className="ml-2 text-xs text-blue-600 font-normal">
+                                    ({getFieldTypeLabel(field.type)})
+                                  </span>
+                                ) : null;
+                              })()}
                             </label>
                             {renderValueInput(rule)}
-                            {rule.field && fields.find(f => f.id === rule.field)?.type && (
-                              <div className="mt-1 text-xs text-gray-500">
-                                {getValueInputHint(fields.find(f => f.id === rule.field)?.type || '')}
-                              </div>
-                            )}
+                            {rule.field && (() => {
+                              const field = findFieldByIdentifier(rule.field);
+                              return field?.type ? (
+                                <div className="mt-1 text-xs text-gray-500">
+                                  {getValueInputHint(field.type)}
+                                </div>
+                              ) : null;
+                            })()}
                           </div>
                         </div>
                       </div>
@@ -651,11 +766,14 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
                                   </option>
                                 ))}
                               </select>
-                              {action.targetField && (
-                                <div className="mt-1 text-xs text-gray-500">
-                                  {getFieldLabel(action.targetField)} - {fields.find(f => f.id === action.targetField)?.type}
-                                </div>
-                              )}
+                              {action.targetField && (() => {
+                                const field = findFieldByIdentifier(action.targetField);
+                                return field ? (
+                                  <div className="mt-1 text-xs text-gray-500">
+                                    {getFieldLabel(action.targetField)} - {field.type}
+                                  </div>
+                                ) : null;
+                              })()}
                             </div>
 
                             {/* Valor (apenas para set_value) */}

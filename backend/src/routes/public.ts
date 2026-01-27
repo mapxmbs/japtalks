@@ -7,10 +7,11 @@ const router = express.Router()
 // GET /api/public/forms - Listar formulários públicos
 router.get('/forms', async (req, res) => {
   try {
-    const { page = 1, limit = 10, sector, search } = req.query
+    const { page = 1, limit, sector, search } = req.query
     
-    const skip = (Number(page) - 1) * Number(limit)
-    const take = Number(limit)
+    // Se limit não for especificado, buscar todos os formulários (sem limite)
+    const limitValue = limit ? Number(limit) : undefined;
+    const skip = limitValue ? (Number(page) - 1) * limitValue : 0;
     
     // Construir filtros
     const where: any = {
@@ -29,33 +30,39 @@ router.get('/forms', async (req, res) => {
       ]
     }
     
-    // Buscar formulários com paginação
-    const [forms, total] = await Promise.all([
-      prisma.form.findMany({
-        where,
-        skip,
-        take,
-        include: {
-          creator: {
-            select: {
-              id: true,
-              name: true,
-              email: true
-            }
-          },
-          sector: {
-            select: {
-              id: true,
-              name: true,
-              color: true,
-              icon: true
-            }
+    // Construir query do Prisma (sem take se não houver limite)
+    const findManyOptions: any = {
+      where,
+      skip,
+      include: {
+        creator: {
+          select: {
+            id: true,
+            name: true,
+            email: true
           }
         },
-        orderBy: {
-          createdAt: 'desc'
+        sector: {
+          select: {
+            id: true,
+            name: true,
+            color: true,
+            icon: true
+          }
         }
-      }),
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    };
+    
+    if (limitValue !== undefined) {
+      findManyOptions.take = limitValue;
+    }
+    
+    // Buscar formulários com paginação
+    const [forms, total] = await Promise.all([
+      prisma.form.findMany(findManyOptions),
       prisma.form.count({ where })
     ])
     
@@ -64,9 +71,9 @@ router.get('/forms', async (req, res) => {
       data: forms,
       pagination: {
         page: Number(page),
-        limit: Number(limit),
+        limit: limitValue || total,
         total: Number(total),
-        pages: Math.ceil(Number(total) / Number(limit))
+        pages: limitValue ? Math.ceil(Number(total) / limitValue) : 1
       }
     })
   } catch (error) {
@@ -201,6 +208,46 @@ router.post('/submissions', async (req, res) => {
         }
       }
     })
+
+    logger.info('Submissão criada (pública)', {
+      submissionId: submission.id,
+      formId,
+      submittedBy: submittedBy || 'anonymous',
+      fieldsCount: Object.keys(submissionData).length
+    });
+    console.log('[DEBUG] Submissão criada (pública):', submission.id);
+
+    // Executar integrações de forma assíncrona (não bloquear resposta)
+    logger.info('Iniciando execução de integrações (pública)', {
+      submissionId: submission.id,
+      formId: submission.formId
+    });
+    console.log('[DEBUG] Iniciando execução de integrações para formId:', submission.formId);
+    
+    // Usar import dinâmico para evitar dependência circular
+    (async () => {
+      try {
+        console.log('[DEBUG] Importando IntegrationService...');
+        const { IntegrationService } = await import('../services/integrations/integrationService');
+        console.log('[DEBUG] IntegrationService importado com sucesso');
+        logger.info('IntegrationService importado com sucesso (pública)');
+        
+        console.log('[DEBUG] Executando executeSubmissionIntegrations...');
+        await IntegrationService.executeSubmissionIntegrations(submission);
+        
+        console.log('[DEBUG] Execução de integrações concluída (pública)');
+        logger.info('Execução de integrações concluída (pública)', {
+          submissionId: submission.id
+        });
+      } catch (error: any) {
+        console.error('[DEBUG] Erro ao executar integrações (pública):', error);
+        logger.error('Erro ao executar integrações (não crítico - pública):', {
+          submissionId: submission.id,
+          error: error.message,
+          stack: error.stack
+        });
+      }
+    })();
 
     return res.status(201).json({
       success: true,

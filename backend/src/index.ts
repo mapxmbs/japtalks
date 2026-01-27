@@ -25,6 +25,9 @@ import costCentersRoutes from './routes/costCenters';
 import filesRoutes from './routes/files';
 import governanceRoutes from './routes/governance';
 import notificationsRoutes from './routes/notifications';
+import { integrationRoutes } from './routes/integrations';
+import { integrationOAuthRoutes } from './routes/integrations-oauth';
+import jotformRoutes from './routes/jotform';
 import { prisma } from './lib/prisma';
 
 // Carregar variáveis de ambiente
@@ -111,7 +114,10 @@ app.options('*', (req, res) => {
 app.use(express.json({ 
   limit: '10mb',
   verify: (_req, res, buf) => {
-    // Verificar se o JSON é válido
+    // Verificar se o JSON é válido apenas se houver conteúdo
+    if (buf.length === 0) {
+      return; // Body vazio é permitido
+    }
     try {
       JSON.parse(buf.toString());
     } catch (e) {
@@ -119,7 +125,12 @@ app.use(express.json({
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({
         success: false,
-        message: 'JSON inválido'
+        error: {
+          type: 'VALIDATION_ERROR',
+          message: 'JSON inválido',
+          userMessage: 'JSON inválido',
+          statusCode: 400
+        }
       }));
       return;
     }
@@ -181,6 +192,9 @@ app.use('/api/cost-centers', costCentersRoutes); // Cost Centers
 app.use('/api/files', filesRoutes); // File Uploads
 app.use('/api/governance', governanceRoutes); // Governance & Audit
 app.use('/api/notifications', notificationsRoutes); // Notifications
+app.use('/api/integrations', integrationRoutes); // Form Integrations
+app.use('/api/integrations/oauth', integrationOAuthRoutes); // Integration OAuth
+app.use('/api/jotform', jotformRoutes); // JotForm Migration
 
 // Rota de health check
 app.get('/api/health', (_req, res) => {

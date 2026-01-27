@@ -4,7 +4,8 @@ import { Sidebar } from '../components/dashboard/Sidebar'
 import { HeroSection } from '../components/dashboard/HeroSection'
 import { NavigationCards } from '../components/dashboard/NavigationCards'
 import { QuickStats } from '../components/dashboard/QuickStats'
-import { LoadingSpinner, ErrorToast, useErrorToast } from '@japhub/shared'
+import { ErrorToast, useErrorToast } from '@japhub/shared'
+import { PageTransition, LoadingState, StatsCardSkeletonGrid } from '../components/ui'
 import { dashboardApi } from '../services/dashboardApi'
 
 export const MainDashboard: React.FC = () => {
@@ -49,11 +50,8 @@ export const MainDashboard: React.FC = () => {
     }
   }
 
-  if (isLoading) {
-    return <LoadingSpinner />
-  }
-
   return (
+    <PageTransition>
     <div className="min-h-screen bg-japhub-gray-light">
       <div className="flex">
         <Sidebar user={user} />
@@ -61,6 +59,42 @@ export const MainDashboard: React.FC = () => {
           <main className="flex-1 overflow-y-auto">
             <div className="p-6 lg:p-8 xl:p-10">
               <div className="max-w-7xl mx-auto space-y-8">
+                  {isLoading ? (
+                    <>
+                      {/* Hero Section Skeleton */}
+                      <div className="relative">
+                        <div className="card p-8 lg:p-10">
+                          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+                            <div className="flex items-start gap-5">
+                              <div className="w-16 h-16 lg:w-20 lg:h-20 rounded-2xl bg-gray-200 animate-pulse" />
+                              <div className="space-y-3">
+                                <div className="h-12 w-64 bg-gray-200 rounded-lg animate-pulse" />
+                                <div className="h-6 w-80 bg-gray-200 rounded-lg animate-pulse" />
+                              </div>
+                            </div>
+                            <div className="flex gap-4">
+                              <div className="h-24 w-36 bg-gray-200 rounded-2xl animate-pulse" />
+                              <div className="h-24 w-36 bg-gray-200 rounded-2xl animate-pulse" />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Quick Stats Skeleton */}
+                      <StatsCardSkeletonGrid count={4} />
+
+                      {/* Navigation Cards Skeleton */}
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div className="card p-8">
+                          <div className="h-64 bg-gray-200 rounded-2xl animate-pulse" />
+                        </div>
+                        <div className="card p-8">
+                          <div className="h-64 bg-gray-200 rounded-2xl animate-pulse" />
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
                 {/* Hero Section */}
                 <HeroSection user={user} stats={stats} />
 
@@ -69,6 +103,8 @@ export const MainDashboard: React.FC = () => {
 
                 {/* Navigation Cards */}
                 <NavigationCards stats={stats} />
+                    </>
+                  )}
               </div>
             </div>
           </main>
@@ -76,5 +112,6 @@ export const MainDashboard: React.FC = () => {
       </div>
       <ErrorToast error={errorToast} onDismiss={dismissError} />
     </div>
+    </PageTransition>
   )
 }

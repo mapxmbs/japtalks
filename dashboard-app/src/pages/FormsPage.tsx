@@ -11,6 +11,7 @@ import { StatsCard } from '../components/ui/StatsCard'
 import { SearchBar } from '../components/ui/SearchBar'
 import { FilterTabs } from '../components/ui/FilterTabs'
 import { EmptyState } from '../components/ui/EmptyState'
+import { PageTransition, StatsCardSkeletonGrid } from '../components/ui'
 import { 
   Clock,
   CheckCircle,
@@ -79,55 +80,9 @@ export const FormsPage: React.FC = () => {
   const loadForms = async () => {
     try {
       setIsLoading(true)
-      const formsData = await dashboardApi.getForms()
-      
-      // OTIMIZAÇÃO: Carregar estatísticas de forma mais eficiente
-      // TODO: Backend deveria retornar stats junto com os forms
-      // Por enquanto, carregamos apenas um resumo
-      const formsWithStats = await Promise.all(
-        formsData.map(async (form) => {
-          try {
-            // Busca apenas o count, não todos os dados
-            const submissions = await dashboardApi.getFormResponses(form.id, user?.id)
-            
-            // Calcula estatísticas
-            const today = new Date().toDateString()
-            const stats = {
-              total: submissions.length,
-              pending: submissions.filter(s => s.status === 'pending').length,
-              approved: submissions.filter(s => s.status === 'approved').length,
-              rejected: submissions.filter(s => s.status === 'rejected').length,
-              unread: submissions.filter(s => (s as any).isNew === true).length,
-              todaySubmissions: submissions.filter(s => {
-                try {
-                  if (!s.submittedAt) return false
-                  const submittedDate = new Date(s.submittedAt)
-                  if (isNaN(submittedDate.getTime())) return false
-                  return submittedDate.toDateString() === today
-                } catch {
-                  return false
-                }
-              }).length
-            }
-            
-            return { ...form, stats }
-          } catch (error) {
-            // Se falhar, retorna form sem stats
-            console.error('Erro ao carregar stats do form:', form.id, error)
-            return {
-              ...form,
-              stats: {
-                total: form._count?.submissions || 0,
-                pending: 0,
-                approved: 0,
-                rejected: 0,
-                unread: 0,
-                todaySubmissions: 0
-              }
-            }
-          }
-        })
-      )
+      // OTIMIZAÇÃO: Backend agora retorna stats junto com os forms
+      // Isso evita N+1 queries (uma query por form)
+      const formsWithStats = await dashboardApi.getForms(true)
       
       setForms(formsWithStats)
     } catch (error) {
@@ -185,54 +140,59 @@ export const FormsPage: React.FC = () => {
   }, [forms])
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#F0EFEE' }}>
-      <div className="flex">
-        <Sidebar user={user} />
-        <div className="flex-1 flex flex-col">
-          <main className="flex-1 p-4 md:p-8">
-            <div className="max-w-7xl mx-auto">
-              {/* Header */}
-              <div className="mb-8">
-                <div className="mb-6">
-                  <h1 className="text-2xl font-bold mb-1" style={{ color: '#000000' }}>
-                    Meus Formulários
-                  </h1>
-                  <p className="text-sm" style={{ color: '#827F7F' }}>
-                    Gerencie todos os seus formulários e submissões
-                  </p>
-                </div>
+    <PageTransition>
+      <div className="min-h-screen" style={{ backgroundColor: '#F0EFEE' }}>
+        <div className="flex">
+          <Sidebar user={user} />
+          <div className="flex-1 flex flex-col">
+            <main className="flex-1 p-4 md:p-8">
+              <div className="max-w-7xl mx-auto">
+                {/* Header */}
+                <div className="mb-8">
+                  <div className="mb-6">
+                    <h1 className="text-2xl font-bold mb-1" style={{ color: '#000000' }}>
+                      Meus Formulários
+                    </h1>
+                    <p className="text-sm" style={{ color: '#827F7F' }}>
+                      Gerencie todos os seus formulários e submissões
+                    </p>
+                  </div>
 
-                {/* Estatísticas Rápidas - Usando StatsCard */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                  <StatsCard
-                    icon={FileText}
-                    label="Formulários"
-                    value={isLoading ? '...' : overallStats.totalForms}
-                    variant="neutral"
-                  />
-                  
-                  <StatsCard
-                    icon={TrendingUp}
-                    label="Submissões"
-                    value={isLoading ? '...' : overallStats.totalSubmissions}
-                    variant="success"
-                  />
-                  
-                  <StatsCard
-                    icon={Clock}
-                    label="Pendentes"
-                    value={isLoading ? '...' : overallStats.totalPending}
-                    variant="neutral"
-                  />
-                  
-                  <StatsCard
-                    icon={CheckCircle}
-                    label="Com Aprovação"
-                    value={isLoading ? '...' : overallStats.formsWithApproval}
-                    variant="success"
-                  />
+                  {/* Estatísticas Rápidas - Usando StatsCard */}
+                  {isLoading ? (
+                    <StatsCardSkeletonGrid count={4} />
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                      <StatsCard
+                        icon={FileText}
+                        label="Formulários"
+                        value={overallStats.totalForms}
+                        variant="neutral"
+                      />
+                      
+                      <StatsCard
+                        icon={TrendingUp}
+                        label="Submissões"
+                        value={overallStats.totalSubmissions}
+                        variant="success"
+                      />
+                      
+                      <StatsCard
+                        icon={Clock}
+                        label="Pendentes"
+                        value={overallStats.totalPending}
+                        variant="neutral"
+                      />
+                      
+                      <StatsCard
+                        icon={CheckCircle}
+                        label="Com Aprovação"
+                        value={overallStats.formsWithApproval}
+                        variant="success"
+                      />
+                    </div>
+                  )}
                 </div>
-              </div>
 
               {/* Search Bar - Usando SearchBar Component */}
               <div className="mb-6">
@@ -320,12 +280,13 @@ export const FormsPage: React.FC = () => {
                   ))}
                 </div>
               )}
-            </div>
-          </main>
+              </div>
+            </main>
+          </div>
         </div>
+        <ErrorToast error={errorToast} onDismiss={dismissError} />
       </div>
-      <ErrorToast error={errorToast} onDismiss={dismissError} />
-    </div>
+    </PageTransition>
   )
 }
 

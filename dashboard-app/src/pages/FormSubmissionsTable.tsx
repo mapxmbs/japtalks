@@ -3,9 +3,11 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { usePermissions } from '../contexts/PermissionContext'
 import { Sidebar } from '../components/dashboard/Sidebar'
-import { LoadingSpinner, ErrorToast, useErrorToast } from '@japhub/shared'
+import { ErrorToast, useErrorToast } from '@japhub/shared'
+import { PageTransition, TableSkeleton } from '../components/ui'
 import { FormSubmission } from '../types/form'
 import { dashboardApi } from '../services/dashboardApi'
+import { exportData } from '../utils/exportUtils'
 import { 
   ArrowLeft, 
   Edit2, 
@@ -18,6 +20,7 @@ import {
   Filter,
   Search
 } from 'lucide-react'
+import toast from 'react-hot-toast'
 
 interface Form {
   id: string
@@ -41,6 +44,7 @@ export const FormSubmissionsTable: React.FC = () => {
   const [editData, setEditData] = useState<Record<string, any>>({})
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all')
+  const [showExportMenu, setShowExportMenu] = useState(false)
 
   useEffect(() => {
     if (isAuthenticated && hasPermission('view_responses')) {
@@ -155,9 +159,92 @@ export const FormSubmissionsTable: React.FC = () => {
     }
   }
 
-  const handleExport = () => {
-    // TODO: Implementar exportação
-    console.log('Exportar dados:', filteredSubmissions)
+  const handleExport = (format: 'excel' | 'csv' | 'pdf' | 'json' = 'excel') => {
+    if (filteredSubmissions.length === 0) {
+      toast.error('Não há dados para exportar')
+      return
+    }
+
+    try {
+      // Preparar colunas para exportação
+      const fieldKeys = getFieldKeys()
+      const columns = [
+        {
+          id: 'id',
+          label: 'ID',
+          key: 'id',
+          visible: true
+        },
+        {
+          id: 'submitter',
+          label: 'Enviado por',
+          key: 'submitter.name',
+          visible: true
+        },
+        {
+          id: 'submitterEmail',
+          label: 'E-mail',
+          key: 'submitter.email',
+          visible: true
+        },
+        {
+          id: 'status',
+          label: 'Status',
+          key: 'status',
+          type: 'status',
+          visible: true
+        },
+        {
+          id: 'submittedAt',
+          label: 'Data de Envio',
+          key: 'submittedAt',
+          type: 'date',
+          visible: true
+        },
+        {
+          id: 'approvedAt',
+          label: 'Data de Aprovação',
+          key: 'approvedAt',
+          type: 'date',
+          visible: true
+        },
+        // Adicionar campos dinâmicos do formulário
+        ...fieldKeys.map(key => ({
+          id: key,
+          label: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+          key: `submissionData.${key}`,
+          visible: true
+        }))
+      ]
+
+      // Preparar dados para exportação
+      const exportDataArray = filteredSubmissions.map(sub => ({
+        id: sub.id,
+        submitter: sub.submitter,
+        status: sub.status,
+        submittedAt: sub.submittedAt,
+        approvedAt: sub.approvedAt,
+        submissionData: sub.submissionData
+      }))
+
+      const filename = `submissoes_${form?.title?.replace(/[^a-z0-9]/gi, '_') || 'formulario'}`
+      const title = `Submissões - ${form?.title || 'Formulário'}`
+
+      // Exportar no formato selecionado
+      exportData(
+        exportDataArray,
+        columns,
+        format,
+        filename,
+        title
+      )
+
+      setShowExportMenu(false)
+      toast.success(`Exportação para ${format.toUpperCase()} iniciada com sucesso!`)
+    } catch (error) {
+      console.error('Erro ao exportar:', error)
+      toast.error('Erro ao exportar dados. Tente novamente.')
+    }
   }
 
   const formatDate = (dateString: string | undefined | null) => {
@@ -231,36 +318,41 @@ export const FormSubmissionsTable: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <LoadingSpinner />
-      </div>
+      <PageTransition>
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+          <TableSkeleton rows={5} cols={4} />
+        </div>
+      </PageTransition>
     )
   }
 
   if (!form) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Formulário não encontrado</h2>
-          <button
-            onClick={() => navigate('/responses')}
-            className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Voltar para Formulários
-          </button>
+      <PageTransition>
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">Formulário não encontrado</h2>
+            <button
+              onClick={() => navigate('/responses')}
+              className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Voltar para Formulários
+            </button>
+          </div>
         </div>
-      </div>
+      </PageTransition>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="flex">
-        <Sidebar user={user} />
-        <div className="flex-1 flex flex-col">
-          <main className="flex-1 p-6">
-            <div className="max-w-7xl mx-auto">
+    <PageTransition>
+      <div className="min-h-screen bg-gray-50">
+        <div className="flex">
+          <Sidebar user={user} />
+          <div className="flex-1 flex flex-col">
+            <main className="flex-1 p-6">
+              <div className="max-w-7xl mx-auto">
               {/* Header com Breadcrumb */}
               <div className="mb-8">
                 <button
@@ -282,13 +374,56 @@ export const FormSubmissionsTable: React.FC = () => {
                       </p>
                     )}
                   </div>
-                  <button
-                    onClick={handleExport}
-                    className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
-                  >
-                    <Download className="w-4 h-4 mr-2" />
-                    Exportar
-                  </button>
+                  <div className="relative">
+                    <button
+                      onClick={() => setShowExportMenu(!showExportMenu)}
+                      className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Exportar
+                    </button>
+                    
+                    {showExportMenu && (
+                      <>
+                        <div 
+                          className="fixed inset-0 z-10" 
+                          onClick={() => setShowExportMenu(false)}
+                        />
+                        <div className="absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-20">
+                          <div className="py-1" role="menu">
+                            <button
+                              onClick={() => handleExport('excel')}
+                              className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                              role="menuitem"
+                            >
+                              📊 Excel (.xlsx)
+                            </button>
+                            <button
+                              onClick={() => handleExport('csv')}
+                              className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                              role="menuitem"
+                            >
+                              📄 CSV (.csv)
+                            </button>
+                            <button
+                              onClick={() => handleExport('pdf')}
+                              className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                              role="menuitem"
+                            >
+                              📑 PDF (.pdf)
+                            </button>
+                            <button
+                              onClick={() => handleExport('json')}
+                              className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                              role="menuitem"
+                            >
+                              📋 JSON (.json)
+                            </button>
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -518,12 +653,13 @@ export const FormSubmissionsTable: React.FC = () => {
                   </div>
                 )}
               </div>
-            </div>
-          </main>
+              </div>
+            </main>
+          </div>
         </div>
       </div>
       <ErrorToast error={errorToast} onDismiss={dismissError} />
-    </div>
+    </PageTransition>
   )
 }
 

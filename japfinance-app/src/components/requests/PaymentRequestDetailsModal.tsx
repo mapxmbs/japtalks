@@ -98,7 +98,8 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
     const fetchFullRequest = async () => {
       try {
-        const full = await japFinanceApi.getRequest(request.id);
+        // Usar modo 'modal' para include mais leve (otimização)
+        const full = await japFinanceApi.getRequest(request.id, 'modal');
         // Só atualizar se ainda estamos carregando o mesmo request (evita race condition)
         if (currentRequestId === request.id || currentRequestId === null) {
           // Garantir que arrays estejam definidos
@@ -197,7 +198,8 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     try {
       setLoadingAttachments(true);
       
-      // Primeiro, verificar se o request já tem attachments (pode vir do backend)
+      // OTIMIZAÇÃO: Usar anexos que já vieram no request (modo modal já inclui attachments)
+      // Só buscar da API se não tiver ou se usuário clicar em "Atualizar"
       let requestAttachments: FileAttachment[] = [];
       if (currentRequest.attachments && Array.isArray(currentRequest.attachments) && currentRequest.attachments.length > 0) {
         requestAttachments = currentRequest.attachments.map((att: any) => ({
@@ -209,68 +211,58 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           size: typeof att.size === 'number' ? att.size : Number(att.size) || 0,
           createdAt: typeof att.createdAt === 'string' ? att.createdAt : new Date(att.createdAt).toISOString(),
         }));
-      }
-      
-      // Sempre buscar anexos da API para garantir dados atualizados e completos
-      try {
-        const apiFiles = await filesApi.getFilesByPaymentRequest(currentRequest.id);
         
-        // Normalizar estrutura retornada pela API para FileAttachment
-        const apiAttachments: FileAttachment[] = (apiFiles || []).map((file: any) => ({
-          id: file.id,
-          filename: file.filename || file.id,
-          originalName: file.originalName || file.filename || 'Arquivo sem nome',
-          path: file.path || '',
-          mimeType: file.mimeType || 'application/octet-stream',
-          size: file.size != null 
-            ? (typeof file.size === 'bigint' || typeof file.size === 'number' 
-                ? Number(file.size) 
-                : parseInt(String(file.size), 10) || 0)
-            : 0,
-          createdAt: file.createdAt 
-            ? (typeof file.createdAt === 'string' 
-                ? file.createdAt 
-                : new Date(file.createdAt).toISOString())
-            : new Date().toISOString(),
-        }));
-        
-        // Combinar anexos do request e da API (evitar duplicatas)
-        const uniqueAttachments = new Map<string, FileAttachment>();
-        
-        // Adicionar anexos do request primeiro
-        requestAttachments.forEach((att) => {
-          uniqueAttachments.set(att.id, att);
-        });
-        
-        // Adicionar anexos da API (sobrescrever se já existir)
-        apiAttachments.forEach((att) => {
-          uniqueAttachments.set(att.id, att);
-        });
-        
-        const allAttachmentsArray = Array.from(uniqueAttachments.values());
-        setAttachments(allAttachmentsArray);
-        
-        // Log para debug
-        if (allAttachmentsArray.length > 0) {
-          console.log(`✅ ${allAttachmentsArray.length} anexo(s) encontrado(s) para a solicitação ${currentRequest.id}`);
-        } else {
-          console.log(`ℹ️ Nenhum anexo encontrado para a solicitação ${currentRequest.id}`);
-        }
-      } catch (apiError: any) {
-        console.error('Erro ao buscar anexos da API:', apiError);
-        
-        // Se a API falhar, usar anexos do request se disponíveis
+        // Se já tem anexos do request, usar eles e não fazer chamada extra
+        setAttachments(requestAttachments);
         if (requestAttachments.length > 0) {
-          setAttachments(requestAttachments);
-          console.log(`⚠️ Usando ${requestAttachments.length} anexo(s) do request (API falhou)`);
-        } else {
-          setAttachments([]);
+          console.log(`✅ ${requestAttachments.length} anexo(s) carregado(s) do cache para ${currentRequest.id}`);
         }
-        
-        // Só mostrar erro se não for 404 (arquivo não encontrado é ok)
-        if (apiError?.response?.status && apiError.response.status !== 404) {
-          const errorMessage = apiError?.response?.data?.message || apiError?.message || 'Erro desconhecido';
-          toast.error(`Não foi possível carregar os anexos: ${errorMessage}`);
+      } else {
+        // Só buscar da API se não tiver anexos no request
+        try {
+          const apiFiles = await filesApi.getFilesByPaymentRequest(currentRequest.id);
+          
+          const apiAttachments: FileAttachment[] = (apiFiles || []).map((file: any) => ({
+            id: file.id,
+            filename: file.filename || file.id,
+            originalName: file.originalName || file.filename || 'Arquivo sem nome',
+            path: file.path || '',
+            mimeType: file.mimeType || 'application/octet-stream',
+            size: file.size != null 
+              ? (typeof file.size === 'bigint' || typeof file.size === 'number' 
+                  ? Number(file.size) 
+                  : parseInt(String(file.size), 10) || 0)
+              : 0,
+            createdAt: file.createdAt 
+              ? (typeof file.createdAt === 'string' 
+                  ? file.createdAt 
+                  : new Date(file.createdAt).toISOString())
+              : new Date().toISOString(),
+          }));
+          
+          setAttachments(apiAttachments);
+          
+          if (apiAttachments.length > 0) {
+            console.log(`✅ ${apiAttachments.length} anexo(s) buscado(s) da API para ${currentRequest.id}`);
+          } else {
+            console.log(`ℹ️ Nenhum anexo encontrado para ${currentRequest.id}`);
+          }
+        } catch (apiError: any) {
+          console.error('Erro ao buscar anexos da API:', apiError);
+          
+          // Se a API falhar, usar anexos do request se disponíveis
+          if (requestAttachments.length > 0) {
+            setAttachments(requestAttachments);
+            console.log(`⚠️ Usando ${requestAttachments.length} anexo(s) do request (API falhou)`);
+          } else {
+            setAttachments([]);
+          }
+          
+          // Só mostrar erro se não for 404 (arquivo não encontrado é ok)
+          if (apiError?.response?.status && apiError.response.status !== 404) {
+            const errorMessage = apiError?.response?.data?.message || apiError?.message || 'Erro desconhecido';
+            toast.error(`Não foi possível carregar os anexos: ${errorMessage}`);
+          }
         }
       }
     } catch (error: any) {

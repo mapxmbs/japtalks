@@ -1,4 +1,4 @@
-export type FormFieldType = 'text' | 'email' | 'number' | 'date' | 'select' | 'textarea' | 'file' | 'signature' | 'table' | 'checkbox' | 'radio' | 'rating' | 'url' | 'phone' | 'cep' | 'cpf' | 'cnpj';
+export type FormFieldType = 'text' | 'email' | 'number' | 'date' | 'time' | 'datetime' | 'select' | 'textarea' | 'file' | 'signature' | 'table' | 'checkbox' | 'radio' | 'rating' | 'url' | 'phone' | 'cep' | 'cpf' | 'cnpj' | 'geolocation' | 'address';
 
 export type MaskType = 'cpf' | 'cnpj' | 'cep' | 'phone' | 'date' | 'time' | 'currency' | 'none';
 
@@ -6,6 +6,7 @@ export interface FormField {
   id: string;
   type: FormFieldType;
   label: string;
+  name?: string; // Nome único do campo (usado para popular campos via URL e passar dados entre formulários)
   placeholder?: string;
   required: boolean;
   options?: string[];
@@ -61,11 +62,20 @@ export interface FormField {
     maxDate?: string;
     disableWeekends?: boolean;
     disabledDates?: string[];
+    // Time/DateTime specific
+    includeTime?: boolean;
+    timeFormat?: '12' | '24';
     // Select/Radio/Checkbox specific
     allowOther?: boolean;
     sortAlphabetically?: boolean;
     minSelections?: number;
     maxSelections?: number;
+    // Geolocation specific
+    autoCapture?: boolean;
+    allowManualInput?: boolean;
+    // Signature specific
+    signatureWidth?: number;
+    signatureHeight?: number;
   };
 }
 
@@ -101,6 +111,14 @@ export interface Form {
     notifySubmitter: boolean;
     approvalTimeoutHours?: number;
     approverMessage?: string;
+  };
+  stats?: {
+    total: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+    unread: number;
+    todaySubmissions: number;
   };
 }
 

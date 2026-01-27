@@ -49,11 +49,11 @@ export const PaymentRequestHistoryModal = ({
 
   useEffect(() => {
     if (isOpen && request) {
-      // Sempre buscar detalhes completos para garantir que temos o histórico mais atualizado
+      // OTIMIZAÇÃO: Usar modo modal (mais leve) já que só precisamos do histórico
       const fetchFullRequest = async () => {
         try {
           setIsLoading(true);
-          const full = await japFinanceApi.getRequest(request.id);
+          const full = await japFinanceApi.getRequest(request.id, 'modal');
           // Garantir que o statusHistory seja um array
           if (full && !Array.isArray(full.statusHistory)) {
             full.statusHistory = [];

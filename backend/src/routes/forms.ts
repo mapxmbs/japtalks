@@ -9,46 +9,132 @@ const router = Router();
 // GET /api/forms
 router.get('/', authenticateToken, async (req: Request, res: Response) => {
   try {
-    const { page = 1, limit = 10, isPublished, isActive } = req.query;
+    const { page = 1, limit, isPublished, isActive, include } = req.query;
     
-    const skip = (Number(page) - 1) * Number(limit);
-    const take = Number(limit);
+    // Se limit não for especificado, buscar todos os formulários (sem limite)
+    const limitValue = limit ? Number(limit) : undefined;
+    const skip = limitValue ? (Number(page) - 1) * limitValue : 0;
+    const includeStats = include === 'stats';
     
     // Construir filtros
     const where: any = {};
     if (isPublished !== undefined) where.isPublished = isPublished === 'true';
     if (isActive !== undefined) where.isActive = isActive === 'true';
     
+    // Construir query do Prisma (sem take se não houver limite)
+    const findManyOptions: any = {
+      where,
+      skip,
+      include: {
+        creator: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    };
+    
+    if (limitValue !== undefined) {
+      findManyOptions.take = limitValue;
+    }
+    
     // Buscar formulários com paginação
     const [forms, total] = await Promise.all([
-      prisma.form.findMany({
-        where,
-        skip,
-        take,
-        include: {
-          creator: {
-            select: {
-              id: true,
-              name: true,
-              email: true
-            }
-          }
-        },
-        orderBy: {
-          createdAt: 'desc'
-        }
-      }),
+      prisma.form.findMany(findManyOptions),
       prisma.form.count({ where })
     ]);
 
+    // Se include=stats, buscar estatísticas de todas as submissões de uma vez
+    let formsWithStats = forms;
+    if (includeStats && forms.length > 0) {
+      const formIds = forms.map(f => f.id);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const todayEnd = new Date(today);
+      todayEnd.setHours(23, 59, 59, 999);
+
+      // Query otimizada: buscar todas as estatísticas de uma vez
+      const statsData = await prisma.formSubmission.groupBy({
+        by: ['formId', 'status'],
+        where: {
+          formId: { in: formIds }
+        },
+        _count: {
+          id: true
+        }
+      });
+
+      // Contar submissões de hoje
+      const todaySubmissions = await prisma.formSubmission.groupBy({
+        by: ['formId'],
+        where: {
+          formId: { in: formIds },
+          createdAt: {
+            gte: today,
+            lte: todayEnd
+          }
+        },
+        _count: {
+          id: true
+        }
+      });
+
+      // Criar mapas para acesso rápido
+      const statsMap = new Map<string, { pending: number; approved: number; rejected: number; total: number }>();
+      const todayMap = new Map<string, number>();
+
+      // Inicializar mapas
+      formIds.forEach(id => {
+        statsMap.set(id, { pending: 0, approved: 0, rejected: 0, total: 0 });
+        todayMap.set(id, 0);
+      });
+
+      // Preencher estatísticas por status
+      statsData.forEach(stat => {
+        const formStats = statsMap.get(stat.formId);
+        if (formStats) {
+          formStats.total += stat._count.id;
+          if (stat.status === 'pending') formStats.pending = stat._count.id;
+          if (stat.status === 'approved') formStats.approved = stat._count.id;
+          if (stat.status === 'rejected') formStats.rejected = stat._count.id;
+        }
+      });
+
+      // Preencher submissões de hoje
+      todaySubmissions.forEach(stat => {
+        todayMap.set(stat.formId, stat._count.id);
+      });
+
+      // Adicionar stats aos forms
+      formsWithStats = forms.map(form => {
+        const stats = statsMap.get(form.id) || { pending: 0, approved: 0, rejected: 0, total: 0 };
+        return {
+          ...form,
+          stats: {
+            total: stats.total,
+            pending: stats.pending,
+            approved: stats.approved,
+            rejected: stats.rejected,
+            unread: 0, // TODO: Implementar lógica de "não lido" se necessário
+            todaySubmissions: todayMap.get(form.id) || 0
+          }
+        };
+      });
+    }
+
     return res.json({
       success: true,
-      data: forms,
+      data: formsWithStats,
       pagination: {
         page: Number(page),
-        limit: Number(limit),
+        limit: limitValue || total,
         total: Number(total),
-        pages: Math.ceil(Number(total) / Number(limit))
+        pages: limitValue ? Math.ceil(Number(total) / limitValue) : 1
       }
     });
   } catch (error) {
@@ -609,16 +695,52 @@ router.get('/stats/batch', authenticateToken, async (req: Request, res: Response
   try {
     const { formIds } = req.query;
     
-    if (!formIds || !Array.isArray(formIds)) {
+    // Log para debug
+    logger.debug('Stats batch request', {
+      formIds,
+      formIdsType: typeof formIds,
+      isArray: Array.isArray(formIds),
+      query: req.query
+    });
+    
+    if (!formIds) {
+      logger.warn('Stats batch: formIds não fornecido');
       return res.status(400).json({
         success: false,
-        message: 'formIds é obrigatório e deve ser um array'
+        message: 'formIds é obrigatório'
+      });
+    }
+    
+    // Normalizar formIds para array
+    let formIdsArray: string[] = [];
+    
+    if (Array.isArray(formIds)) {
+      formIdsArray = formIds as string[];
+    } else if (typeof formIds === 'string') {
+      // Se for string, pode ser separada por vírgula ou ser um único ID
+      formIdsArray = formIds.split(',').map(id => id.trim()).filter(id => id.length > 0);
+    } else {
+      logger.warn('Stats batch: formIds em formato inválido', {
+        formIds,
+        type: typeof formIds
+      });
+      return res.status(400).json({
+        success: false,
+        message: 'formIds deve ser um array ou string separada por vírgulas'
+      });
+    }
+    
+    if (formIdsArray.length === 0) {
+      logger.warn('Stats batch: formIds vazio após normalização');
+      return res.status(400).json({
+        success: false,
+        message: 'formIds não pode estar vazio'
       });
     }
     
     const statsMap: Record<string, any> = {};
     
-    for (const formId of formIds as string[]) {
+    for (const formId of formIdsArray) {
       const form = await prisma.form.findUnique({
         where: { id: formId }
       });

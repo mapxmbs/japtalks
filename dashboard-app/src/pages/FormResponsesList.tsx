@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { usePermissions } from '../contexts/PermissionContext'
 import { Sidebar } from '../components/dashboard/Sidebar'
-import { LoadingSpinner, ErrorToast, useErrorToast } from '@japhub/shared'
+import { ErrorToast, useErrorToast } from '@japhub/shared'
+import { PageTransition, ListSkeleton } from '../components/ui'
 import { dashboardApi } from '../services/dashboardApi'
 import { FileText, Clock, CheckCircle, XCircle, ChevronRight, Search } from 'lucide-react'
 
@@ -92,17 +93,10 @@ export const FormResponsesList: React.FC = () => {
     )
   }
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <LoadingSpinner />
-      </div>
-    )
-  }
-
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="flex">
+    <PageTransition>
+      <div className="min-h-screen bg-gray-50">
+        <div className="flex">
         <Sidebar user={user} />
         <div className="flex-1 flex flex-col">
           <main className="flex-1 p-6">
@@ -228,7 +222,8 @@ export const FormResponsesList: React.FC = () => {
         </div>
       </div>
       <ErrorToast error={errorToast} onDismiss={dismissError} />
-    </div>
+      </div>
+    </PageTransition>
   )
 }
 
