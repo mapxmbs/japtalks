@@ -225,8 +225,10 @@ export const AccountsPaidPage = () => {
         hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
         currentPageNum++;
 
-        if (allRequests.length >= 10000) {
+        // OTIMIZAÇÃO: Limitar a 500 itens para relatórios (melhor performance)
+        if (allRequests.length >= 500) {
           hasMore = false;
+          toast.info('Relatório limitado aos primeiros 500 registros para melhor performance.');
         }
       }
 
