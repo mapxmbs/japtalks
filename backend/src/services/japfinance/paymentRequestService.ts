@@ -1136,55 +1136,6 @@ export class JAPFinanceService {
    * Retorna resumo/contagens para otimizar abas e totais no frontend
    * Evita loops paginados - frontend chama isso 1x para ter totais
    */
-  /**
-   * Buscar contadores rápidos por status (apenas COUNT, sem carregar registros)
-   * SUPER OTIMIZADO - usa apenas GROUP BY no SQL
-   */
-  static async getRequestCountsByStatus(
-    filters: { status?: string[]; search?: string; excludePaymentMethod?: string },
-    userId?: string,
-    canViewAllRequests?: boolean
-  ) {
-    const where: Prisma.PaymentRequestWhereInput = {};
-
-    // Aplicar filtros básicos
-    if (filters.status && filters.status.length > 0) {
-      where.status = { in: filters.status as PaymentRequestStatusEnum[] };
-    }
-
-    if (filters.search) {
-      where.OR = [
-        { id: { contains: filters.search, mode: 'insensitive' } },
-        { supplierName: { contains: filters.search, mode: 'insensitive' } },
-        { description: { contains: filters.search, mode: 'insensitive' } },
-      ];
-    }
-
-    if (filters.excludePaymentMethod) {
-      where.paymentMethod = { not: filters.excludePaymentMethod as PaymentMethodEnum };
-    }
-
-    // Permissões
-    if (userId && !canViewAllRequests) {
-      where.requesterId = userId;
-    }
-
-    // Buscar apenas contagens por status (SQL: SELECT status, COUNT(*) GROUP BY status)
-    const countsByStatus = await prisma.paymentRequest.groupBy({
-      by: ['status'],
-      where,
-      _count: { id: true },
-    });
-
-    // Transformar em objeto mais fácil de usar
-    const result: Record<string, number> = {};
-    countsByStatus.forEach(item => {
-      result[item.status] = item._count.id;
-    });
-
-    return result;
-  }
-
   static async getPaymentRequestsSummary(
     filters: ListPaymentRequestsInput,
     userId?: string,
