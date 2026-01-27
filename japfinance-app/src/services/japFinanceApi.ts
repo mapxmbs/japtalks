@@ -109,8 +109,31 @@ export const japFinanceApi = {
     return data;
   },
 
-  async getRequest(id: string): Promise<PaymentRequest> {
-    const { data } = await api.get<{ success: boolean; data: PaymentRequest }>(`/api/japfinance/requests/${id}`);
+  async getRequest(id: string, viewMode: 'full' | 'modal' = 'full'): Promise<PaymentRequest> {
+    const { data } = await api.get<{ success: boolean; data: PaymentRequest }>(`/api/japfinance/requests/${id}`, {
+      params: viewMode === 'modal' ? { view: 'modal' } : undefined
+    });
+    return data.data;
+  },
+
+  async getRequestsSummary(
+    query?: ListPaymentRequestsQuery,
+    signal?: AbortSignal
+  ): Promise<{
+    total: number;
+    totalAmount: number;
+    countsByStatus: Array<{ status: string; count: number; amount: number }>;
+    tabs: {
+      pending: number;
+      completed: number;
+      inProgress: number;
+      all: number;
+    };
+  }> {
+    const { data } = await api.get<{ success: boolean; data: any }>('/api/japfinance/requests/summary', {
+      params: normalizeQuery(query),
+      signal,
+    });
     return data.data;
   },
 

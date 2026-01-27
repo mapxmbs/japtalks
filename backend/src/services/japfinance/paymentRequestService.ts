@@ -1121,13 +1121,146 @@ export class JAPFinanceService {
     return requestPromise;
   }
 
-  static async getPaymentRequestById(id: string) {
+  static async getPaymentRequestById(id: string, viewMode: 'full' | 'modal' = 'full') {
+    const includeToUse = viewMode === 'modal' ? PAYMENT_REQUEST_LIST_INCLUDE : PAYMENT_REQUEST_INCLUDE;
+    
     const request = await prisma.paymentRequest.findUnique({
       where: { id },
-      include: PAYMENT_REQUEST_INCLUDE
+      include: includeToUse
     });
 
     return mapPaymentRequest(request);
+  }
+
+  /**
+   * Retorna resumo/contagens para otimizar abas e totais no frontend
+   * Evita loops paginados - frontend chama isso 1x para ter totais
+   */
+  static async getPaymentRequestsSummary(
+    filters: ListPaymentRequestsInput,
+    userId?: string,
+    canViewAllRequests?: boolean,
+    excludeCardExpenses: boolean = true,
+    canViewAllCostCenters?: boolean,
+    moduleName?: 'japfinance' | 'jappay'
+  ) {
+    const where = buildBaseWhere(filters);
+
+    // Excluir despesas de cartão
+    if (excludeCardExpenses && !filters.paymentMethod && !filters.excludePaymentMethod) {
+      where.paymentMethod = { not: 'CARD' };
+    }
+
+    // Aplicar mesma lógica de permissões do listPaymentRequests
+    if (userId && !canViewAllRequests) {
+      if (where.departmentId) {
+        delete where.departmentId;
+      }
+      where.requesterId = userId;
+    } else if (userId && canViewAllRequests && !canViewAllCostCenters && moduleName) {
+      const { ModulePermissionService } = await import('../modulePermissionService');
+      const permission = await ModulePermissionService.getUserModulePermissions(userId, moduleName);
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      });
+      
+      const departmentIds = await ModulePermissionService.getUserDepartmentIds(
+        userId, 
+        moduleName, 
+        permission, 
+        user?.role
+      );
+      
+      if (departmentIds.length > 0) {
+        if (where.OR) {
+          const existingOR = where.OR;
+          where.AND = [
+            { OR: existingOR },
+            { OR: [
+              { departmentId: { in: departmentIds } },
+              { requesterId: userId }
+            ]}
+          ];
+          delete where.OR;
+        } else {
+          where.OR = [
+            { departmentId: { in: departmentIds } },
+            { requesterId: userId }
+          ];
+        }
+      } else {
+        where.requesterId = userId;
+      }
+    }
+
+    // Buscar contagens por status em paralelo
+    const [
+      countsByStatus,
+      totalAmount,
+      pendingRequests,
+      completedRequests,
+      inProgressRequests
+    ] = await Promise.all([
+      // GroupBy status
+      prisma.paymentRequest.groupBy({
+        by: ['status'],
+        where,
+        _count: { id: true },
+        _sum: { grossAmount: true }
+      }),
+      // Soma total
+      prisma.paymentRequest.aggregate({
+        where,
+        _sum: { grossAmount: true },
+        _count: { id: true }
+      }),
+      // Pendentes (SCHEDULED com parcelas não pagas)
+      prisma.paymentRequest.count({
+        where: {
+          ...where,
+          status: 'SCHEDULED'
+        }
+      }),
+      // Concluídos (PAID/CLOSED)
+      prisma.paymentRequest.count({
+        where: {
+          ...where,
+          status: { in: ['PAID', 'CLOSED'] }
+        }
+      }),
+      // Em andamento (SCHEDULED com parcelas pagas)
+      prisma.paymentRequest.findMany({
+        where: {
+          ...where,
+          status: 'SCHEDULED',
+          installments: {
+            some: {
+              paidAt: { not: null }
+            }
+          }
+        },
+        select: { id: true }
+      })
+    ]);
+
+    // Montar resposta
+    return {
+      total: totalAmount._count.id || 0,
+      totalAmount: Number(totalAmount._sum.grossAmount || 0),
+      countsByStatus: countsByStatus.map(item => ({
+        status: item.status,
+        count: item._count.id,
+        amount: Number(item._sum.grossAmount || 0)
+      })),
+      // Abas específicas (AccountsPayable/AccountsPaid)
+      tabs: {
+        pending: pendingRequests - inProgressRequests.length, // Apenas os que não têm parcela paga
+        completed: completedRequests,
+        inProgress: inProgressRequests.length,
+        all: totalAmount._count.id || 0
+      }
+    };
   }
 
   static async createPaymentRequest(data: CreatePaymentRequestInput, requesterId: string) {

@@ -170,10 +170,68 @@ router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res:
   }
 });
 
+// GET /api/japfinance/requests/summary (deve vir ANTES de /:id para não conflitar)
+router.get('/requests/summary', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    // Reutilizar mesma validação de filtros do /requests
+    const parseResult = ListPaymentRequestsSchema.safeParse(req.query);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        success: false,
+        message: 'Parâmetros inválidos',
+        errors: formatZodError(parseResult.error)
+      });
+    }
+
+    const filters = parseResult.data;
+    const userId = authReq.user?.id;
+    const canViewAllRequests = authReq.modulePermissions?.canViewAllRequests ?? false;
+    const canViewAllCostCenters = authReq.modulePermissions?.canViewAllCostCenters ?? false;
+    const excludeCardExpenses = !parseResult.data.paymentMethod && !parseResult.data.excludePaymentMethod;
+
+    // Usar cache com TTL de 30s para resumos (evita picos de requisições)
+    const { requestsCache, withCache, generateCacheKey } = await import('../utils/cache');
+    const cacheKey = generateCacheKey('requests-summary', {
+      filters,
+      userId,
+      canViewAllRequests,
+      canViewAllCostCenters,
+      excludeCardExpenses
+    });
+
+    const summary = await withCache(
+      requestsCache,
+      cacheKey,
+      () => JAPFinanceService.getPaymentRequestsSummary(
+        filters,
+        userId,
+        canViewAllRequests,
+        excludeCardExpenses,
+        canViewAllCostCenters,
+        'jappay'
+      )
+    );
+
+    return res.json({
+      success: true,
+      data: serializeBigInt(summary)
+    });
+  } catch (error: any) {
+    logger.error('Erro ao buscar resumo de solicitações:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno ao buscar resumo',
+      error: process.env['NODE_ENV'] === 'development' ? error?.message : undefined
+    });
+  }
+});
+
 // GET /api/japfinance/requests/:id
 router.get('/requests/:id', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
+    const { view } = req.query; // Suporte a view=modal ou view=full
 
     if (!id) {
       return res.status(400).json({
@@ -182,7 +240,8 @@ router.get('/requests/:id', requireModuleAccess('jappay'), async (req: Request, 
       });
     }
 
-    const request = await JAPFinanceService.getPaymentRequestById(id);
+    const viewMode = view === 'modal' ? 'modal' : 'full';
+    const request = await JAPFinanceService.getPaymentRequestById(id, viewMode);
 
     if (!request) {
       return res.status(404).json({

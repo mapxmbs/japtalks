@@ -134,23 +134,20 @@ export const AccountsPaidPage = () => {
       // Determinar statuses baseado no filtro selecionado para otimizar a query do backend
       let backendStatusFilter: PaymentRequestStatus[] = [];
       if (statusFilter === 'completed') {
-        // Para aba "Concluídas", buscar apenas PAID e CLOSED
         backendStatusFilter = ['PAID', 'CLOSED'];
       } else if (statusFilter === 'in_progress') {
-        // Para aba "Em Andamento", buscar SCHEDULED (que tem parcelas pagas mas não todas)
         backendStatusFilter = ['SCHEDULED'];
       } else {
-        // Para "Todas", buscar todos os status
         backendStatusFilter = ACCOUNTS_PAID_STATUSES;
       }
       
-      // Buscar com paginação do backend
+      // Buscar lista paginada (não precisa mais buscar tudo)
       const response = await japFinanceApi.listRequests({
         status: backendStatusFilter,
         page,
         limit: 20,
         search: searchTerm || undefined,
-        excludePaymentMethod: 'CARD', // Excluir despesas de cartão (são faturas mensais, não entram no fluxo de pagamento)
+        excludePaymentMethod: 'CARD',
         sortBy: sortBy || 'dueDate',
         sortOrder: sortBy ? sortOrder : 'asc',
         ...advancedFilters,
@@ -161,7 +158,6 @@ export const AccountsPaidPage = () => {
         const hasInstallments = req.installments && req.installments.length > 0;
         const hasPaidInstallments = hasInstallments && req.installments!.some(i => i.paidAt !== null);
         
-        // Se for SCHEDULED, deve ter pelo menos uma parcela paga para aparecer aqui
         if (req.status === 'SCHEDULED') {
           return hasPaidInstallments;
         }
@@ -177,7 +173,7 @@ export const AccountsPaidPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [searchTerm, advancedFilters, sortBy, sortOrder]);
+  }, [statusFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
 
   // Função para buscar todos os dados para relatório (ignorando paginação)
   const fetchAllDataForReport = useCallback(async (): Promise<PaymentRequest[]> => {

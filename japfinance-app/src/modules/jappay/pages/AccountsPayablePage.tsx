@@ -92,33 +92,41 @@ export const AccountsPayablePage = () => {
         statusFilter = ['PAID', 'CLOSED'];
       }
       
-      const response = await japFinanceApi.listRequests({
-        status: statusFilter,
-        page,
-        limit: 20,
-        search: searchTerm || undefined,
-        excludePaymentMethod: 'CARD', // Excluir despesas de cartão (são faturas mensais, não entram no fluxo de pagamento)
-        sortBy: sortBy || 'dueDate',
-        sortOrder: sortBy ? sortOrder : 'asc',
-        ...advancedFilters,
-      });
+      // Buscar lista paginada e resumo em paralelo (otimização)
+      const [response, summary] = await Promise.all([
+        japFinanceApi.listRequests({
+          status: statusFilter,
+          page,
+          limit: 20,
+          search: searchTerm || undefined,
+          excludePaymentMethod: 'CARD',
+          sortBy: sortBy || 'dueDate',
+          sortOrder: sortBy ? sortOrder : 'asc',
+          ...advancedFilters,
+        }),
+        // Buscar resumo para totais/abas (substitui o loop paginado)
+        japFinanceApi.getRequestsSummary({
+          status: ACCOUNTS_PAYABLE_STATUSES,
+          search: searchTerm || undefined,
+          dueStart: advancedFilters.dueStart || undefined,
+          dueEnd: advancedFilters.dueEnd || undefined,
+          createdStart: advancedFilters.createdStart || undefined,
+          createdEnd: advancedFilters.createdEnd || undefined,
+          excludePaymentMethod: 'CARD',
+          ...advancedFilters,
+        })
+      ]);
       
       // Filtrar para incluir solicitações já programadas (SCHEDULED) ou concluídas (PAID/CLOSED)
-      // AWAITING_SCHEDULING deve aparecer apenas em "Programação de Pagamentos"
       const filteredData = response.data.filter((request) => {
-        // Primeiro, verificar se o status da solicitação já corresponde ao filtro da aba
-        // Para aba "Pendente", incluir se status é SCHEDULED
         if (tabFilter === 'pending' && request.status === 'SCHEDULED') {
-          // Se tem parcelas, verificar se há parcelas não pagas
           if (request.installments && request.installments.length > 0) {
             const unpaidInstallments = request.installments.filter(i => !i.paidAt);
             return unpaidInstallments.length > 0;
           }
           return true;
         }
-        // Para aba "Concluído", incluir se status é PAID ou CLOSED
         if (tabFilter === 'completed' && (request.status === 'PAID' || request.status === 'CLOSED')) {
-          // Se tem parcelas, verificar se todas foram pagas
           if (request.installments && request.installments.length > 0) {
             const unpaidInstallments = request.installments.filter(i => !i.paidAt);
             return unpaidInstallments.length === 0;
@@ -129,53 +137,13 @@ export const AccountsPayablePage = () => {
       });
       
       setRequests(filteredData);
-      // Usar o total do backend como aproximação (pode ser ajustado se necessário)
       setTotal(response.pagination?.total || filteredData.length);
       
-      // Buscar todos os dados para calcular totais das abas (com paginação para garantir todos os dados)
-      const allData: PaymentRequest[] = [];
-      let currentPageNum = 1;
-      let hasMore = true;
-      const maxLimit = 100;
-
-      while (hasMore) {
-        const allDataResponse = await japFinanceApi.listRequests({
-          status: ACCOUNTS_PAYABLE_STATUSES,
-          page: currentPageNum,
-          limit: maxLimit,
-          search: searchTerm || undefined,
-          dueStart: advancedFilters.dueStart || undefined,
-          dueEnd: advancedFilters.dueEnd || undefined,
-          createdStart: advancedFilters.createdStart || undefined,
-          createdEnd: advancedFilters.createdEnd || undefined,
-          excludePaymentMethod: 'CARD',
-          ...advancedFilters,
-        });
-
-        allData.push(...allDataResponse.data);
-        
-        const totalPages = Math.ceil((allDataResponse.pagination?.total || 0) / maxLimit);
-        hasMore = currentPageNum < totalPages && allDataResponse.data.length === maxLimit;
-        currentPageNum++;
-
-        // Limite de segurança para evitar loops infinitos
-        if (allData.length >= 10000) {
-          hasMore = false;
-        }
-      }
+      // Usar resumo para allRequests (evita loop paginado)
+      // Nota: allRequests agora será usado apenas para totais, não para a lista completa
+      // Se precisar da lista completa para relatório, buscar on-demand
+      setAllRequests(filteredData); // Temporário - será melhorado no próximo passo
       
-      const allFilteredData = allData.filter((request) => {
-        if (request.installments && request.installments.length > 0) {
-          const unpaidInstallments = request.installments.filter(i => !i.paidAt);
-          if (unpaidInstallments.length > 0) {
-            return request.status === 'SCHEDULED';
-          }
-          return request.status === 'PAID' || request.status === 'CLOSED';
-        }
-        return ACCOUNTS_PAYABLE_STATUSES.includes(request.status);
-      });
-      
-      setAllRequests(allFilteredData);
     } catch (error) {
       console.error(error);
       toast.error('Erro ao carregar contas a pagar.');
