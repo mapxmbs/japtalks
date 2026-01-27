@@ -574,9 +574,8 @@ export const PaymentRequestsPage = () => {
   // Abrir modal de detalhes se houver requestId na query string (vindo de notificação)
   useEffect(() => {
     const requestId = searchParams.get('requestId');
-    const allRequests = statusFilter === 'all' ? allRequestsForSorting : requests;
-    if (requestId && allRequests.length > 0) {
-      const request = allRequests.find(r => r.id === requestId);
+    if (requestId && requests.length > 0) {
+      const request = requests.find(r => r.id === requestId);
       if (request) {
         setSelectedRequestForDetails(request);
         // Limpar query param após abrir o modal
@@ -585,7 +584,7 @@ export const PaymentRequestsPage = () => {
         setSearchParams(newSearchParams, { replace: true });
       }
     }
-  }, [searchParams, requests, allRequestsForSorting, statusFilter, setSearchParams]);
+  }, [searchParams, requests, setSearchParams]);
 
   // Funções auxiliares para trabalhar com datas no timezone local
   const formatLocalDate = (date: Date): string => {
@@ -1177,35 +1176,11 @@ export const PaymentRequestsPage = () => {
     return 2;
   }, []);
 
-  // Ordenar solicitações apenas quando o filtro for "Todas" (all)
-  // Quando há filtro específico, manter a ordem do backend
+  // OTIMIZAÇÃO: Agora usa sempre `requests` do backend (já ordenado por createdAt desc)
+  // Não precisa mais de ordenação em memória, o backend já retorna ordenado
   const sortedRequests = useMemo(() => {
-    // Aplicar ordenação customizada apenas quando o filtro for "Todas"
-    if (statusFilter !== 'all') {
-      return requests; // Manter ordem do backend quando há filtro específico
-    }
-
-    // Ordenar todas as solicitações carregadas
-    const sorted = [...allRequestsForSorting].sort((a, b) => {
-      // Primeiro: ordenar por prioridade de status (reprovadas > pendentes > concluídas > canceladas)
-      const priorityA = getStatusPriority(a);
-      const priorityB = getStatusPriority(b);
-      
-      if (priorityA !== priorityB) {
-        return priorityA - priorityB; // Menor número = maior prioridade (aparece primeiro)
-      }
-
-      // Dentro da mesma categoria, ordenar por data (mais recente primeiro)
-      const dateA = new Date(a.createdAt).getTime();
-      const dateB = new Date(b.createdAt).getTime();
-      return dateB - dateA;
-    });
-
-    // Aplicar paginação no frontend
-    const startIndex = (currentPage - 1) * 20;
-    const endIndex = startIndex + 20;
-    return sorted.slice(startIndex, endIndex);
-  }, [allRequestsForSorting, requests, statusFilter, currentPage, getStatusPriority]);
+    return requests; // Backend já ordena por createdAt desc
+  }, [requests]);
 
   return (
     <div className="space-y-6">
@@ -1286,9 +1261,9 @@ export const PaymentRequestsPage = () => {
         </div>
       )}
 
-      {isLoading && (statusFilter === 'all' ? allRequestsForSorting.length === 0 : requests.length === 0) ? (
+      {isLoading && requests.length === 0 ? (
         <PaymentRequestCardSkeleton count={5} />
-      ) : (statusFilter === 'all' ? allRequestsForSorting.length === 0 : requests.length === 0) && !isLoading ? (
+      ) : requests.length === 0 && !isLoading ? (
         <EmptyState
           icon={FileText}
           title="Nenhum resultado para o filtro atual"
@@ -1322,15 +1297,11 @@ export const PaymentRequestsPage = () => {
           {total > 0 && (
             <CardPagination
               page={currentPage}
-              limit={20}
-              total={statusFilter === 'all' ? allRequestsForSorting.length : total}
+              limit={50}
+              total={total}
               onPageChange={(newPage) => {
                 setCurrentPage(newPage);
-                // Se não for filtro "Todas", buscar nova página do backend
-                if (statusFilter !== 'all') {
-                  fetchRequests(newPage);
-                }
-                // Se for "Todas", apenas atualizar página (dados já estão carregados e ordenados)
+                fetchRequests(newPage);
               }}
             />
           )}
@@ -2936,7 +2907,7 @@ export const PaymentRequestsPage = () => {
       />
 
       <ReportGenerator
-        data={statusFilter === 'all' ? allRequestsForSorting : requests}
+        data={requests}
         isOpen={showReportGenerator}
         onClose={() => setShowReportGenerator(false)}
         fetchAllData={fetchAllDataForReport}
