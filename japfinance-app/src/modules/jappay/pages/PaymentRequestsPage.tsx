@@ -496,91 +496,23 @@ export const PaymentRequestsPage = () => {
 
       const filters = STATUS_FILTERS[statusFilter].statuses;
 
-      // Quando o filtro for "Todas", carregar múltiplas páginas em paralelo para ordenação global correta
-      if (statusFilter === 'all') {
-        const allRequests: PaymentRequest[] = [];
-        const maxLimit = 100; // Limite máximo do backend
-        const pagesToLoad = 5; // Carregar primeiras 5 páginas em paralelo para ordenação melhor
-        
-        // Carregar primeiras páginas em paralelo para ordenação global
-        if (!abortControllerRef.current) {
-          return;
-        }
-        
-        const pagePromises = Array.from({ length: pagesToLoad }, (_, i) => 
-          japFinanceApi.listRequests({
-            page: i + 1,
-            limit: maxLimit,
-            status: filters,
-            search: searchTerm || undefined,
-            ...advancedFilters,
-          }, abortControllerRef.current!.signal)
-        );
+      // OTIMIZAÇÃO: Usar paginação normal do backend para TODOS os filtros
+      // Isso evita carregar 500-1000 registros de uma vez
+      const response = await japFinanceApi.listRequests({
+        page,
+        limit: 50, // Aumentado de 20 para 50 para melhor experiência
+        status: filters,
+        search: searchTerm || undefined,
+        sortBy: 'createdAt',
+        sortOrder: 'desc',
+        ...advancedFilters,
+      }, abortControllerRef.current?.signal);
 
-        const responses = await Promise.all(pagePromises);
-
-        // Verificar se foi cancelado
-        if (abortControllerRef.current.signal.aborted) {
-          return;
-        }
-
-        // Combinar todos os resultados
-        responses.forEach(response => {
-          allRequests.push(...response.data);
-        });
-
-        // Verificar se há mais páginas e carregar se necessário (até 1000 itens)
-        const totalFromFirstPage = responses[0]?.pagination?.total || 0;
-        const totalPages = Math.ceil(totalFromFirstPage / maxLimit);
-        
-        if (totalPages > pagesToLoad && allRequests.length < 1000 && abortControllerRef.current) {
-          // Carregar páginas restantes sequencialmente (com limite de segurança)
-          let currentPageNum = pagesToLoad + 1;
-          while (currentPageNum <= totalPages && allRequests.length < 1000 && abortControllerRef.current && !abortControllerRef.current.signal.aborted) {
-            const response = await japFinanceApi.listRequests({
-              page: currentPageNum,
-              limit: maxLimit,
-              status: filters,
-              search: searchTerm || undefined,
-              ...advancedFilters,
-            }, abortControllerRef.current.signal);
-
-            if (abortControllerRef.current.signal.aborted) {
-              break;
-            }
-
-            allRequests.push(...response.data);
-            currentPageNum++;
-
-            // Limitar a 1000 itens para evitar sobrecarga
-            if (allRequests.length >= 1000) {
-              break;
-            }
-          }
-        }
-
-        if (!abortControllerRef.current.signal.aborted) {
-          setAllRequestsForSorting(allRequests);
-          setRequests([]);
-          setTotal(totalFromFirstPage);
-          setCurrentPage(1);
-        }
-      } else {
-        // Para filtros específicos, usar paginação normal do backend
-        const response = await japFinanceApi.listRequests({
-          page,
-          limit: 20,
-          status: filters,
-          search: searchTerm || undefined,
-          ...advancedFilters,
-        }, abortControllerRef.current.signal);
-
-        if (!abortControllerRef.current.signal.aborted) {
-          setRequests(response.data);
-          setAllRequestsForSorting([]);
-          setTotal(response.pagination?.total || 0);
-          setCurrentPage(page);
-        }
+      if (!abortControllerRef.current?.signal.aborted) {
+        setRequests(response.data);
+        setAllRequestsForSorting([]); // Não usar sorting em memória
+        setTotal(response.pagination?.total || 0);
+        setCurrentPage(page);
       }
     } catch (error: any) {
       // Ignorar erros de cancelamento
@@ -619,9 +551,10 @@ export const PaymentRequestsPage = () => {
         hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
         currentPageNum++;
 
-        // Limitar a 10.000 itens para relatórios (mais que suficiente)
-        if (allRequests.length >= 10000) {
+        // OTIMIZAÇÃO: Limitar a 500 itens para relatórios (melhor performance)
+        if (allRequests.length >= 500) {
           hasMore = false;
+          toast.info('Relatório limitado aos primeiros 500 registros para melhor performance.');
         }
       }
 

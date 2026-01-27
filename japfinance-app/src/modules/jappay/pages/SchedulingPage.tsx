@@ -203,52 +203,9 @@ export const SchedulingPage = () => {
       // Usar o total do backend como aproximação
       setTotal(response.pagination?.total || filteredByTab.length);
       
-      // Buscar todos os dados para calcular totais das abas (sem paginação)
-      const { data: allDataForCounts } = await japFinanceApi.listRequests({
-        status: SCHEDULING_STATUSES,
-        limit: 100,
-        search: searchTerm || undefined,
-        dueStart: advancedFilters.dueStart || undefined,
-        dueEnd: advancedFilters.dueEnd || undefined,
-        createdStart: advancedFilters.createdStart || undefined,
-        createdEnd: advancedFilters.createdEnd || undefined,
-        excludePaymentMethod: 'CARD',
-        ...advancedFilters,
-      });
-      
-      // Aplicar o mesmo filtro para calcular totais
-      const allFilteredData = allDataForCounts.filter((request) => {
-        if (request.installments && request.installments.length > 0) {
-          const unpaidInstallments = request.installments.filter(i => !i.paidAt);
-          if (unpaidInstallments.length > 0) {
-            const pendingSchedules = request.schedules?.filter(s => 
-              (s.status === 'SCHEDULED' || s.status === 'PENDING') &&
-              unpaidInstallments.some(inst => inst.id === (s as any).installmentId)
-            ) || [];
-            
-            if (pendingSchedules.length > 0) {
-              return true;
-            }
-            
-            const nextInstallment = unpaidInstallments
-              .sort((a, b) => {
-                const dateA = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
-                const dateB = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
-                return dateA - dateB;
-              })[0];
-            
-            if (nextInstallment && nextInstallment.dueDate) {
-              const daysUntilDue = Math.ceil(
-                (new Date(nextInstallment.dueDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
-              );
-              return daysUntilDue <= 30;
-            }
-          }
-        }
-        return SCHEDULING_STATUSES.includes(request.status);
-      });
-      
-      setAllRequests(allFilteredData);
+      // OTIMIZAÇÃO: Usar allRequests apenas com dados já carregados
+      // Remove segunda chamada API desnecessária
+      setAllRequests(filteredByTab);
     } catch (error) {
       console.error(error);
       toast.error('Erro ao carregar solicitações para programação.');
@@ -337,8 +294,10 @@ export const SchedulingPage = () => {
         hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
         currentPageNum++;
 
-        if (allRequests.length >= 10000) {
+        // OTIMIZAÇÃO: Limitar a 500 itens para relatórios (melhor performance)
+        if (allRequests.length >= 500) {
           hasMore = false;
+          toast.info('Relatório limitado aos primeiros 500 registros para melhor performance.');
         }
       }
 
