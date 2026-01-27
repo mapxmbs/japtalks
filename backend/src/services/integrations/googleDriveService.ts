@@ -20,11 +20,23 @@ export class GoogleDriveService {
         return false;
       }
 
+      // Converter tokenExpiry para number (timestamp) se necessário
+      let expiryTimestamp: number | undefined;
+      if (tokenExpiry) {
+        if (typeof tokenExpiry === 'number') {
+          expiryTimestamp = tokenExpiry;
+        } else if (tokenExpiry instanceof Date) {
+          expiryTimestamp = tokenExpiry.getTime();
+        } else if (typeof tokenExpiry === 'string') {
+          expiryTimestamp = new Date(tokenExpiry).getTime();
+        }
+      }
+
       // Obter access token válido
       const validToken = await GoogleOAuthService.getValidAccessToken(
         accessToken,
         refreshToken,
-        tokenExpiry
+        expiryTimestamp
       );
 
       // Upload do arquivo usando multipart
