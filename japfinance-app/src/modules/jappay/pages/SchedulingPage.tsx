@@ -640,14 +640,15 @@ export const SchedulingPage = () => {
 
 
   const summary = useMemo(() => {
-    const awaiting = requests.filter((item) => item.status === 'AWAITING_SCHEDULING').length;
-    const scheduled = requests.filter((item) => item.status === 'SCHEDULED').length;
-    const paid = requests.filter((item) => item.status === 'PAID').length;
-    const totalScheduledValue = requests
+    // Usar allRequests para calcular métricas corretas (todos os dados, não apenas a página/aba atual)
+    const awaiting = allRequests.filter((item) => item.status === 'AWAITING_SCHEDULING').length;
+    const scheduled = allRequests.filter((item) => item.status === 'SCHEDULED').length;
+    const paid = allRequests.filter((item) => item.status === 'PAID' || item.status === 'CLOSED').length;
+    const totalScheduledValue = allRequests
       .filter((item) => item.status !== 'AWAITING_SCHEDULING')
       .reduce((acc, curr) => acc + curr.grossAmount, 0);
     return { awaiting, scheduled, paid, totalScheduledValue };
-  }, [requests]);
+  }, [allRequests]);
 
   return (
     <div className="space-y-8">

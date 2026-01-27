@@ -299,11 +299,12 @@ export const ComplianceReviewPage = () => {
   });
 
   const summary = useMemo(() => {
-    const total = requests.length;
-    const pending = requests.filter((item) => item.status === 'COMPLIANCE_PENDING').length;
-    const awaitingSchedule = requests.filter((item) => item.status === 'AWAITING_SCHEDULING').length;
+    // Usar allRequests para calcular métricas corretas (todos os dados, não apenas a aba atual)
+    const total = allRequests.length;
+    const pending = allRequests.filter((item) => item.status === 'COMPLIANCE_PENDING').length;
+    const awaitingSchedule = allRequests.filter((item) => item.status === 'AWAITING_SCHEDULING').length;
     return { total, pending, awaitingSchedule };
-  }, [requests]);
+  }, [allRequests]);
 
   return (
     <div className="space-y-6">
@@ -375,7 +376,7 @@ export const ComplianceReviewPage = () => {
         />
         <MetricCard
           title="Checklist crítico"
-          value={`${requests.filter((item) => item.complianceReviews[0]?.status === 'REJECTED').length}`}
+          value={`${allRequests.filter((item) => item.complianceReviews?.[0]?.status === 'REJECTED').length}`}
           caption="Solicitações com não conformidades ou pendências severas."
           icon={<AlertTriangle className="h-8 w-8" />}
         />

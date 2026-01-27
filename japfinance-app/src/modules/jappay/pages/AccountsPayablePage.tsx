@@ -22,7 +22,7 @@ import { PaymentRequestDetailsModal } from '../../../components/requests/Payment
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
 import { FileUpload, UploadedFile } from '../../../components/ui/FileUpload';
 
-const ACCOUNTS_PAYABLE_STATUSES: PaymentRequestStatus[] = ['SCHEDULED', 'PAID', 'CLOSED'];
+const ACCOUNTS_PAYABLE_STATUSES: PaymentRequestStatus[] = ['AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
 
 type AccountsPayableTabKey = 'pending' | 'completed';
 
@@ -139,10 +139,20 @@ export const AccountsPayablePage = () => {
       setRequests(filteredData);
       setTotal(response.pagination?.total || filteredData.length);
       
-      // Usar resumo para allRequests (evita loop paginado)
-      // Nota: allRequests agora será usado apenas para totais, não para a lista completa
-      // Se precisar da lista completa para relatório, buscar on-demand
-      setAllRequests(filteredData); // Temporário - será melhorado no próximo passo
+      // Buscar todos os dados para calcular métricas corretamente (incluindo AWAITING_SCHEDULING)
+      try {
+        const allDataResponse = await japFinanceApi.listRequests({
+          status: ACCOUNTS_PAYABLE_STATUSES,
+          limit: 200, // Limitar para performance
+          search: searchTerm || undefined,
+          excludePaymentMethod: 'CARD',
+          ...advancedFilters,
+        });
+        setAllRequests(allDataResponse.data);
+      } catch (err) {
+        console.warn('Erro ao buscar dados para métricas:', err);
+        setAllRequests(filteredData);
+      }
       
     } catch (error) {
       console.error(error);
@@ -393,7 +403,9 @@ export const AccountsPayablePage = () => {
 
   const summary = useMemo(() => {
     // Usar allRequests para calcular métricas corretas (todos os dados, não apenas a página atual)
-    // Para esta página, não há "Aguardando programação" - apenas SCHEDULED, PAID e CLOSED
+    // Contar AWAITING_SCHEDULING para o card "Aguardando programação"
+    const awaiting = allRequests.filter((item) => item.status === 'AWAITING_SCHEDULING').length;
+    
     const scheduled = allRequests.filter((item) => {
       if (item.status === 'SCHEDULED') {
         // Se tem parcelas, verificar se há parcelas não pagas
@@ -427,7 +439,7 @@ export const AccountsPayablePage = () => {
     }, 0);
     
     return { 
-      awaiting: 0, // Não há "Aguardando programação" nesta página
+      awaiting, 
       scheduled, 
       totalValue 
     };

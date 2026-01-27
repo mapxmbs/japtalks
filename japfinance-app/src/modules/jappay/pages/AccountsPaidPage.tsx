@@ -39,6 +39,7 @@ export const AccountsPaidPage = () => {
   const isAdmin = user?.role === 'admin';
   const [searchParams, setSearchParams] = useSearchParams();
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
+  const [allRequests, setAllRequests] = useState<PaymentRequest[]>([]);
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [selectedRequestForHistory, setSelectedRequestForHistory] = useState<PaymentRequest | null>(null);
   const [selectedRequestForReceipt, setSelectedRequestForReceipt] = useState<PaymentRequest | null>(null);
@@ -167,6 +168,30 @@ export const AccountsPaidPage = () => {
 
       setRequests(filteredData);
       setTotal(response.pagination?.total || filteredData.length);
+      
+      // Buscar todos os dados para calcular métricas corretamente
+      try {
+        const allDataResponse = await japFinanceApi.listRequests({
+          status: ACCOUNTS_PAID_STATUSES,
+          limit: 200, // Limitar para performance
+          search: searchTerm || undefined,
+          excludePaymentMethod: 'CARD',
+          ...advancedFilters,
+        });
+        // Aplicar o mesmo filtro para allRequests
+        const allFiltered = allDataResponse.data.filter(req => {
+          const hasInstallments = req.installments && req.installments.length > 0;
+          const hasPaidInstallments = hasInstallments && req.installments!.some(i => i.paidAt !== null);
+          if (req.status === 'SCHEDULED') {
+            return hasPaidInstallments;
+          }
+          return true;
+        });
+        setAllRequests(allFiltered);
+      } catch (err) {
+        console.warn('Erro ao buscar dados para métricas:', err);
+        setAllRequests(filteredData);
+      }
     } catch (error) {
       console.error(error);
       toast.error('Erro ao carregar contas pagas.');
@@ -575,15 +600,16 @@ export const AccountsPaidPage = () => {
   };
 
   const tabCounts = useMemo(() => {
+    // Usar allRequests para calcular métricas corretas (todos os dados, não apenas a página atual)
     return {
-      all: requests.length,
-      completed: requests.filter(isRequestCompleted).length,
-      in_progress: requests.filter(req => {
+      all: allRequests.length,
+      completed: allRequests.filter(isRequestCompleted).length,
+      in_progress: allRequests.filter(req => {
         const hasInstallments = req.installments && req.installments.length > 0;
         return hasInstallments && !isRequestCompleted(req);
       }).length,
     };
-  }, [requests]);
+  }, [allRequests]);
 
   const tabsWithCounts = useMemo(() => 
     ACCOUNTS_PAID_TABS.map(tab => ({
@@ -596,7 +622,8 @@ export const AccountsPaidPage = () => {
     const partiallyPaid = tabCounts.in_progress;
     
     // Valor total pago (apenas o que já saiu do caixa, não o bruto da solicitação)
-    const totalPaidValue = requests.reduce((acc, req) => {
+    // Usar allRequests para calcular corretamente
+    const totalPaidValue = allRequests.reduce((acc, req) => {
       if (req.installments && req.installments.length > 0) {
         const paidInstallmentsSum = req.installments
           .filter(i => i.paidAt !== null)
@@ -607,7 +634,7 @@ export const AccountsPaidPage = () => {
     }, 0);
 
     return { fullyPaid, partiallyPaid, totalPaidValue };
-  }, [requests, tabCounts]);
+  }, [allRequests, tabCounts]);
 
 
   return (
