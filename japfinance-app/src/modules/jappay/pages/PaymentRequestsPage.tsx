@@ -497,12 +497,13 @@ export const PaymentRequestsPage = () => {
       const filters = STATUS_FILTERS[statusFilter].statuses;
 
       // Usar paginação normal para filtros específicos
+      // Para filtro "Todas", usar ordenação por prioridade de status (backend ordena globalmente)
       const response = await japFinanceApi.listRequests({
         page,
         limit: 50,
         status: filters,
         search: searchTerm || undefined,
-        sortBy: 'createdAt',
+        sortBy: statusFilter === 'all' ? 'statusPriority' : 'createdAt',
         sortOrder: 'desc',
         ...advancedFilters,
       }, abortControllerRef.current?.signal);
@@ -1176,34 +1177,12 @@ export const PaymentRequestsPage = () => {
     return 2;
   }, []);
 
-  // Ordenar solicitações por prioridade de status + data
-  // Prioridade: 1-Reprovadas, 2-Pendentes, 3-Concluídas, 4-Canceladas
-  // NOTA: Ordenação por prioridade só é aplicada para filtro "Todas"
-  //       Para filtros específicos, mantém a ordem do backend (por data)
+  // Ordenação agora é feita pelo backend (globalmente)
+  // Para filtro "Todas": backend usa sortBy='statusPriority' (reprovadas > pendentes > concluídas > canceladas)
+  // Para filtros específicos: backend usa sortBy='createdAt' (mais recentes primeiro)
   const sortedRequests = useMemo(() => {
-    if (requests.length === 0) return [];
-    
-    // Para filtros específicos, manter ordem do backend (já ordenado por createdAt)
-    if (statusFilter !== 'all') {
-      return requests;
-    }
-    
-    // Para filtro "Todas", ordenar por prioridade de status
-    return [...requests].sort((a, b) => {
-      // Primeiro: ordenar por prioridade de status
-      const priorityA = getStatusPriority(a);
-      const priorityB = getStatusPriority(b);
-      
-      if (priorityA !== priorityB) {
-        return priorityA - priorityB; // Menor número = maior prioridade (aparece primeiro)
-      }
-
-      // Dentro da mesma categoria, ordenar por data (mais recente primeiro)
-      const dateA = new Date(a.createdAt).getTime();
-      const dateB = new Date(b.createdAt).getTime();
-      return dateB - dateA;
-    });
-  }, [requests, statusFilter, getStatusPriority]);
+    return requests; // Backend já retorna ordenado corretamente
+  }, [requests]);
 
   return (
     <div className="space-y-6">
