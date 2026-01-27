@@ -496,11 +496,10 @@ export const PaymentRequestsPage = () => {
 
       const filters = STATUS_FILTERS[statusFilter].statuses;
 
-      // OTIMIZAÇÃO: Usar paginação normal do backend para TODOS os filtros
-      // Isso evita carregar 500-1000 registros de uma vez
+      // Usar paginação normal para filtros específicos
       const response = await japFinanceApi.listRequests({
         page,
-        limit: 50, // Aumentado de 20 para 50 para melhor experiência
+        limit: 50,
         status: filters,
         search: searchTerm || undefined,
         sortBy: 'createdAt',
@@ -551,13 +550,9 @@ export const PaymentRequestsPage = () => {
         hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
         currentPageNum++;
 
-        // OTIMIZAÇÃO: Limitar a 500 itens para relatórios (melhor performance)
-        if (allRequests.length >= 500) {
+        // Limitar a 200 itens para melhor performance
+        if (allRequests.length >= 200) {
           hasMore = false;
-          toast('Relatório limitado aos primeiros 500 registros para melhor performance.', {
-            icon: 'ℹ️',
-            duration: 4000,
-          });
         }
       }
 
