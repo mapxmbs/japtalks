@@ -7,6 +7,7 @@
 ## Navegação rápida
 - **README** (raiz) — visão geral e onboarding
 - **Getting Started:** [01-getting-started.md](./01-getting-started.md)
+- **Instalação (Dev/Windows):** [03-instalacao-desenvolvimento.md](./03-instalacao-desenvolvimento.md)
 - **Visão Geral:** [02-project-overview.md](./02-project-overview.md)
 - **Status Atual:** [project-status.md](./project-status.md)
 - **Arquitetura:** [architecture/overview.md](./architecture/overview.md)
