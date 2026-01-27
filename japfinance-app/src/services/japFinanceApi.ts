@@ -135,7 +135,7 @@ export const japFinanceApi = {
       signal,
     });
     return data.data;
-  }
+  },
 
   /**
    * Buscar contadores por status (SUPER RÁPIDO - apenas COUNT no SQL)
