@@ -529,14 +529,6 @@ const looksLikeCnpj = (str: string): boolean => {
 };
 
 const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInput): Prisma.PaymentRequestWhereInput => {
-  console.log('🔨 [BUILDBASEWHERE] Função chamada!', {
-    hasCreatedStart: 'createdStart' in filters,
-    hasCreatedEnd: 'createdEnd' in filters,
-    createdStart: 'createdStart' in filters ? filters.createdStart : undefined,
-    createdEnd: 'createdEnd' in filters ? filters.createdEnd : undefined,
-    filtersKeys: Object.keys(filters),
-  });
-  
   const where: Prisma.PaymentRequestWhereInput = {};
 
   if ('status' in filters && filters.status) {
@@ -631,14 +623,6 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
       const adjustedStart = adjustToStartOfDay(filters.dueStart);
       if (adjustedStart) {
         where.dueDate.gte = adjustedStart;
-        const logData = {
-          original: filters.dueStart,
-          adjusted: adjustedStart.toISOString(),
-          local: adjustedStart.toLocaleString('pt-BR'),
-          utc: adjustedStart.toUTCString()
-        };
-        logger.info('🔍 Filtro dueStart aplicado', logData);
-        console.log('🔍 [FILTRO DUESTART]', JSON.stringify(logData, null, 2));
       }
     }
     
@@ -646,60 +630,17 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
       const adjustedEnd = adjustToEndOfDay(filters.dueEnd);
       if (adjustedEnd) {
         where.dueDate.lte = adjustedEnd;
-        const logData = {
-          original: filters.dueEnd,
-          adjusted: adjustedEnd.toISOString(),
-          local: adjustedEnd.toLocaleString('pt-BR'),
-          utc: adjustedEnd.toUTCString()
-        };
-        logger.info('🔍 Filtro dueEnd aplicado', logData);
-        console.log('🔍 [FILTRO DUEEND]', JSON.stringify(logData, null, 2));
       }
-    }
-    
-    // Log final do filtro de dueDate
-    if (where.dueDate.gte || where.dueDate.lte) {
-      const gteValue = where.dueDate.gte;
-      const lteValue = where.dueDate.lte;
-      const logData = {
-        gte: gteValue ? (gteValue instanceof Date ? gteValue.toISOString() : String(gteValue)) : undefined,
-        lte: lteValue ? (lteValue instanceof Date ? lteValue.toISOString() : String(lteValue)) : undefined,
-      };
-      logger.info('📋 Filtro dueDate final aplicado', logData);
-      console.log('📋 [FILTRO FINAL DUEDATE]', JSON.stringify(logData, null, 2));
     }
   }
 
   const createdAtFilter: Prisma.DateTimeFilter = {};
-  
-  // Log inicial para verificar quais filtros chegaram
-  const logData = {
-    hasStartDate: 'startDate' in filters,
-    hasEndDate: 'endDate' in filters,
-    hasCreatedStart: 'createdStart' in filters,
-    hasCreatedEnd: 'createdEnd' in filters,
-    startDate: 'startDate' in filters ? filters.startDate : undefined,
-    endDate: 'endDate' in filters ? filters.endDate : undefined,
-    createdStart: 'createdStart' in filters ? filters.createdStart : undefined,
-    createdEnd: 'createdEnd' in filters ? filters.createdEnd : undefined,
-  };
-  logger.info('🔍 Filtros de data recebidos', logData);
-  // Console.log para garantir visibilidade em produção
-  console.log('🔍 [FILTROS DE DATA] Filtros recebidos:', JSON.stringify(logData, null, 2));
   
   // Usar utilitário de data que evita problemas de timezone (mesma lógica do frontend)
   if ('startDate' in filters && filters.startDate) {
     const adjustedStart = adjustToStartOfDay(filters.startDate);
     if (adjustedStart) {
       createdAtFilter.gte = adjustedStart;
-      const logData = {
-        original: filters.startDate,
-        adjusted: adjustedStart.toISOString(),
-        local: adjustedStart.toLocaleString('pt-BR'),
-        utc: adjustedStart.toUTCString()
-      };
-      logger.info('🔍 Filtro startDate aplicado', logData);
-      console.log('🔍 [FILTRO STARTDATE]', JSON.stringify(logData, null, 2));
     }
   }
 
@@ -707,14 +648,6 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
     const adjustedEnd = adjustToEndOfDay(filters.endDate);
     if (adjustedEnd) {
       createdAtFilter.lte = adjustedEnd;
-      const logData = {
-        original: filters.endDate,
-        adjusted: adjustedEnd.toISOString(),
-        local: adjustedEnd.toLocaleString('pt-BR'),
-        utc: adjustedEnd.toUTCString()
-      };
-      logger.info('🔍 Filtro endDate aplicado', logData);
-      console.log('🔍 [FILTRO ENDDATE]', JSON.stringify(logData, null, 2));
     }
   }
 
@@ -852,15 +785,6 @@ export class JAPFinanceService {
     canViewAllCostCenters?: boolean,
     moduleName?: 'japfinance' | 'jappay'
   ) {
-    // LOG CRÍTICO: Verificar se a função está sendo chamada
-    console.log('🚀 [LISTPAYMENTREQUESTS] Função chamada!', {
-      hasCreatedStart: 'createdStart' in filters,
-      hasCreatedEnd: 'createdEnd' in filters,
-      createdStart: 'createdStart' in filters ? filters.createdStart : undefined,
-      createdEnd: 'createdEnd' in filters ? filters.createdEnd : undefined,
-      filtersKeys: Object.keys(filters),
-    });
-    
     // Criar chave única para esta requisição (deduplicação)
     const requestKey = JSON.stringify({
       filters: {
@@ -888,13 +812,6 @@ export class JAPFinanceService {
         const skip = (page - 1) * limit;
 
         const where = buildBaseWhere(filters);
-        
-        console.log('🔍 [listPaymentRequests] Where construído:', JSON.stringify({
-          invoiceLaunched: (where as any).invoiceLaunched,
-          AND: (where as any).AND,
-          hasInvoiceLaunchedInFilters: 'invoiceLaunched' in filters,
-          invoiceLaunchedValue: filters.invoiceLaunched
-        }, null, 2));
 
         // Excluir despesas de cartão das listagens normais (a menos que seja explicitamente solicitado)
         if (excludeCardExpenses && !filters.paymentMethod && !filters.excludePaymentMethod) {
@@ -1097,21 +1014,130 @@ export class JAPFinanceService {
       }
     }
 
-    // Log da query para debug
-    logger.info('Executando listPaymentRequests com filtros:', {
-      where: JSON.stringify(where),
-      skip,
-      limit,
-      orderBy: JSON.stringify(orderBy)
-    });
+    // Log apenas em desenvolvimento se necessário
+    if (process.env['NODE_ENV'] === 'development') {
+      logger.debug('Executando listPaymentRequests', { skip, limit });
+    }
 
     // Para ordenação customizada por data de pagamento, precisamos buscar todos os registros
     // e ordenar antes de paginar (senão cada página é ordenada independentemente)
     let requests: any[];
     let total: number;
     
-    if (filters.sortBy === 'lastPaidAt') {
-      console.log('🔄 [listPaymentRequests] Ordenação customizada - buscando todos os registros');
+    if (filters.sortBy === 'statusPriority') {
+      // Ordenação por prioridade de status (para aba "Todas" do frontend)
+      // Buckets mutuamente exclusivos: Rejected → Pending/Other → Completed → Canceled
+      // Dentro de cada bucket, ordenar por createdAt desc + id desc (tie-breaker estável)
+      
+      const baseOrderBy = [
+        { createdAt: 'desc' as Prisma.SortOrder },
+        { id: 'desc' as Prisma.SortOrder }
+      ];
+      
+      // Definir buckets mutuamente exclusivos
+      const rejectedWhere: Prisma.PaymentRequestWhereInput = {
+        ...where,
+        status: { in: ['BUDGET_REJECTED', 'COMPLIANCE_REJECTED'] }
+      };
+      
+      const canceledWhere: Prisma.PaymentRequestWhereInput = {
+        ...where,
+        status: 'CANCELED'
+      };
+      
+      // Completed: PAID, CLOSED
+      // Nota: SCHEDULED com todas parcelas pagas será tratado como "pending" aqui
+      // (o frontend faz verificação de parcelas pagas localmente se necessário)
+      const completedWhere: Prisma.PaymentRequestWhereInput = {
+        ...where,
+        status: { in: ['PAID', 'CLOSED'] }
+      };
+      
+      // Pending/Other: tudo que não é rejected, completed ou canceled
+      const pendingWhere: Prisma.PaymentRequestWhereInput = {
+        ...where,
+        status: {
+          notIn: ['BUDGET_REJECTED', 'COMPLIANCE_REJECTED', 'PAID', 'CLOSED', 'CANCELED']
+        }
+      };
+      
+      // Calcular counts em paralelo
+      const [rejectedCount, pendingCount, completedCount, canceledCount] = await Promise.all([
+        prisma.paymentRequest.count({ where: rejectedWhere }),
+        prisma.paymentRequest.count({ where: pendingWhere }),
+        prisma.paymentRequest.count({ where: completedWhere }),
+        prisma.paymentRequest.count({ where: canceledWhere })
+      ]);
+      
+      total = rejectedCount + pendingCount + completedCount + canceledCount;
+      
+      // Calcular quais buckets precisam ser buscados para a página atual
+      // Ordem: Rejected → Pending → Completed → Canceled
+      const buckets = [
+        { name: 'rejected', where: rejectedWhere, count: rejectedCount },
+        { name: 'pending', where: pendingWhere, count: pendingCount },
+        { name: 'completed', where: completedWhere, count: completedCount },
+        { name: 'canceled', where: canceledWhere, count: canceledCount }
+      ];
+      
+      requests = [];
+      let remainingSkip = skip;
+      let remainingLimit = limit;
+      
+      for (const bucket of buckets) {
+        if (remainingLimit <= 0) break;
+        
+        // Se ainda precisamos pular registros e este bucket tem registros
+        if (remainingSkip > 0) {
+          if (remainingSkip >= bucket.count) {
+            // Pular bucket inteiro
+            remainingSkip -= bucket.count;
+            continue;
+          } else {
+            // Buscar parcialmente este bucket
+            const bucketSkip = remainingSkip;
+            const bucketTake = Math.min(remainingLimit, bucket.count - bucketSkip);
+            
+            const bucketRequests = await prisma.paymentRequest.findMany({
+              where: bucket.where,
+              include: PAYMENT_REQUEST_LIST_INCLUDE,
+              orderBy: baseOrderBy,
+              skip: bucketSkip,
+              take: bucketTake
+            });
+            
+            requests.push(...bucketRequests);
+            remainingLimit -= bucketRequests.length;
+            remainingSkip = 0;
+          }
+        } else {
+          // Não precisa mais pular, buscar diretamente
+          const bucketTake = Math.min(remainingLimit, bucket.count);
+          
+          if (bucketTake > 0) {
+            const bucketRequests = await prisma.paymentRequest.findMany({
+              where: bucket.where,
+              include: PAYMENT_REQUEST_LIST_INCLUDE,
+              orderBy: baseOrderBy,
+              take: bucketTake
+            });
+            
+            requests.push(...bucketRequests);
+            remainingLimit -= bucketRequests.length;
+          }
+        }
+      }
+      
+      logger.info('✅ [statusPriority] Ordenação por buckets aplicada:', {
+        total,
+        bucketCounts: { rejectedCount, pendingCount, completedCount, canceledCount },
+        page,
+        skip,
+        limit,
+        returnedCount: requests.length
+      });
+    } else if (filters.sortBy === 'lastPaidAt') {
+      logger.debug('Ordenação customizada lastPaidAt');
       
       // Buscar todos os registros (com limite de segurança de 1000)
       const allRequests = await prisma.paymentRequest.findMany({
@@ -1141,12 +1167,6 @@ export class JAPFinanceService {
         return false;
       });
       
-      console.log('🔍 [listPaymentRequests] Filtragem de pagamentos realizados:', {
-        totalBuscado: allRequests.length,
-        totalFiltrado: filteredRequests.length,
-        removidos: allRequests.length - filteredRequests.length
-      });
-      
       total = filteredRequests.length;
       
       // Ordenar por data de pagamento
@@ -1167,19 +1187,6 @@ export class JAPFinanceService {
       
       // Aplicar paginação manualmente APÓS ordenar
       requests = filteredRequests.slice(skip, skip + limit);
-      
-      console.log('✅ [listPaymentRequests] Ordenação e paginação aplicadas:', {
-        totalRegistros: filteredRequests.length,
-        paginaAtual: page,
-        skip,
-        limit,
-        registrosNaPagina: requests.length,
-        primeiros3DaPagina: requests.slice(0, 3).map(r => ({
-          id: r.id.substring(0, 8),
-          lastPaidAt: getLastPaymentDate(r)?.toISOString(),
-          supplierName: r.supplierName?.substring(0, 20)
-        }))
-      });
     } else {
       // Ordenação normal do Prisma
       [requests, total] = await Promise.all([
@@ -1194,29 +1201,6 @@ export class JAPFinanceService {
       ]);
     }
 
-    logger.info('Query executada com sucesso:', {
-      requestsCount: requests.length,
-      total
-    });
-    
-    // Log detalhado de invoiceLaunched para debug
-    if ('invoiceLaunched' in filters && filters.invoiceLaunched !== undefined) {
-      const invoiceLaunchedCounts = {
-        true: requests.filter(r => r.invoiceLaunched === true).length,
-        false: requests.filter(r => r.invoiceLaunched === false).length,
-        null: requests.filter(r => r.invoiceLaunched === null).length,
-      };
-      console.log('🔍 [listPaymentRequests] Resultados invoiceLaunched:', {
-        filtroAplicado: filters.invoiceLaunched,
-        totalRetornado: requests.length,
-        distribuicao: invoiceLaunchedCounts,
-        amostra: requests.slice(0, 3).map(r => ({
-          id: r.id.substring(0, 8),
-          invoiceLaunched: r.invoiceLaunched,
-          supplierName: r.supplierName?.substring(0, 20)
-        }))
-      });
-    }
 
       const mappedRequests = requests.map((request) => {
         try {

@@ -134,7 +134,6 @@ export const PaymentRequestsPage = () => {
   const { canCreateRequests, canViewAllRequests, canApprove, canExecutePayments } = useModulePermissions();
   const { user } = useAuthGuard();
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
-  const [allRequestsForSorting, setAllRequestsForSorting] = useState<PaymentRequest[]>([]); // Todas as solicitações quando filtro = "Todas"
   const [statusFilter, setStatusFilter] = useState<StatusFilterKey>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -496,91 +495,21 @@ export const PaymentRequestsPage = () => {
 
       const filters = STATUS_FILTERS[statusFilter].statuses;
 
-      // Quando o filtro for "Todas", carregar múltiplas páginas em paralelo para ordenação global correta
-      if (statusFilter === 'all') {
-        const allRequests: PaymentRequest[] = [];
-        const maxLimit = 100; // Limite máximo do backend
-        const pagesToLoad = 5; // Carregar primeiras 5 páginas em paralelo para ordenação melhor
-        
-        // Carregar primeiras páginas em paralelo para ordenação global
-        if (!abortControllerRef.current) {
-          return;
-        }
-        
-        const pagePromises = Array.from({ length: pagesToLoad }, (_, i) => 
-          japFinanceApi.listRequests({
-            page: i + 1,
-            limit: maxLimit,
-            status: filters,
-            search: searchTerm || undefined,
-            ...advancedFilters,
-          }, abortControllerRef.current!.signal)
-        );
+      // Para "Todas", usar ordenação statusPriority do backend (otimizado)
+      // Para outros filtros, usar paginação normal
+      const response = await japFinanceApi.listRequests({
+        page,
+        limit: 20,
+        status: filters,
+        search: searchTerm || undefined,
+        sortBy: statusFilter === 'all' ? 'statusPriority' : undefined,
+        ...advancedFilters,
+      }, abortControllerRef.current.signal);
 
-        const responses = await Promise.all(pagePromises);
-
-        // Verificar se foi cancelado
-        if (abortControllerRef.current.signal.aborted) {
-          return;
-        }
-
-        // Combinar todos os resultados
-        responses.forEach(response => {
-          allRequests.push(...response.data);
-        });
-
-        // Verificar se há mais páginas e carregar se necessário (até 1000 itens)
-        const totalFromFirstPage = responses[0]?.pagination?.total || 0;
-        const totalPages = Math.ceil(totalFromFirstPage / maxLimit);
-        
-        if (totalPages > pagesToLoad && allRequests.length < 1000 && abortControllerRef.current) {
-          // Carregar páginas restantes sequencialmente (com limite de segurança)
-          let currentPageNum = pagesToLoad + 1;
-          while (currentPageNum <= totalPages && allRequests.length < 1000 && abortControllerRef.current && !abortControllerRef.current.signal.aborted) {
-            const response = await japFinanceApi.listRequests({
-              page: currentPageNum,
-              limit: maxLimit,
-              status: filters,
-              search: searchTerm || undefined,
-              ...advancedFilters,
-            }, abortControllerRef.current.signal);
-
-            if (abortControllerRef.current.signal.aborted) {
-              break;
-            }
-
-            allRequests.push(...response.data);
-            currentPageNum++;
-
-            // Limitar a 1000 itens para evitar sobrecarga
-            if (allRequests.length >= 1000) {
-              break;
-            }
-          }
-        }
-
-        if (!abortControllerRef.current.signal.aborted) {
-          setAllRequestsForSorting(allRequests);
-          setRequests([]);
-          setTotal(totalFromFirstPage);
-          setCurrentPage(1);
-        }
-      } else {
-        // Para filtros específicos, usar paginação normal do backend
-        const response = await japFinanceApi.listRequests({
-          page,
-          limit: 20,
-          status: filters,
-          search: searchTerm || undefined,
-          ...advancedFilters,
-        }, abortControllerRef.current.signal);
-
-        if (!abortControllerRef.current.signal.aborted) {
-          setRequests(response.data);
-          setAllRequestsForSorting([]);
-          setTotal(response.pagination?.total || 0);
-          setCurrentPage(page);
-        }
+      if (!abortControllerRef.current.signal.aborted) {
+        setRequests(response.data);
+        setTotal(response.pagination?.total || 0);
+        setCurrentPage(page);
       }
     } catch (error: any) {
       // Ignorar erros de cancelamento
@@ -636,16 +565,14 @@ export const PaymentRequestsPage = () => {
   // Carregar primeira página quando filtros mudarem
   useEffect(() => {
     setCurrentPage(1);
-    setAllRequestsForSorting([]); // Limpar quando mudar filtros
     fetchRequests(1);
   }, [statusFilter, searchTerm, advancedFilters]);
 
   // Abrir modal de detalhes se houver requestId na query string (vindo de notificação)
   useEffect(() => {
     const requestId = searchParams.get('requestId');
-    const allRequests = statusFilter === 'all' ? allRequestsForSorting : requests;
-    if (requestId && allRequests.length > 0) {
-      const request = allRequests.find(r => r.id === requestId);
+    if (requestId && requests.length > 0) {
+      const request = requests.find(r => r.id === requestId);
       if (request) {
         setSelectedRequestForDetails(request);
         // Limpar query param após abrir o modal
@@ -654,7 +581,7 @@ export const PaymentRequestsPage = () => {
         setSearchParams(newSearchParams, { replace: true });
       }
     }
-  }, [searchParams, requests, allRequestsForSorting, statusFilter, setSearchParams]);
+  }, [searchParams, requests, statusFilter, setSearchParams]);
 
   // Funções auxiliares para trabalhar com datas no timezone local
   const formatLocalDate = (date: Date): string => {
@@ -1220,61 +1147,8 @@ export const PaymentRequestsPage = () => {
     return 'Nenhum resultado para o filtro atual. Ajuste os filtros ou cadastre uma nova solicitação.';
   }, [statusFilter, isLoading]);
 
-  // Função auxiliar para obter prioridade de ordenação
-  const getStatusPriority = useCallback((request: PaymentRequest): number => {
-    // Prioridade 1: Reprovadas (exceto canceladas - aparecem primeiro)
-    if (request.status === 'BUDGET_REJECTED' || request.status === 'COMPLIANCE_REJECTED') {
-      return 1;
-    }
-    
-    // Prioridade 2: Pendentes
-    if (isRequestPending(request)) {
-      return 2;
-    }
-    
-    // Prioridade 3: Concluídas
-    if (isRequestCompleted(request)) {
-      return 3;
-    }
-    
-    // Prioridade 4: Canceladas (menor prioridade - aparecem por último)
-    if (request.status === 'CANCELED') {
-      return 4;
-    }
-    
-    // Fallback: outros status (ex: COMPLIANCE_APPROVED, SCHEDULED) = prioridade 2 (pendentes)
-    return 2;
-  }, []);
-
-  // Ordenar solicitações apenas quando o filtro for "Todas" (all)
-  // Quando há filtro específico, manter a ordem do backend
-  const sortedRequests = useMemo(() => {
-    // Aplicar ordenação customizada apenas quando o filtro for "Todas"
-    if (statusFilter !== 'all') {
-      return requests; // Manter ordem do backend quando há filtro específico
-    }
-
-    // Ordenar todas as solicitações carregadas
-    const sorted = [...allRequestsForSorting].sort((a, b) => {
-      // Primeiro: ordenar por prioridade de status (reprovadas > pendentes > concluídas > canceladas)
-      const priorityA = getStatusPriority(a);
-      const priorityB = getStatusPriority(b);
-      
-      if (priorityA !== priorityB) {
-        return priorityA - priorityB; // Menor número = maior prioridade (aparece primeiro)
-      }
-
-      // Dentro da mesma categoria, ordenar por data (mais recente primeiro)
-      const dateA = new Date(a.createdAt).getTime();
-      const dateB = new Date(b.createdAt).getTime();
-      return dateB - dateA;
-    });
-
-    // Aplicar paginação no frontend
-    const startIndex = (currentPage - 1) * 20;
-    const endIndex = startIndex + 20;
-    return sorted.slice(startIndex, endIndex);
-  }, [allRequestsForSorting, requests, statusFilter, currentPage, getStatusPriority]);
+  // Nota: A ordenação por prioridade de status agora é feita no backend
+  // via sortBy=statusPriority (para aba "Todas")
 
   return (
     <div className="space-y-6">
@@ -1355,9 +1229,9 @@ export const PaymentRequestsPage = () => {
         </div>
       )}
 
-      {isLoading && (statusFilter === 'all' ? allRequestsForSorting.length === 0 : requests.length === 0) ? (
+      {isLoading && requests.length === 0 ? (
         <PaymentRequestCardSkeleton count={5} />
-      ) : (statusFilter === 'all' ? allRequestsForSorting.length === 0 : requests.length === 0) && !isLoading ? (
+      ) : requests.length === 0 && !isLoading ? (
         <EmptyState
           icon={FileText}
           title="Nenhum resultado para o filtro atual"
@@ -1374,7 +1248,7 @@ export const PaymentRequestsPage = () => {
       ) : (
         <>
           {/* Loading indicator quando troca de página */}
-          {isLoading && (statusFilter === 'all' ? allRequestsForSorting.length > 0 : requests.length > 0) && (
+          {isLoading && requests.length > 0 && (
             <div className="flex items-center justify-center py-3 text-sm text-gray-500 bg-gray-50 rounded-lg border border-gray-200">
               <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-japhub-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
@@ -1384,7 +1258,7 @@ export const PaymentRequestsPage = () => {
             </div>
           )}
           <div className={`space-y-4 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
-            {sortedRequests.map((request) => (
+            {requests.map((request) => (
               <PaymentRequestCard
                 key={request.id}
                 request={request}
@@ -1402,14 +1276,10 @@ export const PaymentRequestsPage = () => {
             <CardPagination
               page={currentPage}
               limit={20}
-              total={statusFilter === 'all' ? allRequestsForSorting.length : total}
+              total={total}
               onPageChange={(newPage) => {
                 setCurrentPage(newPage);
-                // Se não for filtro "Todas", buscar nova página do backend
-                if (statusFilter !== 'all') {
-                  fetchRequests(newPage);
-                }
-                // Se for "Todas", apenas atualizar página (dados já estão carregados e ordenados)
+                fetchRequests(newPage);
               }}
             />
           )}
@@ -3015,7 +2885,7 @@ export const PaymentRequestsPage = () => {
       />
 
       <ReportGenerator
-        data={statusFilter === 'all' ? allRequestsForSorting : requests}
+        data={requests}
         isOpen={showReportGenerator}
         onClose={() => setShowReportGenerator(false)}
         fetchAllData={fetchAllDataForReport}
