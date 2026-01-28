@@ -62,7 +62,7 @@ export const AccountsPaidPage = () => {
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [total, setTotal] = useState(0);
-  const [sortBy, setSortBy] = useState<string>('createdAt');
+  const [sortBy, setSortBy] = useState<string>('lastPaidAt');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
   const [showReportGenerator, setShowReportGenerator] = useState(false);
@@ -158,7 +158,7 @@ export const AccountsPaidPage = () => {
           limit: 20,
           search: searchTerm || undefined,
           excludePaymentMethod: 'CARD',
-          sortBy: sortBy || 'createdAt',
+          sortBy: sortBy || 'lastPaidAt',
           sortOrder: sortBy ? sortOrder : 'desc',
           invoiceLaunched: invoiceLaunchedFilter,
           ...advancedFilters,
@@ -260,7 +260,7 @@ export const AccountsPaidPage = () => {
           limit: maxLimit,
           search: searchTerm || undefined,
           excludePaymentMethod: 'CARD',
-          sortBy: sortBy || 'createdAt',
+          sortBy: sortBy || 'lastPaidAt',
           sortOrder: sortBy ? sortOrder : 'desc',
           invoiceLaunched: invoiceLaunchedFilter,
           ...advancedFilters,

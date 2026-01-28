@@ -29,6 +29,43 @@ const {
   CardInvoiceStatus
 } = $Enums;
 
+/**
+ * Calcula a data mais recente de pagamento de uma solicitação
+ * Considera schedules executados e parcelas pagas
+ */
+function getLastPaymentDate(request: any): Date | null {
+  let latestDate: Date | null = null;
+  
+  // Verificar schedules executados (status PAID com executedDate)
+  if (request.schedules && request.schedules.length > 0) {
+    const executedDates = request.schedules
+      .filter((s: any) => s.status === 'PAID' && s.executedDate)
+      .map((s: any) => new Date(s.executedDate));
+    
+    if (executedDates.length > 0) {
+      const maxScheduleDate = new Date(Math.max(...executedDates.map((d: Date) => d.getTime())));
+      latestDate = maxScheduleDate;
+    }
+  }
+  
+  // Verificar parcelas pagas (paidAt)
+  if (request.installments && request.installments.length > 0) {
+    const paidDates = request.installments
+      .filter((i: any) => i.paidAt)
+      .map((i: any) => new Date(i.paidAt));
+    
+    if (paidDates.length > 0) {
+      const maxInstallmentDate = new Date(Math.max(...paidDates.map((d: Date) => d.getTime())));
+      if (!latestDate || maxInstallmentDate > latestDate) {
+        latestDate = maxInstallmentDate;
+      }
+    }
+  }
+  
+  // Se não tem data de pagamento, usar createdAt como fallback
+  return latestDate || (request.createdAt ? new Date(request.createdAt) : null);
+}
+
 type PaymentRequestStatusEnum = $Enums.PaymentRequestStatus;
 type PaymentRequestTypeEnum = $Enums.PaymentRequestType;
 type PaymentMethodEnum = $Enums.PaymentMethod;
@@ -1087,6 +1124,32 @@ export class JAPFinanceService {
       requestsCount: requests.length,
       total
     });
+    
+    // Ordenação customizada por data de pagamento (se solicitado)
+    if (filters.sortBy === 'lastPaidAt') {
+      console.log('🔄 [listPaymentRequests] Aplicando ordenação por data de pagamento');
+      const direction = filters.sortOrder === 'asc' ? 1 : -1;
+      
+      requests.sort((a, b) => {
+        const dateA = getLastPaymentDate(a);
+        const dateB = getLastPaymentDate(b);
+        
+        // Registros sem data de pagamento vão para o final
+        if (!dateA && !dateB) return 0;
+        if (!dateA) return 1;
+        if (!dateB) return -1;
+        
+        return (dateB.getTime() - dateA.getTime()) * direction;
+      });
+      
+      console.log('✅ [listPaymentRequests] Ordenação aplicada:', {
+        primeiros3: requests.slice(0, 3).map(r => ({
+          id: r.id.substring(0, 8),
+          lastPaidAt: getLastPaymentDate(r)?.toISOString(),
+          supplierName: r.supplierName?.substring(0, 20)
+        }))
+      });
+    }
     
     // Log detalhado de invoiceLaunched para debug
     if ('invoiceLaunched' in filters && filters.invoiceLaunched !== undefined) {
