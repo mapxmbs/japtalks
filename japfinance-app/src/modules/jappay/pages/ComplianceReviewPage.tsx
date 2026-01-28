@@ -38,8 +38,12 @@ type ComplianceTabKey = 'pending' | 'completed';
 
 export const ComplianceReviewPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [allRequests, setAllRequests] = useState<PaymentRequest[]>([]);
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
+  const [summaryData, setSummaryData] = useState<{
+    total: number;
+    totalAmount: number;
+    countsByStatus: Array<{ status: string; count: number; amount: number }>;
+  } | null>(null);
   const [selectedRequest, setSelectedRequest] = useState<PaymentRequest | null>(null);
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -86,15 +90,24 @@ export const ComplianceReviewPage = () => {
         statusFilter = TARGET_STATUSES;
       }
       
-      const response = await japFinanceApi.listRequests({
-        status: statusFilter,
-        page,
-        limit: 20,
-        sortBy: sortBy || 'dueDate',
-        sortOrder: sortBy ? sortOrder : 'asc',
-        search: searchTerm || undefined,
-        ...advancedFilters,
-      });
+      // Buscar lista paginada e resumo em paralelo (otimização)
+      const [response, summary] = await Promise.all([
+        japFinanceApi.listRequests({
+          status: statusFilter,
+          page,
+          limit: 20,
+          sortBy: sortBy || 'dueDate',
+          sortOrder: sortBy ? sortOrder : 'asc',
+          search: searchTerm || undefined,
+          ...advancedFilters,
+        }),
+        // Buscar resumo para totais/abas
+        japFinanceApi.getRequestsSummary({
+          status: TARGET_STATUSES,
+          search: searchTerm || undefined,
+          ...advancedFilters,
+        })
+      ]);
       
       const data = response.data;
       
@@ -132,15 +145,8 @@ export const ComplianceReviewPage = () => {
         setTotal(response.pagination?.total || data.length);
       }
       
-      // Manter allRequests para calcular contadores das abas
-      // Buscar todas para calcular os totais das abas
-      const { data: allData } = await japFinanceApi.listRequests({
-        status: TARGET_STATUSES,
-        limit: 100,
-        search: searchTerm || undefined,
-        ...advancedFilters,
-      });
-      setAllRequests(allData);
+      // Usar os dados do summary para as métricas (já foi buscado em paralelo)
+      setSummaryData(summary);
     } catch (error) {
       console.error(error);
       toast.error('Erro ao carregar solicitações para revisão de compliance.');
@@ -149,22 +155,27 @@ export const ComplianceReviewPage = () => {
     }
   }, [tabFilter, sortBy, sortOrder, searchTerm, advancedFilters]);
 
-  // Calcular totais para as abas
+  // Calcular totais para as abas usando o summary da API
   const tabCounts = useMemo(() => {
-    const pending = allRequests.filter((item) => item.status === 'COMPLIANCE_PENDING').length;
-    const completed = allRequests.filter((item) => {
-      const hasComplianceReview = item.complianceReviews && item.complianceReviews.length > 0;
-      const isCompletedStatus = 
-        item.status === 'COMPLIANCE_REJECTED' || 
-        item.status === 'AWAITING_SCHEDULING' ||
-        item.status === 'SCHEDULED' ||
-        item.status === 'PAID' ||
-        item.status === 'CLOSED';
-      
-      return hasComplianceReview && isCompletedStatus;
-    }).length;
-    return { pending, completed };
-  }, [allRequests]);
+    if (!summaryData?.countsByStatus) {
+      return { pending: 0, completed: 0 };
+    }
+    
+    // Contar por status do summary da API
+    const pendingCount = summaryData.countsByStatus.find(s => s.status === 'COMPLIANCE_PENDING')?.count || 0;
+    
+    // Para completed, somar todos os outros status que indicam que compliance foi processado
+    const rejectedCount = summaryData.countsByStatus.find(s => s.status === 'COMPLIANCE_REJECTED')?.count || 0;
+    const awaitingSchedulingCount = summaryData.countsByStatus.find(s => s.status === 'AWAITING_SCHEDULING')?.count || 0;
+    const scheduledCount = summaryData.countsByStatus.find(s => s.status === 'SCHEDULED')?.count || 0;
+    const paidCount = summaryData.countsByStatus.find(s => s.status === 'PAID')?.count || 0;
+    const closedCount = summaryData.countsByStatus.find(s => s.status === 'CLOSED')?.count || 0;
+    
+    return { 
+      pending: pendingCount,
+      completed: rejectedCount + awaitingSchedulingCount + scheduledCount + paidCount + closedCount
+    };
+  }, [summaryData]);
 
   const complianceTabsWithCounts: FilterTab[] = useMemo(() => [
     { id: 'pending', label: 'Pendente', variant: 'warning', count: tabCounts.pending },
@@ -262,8 +273,8 @@ export const ComplianceReviewPage = () => {
   // Abrir modal de compliance se houver requestId na query string (vindo de notificação)
   useEffect(() => {
     const requestId = searchParams.get('requestId');
-    if (requestId && allRequests.length > 0) {
-      const request = allRequests.find(r => r.id === requestId);
+    if (requestId && requests.length > 0) {
+      const request = requests.find(r => r.id === requestId);
       if (request) {
         openComplianceModal(request);
         // Limpar query param após abrir o modal
@@ -272,7 +283,7 @@ export const ComplianceReviewPage = () => {
         setSearchParams(newSearchParams, { replace: true });
       }
     }
-  }, [searchParams, allRequests, setSearchParams]);
+  }, [searchParams, requests, setSearchParams]);
 
   const onSubmitCompliance = handleSubmit(async (payload) => {
     if (!selectedRequest) return;
@@ -299,12 +310,23 @@ export const ComplianceReviewPage = () => {
   });
 
   const summary = useMemo(() => {
-    // Usar allRequests para calcular métricas corretas (todos os dados, não apenas a aba atual)
-    const total = allRequests.length;
-    const pending = allRequests.filter((item) => item.status === 'COMPLIANCE_PENDING').length;
-    const awaitingSchedule = allRequests.filter((item) => item.status === 'AWAITING_SCHEDULING').length;
-    return { total, pending, awaitingSchedule };
-  }, [allRequests]);
+    // Usar summaryData da API para calcular métricas corretas
+    if (!summaryData?.countsByStatus) {
+      return { total: 0, pending: 0, awaitingSchedule: 0, rejected: 0 };
+    }
+    
+    // Buscar contagens por status
+    const pendingCount = summaryData.countsByStatus.find(s => s.status === 'COMPLIANCE_PENDING')?.count || 0;
+    const awaitingScheduleCount = summaryData.countsByStatus.find(s => s.status === 'AWAITING_SCHEDULING')?.count || 0;
+    const rejectedCount = summaryData.countsByStatus.find(s => s.status === 'COMPLIANCE_REJECTED')?.count || 0;
+    
+    return { 
+      total: summaryData.total,
+      pending: pendingCount,
+      awaitingSchedule: awaitingScheduleCount,
+      rejected: rejectedCount
+    };
+  }, [summaryData]);
 
   return (
     <div className="space-y-6">
@@ -376,7 +398,7 @@ export const ComplianceReviewPage = () => {
         />
         <MetricCard
           title="Checklist crítico"
-          value={`${allRequests.filter((item) => item.complianceReviews?.[0]?.status === 'REJECTED').length}`}
+          value={`${summary.rejected}`}
           caption="Solicitações com não conformidades ou pendências severas."
           icon={<AlertTriangle className="h-8 w-8" />}
         />
