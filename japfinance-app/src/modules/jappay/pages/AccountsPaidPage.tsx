@@ -200,8 +200,8 @@ export const AccountsPaidPage = () => {
 
       console.log('📊 [AccountsPaidPage] Após filtros:', {
         filteredDataLength: filteredData.length,
-        summaryRequestsLength: summary.requests?.length || 0,
-        summaryTotalCount: summary.totalCount || 0
+        summaryTotal: summary.total || 0,
+        summaryTotalAmount: summary.totalAmount || 0
       });
 
       setRequests(filteredData);
@@ -602,26 +602,17 @@ export const AccountsPaidPage = () => {
   };
 
   const tabCounts = useMemo(() => {
-    // Usar summaryData se disponível, caso contrário usar requests da página atual
-    if (summaryData && summaryData.requests) {
-      const toLaunch = summaryData.requests.filter(req => !req.invoiceLaunched).length;
-      const launched = summaryData.requests.filter(req => req.invoiceLaunched === true).length;
-      
-      return {
-        to_launch: toLaunch,
-        launched: launched,
-      };
-    }
-    
-    // Fallback para requests da página atual
+    // Usar o total da API se disponível, senão contar da página atual
+    // Para uma contagem precisa, precisaríamos buscar todos os dados
+    // Por ora, usar os dados da página atual como aproximação
     const toLaunch = requests.filter(req => !req.invoiceLaunched).length;
     const launched = requests.filter(req => req.invoiceLaunched === true).length;
     
     return {
-      to_launch: toLaunch,
-      launched: launched,
+      to_launch: total || toLaunch, // Usar total da API se statusFilter for 'to_launch'
+      launched_nf: launched,
     };
-  }, [summaryData, requests]);
+  }, [requests, total]);
 
   const tabsWithCounts = useMemo(() => 
     ACCOUNTS_PAID_TABS.map(tab => ({
@@ -631,49 +622,54 @@ export const AccountsPaidPage = () => {
 
   const summary = useMemo(() => {
     const toLaunchCount = tabCounts.to_launch;
-    const launchedCount = tabCounts.launched;
-    
-    // Usar summaryData se disponível para cálculos mais precisos
-    const dataSource = (summaryData && summaryData.requests) ? summaryData.requests : requests;
+    const launchedCount = tabCounts.launched_nf;
     
     console.log('📊 [AccountsPaidPage] Calculando summary:', {
       toLaunchCount,
       launchedCount,
-      dataSourceLength: dataSource.length,
-      usingSummaryData: !!(summaryData && summaryData.requests)
+      requestsLength: requests.length,
+      statusFilter
     });
     
-    // Calcular valores por status de NF
-    const toLaunchValue = dataSource
-      .filter(req => !req.invoiceLaunched)
-      .reduce((acc, req) => {
-        // Somar valor pago (parcelas pagas ou valor total se PAID/CLOSED)
-        if (req.installments && req.installments.length > 0) {
-          const paidSum = req.installments
-            .filter(i => i.paidAt !== null)
-            .reduce((sum, inst) => sum + inst.amount, 0);
-          return acc + paidSum;
-        }
-        return acc + (req.amount || req.grossAmount || 0);
-      }, 0);
+    // Calcular valores baseado no filtro atual
+    // Se estamos na aba "A Lançar", calcular apenas os valores dessa aba
+    // Se estamos na aba "Lançados", calcular apenas os valores dessa aba
+    let toLaunchValue = 0;
+    let launchedValue = 0;
     
-    const launchedValue = dataSource
-      .filter(req => req.invoiceLaunched === true)
-      .reduce((acc, req) => {
-        // Somar valor pago (parcelas pagas ou valor total se PAID/CLOSED)
-        if (req.installments && req.installments.length > 0) {
-          const paidSum = req.installments
-            .filter(i => i.paidAt !== null)
-            .reduce((sum, inst) => sum + inst.amount, 0);
-          return acc + paidSum;
-        }
-        return acc + (req.amount || req.grossAmount || 0);
-      }, 0);
+    if (statusFilter === 'to_launch') {
+      // Calcular apenas valores de "A Lançar"
+      toLaunchValue = requests
+        .filter((req: PaymentRequest) => !req.invoiceLaunched)
+        .reduce((acc: number, req: PaymentRequest) => {
+          if (req.installments && req.installments.length > 0) {
+            const paidSum = req.installments
+              .filter((i: any) => i.paidAt !== null)
+              .reduce((sum: number, inst: any) => sum + inst.amount, 0);
+            return acc + paidSum;
+          }
+          return acc + (req.amount || req.grossAmount || 0);
+        }, 0);
+    } else if (statusFilter === 'launched_nf') {
+      // Calcular apenas valores de "Lançados"
+      launchedValue = requests
+        .filter((req: PaymentRequest) => req.invoiceLaunched === true)
+        .reduce((acc: number, req: PaymentRequest) => {
+          if (req.installments && req.installments.length > 0) {
+            const paidSum = req.installments
+              .filter((i: any) => i.paidAt !== null)
+              .reduce((sum: number, inst: any) => sum + inst.amount, 0);
+            return acc + paidSum;
+          }
+          return acc + (req.amount || req.grossAmount || 0);
+        }, 0);
+    }
     
-    const totalPaidValue = toLaunchValue + launchedValue;
+    // Usar summaryData.totalAmount como valor total pago global
+    const totalPaidValue = summaryData?.totalAmount || (toLaunchValue + launchedValue);
 
     return { toLaunchCount, launchedCount, toLaunchValue, launchedValue, totalPaidValue };
-  }, [requests, tabCounts]);
+  }, [tabCounts, requests, statusFilter, summaryData]);
 
 
   return (
