@@ -143,6 +143,12 @@ export const AccountsPaidPage = () => {
         invoiceLaunchedFilter = true;
       }
       
+      console.log('📊 [AccountsPaidPage] Buscando requests:', {
+        statusFilter,
+        invoiceLaunchedFilter,
+        page
+      });
+      
       // Buscar todos os pagamentos realizados (PAID, CLOSED, SCHEDULED com pagamentos)
       // Buscar lista paginada e summary em paralelo
       const [response, summary] = await Promise.all([
@@ -165,6 +171,15 @@ export const AccountsPaidPage = () => {
         })
       ]);
       
+      console.log('📥 [AccountsPaidPage] Resposta recebida:', {
+        totalRecebido: response.data.length,
+        invoiceLaunchedValues: response.data.map(req => ({ 
+          id: req.id, 
+          invoiceLaunched: req.invoiceLaunched,
+          supplierName: req.supplierName
+        })).slice(0, 5) // Mostrar apenas os 5 primeiros
+      });
+      
       // Filtrar solicitações que têm pagamentos realizados (incluindo SCHEDULED com parcelas pagas)
       const filteredData = response.data.filter(req => {
         const hasInstallments = req.installments && req.installments.length > 0;
@@ -181,6 +196,12 @@ export const AccountsPaidPage = () => {
         }
         
         return false;
+      });
+
+      console.log('📊 [AccountsPaidPage] Após filtros:', {
+        filteredDataLength: filteredData.length,
+        summaryRequestsLength: summary.requests?.length || 0,
+        summaryTotalCount: summary.totalCount || 0
       });
 
       setRequests(filteredData);
@@ -581,7 +602,18 @@ export const AccountsPaidPage = () => {
   };
 
   const tabCounts = useMemo(() => {
-    // Contar por status de lançamento da NF
+    // Usar summaryData se disponível, caso contrário usar requests da página atual
+    if (summaryData && summaryData.requests) {
+      const toLaunch = summaryData.requests.filter(req => !req.invoiceLaunched).length;
+      const launched = summaryData.requests.filter(req => req.invoiceLaunched === true).length;
+      
+      return {
+        to_launch: toLaunch,
+        launched: launched,
+      };
+    }
+    
+    // Fallback para requests da página atual
     const toLaunch = requests.filter(req => !req.invoiceLaunched).length;
     const launched = requests.filter(req => req.invoiceLaunched === true).length;
     
@@ -589,7 +621,7 @@ export const AccountsPaidPage = () => {
       to_launch: toLaunch,
       launched: launched,
     };
-  }, [requests]);
+  }, [summaryData, requests]);
 
   const tabsWithCounts = useMemo(() => 
     ACCOUNTS_PAID_TABS.map(tab => ({
@@ -601,8 +633,18 @@ export const AccountsPaidPage = () => {
     const toLaunchCount = tabCounts.to_launch;
     const launchedCount = tabCounts.launched;
     
+    // Usar summaryData se disponível para cálculos mais precisos
+    const dataSource = (summaryData && summaryData.requests) ? summaryData.requests : requests;
+    
+    console.log('📊 [AccountsPaidPage] Calculando summary:', {
+      toLaunchCount,
+      launchedCount,
+      dataSourceLength: dataSource.length,
+      usingSummaryData: !!(summaryData && summaryData.requests)
+    });
+    
     // Calcular valores por status de NF
-    const toLaunchValue = requests
+    const toLaunchValue = dataSource
       .filter(req => !req.invoiceLaunched)
       .reduce((acc, req) => {
         // Somar valor pago (parcelas pagas ou valor total se PAID/CLOSED)
@@ -615,7 +657,7 @@ export const AccountsPaidPage = () => {
         return acc + (req.amount || req.grossAmount || 0);
       }, 0);
     
-    const launchedValue = requests
+    const launchedValue = dataSource
       .filter(req => req.invoiceLaunched === true)
       .reduce((acc, req) => {
         // Somar valor pago (parcelas pagas ou valor total se PAID/CLOSED)
