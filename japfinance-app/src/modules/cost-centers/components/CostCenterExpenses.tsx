@@ -349,7 +349,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                         )}
                       </td>
                       <td className="px-6 py-4 text-sm text-japhub-gray-medium">
-                        {request.expenseItem?.category || 'N/A'}
+                        {request.expenseItem?.category || request.itemCategory || 'Sem categoria'}
                       </td>
                       <td className="whitespace-nowrap px-6 py-4 text-right text-sm font-semibold text-japhub-black">
                         {formatCurrencyBRL(request.grossAmount)}

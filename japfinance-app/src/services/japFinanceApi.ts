@@ -448,12 +448,13 @@ export const costCentersApi = {
     return data.data;
   },
 
-  async listExpenseItems(filters?: { costCenterId?: string; departmentId?: string; search?: string; limit?: number }) {
+  async listExpenseItems(filters?: { costCenterId?: string; departmentId?: string; search?: string; limit?: number; activeOnly?: boolean }) {
     const params: Record<string, unknown> = {};
     if (filters?.costCenterId) params.costCenterId = filters.costCenterId;
     if (filters?.departmentId) params.departmentId = filters.departmentId;
     if (filters?.search) params.search = filters.search;
     if (filters?.limit) params.limit = filters.limit;
+    if (filters?.activeOnly) params.activeOnly = filters.activeOnly;
 
     const { data } = await api.get<{ success: boolean; data: any[] }>('/api/cost-centers/expense-items', {
       params,

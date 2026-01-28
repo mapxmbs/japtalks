@@ -404,6 +404,7 @@ export const PaymentRequestsPage = () => {
         costCenterId: costCenter.id,
         search,
         limit: 20,
+        activeOnly: true, // Apenas itens da última planilha importada
       });
       console.log('✅ Itens carregados:', data.length);
       setExpenseItems(data);

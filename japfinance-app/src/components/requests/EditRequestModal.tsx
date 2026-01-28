@@ -246,6 +246,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         costCenterId: costCenter.id,
         search,
         limit: 20,
+        activeOnly: true, // Apenas itens da última planilha importada
       });
       setExpenseItems(response);
     } catch (error) {
