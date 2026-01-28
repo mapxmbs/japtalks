@@ -151,7 +151,7 @@ export const AccountsPaidPage = () => {
       
       // Buscar todos os pagamentos realizados (PAID, CLOSED, SCHEDULED com pagamentos)
       // Buscar lista paginada e summaries para ambos os filtros em paralelo
-      const [response, summaryToLaunch, summaryLaunched, summaryTotal] = await Promise.all([
+      const [response, summaryToLaunch, summaryLaunched] = await Promise.all([
         japFinanceApi.listRequests({
           status: ACCOUNTS_PAID_STATUSES,
           page,
@@ -177,13 +177,6 @@ export const AccountsPaidPage = () => {
           search: searchTerm || undefined,
           excludePaymentMethod: 'CARD',
           invoiceLaunched: true,
-          ...advancedFilters,
-        }),
-        // Buscar total geral (sem filtro de invoiceLaunched)
-        japFinanceApi.getRequestsSummary({
-          status: ACCOUNTS_PAID_STATUSES,
-          search: searchTerm || undefined,
-          excludePaymentMethod: 'CARD',
           ...advancedFilters,
         })
       ]);
@@ -220,8 +213,7 @@ export const AccountsPaidPage = () => {
         summaryToLaunchTotal: summaryToLaunch.total || 0,
         summaryToLaunchAmount: summaryToLaunch.totalAmount || 0,
         summaryLaunchedTotal: summaryLaunched.total || 0,
-        summaryLaunchedAmount: summaryLaunched.totalAmount || 0,
-        summaryTotalAmount: summaryTotal.totalAmount || 0
+        summaryLaunchedAmount: summaryLaunched.totalAmount || 0
       });
 
       setRequests(filteredData);
@@ -231,7 +223,11 @@ export const AccountsPaidPage = () => {
       setSummaryData({
         toLaunch: summaryToLaunch,
         launched: summaryLaunched,
-        total: summaryTotal
+        total: {
+          total: (summaryToLaunch.total || 0) + (summaryLaunched.total || 0),
+          totalAmount: (summaryToLaunch.totalAmount || 0) + (summaryLaunched.totalAmount || 0),
+          countsByStatus: []
+        }
       });
     } catch (error) {
       console.error(error);
