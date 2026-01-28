@@ -1105,32 +1105,30 @@ export class JAPFinanceService {
       orderBy: JSON.stringify(orderBy)
     });
 
-    // Executar queries em paralelo para melhor performance
-    const [requests, total] = await Promise.all([
-      prisma.paymentRequest.findMany({
-        where,
-        include: PAYMENT_REQUEST_LIST_INCLUDE, // Usar include leve para listagem
-        orderBy,
-        skip,
-        take: limit
-      }),
-      // Count otimizado - Prisma já otimiza internamente
-      prisma.paymentRequest.count({ 
-        where,
-      })
-    ]);
-
-    logger.info('Query executada com sucesso:', {
-      requestsCount: requests.length,
-      total
-    });
+    // Para ordenação customizada por data de pagamento, precisamos buscar todos os registros
+    // e ordenar antes de paginar (senão cada página é ordenada independentemente)
+    let requests: any[];
+    let total: number;
     
-    // Ordenação customizada por data de pagamento (se solicitado)
     if (filters.sortBy === 'lastPaidAt') {
-      console.log('🔄 [listPaymentRequests] Aplicando ordenação por data de pagamento');
-      const direction = filters.sortOrder === 'asc' ? 1 : -1;
+      console.log('🔄 [listPaymentRequests] Ordenação customizada - buscando todos os registros');
       
-      requests.sort((a, b) => {
+      // Buscar todos os registros (com limite de segurança de 1000)
+      const [allRequests, totalCount] = await Promise.all([
+        prisma.paymentRequest.findMany({
+          where,
+          include: PAYMENT_REQUEST_LIST_INCLUDE,
+          // Não usar skip/take aqui - vamos aplicar depois da ordenação
+          take: 1000 // Limite de segurança para não sobrecarregar
+        }),
+        prisma.paymentRequest.count({ where })
+      ]);
+      
+      total = totalCount;
+      
+      // Ordenar por data de pagamento
+      const direction = filters.sortOrder === 'asc' ? 1 : -1;
+      allRequests.sort((a, b) => {
         const dateA = getLastPaymentDate(a);
         const dateB = getLastPaymentDate(b);
         
@@ -1142,14 +1140,39 @@ export class JAPFinanceService {
         return (dateB.getTime() - dateA.getTime()) * direction;
       });
       
-      console.log('✅ [listPaymentRequests] Ordenação aplicada:', {
-        primeiros3: requests.slice(0, 3).map(r => ({
+      // Aplicar paginação manualmente APÓS ordenar
+      requests = allRequests.slice(skip, skip + limit);
+      
+      console.log('✅ [listPaymentRequests] Ordenação e paginação aplicadas:', {
+        totalRegistros: allRequests.length,
+        paginaAtual: page,
+        skip,
+        limit,
+        registrosNaPagina: requests.length,
+        primeiros3DaPagina: requests.slice(0, 3).map(r => ({
           id: r.id.substring(0, 8),
           lastPaidAt: getLastPaymentDate(r)?.toISOString(),
           supplierName: r.supplierName?.substring(0, 20)
         }))
       });
+    } else {
+      // Ordenação normal do Prisma
+      [requests, total] = await Promise.all([
+        prisma.paymentRequest.findMany({
+          where,
+          include: PAYMENT_REQUEST_LIST_INCLUDE,
+          orderBy,
+          skip,
+          take: limit
+        }),
+        prisma.paymentRequest.count({ where })
+      ]);
     }
+
+    logger.info('Query executada com sucesso:', {
+      requestsCount: requests.length,
+      total
+    });
     
     // Log detalhado de invoiceLaunched para debug
     if ('invoiceLaunched' in filters && filters.invoiceLaunched !== undefined) {
