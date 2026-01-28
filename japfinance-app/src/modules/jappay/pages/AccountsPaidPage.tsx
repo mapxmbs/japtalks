@@ -135,6 +135,14 @@ export const AccountsPaidPage = () => {
     try {
       setIsLoading(true);
       
+      // Determinar o filtro de invoiceLaunched baseado no statusFilter
+      let invoiceLaunchedFilter: boolean | undefined = undefined;
+      if (statusFilter === 'to_launch') {
+        invoiceLaunchedFilter = false;
+      } else if (statusFilter === 'launched_nf') {
+        invoiceLaunchedFilter = true;
+      }
+      
       // Buscar todos os pagamentos realizados (PAID, CLOSED, SCHEDULED com pagamentos)
       // Buscar lista paginada e summary em paralelo
       const [response, summary] = await Promise.all([
@@ -146,6 +154,7 @@ export const AccountsPaidPage = () => {
           excludePaymentMethod: 'CARD',
           sortBy: sortBy || 'dueDate',
           sortOrder: sortBy ? sortOrder : 'asc',
+          invoiceLaunched: invoiceLaunchedFilter,
           ...advancedFilters,
         }),
         japFinanceApi.getRequestsSummary({
@@ -185,7 +194,7 @@ export const AccountsPaidPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [searchTerm, advancedFilters, sortBy, sortOrder]);
+  }, [statusFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
 
   // Função para buscar todos os dados para relatório (ignorando paginação)
   const fetchAllDataForReport = useCallback(async (): Promise<PaymentRequest[]> => {
@@ -193,6 +202,14 @@ export const AccountsPaidPage = () => {
     let currentPageNum = 1;
     let hasMore = true;
     const maxLimit = 100;
+
+    // Determinar o filtro de invoiceLaunched baseado no statusFilter
+    let invoiceLaunchedFilter: boolean | undefined = undefined;
+    if (statusFilter === 'to_launch') {
+      invoiceLaunchedFilter = false;
+    } else if (statusFilter === 'launched_nf') {
+      invoiceLaunchedFilter = true;
+    }
 
     try {
       while (hasMore) {
@@ -204,6 +221,7 @@ export const AccountsPaidPage = () => {
           excludePaymentMethod: 'CARD',
           sortBy: sortBy || 'dueDate',
           sortOrder: sortBy ? sortOrder : 'asc',
+          invoiceLaunched: invoiceLaunchedFilter,
           ...advancedFilters,
         });
 
@@ -219,15 +237,7 @@ export const AccountsPaidPage = () => {
           return true;
         });
 
-        // Filtrar por statusFilter se necessário
-        let finalData = filteredData;
-        if (statusFilter === 'to_launch') {
-          finalData = filteredData.filter(req => !req.invoiceLaunched);
-        } else if (statusFilter === 'launched_nf') {
-          finalData = filteredData.filter(req => req.invoiceLaunched === true);
-        }
-
-        allRequests.push(...finalData);
+        allRequests.push(...filteredData);
         const totalPages = Math.ceil((response.pagination?.total || 0) / maxLimit);
         hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
         currentPageNum++;
@@ -304,20 +314,9 @@ export const AccountsPaidPage = () => {
     };
   }, [fetchRequests]);
 
-  const displayRequests = useMemo(() => {
-    // Filtrar por status de lançamento da NF
-    return requests.filter(req => {
-      if (statusFilter === 'to_launch') {
-        // A Lançar: NF ainda não foi lançada
-        return !req.invoiceLaunched;
-      }
-      if (statusFilter === 'launched_nf') {
-        // Lançados: NF já foi lançada
-        return req.invoiceLaunched === true;
-      }
-      return true;
-    });
-  }, [requests, statusFilter]);
+  // Remover displayRequests - agora o backend já filtra por invoiceLaunched
+  // Usar requests diretamente já que vem filtrado da API
+  const displayRequests = requests;
 
   const loadReceipts = useCallback(async (request: PaymentRequest) => {
     try {

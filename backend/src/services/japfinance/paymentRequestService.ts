@@ -771,6 +771,11 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
     where.paymentMethod = { not: filters.excludePaymentMethod as PaymentMethodEnum };
   }
 
+  // Filtro por invoiceLaunched
+  if ('invoiceLaunched' in filters && filters.invoiceLaunched !== undefined) {
+    (where as any).invoiceLaunched = filters.invoiceLaunched;
+  }
+
   return where;
 };
 

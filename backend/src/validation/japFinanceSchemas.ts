@@ -712,7 +712,8 @@ export const ListPaymentRequestsSchema = z.object({
   amountMin: z.coerce.number().nonnegative().optional(),
   amountMax: z.coerce.number().nonnegative().optional(),
   sortBy: z.string().max(50).optional(),
-  sortOrder: z.enum(['asc', 'desc']).optional()
+  sortOrder: z.enum(['asc', 'desc']).optional(),
+  invoiceLaunched: z.coerce.boolean().optional() // Filtrar por NF lançada
 }).superRefine((data, ctx) => {
   if (data.dueStart && data.dueEnd && data.dueStart > data.dueEnd) {
     ctx.addIssue({

@@ -287,6 +287,7 @@ export interface ListPaymentRequestsQuery {
   amountMax?: number;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
+  invoiceLaunched?: boolean;
 }
 
 export interface PaymentInstallment {
