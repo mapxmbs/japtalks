@@ -713,7 +713,15 @@ export const ListPaymentRequestsSchema = z.object({
   amountMax: z.coerce.number().nonnegative().optional(),
   sortBy: z.string().max(50).optional(),
   sortOrder: z.enum(['asc', 'desc']).optional(),
-  invoiceLaunched: z.coerce.boolean().optional() // Filtrar por NF lançada
+  invoiceLaunched: z.preprocess(
+    (val) => {
+      // Converter string para boolean corretamente
+      if (val === 'true' || val === true) return true;
+      if (val === 'false' || val === false) return false;
+      return undefined;
+    },
+    z.boolean().optional()
+  ) // Filtrar por NF lançada
 }).superRefine((data, ctx) => {
   if (data.dueStart && data.dueEnd && data.dueStart > data.dueEnd) {
     ctx.addIssue({
