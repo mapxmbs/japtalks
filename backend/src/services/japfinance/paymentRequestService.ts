@@ -1087,6 +1087,25 @@ export class JAPFinanceService {
       requestsCount: requests.length,
       total
     });
+    
+    // Log detalhado de invoiceLaunched para debug
+    if ('invoiceLaunched' in filters && filters.invoiceLaunched !== undefined) {
+      const invoiceLaunchedCounts = {
+        true: requests.filter(r => r.invoiceLaunched === true).length,
+        false: requests.filter(r => r.invoiceLaunched === false).length,
+        null: requests.filter(r => r.invoiceLaunched === null).length,
+      };
+      console.log('🔍 [listPaymentRequests] Resultados invoiceLaunched:', {
+        filtroAplicado: filters.invoiceLaunched,
+        totalRetornado: requests.length,
+        distribuicao: invoiceLaunchedCounts,
+        amostra: requests.slice(0, 3).map(r => ({
+          id: r.id.substring(0, 8),
+          invoiceLaunched: r.invoiceLaunched,
+          supplierName: r.supplierName?.substring(0, 20)
+        }))
+      });
+    }
 
       const mappedRequests = requests.map((request) => {
         try {
