@@ -774,24 +774,7 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
   // Filtro por invoiceLaunched
   if ('invoiceLaunched' in filters && filters.invoiceLaunched !== undefined) {
     console.log('🔍 [buildBaseWhere] Aplicando filtro invoiceLaunched:', filters.invoiceLaunched);
-    
-    if (filters.invoiceLaunched === false) {
-      // Para "A Lançar", buscar onde invoiceLaunched é false ou null (registros antigos)
-      // Verificar se já existe uma condição AND
-      const existingAnd = where.AND;
-      where.AND = [
-        ...(Array.isArray(existingAnd) ? existingAnd : existingAnd ? [existingAnd] : []),
-        {
-          OR: [
-            { invoiceLaunched: false },
-            { invoiceLaunched: null }
-          ]
-        }
-      ];
-    } else {
-      // Para "Lançados", buscar apenas onde é explicitamente true
-      (where as any).invoiceLaunched = true;
-    }
+    (where as any).invoiceLaunched = filters.invoiceLaunched;
   }
 
   return where;
