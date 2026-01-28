@@ -1120,12 +1120,14 @@ router.get('/expense-items', async (req: AuthenticatedRequest, res: Response) =>
     const departmentId = req.query['departmentId'] as string | undefined;
     const search = req.query['search'] as string | undefined;
     const limit = req.query['limit'] ? Number(req.query['limit']) : 50;
+    const activeOnly = req.query['activeOnly'] === 'true';
 
     const filters: {
       costCenterId?: string;
       departmentId?: string;
       search?: string;
       limit?: number;
+      activeOnly?: boolean;
     } = { limit };
 
     if (costCenterId !== undefined) {
@@ -1136,6 +1138,9 @@ router.get('/expense-items', async (req: AuthenticatedRequest, res: Response) =>
     }
     if (search !== undefined) {
       filters.search = search;
+    }
+    if (activeOnly) {
+      filters.activeOnly = true;
     }
 
       const items = await ExpenseItemService.listItems(filters);

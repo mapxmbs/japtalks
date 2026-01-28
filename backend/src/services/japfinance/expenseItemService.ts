@@ -495,6 +495,7 @@ export class ExpenseItemService {
 
   /**
    * Salva itens da planilha no banco de dados
+   * Implementa soft-delete: marca itens antigos como inativos e reativa/cria os da planilha
    */
   static async saveItemsFromSpreadsheet(
     items: ExpenseItemData[],
@@ -516,30 +517,75 @@ export class ExpenseItemService {
         throw new Error('Centro de custo não encontrado');
       }
 
-      // Deletar itens existentes do centro de custo antes de adicionar novos
-      await prisma.expenseItem.deleteMany({
+      // PASSO 1: Marcar todos os itens existentes como inativos (soft delete)
+      // Isso preserva o histórico - solicitações antigas continuam vinculadas
+      await prisma.expenseItem.updateMany({
         where: { costCenterId },
+        data: { isActive: false },
       });
 
-      // Criar itens em batch
+      // PASSO 2: Buscar itens existentes para verificar se já existem (para reativar ou criar)
+      const existingItems = await prisma.expenseItem.findMany({
+        where: { costCenterId },
+        select: {
+          id: true,
+          item: true,
+          code: true,
+          category: true,
+          company: true,
+          isActive: true,
+        },
+      });
+
+      // Criar mapa para busca rápida (chave = code+item+company para identificar duplicatas)
+      const existingItemsMap = new Map(
+        existingItems.map((item) => [`${item.code}|${item.item}|${item.company}`, item])
+      );
+
+      // PASSO 3: Para cada item da planilha, reativar se existir ou criar se não existir
       for (const itemData of items) {
         try {
-          await prisma.expenseItem.create({
-            data: {
-              item: itemData.item,
-              code: itemData.code,
-              category: itemData.category,
-              company: itemData.company,
-              costCenterId,
-              departmentId: departmentId || costCenter.departmentId,
-            },
-          });
-          created++;
+          const itemKey = `${itemData.code}|${itemData.item}|${itemData.company}`;
+          const existing = existingItemsMap.get(itemKey);
+
+          if (existing) {
+            // Item já existe: reativar e atualizar categoria se mudou
+            await prisma.expenseItem.update({
+              where: { id: existing.id },
+              data: {
+                isActive: true,
+                category: itemData.category,
+                departmentId: departmentId || costCenter.departmentId,
+              },
+            });
+            updated++;
+          } else {
+            // Item novo: criar
+            await prisma.expenseItem.create({
+              data: {
+                item: itemData.item,
+                code: itemData.code,
+                category: itemData.category,
+                company: itemData.company,
+                costCenterId,
+                departmentId: departmentId || costCenter.departmentId,
+                isActive: true,
+              },
+            });
+            created++;
+          }
         } catch (error: any) {
           errors++;
-          logger.error(`Erro ao criar item ${itemData.code}:`, error);
+          logger.error(`Erro ao processar item ${itemData.code}:`, error);
         }
       }
+
+      logger.info('✅ Itens salvos com soft-delete', {
+        costCenterId,
+        created,
+        updated,
+        errors,
+      });
 
       return { created, updated, errors };
     } catch (error: any) {
@@ -556,6 +602,7 @@ export class ExpenseItemService {
     departmentId?: string;
     search?: string;
     limit?: number;
+    activeOnly?: boolean;
   }) {
     try {
       const where: any = {};
@@ -566,6 +613,11 @@ export class ExpenseItemService {
 
       if (filters.departmentId) {
         where.departmentId = filters.departmentId;
+      }
+
+      // Filtrar apenas itens ativos se solicitado (padrão = retornar todos)
+      if (filters.activeOnly === true) {
+        where.isActive = true;
       }
 
       if (filters.search) {

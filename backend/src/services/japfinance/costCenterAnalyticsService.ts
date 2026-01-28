@@ -422,7 +422,7 @@ export class CostCenterAnalyticsService {
       WITH category_amounts AS (
         -- Solicitações não-lote
         SELECT 
-          COALESCE(ei.category, 'Sem categoria') as category,
+          COALESCE(ei.category, pr.item_category, 'Sem categoria') as category,
           pr.gross_amount as amount
         FROM payment_requests pr
         LEFT JOIN expense_items ei ON ei.id = pr.item_id
@@ -434,7 +434,7 @@ export class CostCenterAnalyticsService {
         
         -- Solicitações em lote
         SELECT 
-          COALESCE(ei.category, 'Sem categoria') as category,
+          COALESCE(ei.category, pri.item_category, 'Sem categoria') as category,
           pri.amount
         FROM payment_request_items pri
         INNER JOIN payment_requests pr ON pr.id = pri.payment_request_id

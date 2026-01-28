@@ -462,6 +462,7 @@ model ExpenseItem {
   company             String
   costCenterId        String               @map("cost_center_id")
   departmentId        String?              @map("department_id")
+  isActive            Boolean              @default(true) @map("is_active")
   createdAt           DateTime             @default(now()) @map("created_at")
   updatedAt           DateTime             @updatedAt @map("updated_at")
   costCenter          CostCenter           @relation(fields: [costCenterId], references: [id], onDelete: Cascade)
@@ -475,6 +476,8 @@ model ExpenseItem {
   @@index([departmentId])
   @@index([item])
   @@index([code])
+  @@index([isActive])
+  @@index([costCenterId, isActive])
   @@map("expense_items")
 }
 
