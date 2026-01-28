@@ -53,8 +53,12 @@ const METHOD_LABELS: Record<PaymentMethod, string> = {
 
 export const SchedulingPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [allRequests, setAllRequests] = useState<PaymentRequest[]>([]);
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
+  const [summaryData, setSummaryData] = useState<{
+    total: number;
+    totalAmount: number;
+    countsByStatus: Array<{ status: string; count: number; amount: number }>;
+  } | null>(null);
   const [selectedRequest, setSelectedRequest] = useState<PaymentRequest | null>(null);
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [selectedRequestForHistory, setSelectedRequestForHistory] = useState<PaymentRequest | null>(null);
@@ -102,21 +106,34 @@ export const SchedulingPage = () => {
         statusFilter = ['PAID', 'CLOSED'];
       }
       
-      // Buscar com paginação do backend
-      const response = await japFinanceApi.listRequests({
-        status: statusFilter,
-        page,
-        limit: 20,
-        search: searchTerm || undefined,
-        excludePaymentMethod: 'CARD', // Excluir despesas de cartão (são faturas mensais, não entram no fluxo de pagamento)
-        sortBy: sortBy || 'dueDate',
-        sortOrder: sortBy ? sortOrder : 'asc',
-        dueStart: advancedFilters.dueStart || undefined,
-        dueEnd: advancedFilters.dueEnd || undefined,
-        createdStart: advancedFilters.createdStart || undefined,
-        createdEnd: advancedFilters.createdEnd || undefined,
-        ...advancedFilters,
-      });
+      // Buscar lista paginada e resumo em paralelo (otimização)
+      const [response, summary] = await Promise.all([
+        japFinanceApi.listRequests({
+          status: statusFilter,
+          page,
+          limit: 20,
+          search: searchTerm || undefined,
+          excludePaymentMethod: 'CARD', // Excluir despesas de cartão (são faturas mensais, não entram no fluxo de pagamento)
+          sortBy: sortBy || 'dueDate',
+          sortOrder: sortBy ? sortOrder : 'asc',
+          dueStart: advancedFilters.dueStart || undefined,
+          dueEnd: advancedFilters.dueEnd || undefined,
+          createdStart: advancedFilters.createdStart || undefined,
+          createdEnd: advancedFilters.createdEnd || undefined,
+          ...advancedFilters,
+        }),
+        // Buscar resumo para totais/abas (substitui o loop paginado)
+        japFinanceApi.getRequestsSummary({
+          status: SCHEDULING_STATUSES,
+          search: searchTerm || undefined,
+          dueStart: advancedFilters.dueStart || undefined,
+          dueEnd: advancedFilters.dueEnd || undefined,
+          createdStart: advancedFilters.createdStart || undefined,
+          createdEnd: advancedFilters.createdEnd || undefined,
+          excludePaymentMethod: 'CARD',
+          ...advancedFilters,
+        })
+      ]);
       
       const allData = response.data;
       
@@ -200,73 +217,10 @@ export const SchedulingPage = () => {
       }
       
       setRequests(filteredByTab);
-      // Usar o total do backend como aproximação
       setTotal(response.pagination?.total || filteredByTab.length);
       
-      // Buscar TODOS os dados para calcular totais das abas (limitar a 200 para performance)
-      const allDataForCounts: PaymentRequest[] = [];
-      let countPage = 1;
-      let hasMoreForCount = true;
-      const countLimit = 100;
-      
-      try {
-        while (hasMoreForCount && allDataForCounts.length < 200) {
-          const countResponse = await japFinanceApi.listRequests({
-            status: SCHEDULING_STATUSES,
-            page: countPage,
-            limit: countLimit,
-            search: searchTerm || undefined,
-            dueStart: advancedFilters.dueStart || undefined,
-            dueEnd: advancedFilters.dueEnd || undefined,
-            createdStart: advancedFilters.createdStart || undefined,
-            createdEnd: advancedFilters.createdEnd || undefined,
-            excludePaymentMethod: 'CARD',
-            ...advancedFilters,
-          });
-          
-          // Aplicar o mesmo filtro para calcular totais
-          const filtered = countResponse.data.filter((request) => {
-            if (request.installments && request.installments.length > 0) {
-              const unpaidInstallments = request.installments.filter(i => !i.paidAt);
-              if (unpaidInstallments.length > 0) {
-                const pendingSchedules = request.schedules?.filter(s => 
-                  (s.status === 'SCHEDULED' || s.status === 'PENDING') &&
-                  unpaidInstallments.some(inst => inst.id === (s as any).installmentId)
-                ) || [];
-                
-                if (pendingSchedules.length > 0) {
-                  return true;
-                }
-                
-                const nextInstallment = unpaidInstallments
-                  .sort((a, b) => {
-                    const dateA = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
-                    const dateB = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
-                    return dateA - dateB;
-                  })[0];
-                
-                if (nextInstallment && nextInstallment.dueDate) {
-                  const daysUntilDue = Math.ceil(
-                    (new Date(nextInstallment.dueDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
-                  );
-                  return daysUntilDue <= 30;
-                }
-              }
-            }
-            return SCHEDULING_STATUSES.includes(request.status);
-          });
-          
-          allDataForCounts.push(...filtered);
-          
-          const totalPages = Math.ceil((countResponse.pagination?.total || 0) / countLimit);
-          hasMoreForCount = countPage < totalPages && countResponse.data.length === countLimit;
-          countPage++;
-        }
-      } catch (err) {
-        console.warn('Erro ao buscar dados para contadores:', err);
-      }
-      
-      setAllRequests(allDataForCounts);
+      // Usar os dados do summary para as métricas (já foi buscado em paralelo)
+      setSummaryData(summary);
     } catch (error) {
       console.error(error);
       toast.error('Erro ao carregar solicitações para programação.');
@@ -369,27 +323,22 @@ export const SchedulingPage = () => {
     }
   }, [tabFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
 
-  // Calcular totais para as abas
+  // Calcular totais para as abas usando o summary da API
   const tabCounts = useMemo(() => {
-    // Contar apenas AWAITING_SCHEDULING como pendente
-    // SCHEDULED deve aparecer apenas em "Pendentes de Pagamento"
-    const pending = allRequests.filter((item) => 
-      item.status === 'AWAITING_SCHEDULING'
-    ).length;
-    // Contar concluídas: PAID, CLOSED e solicitações com todas as parcelas pagas
-    const completed = allRequests.filter((item) => {
-      if (item.status === 'PAID' || item.status === 'CLOSED') {
-        return true;
-      }
-      // Se tem parcelas, verificar se todas foram pagas
-      if (item.installments && item.installments.length > 0) {
-        const allInstallmentsPaid = item.installments.every(i => i.paidAt !== null);
-        return allInstallmentsPaid;
-      }
-      return false;
-    }).length;
-    return { pending, completed };
-  }, [allRequests]);
+    if (!summaryData?.countsByStatus) {
+      return { pending: 0, completed: 0 };
+    }
+    
+    // Contar por status do summary da API
+    const awaitingCount = summaryData.countsByStatus.find(s => s.status === 'AWAITING_SCHEDULING')?.count || 0;
+    const paidCount = summaryData.countsByStatus.find(s => s.status === 'PAID')?.count || 0;
+    const closedCount = summaryData.countsByStatus.find(s => s.status === 'CLOSED')?.count || 0;
+    
+    return { 
+      pending: awaitingCount,  // Solicitações AWAITING_SCHEDULING
+      completed: paidCount + closedCount  // Solicitações PAID ou CLOSED
+    };
+  }, [summaryData]);
 
   const schedulingTabsWithCounts: FilterTab[] = useMemo(() => [
     { id: 'pending', label: 'Pendente', variant: 'warning', count: tabCounts.pending },
@@ -405,8 +354,8 @@ export const SchedulingPage = () => {
   // Abrir modal de detalhes se houver requestId na query string (vindo de notificação)
   useEffect(() => {
     const requestId = searchParams.get('requestId');
-    if (requestId && allRequests.length > 0) {
-      const request = allRequests.find(r => r.id === requestId);
+    if (requestId && requests.length > 0) {
+      const request = requests.find(r => r.id === requestId);
       if (request) {
         setSelectedRequestForDetails(request);
         // Limpar query param após abrir o modal
@@ -415,7 +364,7 @@ export const SchedulingPage = () => {
         setSearchParams(newSearchParams, { replace: true });
       }
     }
-  }, [searchParams, allRequests, setSearchParams]);
+  }, [searchParams, requests, setSearchParams]);
 
   // Listener para atualizar quando pagamento é executado ou outras ações são realizadas
   useEffect(() => {
@@ -640,15 +589,30 @@ export const SchedulingPage = () => {
 
 
   const summary = useMemo(() => {
-    // Usar allRequests para calcular métricas corretas (todos os dados, não apenas a página/aba atual)
-    const awaiting = allRequests.filter((item) => item.status === 'AWAITING_SCHEDULING').length;
-    const scheduled = allRequests.filter((item) => item.status === 'SCHEDULED').length;
-    const paid = allRequests.filter((item) => item.status === 'PAID' || item.status === 'CLOSED').length;
-    const totalScheduledValue = allRequests
-      .filter((item) => item.status !== 'AWAITING_SCHEDULING')
-      .reduce((acc, curr) => acc + curr.grossAmount, 0);
-    return { awaiting, scheduled, paid, totalScheduledValue };
-  }, [allRequests]);
+    // Usar summaryData da API para calcular métricas corretas
+    if (!summaryData?.countsByStatus) {
+      return { awaiting: 0, scheduled: 0, paid: 0, totalScheduledValue: 0 };
+    }
+    
+    // Buscar contagens por status
+    const awaitingData = summaryData.countsByStatus.find(s => s.status === 'AWAITING_SCHEDULING');
+    const scheduledData = summaryData.countsByStatus.find(s => s.status === 'SCHEDULED');
+    const paidData = summaryData.countsByStatus.find(s => s.status === 'PAID');
+    const closedData = summaryData.countsByStatus.find(s => s.status === 'CLOSED');
+    
+    const awaiting = awaitingData?.count || 0;
+    const scheduled = scheduledData?.count || 0;
+    const paid = (paidData?.count || 0) + (closedData?.count || 0);
+    // O valor total programado é a soma dos valores das solicitações SCHEDULED
+    const totalScheduledValue = scheduledData?.amount || 0;
+    
+    return { 
+      awaiting, 
+      scheduled, 
+      paid, 
+      totalScheduledValue 
+    };
+  }, [summaryData]);
 
   return (
     <div className="space-y-8">
