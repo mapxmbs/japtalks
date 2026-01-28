@@ -1114,21 +1114,44 @@ export class JAPFinanceService {
       console.log('🔄 [listPaymentRequests] Ordenação customizada - buscando todos os registros');
       
       // Buscar todos os registros (com limite de segurança de 1000)
-      const [allRequests, totalCount] = await Promise.all([
-        prisma.paymentRequest.findMany({
-          where,
-          include: PAYMENT_REQUEST_LIST_INCLUDE,
-          // Não usar skip/take aqui - vamos aplicar depois da ordenação
-          take: 1000 // Limite de segurança para não sobrecarregar
-        }),
-        prisma.paymentRequest.count({ where })
-      ]);
+      const allRequests = await prisma.paymentRequest.findMany({
+        where,
+        include: PAYMENT_REQUEST_LIST_INCLUDE,
+        // Não usar skip/take aqui - vamos aplicar depois da ordenação
+        take: 1000 // Limite de segurança para não sobrecarregar
+      });
       
-      total = totalCount;
+      // Filtrar registros que realmente têm pagamentos realizados
+      // - Sempre incluir PAID e CLOSED
+      // - Incluir SCHEDULED apenas se tiver parcelas pagas
+      const filteredRequests = allRequests.filter(req => {
+        const hasInstallments = req.installments && req.installments.length > 0;
+        const hasPaidInstallments = hasInstallments && req.installments.some(i => i.paidAt !== null);
+        
+        // Incluir PAID e CLOSED sempre
+        if (req.status === 'PAID' || req.status === 'CLOSED') {
+          return true;
+        }
+        
+        // Incluir SCHEDULED apenas se tiver parcelas pagas
+        if (req.status === 'SCHEDULED') {
+          return hasPaidInstallments;
+        }
+        
+        return false;
+      });
+      
+      console.log('🔍 [listPaymentRequests] Filtragem de pagamentos realizados:', {
+        totalBuscado: allRequests.length,
+        totalFiltrado: filteredRequests.length,
+        removidos: allRequests.length - filteredRequests.length
+      });
+      
+      total = filteredRequests.length;
       
       // Ordenar por data de pagamento
       const direction = filters.sortOrder === 'asc' ? 1 : -1;
-      allRequests.sort((a, b) => {
+      filteredRequests.sort((a, b) => {
         const dateA = getLastPaymentDate(a);
         const dateB = getLastPaymentDate(b);
         
@@ -1143,10 +1166,10 @@ export class JAPFinanceService {
       });
       
       // Aplicar paginação manualmente APÓS ordenar
-      requests = allRequests.slice(skip, skip + limit);
+      requests = filteredRequests.slice(skip, skip + limit);
       
       console.log('✅ [listPaymentRequests] Ordenação e paginação aplicadas:', {
-        totalRegistros: allRequests.length,
+        totalRegistros: filteredRequests.length,
         paginaAtual: page,
         skip,
         limit,

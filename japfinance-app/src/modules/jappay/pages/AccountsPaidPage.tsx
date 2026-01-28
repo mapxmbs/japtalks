@@ -183,41 +183,20 @@ export const AccountsPaidPage = () => {
       
       console.log('📥 [AccountsPaidPage] Resposta recebida:', {
         totalRecebido: response.data.length,
+        totalPagination: response.pagination?.total,
         invoiceLaunchedValues: response.data.map(req => ({ 
           id: req.id, 
           invoiceLaunched: req.invoiceLaunched,
           supplierName: req.supplierName
-        })).slice(0, 5) // Mostrar apenas os 5 primeiros
-      });
-      
-      // Filtrar solicitações que têm pagamentos realizados (incluindo SCHEDULED com parcelas pagas)
-      const filteredData = response.data.filter(req => {
-        const hasInstallments = req.installments && req.installments.length > 0;
-        const hasPaidInstallments = hasInstallments && req.installments!.some(i => i.paidAt !== null);
-        
-        // Incluir PAID e CLOSED sempre
-        if (req.status === 'PAID' || req.status === 'CLOSED') {
-          return true;
-        }
-        
-        // Incluir SCHEDULED apenas se tiver parcelas pagas
-        if (req.status === 'SCHEDULED') {
-          return hasPaidInstallments;
-        }
-        
-        return false;
-      });
-
-      console.log('📊 [AccountsPaidPage] Após filtros:', {
-        filteredDataLength: filteredData.length,
+        })).slice(0, 5), // Mostrar apenas os 5 primeiros
         summaryToLaunchTotal: summaryToLaunch.total || 0,
         summaryToLaunchAmount: summaryToLaunch.totalAmount || 0,
         summaryLaunchedTotal: summaryLaunched.total || 0,
         summaryLaunchedAmount: summaryLaunched.totalAmount || 0
       });
 
-      setRequests(filteredData);
-      setTotal(response.pagination?.total || filteredData.length);
+      setRequests(response.data);
+      setTotal(response.pagination?.total || 0);
       
       // Armazenar summaries separados
       setSummaryData({
