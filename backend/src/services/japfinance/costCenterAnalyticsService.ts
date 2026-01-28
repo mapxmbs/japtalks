@@ -238,7 +238,20 @@ export class CostCenterAnalyticsService {
     const [requests, total] = await Promise.all([
       prisma.paymentRequest.findMany({
         where,
-        include: {
+        select: {
+          id: true,
+          requestType: true,
+          supplierName: true,
+          grossAmount: true,
+          dueDate: true,
+          status: true,
+          item: true,
+          itemCategory: true, // ← Campo necessário para fallback
+          itemId: true,
+          costCenterId: true,
+          departmentId: true,
+          isBatchRequest: true,
+          createdAt: true,
           expenseItem: {
             select: {
               id: true,
@@ -248,7 +261,11 @@ export class CostCenterAnalyticsService {
             }
           },
           items: {
-            include: {
+            select: {
+              id: true,
+              item: true,
+              amount: true,
+              itemCategory: true, // ← Campo necessário para fallback em lote
               expenseItem: {
                 select: {
                   id: true,
