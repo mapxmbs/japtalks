@@ -773,7 +773,25 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
 
   // Filtro por invoiceLaunched
   if ('invoiceLaunched' in filters && filters.invoiceLaunched !== undefined) {
-    (where as any).invoiceLaunched = filters.invoiceLaunched;
+    console.log('🔍 [buildBaseWhere] Aplicando filtro invoiceLaunched:', filters.invoiceLaunched);
+    
+    if (filters.invoiceLaunched === false) {
+      // Para "A Lançar", buscar onde invoiceLaunched é false ou null (registros antigos)
+      // Verificar se já existe uma condição AND
+      const existingAnd = where.AND;
+      where.AND = [
+        ...(Array.isArray(existingAnd) ? existingAnd : existingAnd ? [existingAnd] : []),
+        {
+          OR: [
+            { invoiceLaunched: false },
+            { invoiceLaunched: null }
+          ]
+        }
+      ];
+    } else {
+      // Para "Lançados", buscar apenas onde é explicitamente true
+      (where as any).invoiceLaunched = true;
+    }
   }
 
   return where;
@@ -850,6 +868,13 @@ export class JAPFinanceService {
         const skip = (page - 1) * limit;
 
         const where = buildBaseWhere(filters);
+        
+        console.log('🔍 [listPaymentRequests] Where construído:', JSON.stringify({
+          invoiceLaunched: (where as any).invoiceLaunched,
+          AND: (where as any).AND,
+          hasInvoiceLaunchedInFilters: 'invoiceLaunched' in filters,
+          invoiceLaunchedValue: filters.invoiceLaunched
+        }, null, 2));
 
         // Excluir despesas de cartão das listagens normais (a menos que seja explicitamente solicitado)
         if (excludeCardExpenses && !filters.paymentMethod && !filters.excludePaymentMethod) {
