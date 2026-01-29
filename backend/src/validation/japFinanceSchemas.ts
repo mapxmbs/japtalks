@@ -688,6 +688,7 @@ export const UpdatePaymentSchema = z.object({
 export const UpdateInstallmentSchema = z.object({
   paidAt: z.coerce.date().optional(),
   paidAmount: z.coerce.number().positive().optional(),
+  dueDate: z.coerce.date().optional(),
 });
 
 export const StatusTransitionSchema = z.object({

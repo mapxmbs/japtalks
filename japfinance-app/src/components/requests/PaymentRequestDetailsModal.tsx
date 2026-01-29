@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
-import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers, Printer } from 'lucide-react';
+import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers, Printer, Edit, Save } from 'lucide-react';
 import { PaymentRequest, FileAttachment } from '../../services/types';
 import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
@@ -73,6 +73,11 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
   const [imageThumbnails, setImageThumbnails] = useState<Record<string, string>>({});
   const [previewingImage, setPreviewingImage] = useState<string | null>(null);
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
+  
+  // Estados para edição de vencimentos
+  const [isEditingDueDates, setIsEditingDueDates] = useState(false);
+  const [editedDueDates, setEditedDueDates] = useState<Map<string, string>>(new Map()); // installmentId → dueDate (YYYY-MM-DD)
+  const [isSavingDueDates, setIsSavingDueDates] = useState(false);
 
   // Buscar dados atualizados quando o modal abrir ou quando o request mudar
   useEffect(() => {
@@ -320,6 +325,91 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
       }
     };
   }, [isOpen]);
+
+  // Funções para edição de vencimentos
+  const handleStartEditingDueDates = () => {
+    // Inicializar datas editadas com as datas atuais
+    const initialDates = new Map<string, string>();
+    const currentRequest = displayRequest || request;
+    if (currentRequest?.installments) {
+      currentRequest.installments.forEach(inst => {
+        if (inst.id && inst.dueDate) {
+          // Converter ISO para YYYY-MM-DD
+          const dateStr = inst.dueDate.includes('T') 
+            ? inst.dueDate.split('T')[0] 
+            : inst.dueDate.substring(0, 10);
+          initialDates.set(inst.id, dateStr);
+        }
+      });
+    }
+    setEditedDueDates(initialDates);
+    setIsEditingDueDates(true);
+  };
+
+  const handleCancelEditingDueDates = () => {
+    setIsEditingDueDates(false);
+    setEditedDueDates(new Map());
+  };
+
+  const handleDueDateChange = (installmentId: string, newDate: string) => {
+    setEditedDueDates(prev => {
+      const updated = new Map(prev);
+      updated.set(installmentId, newDate);
+      return updated;
+    });
+  };
+
+  const handleSaveDueDates = async () => {
+    const currentRequest = displayRequest || request;
+    if (!currentRequest) return;
+
+    try {
+      setIsSavingDueDates(true);
+
+      // Encontrar parcelas que foram alteradas
+      const installmentsToUpdate = currentRequest.installments?.filter(inst => {
+        if (!inst.id || !inst.dueDate) return false;
+        const originalDate = inst.dueDate.includes('T') 
+          ? inst.dueDate.split('T')[0] 
+          : inst.dueDate.substring(0, 10);
+        const editedDate = editedDueDates.get(inst.id);
+        return editedDate && editedDate !== originalDate;
+      }) || [];
+
+      if (installmentsToUpdate.length === 0) {
+        toast.info('Nenhuma data foi alterada.');
+        setIsEditingDueDates(false);
+        return;
+      }
+
+      // Atualizar cada parcela alterada
+      for (const inst of installmentsToUpdate) {
+        const newDate = editedDueDates.get(inst.id!);
+        if (newDate) {
+          // Converter YYYY-MM-DD para ISO (meio-dia local para evitar timezone)
+          const isoDate = `${newDate}T12:00:00`;
+          await japFinanceApi.updateInstallment(inst.id!, {
+            dueDate: isoDate,
+          });
+        }
+      }
+
+      toast.success(`${installmentsToUpdate.length} vencimento(s) atualizado(s) com sucesso!`);
+      
+      // Recarregar request para mostrar dados atualizados
+      const updated = await japFinanceApi.getRequest(currentRequest.id, 'modal');
+      setFullRequest(updated);
+      
+      // Sair do modo de edição
+      setIsEditingDueDates(false);
+      setEditedDueDates(new Map());
+    } catch (error: any) {
+      console.error('Erro ao salvar vencimentos:', error);
+      toast.error(error?.response?.data?.message || 'Não foi possível atualizar os vencimentos.');
+    } finally {
+      setIsSavingDueDates(false);
+    }
+  };
 
   const handleCopyId = async () => {
     const currentRequest = displayRequest || request;
@@ -1516,22 +1606,58 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                   {currentRequest.installments?.length || 0}
                 </span>
               </h3>
-              {/* Mostrar método de pagamento se houver */}
-              {currentRequest.paymentMethod && (
-                <span className="text-xs font-medium text-japhub-gray-medium">
-                  Pagamento via{' '}
-                  {currentRequest.paymentMethod === 'PIX' && 'PIX'}
-                  {currentRequest.paymentMethod === 'BOLETO' && 'BOLETO'}
-                  {currentRequest.paymentMethod === 'CARD' && 'CARTÃO'}
-                  {currentRequest.paymentMethod === 'TED' && 'TED'}
-                  {currentRequest.paymentMethod === 'TRANSFER' && 'TRANSFERÊNCIA'}
-                  {currentRequest.paymentMethod === 'TEF' && 'TEF'}
-                  {currentRequest.paymentMethod === 'ENCONTRO_DE_CONTAS' && 'ENCONTRO DE CONTAS'}
-                  {currentRequest.paymentMethod === 'ARQUIVO_BANCARIO' && 'ARQUIVO BANCÁRIO'}
-                  {currentRequest.paymentMethod === 'DINHEIRO' && 'DINHEIRO'}
-                  {currentRequest.paymentMethod === 'DINHEIRO_LOGISTICA' && 'DINHEIRO LOGÍSTICA'}
-                </span>
-              )}
+              <div className="flex items-center gap-3">
+                {/* Mostrar método de pagamento se houver */}
+                {currentRequest.paymentMethod && !isEditingDueDates && (
+                  <span className="text-xs font-medium text-japhub-gray-medium">
+                    Pagamento via{' '}
+                    {currentRequest.paymentMethod === 'PIX' && 'PIX'}
+                    {currentRequest.paymentMethod === 'BOLETO' && 'BOLETO'}
+                    {currentRequest.paymentMethod === 'CARD' && 'CARTÃO'}
+                    {currentRequest.paymentMethod === 'TED' && 'TED'}
+                    {currentRequest.paymentMethod === 'TRANSFER' && 'TRANSFERÊNCIA'}
+                    {currentRequest.paymentMethod === 'TEF' && 'TEF'}
+                    {currentRequest.paymentMethod === 'ENCONTRO_DE_CONTAS' && 'ENCONTRO DE CONTAS'}
+                    {currentRequest.paymentMethod === 'ARQUIVO_BANCARIO' && 'ARQUIVO BANCÁRIO'}
+                    {currentRequest.paymentMethod === 'DINHEIRO' && 'DINHEIRO'}
+                    {currentRequest.paymentMethod === 'DINHEIRO_LOGISTICA' && 'DINHEIRO LOGÍSTICA'}
+                  </span>
+                )}
+                {/* Botões de edição */}
+                {!isEditingDueDates && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleStartEditingDueDates}
+                    disabled={!currentRequest.installments || currentRequest.installments.length === 0}
+                  >
+                    <Edit className="h-4 w-4" />
+                    Editar vencimentos
+                  </Button>
+                )}
+                {isEditingDueDates && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleCancelEditingDueDates}
+                      disabled={isSavingDueDates}
+                    >
+                      <X className="h-4 w-4" />
+                      Cancelar
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={handleSaveDueDates}
+                      disabled={isSavingDueDates}
+                    >
+                      <Save className="h-4 w-4" />
+                      {isSavingDueDates ? 'Salvando...' : 'Salvar'}
+                    </Button>
+                  </div>
+                )}
+              </div>
             </div>
             <div className="overflow-x-auto rounded-lg border border-neutral-200">
               <table className="min-w-full divide-y divide-neutral-200">
@@ -1559,6 +1685,9 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     const isPaid = !!inst.paidAt;
                     const dueDate = inst.dueDate ? new Date(inst.dueDate) : null;
                     const isOverdue = dueDate && dueDate < new Date() && !isPaid && inst.amount > 0;
+                    const canEdit = isEditingDueDates && !isPaid && inst.id; // Apenas parcelas não pagas podem ser editadas
+                    const editedDate = inst.id ? editedDueDates.get(inst.id) : undefined;
+                    
                     return (
                       <tr key={idx} className={isOverdue ? 'bg-red-50/50' : isPaid ? 'bg-success-50/30' : 'hover:bg-neutral-50/50 transition-colors'}>
                         <td className="px-4 py-3 text-sm font-medium text-japhub-black">
@@ -1576,17 +1705,33 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                         </td>
                         <td className={`px-4 py-3 text-sm ${isOverdue ? 'text-red-600 font-semibold' : 'text-japhub-black'}`}>
                           <div className="flex items-center gap-2">
-                            {inst.dueDate ? formatShortDate(inst.dueDate) : '—'}
-                            {isPaid ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-700">
-                                <Check className="h-3 w-3" />
-                                Paga
+                            {canEdit ? (
+                              <input
+                                type="date"
+                                value={editedDate || ''}
+                                onChange={(e) => inst.id && handleDueDateChange(inst.id, e.target.value)}
+                                className="rounded-lg border border-neutral-300 px-2 py-1 text-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                              />
+                            ) : (
+                              <>
+                                {inst.dueDate ? formatShortDate(inst.dueDate) : '—'}
+                                {isPaid ? (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-700">
+                                    <Check className="h-3 w-3" />
+                                    Paga
+                                  </span>
+                                ) : isOverdue ? (
+                                  <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+                                    Vencida
+                                  </span>
+                                ) : null}
+                              </>
+                            )}
+                            {isEditingDueDates && isPaid && (
+                              <span className="text-xs text-japhub-gray-medium italic">
+                                (paga)
                               </span>
-                            ) : isOverdue ? (
-                              <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
-                                Vencida
-                              </span>
-                            ) : null}
+                            )}
                           </div>
                         </td>
                         <td className="px-4 py-3 text-sm text-japhub-gray-medium">

@@ -3932,7 +3932,7 @@ export class JAPFinanceService {
     };
   }
 
-  static async updateInstallment(installmentId: string, input: { paidAt?: Date; paidAmount?: number }, _userId: string, _isAdmin: boolean = false) {
+  static async updateInstallment(installmentId: string, input: { paidAt?: Date; paidAmount?: number; dueDate?: Date }, _userId: string, _isAdmin: boolean = false) {
     const installment = await prisma.paymentInstallment.findUnique({
       where: { id: installmentId },
       include: {
@@ -3958,8 +3958,14 @@ export class JAPFinanceService {
       throw new Error('Parcela não encontrada.');
     }
 
-    if (!installment.paidAt) {
-      throw new Error('Apenas parcelas já pagas podem ser editadas.');
+    // Validação: apenas parcelas pagas podem ter paidAt/paidAmount editados
+    if ((input.paidAt || input.paidAmount !== undefined) && !installment.paidAt) {
+      throw new Error('Apenas parcelas já pagas podem ter valores de pagamento editados.');
+    }
+
+    // Validação: apenas parcelas NÃO pagas podem ter dueDate editado (recomendação de segurança)
+    if (input.dueDate && installment.paidAt) {
+      throw new Error('Não é possível alterar o vencimento de uma parcela já paga.');
     }
 
     const { updatedInstallment, updatedRequest } = await prisma.$transaction(async (tx) => {
@@ -3970,13 +3976,53 @@ export class JAPFinanceService {
       if (input.paidAmount !== undefined) {
         updateData.paidAmount = new Prisma.Decimal(input.paidAmount.toFixed(2));
       }
+      if (input.dueDate) {
+        updateData.dueDate = input.dueDate;
+      }
 
       const updatedInstallment = await tx.paymentInstallment.update({
         where: { id: installmentId },
         data: updateData,
       });
 
-      // Atualizar schedule relacionado se houver
+      // Se atualizou dueDate, atualizar schedules pendentes vinculados a esta parcela
+      if (input.dueDate) {
+        const pendingSchedules = installment.schedules?.filter(
+          s => (s.status === PaymentScheduleStatus.PENDING || s.status === PaymentScheduleStatus.SCHEDULED) && !s.executedDate
+        );
+        
+        if (pendingSchedules && pendingSchedules.length > 0) {
+          for (const schedule of pendingSchedules) {
+            await tx.paymentSchedule.update({
+              where: { id: schedule.id },
+              data: {
+                scheduledDate: input.dueDate,
+              }
+            });
+          }
+          logger.info(`Atualizados ${pendingSchedules.length} schedule(s) pendente(s) vinculado(s) à parcela ${installmentId}`);
+        }
+
+        // Recalcular e atualizar dueDate da request (usar a maior data entre todas as parcelas)
+        const allInstallments = await tx.paymentInstallment.findMany({
+          where: { paymentRequestId: installment.paymentRequestId },
+          orderBy: { dueDate: 'desc' },
+          take: 1,
+        });
+
+        if (allInstallments.length > 0) {
+          const maxDueDate = allInstallments[0].dueDate;
+          await tx.paymentRequest.update({
+            where: { id: installment.paymentRequestId },
+            data: {
+              dueDate: maxDueDate,
+            }
+          });
+          logger.info(`Atualizado dueDate da request ${installment.paymentRequestId} para ${maxDueDate.toISOString()}`);
+        }
+      }
+
+      // Atualizar schedule relacionado se houver (para paidAt)
       const relatedSchedule = installment.schedules?.find(s => s.status === PaymentScheduleStatus.PAID);
       if (relatedSchedule && input.paidAt) {
         await tx.paymentSchedule.update({

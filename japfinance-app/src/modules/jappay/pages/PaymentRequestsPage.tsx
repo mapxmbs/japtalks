@@ -172,6 +172,8 @@ export const PaymentRequestsPage = () => {
   const [firstInstallmentDate, setFirstInstallmentDate] = useState<string>('');
   const [downPaymentAmount, setDownPaymentAmount] = useState<number>(0);
   const [installmentPattern, setInstallmentPattern] = useState<InstallmentPattern | ''>('');
+  // Overrides de vencimento: mapa de installmentNumber → dueDate (YYYY-MM-DD)
+  const [installmentDueDateOverrides, setInstallmentDueDateOverrides] = useState<Map<number, string>>(new Map());
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [selectedRequestForHistory, setSelectedRequestForHistory] = useState<PaymentRequest | null>(null);
   const [selectedRequestForCancel, setSelectedRequestForCancel] = useState<PaymentRequest | null>(null);
@@ -449,6 +451,7 @@ export const PaymentRequestsPage = () => {
     setFirstInstallmentDate('');
     setDownPaymentAmount(0);
     setInstallmentPattern('');
+    setInstallmentDueDateOverrides(new Map()); // Limpar overrides de vencimento
     setCnpjError('');
     setInstallmentsError('');
   };
@@ -664,10 +667,11 @@ export const PaymentRequestsPage = () => {
       
       for (let i = 0; i < installmentsCount; i++) {
         const dueDate = addMonths(startDate, i); // Usar função segura para adicionar meses
+        const instNumber = i + 1;
         installments.push({
-          installmentNumber: i + 1,
+          installmentNumber: instNumber,
           amount: i === installmentsCount - 1 ? amount - (installmentAmount * (installmentsCount - 1)) : installmentAmount, // Ajustar última parcela para garantir soma exata
-          dueDate: formatLocalDate(dueDate),
+          dueDate: installmentDueDateOverrides.get(instNumber) || formatLocalDate(dueDate), // Aplicar override se existir
           isDownPayment: false,
         });
       }
@@ -698,7 +702,7 @@ export const PaymentRequestsPage = () => {
       installments.push({
         installmentNumber: 1,
         amount: downPaymentAmount,
-        dueDate: formatLocalDate(entryDate),
+        dueDate: installmentDueDateOverrides.get(1) || formatLocalDate(entryDate), // Aplicar override se existir
         isDownPayment: true,
       });
 
@@ -716,10 +720,11 @@ export const PaymentRequestsPage = () => {
           ? remainingAmount - (parcelAmount * (pattern.days.length - 1))
           : parcelAmount;
 
+        const instNumber = index + 2; // Começar em 2 (1 é a entrada)
         installments.push({
-          installmentNumber: index + 2, // Começar em 2 (1 é a entrada)
+          installmentNumber: instNumber,
           amount: finalAmount,
-          dueDate: formatLocalDate(dueDate),
+          dueDate: installmentDueDateOverrides.get(instNumber) || formatLocalDate(dueDate), // Aplicar override se existir
           isDownPayment: false,
         });
       });
@@ -755,10 +760,11 @@ export const PaymentRequestsPage = () => {
           ? amount - (parcelAmount * (pattern.days.length - 1))
           : parcelAmount;
 
+        const instNumber = index + 1; // Começar em 1 (sem entrada)
         installments.push({
-          installmentNumber: index + 1, // Começar em 1 (sem entrada)
+          installmentNumber: instNumber,
           amount: finalAmount,
-          dueDate: formatLocalDate(dueDate),
+          dueDate: installmentDueDateOverrides.get(instNumber) || formatLocalDate(dueDate), // Aplicar override se existir
           isDownPayment: false,
         });
       });
@@ -766,7 +772,7 @@ export const PaymentRequestsPage = () => {
       setInstallments(installments);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [installmentType, totalAmount, installmentsCount, firstInstallmentDate, downPaymentAmount, installmentPattern]);
+  }, [installmentType, totalAmount, installmentsCount, firstInstallmentDate, downPaymentAmount, installmentPattern, installmentDueDateOverrides]);
 
   // Gerar parcelas quando parâmetros mudarem
   useEffect(() => {
@@ -781,6 +787,46 @@ export const PaymentRequestsPage = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [installmentType, installmentsCount, firstInstallmentDate, totalAmount, downPaymentAmount, installmentPattern]); // generateInstallments removido das dependências para evitar loop
+
+  // Limpar overrides quando mudar o tipo de parcela ou quando quantidade de parcelas diminuir
+  useEffect(() => {
+    if (installmentType === 'single') {
+      // Limpar todos os overrides ao voltar para pagamento à vista
+      setInstallmentDueDateOverrides(new Map());
+    } else {
+      // Remover overrides de parcelas que não existem mais
+      const newOverrides = new Map(installmentDueDateOverrides);
+      let hasChanges = false;
+      
+      // Remover overrides de parcelas que não existem mais
+      for (const instNumber of newOverrides.keys()) {
+        const existsInCurrent = installments.some(inst => inst.installmentNumber === instNumber);
+        if (!existsInCurrent) {
+          newOverrides.delete(instNumber);
+          hasChanges = true;
+        }
+      }
+      
+      if (hasChanges) {
+        setInstallmentDueDateOverrides(newOverrides);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [installmentType, installments.length]);
+
+  // Função para atualizar o vencimento de uma parcela
+  const handleInstallmentDueDateChange = (installmentNumber: number, newDate: string) => {
+    const newOverrides = new Map(installmentDueDateOverrides);
+    newOverrides.set(installmentNumber, newDate);
+    setInstallmentDueDateOverrides(newOverrides);
+    
+    // Atualizar imediatamente a parcela no estado
+    setInstallments(prev => prev.map(inst => 
+      inst.installmentNumber === installmentNumber 
+        ? { ...inst, dueDate: newDate }
+        : inst
+    ));
+  };
 
   const onCreateRequest = handleSubmit(async (payload) => {
     try {
@@ -2668,37 +2714,55 @@ export const PaymentRequestsPage = () => {
                           </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
-                          {installments.map((inst, idx) => (
-                            <tr key={idx} className="hover:bg-gray-50">
-                              <td className="px-4 py-2 text-sm text-gray-900">
-                                {inst.isDownPayment ? 'Entrada' : `${inst.installmentNumber}ª`}
-                              </td>
-                              <td className="px-4 py-2 text-sm text-gray-900">
-                                {new Intl.NumberFormat('pt-BR', {
-                                  style: 'currency',
-                                  currency: 'BRL',
-                                }).format(inst.amount)}
-                              </td>
-                              <td className="px-4 py-2 text-sm">
-                                <div className="flex items-center gap-2">
-                                  <span className={isDateInPast(inst.dueDate) && !isAlreadyPaid ? 'text-warning-600 font-medium' : 'text-gray-900'}>
-                                    {(() => {
-                                      const date = createLocalDate(inst.dueDate);
-                                      return date.toLocaleDateString('pt-BR');
-                                    })()}
-                                  </span>
-                                  {isDateInPast(inst.dueDate) && !isAlreadyPaid && (
-                                    <span className="text-xs text-warning-600 flex items-center gap-1" title="Data de vencimento já passou">
-                                      <AlertCircle className="h-3 w-3" />
-                                    </span>
-                                  )}
-                                </div>
-                              </td>
-                              <td className="px-4 py-2 text-sm text-gray-500">
-                                {inst.isDownPayment ? 'Entrada' : 'Parcela'}
-                              </td>
-                            </tr>
-                          ))}
+                          {installments.map((inst, idx) => {
+                            // Verificar se há erro de ordem (data menor que a anterior)
+                            const prevInst = idx > 0 ? installments[idx - 1] : null;
+                            const hasOrderError = prevInst && inst.dueDate < prevInst.dueDate;
+                            
+                            return (
+                              <tr key={idx} className={hasOrderError ? 'bg-error-50' : 'hover:bg-gray-50'}>
+                                <td className="px-4 py-2 text-sm text-gray-900">
+                                  {inst.isDownPayment ? 'Entrada' : `${inst.installmentNumber}ª`}
+                                </td>
+                                <td className="px-4 py-2 text-sm text-gray-900">
+                                  {new Intl.NumberFormat('pt-BR', {
+                                    style: 'currency',
+                                    currency: 'BRL',
+                                  }).format(inst.amount)}
+                                </td>
+                                <td className="px-4 py-2 text-sm">
+                                  <div className="flex items-center gap-2">
+                                    <input
+                                      type="date"
+                                      value={inst.dueDate}
+                                      onChange={(e) => handleInstallmentDueDateChange(inst.installmentNumber, e.target.value)}
+                                      className={`rounded-lg border px-2 py-1 text-sm ${
+                                        hasOrderError 
+                                          ? 'border-error-500 bg-error-50 text-error-700 focus:border-error-600 focus:ring-error-200' 
+                                          : isDateInPast(inst.dueDate) && !isAlreadyPaid
+                                            ? 'border-warning-300 bg-warning-50 text-warning-700 focus:border-warning-500 focus:ring-warning-200'
+                                            : 'border-neutral-200 text-gray-900 focus:border-info-400 focus:ring-info-200'
+                                      } focus:outline-none focus:ring-2`}
+                                    />
+                                    {hasOrderError && (
+                                      <span className="text-xs text-error-600 flex items-center gap-1" title="Data de vencimento fora de ordem">
+                                        <AlertCircle className="h-3 w-3" />
+                                        Ordem inválida
+                                      </span>
+                                    )}
+                                    {!hasOrderError && isDateInPast(inst.dueDate) && !isAlreadyPaid && (
+                                      <span className="text-xs text-warning-600 flex items-center gap-1" title="Data de vencimento já passou">
+                                        <AlertCircle className="h-3 w-3" />
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
+                                <td className="px-4 py-2 text-sm text-gray-500">
+                                  {inst.isDownPayment ? 'Entrada' : 'Parcela'}
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                         <tfoot className="bg-gray-50">
                           <tr>
@@ -2716,6 +2780,23 @@ export const PaymentRequestsPage = () => {
                         </tfoot>
                       </table>
                     </div>
+                    {/* Verificar se há erro de ordem nas datas */}
+                    {(() => {
+                      for (let i = 1; i < installments.length; i++) {
+                        if (installments[i].dueDate < installments[i - 1].dueDate) {
+                          return (
+                            <div className="mt-2 flex items-start gap-2 p-3 bg-error-50 border border-error-200 rounded-lg">
+                              <AlertCircle className="h-5 w-5 text-error-600 shrink-0 mt-0.5" />
+                              <p className="text-sm text-error-700">
+                                <strong>Atenção:</strong> As datas de vencimento devem estar em ordem crescente. 
+                                Corrija as datas destacadas antes de salvar.
+                              </p>
+                            </div>
+                          );
+                        }
+                      }
+                      return null;
+                    })()}
                     {Math.abs(installments.reduce((sum, inst) => sum + inst.amount, 0) - (Number(totalAmount) || 0)) > 0.01 && (
                       <div className="mt-2 flex items-start gap-2 p-3 bg-error-50 border border-error-200 rounded-lg">
                         <AlertCircle className="h-5 w-5 text-error-600 shrink-0 mt-0.5" />

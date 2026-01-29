@@ -187,7 +187,7 @@ export const japFinanceApi = {
     return data;
   },
 
-  async updateInstallment(installmentId: string, payload: { paidAt?: string; paidAmount?: number }) {
+  async updateInstallment(installmentId: string, payload: { paidAt?: string; paidAmount?: number; dueDate?: string }) {
     const { data } = await api.patch<{ success: boolean; data: PaymentRequest; installment: any }>(
       `/api/japfinance/installments/${installmentId}`,
       payload,
