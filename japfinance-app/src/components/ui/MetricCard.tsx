@@ -122,16 +122,10 @@ export const MetricCard = ({
           <p 
             className={clsx(
               'font-bold text-japhub-black leading-none tracking-tight text-center',
-              'overflow-hidden text-ellipsis max-w-full px-2',
+              'overflow-hidden text-ellipsis max-w-full px-2 whitespace-nowrap',
               layout === 'default' ? 'text-xl sm:text-2xl md:text-3xl' : 'text-lg sm:text-xl md:text-2xl'
             )}
             title={value}
-            style={{ 
-              display: '-webkit-box',
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: 'vertical',
-              wordBreak: 'break-word'
-            }}
           >
             {value}
           </p>
