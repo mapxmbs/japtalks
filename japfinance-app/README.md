@@ -115,13 +115,13 @@ O módulo requer permissão específica:
 
 ---
 
-## 📚 Documentação Completa
+## Documentacao
 
-Para documentação técnica detalhada, consulte:
-- **[Documentação Técnica](../../docs/applications/japfinance-app.md)**
-- **[Visão Funcional](../../docs/japfinance/visao-funcional.md)**
-- **[Guia de UX](../../docs/japfinance/ux-guidelines.md)**
-- **[API Reference](../../docs/api-reference/japfinance.md)**
+Para documentacao tecnica detalhada, consulte:
+- [Frontend Overview](../../docs/frontend/overview.md)
+- [Arquitetura](../../docs/architecture/overview.md)
+- [Backend](../../docs/backend/overview.md)
+- [Banco de Dados](../../docs/backend/database.md)
 
 ---
 

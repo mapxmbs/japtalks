@@ -27,27 +27,30 @@
   - `delete(formId, columnId)`
   - `updateWidth(formId, columnId)`
 
-### 2. Arquivos `.env.production` Criados
+### 2. Arquivos `.env.production`
 
-Criados templates para todas as aplicações:
-- ✅ `backend/.env.production`
-- ✅ `frontend/.env.production`
-- ✅ `dashboard-app/.env.production`
-- ✅ `submission-app/.env.production`
-- ✅ `auth-app/.env.production`
+Templates para todas as aplicacoes:
+- `backend/.env.production`
+- `sistema_admin/.env.production`
+- `dashboard-app/.env.production`
+- `submission-app/.env.production`
+- `auth-app/.env.production`
+- `japfinance-app/.env.production`
 
-**Nota:** Os arquivos contêm placeholders que precisam ser preenchidos com valores reais.
+**Nota:** Os arquivos contem placeholders que precisam ser preenchidos com valores reais.
 
 ### 3. Script de Build Unificado
 
-Adicionado ao `package.json` raiz:
-- ✅ `build:all` - Compila todas as aplicações em ordem
-- ✅ `build:shared` - Compila biblioteca compartilhada
-- ✅ `build:backend` - Compila backend
-- ✅ `build:frontend` - Compila frontend (React Scripts)
-- ✅ `build:dashboard` - Compila dashboard-app (Vite)
-- ✅ `build:submission` - Compila submission-app (Vite)
-- ✅ `build:auth` - Compila auth-app (Vite)
+Scripts no `package.json` raiz:
+- `build:all` - Compila todas as aplicacoes em ordem
+- `build:shared` - Compila biblioteca compartilhada
+- `build:backend` - Compila backend
+- `build:sistema_admin` - Compila admin (React Scripts)
+- `build:dashboard` - Compila dashboard-app (Vite)
+- `build:submission` - Compila submission-app (Vite)
+- `build:auth` - Compila auth-app (Vite)
+- `build:japfinance` - Compila japfinance-app (Vite)
+- `install-build:all` - Script PowerShell para instalar + buildar tudo
 
 ### 4. Backend Preparado para Produção
 

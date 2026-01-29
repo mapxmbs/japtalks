@@ -1,25 +1,35 @@
-# 🎨 Frontend - Visão Geral (5 apps)
+# Frontend - Visao Geral (6 apps)
 
-Estado: Dev + Produção | Última atualização: Jan/2025
-
----
-
-## Apps e portas
-| App | Porta | Stack | Função | Público |
-| --- | --- | --- | --- | --- |
-| Auth-App | 5175 | React + Vite + TS | Login único e seletor | Todos |
-| Submission-App | 5174 | React + Vite + TS | Preencher formulários | Todos |
-| Dashboard-App | 5173 | React + Vite + TS | Criar/gerir/aprovar formulários | Aprovadores/Admins |
-| JAPFinance | 5176 | React + Vite + TS | Contas a pagar | Financeiro |
-| Sistema Admin | 3000 | React + CRA + TS | Gestão de usuários/sistema | Super Admin |
+**Estado**: Producao | **Atualizacao**: Janeiro 2026
 
 ---
 
-## Execução local (padrão)
+## Apps e Portas
+
+| App | Porta | Stack | Funcao | Publico |
+|-----|-------|-------|--------|---------|
+| auth-app | 5175 | React + Vite + TS | Login unico e seletor | Todos |
+| submission-app | 5174 | React + Vite + TS | Preencher formularios | Todos |
+| dashboard-app | 5173 | React + Vite + TS | Criar/gerir/aprovar formularios | Aprovadores/Admins |
+| japfinance-app | 5176 | React + Vite + TS | Contas a pagar (JAPPay) | Financeiro |
+| sistema_admin | 3000 | React + CRA + TS | Gestao de usuarios/sistema | Super Admin |
+| vehicle-app | - | React + TS | Veiculos (em desenvolvimento) | - |
+
+---
+
+## Execucao Local
+
 ```bash
+# Subir TODOS os apps (recomendado)
+npm run dev:all
+
+# Ou apenas backend + admin
 npm run dev
 ```
-Sobe todos os apps (veja portas acima). Inicie pelo Auth: http://localhost:5175.
+
+**IMPORTANTE**: `npm run dev` sobe apenas backend + sistema_admin. Para subir tudo, use `npm run dev:all`.
+
+Inicie pelo Auth: http://localhost:5175
 
 ---
 

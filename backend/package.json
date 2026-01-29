@@ -14,7 +14,9 @@
     "db:generate": "npx prisma generate",
     "db:seed": "ts-node prisma/seed.ts",
     "db:reset": "npx prisma migrate reset",
-    "db:studio": "npx prisma studio"
+    "db:studio": "npx prisma studio",
+    "db:generate-sql": "powershell -ExecutionPolicy Bypass -File ./scripts/generate-migration-sql.ps1",
+    "db:generate-sql:full": "powershell -ExecutionPolicy Bypass -File ./scripts/generate-migration-sql.ps1 -FromEmpty"
   },
   "dependencies": {
     "@prisma/client": "^5.7.0",

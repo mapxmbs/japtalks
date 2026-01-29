@@ -90,11 +90,11 @@ Após login, o usuário vê apenas os módulos que tem permissão:
 
 ---
 
-## 📚 Documentação Completa
+## Documentacao
 
-Para documentação técnica detalhada, consulte:
-- **[Documentação Técnica](../../docs/applications/auth-app.md)** (se existir)
-- **[Arquitetura do Sistema](../../docs/architecture/)**
+Para documentacao tecnica detalhada, consulte:
+- [Frontend Overview](../../docs/frontend/overview.md)
+- [Arquitetura](../../docs/architecture/overview.md)
 
 ---
 

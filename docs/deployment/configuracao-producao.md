@@ -1,20 +1,20 @@
-# 🔧 Guia de Configuração para Produção
+# Guia de Configuracao para Producao
 
-**Data:** 30 de Janeiro de 2025  
-**Status:** ✅ Arquivos .env.production criados
+**Atualizacao**: Janeiro 2026
 
 ---
 
-## 📋 Checklist de Configuração
+## Checklist de Configuracao
 
-### 1. ✅ Arquivos `.env.production` Criados
+### 1. Arquivos `.env.production`
 
-Os seguintes arquivos foram criados com templates:
+Os seguintes arquivos devem ser configurados:
 - `backend/.env.production`
-- `frontend/.env.production`
+- `sistema_admin/.env.production`
 - `dashboard-app/.env.production`
 - `submission-app/.env.production`
 - `auth-app/.env.production`
+- `japfinance-app/.env.production`
 
 ### 2. 🔑 Configurar Chaves Secretas
 
@@ -73,10 +73,11 @@ node -e "console.log(require('crypto').randomBytes(64).toString('base64'))"
 4. Copiar `Client ID` e `Client Secret`
 5. Aplicar em:
    - `backend/.env.production`
-   - `frontend/.env.production`
+   - `sistema_admin/.env.production`
    - `dashboard-app/.env.production`
    - `submission-app/.env.production`
    - `auth-app/.env.production`
+   - `japfinance-app/.env.production`
 
 ### 5. 📧 Configurar Email SMTP
 
@@ -107,28 +108,33 @@ Atualizar URLs em todos os arquivos `.env.production`:
 2. Configurar no servidor web (Nginx, Apache, etc.)
 3. Redirecionar HTTP → HTTPS
 
-### 8. 🚀 Build e Deploy
+### 8. Build e Deploy
 
-#### Build de todas as aplicações:
+#### Build de todas as aplicacoes:
 ```bash
 npm run build:all
+
+# Ou via script PowerShell (instala + builda)
+.\install-build-all.ps1
 ```
 
-Isso irá compilar:
+Isso ira compilar (na ordem):
 1. `shared` (biblioteca compartilhada)
 2. `backend` (API)
-3. `frontend` (Admin)
+3. `sistema_admin` (Admin - CRA)
 4. `dashboard-app` (Dashboard)
 5. `submission-app` (Forms)
 6. `auth-app` (Auth)
+7. `japfinance-app` (JAPPay)
 
-#### Estrutura de pastas após build:
+#### Estrutura de pastas apos build:
 ```
 backend/dist/          # Backend compilado
-frontend/build/        # Frontend compilado
+sistema_admin/build/   # Admin compilado (CRA)
 dashboard-app/dist/    # Dashboard compilado
 submission-app/dist/   # Submission compilado
 auth-app/dist/         # Auth compilado
+japfinance-app/dist/   # JAPFinance compilado
 ```
 
 ### 9. 📦 Deploy
