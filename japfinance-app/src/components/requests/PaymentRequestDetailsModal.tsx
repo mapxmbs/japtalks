@@ -377,7 +377,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
       }) || [];
 
       if (installmentsToUpdate.length === 0) {
-        toast.info('Nenhuma data foi alterada.');
+        toast('Nenhuma data foi alterada.');
         setIsEditingDueDates(false);
         return;
       }
