@@ -4010,8 +4010,9 @@ export class JAPFinanceService {
           take: 1,
         });
 
-        if (allInstallments.length > 0 && allInstallments[0].dueDate) {
-          const maxDueDate = allInstallments[0].dueDate;
+        const firstInstallment = allInstallments[0];
+        if (firstInstallment && firstInstallment.dueDate) {
+          const maxDueDate = firstInstallment.dueDate;
           await tx.paymentRequest.update({
             where: { id: installment.paymentRequestId },
             data: {
