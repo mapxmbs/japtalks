@@ -112,7 +112,7 @@ const STATUS_TABS: FilterTab[] = [
 ];
 
 // Padrões de parcelamento pré-definidos para PIX e Boleto
-type InstallmentPattern = '30' | '30/60' | '30/60/90' | '28/56' | '30/60/90/120';
+type InstallmentPattern = '30' | '30/60' | '30/60/90' | '28/56' | '30/60/90/120' | '5x' | '6x' | '7x' | '8x' | '9x' | '10x' | '11x' | '12x';
 
 interface InstallmentPatternConfig {
   id: InstallmentPattern;
@@ -126,6 +126,14 @@ const INSTALLMENT_PATTERNS: InstallmentPatternConfig[] = [
   { id: '30/60/90', label: '30/60/90 dias', days: [30, 60, 90] },
   { id: '28/56', label: '28/56 dias', days: [28, 56] },
   { id: '30/60/90/120', label: '30/60/90/120 dias', days: [30, 60, 90, 120] },
+  { id: '5x', label: '5x (30/60/90/120/150)', days: [30, 60, 90, 120, 150] },
+  { id: '6x', label: '6x (30/60/90/120/150/180)', days: [30, 60, 90, 120, 150, 180] },
+  { id: '7x', label: '7x (30 em 30 dias)', days: [30, 60, 90, 120, 150, 180, 210] },
+  { id: '8x', label: '8x (30 em 30 dias)', days: [30, 60, 90, 120, 150, 180, 210, 240] },
+  { id: '9x', label: '9x (30 em 30 dias)', days: [30, 60, 90, 120, 150, 180, 210, 240, 270] },
+  { id: '10x', label: '10x (30 em 30 dias)', days: [30, 60, 90, 120, 150, 180, 210, 240, 270, 300] },
+  { id: '11x', label: '11x (30 em 30 dias)', days: [30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330] },
+  { id: '12x', label: '12x (30 em 30 dias)', days: [30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360] },
 ];
 
 export const PaymentRequestsPage = () => {
