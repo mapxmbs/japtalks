@@ -521,6 +521,7 @@ export const CostCenters: React.FC = () => {
             setSelectedCostCenter(null);
           }}
           onSave={handleSave}
+          onRefresh={loadCostCenters}
         />
       )}
     </div>

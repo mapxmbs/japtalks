@@ -496,15 +496,17 @@ export class ExpenseItemService {
   /**
    * Salva itens da planilha no banco de dados
    * Implementa soft-delete: marca itens antigos como inativos e reativa/cria os da planilha
+   * Propaga mudanças de categoria para solicitações vinculadas (onde itemId referencia o item)
    */
   static async saveItemsFromSpreadsheet(
     items: ExpenseItemData[],
     costCenterId: string,
     departmentId?: string
-  ): Promise<{ created: number; updated: number; errors: number }> {
+  ): Promise<{ created: number; updated: number; errors: number; categoryUpdates: number }> {
     let created = 0;
     let updated = 0;
     let errors = 0;
+    let categoryUpdates = 0;
 
     try {
       // Verificar se centro de custo existe
@@ -542,6 +544,9 @@ export class ExpenseItemService {
         existingItems.map((item) => [`${item.code}|${item.item}|${item.company}`, item])
       );
 
+      // Lista de itens com categoria alterada (para propagar para solicitações)
+      const categoryChanges: Array<{ itemId: string; oldCategory: string; newCategory: string }> = [];
+
       // PASSO 3: Para cada item da planilha, reativar se existir ou criar se não existir
       for (const itemData of items) {
         try {
@@ -549,6 +554,9 @@ export class ExpenseItemService {
           const existing = existingItemsMap.get(itemKey);
 
           if (existing) {
+            // Verificar se a categoria mudou
+            const categoryChanged = existing.category !== itemData.category;
+            
             // Item já existe: reativar e atualizar categoria se mudou
             await prisma.expenseItem.update({
               where: { id: existing.id },
@@ -559,6 +567,15 @@ export class ExpenseItemService {
               },
             });
             updated++;
+
+            // Registrar mudança de categoria para propagar
+            if (categoryChanged) {
+              categoryChanges.push({
+                itemId: existing.id,
+                oldCategory: existing.category,
+                newCategory: itemData.category,
+              });
+            }
           } else {
             // Item novo: criar
             await prisma.expenseItem.create({
@@ -580,14 +597,50 @@ export class ExpenseItemService {
         }
       }
 
+      // PASSO 4: Propagar mudanças de categoria para solicitações vinculadas
+      // Atualiza somente onde itemId referencia o ExpenseItem (não tenta "adivinhar" por código)
+      if (categoryChanges.length > 0) {
+        for (const change of categoryChanges) {
+          try {
+            // Atualizar PaymentRequest.itemCategory onde itemId == change.itemId
+            const requestUpdateResult = await prisma.paymentRequest.updateMany({
+              where: { itemId: change.itemId },
+              data: { itemCategory: change.newCategory },
+            });
+
+            // Atualizar PaymentRequestItem.itemCategory onde itemId == change.itemId
+            const itemUpdateResult = await prisma.paymentRequestItem.updateMany({
+              where: { itemId: change.itemId },
+              data: { itemCategory: change.newCategory },
+            });
+
+            const totalUpdated = requestUpdateResult.count + itemUpdateResult.count;
+            if (totalUpdated > 0) {
+              categoryUpdates += totalUpdated;
+              logger.info('📋 Categoria propagada para solicitações', {
+                itemId: change.itemId,
+                oldCategory: change.oldCategory,
+                newCategory: change.newCategory,
+                paymentRequestsUpdated: requestUpdateResult.count,
+                paymentRequestItemsUpdated: itemUpdateResult.count,
+              });
+            }
+          } catch (error: any) {
+            logger.error(`Erro ao propagar categoria do item ${change.itemId}:`, error);
+          }
+        }
+      }
+
       logger.info('✅ Itens salvos com soft-delete', {
         costCenterId,
         created,
         updated,
         errors,
+        categoryChanges: categoryChanges.length,
+        categoryUpdates,
       });
 
-      return { created, updated, errors };
+      return { created, updated, errors, categoryUpdates };
     } catch (error: any) {
       logger.error('Erro ao salvar itens:', error);
       throw error;
