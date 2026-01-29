@@ -1459,16 +1459,25 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                               />
                             </td>
                             {monthLabels.map((_, mIdx) => (
-                              <td key={mIdx} className="px-2 py-2 text-right text-sm text-gray-700">
-                                {Number(item.monthlyValues?.[mIdx] || 0).toLocaleString('pt-BR', { 
-                                  style: 'currency', 
-                                  currency: 'BRL', 
-                                  minimumFractionDigits: 0,
-                                  maximumFractionDigits: 0,
-                                })}
+                              <td key={mIdx} className="px-1 py-1">
+                                <input
+                                  type="number"
+                                  value={item.monthlyValues?.[mIdx] || 0}
+                                  onChange={(e) => {
+                                    const newItems = [...itemsReviewData.items];
+                                    const monthlyValues = [...(newItems[index].monthlyValues || Array(12).fill(0))];
+                                    monthlyValues[mIdx] = Number(e.target.value) || 0;
+                                    newItems[index].monthlyValues = monthlyValues;
+                                    // Recalcular o total anual
+                                    newItems[index].value = monthlyValues.reduce((sum, v) => sum + (Number(v) || 0), 0);
+                                    setItemsReviewData({ ...itemsReviewData, items: newItems });
+                                  }}
+                                  className="w-full px-1 py-1 text-xs text-right border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                                  style={{ minWidth: '70px' }}
+                                />
                               </td>
                             ))}
-                            <td className="px-4 py-2 text-right font-semibold text-gray-900 bg-gray-100">
+                            <td className="px-2 py-2 text-right font-semibold text-gray-900 bg-gray-100 whitespace-nowrap">
                               {Number(item.value || 0).toLocaleString('pt-BR', { 
                                 style: 'currency', 
                                 currency: 'BRL', 
