@@ -119,25 +119,36 @@ export const MetricCard = ({
         {isLoading ? (
           <div className="h-10 bg-neutral-200 rounded animate-pulse" aria-hidden="true" />
         ) : (
-          <p className={clsx(
-            'font-bold text-japhub-black leading-none tracking-tight whitespace-nowrap text-center',
-            'overflow-hidden max-w-full',
-            layout === 'default' ? 'text-xl sm:text-2xl md:text-3xl' : 'text-lg sm:text-xl md:text-2xl'
-          )}>
+          <p 
+            className={clsx(
+              'font-bold text-japhub-black leading-none tracking-tight text-center',
+              'overflow-hidden text-ellipsis max-w-full px-2',
+              layout === 'default' ? 'text-xl sm:text-2xl md:text-3xl' : 'text-lg sm:text-xl md:text-2xl'
+            )}
+            title={value}
+            style={{ 
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              wordBreak: 'break-word'
+            }}
+          >
             {value}
           </p>
         )}
       </div>
 
       {/* Caption e Trend */}
-      <div className="flex items-center justify-between gap-2 mt-auto">
+      <div className="flex items-center justify-between gap-2 mt-auto min-w-0">
         {caption && (
-          <p className="text-xs text-neutral-600 leading-relaxed flex-1">{caption}</p>
+          <p className="text-xs text-neutral-600 leading-relaxed flex-1 min-w-0 truncate" title={caption}>
+            {caption}
+          </p>
         )}
         {trend && (
           <div
             className={clsx(
-              'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap',
+              'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap flex-shrink-0',
               trendStyles[trend.tone],
             )}
           >

@@ -55,6 +55,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
   const [supplierName, setSupplierName] = useState<string>('');
   const [dueStart, setDueStart] = useState<string>('');
   const [dueEnd, setDueEnd] = useState<string>('');
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
 
@@ -84,6 +85,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
           itemId: itemId || undefined,
           category: category || undefined,
           supplierName: supplierName || undefined,
+          status: selectedStatuses.length > 0 ? selectedStatuses : undefined,
           page,
           limit: 20,
         });
@@ -97,7 +99,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
       }
     };
     fetchData();
-  }, [costCenterId, year, itemId, category, supplierName, dueStart, dueEnd, page]);
+  }, [costCenterId, year, itemId, category, supplierName, dueStart, dueEnd, selectedStatuses, page]);
 
   const clearFilters = () => {
     setItemId('');
@@ -105,10 +107,23 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
     setSupplierName('');
     setDueStart('');
     setDueEnd('');
+    setSelectedStatuses([]);
     setPage(1);
   };
 
-  const hasActiveFilters = itemId || category || supplierName || dueStart || dueEnd;
+  const hasActiveFilters = itemId || category || supplierName || dueStart || dueEnd || selectedStatuses.length > 0;
+
+  // Função para alternar status no filtro
+  const toggleStatusFilter = (status: string) => {
+    setSelectedStatuses(prev => {
+      if (prev.includes(status)) {
+        return prev.filter(s => s !== status);
+      } else {
+        return [...prev, status];
+      }
+    });
+    setPage(1);
+  };
 
   // Calcular totais do resumo
   const totalRequests = data?.summaryByStatus?.reduce((sum: number, s: any) => sum + s.count, 0) || 0;
@@ -135,22 +150,22 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
   return (
     <section className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="font-sans text-xl font-semibold text-japhub-black">Gastos (Pipeline)</h3>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex-1 min-w-0">
+          <h3 className="font-sans text-xl font-semibold text-japhub-black">Insights Operacionais</h3>
           <p className="mt-1 text-sm text-japhub-gray-medium">
             Análise detalhada de solicitações de pagamento do centro de custo
           </p>
         </div>
         <button
           onClick={() => setShowFilters(!showFilters)}
-          className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm font-medium text-japhub-black transition-colors hover:bg-japhub-gray-light"
+          className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm font-medium text-japhub-black transition-colors hover:bg-japhub-gray-light flex-shrink-0"
         >
           <Filter className="h-4 w-4" />
           Filtros
           {hasActiveFilters && (
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-info-500 text-xs font-semibold text-white">
-              {[itemId, category, supplierName, dueStart].filter(Boolean).length}
+              {[itemId, category, supplierName, dueStart, selectedStatuses.length > 0].filter(Boolean).length}
             </span>
           )}
         </button>
@@ -255,8 +270,68 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
         </div>
       )}
 
-      {/* Cards de resumo */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      {/* Pipeline por Status - Visão Gerencial */}
+      {data?.summaryByStatus && data.summaryByStatus.length > 0 && (
+        <div className="glass-card p-6">
+          <h4 className="mb-4 font-sans text-lg font-semibold text-japhub-black">Pipeline por Status</h4>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {data.summaryByStatus.map((statusItem: any) => {
+              const isSelected = selectedStatuses.includes(statusItem.status);
+              return (
+                <button
+                  key={statusItem.status}
+                  onClick={() => toggleStatusFilter(statusItem.status)}
+                  className={`text-left rounded-lg border-2 p-4 transition-all hover:shadow-md ${
+                    isSelected
+                      ? 'border-info-500 bg-info-50'
+                      : 'border-neutral-200 bg-white hover:border-info-300'
+                  }`}
+                  title={`Clique para ${isSelected ? 'remover' : 'adicionar'} filtro`}
+                >
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <span className={`text-xs font-semibold uppercase tracking-wide truncate flex-1 ${
+                      isSelected ? 'text-info-700' : 'text-japhub-gray-medium'
+                    }`}>
+                      {statusLabels[statusItem.status] || statusItem.status}
+                    </span>
+                    {isSelected && (
+                      <div className="flex-shrink-0 h-4 w-4 rounded-full bg-info-500 flex items-center justify-center">
+                        <span className="text-white text-xs">✓</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className={`text-2xl font-bold mb-1 ${
+                    isSelected ? 'text-info-700' : 'text-japhub-black'
+                  }`}>
+                    {statusItem.count}
+                  </div>
+                  <div className={`text-sm font-semibold ${
+                    isSelected ? 'text-info-600' : 'text-japhub-gray-medium'
+                  }`}>
+                    {formatCurrencyBRL(statusItem.totalAmount)}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+          {selectedStatuses.length > 0 && (
+            <div className="mt-4 pt-4 border-t border-neutral-200 flex items-center justify-between">
+              <span className="text-sm text-japhub-gray-medium">
+                Filtrando por {selectedStatuses.length} status selecionado{selectedStatuses.length > 1 ? 's' : ''}
+              </span>
+              <button
+                onClick={() => setSelectedStatuses([])}
+                className="text-sm font-medium text-info-600 hover:text-info-700 transition-colors"
+              >
+                Limpar filtro de status
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Cards de resumo - KPIs Principais */}
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           title="Total de Solicitações"
           value={totalRequests.toString()}
@@ -287,11 +362,21 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
         />
       </div>
 
-      {/* Tabela de solicitações */}
-      <div className="glass-card overflow-hidden">
-        <div className="p-6">
-          <h4 className="font-semibold text-japhub-black">Solicitações</h4>
+      {/* Tabela detalhada de solicitações */}
+      <div>
+        <div className="mb-4 flex items-center justify-between">
+          <h4 className="font-sans text-lg font-semibold text-japhub-black">Detalhamento de Solicitações</h4>
+          {data?.pagination && (
+            <span className="text-sm text-japhub-gray-medium">
+              {data.pagination.total} solicitaç{data.pagination.total === 1 ? 'ão' : 'ões'} encontrada{data.pagination.total === 1 ? '' : 's'}
+            </span>
+          )}
         </div>
+        
+        <div className="glass-card overflow-hidden">
+          <div className="p-6 border-b border-neutral-200">
+            <h5 className="font-semibold text-japhub-black">Todas as Solicitações</h5>
+          </div>
 
         {!data?.data || data.data.length === 0 ? (
           <div className="p-6">
@@ -335,12 +420,14 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                           {statusLabels[request.status] || request.status}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-sm">
-                        <div className="font-medium text-japhub-black">
+                      <td className="px-6 py-4 text-sm max-w-xs">
+                        <div className="font-medium text-japhub-black truncate" title={request.supplierName || 'Sem fornecedor'}>
                           {request.supplierName || 'Sem fornecedor'}
                         </div>
                         {request.item && (
-                          <div className="text-xs text-japhub-gray-medium">{request.item}</div>
+                          <div className="text-xs text-japhub-gray-medium truncate" title={request.item}>
+                            {request.item}
+                          </div>
                         )}
                         {request.isBatchRequest && (
                           <div className="mt-1 inline-flex items-center gap-1 rounded bg-warning-100 px-2 py-0.5 text-xs font-medium text-warning-700">
@@ -348,8 +435,10 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                           </div>
                         )}
                       </td>
-                      <td className="px-6 py-4 text-sm text-japhub-gray-medium">
-                        {request.expenseItem?.category || request.itemCategory || 'Sem categoria'}
+                      <td className="px-6 py-4 text-sm text-japhub-gray-medium max-w-xs">
+                        <span className="truncate block" title={request.expenseItem?.category || request.itemCategory || 'Sem categoria'}>
+                          {request.expenseItem?.category || request.itemCategory || 'Sem categoria'}
+                        </span>
                       </td>
                       <td className="whitespace-nowrap px-6 py-4 text-right text-sm font-semibold text-japhub-black">
                         {formatCurrencyBRL(request.grossAmount)}
@@ -392,64 +481,89 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
             )}
           </>
         )}
+        </div>
       </div>
 
-      {/* Top 10 Itens, Categorias e Fornecedores */}
-      <div className="grid gap-6 md:grid-cols-3">
-        {/* Top Itens */}
-        <div className="glass-card p-6">
-          <h4 className="mb-4 flex items-center gap-2 font-semibold text-japhub-black">
-            <Package className="h-5 w-5 text-success-600" />
-            Top 10 Itens
-          </h4>
-          <div className="space-y-3">
-            {data?.topItems?.slice(0, 10).map((item: any, index: number) => (
-              <div key={index} className="flex items-center justify-between text-sm">
-                <span className="flex-1 truncate text-japhub-gray-medium">{item.itemName}</span>
-                <span className="ml-2 font-semibold text-japhub-black">{formatCurrencyBRL(item.totalAmount)}</span>
-              </div>
-            ))}
-            {(!data?.topItems || data.topItems.length === 0) && (
-              <p className="text-sm text-japhub-gray-medium">Nenhum item encontrado</p>
-            )}
+      {/* Top 10 - Rankings */}
+      <div>
+        <h4 className="mb-4 font-sans text-lg font-semibold text-japhub-black">Rankings de Gastos</h4>
+        <div className="grid gap-6 md:grid-cols-3">
+          {/* Top Itens */}
+          <div className="glass-card p-6">
+            <div className="mb-4 flex items-center gap-2">
+              <Package className="h-5 w-5 text-success-600 flex-shrink-0" />
+              <h5 className="font-semibold text-japhub-black">Top 10 Itens</h5>
+            </div>
+            <div className="space-y-3">
+              {data?.topItems?.slice(0, 10).map((item: any, index: number) => (
+                <div key={index} className="flex items-start gap-2 min-w-0">
+                  <span className="flex-shrink-0 text-xs font-semibold text-japhub-gray-medium w-5">
+                    {index + 1}.
+                  </span>
+                  <span className="flex-1 min-w-0 truncate text-sm text-japhub-gray-medium" title={item.itemName}>
+                    {item.itemName}
+                  </span>
+                  <span className="flex-shrink-0 text-sm font-semibold text-japhub-black whitespace-nowrap">
+                    {formatCurrencyBRL(item.totalAmount)}
+                  </span>
+                </div>
+              ))}
+              {(!data?.topItems || data.topItems.length === 0) && (
+                <p className="text-sm text-japhub-gray-medium italic">Nenhum item encontrado</p>
+              )}
+            </div>
           </div>
-        </div>
 
-        {/* Top Categorias */}
-        <div className="glass-card p-6">
-          <h4 className="mb-4 flex items-center gap-2 font-semibold text-japhub-black">
-            <Tag className="h-5 w-5 text-warning-600" />
-            Top 10 Categorias
-          </h4>
-          <div className="space-y-3">
-            {data?.topCategories?.slice(0, 10).map((cat: any, index: number) => (
-              <div key={index} className="flex items-center justify-between text-sm">
-                <span className="flex-1 truncate text-japhub-gray-medium">{cat.category}</span>
-                <span className="ml-2 font-semibold text-japhub-black">{formatCurrencyBRL(cat.totalAmount)}</span>
-              </div>
-            ))}
-            {(!data?.topCategories || data.topCategories.length === 0) && (
-              <p className="text-sm text-japhub-gray-medium">Nenhuma categoria encontrada</p>
-            )}
+          {/* Top Categorias */}
+          <div className="glass-card p-6">
+            <div className="mb-4 flex items-center gap-2">
+              <Tag className="h-5 w-5 text-warning-600 flex-shrink-0" />
+              <h5 className="font-semibold text-japhub-black">Top 10 Categorias</h5>
+            </div>
+            <div className="space-y-3">
+              {data?.topCategories?.slice(0, 10).map((cat: any, index: number) => (
+                <div key={index} className="flex items-start gap-2 min-w-0">
+                  <span className="flex-shrink-0 text-xs font-semibold text-japhub-gray-medium w-5">
+                    {index + 1}.
+                  </span>
+                  <span className="flex-1 min-w-0 truncate text-sm text-japhub-gray-medium" title={cat.category}>
+                    {cat.category}
+                  </span>
+                  <span className="flex-shrink-0 text-sm font-semibold text-japhub-black whitespace-nowrap">
+                    {formatCurrencyBRL(cat.totalAmount)}
+                  </span>
+                </div>
+              ))}
+              {(!data?.topCategories || data.topCategories.length === 0) && (
+                <p className="text-sm text-japhub-gray-medium italic">Nenhuma categoria encontrada</p>
+              )}
+            </div>
           </div>
-        </div>
 
-        {/* Top Fornecedores */}
-        <div className="glass-card p-6">
-          <h4 className="mb-4 flex items-center gap-2 font-semibold text-japhub-black">
-            <Building className="h-5 w-5 text-info-600" />
-            Top 10 Fornecedores
-          </h4>
-          <div className="space-y-3">
-            {data?.topSuppliers?.slice(0, 10).map((supplier: any, index: number) => (
-              <div key={index} className="flex items-center justify-between text-sm">
-                <span className="flex-1 truncate text-japhub-gray-medium">{supplier.supplierName}</span>
-                <span className="ml-2 font-semibold text-japhub-black">{formatCurrencyBRL(supplier.totalAmount)}</span>
-              </div>
-            ))}
-            {(!data?.topSuppliers || data.topSuppliers.length === 0) && (
-              <p className="text-sm text-japhub-gray-medium">Nenhum fornecedor encontrado</p>
-            )}
+          {/* Top Fornecedores */}
+          <div className="glass-card p-6">
+            <div className="mb-4 flex items-center gap-2">
+              <Building className="h-5 w-5 text-info-600 flex-shrink-0" />
+              <h5 className="font-semibold text-japhub-black">Top 10 Fornecedores</h5>
+            </div>
+            <div className="space-y-3">
+              {data?.topSuppliers?.slice(0, 10).map((supplier: any, index: number) => (
+                <div key={index} className="flex items-start gap-2 min-w-0">
+                  <span className="flex-shrink-0 text-xs font-semibold text-japhub-gray-medium w-5">
+                    {index + 1}.
+                  </span>
+                  <span className="flex-1 min-w-0 truncate text-sm text-japhub-gray-medium" title={supplier.supplierName}>
+                    {supplier.supplierName}
+                  </span>
+                  <span className="flex-shrink-0 text-sm font-semibold text-japhub-black whitespace-nowrap">
+                    {formatCurrencyBRL(supplier.totalAmount)}
+                  </span>
+                </div>
+              ))}
+              {(!data?.topSuppliers || data.topSuppliers.length === 0) && (
+                <p className="text-sm text-japhub-gray-medium italic">Nenhum fornecedor encontrado</p>
+              )}
+            </div>
           </div>
         </div>
       </div>
