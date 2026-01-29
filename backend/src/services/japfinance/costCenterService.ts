@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { logger } from '../../utils/logger';
 import ExcelJS from 'exceljs';
+import { ExpenseItemService } from './expenseItemService';
 
 const COST_CENTER_INCLUDE = {
   department: {
@@ -1501,10 +1502,32 @@ export class CostCenterService {
         wasCreated = true;
       }
 
+      // IMPORTANTE: Salvar itens na tabela ExpenseItem (além do metadata)
+      // Isso permite que os itens apareçam na seleção de solicitações e
+      // propaga mudanças de categoria para solicitações vinculadas
+      const expenseItems = itemsList.map(item => ({
+        item: item.item,
+        code: item.code,
+        category: 'Não especificada', // Planilha de orçamento não tem categoria
+        company: 'JAPURA', // Valor padrão
+        value: item.totalAnual || 0,
+      }));
+
+      // Salvar usando ExpenseItemService (soft-delete + propagação de categoria)
+      // Nota: Usamos prisma fora da transação para não conflitar
+      const saveResult = await ExpenseItemService.saveItemsFromSpreadsheet(
+        expenseItems,
+        costCenter.id,
+        department.id,
+      );
+
       const results = {
         created: wasCreated ? 1 : 0,
         updated: wasCreated ? 0 : 1,
         errors: [] as string[],
+        itemsCreated: saveResult.created,
+        itemsUpdated: saveResult.updated,
+        categoryUpdates: saveResult.categoryUpdates,
       };
 
       logger.info('Planilha processada com sucesso', {
@@ -1527,6 +1550,9 @@ export class CostCenterService {
         created: results.created,
         updated: results.updated,
         errors: results.errors,
+        itemsCreated: results.itemsCreated,
+        itemsUpdated: results.itemsUpdated,
+        categoryUpdates: results.categoryUpdates,
         budgetYear,
         filename,
       };
