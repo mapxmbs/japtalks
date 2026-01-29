@@ -108,9 +108,6 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
     fileId?: string;
   } | null>(null);
   const [isMounted, setIsMounted] = useState(false);
-  // Estado para controlar valores raw dos inputs durante edição
-  const [editingValues, setEditingValues] = useState<{ [key: number]: string }>({});
-  const [focusedInput, setFocusedInput] = useState<number | null>(null);
 
   // Garantir que o componente está montado antes de renderizar o portal
   useEffect(() => {
