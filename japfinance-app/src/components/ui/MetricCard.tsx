@@ -115,14 +115,14 @@ export const MetricCard = ({
       </div>
 
       {/* Valor - Hero Element */}
-      <div className="mb-3 min-w-0 w-full flex items-center justify-center">
+      <div className="mb-3 w-full flex items-center justify-center">
         {isLoading ? (
           <div className="h-10 bg-neutral-200 rounded animate-pulse" aria-hidden="true" />
         ) : (
           <p 
             className={clsx(
-              'font-bold text-japhub-black leading-none tracking-tight text-center',
-              'overflow-hidden text-ellipsis max-w-full px-2 whitespace-nowrap',
+              'font-bold text-japhub-black leading-tight tracking-tight text-center',
+              'px-2 break-words',
               layout === 'default' ? 'text-xl sm:text-2xl md:text-3xl' : 'text-lg sm:text-xl md:text-2xl'
             )}
             title={value}
