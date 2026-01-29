@@ -189,7 +189,9 @@ export const DepartmentsPage = () => {
                         )}
                       </div>
                       {hasAlert && (
-                        <AlertTriangle className="h-5 w-5 text-danger-600 flex-shrink-0" title="Saldo negativo" />
+                        <div title="Saldo negativo">
+                          <AlertTriangle className="h-5 w-5 text-danger-600 flex-shrink-0" />
+                        </div>
                       )}
                     </div>
 
