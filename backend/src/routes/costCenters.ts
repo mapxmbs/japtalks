@@ -718,8 +718,9 @@ router.post(
         costCenterId,
       );
 
-      // Verificar se a planilha tem colunas de orçamento e calcular o total
+      // Verificar se a planilha tem colunas de orçamento e extrair valores mensais
       let calculatedBudgetTotal: number | undefined = undefined;
+      let budgetItemsWithMonthly: any[] = [];
       const workbook = new (await import('exceljs')).Workbook();
       await workbook.xlsx.load(req.file.buffer as any);
       const worksheet = workbook.worksheets[0];
@@ -743,11 +744,12 @@ router.post(
           }
         });
 
-        // Se tiver colunas de orçamento, calcular o total usando CostCenterService
+        // Se tiver colunas de orçamento, extrair valores mensais usando CostCenterService
         if (hasBudgetColumns || totalColumnIndex) {
           const { CostCenterService } = await import('../services/japfinance/costCenterService');
           try {
             const { processedItems: budgetItems } = await CostCenterService.parseSpreadsheet(req.file.buffer);
+            budgetItemsWithMonthly = budgetItems;
             const totalAnual = budgetItems.reduce((sum: number, item: any) => sum + (item.totalAnual || 0), 0);
             calculatedBudgetTotal = totalAnual;
           } catch (error: any) {
@@ -755,6 +757,25 @@ router.post(
             logger.warn('Não foi possível processar colunas de orçamento:', error.message);
           }
         }
+      }
+
+      // Mesclar valores mensais do CostCenterService com os itens processados
+      if (budgetItemsWithMonthly.length > 0 && processResult.items) {
+        // Criar mapa de itens por código para fazer o match
+        const budgetMap = new Map(budgetItemsWithMonthly.map(item => [item.code, item]));
+        
+        processResult.items = processResult.items.map((item: any) => {
+          const budgetItem = budgetMap.get(item.code);
+          if (budgetItem) {
+            return {
+              ...item,
+              monthlyValues: budgetItem.monthlyValues || [],
+              totalAnual: budgetItem.totalAnual || item.value || 0,
+              value: budgetItem.totalAnual || item.value || 0,
+            };
+          }
+          return item;
+        });
       }
 
       // Salvar arquivo temporariamente (será vinculado ao centro de custo no commit)
