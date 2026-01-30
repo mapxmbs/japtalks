@@ -752,6 +752,17 @@ router.post(
             budgetItemsWithMonthly = budgetItems;
             const totalAnual = budgetItems.reduce((sum: number, item: any) => sum + (item.totalAnual || 0), 0);
             calculatedBudgetTotal = totalAnual;
+            
+            // Log para debug
+            logger.info('Itens de orçamento extraídos:', {
+              totalItems: budgetItems.length,
+              primeiroItem: budgetItems[0] ? {
+                item: budgetItems[0].item,
+                code: budgetItems[0].code,
+                monthlyValues: budgetItems[0].monthlyValues,
+                totalAnual: budgetItems[0].totalAnual,
+              } : null,
+            });
           } catch (error: any) {
             // Se não conseguir processar como planilha de orçamento, usar apenas os itens
             logger.warn('Não foi possível processar colunas de orçamento:', error.message);
@@ -761,12 +772,38 @@ router.post(
 
       // Mesclar valores mensais do CostCenterService com os itens processados
       if (budgetItemsWithMonthly.length > 0 && processResult.items) {
-        // Criar mapa de itens por código para fazer o match
-        const budgetMap = new Map(budgetItemsWithMonthly.map(item => [item.code, item]));
+        // Match por índice (ordem dos itens é a mesma) e também por código normalizado
+        const normalizeCode = (code: string) => String(code || '').trim().toLowerCase();
+        const budgetByCode = new Map(budgetItemsWithMonthly.map(item => [normalizeCode(item.code), item]));
         
-        processResult.items = processResult.items.map((item: any) => {
-          const budgetItem = budgetMap.get(item.code);
+        processResult.items = processResult.items.map((item: any, index: number) => {
+          // Tentar match por índice primeiro (mais confiável se a ordem for mantida)
+          let budgetItem = budgetItemsWithMonthly[index];
+          
+          // Verificar se o match por índice é válido (mesmo código ou item similar)
+          if (budgetItem && normalizeCode(budgetItem.code) !== normalizeCode(item.code)) {
+            // Se o código não bate, tentar match por código
+            budgetItem = budgetByCode.get(normalizeCode(item.code));
+          }
+          
+          // Se ainda não encontrou, tentar match parcial pelo código
+          if (!budgetItem) {
+            for (const bItem of budgetItemsWithMonthly) {
+              if (normalizeCode(bItem.code).includes(normalizeCode(item.code)) ||
+                  normalizeCode(item.code).includes(normalizeCode(bItem.code))) {
+                budgetItem = bItem;
+                break;
+              }
+            }
+          }
+          
           if (budgetItem) {
+            logger.info(`Match encontrado para item ${index}: ${item.item}`, {
+              itemCode: item.code,
+              budgetCode: budgetItem.code,
+              monthlyValues: budgetItem.monthlyValues,
+              totalAnual: budgetItem.totalAnual,
+            });
             return {
               ...item,
               monthlyValues: budgetItem.monthlyValues || [],
@@ -774,6 +811,8 @@ router.post(
               value: budgetItem.totalAnual || item.value || 0,
             };
           }
+          
+          logger.warn(`Não foi possível encontrar valores de orçamento para item ${index}: ${item.item} (código: ${item.code})`);
           return item;
         });
       }
