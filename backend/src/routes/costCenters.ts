@@ -966,6 +966,13 @@ router.post(
         ? budgetTotal 
         : normalizedItems.reduce((sum, item) => sum + item.value, 0);
 
+      logger.info('Calculando orçamento total:', {
+        budgetTotalParam: budgetTotal,
+        calculatedFromItems: normalizedItems.reduce((sum, item) => sum + item.value, 0),
+        finalBudgetTotal: calculatedBudgetTotal,
+        itemsCount: normalizedItems.length,
+      });
+
       // Merge com metadata existente para não perder campos como skipCompliance, hideExpenseUnit, etc.
       const existingMetadata = (costCenter.metadata as Record<string, any>) || {};
       const newMetadata = {
@@ -1004,8 +1011,21 @@ router.post(
         },
       });
 
+      logger.info('Atualizando saldo do centro de custo:', {
+        costCenterId,
+        budgetYear: costCenter.budgetYear,
+        balanceExists: !!balance,
+        calculatedBudgetTotal,
+      });
+
       if (balance) {
         const newAvailable = calculatedBudgetTotal - Number(balance.budgetCommitted) - Number(balance.budgetSpent);
+        logger.info('Atualizando balance existente:', {
+          budgetCommitted: Number(balance.budgetCommitted),
+          budgetSpent: Number(balance.budgetSpent),
+          newBudgetTotal: calculatedBudgetTotal,
+          newAvailable,
+        });
         await prisma.costCenterBalance.update({
           where: {
             costCenterId_budgetYear: {
@@ -1016,6 +1036,19 @@ router.post(
           data: {
             budgetTotal: new Prisma.Decimal(calculatedBudgetTotal.toFixed(2)),
             budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+          },
+        });
+      } else {
+        // Se não existe balance, criar um novo
+        logger.info('Criando novo balance para o centro de custo');
+        await prisma.costCenterBalance.create({
+          data: {
+            costCenterId,
+            budgetYear: costCenter.budgetYear,
+            budgetTotal: new Prisma.Decimal(calculatedBudgetTotal.toFixed(2)),
+            budgetCommitted: new Prisma.Decimal(0),
+            budgetSpent: new Prisma.Decimal(0),
+            budgetAvailable: new Prisma.Decimal(calculatedBudgetTotal.toFixed(2)),
           },
         });
       }
