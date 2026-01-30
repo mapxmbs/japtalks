@@ -133,6 +133,19 @@ const PAYMENT_REQUEST_LIST_INCLUDE = {
       }
     }
   },
+  // Incluir histórico de status para o modal de histórico
+  statusHistory: {
+    orderBy: { createdAt: 'desc' },
+    include: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true
+        }
+      }
+    }
+  },
   // costCenterRef removido temporariamente para evitar erros de relação
   // O campo costCenter (string) já contém o código do centro de custo
   // costCenterRef: {
