@@ -78,6 +78,14 @@ const MODULES: Module[] = [
       },
     ],
   },
+  {
+    id: 'japreceive',
+    label: 'JAPReceive',
+    routes: [
+      { to: '/japreceive/admin', label: 'Administração', description: 'Painel do administrador de cobrança', requiredPermission: undefined },
+      { to: '/japreceive/user', label: 'Área do usuário', description: 'Metas, regras e cobrança do cobrador', requiredPermission: undefined },
+    ],
+  },
 ];
 
 export const useModuleSidebar = () => {
@@ -88,6 +96,7 @@ export const useModuleSidebar = () => {
     if (location.pathname === '/') return null;
     if (location.pathname.startsWith('/jappay') || location.pathname === '/dashboard') return 'jappay';
     if (location.pathname.startsWith('/cost-centers')) return 'cost-centers';
+    if (location.pathname.startsWith('/japreceive')) return 'japreceive';
     return null;
   };
 
@@ -103,9 +112,8 @@ export const useModuleSidebar = () => {
     return MODULES.map((module) => {
       let hasAccess = false;
 
-      // Para cost-centers, verificar apenas canAccess (ou é admin)
-      // A verificação de departmentIds será feita ao listar departamentos/centros de custo
-      if (module.id === 'cost-centers') {
+      // Para cost-centers e japreceive, verificar apenas canAccess (ou é admin)
+      if (module.id === 'cost-centers' || module.id === 'japreceive') {
         const user = getUser();
         const isAdmin = user?.role === 'admin';
         hasAccess = japfinance?.canAccess || isAdmin;
@@ -132,17 +140,15 @@ export const useModuleSidebar = () => {
         if (!route.requiredPermission) {
           routeHasAccess = true;
         } else {
-          if (module.id === 'jappay') {
-            routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
-          } else if (module.id === 'cost-centers') {
-            const user = getUser();
-            const isAdmin = user?.role === 'admin';
-            // Para rotas, verificar apenas canAccess (ou é admin)
-            // A verificação de departmentIds será feita ao listar departamentos/centros de custo
-            routeHasAccess = japfinance?.canAccess || isAdmin;
-          } else {
-            routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
-          }
+        if (module.id === 'jappay') {
+          routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
+        } else if (module.id === 'cost-centers' || module.id === 'japreceive') {
+          const user = getUser();
+          const isAdmin = user?.role === 'admin';
+          routeHasAccess = japfinance?.canAccess || isAdmin;
+        } else {
+          routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
+        }
         }
 
         return { ...route, hasAccess: routeHasAccess };
@@ -166,7 +172,9 @@ export const useModuleSidebar = () => {
       });
       return availableRoute?.to || '/jappay/dashboard';
     }
-    
+    if (module.id === 'japreceive') {
+      return module.routes[0]?.to || '/japreceive/admin';
+    }
     if (module.routes.length > 0) {
       const availableRoute = module.routes.find((route) => {
         if (!route.requiredPermission) return true;
@@ -195,6 +203,10 @@ export const useModuleSidebar = () => {
       } else {
         if (activeModule === 'jappay') {
           hasAccess = jappay.hasPermission(route.requiredPermission as any);
+        } else if (activeModule === 'japreceive') {
+          const user = getUser();
+          const isAdmin = user?.role === 'admin';
+          hasAccess = japfinance?.canAccess || isAdmin;
         } else if (activeModule === 'cost-centers') {
           const user = getUser();
           const isAdmin = user?.role === 'admin';
@@ -220,6 +232,10 @@ export const useModuleSidebar = () => {
       } else {
         if (module.id === 'jappay') {
           hasAccess = jappay.hasPermission(route.requiredPermission as any);
+        } else if (module.id === 'japreceive') {
+          const user = getUser();
+          const isAdmin = user?.role === 'admin';
+          hasAccess = japfinance?.canAccess || isAdmin;
         } else if (module.id === 'cost-centers') {
           const user = getUser();
           const isAdmin = user?.role === 'admin';

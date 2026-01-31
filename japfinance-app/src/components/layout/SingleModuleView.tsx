@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { CheckCircle2, FileText, ShieldCheck, CreditCard, Building2, Wallet, Clock, Receipt, Home, Lock } from 'lucide-react';
+import { CheckCircle2, FileText, ShieldCheck, CreditCard, Building2, Wallet, Clock, Receipt, Home, Lock, Package, Settings, User } from 'lucide-react';
 import clsx from 'clsx';
 import { Module } from '../../hooks/useModuleSidebar';
 
@@ -13,11 +13,14 @@ const ROUTE_ICONS: Record<string, React.ComponentType<any>> = {
   '/jappay/accounts-paid': Receipt,
   '/jappay/card-expenses': CreditCard,
   '/cost-centers': Building2,
+  '/japreceive/admin': Settings,
+  '/japreceive/user': User,
 };
 
 const MODULE_ICONS: Record<string, React.ComponentType<any>> = {
   jappay: Wallet,
   'cost-centers': Building2,
+  japreceive: Package,
 };
 
 interface SingleModuleViewProps {
@@ -46,7 +49,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
           <div>
             <h2 className="text-lg font-semibold text-japhub-black">{module.label}</h2>
             <p className="text-xs text-japhub-gray-medium">
-              {module.id === 'jappay' ? 'Módulo de pagamentos' : 'Área de centro de custo por gestor'}
+              {module.id === 'jappay' ? 'Módulo de pagamentos' : module.id === 'japreceive' ? 'Gestão de cobrança e colaboradores' : 'Área de centro de custo por gestor'}
             </p>
           </div>
         </div>

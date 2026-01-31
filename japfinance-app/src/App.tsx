@@ -11,6 +11,8 @@ import { AccountsPayablePage } from './modules/jappay/pages/AccountsPayablePage'
 import { AccountsPaidPage } from './modules/jappay/pages/AccountsPaidPage';
 import { DepartmentsPage } from './modules/cost-centers/pages/DepartmentsPage';
 import { DepartmentDetailPage } from './modules/cost-centers/pages/DepartmentDetailPage';
+import { JapReceiveAdminPage } from './modules/japreceive/pages/JapReceiveAdminPage';
+import { JapReceiveUserPage } from './modules/japreceive/pages/JapReceiveUserPage';
 import { useAuthGuard } from './hooks/useAuthGuard';
 import { LoadingView } from './components/ui/LoadingView';
 import { AccessDenied } from './components/ui/AccessDenied';
@@ -138,6 +140,32 @@ const App = () => {
                     element={
                       <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
                         <DepartmentDetailPage />
+                      </ModulePermissionGuard>
+                    }
+                  />
+
+                  {/* JAPReceive Module Routes */}
+                  <Route
+                    path="/japreceive"
+                    element={
+                      <ModulePermissionGuard requireAccess moduleName="japfinance">
+                        <Navigate to="/japreceive/admin" replace />
+                      </ModulePermissionGuard>
+                    }
+                  />
+                  <Route
+                    path="/japreceive/admin"
+                    element={
+                      <ModulePermissionGuard requireAccess moduleName="japfinance">
+                        <JapReceiveAdminPage />
+                      </ModulePermissionGuard>
+                    }
+                  />
+                  <Route
+                    path="/japreceive/user"
+                    element={
+                      <ModulePermissionGuard requireAccess moduleName="japfinance">
+                        <JapReceiveUserPage />
                       </ModulePermissionGuard>
                     }
                   />

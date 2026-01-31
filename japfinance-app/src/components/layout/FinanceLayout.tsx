@@ -41,6 +41,18 @@ const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
     title: 'Centro de Custo por Gestor',
     subtitle: 'Visão do gestor por departamento, saldos e orçamentos.',
   },
+  '/japreceive': {
+    title: 'JAPReceive',
+    subtitle: 'Gestão de cobrança, metas e desempenho de colaboradores.',
+  },
+  '/japreceive/admin': {
+    title: 'JAPReceive - Administração',
+    subtitle: 'Painel do administrador de cobrança.',
+  },
+  '/japreceive/user': {
+    title: 'JAPReceive - Área do Usuário',
+    subtitle: 'Metas, regras e cobrança do cobrador.',
+  },
 };
 
 export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Wallet, Building2, CreditCard, ArrowLeft } from 'lucide-react';
+import { Wallet, Building2, CreditCard, ArrowLeft, Package } from 'lucide-react';
 import { useModuleSidebar } from '../hooks/useModuleSidebar';
 import { redirectTo } from '@japhub/shared';
 import confetti from 'canvas-confetti';
@@ -8,6 +8,7 @@ import confetti from 'canvas-confetti';
 const MODULE_ICONS: Record<string, React.ComponentType<any>> = {
   jappay: Wallet,
   'cost-centers': Building2,
+  japreceive: Package,
 };
 
 const MODULE_COLORS: Record<string, { gradient: string; border: string; bar: string }> = {
@@ -21,11 +22,17 @@ const MODULE_COLORS: Record<string, { gradient: string; border: string; bar: str
     border: '#2563EB',
     bar: '#2563EB',
   },
+  japreceive: {
+    gradient: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
+    border: '#059669',
+    bar: '#059669',
+  },
 };
 
 const MODULE_DESCRIPTIONS: Record<string, string> = {
   jappay: 'Fluxo integrado de contas a pagar, compliance e dashboard financeiro.',
   'cost-centers': 'Visão do gestor por departamento, saldos e orçamentos.',
+  japreceive: 'Gestão de cobrança, metas e desempenho de colaboradores.',
 };
 
 export const ModuleSelectorPage: React.FC = () => {
@@ -37,6 +44,7 @@ export const ModuleSelectorPage: React.FC = () => {
     const colors = {
       jappay: ['#C00074', '#8E3B72', '#099268'],
       'cost-centers': ['#2563EB', '#1E40AF', '#3B82F6'],
+      japreceive: ['#059669', '#047857', '#10B981'],
     };
 
     // Capturar a posição do card clicado
