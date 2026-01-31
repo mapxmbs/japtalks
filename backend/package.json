@@ -13,6 +13,7 @@
     "db:migrate": "npx prisma migrate dev",
     "db:generate": "npx prisma generate",
     "db:seed": "ts-node prisma/seed.ts",
+    "db:create-users": "ts-node scripts/create-default-users.ts",
     "db:reset": "npx prisma migrate reset",
     "db:studio": "npx prisma studio",
     "db:generate-sql": "powershell -ExecutionPolicy Bypass -File ./scripts/generate-migration-sql.ps1",
