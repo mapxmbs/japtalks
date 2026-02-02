@@ -133,6 +133,15 @@ const PAYMENT_REQUEST_LIST_INCLUDE = {
       }
     }
   },
+  // Incluir expenseUnit para exibir nos detalhes
+  expenseUnit: {
+    select: {
+      id: true,
+      name: true,
+      code: true,
+      description: true
+    }
+  },
   // Incluir histórico de status para o modal de histórico
   statusHistory: {
     orderBy: { createdAt: 'desc' },

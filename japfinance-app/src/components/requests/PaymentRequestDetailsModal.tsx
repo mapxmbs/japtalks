@@ -1203,14 +1203,14 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               )}
 
               {/* Unidade de Despesa */}
-              {currentRequest.expenseUnit && currentRequest.expenseUnit.name && currentRequest.expenseUnit.name.trim() !== '' && currentRequest.expenseUnit.name !== '0' && (
+              {currentRequest.expenseUnit && (
                 <div className="flex items-start gap-3">
                   <Building2 className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
                   <div className="flex-1">
                     <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Unidade de Despesa</p>
                     <p className="text-sm font-semibold text-japhub-black">
-                      {currentRequest.expenseUnit.name}
-                      {currentRequest.expenseUnit.code && currentRequest.expenseUnit.code.trim() !== '' && currentRequest.expenseUnit.code !== '0' && (
+                      {currentRequest.expenseUnit.name || 'N/A'}
+                      {currentRequest.expenseUnit.code && (
                         <span className="text-japhub-gray-medium ml-1">({currentRequest.expenseUnit.code})</span>
                       )}
                     </p>
