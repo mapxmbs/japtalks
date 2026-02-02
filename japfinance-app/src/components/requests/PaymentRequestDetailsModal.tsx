@@ -1201,6 +1201,22 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             </div>
             </div>
               )}
+
+              {/* Unidade de Despesa */}
+              {currentRequest.expenseUnit && currentRequest.expenseUnit.name && currentRequest.expenseUnit.name.trim() !== '' && currentRequest.expenseUnit.name !== '0' && (
+                <div className="flex items-start gap-3">
+                  <Building2 className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Unidade de Despesa</p>
+                    <p className="text-sm font-semibold text-japhub-black">
+                      {currentRequest.expenseUnit.name}
+                      {currentRequest.expenseUnit.code && currentRequest.expenseUnit.code.trim() !== '' && currentRequest.expenseUnit.code !== '0' && (
+                        <span className="text-japhub-gray-medium ml-1">({currentRequest.expenseUnit.code})</span>
+                      )}
+                    </p>
+            </div>
+            </div>
+              )}
             </div>
             </div>
           </div>
@@ -1271,10 +1287,9 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           const hasValidItem = !isBatchRequest && currentRequest.item && currentRequest.item.trim() !== '' && currentRequest.item !== '0';
           const hasValidCategory = !isBatchRequest && currentRequest.itemCategory && currentRequest.itemCategory.trim() !== '' && currentRequest.itemCategory !== '0';
           const hasValidCompany = !isBatchRequest && currentRequest.itemCompany && currentRequest.itemCompany.trim() !== '' && currentRequest.itemCompany !== '0';
-          const hasValidExpenseUnit = currentRequest.expenseUnit && currentRequest.expenseUnit.name && currentRequest.expenseUnit.name.trim() !== '' && currentRequest.expenseUnit.name !== '0';
           const hasSchedules = currentRequest.schedules && currentRequest.schedules.length > 0;
           
-          const hasAnyValidData = hasValidItem || hasValidCategory || hasValidCompany || hasValidExpenseUnit || hasSchedules;
+          const hasAnyValidData = hasValidItem || hasValidCategory || hasValidCompany || hasSchedules;
           
           if (!hasAnyValidData) return null;
           
@@ -1305,16 +1320,6 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                   <div>
                     <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Empresa</p>
                     <p className="text-sm font-semibold text-japhub-black">{currentRequest.itemCompany}</p>
-              </div>
-            )}
-                {hasValidExpenseUnit && currentRequest.expenseUnit && (
-                  <div>
-                    <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Unidade da Despesa</p>
-                    <p className="text-sm font-semibold text-japhub-black">
-                      {currentRequest.expenseUnit.name} {currentRequest.expenseUnit.code && currentRequest.expenseUnit.code.trim() !== '' && currentRequest.expenseUnit.code !== '0' && (
-                        <span className="text-japhub-gray-medium">({currentRequest.expenseUnit.code})</span>
-                      )}
-                    </p>
               </div>
             )}
                 {hasSchedules && currentRequest.schedules && currentRequest.schedules.length > 0 && (
