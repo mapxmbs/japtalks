@@ -121,10 +121,4 @@ cd japfinance-app && npm run dev # Terminal 6
 
 ---
 
-## Licenca
-
-Este projeto esta sob licenca MIT.
-
----
-
 **Desenvolvido pela Equipe Japura Pneus**
