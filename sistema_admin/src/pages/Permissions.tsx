@@ -10,6 +10,7 @@ import {
   ChevronUp,
   Building2,
   Wallet,
+  Package,
   FileText,
   Search,
   AlertCircle
@@ -91,7 +92,7 @@ export const Permissions: React.FC = () => {
   // Estados de UI
   const [searchTerm, setSearchTerm] = useState('');
   const [formSearchTerm, setFormSearchTerm] = useState('');
-  const [selectedModule, setSelectedModule] = useState<'japfinance' | 'jappay'>('japfinance');
+  const [selectedModule, setSelectedModule] = useState<'japfinance' | 'jappay' | 'japreceive'>('japfinance');
   
   // Estados de seções colapsáveis
   const [isAppsExpanded, setIsAppsExpanded] = useState(true);
@@ -311,6 +312,7 @@ export const Permissions: React.FC = () => {
     const formsCount = permissionDetails.formPermissions.filter((fp) => fp.canView).length;
     const japfinanceActive = modulePermissions.japfinance?.canAccess || false;
     const jappayActive = modulePermissions.jappay?.canAccess || false;
+    const japreceiveActive = modulePermissions.japfinance?.canAccess || false; // JAPReceive usa mesma permissão japfinance
     const japfinanceDepts = modulePermissions.japfinance?.departmentIds?.length || 0;
     const jappayDepts = modulePermissions.jappay?.departmentIds?.length || 0;
 
@@ -319,6 +321,7 @@ export const Permissions: React.FC = () => {
       formsCount,
       japfinanceActive,
       jappayActive,
+      japreceiveActive,
       japfinanceDepts,
       jappayDepts,
     };
@@ -363,16 +366,18 @@ export const Permissions: React.FC = () => {
   };
 
   const handleToggleModulePermission = (
-    module: 'japfinance' | 'jappay',
+    module: 'japfinance' | 'jappay' | 'japreceive',
     field: keyof ModulePermission
   ) => {
-    const current = modulePermissions[module];
+    // JAPReceive usa a mesma permissão japfinance (canAccess)
+    const targetModule = module === 'japreceive' ? 'japfinance' : module;
+    const current = modulePermissions[targetModule];
     if (!current) return;
 
     if (field === 'canViewAllCostCenters') {
       setModulePermissions({
         ...modulePermissions,
-        [module]: {
+        [targetModule]: {
           ...current,
           [field]: !current[field],
           departmentIds: !current[field] ? [] : current.departmentIds,
@@ -381,7 +386,7 @@ export const Permissions: React.FC = () => {
     } else {
       setModulePermissions({
         ...modulePermissions,
-        [module]: {
+        [targetModule]: {
           ...current,
           [field]: !current[field],
         },
@@ -682,7 +687,7 @@ export const Permissions: React.FC = () => {
                         <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide mb-2">
                           Módulos do JAPFinance
                         </p>
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                           {/* Centros de Custo */}
                           <div className={`rounded-lg border p-3 ${
                             summary.japfinanceActive 
@@ -734,6 +739,25 @@ export const Permissions: React.FC = () => {
                                 )}
                               </div>
                             )}
+                          </div>
+
+                          {/* JAPReceive */}
+                          <div className={`rounded-lg border p-3 ${
+                            summary.japreceiveActive 
+                              ? 'border-green-500 bg-green-50' 
+                              : 'border-gray-200 bg-white'
+                          }`}>
+                            <div className="flex items-center justify-between mb-2">
+                              <p className="text-xs font-medium text-slate-700">JAPReceive</p>
+                              {summary.japreceiveActive ? (
+                                <Check className="h-3.5 w-3.5 text-green-600" />
+                              ) : (
+                                <X className="h-3.5 w-3.5 text-gray-400" />
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-500">
+                              Cobrança e colaboradores
+                            </p>
                           </div>
                         </div>
                       </div>
@@ -848,7 +872,7 @@ export const Permissions: React.FC = () => {
                         <p className="text-xs font-medium text-slate-600">
                           Selecione o módulo para configurar permissões:
                         </p>
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                           <button
                             type="button"
                             onClick={() => setSelectedModule('japfinance')}
@@ -879,17 +903,32 @@ export const Permissions: React.FC = () => {
                               <p className="text-xs opacity-75">Pagamentos</p>
                             </div>
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedModule('japreceive')}
+                            className={`flex items-center gap-3 rounded-lg border p-4 transition-colors ${
+                              selectedModule === 'japreceive'
+                                ? 'border-slate-900 bg-slate-900 text-white'
+                                : 'border-gray-200 hover:border-slate-300'
+                            }`}
+                          >
+                            <Package className="h-5 w-5" />
+                            <div className="text-left">
+                              <p className="font-medium">JAPReceive</p>
+                              <p className="text-xs opacity-75">Cobrança</p>
+                            </div>
+                          </button>
                         </div>
                         <p className="text-xs text-slate-500 italic">
-                          💡 Centros de Custo e JAPPay são módulos independentes dentro do JAPFinance.
+                          💡 Centros de Custo, JAPPay e JAPReceive são módulos independentes dentro do JAPFinance.
                         </p>
                       </div>
 
-                      {/* Permissões do Módulo Selecionado */}
-                      {modulePermissions[selectedModule] && (
+                      {/* Permissões do Módulo Selecionado (JAPReceive usa japfinance) */}
+                      {(selectedModule === 'japreceive' ? modulePermissions.japfinance : modulePermissions[selectedModule]) && (
                         <div className="space-y-4">
                           {/* Validação: Avisar se módulo ativo sem acesso ao app */}
-                          {modulePermissions[selectedModule]?.canAccess && 
+                          {(selectedModule === 'japreceive' ? modulePermissions.japfinance : modulePermissions[selectedModule])?.canAccess && 
                            !permissionDetails.apps.japfinance && (
                             <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3 flex items-start gap-2">
                               <AlertCircle className="h-4 w-4 text-yellow-600 mt-0.5" />
@@ -897,6 +936,8 @@ export const Permissions: React.FC = () => {
                                 <p className="text-xs font-medium text-yellow-800">
                                   {selectedModule === 'jappay' 
                                     ? 'JAPPay é um módulo do JAPFinance. É necessário ter acesso ao app JAPFinance primeiro.'
+                                    : selectedModule === 'japreceive'
+                                    ? 'JAPReceive é um módulo do JAPFinance. É necessário ter acesso ao app JAPFinance primeiro.'
                                     : 'Acesso ao módulo ativo, mas acesso ao app JAPFinance está desativado.'
                                   }
                                 </p>
@@ -913,17 +954,22 @@ export const Permissions: React.FC = () => {
 
                           {/* Permissões Básicas */}
                           <div className="space-y-3">
-                            {/* Acesso ao Módulo - sempre presente para ambos */}
+                            {/* Acesso ao Módulo - sempre presente */}
                             <label
                               className={`flex items-center justify-between rounded-lg border p-4 transition-colors ${
-                                modulePermissions[selectedModule]!.canAccess
+                                (selectedModule === 'japreceive' ? modulePermissions.japfinance : modulePermissions[selectedModule])!.canAccess
                                   ? 'border-slate-900 bg-slate-900/5'
                                   : 'border-gray-200 hover:border-slate-300'
                               }`}
                             >
                               <div>
                                 <p className="text-sm font-medium text-slate-900">Acesso ao Módulo</p>
-                                <p className="text-xs text-slate-500">Permite acesso ao módulo</p>
+                                <p className="text-xs text-slate-500">
+                                  {selectedModule === 'japreceive' 
+                                    ? 'Permite acessar o módulo de Cobrança (JAPReceive). Admin vê painel de administração; usuário vê área do cobrador.'
+                                    : 'Permite acesso ao módulo'
+                                  }
+                                </p>
                               </div>
                               <button
                                 type="button"
@@ -931,12 +977,12 @@ export const Permissions: React.FC = () => {
                                   handleToggleModulePermission(selectedModule, 'canAccess')
                                 }
                                 className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
-                                  modulePermissions[selectedModule]!.canAccess
+                                  (selectedModule === 'japreceive' ? modulePermissions.japfinance : modulePermissions[selectedModule])!.canAccess
                                     ? 'border-slate-900 bg-slate-900 text-white'
                                     : 'border-gray-300 text-slate-500 hover:border-slate-400'
                                 }`}
                               >
-                                {modulePermissions[selectedModule]!.canAccess ? (
+                                {(selectedModule === 'japreceive' ? modulePermissions.japfinance : modulePermissions[selectedModule])!.canAccess ? (
                                   <Check className="h-4 w-4" />
                                 ) : (
                                   <X className="h-4 w-4" />
@@ -944,7 +990,7 @@ export const Permissions: React.FC = () => {
                               </button>
                             </label>
 
-                            {/* Permissões específicas do JAPPay (Pagamentos) */}
+                            {/* Permissões específicas do JAPPay (Pagamentos) - não mostrar para JAPReceive */}
                             {selectedModule === 'jappay' && (
                               <div>
                                 <h4 className="text-xs font-semibold text-slate-700 uppercase tracking-wide mb-3">
@@ -1021,8 +1067,8 @@ export const Permissions: React.FC = () => {
                             )}
                           </div>
 
-                          {/* Permissões específicas do módulo */}
-                          {selectedModule === 'japfinance' ? (
+                          {/* Permissões específicas do módulo (JAPReceive tem apenas Acesso ao Módulo acima) */}
+                          {selectedModule === 'japreceive' ? null : selectedModule === 'japfinance' ? (
                             /* Módulo CENTROS DE CUSTO: apenas seleção de departamentos */
                             <div>
                               <div className="mb-3">

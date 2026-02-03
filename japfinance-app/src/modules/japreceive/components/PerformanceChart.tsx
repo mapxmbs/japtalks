@@ -22,7 +22,7 @@ export function PerformanceChart() {
   return (
     <>
       <div
-        className="bg-white rounded-lg border border-gray-200 p-6 cursor-pointer hover:shadow-lg transition-shadow"
+        className="bg-white rounded-lg border border-gray-200 p-6 cursor-pointer shadow-sm hover:shadow-md transition-shadow"
         onClick={() => setIsModalOpen(true)}
       >
         <h3 className="font-semibold text-lg text-gray-900 mb-4">Desempenho por Categoria</h3>
@@ -51,7 +51,7 @@ export function PerformanceChart() {
 
       {isModalOpen && (
         <div className="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 p-4" onClick={() => setIsModalOpen(false)}>
-          <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
             <div className="sticky top-0 bg-white border-b border-gray-200 p-6 flex items-center justify-between">
               <div>
                 <h2 className="text-2xl font-semibold text-gray-900">Desempenho Detalhado por Categoria</h2>

@@ -14,7 +14,8 @@ interface AuthenticatedRequest extends Request {
 
 const router = Router();
 
-// GET /api/module-permissions - Listar todas as permissões
+// GET /api/module-permissions - Listar todas as permissões (Admin do Sistema pode usar para editar/dar permissões)
+// moduleName: 'japfinance' | 'jappay' — japfinance inclui acesso ao módulo JAPReceive (tela admin ou usuário conforme User.role)
 router.get('/', authenticateToken, requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
   try {
     const moduleName = req.query['moduleName'] as 'japfinance' | 'jappay' | undefined;
@@ -76,7 +77,9 @@ router.get('/user/:userId', authenticateToken, requireRole(['admin']), async (re
   }
 });
 
-// POST /api/module-permissions - Criar ou atualizar permissão
+// POST /api/module-permissions - Criar ou atualizar permissão (Admin do Sistema)
+// Para o usuário de teste ver a tela do usuário do JAPReceive: criar/atualizar com moduleName: 'japfinance', canAccess: true.
+// A tela (admin vs usuário) é definida pelo role do usuário (admin → Administração, user → Área do usuário).
 router.post('/', authenticateToken, requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
   try {
     const schema = z.object({
@@ -277,6 +280,7 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
       }
     });
 
+    // userRole: usado pelo frontend (ex.: JAPReceive) para decidir tela admin vs usuário
     const responseData = {
       canAccess,
       canCreateRequests,
@@ -291,6 +295,7 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
       canAccessAccountsPaid,
       canAccessCardExpenses,
       departmentIds,
+      userRole: req.user?.role ?? 'user',
     };
 
     logger.info('Permissões retornadas', { userId, moduleName, ...responseData });

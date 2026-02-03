@@ -13,6 +13,7 @@ import { DepartmentsPage } from './modules/cost-centers/pages/DepartmentsPage';
 import { DepartmentDetailPage } from './modules/cost-centers/pages/DepartmentDetailPage';
 import { JapReceiveAdminPage } from './modules/japreceive/pages/JapReceiveAdminPage';
 import { JapReceiveUserPage } from './modules/japreceive/pages/JapReceiveUserPage';
+import { JapReceiveRedirect, JapReceiveAdminGuard, JapReceiveUserGuard } from './modules/japreceive/pages/JapReceiveRedirect';
 import { useAuthGuard } from './hooks/useAuthGuard';
 import { LoadingView } from './components/ui/LoadingView';
 import { AccessDenied } from './components/ui/AccessDenied';
@@ -45,11 +46,39 @@ const App = () => {
           />
           
           {/* Rota de seleção de módulos - sem sidebar */}
-          {/* Não usar requireAccess aqui para evitar loop de redirecionamento */}
-          {/* A ModuleSelectorPage já trata usuários sem acesso */}
           <Route
             path="/modules"
             element={<ModuleSelectorPage />}
+          />
+
+          {/* JAPReceive - só a tela do módulo (sem sidebar/header do JAPFinance) */}
+          <Route
+            path="/japreceive"
+            element={
+              <ModulePermissionGuard requireAccess moduleName="japfinance">
+                <JapReceiveRedirect />
+              </ModulePermissionGuard>
+            }
+          />
+          <Route
+            path="/japreceive/admin"
+            element={
+              <ModulePermissionGuard requireAccess moduleName="japfinance">
+                <JapReceiveAdminGuard>
+                  <JapReceiveAdminPage />
+                </JapReceiveAdminGuard>
+              </ModulePermissionGuard>
+            }
+          />
+          <Route
+            path="/japreceive/user"
+            element={
+              <ModulePermissionGuard requireAccess moduleName="japfinance">
+                <JapReceiveUserGuard>
+                  <JapReceiveUserPage />
+                </JapReceiveUserGuard>
+              </ModulePermissionGuard>
+            }
           />
           
           {/* Demais rotas com FinanceLayout */}
@@ -144,32 +173,6 @@ const App = () => {
                     }
                   />
 
-                  {/* JAPReceive Module Routes */}
-                  <Route
-                    path="/japreceive"
-                    element={
-                      <ModulePermissionGuard requireAccess moduleName="japfinance">
-                        <Navigate to="/japreceive/admin" replace />
-                      </ModulePermissionGuard>
-                    }
-                  />
-                  <Route
-                    path="/japreceive/admin"
-                    element={
-                      <ModulePermissionGuard requireAccess moduleName="japfinance">
-                        <JapReceiveAdminPage />
-                      </ModulePermissionGuard>
-                    }
-                  />
-                  <Route
-                    path="/japreceive/user"
-                    element={
-                      <ModulePermissionGuard requireAccess moduleName="japfinance">
-                        <JapReceiveUserPage />
-                      </ModulePermissionGuard>
-                    }
-                  />
-                  
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
               </FinanceLayout>

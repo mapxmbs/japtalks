@@ -34,6 +34,11 @@ export interface ModulePermissionData {
   departmentIds?: string[];
 }
 
+/**
+ * Serviço de permissões por módulo (japfinance, jappay).
+ * - japfinance: usado também pelo módulo JAPReceive (Cobrança). canAccess = true permite ver o módulo;
+ *   a tela exibida (admin vs usuário) é definida pelo User.role no frontend (admin → Administração, user → Área do usuário).
+ */
 export class ModulePermissionService {
   /**
    * Obter permissões de módulo de um usuário (com cache)

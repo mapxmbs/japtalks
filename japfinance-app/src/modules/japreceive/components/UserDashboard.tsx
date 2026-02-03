@@ -22,7 +22,7 @@ export function UserDashboard() {
     <div className="p-8">
       <div className="mb-8">
         <h2 className="text-3xl font-semibold text-gray-900">Dashboard</h2>
-        <p className="text-gray-600 mt-2">Visão geral do seu desempenho de cobranças</p>
+        <p className="text-base text-gray-600 mt-2">Visão geral do seu desempenho de cobranças</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -32,7 +32,7 @@ export function UserDashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
           <h3 className="font-semibold text-lg text-gray-900 mb-4">Atividades Recentes</h3>
           <div className="space-y-4">
             {recentUserActivities.map((activity, index) => (

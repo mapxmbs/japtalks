@@ -37,7 +37,7 @@ export function UserPerformanceChart() {
   return (
     <>
       <div
-        className="bg-white rounded-lg border border-gray-200 p-6 cursor-pointer hover:shadow-md transition-shadow"
+        className="bg-white rounded-lg border border-gray-200 p-6 cursor-pointer shadow-sm hover:shadow-md transition-shadow"
         onClick={() => setIsModalOpen(true)}
       >
         <div className="flex items-center justify-between mb-4">
@@ -69,7 +69,7 @@ export function UserPerformanceChart() {
 
       {isModalOpen && (
         <div className="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 p-4" onClick={() => setIsModalOpen(false)}>
-          <div className="bg-white rounded-xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
             <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-8 rounded-t-xl">
               <h2 className="text-3xl font-semibold">Desempenho Detalhado</h2>
               <p className="text-blue-100 mt-2">Análise completa do seu desempenho individual</p>

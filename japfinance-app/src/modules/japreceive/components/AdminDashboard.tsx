@@ -44,7 +44,7 @@ export function AdminDashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
           <h3 className="font-semibold text-lg text-gray-900 mb-4">Atividades Recentes</h3>
           <div className="space-y-4">
             {recentActivities.map((activity, index) => (

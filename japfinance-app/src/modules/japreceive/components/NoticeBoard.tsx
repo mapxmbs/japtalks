@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Pin, Trash2 } from 'lucide-react';
+import { Plus, Pin, Trash2, Bell, Clock, ChevronRight } from 'lucide-react';
 
 interface Notice {
   id: number;
@@ -10,13 +10,36 @@ interface Notice {
   pinned: boolean;
 }
 
+interface UpdateHistoryEntry {
+  id: string;
+  description: string;
+  author: string;
+  dateTime: string;
+}
+
 const mockNotices: Notice[] = [
   { id: 1, title: 'Atualização do Sistema', content: 'O sistema terá manutenção programada no próximo sábado das 8h às 12h.', author: 'Admin', date: '2026-01-27', pinned: true },
   { id: 2, title: 'Meta Mensal', content: 'Estamos a 85% da meta mensal. Vamos com tudo para alcançar 100%!', author: 'Jame', date: '2026-01-26', pinned: true },
   { id: 3, title: 'Reunião Semanal', content: 'Reunião de equipe toda segunda-feira às 9h para alinhamento.', author: 'Admin', date: '2026-01-25', pinned: false },
 ];
 
-export function NoticeBoard() {
+const mockUpdateHistory: UpdateHistoryEntry[] = [
+  { id: '1', description: 'Admin atualizou regras gerais de cobrança', author: 'Admin', dateTime: '2026-01-25 14:30' },
+  { id: '2', description: 'Admin atualizou suas regras de cobrança', author: 'Admin', dateTime: '2026-01-24 10:15' },
+  { id: '3', description: 'Admin atualizou sua meta mensal', author: 'Admin', dateTime: '2026-01-23 16:45' },
+  { id: '4', description: 'Admin criou novas diretrizes de cobrança', author: 'Admin', dateTime: '2026-01-22 09:20' },
+];
+
+const LAST_UPDATE_DAYS_AGO = 2;
+
+interface NoticeBoardProps {
+  /** Admin: Mural com criar/fixar/excluir. User: apenas leitura com histórico de atualizações. */
+  mode?: 'admin' | 'user';
+  /** No modo user, chamado ao clicar no botão Voltar dentro do card laranja. */
+  onClose?: () => void;
+}
+
+export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
   const [notices, setNotices] = useState(mockNotices);
   const [isAddingNotice, setIsAddingNotice] = useState(false);
   const [newNotice, setNewNotice] = useState({ title: '', content: '' });
@@ -53,6 +76,69 @@ export function NoticeBoard() {
     return 0;
   });
 
+  // ---------- Modo usuário: Avisos & Histórico de Atualizações (somente leitura) ----------
+  if (mode === 'user') {
+    return (
+      <div className="p-0">
+        {/* Cabeçalho laranja */}
+        <div
+          className="rounded-t-xl px-6 py-5 text-white"
+          style={{ backgroundColor: '#FF6600' }}
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex-1 min-w-0">
+              <h2 className="text-2xl font-semibold">Avisos & Histórico de Atualizações</h2>
+              <div className="flex items-center gap-2 mt-2 text-white/95 text-sm">
+                <Clock className="w-4 h-4 shrink-0" />
+                Última atualização do Admin: {LAST_UPDATE_DAYS_AGO} dias atrás
+              </div>
+            </div>
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white text-sm font-medium transition-colors"
+              >
+                Voltar
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Alerta amarelo */}
+        <div className="rounded-b-xl border border-yellow-200 bg-amber-50 px-6 py-4 flex items-start gap-3">
+          <Bell className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-semibold text-amber-900">Atenção!</p>
+            <p className="text-sm text-amber-800 mt-1">
+              Faz {LAST_UPDATE_DAYS_AGO} dias atrás desde a última atualização das regras. Considere revisar e atualizar as configurações.
+            </p>
+          </div>
+        </div>
+
+        {/* Histórico de Atualizações */}
+        <div className="px-6 pb-6">
+          <h3 className="text-lg font-semibold text-gray-900 mt-8 mb-4">Histórico de Atualizações</h3>
+          <div className="space-y-4">
+            {mockUpdateHistory.map((entry) => (
+              <div
+                key={entry.id}
+                className="bg-white rounded-lg border border-gray-200 p-5 shadow-sm"
+              >
+                <p className="text-gray-900 font-medium">{entry.description}</p>
+                <p className="text-sm text-gray-500 mt-2">
+                  {entry.author} • {entry.dateTime}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ---------- Modo admin: Mural de Avisos (criar, fixar, excluir) ----------
   return (
     <div className="p-8">
       <div className="mb-8 flex items-center justify-between">

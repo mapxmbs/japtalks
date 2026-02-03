@@ -1,17 +1,11 @@
 import { useState } from 'react';
-import { Bell, Clock, Eye, Users, FileText, RotateCcw, Target, AlertTriangle, Calendar, TrendingUp, StickyNote } from 'lucide-react';
+import { Bell, Eye, Users, FileText, Target, AlertTriangle, Calendar, TrendingUp, Clock, ArrowLeft, RotateCcw, StickyNote } from 'lucide-react';
 import { CollectorQueue } from './CollectorQueue';
-import { RevisitaPanel } from './RevisitaPanel';
-import { NotasPanel } from './NotasPanel';
-import { MetasPanel } from './MetasPanel';
 import { RelatorioPanel } from './RelatorioPanel';
-
-interface UpdateHistory {
-  id: number;
-  action: string;
-  date: string;
-  user: string;
-}
+import { RevisitaPanel } from './RevisitaPanel';
+import { MetasPanel } from './MetasPanel';
+import { NotasPanel } from './NotasPanel';
+import { NoticeBoard } from './NoticeBoard';
 
 const currentUserData = {
   name: 'João Silva',
@@ -39,41 +33,52 @@ const currentUserData = {
   lastUpdate: '2 dias atrás',
 };
 
-const updateHistory: UpdateHistory[] = [
-  { id: 1, action: 'Admin atualizou regras gerais de cobrança', date: '2026-01-25 14:30', user: 'Admin' },
-  { id: 2, action: 'Admin atualizou suas regras de cobrança', date: '2026-01-24 10:15', user: 'Admin' },
-  { id: 3, action: 'Admin atualizou sua meta mensal', date: '2026-01-23 16:45', user: 'Admin' },
-  { id: 4, action: 'Admin criou novas diretrizes de cobrança', date: '2026-01-22 09:20', user: 'Admin' },
-];
-
 export function UserCollectionPanel() {
-  const [showAvisosModal, setShowAvisosModal] = useState(false);
   const [showRulesModal, setShowRulesModal] = useState(false);
   const [showCollectorQueue, setShowCollectorQueue] = useState(false);
-  const [showRevisitaPanel, setShowRevisitaPanel] = useState(false);
-  const [showNotasPanel, setShowNotasPanel] = useState(false);
-  const [showMetasPanel, setShowMetasPanel] = useState(false);
   const [showRelatorioPanel, setShowRelatorioPanel] = useState(false);
+  const [showRevisitaPanel, setShowRevisitaPanel] = useState(false);
+  const [showMetasPanel, setShowMetasPanel] = useState(false);
+  const [showNotasPanel, setShowNotasPanel] = useState(false);
+  const [showNoticeBoard, setShowNoticeBoard] = useState(false);
 
-  const lastAdminUpdate = '2 dias atrás';
   const percentage = (currentUserData.collected / currentUserData.meta) * 100;
 
   if (showCollectorQueue) return <CollectorQueue onBack={() => setShowCollectorQueue(false)} />;
+  if (showRelatorioPanel) return <RelatorioPanel onBack={() => setShowRelatorioPanel(false)} variant="user" />;
   if (showRevisitaPanel) return <RevisitaPanel onBack={() => setShowRevisitaPanel(false)} />;
-  if (showNotasPanel) return <NotasPanel onBack={() => setShowNotasPanel(false)} />;
   if (showMetasPanel) return <MetasPanel onBack={() => setShowMetasPanel(false)} />;
-  if (showRelatorioPanel) return <RelatorioPanel onBack={() => setShowRelatorioPanel(false)} />;
+  if (showNotasPanel) return <NotasPanel onBack={() => setShowNotasPanel(false)} />;
 
   return (
-    <div className="p-8">
-      <div className="mb-8">
-        <h2 className="text-3xl font-semibold text-gray-900">Minhas Regras de Cobrança</h2>
-        <p className="text-gray-600 mt-2">Suas metas e atividades atribuídas pelo administrador</p>
-      </div>
+    <>
+      {showNoticeBoard && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setShowNoticeBoard(false)}
+            aria-hidden
+          />
+          <div
+            className="relative w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-2xl bg-white shadow-2xl flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="overflow-y-auto flex-1 scrollbar-aviso-card">
+              <NoticeBoard mode="user" onClose={() => setShowNoticeBoard(false)} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="p-8">
+        <div className="mb-8">
+          <h2 className="text-3xl font-semibold text-gray-900">Minhas Regras de Cobrança</h2>
+          <p className="text-gray-600 mt-2">Suas metas e atividades atribuídas pelo administrador</p>
+        </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <div className="lg:col-span-2">
-          <div className="bg-gradient-to-br from-white to-blue-50 rounded-xl border-2 border-blue-200 p-8 shadow-lg hover:shadow-xl transition-shadow">
+          <div className="bg-gradient-to-br from-white to-blue-50 rounded-xl border-2 border-blue-200 p-8 shadow-sm hover:shadow-md transition-shadow">
             <div className="flex items-start justify-between mb-6">
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 rounded-full bg-black flex items-center justify-center text-white font-semibold text-2xl shadow-md">
@@ -85,7 +90,7 @@ export function UserCollectionPanel() {
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <button type="button" onClick={() => setShowAvisosModal(true)} className="px-4 py-2.5 bg-black text-white rounded-lg hover:bg-gray-800 flex items-center gap-2 font-medium shadow-sm transition-colors">
+                <button type="button" onClick={() => setShowNoticeBoard(true)} className="px-4 py-2.5 bg-black text-white rounded-lg hover:bg-gray-800 flex items-center gap-2 font-medium shadow-sm transition-colors">
                   <Bell className="w-5 h-5" />
                   Avisos
                 </button>
@@ -129,7 +134,7 @@ export function UserCollectionPanel() {
           <button
             type="button"
             onClick={() => setShowCollectorQueue(true)}
-            className="bg-white rounded-xl border-2 border-gray-200 p-8 shadow-lg hover:shadow-xl transition-shadow cursor-pointer hover:border-gray-300 h-full flex flex-col justify-center items-center w-full text-center"
+            className="bg-white rounded-xl border-2 border-gray-200 p-8 shadow-sm hover:shadow-md transition-shadow cursor-pointer hover:border-gray-300 h-full flex flex-col justify-center items-center w-full text-center"
           >
             <div className="flex justify-center mb-8">
               <div className="w-32 h-32 bg-black rounded-2xl flex items-center justify-center shadow-md">
@@ -142,89 +147,44 @@ export function UserCollectionPanel() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-        <button type="button" onClick={() => setShowRelatorioPanel(true)} className="bg-white rounded-xl border-2 border-gray-200 p-8 shadow-lg hover:shadow-xl transition-shadow text-center cursor-pointer hover:border-gray-300">
-          <div className="flex justify-center mb-6">
-            <div className="w-20 h-20 bg-black rounded-2xl flex items-center justify-center shadow-md mx-auto">
-              <FileText className="w-10 h-10 text-white" />
-            </div>
+      {/* Relatórios, Revisita, Metas e Notas */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+        <button type="button" onClick={() => setShowRelatorioPanel(true)} className="bg-white rounded-2xl border-2 border-gray-200 p-8 shadow-sm hover:shadow-lg transition-all text-center cursor-pointer hover:border-gray-300 group">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
+            <FileText className="w-8 h-8" />
           </div>
-          <h3 className="font-semibold text-xl text-gray-900 mb-3">Relatório</h3>
-          <p className="text-base text-gray-600 leading-relaxed">Acesse relatórios detalhados do seu desempenho.</p>
+          <h3 className="text-xl font-semibold text-gray-900 mb-2">Relatórios</h3>
+          <p className="text-gray-600 text-sm">Acesse relatórios detalhados do seu desempenho.</p>
         </button>
 
-        <button type="button" onClick={() => setShowRevisitaPanel(true)} className="bg-white rounded-xl border-2 border-gray-200 p-8 shadow-lg hover:shadow-xl transition-shadow text-center cursor-pointer hover:border-gray-300">
-          <div className="flex justify-center mb-6">
-            <div className="w-20 h-20 bg-black rounded-2xl flex items-center justify-center shadow-md mx-auto">
-              <RotateCcw className="w-10 h-10 text-white" />
-            </div>
+        <button type="button" onClick={() => setShowRevisitaPanel(true)} className="bg-white rounded-2xl border-2 border-gray-200 p-8 shadow-sm hover:shadow-lg transition-all text-center cursor-pointer hover:border-gray-300 group">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
+            <RotateCcw className="w-8 h-8" />
           </div>
-          <h3 className="font-semibold text-xl text-gray-900 mb-3">Revisita</h3>
-          <p className="text-base text-gray-600 leading-relaxed">Gerencie clientes para retomada de contato.</p>
+          <h3 className="text-xl font-semibold text-gray-900 mb-2">Revisita</h3>
+          <p className="text-gray-600 text-sm">Gerencie clientes para retomada de contato.</p>
         </button>
 
-        <button type="button" onClick={() => setShowMetasPanel(true)} className="bg-white rounded-xl border-2 border-gray-200 p-8 shadow-lg hover:shadow-xl transition-shadow text-center cursor-pointer hover:border-gray-300">
-          <div className="flex justify-center mb-6">
-            <div className="w-20 h-20 bg-black rounded-2xl flex items-center justify-center shadow-md mx-auto">
-              <Target className="w-10 h-10 text-white" />
-            </div>
+        <button type="button" onClick={() => setShowMetasPanel(true)} className="bg-white rounded-2xl border-2 border-gray-200 p-8 shadow-sm hover:shadow-lg transition-all text-center cursor-pointer hover:border-gray-300 group">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
+            <Target className="w-8 h-8" />
           </div>
-          <h3 className="font-semibold text-xl text-gray-900 mb-3">Metas</h3>
-          <p className="text-base text-gray-600 leading-relaxed">Acompanhe o progresso das suas metas mensais.</p>
+          <h3 className="text-xl font-semibold text-gray-900 mb-2">Metas</h3>
+          <p className="text-gray-600 text-sm">Acompanhe o progresso das suas metas mensais.</p>
         </button>
 
-        <button type="button" onClick={() => setShowNotasPanel(true)} className="bg-white rounded-xl border-2 border-gray-200 p-8 shadow-lg hover:shadow-xl transition-shadow text-center cursor-pointer hover:border-gray-300">
-          <div className="flex justify-center mb-6">
-            <div className="w-20 h-20 bg-black rounded-2xl flex items-center justify-center shadow-md mx-auto">
-              <StickyNote className="w-10 h-10 text-white" />
-            </div>
+        <button type="button" onClick={() => setShowNotasPanel(true)} className="bg-white rounded-2xl border-2 border-gray-200 p-8 shadow-sm hover:shadow-lg transition-all text-center cursor-pointer hover:border-gray-300 group">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
+            <StickyNote className="w-8 h-8" />
           </div>
-          <h3 className="font-semibold text-xl text-gray-900 mb-3">Notas</h3>
-          <p className="text-base text-gray-600 leading-relaxed">Registre anotações e observações importantes.</p>
+          <h3 className="text-xl font-semibold text-gray-900 mb-2">Notas</h3>
+          <p className="text-gray-600 text-sm">Registre anotações e observações importantes.</p>
         </button>
       </div>
 
-      {showAvisosModal && (
-        <div className="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 p-4" onClick={() => setShowAvisosModal(false)}>
-          <div className="bg-white rounded-xl shadow-2xl max-w-3xl w-full max-h-[80vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="bg-orange-600 text-white p-6 rounded-t-xl sticky top-0">
-              <h2 className="text-2xl font-semibold">Avisos & Histórico de Atualizações</h2>
-              <div className="flex items-center gap-2 mt-2 text-orange-100">
-                <Clock className="w-5 h-5" />
-                <span>Última atualização do Admin: {lastAdminUpdate}</span>
-              </div>
-            </div>
-            <div className="p-6">
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
-                <div className="flex items-start gap-3">
-                  <Bell className="w-5 h-5 text-yellow-600 mt-0.5 flex-shrink-0" />
-                  <div>
-                    <p className="font-semibold text-yellow-900">Atenção!</p>
-                    <p className="text-sm text-yellow-800 mt-1">Faz {lastAdminUpdate} desde a última atualização das regras. Considere revisar e atualizar as configurações.</p>
-                  </div>
-                </div>
-              </div>
-              <h3 className="font-semibold text-lg text-gray-900 mb-4">Histórico de Atualizações</h3>
-              <div className="space-y-3">
-                {updateHistory.map((update) => (
-                  <div key={update.id} className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50">
-                    <p className="text-gray-900 font-medium">{update.action}</p>
-                    <div className="flex items-center gap-2 mt-1 text-sm text-gray-500">
-                      <span>{update.user}</span>
-                      <span>•</span>
-                      <span>{update.date}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {showRulesModal && (
         <div className="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 p-4" onClick={() => setShowRulesModal(false)}>
-          <div className="bg-white rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
             <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-8 rounded-t-xl sticky top-0 z-10">
               <div className="flex items-center gap-4 mb-3">
                 <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center text-white font-semibold text-2xl">
@@ -312,6 +272,7 @@ export function UserCollectionPanel() {
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }

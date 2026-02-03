@@ -1,153 +1,206 @@
 import { useState } from 'react';
-import { Search, Filter, TrendingUp, TrendingDown } from 'lucide-react';
+import { ArrowLeft, TrendingUp, TrendingDown, Users, Target } from 'lucide-react';
+import { CollaboratorDetail } from './CollaboratorDetail';
+import type { CollaboratorDetailData } from './CollaboratorDetail';
 
-interface Collaborator {
-  id: number;
-  name: string;
-  score: number;
-  collections: number;
-  successRate: number;
-  trend: 'up' | 'down';
-  status: 'excellent' | 'great' | 'good' | 'poor';
-}
-
-const mockCollaborators: Collaborator[] = [
-  { id: 1, name: 'João Silva', score: 105, collections: 45, successRate: 82, trend: 'up', status: 'excellent' },
-  { id: 2, name: 'Maria Santos', score: 92, collections: 38, successRate: 78, trend: 'up', status: 'great' },
-  { id: 3, name: 'Pedro Costa', score: 88, collections: 35, successRate: 75, trend: 'down', status: 'great' },
-  { id: 4, name: 'Ana Oliveira', score: 75, collections: 30, successRate: 70, trend: 'up', status: 'good' },
-  { id: 5, name: 'Carlos Ferreira', score: 68, collections: 28, successRate: 65, trend: 'down', status: 'good' },
-  { id: 6, name: 'Juliana Alves', score: 45, collections: 20, successRate: 50, trend: 'down', status: 'poor' },
+const mockCollaborators: CollaboratorDetailData[] = [
+  {
+    id: 1,
+    name: 'João Silva',
+    avatar: 'J',
+    meta: 50000,
+    collected: 38500,
+    performance: 77,
+    performanceLevel: 'Bom',
+    totalCalls: 245,
+    successRate: 68,
+    pendingTitles: 12,
+  },
+  {
+    id: 2,
+    name: 'Maria Santos',
+    avatar: 'M',
+    meta: 35000,
+    collected: 29800,
+    performance: 85,
+    performanceLevel: 'Ótimo',
+    totalCalls: 312,
+    successRate: 78,
+    pendingTitles: 8,
+  },
+  {
+    id: 3,
+    name: 'Pedro Costa',
+    avatar: 'P',
+    meta: 25000,
+    collected: 21300,
+    performance: 85,
+    performanceLevel: 'Ótimo',
+    totalCalls: 198,
+    successRate: 72,
+    pendingTitles: 15,
+  },
+  {
+    id: 4,
+    name: 'Ana Oliveira',
+    avatar: 'A',
+    meta: 45000,
+    collected: 35600,
+    performance: 79,
+    performanceLevel: 'Bom',
+    totalCalls: 276,
+    successRate: 65,
+    pendingTitles: 18,
+  },
 ];
 
-const statusConfig = {
-  excellent: { label: 'Excelente', color: 'bg-green-100 text-green-700 border-green-200' },
-  great: { label: 'Ótimo', color: 'bg-blue-100 text-blue-700 border-blue-200' },
-  good: { label: 'Bom', color: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
-  poor: { label: 'Ruim', color: 'bg-red-100 text-red-700 border-red-200' },
-};
+interface CollaboratorsPanelProps {
+  onBack?: () => void;
+}
 
-export function CollaboratorsPanel() {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterStatus, setFilterStatus] = useState<string>('all');
+export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
+  const [selectedCollaborator, setSelectedCollaborator] = useState<CollaboratorDetailData | null>(null);
 
-  const filteredCollaborators = mockCollaborators.filter(collab => {
-    const matchesSearch = collab.name.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesFilter = filterStatus === 'all' || collab.status === filterStatus;
-    return matchesSearch && matchesFilter;
-  });
+  if (selectedCollaborator) {
+    return (
+      <CollaboratorDetail
+        collaborator={selectedCollaborator}
+        onBack={() => setSelectedCollaborator(null)}
+      />
+    );
+  }
+
+  const getPerformanceColor = (level: string) => {
+    switch (level) {
+      case 'Excelente':
+        return 'bg-green-100 text-green-800 border-green-300';
+      case 'Ótimo':
+        return 'bg-blue-100 text-blue-800 border-blue-300';
+      case 'Bom':
+        return 'bg-yellow-100 text-yellow-800 border-yellow-300';
+      case 'Ruim':
+        return 'bg-red-100 text-red-800 border-red-300';
+      default:
+        return 'bg-gray-100 text-gray-800 border-gray-300';
+    }
+  };
+
+  const getProgressBarColor = (performance: number) => {
+    if (performance >= 100) return 'bg-green-500';
+    if (performance >= 80) return 'bg-blue-500';
+    if (performance >= 60) return 'bg-yellow-500';
+    return 'bg-red-500';
+  };
 
   return (
-    <div className="p-8">
+    <div className="min-h-screen bg-gray-50 p-8">
       <div className="mb-8">
-        <h2 className="text-3xl font-semibold text-gray-900">Painel de Colaboradores</h2>
-        <p className="text-gray-600 mt-2">Acompanhamento e desempenho em tempo real</p>
-      </div>
-
-      <div className="bg-white rounded-lg border border-gray-200 p-4 mb-6">
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-            <input
-              type="text"
-              placeholder="Buscar colaborador..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4 transition-colors font-medium"
+          >
+            <ArrowLeft className="w-5 h-5" />
+            Voltar
+          </button>
+        )}
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">Painel dos Colaboradores</h1>
+            <p className="text-gray-600 mt-1">Acompanhe o desempenho de cada cobrador em tempo real</p>
           </div>
-          <div className="flex gap-2">
-            <select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="all">Todos os Status</option>
-              <option value="excellent">Excelente</option>
-              <option value="great">Ótimo</option>
-              <option value="good">Bom</option>
-              <option value="poor">Ruim</option>
-            </select>
-            <button type="button" className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 flex items-center gap-2">
-              <Filter className="w-4 h-4" />
-              Filtros
-            </button>
+          <div className="flex items-center gap-3 bg-white rounded-xl px-6 py-3 border-2 border-gray-200 shadow-sm">
+            <Users className="w-6 h-6 text-gray-600" />
+            <div>
+              <p className="text-sm text-gray-600">Total de Colaboradores</p>
+              <p className="text-2xl font-bold text-gray-900">{mockCollaborators.length}</p>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-        <h3 className="font-semibold text-blue-900 mb-3">Escala de Desempenho</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-red-500 rounded-full" />
-            <span className="text-sm text-gray-700">Ruim: 0-60</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-yellow-500 rounded-full" />
-            <span className="text-sm text-gray-700">Bom: 60-80</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-blue-500 rounded-full" />
-            <span className="text-sm text-gray-700">Ótimo: 80-100</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-green-500 rounded-full" />
-            <span className="text-sm text-gray-700">Excelente: &gt;100</span>
-          </div>
-        </div>
-      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {mockCollaborators.map((collaborator) => (
+          <button
+            type="button"
+            key={collaborator.id}
+            onClick={() => setSelectedCollaborator(collaborator)}
+            className="bg-white rounded-xl border-2 border-gray-200 p-6 hover:shadow-xl hover:border-gray-300 transition-all cursor-pointer group text-left"
+          >
+            <div className="flex items-start justify-between mb-6">
+              <div className="flex items-center gap-4">
+                <div className="w-16 h-16 rounded-full bg-black flex items-center justify-center text-white font-bold text-2xl group-hover:scale-110 transition-transform flex-shrink-0">
+                  {collaborator.avatar}
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-gray-900">{collaborator.name}</h3>
+                  <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border mt-1 ${getPerformanceColor(collaborator.performanceLevel)}`}>
+                    {collaborator.performanceLevel}
+                  </span>
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="flex items-center gap-1 text-2xl font-bold text-gray-900">
+                  {collaborator.performance}%
+                  {collaborator.performance >= 60 ? (
+                    <TrendingUp className="w-6 h-6 text-green-500" />
+                  ) : (
+                    <TrendingDown className="w-6 h-6 text-red-500" />
+                  )}
+                </div>
+                <p className="text-sm text-gray-500">Desempenho</p>
+              </div>
+            </div>
 
-      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50 border-b border-gray-200">
-              <tr>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Colaborador</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Pontuação</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Cobranças</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Taxa de Sucesso</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Status</th>
-                <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Tendência</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {filteredCollaborators.map((collab) => (
-                <tr key={collab.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-black flex items-center justify-center text-white font-semibold">
-                        {collab.name.charAt(0)}
-                      </div>
-                      <span className="font-medium text-gray-900">{collab.name}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="text-2xl font-semibold text-gray-900">{collab.score}</span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="text-gray-700">{collab.collections}</span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="text-gray-700">{collab.successRate}%</span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`px-3 py-1 rounded-full text-sm font-medium border ${statusConfig[collab.status].color}`}>
-                      {statusConfig[collab.status].label}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    {collab.trend === 'up' ? (
-                      <TrendingUp className="w-5 h-5 text-green-500" />
-                    ) : (
-                      <TrendingDown className="w-5 h-5 text-red-500" />
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            <div className="mb-6">
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                  <Target className="w-4 h-4" />
+                  Meta de Cobrança
+                </span>
+                <span className="text-sm font-bold text-gray-900">
+                  {((collaborator.collected / collaborator.meta) * 100).toFixed(0)}%
+                </span>
+              </div>
+              <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
+                <div
+                  className={`h-full ${getProgressBarColor(collaborator.performance)} transition-all duration-500`}
+                  style={{ width: `${Math.min((collaborator.collected / collaborator.meta) * 100, 100)}%` }}
+                />
+              </div>
+              <div className="flex justify-between mt-2">
+                <span className="text-xs text-gray-600">
+                  R$ {collaborator.collected.toLocaleString('pt-BR')}
+                </span>
+                <span className="text-xs text-gray-600">
+                  R$ {collaborator.meta.toLocaleString('pt-BR')}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-4 mb-6">
+              <div className="bg-blue-50 rounded-lg p-3 border border-blue-200">
+                <p className="text-xs text-blue-600 font-medium mb-1">Ligações</p>
+                <p className="text-lg font-bold text-blue-900">{collaborator.totalCalls}</p>
+              </div>
+              <div className="bg-green-50 rounded-lg p-3 border border-green-200">
+                <p className="text-xs text-green-600 font-medium mb-1">Taxa Sucesso</p>
+                <p className="text-lg font-bold text-green-900">{collaborator.successRate}%</p>
+              </div>
+              <div className="bg-orange-50 rounded-lg p-3 border border-orange-200">
+                <p className="text-xs text-orange-600 font-medium mb-1">Pendentes</p>
+                <p className="text-lg font-bold text-orange-900">{collaborator.pendingTitles}</p>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-gray-200">
+              <p className="text-center text-sm text-gray-500 group-hover:text-blue-600 transition-colors">
+                Clique para ver detalhes completos e editar configurações →
+              </p>
+            </div>
+          </button>
+        ))}
       </div>
     </div>
   );

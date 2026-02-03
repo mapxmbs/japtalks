@@ -173,7 +173,9 @@ export const useModuleSidebar = () => {
       return availableRoute?.to || '/jappay/dashboard';
     }
     if (module.id === 'japreceive') {
-      return module.routes[0]?.to || '/japreceive/admin';
+      const user = getUser();
+      const isAdmin = user?.role === 'admin';
+      return isAdmin ? '/japreceive/admin' : '/japreceive/user';
     }
     if (module.routes.length > 0) {
       const availableRoute = module.routes.find((route) => {
@@ -191,10 +193,23 @@ export const useModuleSidebar = () => {
     return `/${module.id}`;
   };
 
-  // Retornar todas as rotas do módulo ativo com informações de acesso (não filtrar)
+  // Retornar rotas do módulo ativo com acesso. JAPReceive: só a rota do perfil (admin → Administração, user → Área do usuário)
   const filteredRoutes = useMemo(() => {
     if (!currentModule) return [];
-    
+
+    if (currentModule.id === 'japreceive') {
+      const user = getUser();
+      const isAdmin = user?.role === 'admin';
+      const canAccess = japfinance?.canAccess ?? false;
+      const hasModuleAccess = canAccess || user?.role === 'admin';
+      if (!hasModuleAccess) return [];
+      // Admin vê só "Administração", user vê só "Área do usuário"
+      const routeForRole = isAdmin
+        ? currentModule.routes.find((r) => r.to === '/japreceive/admin')
+        : currentModule.routes.find((r) => r.to === '/japreceive/user');
+      return routeForRole ? [{ ...routeForRole, hasAccess: true }] : [];
+    }
+
     return currentModule.routes.map((route) => {
       let hasAccess = false;
 
@@ -203,10 +218,6 @@ export const useModuleSidebar = () => {
       } else {
         if (activeModule === 'jappay') {
           hasAccess = jappay.hasPermission(route.requiredPermission as any);
-        } else if (activeModule === 'japreceive') {
-          const user = getUser();
-          const isAdmin = user?.role === 'admin';
-          hasAccess = japfinance?.canAccess || isAdmin;
         } else if (activeModule === 'cost-centers') {
           const user = getUser();
           const isAdmin = user?.role === 'admin';
@@ -222,8 +233,20 @@ export const useModuleSidebar = () => {
     });
   }, [currentModule, activeModule, jappay, japfinance]);
 
-  // Função para obter todas as rotas de um módulo específico com informações de acesso (não filtrar)
+  // Função para obter rotas de um módulo. JAPReceive: só a rota do perfil (admin/user)
   const getModuleRoutes = (module: Module) => {
+    if (module.id === 'japreceive') {
+      const user = getUser();
+      const isAdmin = user?.role === 'admin';
+      const canAccess = japfinance?.canAccess ?? false;
+      const hasModuleAccess = canAccess || user?.role === 'admin';
+      if (!hasModuleAccess) return [];
+      const routeForRole = isAdmin
+        ? module.routes.find((r) => r.to === '/japreceive/admin')
+        : module.routes.find((r) => r.to === '/japreceive/user');
+      return routeForRole ? [{ ...routeForRole, hasAccess: true }] : [];
+    }
+
     return module.routes.map((route) => {
       let hasAccess = false;
 
@@ -232,10 +255,6 @@ export const useModuleSidebar = () => {
       } else {
         if (module.id === 'jappay') {
           hasAccess = jappay.hasPermission(route.requiredPermission as any);
-        } else if (module.id === 'japreceive') {
-          const user = getUser();
-          const isAdmin = user?.role === 'admin';
-          hasAccess = japfinance?.canAccess || isAdmin;
         } else if (module.id === 'cost-centers') {
           const user = getUser();
           const isAdmin = user?.role === 'admin';

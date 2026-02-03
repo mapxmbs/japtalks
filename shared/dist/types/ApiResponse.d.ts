@@ -31,6 +31,7 @@ export interface ApiRequestConfig {
     retries?: number;
     retryDelay?: number;
     skipAuth?: boolean;
+    signal?: AbortSignal;
 }
 export interface ApiClientConfig {
     baseURL: string;

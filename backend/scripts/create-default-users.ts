@@ -65,6 +65,34 @@ async function main() {
   });
   console.log('✅ Teste:', testUser.email, '(senha: teste123)');
 
+  // App JAPFinance: necessário para o usuário ver o app no seletor de aplicativos (auth) e entrar no japfinance-app
+  await prisma.appAccess.upsert({
+    where: {
+      userId_appName: { userId: testUser.id, appName: 'japfinance' },
+    },
+    update: { hasAccess: true },
+    create: {
+      userId: testUser.id,
+      appName: 'japfinance',
+      hasAccess: true,
+    },
+  });
+  console.log('✅ Acesso ao app JAPFinance atribuído ao usuário de teste.');
+
+  // Permissão japfinance para o usuário de teste: permite acessar Centros de Custo e o módulo JAPReceive (tela do usuário)
+  await prisma.modulePermission.upsert({
+    where: {
+      userId_moduleName: { userId: testUser.id, moduleName: 'japfinance' },
+    },
+    update: { canAccess: true },
+    create: {
+      userId: testUser.id,
+      moduleName: 'japfinance',
+      canAccess: true,
+    },
+  });
+  console.log('✅ Permissão japfinance (Centros de Custo + JAPReceive) atribuída ao usuário de teste.');
+
   console.log('\n🎉 Pronto. Use essas credenciais para login.');
 }
 
