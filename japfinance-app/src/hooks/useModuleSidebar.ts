@@ -112,11 +112,14 @@ export const useModuleSidebar = () => {
     return MODULES.map((module) => {
       let hasAccess = false;
 
-      // Para cost-centers e japreceive, verificar apenas canAccess (ou é admin)
-      if (module.id === 'cost-centers' || module.id === 'japreceive') {
+      if (module.id === 'cost-centers') {
         const user = getUser();
         const isAdmin = user?.role === 'admin';
         hasAccess = japfinance?.canAccess || isAdmin;
+      } else if (module.id === 'japreceive') {
+        const user = getUser();
+        const isAdmin = user?.role === 'admin';
+        hasAccess = (japfinance?.canAccessJapReceive ?? false) || isAdmin;
       } else if (module.requiredPermission) {
         // Para outros módulos com requiredPermission
         if (module.id === 'jappay') {
@@ -142,10 +145,14 @@ export const useModuleSidebar = () => {
         } else {
         if (module.id === 'jappay') {
           routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
-        } else if (module.id === 'cost-centers' || module.id === 'japreceive') {
+        } else if (module.id === 'cost-centers') {
           const user = getUser();
           const isAdmin = user?.role === 'admin';
           routeHasAccess = japfinance?.canAccess || isAdmin;
+        } else if (module.id === 'japreceive') {
+          const user = getUser();
+          const isAdmin = user?.role === 'admin';
+          routeHasAccess = (japfinance?.canAccessJapReceive ?? false) || isAdmin;
         } else {
           routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
         }
@@ -200,7 +207,7 @@ export const useModuleSidebar = () => {
     if (currentModule.id === 'japreceive') {
       const user = getUser();
       const isAdmin = user?.role === 'admin';
-      const canAccess = japfinance?.canAccess ?? false;
+      const canAccess = japfinance?.canAccessJapReceive ?? false;
       const hasModuleAccess = canAccess || user?.role === 'admin';
       if (!hasModuleAccess) return [];
       // Admin vê só "Administração", user vê só "Área do usuário"
@@ -238,7 +245,7 @@ export const useModuleSidebar = () => {
     if (module.id === 'japreceive') {
       const user = getUser();
       const isAdmin = user?.role === 'admin';
-      const canAccess = japfinance?.canAccess ?? false;
+      const canAccess = japfinance?.canAccessJapReceive ?? false;
       const hasModuleAccess = canAccess || user?.role === 'admin';
       if (!hasModuleAccess) return [];
       const routeForRole = isAdmin

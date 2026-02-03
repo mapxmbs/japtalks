@@ -32,6 +32,7 @@ export interface ModulePermissionData {
   canAccessAccountsPaid?: boolean;
   canAccessCardExpenses?: boolean;
   departmentIds?: string[];
+  canAccessJapReceive?: boolean; // Apenas para moduleName 'japfinance': acesso ao JAPReceive (independente de canAccess = Centros de Custo)
 }
 
 /**
@@ -621,6 +622,27 @@ export class ModulePermissionService {
       canAccess: data.canAccess,
     });
     
+    const updatePayload = {
+      canAccess: data.canAccess ?? false,
+      canCreateRequests: data.canCreateRequests ?? false,
+      canViewAllCostCenters: data.canViewAllCostCenters ?? false,
+      canViewAllRequests: data.canViewAllRequests ?? false,
+      canApprove: data.canApprove ?? false,
+      canExecutePayments: data.canExecutePayments ?? false,
+      canAccessDashboard: data.canAccessDashboard ?? false,
+      canAccessCompliance: data.canAccessCompliance ?? false,
+      canAccessScheduling: data.canAccessScheduling ?? false,
+      canAccessAccountsPayable: data.canAccessAccountsPayable ?? false,
+      canAccessAccountsPaid: data.canAccessAccountsPaid ?? false,
+      canAccessCardExpenses: data.canAccessCardExpenses ?? false,
+      departmentIds: data.departmentIds ?? [],
+      canAccessJapReceive: data.canAccessJapReceive ?? false,
+    };
+    const createPayload = {
+      userId: data.userId,
+      moduleName: data.moduleName,
+      ...updatePayload,
+    };
     const permission = await prisma.modulePermission.upsert({
       where: {
         userId_moduleName: {
@@ -628,38 +650,8 @@ export class ModulePermissionService {
           moduleName: data.moduleName,
         },
       },
-      update: {
-        canAccess: data.canAccess ?? false,
-        canCreateRequests: data.canCreateRequests ?? false,
-        canViewAllCostCenters: data.canViewAllCostCenters ?? false,
-        canViewAllRequests: data.canViewAllRequests ?? false,
-        canApprove: data.canApprove ?? false,
-        canExecutePayments: data.canExecutePayments ?? false,
-        canAccessDashboard: data.canAccessDashboard ?? false,
-        canAccessCompliance: data.canAccessCompliance ?? false,
-        canAccessScheduling: data.canAccessScheduling ?? false,
-        canAccessAccountsPayable: data.canAccessAccountsPayable ?? false,
-        canAccessAccountsPaid: data.canAccessAccountsPaid ?? false,
-        canAccessCardExpenses: data.canAccessCardExpenses ?? false,
-        departmentIds: data.departmentIds ?? [],
-      },
-      create: {
-        userId: data.userId,
-        moduleName: data.moduleName,
-        canAccess: data.canAccess ?? false,
-        canCreateRequests: data.canCreateRequests ?? false,
-        canViewAllCostCenters: data.canViewAllCostCenters ?? false,
-        canViewAllRequests: data.canViewAllRequests ?? false,
-        canApprove: data.canApprove ?? false,
-        canExecutePayments: data.canExecutePayments ?? false,
-        canAccessDashboard: data.canAccessDashboard ?? false,
-        canAccessCompliance: data.canAccessCompliance ?? false,
-        canAccessScheduling: data.canAccessScheduling ?? false,
-        canAccessAccountsPayable: data.canAccessAccountsPayable ?? false,
-        canAccessAccountsPaid: data.canAccessAccountsPaid ?? false,
-        canAccessCardExpenses: data.canAccessCardExpenses ?? false,
-        departmentIds: data.departmentIds ?? [],
-      },
+      update: updatePayload as Parameters<typeof prisma.modulePermission.upsert>[0]['update'],
+      create: createPayload as Parameters<typeof prisma.modulePermission.upsert>[0]['create'],
     });
 
     // Invalidar cache NOVAMENTE após atualizar (garantir que está limpo)

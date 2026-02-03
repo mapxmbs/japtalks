@@ -46,11 +46,16 @@ const mockNotas: Nota[] = [
 export function NotasPanel({ onBack }: NotasPanelProps) {
   const [notas, setNotas] = useState<Nota[]>(mockNotas);
   const [showAddForm, setShowAddForm] = useState(false);
-  const [newNota, setNewNota] = useState({
+  const [newNota, setNewNota] = useState<{
+    data: string;
+    horario: string;
+    descricao: string;
+    status: 'pendente' | 'em_andamento' | 'concluido';
+  }>({
     data: new Date().toLocaleDateString('pt-BR'),
     horario: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
     descricao: '',
-    status: 'pendente' as const,
+    status: 'pendente',
   });
 
   const handleAddNota = () => {

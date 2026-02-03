@@ -67,6 +67,8 @@ prisma/*.db
 # Guia de variáveis de ambiente (contém URLs de produção)
 docs/deployment/GUIA_VARIAVEIS_AMBIENTE_VERCEL.md
 
-#Arquivos de configuração do frontend japReceive - Silvio
+# Não enviar pastas de Cobrança (ficam fora do repo; ignorar se criadas dentro)
+Cobrança para o administrador (1)/
+Cobrança para o Usuário (1)/
 .Cobrança para o administrador (1)
 .Cobrança para o usuário (1)

@@ -46,6 +46,7 @@ interface ModulePermission {
   userId: string;
   moduleName: 'japfinance' | 'jappay';
   canAccess: boolean;
+  canAccessJapReceive?: boolean;
   canCreateRequests: boolean;
   canViewAllCostCenters: boolean;
   canViewAllRequests: boolean;
@@ -206,11 +207,12 @@ export const Permissions: React.FC = () => {
           userId: selectedUserId,
           moduleName: 'japfinance' as const,
           canAccess: isAdmin,
-          canCreateRequests: false, // Será inferido automaticamente
+          canAccessJapReceive: isAdmin,
+          canCreateRequests: false,
           canViewAllCostCenters: isAdmin,
-          canViewAllRequests: false, // Será inferido automaticamente
-          canApprove: false, // Será inferido automaticamente
-          canExecutePayments: false, // Será inferido automaticamente
+          canViewAllRequests: false,
+          canApprove: false,
+          canExecutePayments: false,
           canAccessDashboard: false,
           canAccessCompliance: false,
           canAccessScheduling: false,
@@ -312,7 +314,7 @@ export const Permissions: React.FC = () => {
     const formsCount = permissionDetails.formPermissions.filter((fp) => fp.canView).length;
     const japfinanceActive = modulePermissions.japfinance?.canAccess || false;
     const jappayActive = modulePermissions.jappay?.canAccess || false;
-    const japreceiveActive = modulePermissions.japfinance?.canAccess || false; // JAPReceive usa mesma permissão japfinance
+    const japreceiveActive = modulePermissions.japfinance?.canAccessJapReceive ?? false; // JAPReceive independente de Centros de Custo
     const japfinanceDepts = modulePermissions.japfinance?.departmentIds?.length || 0;
     const jappayDepts = modulePermissions.jappay?.departmentIds?.length || 0;
 
@@ -369,18 +371,20 @@ export const Permissions: React.FC = () => {
     module: 'japfinance' | 'jappay' | 'japreceive',
     field: keyof ModulePermission
   ) => {
-    // JAPReceive usa a mesma permissão japfinance (canAccess)
     const targetModule = module === 'japreceive' ? 'japfinance' : module;
     const current = modulePermissions[targetModule];
     if (!current) return;
 
-    if (field === 'canViewAllCostCenters') {
+    // JAPReceive: toggle "Acesso ao Módulo" altera canAccessJapReceive (não canAccess)
+    const effectiveField = module === 'japreceive' && field === 'canAccess' ? 'canAccessJapReceive' : field;
+
+    if (effectiveField === 'canViewAllCostCenters') {
       setModulePermissions({
         ...modulePermissions,
         [targetModule]: {
           ...current,
-          [field]: !current[field],
-          departmentIds: !current[field] ? [] : current.departmentIds,
+          [effectiveField]: !(current[effectiveField as keyof ModulePermission]),
+          departmentIds: !(current[effectiveField as keyof ModulePermission]) ? [] : current.departmentIds,
         },
       });
     } else {
@@ -388,7 +392,7 @@ export const Permissions: React.FC = () => {
         ...modulePermissions,
         [targetModule]: {
           ...current,
-          [field]: !current[field],
+          [effectiveField]: !(current[effectiveField as keyof ModulePermission]),
         },
       });
     }
@@ -438,7 +442,7 @@ export const Permissions: React.FC = () => {
       const modulePromises = [];
       
       if (modulePermissions.japfinance) {
-        // Módulo CENTROS DE CUSTO: apenas canAccess e departmentIds
+        // Módulo CENTROS DE CUSTO: canAccess + departmentIds; JAPReceive: canAccessJapReceive (independente)
         modulePromises.push(
           axios.post(
             `${API_BASE_URL}/module-permissions`,
@@ -446,11 +450,8 @@ export const Permissions: React.FC = () => {
               userId: modulePermissions.japfinance.userId,
               moduleName: 'japfinance',
               canAccess: modulePermissions.japfinance.canAccess,
+              canAccessJapReceive: modulePermissions.japfinance.canAccessJapReceive ?? false,
               departmentIds: modulePermissions.japfinance.departmentIds,
-              // NÃO enviar:
-              // - canViewAllRequests (não há solicitações no módulo Centros de Custo)
-              // - canViewAllCostCenters (removido, usando apenas departmentIds)
-              // - Permissões de rotas (são apenas do JAPPay)
             },
             {
               headers: {
@@ -924,12 +925,12 @@ export const Permissions: React.FC = () => {
                         </p>
                       </div>
 
-                      {/* Permissões do Módulo Selecionado (JAPReceive usa japfinance) */}
+                          {/* Permissões do Módulo Selecionado (JAPReceive usa japfinance.canAccessJapReceive) */}
                       {(selectedModule === 'japreceive' ? modulePermissions.japfinance : modulePermissions[selectedModule]) && (
                         <div className="space-y-4">
                           {/* Validação: Avisar se módulo ativo sem acesso ao app */}
-                          {(selectedModule === 'japreceive' ? modulePermissions.japfinance : modulePermissions[selectedModule])?.canAccess && 
-                           !permissionDetails.apps.japfinance && (
+                          {((selectedModule === 'japreceive' ? (modulePermissions.japfinance?.canAccessJapReceive ?? false) : (modulePermissions[selectedModule]?.canAccess ?? false)) && 
+                           !permissionDetails.apps.japfinance) && (
                             <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3 flex items-start gap-2">
                               <AlertCircle className="h-4 w-4 text-yellow-600 mt-0.5" />
                               <div className="flex-1">
@@ -957,7 +958,7 @@ export const Permissions: React.FC = () => {
                             {/* Acesso ao Módulo - sempre presente */}
                             <label
                               className={`flex items-center justify-between rounded-lg border p-4 transition-colors ${
-                                (selectedModule === 'japreceive' ? modulePermissions.japfinance : modulePermissions[selectedModule])!.canAccess
+                                (selectedModule === 'japreceive' ? (modulePermissions.japfinance?.canAccessJapReceive ?? false) : (modulePermissions[selectedModule]!.canAccess))
                                   ? 'border-slate-900 bg-slate-900/5'
                                   : 'border-gray-200 hover:border-slate-300'
                               }`}
@@ -977,12 +978,12 @@ export const Permissions: React.FC = () => {
                                   handleToggleModulePermission(selectedModule, 'canAccess')
                                 }
                                 className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
-                                  (selectedModule === 'japreceive' ? modulePermissions.japfinance : modulePermissions[selectedModule])!.canAccess
+                                  (selectedModule === 'japreceive' ? (modulePermissions.japfinance?.canAccessJapReceive ?? false) : (modulePermissions[selectedModule]!.canAccess))
                                     ? 'border-slate-900 bg-slate-900 text-white'
                                     : 'border-gray-300 text-slate-500 hover:border-slate-400'
                                 }`}
                               >
-                                {(selectedModule === 'japreceive' ? modulePermissions.japfinance : modulePermissions[selectedModule])!.canAccess ? (
+                                {(selectedModule === 'japreceive' ? (modulePermissions.japfinance?.canAccessJapReceive ?? false) : (modulePermissions[selectedModule]!.canAccess)) ? (
                                   <Check className="h-4 w-4" />
                                 ) : (
                                   <X className="h-4 w-4" />

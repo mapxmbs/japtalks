@@ -479,6 +479,7 @@ CREATE TABLE "module_permissions" (
   "can_access_accounts_paid" BOOLEAN NOT NULL DEFAULT false,
   "can_access_card_expenses" BOOLEAN NOT NULL DEFAULT false,
   "department_ids" TEXT[] DEFAULT ARRAY[]::TEXT[],
+  "can_access_jap_receive" BOOLEAN NOT NULL DEFAULT false,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "module_permissions_pkey" PRIMARY KEY ("id")

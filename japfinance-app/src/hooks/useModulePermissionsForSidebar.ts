@@ -5,6 +5,7 @@ import { useModulePermissions } from '../contexts/ModulePermissionContext';
 
 interface JapfinancePermissions {
   canAccess: boolean;
+  canAccessJapReceive?: boolean;
   departmentIds: string[];
 }
 
@@ -43,16 +44,17 @@ export const useModulePermissionsForSidebar = () => {
         );
 
         if (response.data.success) {
-          console.log('[useModulePermissionsForSidebar] Permissões japfinance carregadas:', response.data.data);
+          const d = response.data.data;
           setJapfinancePermissions({
-            canAccess: response.data.data.canAccess,
-            departmentIds: response.data.data.departmentIds || [],
+            canAccess: d.canAccess ?? false,
+            canAccessJapReceive: d.canAccessJapReceive ?? false,
+            departmentIds: d.departmentIds || [],
           });
         } else if (isAdmin) {
-          // Se for admin e a resposta não foi bem-sucedida, conceder acesso total
           setJapfinancePermissions({
             canAccess: true,
-            departmentIds: [], // Admin vê todos (array vazio significa sem filtro)
+            canAccessJapReceive: true,
+            departmentIds: [],
           });
         }
       } catch (err: any) {
@@ -60,10 +62,10 @@ export const useModulePermissionsForSidebar = () => {
         const user = getUser();
         const isAdmin = user?.role === 'admin';
         
-        // Se for admin, conceder acesso mesmo em caso de erro
         setJapfinancePermissions({
           canAccess: isAdmin,
-          departmentIds: [], // Admin vê todos
+          canAccessJapReceive: isAdmin,
+          departmentIds: [],
         });
       } finally {
         setIsLoadingJapfinance(false);

@@ -26,6 +26,7 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
   
   const [japfinancePermissions, setJapfinancePermissions] = useState<{
     canAccess: boolean;
+    canAccessJapReceive?: boolean;
     departmentIds: string[];
   } | null>(null);
   const [jappayPermissions, setJappayPermissions] = useState<{
@@ -72,26 +73,27 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
           );
 
           if (response.data.success) {
+            const d = response.data.data;
             setJapfinancePermissions({
-              canAccess: response.data.data.canAccess,
-              departmentIds: response.data.data.departmentIds || [],
+              canAccess: d.canAccess ?? false,
+              canAccessJapReceive: d.canAccessJapReceive ?? false,
+              departmentIds: d.departmentIds || [],
             });
           } else if (isAdmin) {
-            // Se for admin e a resposta não foi bem-sucedida, conceder acesso total
             setJapfinancePermissions({
               canAccess: true,
-              departmentIds: [], // Admin vê todos (array vazio significa sem filtro)
+              canAccessJapReceive: true,
+              departmentIds: [],
             });
           }
         } catch (err: any) {
           console.error('[ModulePermissionGuard] Erro ao buscar permissões japfinance:', err);
           const user = getUser();
           const isAdmin = user?.role === 'admin';
-          
-          // Se for admin, conceder acesso mesmo em caso de erro
           setJapfinancePermissions({
             canAccess: isAdmin,
-            departmentIds: [], // Admin vê todos
+            canAccessJapReceive: isAdmin,
+            departmentIds: [],
           });
         } finally {
           setIsLoadingJapfinance(false);
@@ -218,9 +220,11 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     let hasAccess = false;
     
     if (targetModule === 'japfinance') {
-      // Para japfinance, verificar apenas canAccess (ou é admin)
-      // A verificação de departmentIds será feita ao listar departamentos/centros de custo
-      hasAccess = japfinancePermissions?.canAccess || isAdmin;
+      // Rotas /japreceive usam canAccessJapReceive; /cost-centers usam canAccess
+      const isJapreceiveRoute = location.pathname.startsWith('/japreceive');
+      hasAccess = isJapreceiveRoute
+        ? (japfinancePermissions?.canAccessJapReceive ?? false) || isAdmin
+        : (japfinancePermissions?.canAccess ?? false) || isAdmin;
     } else {
       // Para jappay, usar as permissões buscadas ou fallback para contexto
       hasAccess = jappayPermissions?.canAccess || japfinanceContextPermissions.permissions?.canAccess || isAdmin;
@@ -245,13 +249,13 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     let hasPermission = false;
     
     if (targetModule === 'japfinance') {
-      // Para japfinance, verificar se tem canAccess (ou é admin)
-      // A verificação de departmentIds será feita ao listar departamentos/centros de custo
+      const isJapreceiveRoute = location.pathname.startsWith('/japreceive');
       if (requiredPermission === 'canViewAllCostCenters') {
-        // Verificar se tem acesso ao módulo (ou é admin)
         hasPermission = japfinancePermissions?.canAccess || isAdmin;
+      } else if (isJapreceiveRoute) {
+        hasPermission = (japfinancePermissions?.canAccessJapReceive ?? false) || isAdmin;
       } else {
-        hasPermission = isAdmin; // Admin tem todas as permissões
+        hasPermission = isAdmin;
       }
     } else {
       // Para jappay, usar as permissões buscadas
@@ -309,8 +313,10 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
           return <Navigate to="/jappay/requests" replace />;
         }
       } else if (targetModule === 'japfinance') {
-        // Verificar se tem acesso ao módulo japfinance
-        const hasModuleAccess = japfinancePermissions?.canAccess || isAdmin;
+        const isJapreceiveRoute = location.pathname.startsWith('/japreceive');
+        const hasModuleAccess = isJapreceiveRoute
+          ? (japfinancePermissions?.canAccessJapReceive ?? false) || isAdmin
+          : (japfinancePermissions?.canAccess ?? false) || isAdmin;
         if (hasModuleAccess) {
           // Se tem acesso mas não tem permissão específica, redirecionar para /modules
           return <Navigate to="/modules" replace />;

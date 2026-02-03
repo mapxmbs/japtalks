@@ -100,6 +100,7 @@ router.post('/', authenticateToken, requireRole(['admin']), async (req: Authenti
       canAccessAccountsPaid: z.boolean().optional(),
       canAccessCardExpenses: z.boolean().optional(),
       departmentIds: z.array(z.string().uuid()).optional(),
+      canAccessJapReceive: z.boolean().optional(),
     });
 
     const parseResult = schema.safeParse(req.body);
@@ -134,6 +135,7 @@ router.post('/', authenticateToken, requireRole(['admin']), async (req: Authenti
       canAccessAccountsPaid: parseResult.data.canAccessAccountsPaid ?? false,
       canAccessCardExpenses: parseResult.data.canAccessCardExpenses ?? false,
       departmentIds: parseResult.data.departmentIds ?? [],
+      canAccessJapReceive: parseResult.data.canAccessJapReceive ?? false,
     });
 
     return res.json({
@@ -237,6 +239,8 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
     // Calcular todas as permissões de uma vez (sem queries adicionais)
     // Para admin, sempre conceder todas as permissões
     const canAccess = isAdmin || permission?.canAccess || false;
+    // JAPReceive: independente de canAccess (Centros de Custo)
+    const canAccessJapReceive = isAdmin || (permission && 'canAccessJapReceive' in permission ? (permission as { canAccessJapReceive?: boolean }).canAccessJapReceive : false) || false;
     
     // Permissões por rota
     const canAccessDashboard = isAdmin || permission?.canAccessDashboard || false;
@@ -283,6 +287,7 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
     // userRole: usado pelo frontend (ex.: JAPReceive) para decidir tela admin vs usuário
     const responseData = {
       canAccess,
+      canAccessJapReceive: moduleName === 'japfinance' ? canAccessJapReceive : undefined,
       canCreateRequests,
       canViewAllCostCenters,
       canViewAllRequests,
