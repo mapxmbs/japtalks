@@ -1467,16 +1467,17 @@ export class JAPFinanceService {
       // Para SUPPLIER nos departamentos Fiscal Japurá ou Fiscal MSM, fornecedor e CNPJ são opcionais
       // Verificar outros casos onde fornecedor e CNPJ são obrigatórios
       if (data.requestType === 'SUPPLIER' && !isFiscalJapura && !isFiscalMSM) {
-        // Verificar se é EMPRÉSTIMO COLABORADORES ou LIQUIDO RESCISÕES no DP Japurá
+        // Verificar se é EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá ou RPA
         const itemNormalized = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
         const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
         const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
+        const isRPA = itemNormalized.includes('RPA');
         const departmentNormalized = departmentName ? normalizeDepartmentName(departmentName) : '';
         const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
         const isCardPayment = data.paymentMethod === 'CARD';
         
         // Se não for nenhum dos casos especiais, fornecedor e CNPJ são obrigatórios
-        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isCardPayment) {
+        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isRPA && !isCardPayment) {
           if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
             throw new Error('Fornecedor é obrigatório no JAPPAY.');
           }
@@ -1752,6 +1753,8 @@ export class JAPFinanceService {
           supplierName: (finalSupplierName && typeof finalSupplierName === 'string' && finalSupplierName.trim() !== '') ? finalSupplierName : null,
           supplierCnpj: (finalSupplierCnpj && typeof finalSupplierCnpj === 'string' && finalSupplierCnpj.trim() !== '') ? finalSupplierCnpj : null,
           documentNumber: (data.documentNumber && typeof data.documentNumber === 'string' && data.documentNumber.trim() !== '') ? data.documentNumber : null,
+          physicalPersonName: (data.physicalPersonName && typeof data.physicalPersonName === 'string' && data.physicalPersonName.trim() !== '') ? data.physicalPersonName : null,
+          cpf: (data.cpf && typeof data.cpf === 'string' && data.cpf.trim() !== '') ? sanitizeCnpj(data.cpf) : null,
           grossAmount: new Prisma.Decimal((data as any).amount.toFixed(2)),
           netAmount: null, // Removido: não usamos mais valor líquido
           dueDate: data.dueDate || (data.paymentMethod === 'CARD' ? new Date() : new Date()), // Para cartão sem dueDate, usar data atual
@@ -2383,6 +2386,13 @@ export class JAPFinanceService {
     }
     if (data.documentNumber !== undefined) {
       updateData.documentNumber = (data.documentNumber && typeof data.documentNumber === 'string' && data.documentNumber.trim() !== '') ? data.documentNumber : null;
+    }
+    if (data.physicalPersonName !== undefined) {
+      updateData.physicalPersonName = (data.physicalPersonName && typeof data.physicalPersonName === 'string' && data.physicalPersonName.trim() !== '') ? data.physicalPersonName : null;
+    }
+    if ((data as any).cpf !== undefined) {
+      const normalizedCpf = (data as any).cpf ? sanitizeCnpj((data as any).cpf) : undefined;
+      updateData.cpf = (normalizedCpf && typeof normalizedCpf === 'string' && normalizedCpf.trim() !== '') ? normalizedCpf : null;
     }
       if ((data as any).amount !== undefined) {
         updateData.grossAmount = new Prisma.Decimal((data as any).amount.toFixed(2));
