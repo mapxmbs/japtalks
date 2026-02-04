@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
-import { Plus, Trash2, CheckCircle2, Upload, Clipboard, AlertCircle, FileText, Loader2, Sparkles, Building2, User } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, Upload, Clipboard, AlertCircle, Loader2, Sparkles, Building2, User } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { CurrencyInput } from '../ui/CurrencyInput';
 import { UploadedFile } from '../ui/FileUpload';
@@ -20,38 +20,32 @@ export interface ISSGuideItem {
   valor: number;
   vencimento: string;
   linhaDigitavel?: string;
+  pessoaTipo?: ISSPessoaTipo; // PF ou PJ - apenas para ISS_PROPRIO
+  expenseUnitId?: string; // Unidade de despesa
   anexos: UploadedFile[];
+}
+
+interface ExpenseUnit {
+  id: string;
+  name: string;
+  code?: string;
 }
 
 interface ISSGuidesListProps {
   issType: ISSType;
-  pessoaTipo?: ISSPessoaTipo; // Apenas para ISS_PROPRIO
-  onPessoaTipoChange?: (tipo: ISSPessoaTipo) => void;
   guias: ISSGuideItem[];
   onChange: (guias: ISSGuideItem[]) => void;
+  expenseUnits?: ExpenseUnit[]; // Lista de unidades de despesa disponíveis
 }
 
-const MESES = [
-  { value: 1, label: 'Janeiro', short: 'Jan' },
-  { value: 2, label: 'Fevereiro', short: 'Fev' },
-  { value: 3, label: 'Março', short: 'Mar' },
-  { value: 4, label: 'Abril', short: 'Abr' },
-  { value: 5, label: 'Maio', short: 'Mai' },
-  { value: 6, label: 'Junho', short: 'Jun' },
-  { value: 7, label: 'Julho', short: 'Jul' },
-  { value: 8, label: 'Agosto', short: 'Ago' },
-  { value: 9, label: 'Setembro', short: 'Set' },
-  { value: 10, label: 'Outubro', short: 'Out' },
-  { value: 11, label: 'Novembro', short: 'Nov' },
-  { value: 12, label: 'Dezembro', short: 'Dez' },
-];
+// Meses para formatação na descrição
+const MESES_LABELS = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
 export const ISSGuidesList = ({
   issType,
-  pessoaTipo,
-  onPessoaTipoChange,
   guias,
   onChange,
+  expenseUnits = [],
 }: ISSGuidesListProps) => {
   const [showBulkPaste, setShowBulkPaste] = useState(false);
   const [bulkPasteText, setBulkPasteText] = useState('');
@@ -59,13 +53,10 @@ export const ISSGuidesList = ({
   const tableRef = useRef<HTMLDivElement>(null);
   const pdfInputRef = useRef<HTMLInputElement>(null);
 
-  // Competência padrão: mês anterior
+  // Competência padrão: mês anterior (usado ao criar novas guias)
   const hoje = new Date();
   const mesAnterior = hoje.getMonth() === 0 ? 12 : hoje.getMonth();
   const anoCompetencia = hoje.getMonth() === 0 ? hoje.getFullYear() - 1 : hoje.getFullYear();
-  
-  const currentYear = hoje.getFullYear();
-  const years = Array.from({ length: 5 }, (_, i) => currentYear - 3 + i);
 
   // Adicionar nova guia
   const addGuia = useCallback(() => {
@@ -75,6 +66,7 @@ export const ISSGuidesList = ({
       competenciaAno: anoCompetencia,
       valor: 0,
       vencimento: '',
+      pessoaTipo: issType === 'ISS_PROPRIO' ? 'PJ' : undefined, // Padrão PJ para ISS Próprio
       anexos: [],
     };
     onChange([...guias, novaGuia]);
@@ -145,6 +137,7 @@ export const ISSGuidesList = ({
         valor: parsed.valor || 0,
         vencimento: parsed.vencimento || '',
         linhaDigitavel: linha.trim(),
+        pessoaTipo: issType === 'ISS_PROPRIO' ? 'PJ' : undefined,
         anexos: [],
       };
       
@@ -217,6 +210,7 @@ export const ISSGuidesList = ({
         valor: guiaData.valor || 0,
         vencimento: guiaData.vencimento || '',
         linhaDigitavel: guiaData.linhaDigitavel || '',
+        pessoaTipo: issType === 'ISS_PROPRIO' ? 'PJ' : undefined,
         anexos: [uploadedFile],
       };
 
@@ -279,71 +273,6 @@ export const ISSGuidesList = ({
         </div>
       </div>
 
-      {/* Seletor de Pessoa Física/Jurídica - apenas para ISS Próprio */}
-      {issType === 'ISS_PROPRIO' && onPessoaTipoChange && (
-        <div className="grid grid-cols-2 gap-3">
-          {/* Pessoa Jurídica */}
-          <button
-            type="button"
-            onClick={() => onPessoaTipoChange('PJ')}
-            className={`relative flex items-center gap-3 p-3 rounded-xl border-2 transition-all ${
-              pessoaTipo === 'PJ'
-                ? 'border-amber-500 bg-amber-50 shadow-md'
-                : 'border-neutral-200 bg-white hover:border-amber-300 hover:bg-amber-50/50'
-            }`}
-          >
-            <div className={`flex items-center justify-center w-10 h-10 rounded-lg ${
-              pessoaTipo === 'PJ' ? 'bg-amber-500 text-white' : 'bg-neutral-100 text-neutral-500'
-            }`}>
-              <Building2 className="h-5 w-5" />
-            </div>
-            <div className="text-left">
-              <p className={`text-sm font-semibold ${pessoaTipo === 'PJ' ? 'text-amber-900' : 'text-neutral-700'}`}>
-                Pessoa Jurídica
-              </p>
-              <p className="text-xs text-neutral-500">
-                Empresa / CNPJ
-              </p>
-            </div>
-            {pessoaTipo === 'PJ' && (
-              <div className="absolute top-2 right-2">
-                <CheckCircle2 className="h-4 w-4 text-amber-500" />
-              </div>
-            )}
-          </button>
-
-          {/* Pessoa Física */}
-          <button
-            type="button"
-            onClick={() => onPessoaTipoChange('PF')}
-            className={`relative flex items-center gap-3 p-3 rounded-xl border-2 transition-all ${
-              pessoaTipo === 'PF'
-                ? 'border-amber-500 bg-amber-50 shadow-md'
-                : 'border-neutral-200 bg-white hover:border-amber-300 hover:bg-amber-50/50'
-            }`}
-          >
-            <div className={`flex items-center justify-center w-10 h-10 rounded-lg ${
-              pessoaTipo === 'PF' ? 'bg-amber-500 text-white' : 'bg-neutral-100 text-neutral-500'
-            }`}>
-              <User className="h-5 w-5" />
-            </div>
-            <div className="text-left">
-              <p className={`text-sm font-semibold ${pessoaTipo === 'PF' ? 'text-amber-900' : 'text-neutral-700'}`}>
-                Pessoa Física
-              </p>
-              <p className="text-xs text-neutral-500">
-                Autônomo / CPF
-              </p>
-            </div>
-            {pessoaTipo === 'PF' && (
-              <div className="absolute top-2 right-2">
-                <CheckCircle2 className="h-4 w-4 text-amber-500" />
-              </div>
-            )}
-          </button>
-        </div>
-      )}
-
       {/* Botões de ação */}
       <div className="flex items-center gap-2 flex-wrap">
         <Button
@@ -401,10 +330,10 @@ export const ISSGuidesList = ({
 
       {/* Dica sobre importação de PDF */}
       <div className="flex items-start gap-2 p-2 bg-blue-50 rounded-lg border border-blue-200">
-        <FileText className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
+        <Sparkles className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
         <p className="text-xs text-blue-700">
-          <strong>Dica:</strong> Use "Importar PDF" para extrair automaticamente os dados da guia (competência, valor, vencimento e linha digitável). 
-          Você pode editar os dados manualmente após a importação.
+          <strong>Dica:</strong> Use "Importar PDF" para extrair automaticamente os dados da guia. 
+          Você pode editar os valores manualmente após a importação.
         </p>
       </div>
 
@@ -470,18 +399,22 @@ export const ISSGuidesList = ({
                   <th className="px-2 py-2 text-left text-xs font-semibold text-amber-800 uppercase tracking-wider w-8">
                     #
                   </th>
-                  <th className="px-2 py-2 text-left text-xs font-semibold text-amber-800 uppercase tracking-wider w-28">
-                    Competência
-                  </th>
-                  <th className="px-2 py-2 text-left text-xs font-semibold text-amber-800 uppercase tracking-wider w-28">
+                  {issType === 'ISS_PROPRIO' && (
+                    <th className="px-2 py-2 text-center text-xs font-semibold text-amber-800 uppercase tracking-wider w-20">
+                      Tipo
+                    </th>
+                  )}
+                  <th className="px-2 py-2 text-left text-xs font-semibold text-amber-800 uppercase tracking-wider w-24">
                     Valor
                   </th>
                   <th className="px-2 py-2 text-left text-xs font-semibold text-amber-800 uppercase tracking-wider w-28">
                     Vencimento
                   </th>
-                  <th className="px-2 py-2 text-left text-xs font-semibold text-amber-800 uppercase tracking-wider">
-                    Linha Digitável
-                  </th>
+                  {expenseUnits.length > 0 && (
+                    <th className="px-2 py-2 text-left text-xs font-semibold text-amber-800 uppercase tracking-wider">
+                      Unidade
+                    </th>
+                  )}
                   <th className="px-2 py-2 text-center text-xs font-semibold text-amber-800 uppercase tracking-wider w-12">
                     📎
                   </th>
@@ -496,28 +429,39 @@ export const ISSGuidesList = ({
                         {index + 1}
                       </span>
                     </td>
-                    <td className="px-2 py-1.5 align-middle">
-                      <div className="flex gap-1">
-                        <select
-                          value={guia.competenciaMes}
-                          onChange={(e) => updateGuia(guia.id, { competenciaMes: Number(e.target.value) })}
-                          className="w-16 rounded border border-neutral-200 bg-white px-1 py-1 text-xs shadow-sm focus:border-amber-400 focus:outline-none"
-                        >
-                          {MESES.map(m => (
-                            <option key={m.value} value={m.value}>{m.short}</option>
-                          ))}
-                        </select>
-                        <select
-                          value={guia.competenciaAno}
-                          onChange={(e) => updateGuia(guia.id, { competenciaAno: Number(e.target.value) })}
-                          className="w-14 rounded border border-neutral-200 bg-white px-1 py-1 text-xs shadow-sm focus:border-amber-400 focus:outline-none"
-                        >
-                          {years.map(y => (
-                            <option key={y} value={y}>{y}</option>
-                          ))}
-                        </select>
-                      </div>
-                    </td>
+                    {/* Seletor PF/PJ - apenas para ISS Próprio */}
+                    {issType === 'ISS_PROPRIO' && (
+                      <td className="px-2 py-1.5 align-middle">
+                        <div className="flex gap-0.5 justify-center">
+                          <button
+                            type="button"
+                            onClick={() => updateGuia(guia.id, { pessoaTipo: 'PJ' })}
+                            className={`flex items-center gap-1 px-2 py-1 rounded-l-lg text-xs font-medium transition-all ${
+                              guia.pessoaTipo === 'PJ'
+                                ? 'bg-blue-500 text-white'
+                                : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200'
+                            }`}
+                            title="Pessoa Jurídica"
+                          >
+                            <Building2 className="h-3 w-3" />
+                            PJ
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => updateGuia(guia.id, { pessoaTipo: 'PF' })}
+                            className={`flex items-center gap-1 px-2 py-1 rounded-r-lg text-xs font-medium transition-all ${
+                              guia.pessoaTipo === 'PF'
+                                ? 'bg-purple-500 text-white'
+                                : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200'
+                            }`}
+                            title="Pessoa Física"
+                          >
+                            <User className="h-3 w-3" />
+                            PF
+                          </button>
+                        </div>
+                      </td>
+                    )}
                     <td className="px-2 py-1.5 align-middle">
                       <CurrencyInput
                         value={guia.valor}
@@ -534,15 +478,22 @@ export const ISSGuidesList = ({
                         className="w-full rounded border border-neutral-200 bg-white px-2 py-1 text-xs shadow-sm focus:border-amber-400 focus:outline-none"
                       />
                     </td>
-                    <td className="px-2 py-1.5 align-middle">
-                      <input
-                        type="text"
-                        value={guia.linhaDigitavel || ''}
-                        onChange={(e) => processarLinhaDigitavel(guia.id, e.target.value)}
-                        placeholder="Cole a linha digitável..."
-                        className="w-full rounded border border-neutral-200 bg-white px-2 py-1 text-xs font-mono shadow-sm focus:border-amber-400 focus:outline-none"
-                      />
-                    </td>
+                    {expenseUnits.length > 0 && (
+                      <td className="px-2 py-1.5 align-middle">
+                        <select
+                          value={guia.expenseUnitId || ''}
+                          onChange={(e) => updateGuia(guia.id, { expenseUnitId: e.target.value || undefined })}
+                          className="w-full rounded border border-neutral-200 bg-white px-1 py-1 text-xs shadow-sm focus:border-amber-400 focus:outline-none"
+                        >
+                          <option value="">Selecione...</option>
+                          {expenseUnits.map(unit => (
+                            <option key={unit.id} value={unit.id}>
+                              {unit.code ? `${unit.code} - ` : ''}{unit.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                    )}
                     <td className="px-2 py-1.5 align-middle text-center">
                       {guia.anexos.length > 0 ? (
                         <div className="flex items-center justify-center gap-1">

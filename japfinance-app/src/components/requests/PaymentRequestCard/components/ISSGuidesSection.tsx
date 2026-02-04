@@ -17,11 +17,11 @@ interface ParsedISSGuide {
   valorFormatted: string;
   vencimento: string;
   linhaDigitavel?: string;
+  pessoaTipo?: 'PF' | 'PJ';
 }
 
 interface ParsedISSData {
   tipoISS: 'ISS_PROPRIO' | 'ISS_RETIDO';
-  pessoaTipo?: 'PF' | 'PJ';
   guias: ParsedISSGuide[];
   observacoes?: string;
 }
@@ -38,33 +38,27 @@ function parseISSDescription(description: string): ParsedISSData | null {
   
   if (!isISSProprio && !isISSRetido) return null;
   
-  // Extrair tipo de pessoa (para ISS Próprio)
-  let pessoaTipo: 'PF' | 'PJ' | undefined;
-  if (isISSProprio) {
-    if (description.toLowerCase().includes('pessoa física') || description.toLowerCase().includes('pessoa fisica')) {
-      pessoaTipo = 'PF';
-    } else if (description.toLowerCase().includes('pessoa jurídica') || description.toLowerCase().includes('pessoa juridica')) {
-      pessoaTipo = 'PJ';
-    }
-  }
+  // O tipo de pessoa (PF/PJ) agora é por guia, não global
   
   // Extrair guias
   const guias: ParsedISSGuide[] = [];
   
-  // Padrão: "1. Comp: Jan/2026 | Valor: R$ 25,88 | Venc: 12/01/2026 | Linha: 816200..."
-  const guiaPattern = /(\d+)\.\s*Comp:\s*(\w+)\/(\d{4})\s*\|\s*Valor:\s*R\$\s*([\d.,]+)\s*\|\s*Venc:\s*(\d{2}\/\d{2}\/\d{4})(?:\s*\|\s*Linha:\s*([^\n]+))?/g;
+  // Padrão novo: "1. (PJ) Comp: Jan/2026 | Valor: R$ 25,88 | Venc: 12/01/2026"
+  // Padrão antigo: "1. Comp: Jan/2026 | Valor: R$ 25,88 | Venc: 12/01/2026 | Linha: 816200..."
+  const guiaPattern = /(\d+)\.\s*(?:\(?(PF|PJ)\)?\.?\s*)?Comp:\s*(\w+)\/(\d{4})\s*\|\s*Valor:\s*R\$\s*([\d.,]+)\s*\|\s*Venc:\s*(\d{2}\/\d{2}\/\d{4})(?:\s*\|\s*Linha:\s*([^\n]+))?/g;
   
   let match;
   while ((match = guiaPattern.exec(description)) !== null) {
-    const valorStr = match[4].replace(/\./g, '').replace(',', '.');
+    const valorStr = match[5].replace(/\./g, '').replace(',', '.');
     guias.push({
       numero: parseInt(match[1], 10),
-      competenciaMes: match[2],
-      competenciaAno: match[3],
+      pessoaTipo: match[2] as 'PF' | 'PJ' | undefined,
+      competenciaMes: match[3],
+      competenciaAno: match[4],
       valor: parseFloat(valorStr),
-      valorFormatted: `R$ ${match[4]}`,
-      vencimento: match[5],
-      linhaDigitavel: match[6]?.trim().replace('...', ''),
+      valorFormatted: `R$ ${match[5]}`,
+      vencimento: match[6],
+      linhaDigitavel: match[7]?.trim().replace('...', ''),
     });
   }
   
@@ -76,7 +70,6 @@ function parseISSDescription(description: string): ParsedISSData | null {
   
   return {
     tipoISS: isISSProprio ? 'ISS_PROPRIO' : 'ISS_RETIDO',
-    pessoaTipo,
     guias,
     observacoes,
   };
@@ -169,25 +162,6 @@ export const ISSGuidesSection = memo(({ request, viewContext }: ISSGuidesSection
           <span className={`text-xs font-semibold ${titleColor} uppercase tracking-wide`}>
             {issData.tipoISS === 'ISS_PROPRIO' ? 'ISS Próprio' : 'ISS Retido'}
           </span>
-          {issData.pessoaTipo && (
-            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
-              issData.pessoaTipo === 'PJ' 
-                ? 'bg-blue-100 text-blue-700 border border-blue-200' 
-                : 'bg-purple-100 text-purple-700 border border-purple-200'
-            }`}>
-              {issData.pessoaTipo === 'PJ' ? (
-                <>
-                  <Building2 className="h-3 w-3" />
-                  Pessoa Jurídica
-                </>
-              ) : (
-                <>
-                  <User className="h-3 w-3" />
-                  Pessoa Física
-                </>
-              )}
-            </span>
-          )}
         </div>
         <div className="flex items-center gap-2">
           {guiasPagas > 0 && (
@@ -209,7 +183,9 @@ export const ISSGuidesSection = memo(({ request, viewContext }: ISSGuidesSection
           <thead className="bg-neutral-50 border-b border-neutral-200">
             <tr>
               <th className="px-2 py-1.5 text-left font-semibold text-neutral-600">#</th>
-              <th className="px-2 py-1.5 text-left font-semibold text-neutral-600">Competência</th>
+              {issData.tipoISS === 'ISS_PROPRIO' && issData.guias.some(g => g.pessoaTipo) && (
+                <th className="px-2 py-1.5 text-center font-semibold text-neutral-600">Tipo</th>
+              )}
               <th className="px-2 py-1.5 text-right font-semibold text-neutral-600">Valor</th>
               <th className="px-2 py-1.5 text-left font-semibold text-neutral-600">Vencimento</th>
               <th className="px-2 py-1.5 text-center font-semibold text-neutral-600">Status</th>
@@ -227,9 +203,24 @@ export const ISSGuidesSection = memo(({ request, viewContext }: ISSGuidesSection
               return (
                 <tr key={guia.numero} className={`hover:bg-neutral-50 transition-colors ${isPaid ? 'bg-green-50/50' : ''}`}>
                   <td className="px-2 py-1.5 font-medium text-neutral-500">{guia.numero}</td>
-                  <td className="px-2 py-1.5 font-medium text-neutral-800">
-                    {guia.competenciaMes}/{guia.competenciaAno}
-                  </td>
+                  {issData.tipoISS === 'ISS_PROPRIO' && issData.guias.some(g => g.pessoaTipo) && (
+                    <td className="px-2 py-1.5 text-center">
+                      {guia.pessoaTipo && (
+                        <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-medium ${
+                          guia.pessoaTipo === 'PJ' 
+                            ? 'bg-blue-100 text-blue-700' 
+                            : 'bg-purple-100 text-purple-700'
+                        }`}>
+                          {guia.pessoaTipo === 'PJ' ? (
+                            <Building2 className="h-2.5 w-2.5" />
+                          ) : (
+                            <User className="h-2.5 w-2.5" />
+                          )}
+                          {guia.pessoaTipo}
+                        </span>
+                      )}
+                    </td>
+                  )}
                   <td className={`px-2 py-1.5 text-right font-semibold ${isPaid ? 'text-green-700' : 'text-neutral-800'}`}>
                     {guia.valorFormatted}
                   </td>

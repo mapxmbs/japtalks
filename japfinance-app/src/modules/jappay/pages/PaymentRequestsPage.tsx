@@ -12,7 +12,7 @@ import { CurrencyInput } from '../../../components/ui/CurrencyInput';
 import { Tooltip } from '../../../components/ui/Tooltip';
 import { validateCNPJ, applyCnpjMask as applyCnpjMaskUtil, debounce, validateAgency, validateAccount } from '../../../utils/validators';
 import { BatchItemsList } from '../../../components/requests/BatchItemsList';
-import { ISSGuidesList, ISSGuideItem, ISSType, ISSPessoaTipo } from '../../../components/requests/ISSGuidesList';
+import { ISSGuidesList, ISSGuideItem, ISSType } from '../../../components/requests/ISSGuidesList';
 import {
   CreatePaymentRequestPayload,
   ListPaymentRequestsQuery,
@@ -193,7 +193,6 @@ export const PaymentRequestsPage = () => {
   
   // Estados para guias de ISS (inline no formulário)
   const [issGuias, setIssGuias] = useState<ISSGuideItem[]>([]);
-  const [issPessoaTipo, setIssPessoaTipo] = useState<ISSPessoaTipo>('PJ');
 
   const {
     register,
@@ -501,7 +500,6 @@ export const PaymentRequestsPage = () => {
     setCnpjError('');
     setInstallmentsError('');
     setIssGuias([]); // Limpar guias de ISS
-    setIssPessoaTipo('PJ');
   };
 
   // Carregar itens quando centro de custo mudar (carregar todos inicialmente)
@@ -1155,14 +1153,13 @@ export const PaymentRequestsPage = () => {
       let anexosIds = uploadedFiles.map((f) => f.id);
       
       if (isISSItem && issGuias.length > 0) {
-        const tipoISS = isISSProprio 
-          ? `ISS Próprio (${issPessoaTipo === 'PF' ? 'Pessoa Física' : 'Pessoa Jurídica'})` 
-          : 'ISS Retido';
+        const tipoISS = isISSProprio ? 'ISS Próprio' : 'ISS Retido';
         
         const guiasDetalhes = issGuias.map((g, i) => {
           const mesLabel = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'][g.competenciaMes];
           const venc = g.vencimento ? new Date(g.vencimento + 'T12:00:00').toLocaleDateString('pt-BR') : 'N/D';
-          return `${i + 1}. Comp: ${mesLabel}/${g.competenciaAno} | Valor: R$ ${g.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} | Venc: ${venc}${g.linhaDigitavel ? ` | Linha: ${g.linhaDigitavel.substring(0, 20)}...` : ''}`;
+          const pessoaTipoLabel = isISSProprio && g.pessoaTipo ? (g.pessoaTipo === 'PF' ? ' (PF)' : ' (PJ)') : '';
+          return `${i + 1}.${pessoaTipoLabel} Comp: ${mesLabel}/${g.competenciaAno} | Valor: R$ ${g.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} | Venc: ${venc}`;
         }).join('\n');
         
         descricaoFinal = `${tipoISS}\n\nGuias (${issGuias.length}) - Cada guia é uma parcela com vencimento próprio:\n${guiasDetalhes}${descricaoFinal ? `\n\nObservações:\n${descricaoFinal}` : ''}`;
@@ -2605,10 +2602,9 @@ export const PaymentRequestsPage = () => {
             <div className="space-y-4 pb-4 border-b border-neutral-200">
               <ISSGuidesList
                 issType={issItemInfo.type}
-                pessoaTipo={issItemInfo.type === 'ISS_PROPRIO' ? issPessoaTipo : undefined}
-                onPessoaTipoChange={issItemInfo.type === 'ISS_PROPRIO' ? setIssPessoaTipo : undefined}
                 guias={issGuias}
                 onChange={setIssGuias}
+                expenseUnits={expenseUnits}
               />
             </div>
           )}
@@ -2637,8 +2633,8 @@ export const PaymentRequestsPage = () => {
             )}
             </label>
 
-            {/* Seção de Parcelas */}
-            {['CARD', 'PIX', 'BOLETO', 'TRANSFER'].includes(selectedPaymentMethod || '') && (
+            {/* Seção de Parcelas - Ocultar quando for ISS (parcelas vêm automaticamente das guias) */}
+            {['CARD', 'PIX', 'BOLETO', 'TRANSFER'].includes(selectedPaymentMethod || '') && !isISSItem && (
             <div className="border-t border-gray-200 pt-4">
               <h3 className="text-sm font-medium text-gray-900 mb-4 flex items-center gap-2">
                 Parcelamento {
