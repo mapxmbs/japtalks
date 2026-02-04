@@ -2702,13 +2702,15 @@ export class JAPFinanceService {
         await linkAttachments(data.attachmentIds, id, tx);
       }
 
-      // Se a solicitação foi reprovada no compliance e está sendo editada,
-      // voltar para o status apropriado baseado na revalidação orçamentária (se houver)
+      // Se a solicitação estava pendente ou rejeitada no compliance e está sendo editada,
+      // manter/voltar para COMPLIANCE_PENDING para nova análise
       // Exceto se for apenas atualização de invoiceLaunched
-      if (existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED && 
-          !isOnlyInvoiceLaunchedUpdate) {
+      const wasInComplianceReview = existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED || 
+                                     existing.status === PaymentRequestStatus.COMPLIANCE_PENDING;
+      
+      if (wasInComplianceReview && !isOnlyInvoiceLaunchedUpdate) {
         // Se houve revalidação orçamentária e foi rejeitada, ir para BUDGET_REJECTED
-        // Caso contrário, voltar para COMPLIANCE_PENDING
+        // Caso contrário, manter/voltar para COMPLIANCE_PENDING
         if (budgetEvaluationResult === PaymentBudgetStatus.REJECTED) {
           updateData.status = PaymentRequestStatus.BUDGET_REJECTED;
         } else {
@@ -2722,9 +2724,11 @@ export class JAPFinanceService {
       include: PAYMENT_REQUEST_INCLUDE
     });
     
-    // Notificar usuários de compliance se voltou para COMPLIANCE_PENDING após edição
-    if (existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED && 
-        updated.status === PaymentRequestStatus.COMPLIANCE_PENDING) {
+    // Notificar usuários de compliance se solicitação estava em revisão de compliance e foi editada
+    // Inclui tanto COMPLIANCE_REJECTED quanto COMPLIANCE_PENDING
+    if (wasInComplianceReview && 
+        updated.status === PaymentRequestStatus.COMPLIANCE_PENDING &&
+        !isOnlyInvoiceLaunchedUpdate) {
       try {
         const complianceUserIds = await NotificationService.getComplianceUsers('jappay');
         const requester = await tx.user.findUnique({
@@ -2733,10 +2737,11 @@ export class JAPFinanceService {
         });
         
         if (complianceUserIds.length > 0) {
+          const wasRejected = existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED;
           await NotificationService.createBulkNotifications(
             complianceUserIds,
-            'Solicitação editada aguardando Compliance',
-            `Solicitação #${updated.id.substring(0, 8)} de ${requester?.name || 'Usuário'} foi editada e aguarda nova análise de compliance. Valor: R$ ${Number(updated.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+            wasRejected ? 'Solicitação corrigida aguardando Compliance' : 'Solicitação editada aguardando nova análise',
+            `Solicitação #${updated.id.substring(0, 8)} de ${requester?.name || 'Usuário'} foi ${wasRejected ? 'corrigida após reprovação' : 'editada'} e aguarda ${wasRejected ? 'nova' : ''} análise de compliance. Valor: R$ ${Number(updated.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
             'action',
             {
               resourceType: 'payment_request',
@@ -2756,13 +2761,19 @@ export class JAPFinanceService {
       const statusChanged = finalStatus !== existing.status;
       
       if (statusChanged) {
-        // Mensagem mais específica quando volta para compliance ou orçamento após reprovação
+        // Mensagem mais específica quando volta para compliance ou orçamento após reprovação/pendência
         let notes = 'Solicitação atualizada pelo usuário.';
         if (existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED) {
           if (finalStatus === PaymentRequestStatus.COMPLIANCE_PENDING) {
             notes = 'Solicitação editada após reprovação em compliance. Retornando para revisão.';
           } else if (finalStatus === PaymentRequestStatus.BUDGET_REJECTED) {
             notes = 'Solicitação editada após reprovação em compliance. Revalidação orçamentária resultou em rejeição.';
+          }
+        } else if (existing.status === PaymentRequestStatus.COMPLIANCE_PENDING) {
+          if (finalStatus === PaymentRequestStatus.COMPLIANCE_PENDING) {
+            notes = 'Solicitação editada enquanto aguardava análise de compliance. Aguardando nova revisão.';
+          } else if (finalStatus === PaymentRequestStatus.BUDGET_REJECTED) {
+            notes = 'Solicitação editada enquanto aguardava compliance. Revalidação orçamentária resultou em rejeição.';
           }
         }
         
