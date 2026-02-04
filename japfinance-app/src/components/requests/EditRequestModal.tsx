@@ -11,7 +11,7 @@ import { japFinanceApi, costCentersApi } from '../../services/japFinanceApi';
 import { PaymentRequest, UpdatePaymentRequestPayload, PaymentRequestType } from '../../services/types';
 import { getDueDateLabel } from '../../utils/transformers';
 import { getUser } from '@japhub/shared';
-import { debounce } from '../../utils/validators';
+import { debounce, validateCPF, applyCpfMask, validateCNPJ } from '../../utils/validators';
 
 interface CostCenter {
   id: string;
@@ -67,6 +67,8 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
       supplierName: request?.supplierName || '',
       supplierCnpj: request?.supplierCnpj || '',
       documentNumber: request?.documentNumber || '',
+      physicalPersonName: request?.physicalPersonName || '',
+      cpf: request?.cpf || '',
       description: request?.description || '',
       budgetRequired: request?.budgetRequired ?? true,
       departmentId: request?.departmentId || '',
@@ -114,6 +116,8 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
     if (isOpen && request) {
       // Formatar CNPJ se existir
       const formattedCnpj = request.supplierCnpj ? applyCnpjMask(request.supplierCnpj) : '';
+      // Formatar CPF se existir
+      const formattedCpf = request.cpf ? applyCpfMask(request.cpf) : '';
       
       // Se for "Compras e gastos 2025", usar o ID especial
       const departmentId = isComprasGastos2025 ? 'COMPRAS_GASTOS_2025' : (request.departmentId || '');
@@ -125,6 +129,8 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         supplierName: request.supplierName || '',
         supplierCnpj: formattedCnpj,
         documentNumber: request.documentNumber || '',
+        physicalPersonName: request.physicalPersonName || '',
+        cpf: formattedCpf,
         description: request.description || '',
         budgetRequired: request.budgetRequired ?? true,
         departmentId: departmentId,
@@ -362,6 +368,8 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         supplierCnpj: payload.supplierCnpj ? payload.supplierCnpj.replace(/[^\d]/g, '') : undefined,
         supplierName: cleanValue(payload.supplierName),
         documentNumber: cleanValue(payload.documentNumber?.trim()),
+        physicalPersonName: cleanValue((payload as any).physicalPersonName),
+        cpf: (payload as any).cpf ? (payload as any).cpf.replace(/[^\d]/g, '') : undefined,
         description: cleanValue(payload.description),
         attachmentIds: uploadedFiles.map((f) => f.id),
         budgetRequired: true, // Sempre requer validação orçamentária
@@ -601,10 +609,45 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
             {(() => {
               const itemNormalized = watch('item')?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
               const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
+              const isRPA = itemNormalized.includes('RPA');
               
               // Para EMPRÉSTIMO COLABORADORES: não mostrar campos de fornecedor/CNPJ
               if (isEmprestimoColaboradores) {
                 return null;
+              }
+              
+              // Para RPA: mostrar campos de pessoa física e CPF
+              if (isRPA) {
+                return (
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <label className="flex flex-col gap-1 text-sm">
+                      <span>Nome da pessoa física</span>
+                      <input
+                        type="text"
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        placeholder="Nome completo"
+                        {...register('physicalPersonName' as any)}
+                      />
+                    </label>
+
+                    <label className="flex flex-col gap-1 text-sm">
+                      <span>CPF</span>
+                      <input
+                        type="text"
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        placeholder="000.000.000-00"
+                        maxLength={14}
+                        {...register('cpf' as any, { 
+                          onChange: (e) => {
+                            const maskedValue = applyCpfMask(e.target.value);
+                            e.target.value = maskedValue;
+                            setValue('cpf' as any, maskedValue);
+                          }
+                        })}
+                      />
+                    </label>
+                  </div>
+                );
               }
               
               // Para outros itens: mostrar campos normalmente

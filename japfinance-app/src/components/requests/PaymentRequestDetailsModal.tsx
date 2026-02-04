@@ -5,7 +5,7 @@ import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
 import { StatusBadge } from '../ui/StatusBadge';
 import { LazyImage } from '../ui/LazyImage';
-import { formatCurrencyBRL, formatCNPJ, getDueDateLabel, formatDateLocal } from '../../utils/transformers';
+import { formatCurrencyBRL, formatCNPJ, formatCPF, getDueDateLabel, formatDateLocal } from '../../utils/transformers';
 import { filesApi, japFinanceApi } from '../../services/japFinanceApi';
 import toast from 'react-hot-toast';
 import { getBudgetStatusStyle, getComplianceStatusStyle } from '../../utils/status';
@@ -748,28 +748,55 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             </div>
           </div>
 
-          ${(currentRequest.supplierName || currentRequest.supplierCnpj || currentRequest.documentNumber) ? `
+          ${(currentRequest.supplierName || currentRequest.supplierCnpj || currentRequest.documentNumber || currentRequest.physicalPersonName || currentRequest.cpf) ? `
           <div class="section">
-            <div class="section-title">Fornecedor e Documentação</div>
+            <div class="section-title">${(() => {
+              const itemNormalized = currentRequest.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+              return itemNormalized.includes('RPA') ? 'Dados do Autônomo (RPA)' : 'Fornecedor e Documentação';
+            })()}</div>
             <div class="info-grid">
-              ${currentRequest.supplierName ? `
-              <div class="info-item">
-                <div class="info-label">Fornecedor</div>
-                <div class="info-value">${escapeHtml(currentRequest.supplierName)}</div>
-              </div>
-              ` : ''}
-              ${currentRequest.supplierCnpj ? `
-              <div class="info-item">
-                <div class="info-label">CNPJ</div>
-                <div class="info-value">${formatCNPJ(currentRequest.supplierCnpj)}</div>
-              </div>
-              ` : ''}
-              ${currentRequest.documentNumber ? `
-              <div class="info-item">
-                <div class="info-label">Número do Documento</div>
-                <div class="info-value">${escapeHtml(currentRequest.documentNumber)}</div>
-              </div>
-              ` : ''}
+              ${(() => {
+                const itemNormalized = currentRequest.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+                const isRPA = itemNormalized.includes('RPA');
+                
+                if (isRPA) {
+                  return `
+                    ${currentRequest.physicalPersonName ? `
+                    <div class="info-item">
+                      <div class="info-label">Pessoa Física</div>
+                      <div class="info-value">${escapeHtml(currentRequest.physicalPersonName)}</div>
+                    </div>
+                    ` : ''}
+                    ${currentRequest.cpf ? `
+                    <div class="info-item">
+                      <div class="info-label">CPF</div>
+                      <div class="info-value">${formatCPF(currentRequest.cpf)}</div>
+                    </div>
+                    ` : ''}
+                  `;
+                } else {
+                  return `
+                    ${currentRequest.supplierName ? `
+                    <div class="info-item">
+                      <div class="info-label">Fornecedor</div>
+                      <div class="info-value">${escapeHtml(currentRequest.supplierName)}</div>
+                    </div>
+                    ` : ''}
+                    ${currentRequest.supplierCnpj ? `
+                    <div class="info-item">
+                      <div class="info-label">CNPJ</div>
+                      <div class="info-value">${formatCNPJ(currentRequest.supplierCnpj)}</div>
+                    </div>
+                    ` : ''}
+                    ${currentRequest.documentNumber ? `
+                    <div class="info-item">
+                      <div class="info-label">Número do Documento</div>
+                      <div class="info-value">${escapeHtml(currentRequest.documentNumber)}</div>
+                    </div>
+                    ` : ''}
+                  `;
+                }
+              })()}
             </div>
             ${currentRequest.invoiceLaunched !== undefined ? `
             <div style="margin-top: 15px; padding: 10px; background: ${currentRequest.invoiceLaunched ? '#d1fae5' : '#fef3c7'}; border-radius: 6px;">
@@ -1221,32 +1248,61 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             </div>
           </div>
 
-        {/* Informações do Fornecedor (se aplicável) */}
-        {(currentRequest.supplierName || currentRequest.supplierCnpj || currentRequest.documentNumber) && (
+        {/* Informações do Fornecedor ou RPA (se aplicável) */}
+        {(currentRequest.supplierName || currentRequest.supplierCnpj || currentRequest.documentNumber || currentRequest.physicalPersonName || currentRequest.cpf) && (
           <div className="rounded-xl border border-neutral-200 bg-white p-5">
-            <h3 className="mb-4 font-semibold text-japhub-black flex items-center gap-2">
-              <Building2 className="h-5 w-5 text-info-600" />
-              Fornecedor e Documentação
-            </h3>
-            <div className="grid gap-4 md:grid-cols-3">
-            {currentRequest.supplierName && (
-                <div>
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Fornecedor</p>
-                  <p className="text-sm font-semibold text-japhub-black">{currentRequest.supplierName}</p>
-              </div>
-            )}
-            {currentRequest.supplierCnpj && (
-                <div>
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">CNPJ</p>
-                  <p className="text-sm font-semibold text-japhub-black">{formatCNPJ(currentRequest.supplierCnpj)}</p>
-              </div>
-            )}
-            {currentRequest.documentNumber && (
-                <div>
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Número do Documento</p>
-                  <p className="text-sm font-semibold text-japhub-black">{currentRequest.documentNumber}</p>
-              </div>
-            )}
+            {(() => {
+              const itemNormalized = currentRequest.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+              const isRPA = itemNormalized.includes('RPA');
+              
+              return (
+                <>
+                  <h3 className="mb-4 font-semibold text-japhub-black flex items-center gap-2">
+                    <Building2 className="h-5 w-5 text-info-600" />
+                    {isRPA ? 'Dados do Autônomo (RPA)' : 'Fornecedor e Documentação'}
+                  </h3>
+                  <div className="grid gap-4 md:grid-cols-3">
+                    {isRPA ? (
+                      <>
+                        {currentRequest.physicalPersonName && (
+                          <div>
+                            <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Pessoa Física</p>
+                            <p className="text-sm font-semibold text-japhub-black">{currentRequest.physicalPersonName}</p>
+                          </div>
+                        )}
+                        {currentRequest.cpf && (
+                          <div>
+                            <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">CPF</p>
+                            <p className="text-sm font-semibold text-japhub-black">{formatCPF(currentRequest.cpf)}</p>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {currentRequest.supplierName && (
+                          <div>
+                            <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Fornecedor</p>
+                            <p className="text-sm font-semibold text-japhub-black">{currentRequest.supplierName}</p>
+                          </div>
+                        )}
+                        {currentRequest.supplierCnpj && (
+                          <div>
+                            <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">CNPJ</p>
+                            <p className="text-sm font-semibold text-japhub-black">{formatCNPJ(currentRequest.supplierCnpj)}</p>
+                          </div>
+                        )}
+                        {currentRequest.documentNumber && (
+                          <div>
+                            <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Número do Documento</p>
+                            <p className="text-sm font-semibold text-japhub-black">{currentRequest.documentNumber}</p>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </>
+              );
+            })()}
             </div>
             
             {/* Status NF Lançada */}

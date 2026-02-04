@@ -10,7 +10,7 @@ import { useModulePermissions } from '../../../contexts/ModulePermissionContext'
 import { FileUpload, UploadedFile } from '../../../components/ui/FileUpload';
 import { CurrencyInput } from '../../../components/ui/CurrencyInput';
 import { Tooltip } from '../../../components/ui/Tooltip';
-import { validateCNPJ, applyCnpjMask as applyCnpjMaskUtil, debounce, validateAgency, validateAccount } from '../../../utils/validators';
+import { validateCNPJ, applyCnpjMask as applyCnpjMaskUtil, validateCPF, applyCpfMask, debounce, validateAgency, validateAccount } from '../../../utils/validators';
 import { BatchItemsList } from '../../../components/requests/BatchItemsList';
 import {
   CreatePaymentRequestPayload,
@@ -231,6 +231,7 @@ export const PaymentRequestsPage = () => {
   const isAlreadyPaid = watch('isAlreadyPaid' as any) as boolean | undefined;
   const selectedPaymentMethod = watch('paymentMethod');
   const [cnpjError, setCnpjError] = useState<string>('');
+  const [cpfError, setCpfError] = useState<string>('');
   const [installmentsError, setInstallmentsError] = useState<string>('');
 
   // Buscar centros de custo
@@ -461,6 +462,7 @@ export const PaymentRequestsPage = () => {
     setInstallmentPattern('');
     setInstallmentDueDateOverrides(new Map()); // Limpar overrides de vencimento
     setCnpjError('');
+    setCpfError('');
     setInstallmentsError('');
   };
 
@@ -1905,6 +1907,7 @@ export const PaymentRequestsPage = () => {
             const departmentNormalized = selectedDepartmentName ? selectedDepartmentName.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') : '';
             const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
             const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
+            const isRPA = itemNormalized.includes('RPA');
             const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
             const isDPMSM = departmentNormalized.includes('DP') && departmentNormalized.includes('MSM');
             const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
@@ -1917,6 +1920,87 @@ export const PaymentRequestsPage = () => {
             const shouldHideSupplierFields = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura);
             const shouldMakeSupplierOptional = isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isFiscalJapura || isFiscalMSM;
             const isUnaccountedExpense = watch('isUnaccountedExpense') || false;
+            
+            // Para RPA: mostrar campos de pessoa física e CPF
+            if (isRPA) {
+              return (
+                <div className="space-y-4 pb-4 border-b border-neutral-200">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider flex items-center gap-2">
+                      👤 Dados do Autônomo (RPA)
+                    </h3>
+                  </div>
+                  
+                  <div className="p-3 bg-info-50 rounded-lg border border-info-200 flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 text-info-600 mt-0.5 flex-shrink-0" />
+                    <p className="text-xs text-info-700">
+                      Para <strong>RPA (Recibo de Pagamento a Autônomo)</strong>, preencha os dados da pessoa física ao invés de fornecedor.
+                    </p>
+                  </div>
+
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span className="flex items-center gap-2">
+                      Nome da pessoa física *
+                      <Tooltip content="Nome completo da pessoa física (autônomo)" />
+                    </span>
+                    <input
+                      type="text"
+                      className={`rounded-xl border ${(errors as any).physicalPersonName ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                      placeholder="Nome completo"
+                      {...register('physicalPersonName' as any, { 
+                        required: 'Nome da pessoa física é obrigatório para RPA'
+                      })}
+                    />
+                    {(errors as any).physicalPersonName && (
+                      <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                        <AlertCircle className="h-3 w-3" />
+                        {(errors as any).physicalPersonName.message as string}
+                      </span>
+                    )}
+                  </label>
+
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span className="flex items-center gap-2">
+                      CPF *
+                      <Tooltip content="CPF com dígitos verificadores válidos" />
+                    </span>
+                    <input
+                      type="text"
+                      className={`rounded-xl border ${cpfError ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                      placeholder="000.000.000-00"
+                      maxLength={14}
+                      {...register('cpf' as any, { 
+                        required: 'CPF é obrigatório para RPA',
+                        onChange: (e) => {
+                          const maskedValue = applyCpfMask(e.target.value);
+                          e.target.value = maskedValue;
+                          setValue('cpf' as any, maskedValue);
+                          // Validar CPF ao digitar apenas se estiver completo
+                          if (maskedValue.length === 0) {
+                            setCpfError('');
+                          } else if (maskedValue.length === 14) {
+                            if (!validateCPF(maskedValue)) {
+                              setCpfError('CPF inválido');
+                            } else {
+                              setCpfError('');
+                            }
+                          } else if (maskedValue.length > 0) {
+                            // Limpar erro se ainda está digitando
+                            setCpfError('');
+                          }
+                        }
+                      })}
+                    />
+                    {cpfError && (
+                      <span className="flex items-center gap-1 text-xs text-error-600">
+                        <AlertCircle className="h-3 w-3" />
+                        {cpfError}
+                      </span>
+                    )}
+                  </label>
+                </div>
+              );
+            }
             
             if (shouldHideSupplierFields) {
               // Para EMPRÉSTIMO COLABORADORES ou LIQUIDO RESCISÕES no DP Japurá: mostrar apenas número do documento
