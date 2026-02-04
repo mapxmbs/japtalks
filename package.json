@@ -33,7 +33,6 @@
     "interna"
   ],
   "author": "Equipe Japurá Pneus",
-  "license": "MIT",
   "devDependencies": {
     "concurrently": "^8.2.2"
   },
