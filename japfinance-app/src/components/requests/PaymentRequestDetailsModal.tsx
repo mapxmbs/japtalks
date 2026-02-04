@@ -1303,7 +1303,6 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 </>
               );
             })()}
-            </div>
             
             {/* Status NF Lançada */}
             {currentRequest.invoiceLaunched !== undefined && (
@@ -1333,8 +1332,8 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 </div>
               </div>
             )}
-              </div>
-            )}
+          </div>
+        )}
 
         {/* Informações Complementares */}
         {(() => {
