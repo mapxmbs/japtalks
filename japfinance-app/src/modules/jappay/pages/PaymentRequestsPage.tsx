@@ -935,11 +935,12 @@ export const PaymentRequestsPage = () => {
         return;
       }
 
-      // Verificar se o item é "EMPRÉSTIMO COLABORADORES" ou "LIQUIDO RESCISÕES" no DP Japurá (case-insensitive, sem acentos)
+      // Verificar se o item é "EMPRÉSTIMO COLABORADORES", "LIQUIDO RESCISÕES" no DP Japurá ou "RPA" (case-insensitive, sem acentos)
       const itemNormalized = payload.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
       const departmentNormalized = selectedDepartmentName ? selectedDepartmentName.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') : '';
       const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
       const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
+      const isRPA = itemNormalized.includes('RPA');
       const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
       const isDPMSM = departmentNormalized.includes('DP') && departmentNormalized.includes('MSM');
       const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
@@ -950,7 +951,7 @@ export const PaymentRequestsPage = () => {
       // Verificar se é departamento Fiscal Japurá ou Fiscal MSM
       const isFiscalJapura = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('JAPURA');
       const isFiscalMSM = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('MSM');
-      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isCardPayment || isFiscalJapura || isFiscalMSM;
+      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isRPA || isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isCardPayment || isFiscalJapura || isFiscalMSM;
 
       // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, IMPOSTOS FEDERAIS/FGTS no DP Japurá/MSM, Fiscal Japurá/MSM ou pagamento com cartão de crédito)
       if (!shouldSkipSupplierValidation) {
@@ -975,6 +976,24 @@ export const PaymentRequestsPage = () => {
         }
       }
 
+      // Validar campos RPA (pessoa física e CPF são obrigatórios quando é RPA)
+      if (isRPA) {
+        if (!payload.physicalPersonName || !payload.physicalPersonName.trim()) {
+          toast.error('Nome da pessoa física é obrigatório para RPA');
+          return;
+        }
+        if (!payload.cpf || !payload.cpf.trim()) {
+          toast.error('CPF é obrigatório para RPA');
+          return;
+        }
+        // Validar CPF
+        if (!validateCPF(payload.cpf)) {
+          setCpfError('CPF inválido. Verifique os dígitos verificadores.');
+          toast.error('CPF inválido. Verifique os dígitos verificadores.');
+          return;
+        }
+        setCpfError('');
+      }
 
       // Validar parcelas
       if (installmentType !== 'single' && installments.length === 0) {
@@ -1076,10 +1095,13 @@ export const PaymentRequestsPage = () => {
         requestType: 'SUPPLIER' as const, // Sempre SUPPLIER para JAPPAY
         amount: Number(payload.amount),
         dueDate: finalDueDateValue,
-        // Para EMPRÉSTIMO COLABORADORES, não enviar fornecedor e CNPJ
-        supplierName: isEmprestimoColaboradores ? undefined : (payload.supplierName?.trim() || undefined),
-        supplierCnpj: isEmprestimoColaboradores ? undefined : (payload.supplierCnpj?.replace(/[^\d]/g, '') || undefined),
-        documentNumber: payload.documentNumber?.trim() || undefined,
+        // Para EMPRÉSTIMO COLABORADORES ou RPA, não enviar fornecedor e CNPJ
+        supplierName: (isEmprestimoColaboradores || isRPA) ? undefined : (payload.supplierName?.trim() || undefined),
+        supplierCnpj: (isEmprestimoColaboradores || isRPA) ? undefined : (payload.supplierCnpj?.replace(/[^\d]/g, '') || undefined),
+        documentNumber: (isRPA) ? undefined : (payload.documentNumber?.trim() || undefined),
+        // Campos RPA
+        physicalPersonName: isRPA ? (payloadAny.physicalPersonName?.trim() || undefined) : undefined,
+        cpf: isRPA ? (payloadAny.cpf?.replace(/[^\d]/g, '') || undefined) : undefined,
         attachmentIds: uploadedFiles.map((f) => f.id),
         budgetRequired: true, // Sempre requer validação orçamentária
         // Novos campos
