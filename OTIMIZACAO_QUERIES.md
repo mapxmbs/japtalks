@@ -1,5 +1,7 @@
 # Análise de Performance e Otimizações Recomendadas
 
+Análise detalhada dos problemas de performance (23 queries, endpoints lentos) e das soluções recomendadas. As otimizações foram implementadas; ver `RESUMO_OTIMIZACOES.md` para o que está em uso e `INSTRUCOES_OTIMIZACAO.md` para aplicar/validar em novo ambiente.
+
 ## 📊 Problemas Identificados
 
 ### 1. **Endpoint `/dashboard/metrics` - CRÍTICO** ⚠️

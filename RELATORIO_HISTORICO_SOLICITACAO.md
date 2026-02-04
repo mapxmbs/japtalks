@@ -1,17 +1,20 @@
 # Relatório de Análise: Histórico de Solicitação
 
 **Data:** 2025-01-27  
+**Atualizado:** As correções abaixo foram **implementadas**. Este documento permanece como referência da análise e do desenho do histórico.  
 **Objetivo:** Verificar se todas as ações do usuário dentro da solicitação estão sendo registradas no histórico
 
 ---
 
 ## 📋 Resumo Executivo
 
-O sistema de histórico de solicitação (`PaymentStatusHistory`) **NÃO está capturando todas as ações** realizadas pelos usuários. Especificamente, as seguintes ações não estão gerando registros no histórico:
+**Status atual:** As lacunas identificadas em 2025-01-27 **já foram corrigidas**. O sistema de histórico (`PaymentStatusHistory`) agora registra:
 
-1. ❌ **Anexo de comprovantes** (em Pagamentos Realizados)
-2. ❌ **Alteração do campo "Lançar Nota" (invoiceLaunched)**
-3. ⚠️ **Algumas edições menores** podem não estar sendo registradas
+1. ✅ **Anexo de comprovantes** – implementado em `fileService.ts` (após upload com `paymentRequestId`)
+2. ✅ **Alteração de "Lançar Nota" (invoiceLaunched)** – implementado em `paymentRequestService.ts` (`invoiceLaunchedChanged` + nota no histórico)
+3. ✅ **Exclusão de comprovante** – implementado em `fileService.ts` (ao deletar arquivo associado à solicitação)
+
+O restante do documento descreve a **análise original** e as **recomendações que já foram aplicadas**.
 
 ---
 
@@ -32,7 +35,7 @@ O histórico é exibido através do componente `PaymentRequestHistoryModal` que 
 
 ### 2. Problemas Identificados
 
-#### ❌ Problema 1: Anexo de Comprovantes NÃO gera histórico
+#### ~~❌~~ ✅ Problema 1: Anexo de Comprovantes (CORRIGIDO)
 
 **Onde acontece:**
 - Página: `AccountsPaidPage.tsx` (Pagamentos Realizados)
@@ -44,7 +47,7 @@ O histórico é exibido através do componente `PaymentRequestHistoryModal` que 
 2. Arquivos são enviados via `filesApi.upload()`
 3. Backend processa em `FileService.uploadFile()` (`backend/src/services/fileService.ts`)
 4. Arquivo é salvo no banco na tabela `files` com `paymentRequestId` ou `paymentScheduleId`
-5. **NENHUM registro é criado em `PaymentStatusHistory`**
+5. **Registro é criado em `PaymentStatusHistory`** (implementado em `fileService.ts` ~linhas 188-224)
 
 **Código relevante:**
 ```typescript
@@ -61,17 +64,14 @@ const fileRecord = await prisma.file.create({
     paymentScheduleId: options?.paymentScheduleId ?? null,
   },
 });
-// ❌ NÃO há criação de PaymentStatusHistory aqui
+// ✅ Agora há criação de PaymentStatusHistory quando options.paymentRequestId existe
 ```
 
-**Impacto:** Quando um usuário anexa um comprovante, não há registro no histórico indicando:
-- Quem anexou o arquivo
-- Quando foi anexado
-- Qual arquivo foi anexado
+**Impacto (resolvido):** O histórico agora registra quem anexou, quando e o nome/tamanho do arquivo.
 
 ---
 
-#### ❌ Problema 2: Alteração de "Lançar Nota" (invoiceLaunched) NÃO gera histórico
+#### ~~❌~~ ✅ Problema 2: Alteração de "Lançar Nota" (invoiceLaunched) (CORRIGIDO)
 
 **Onde acontece:**
 - Página: `AccountsPaidPage.tsx` (linha ~93)
@@ -83,7 +83,7 @@ const fileRecord = await prisma.file.create({
 2. Frontend chama `japFinanceApi.updateRequest()` com `{ invoiceLaunched: true/false }`
 3. Backend processa em `updatePaymentRequest()` (`paymentRequestService.ts`, linha ~1760)
 4. Campo `invoiceLaunched` é atualizado no banco
-5. **NENHUM registro é criado em `PaymentStatusHistory`** quando apenas `invoiceLaunched` é alterado
+5. **Registro é criado** quando `invoiceLaunched` é alterado (`invoiceLaunchedChanged` em `paymentRequestService.ts` ~linhas 2425, 2752-2761)
 
 **Código relevante:**
 ```typescript
@@ -96,29 +96,26 @@ const hasSignificantChanges = amountChanged || costCenterChanged ||
                               (data as any).item !== undefined ||
                               (data as any).paymentMethod !== undefined ||
                               data.attachmentIds !== undefined;
-// ❌ invoiceLaunched NÃO está incluído em hasSignificantChanges
+// ✅ invoiceLaunched está incluído via invoiceLaunchedChanged
 
 // Linha ~2132
 } else if (amountChanged || costCenterChanged || hasSignificantChanges) {
   // Registrar histórico mesmo sem mudança de status se valores importantes mudaram
   await tx.paymentStatusHistory.create({...});
 }
-// ❌ Se apenas invoiceLaunched mudou, não entra neste bloco
+// ✅ Se apenas invoiceLaunched mudou, entra no bloco (invoiceLaunchedChanged)
 ```
 
-**Impacto:** Quando um usuário marca/desmarca "Nota Fiscal Lançada", não há registro no histórico indicando:
-- Quem alterou o status
-- Quando foi alterado
-- Valor anterior e novo valor
+**Impacto (resolvido):** O histórico registra quem alterou, quando e a nota "Nota Fiscal marcada/desmarcada como lançada".
 
 ---
 
-#### ⚠️ Problema 3: Outras ações podem não estar sendo registradas
+#### ⚠️ Problema 3: Outras ações (parcialmente coberto)
 
-**Ações que podem não estar gerando histórico:**
-- Edição de campos menores (quando não há mudança de status e não são considerados "significativos")
-- Anexo de documentos em outras páginas (não apenas comprovantes)
-- Exclusão de arquivos anexados
+**Situação atual:**
+- **Exclusão de arquivos anexados** – ✅ Implementada em `fileService.ts` (delete registra "Comprovante removido")
+- Edição de campos menores (fora da lista de "significativos") – continua sem registro específico
+- Anexo em outras páginas – mesmo fluxo de upload; se tiver `paymentRequestId`, gera histórico
 
 **Código relevante:**
 ```typescript
@@ -128,7 +125,7 @@ if (statusChanged) {
 } else if (amountChanged || costCenterChanged || hasSignificantChanges) {
   // ✅ Cria histórico
 }
-// ❌ Outras mudanças não criam histórico
+// Outras mudanças (fora da lista) não criam histórico
 ```
 
 ---
@@ -240,41 +237,35 @@ async function createHistoryEntry(
 
 ---
 
-## 📝 Resumo das Correções Necessárias
+## 📝 Resumo das Correções (status atual)
 
-| Ação | Status Atual | Correção Necessária | Prioridade |
-|------|--------------|---------------------|------------|
-| Anexo de comprovante | ❌ Não registra | Adicionar criação de `PaymentStatusHistory` em `FileService.uploadFile()` | 🔴 Alta |
-| Alteração de "Lançar Nota" | ❌ Não registra | Incluir `invoiceLaunched` em verificação de mudanças significativas | 🔴 Alta |
-| Exclusão de arquivo | ❓ Não verificado | Verificar e adicionar se necessário | 🟡 Média |
-| Outras edições menores | ⚠️ Parcial | Revisar lógica de `hasSignificantChanges` | 🟡 Média |
+| Ação | Status | Onde foi implementado |
+|------|--------|------------------------|
+| Anexo de comprovante | ✅ Implementado | `fileService.ts` ~linhas 188-224 |
+| Alteração de "Lançar Nota" | ✅ Implementado | `paymentRequestService.ts` ~2425, 2752-2761 |
+| Exclusão de arquivo | ✅ Implementado | `fileService.ts` ~404-431 |
+| Outras edições menores | ⚠️ Parcial | Continua só para mudanças "significativas" |
 
 ---
 
-## 🔧 Arquivos que Precisam ser Modificados
+## 🔧 Arquivos onde as correções foram aplicadas
 
 1. **`backend/src/services/fileService.ts`**
-   - Método: `uploadFile()`
-   - Adicionar criação de `PaymentStatusHistory` quando `paymentRequestId` estiver presente
+   - `uploadFile()`: cria `PaymentStatusHistory` quando `paymentRequestId` está presente
+   - Delete de arquivo: cria histórico "Comprovante removido" quando associado à solicitação
 
 2. **`backend/src/services/japfinance/paymentRequestService.ts`**
-   - Método: `updatePaymentRequest()`
-   - Incluir `invoiceLaunched` na verificação de mudanças significativas
-   - Adicionar lógica específica para registrar alteração de `invoiceLaunched`
-
-3. **`backend/src/routes/files.ts`** (opcional)
-   - Endpoint: `DELETE /api/files/:id`
-   - Considerar adicionar histórico quando arquivo de uma solicitação é deletado
+   - `updatePaymentRequest()`: `invoiceLaunchedChanged` incluído na condição e nota específica no histórico
 
 ---
 
 ## ✅ Conclusão
 
-O sistema de histórico está **funcionando parcialmente**. As principais ações (mudanças de status, edições significativas) estão sendo registradas, mas **ações importantes do dia a dia estão faltando**:
+O sistema de histórico está **com as lacunas principais corrigidas**. São registradas:
 
-- ❌ **Anexo de comprovantes** - Não registra quem anexou e quando
-- ❌ **Alteração de "Lançar Nota"** - Não registra quem alterou e quando
+- ✅ Mudanças de status e edições significativas
+- ✅ Anexo de comprovantes (quem, quando, arquivo)
+- ✅ Alteração de "Lançar Nota" (invoiceLaunched)
+- ✅ Exclusão de comprovante
 
-Essas lacunas dificultam o rastreamento completo das ações realizadas em uma solicitação, especialmente em processos de auditoria e acompanhamento.
-
-**Recomendação:** Implementar as correções sugeridas para garantir rastreabilidade completa de todas as ações realizadas nas solicitações de pagamento.
+Este relatório permanece como **referência da análise e do desenho** do histórico de solicitação. As recomendações da seção "Recomendações" já foram aplicadas no código.

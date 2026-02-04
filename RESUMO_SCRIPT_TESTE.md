@@ -1,5 +1,7 @@
 # ✅ Script de Teste Automatizado Criado
 
+Resumo de referência rápida para o script de testes do sistema de notificações. Arquivos e comando verificados em uso.
+
 ## 📦 Arquivos Criados
 
 1. **`backend/scripts/test-notifications.ts`**

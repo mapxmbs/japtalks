@@ -1,8 +1,10 @@
 # Checklist de Testes - Sistema de Notificações JAPPAY
 
+Checklist manual para validar notificações do fluxo de solicitações (JAPFinance/JAPPay). Rotas e cenários verificados em uso.
+
 ## 📋 Pré-requisitos
 - [ ] Backend rodando na porta 3001
-- [ ] Frontend rodando na porta 3000
+- [ ] **JAPFinance (japfinance-app)** rodando na porta 5176 — é o frontend onde as notificações aparecem
 - [ ] Usuário logado no sistema
 - [ ] Ter pelo menos 2 usuários diferentes (um para criar solicitações, outro para revisar)
 

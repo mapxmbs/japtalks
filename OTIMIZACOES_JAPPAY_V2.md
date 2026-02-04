@@ -1,6 +1,7 @@
 # Otimizações de Performance JAPPAY - V2
 **Data:** 27/01/2026  
-**Status:** ✅ Implementado e deployado
+**Status:** ✅ Parcialmente implementado  
+**Nota:** O limite de 500 para relatórios está aplicado em `SchedulingPage`; em outras páginas (ex.: `PaymentRequestsPage`, `PaymentRequestsTablePage`) o limite de relatório pode ainda ser 10.000. Contagens da Programação usam `/summary` (uma chamada). Verificar código atual para valores em cada página.
 
 ---
 

@@ -1,6 +1,7 @@
 # Diagnóstico - Problema com Endpoint /counts
 **Data:** 27/01/2026  
-**Status:** ❌ Revertido
+**Status:** ❌ Revertido  
+**Solução atual:** Contadores das abas (Scheduling, Compliance, etc.) usam o endpoint **`/summary`** existente (`summaryData.countsByStatus`), conforme Opção C abaixo.
 
 ---
 

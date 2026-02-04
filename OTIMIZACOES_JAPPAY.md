@@ -1,5 +1,7 @@
 # Otimizações de Performance do JAPPAY
 
+**Primeira leva** de otimizações (endpoint `/summary`, modo modal, índices). Para a segunda leva (limites de relatório, paginação), ver `OTIMIZACOES_JAPPAY_V2.md`.
+
 ## Resumo
 Implementadas otimizações focadas em reduzir tempo de carregamento de listagens e modais do JAPPAY, eliminando requisições redundantes e aplicando cache estratégico.
 

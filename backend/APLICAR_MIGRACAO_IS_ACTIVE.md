@@ -1,5 +1,7 @@
 # Aplicar Migração: is_active em expense_items
 
+O campo `is_active` já está no `schema.prisma` e no `prisma/sql/create_full_schema.sql`. Em **banco novo** (criado pelo schema completo ou `prisma migrate`), a coluna já existe. Use este guia só para **bancos antigos** que ainda não têm a coluna. Detalhes da solução em `SOLUCAO_SEM_CATEGORIA.md` (na raiz do JAPHub).
+
 ## ✅ O que foi implementado
 
 Esta migração adiciona soft-delete aos itens de despesa (`expense_items`), resolvendo o problema de solicitações antigas ficarem com "N/A / Sem categoria" quando uma planilha é reimportada.
@@ -21,26 +23,34 @@ Esta migração adiciona soft-delete aos itens de despesa (`expense_items`), res
    - Criação de solicitações usa `activeOnly=true` (mostra apenas última planilha)
    - Analytics usa fallback `itemCategory` quando `expenseItem` é null
 
-## 🔧 Como aplicar a migração SQL
+## 🔧 Como aplicar a migração SQL (só se a coluna ainda não existir)
 
-### Opção 1: Via pgAdmin ou outro cliente PostgreSQL
+Execute o SQL abaixo no banco (pgAdmin, psql, Supabase SQL Editor, etc.). O arquivo `prisma/migrations/add_is_active_to_expense_items.sql` pode não existir no repositório; use este bloco:
 
-1. Abra o pgAdmin ou seu cliente PostgreSQL preferido
-2. Conecte ao banco de dados `japhub`
-3. Abra o arquivo `backend/prisma/migrations/add_is_active_to_expense_items.sql`
-4. Execute o SQL completo
+```sql
+-- Adicionar coluna (ignora se já existir)
+ALTER TABLE expense_items ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true;
 
-### Opção 2: Via linha de comando (se psql estiver configurado)
-
-```bash
-# No diretório backend
-psql -U postgres -d japhub -f prisma/migrations/add_is_active_to_expense_items.sql
+-- Índices (ignora se já existirem)
+CREATE INDEX IF NOT EXISTS expense_items_is_active_idx ON expense_items(is_active);
+CREATE INDEX IF NOT EXISTS expense_items_cost_center_id_is_active_idx ON expense_items(cost_center_id, is_active);
 ```
 
-### Opção 3: Via Docker (se o PostgreSQL estiver em container)
+### Opção 1: Via pgAdmin ou cliente PostgreSQL
+1. Conecte ao banco
+2. Cole e execute o SQL acima
 
+### Opção 2: Via linha de comando (psql)
 ```bash
-docker exec -i <nome_container_postgres> psql -U postgres -d japhub < backend/prisma/migrations/add_is_active_to_expense_items.sql
+cd backend
+psql -U postgres -d japhub -c "ALTER TABLE expense_items ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true;"
+psql -U postgres -d japhub -c "CREATE INDEX IF NOT EXISTS expense_items_is_active_idx ON expense_items(is_active);"
+psql -U postgres -d japhub -c "CREATE INDEX IF NOT EXISTS expense_items_cost_center_id_is_active_idx ON expense_items(cost_center_id, is_active);"
+```
+
+### Opção 3: Via Docker
+```bash
+docker exec -i <nome_container_postgres> psql -U postgres -d japhub -c "ALTER TABLE expense_items ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true; CREATE INDEX IF NOT EXISTS expense_items_is_active_idx ON expense_items(is_active); CREATE INDEX IF NOT EXISTS expense_items_cost_center_id_is_active_idx ON expense_items(cost_center_id, is_active);"
 ```
 
 ## ✅ Verificar se a migração foi aplicada

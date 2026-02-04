@@ -1,5 +1,7 @@
 # 🚀 Guia Rápido de Testes - Sistema de Notificações
 
+Guia enxuto para validar notificações (API, fluxo e checklist visual). Para checklist completo por tipo de notificação, use `TESTES_NOTIFICACOES.md`.
+
 ## ⚡ Início Rápido
 
 ### 1. Verificar se os serviços estão rodando
@@ -10,8 +12,8 @@
 curl http://localhost:3001/api/health
 ```
 
-**Frontend:**
-- Abrir http://localhost:3000 no navegador
+**Frontend (JAPFinance/JAPPay – onde as notificações aparecem):**
+- Abrir http://localhost:5176 (japfinance-app) no navegador
 - Verificar se está logado
 
 ---
@@ -23,8 +25,8 @@ curl http://localhost:3001/api/health
 2. Abrir DevTools (F12) → Console
 3. Executar no console:
 ```javascript
-// Verificar se o token está disponível
-localStorage.getItem('token')
+// Verificar se o token está disponível (chave usada pelo JAPHub)
+localStorage.getItem('japhub_token')
 ```
 
 ### Passo 2: Testar endpoint de notificações
@@ -32,7 +34,7 @@ No console do navegador:
 ```javascript
 fetch('http://localhost:3001/api/notifications', {
   headers: {
-    'Authorization': `Bearer ${localStorage.getItem('token')}`
+    'Authorization': `Bearer ${localStorage.getItem('japhub_token')}`
   }
 })
 .then(r => r.json())
@@ -49,17 +51,16 @@ fetch('http://localhost:3001/api/notifications', {
 ### Via Backend (se tiver acesso ao Prisma Studio ou banco)
 
 ```sql
--- Inserir notificação de teste diretamente no banco
-INSERT INTO "Notification" (
+-- Inserir notificação de teste diretamente no banco (tabela: notifications)
+INSERT INTO notifications (
   id,
-  "userId",
+  user_id,
   title,
   message,
   type,
-  "isRead",
+  is_read,
   data,
-  "createdAt",
-  "updatedAt"
+  created_at
 ) VALUES (
   gen_random_uuid(),
   'SEU_USER_ID_AQUI', -- Substituir pelo ID do usuário logado
@@ -67,8 +68,7 @@ INSERT INTO "Notification" (
   'Esta é uma notificação de teste',
   'info',
   false,
-  '{"resourceType": "payment_request", "resourceId": "test-123", "actionUrl": "/jappay/requests"}',
-  NOW(),
+  '{"resourceType": "payment_request", "resourceId": "test-123", "actionUrl": "/jappay/requests"}'::jsonb,
   NOW()
 );
 ```
@@ -153,7 +153,7 @@ INSERT INTO "Notification" (
    - Verificar se a tabela `Notification` existe
    - Verificar se há notificações no banco:
    ```sql
-   SELECT * FROM "Notification" WHERE "userId" = 'SEU_USER_ID' ORDER BY "createdAt" DESC LIMIT 10;
+   SELECT * FROM notifications WHERE user_id = 'SEU_USER_ID' ORDER BY created_at DESC LIMIT 10;
    ```
 
 ### Se a navegação não funciona:

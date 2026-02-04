@@ -1,5 +1,7 @@
 # 🚀 Instruções de Implementação das Otimizações
 
+Guia para aplicar e validar as otimizações (cache, índices, métricas) em ambiente novo, ou para testar e fazer troubleshooting. O código já está no projeto; use este doc ao configurar outro ambiente ou ao investigar performance. Resumo em `RESUMO_OTIMIZACOES.md`.
+
 ## ✅ O Que Foi Implementado
 
 1. **✅ Índices compostos no banco de dados** - Melhoram performance de queries complexas

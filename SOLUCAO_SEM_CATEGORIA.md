@@ -1,5 +1,7 @@
 # ✅ Solução: Eliminar "N/A / Sem categoria" em Centros de Custo
 
+**Status:** Solução implementada e em uso. Documento mantido como referência técnica.
+
 ## 🎯 Problema Original
 
 No Japfinance, ao acessar **Centros de Custo → Gastos (Pipeline)**, alguns itens apareciam como:
@@ -153,16 +155,11 @@ const data = await costCentersApi.listExpenseItems({
 
 ---
 
-## 🔧 Como Aplicar
+## 🔧 Como Aplicar (ambiente novo)
 
-### 1. Aplicar migração SQL
+### 1. Migração SQL
 
-Veja instruções detalhadas em: **`backend/APLICAR_MIGRACAO_IS_ACTIVE.md`**
-
-```sql
--- Via pgAdmin, psql ou Docker
-psql -U postgres -d japhub -f backend/prisma/migrations/add_is_active_to_expense_items.sql
-```
+O campo `is_active` em `expense_items` já está no `schema.prisma` e no `prisma/sql/create_full_schema.sql`. Em banco novo, use o schema completo ou aplique a migração conforme **`backend/APLICAR_MIGRACAO_IS_ACTIVE.md`** (se o arquivo de migração específico existir na pasta `prisma/migrations`).
 
 ### 2. Reiniciar backend
 

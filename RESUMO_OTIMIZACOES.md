@@ -173,28 +173,14 @@ invalidatePaymentRequestCache(id);
 
 ---
 
-## 🚀 Próximos Passos
+## 🚀 Próximos Passos (já aplicados)
 
-### 1. Instalar Dependências
-```bash
-cd backend
-npm install node-cache
-```
+As otimizações já estão em uso no projeto:
+- ✅ `node-cache` está em `package.json`
+- ✅ Índices estão no `schema.prisma` (PaymentRequest e PaymentSchedule)
+- ✅ Cache e invalidação ativos em `japFinance.ts` e `optimizedMetrics.ts`
 
-### 2. Aplicar Migrations
-```bash
-npx prisma migrate dev --name add_performance_indexes
-```
-
-### 3. Reiniciar Backend
-```bash
-npm run dev
-```
-
-### 4. Testar Performance
-- Acessar dashboard
-- Observar logs
-- Verificar tempo de resposta (DevTools → Network)
+Para testar performance em ambiente novo: reiniciar o backend (`npm run dev`), acessar o dashboard e verificar tempo de resposta (DevTools → Network) e logs de cache.
 
 ---
 
@@ -286,8 +272,7 @@ npm run dev
 
 ---
 
-**Status:** ✅ Implementação Completa  
-**Próximo Passo:** Instalar `node-cache` e aplicar migrations  
-**Ganho Estimado:** 85-92% de redução no tempo de resposta  
-**Data:** Dezembro 2025
+**Status:** ✅ Implementação completa e em uso  
+**Ganho estimado:** 85-92% de redução no tempo de resposta  
+**Data:** Dezembro 2025 | Documento verificado e atualizado
 

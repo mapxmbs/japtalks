@@ -1,5 +1,7 @@
 # ✅ Checklist de Validação - Solução "Sem Categoria"
 
+Use este checklist para validar a solução (soft delete + `activeOnly` + fallback categoria) após aplicar a migração em um ambiente novo ou em regressão. Detalhes técnicos em `SOLUCAO_SEM_CATEGORIA.md`.
+
 ## 📋 Antes de Testar
 
 - [ ] Migração SQL aplicada no banco de dados
