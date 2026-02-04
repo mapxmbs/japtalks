@@ -158,7 +158,7 @@ export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBod
       <ContextualInfoSection request={request} viewContext={viewContext} />
       
       {/* Seção de feedback de compliance (para usuários quando rejeitado/pendente) */}
-      <ComplianceFeedbackSection request={request} onEdit={onEdit} />
+      <ComplianceFeedbackSection request={request} onEdit={onEdit} viewContext={viewContext} />
     </section>
   );
 }, (prevProps, nextProps) => {

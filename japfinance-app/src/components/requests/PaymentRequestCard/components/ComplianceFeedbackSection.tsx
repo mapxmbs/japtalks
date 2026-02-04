@@ -7,13 +7,16 @@ import {
   Circle,
   ShieldAlert,
   FileText,
-  Edit
+  Edit,
+  RefreshCw
 } from 'lucide-react';
 import { Button } from '../../../ui/Button';
+import { ViewContext } from './ContextualInfoSection';
 
 interface ComplianceFeedbackSectionProps {
   request: PaymentRequest;
   onEdit?: () => void;
+  viewContext?: ViewContext;
 }
 
 interface ChecklistItem {
@@ -33,7 +36,7 @@ const CHECKLIST_ITEMS: ChecklistItem[] = [
   { field: 'bankDataVerified', label: 'Dados bancários conferidos' },
 ];
 
-export const ComplianceFeedbackSection = memo(({ request, onEdit }: ComplianceFeedbackSectionProps) => {
+export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }: ComplianceFeedbackSectionProps) => {
   // Verificar se deve exibir (apenas para status REJECTED ou PENDING)
   const shouldShow = request.status === 'COMPLIANCE_REJECTED' || 
                      request.status === 'COMPLIANCE_PENDING';
@@ -50,6 +53,10 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit }: ComplianceFe
   const lastUpdatedDate = request.updatedAt ? new Date(request.updatedAt) : null;
   const wasEditedAfterReview = lastReviewDate && lastUpdatedDate && lastUpdatedDate > lastReviewDate;
   
+  // Se estamos na tela de compliance (analista) e a solicitação foi editada,
+  // mostrar uma mensagem específica para o analista
+  const isComplianceView = viewContext === 'compliance';
+  
   // Determinar cores e ícones baseados no status
   const isRejected = request.status === 'COMPLIANCE_REJECTED';
   
@@ -58,7 +65,7 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit }: ComplianceFe
   const bgColor = wasEditedAfterReview ? 'bg-info-50' : (isRejected ? 'bg-error-50' : 'bg-warning-50');
   const iconColor = wasEditedAfterReview ? 'text-info-600' : (isRejected ? 'text-error-600' : 'text-warning-600');
   const titleColor = wasEditedAfterReview ? 'text-info-700' : (isRejected ? 'text-error-700' : 'text-warning-700');
-  const Icon = wasEditedAfterReview ? CheckCircle2 : (isRejected ? AlertCircle : ShieldAlert);
+  const Icon = wasEditedAfterReview ? (isComplianceView ? RefreshCw : CheckCircle2) : (isRejected ? AlertCircle : ShieldAlert);
   
   // Pegar observações (prioridade: review.notes > request.complianceNotes)
   const notes = lastReview.notes || request.complianceNotes;
@@ -83,7 +90,9 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit }: ComplianceFe
           <div className="flex items-center gap-2 mb-1">
             <span className={`text-sm font-semibold ${titleColor} uppercase tracking-wide`}>
               {wasEditedAfterReview 
-                ? 'Solicitação Corrigida - Aguardando Nova Análise' 
+                ? (isComplianceView 
+                    ? 'Solicitação Reeditada - Verificar Correções' 
+                    : 'Solicitação Corrigida - Aguardando Nova Análise')
                 : (isRejected ? 'Solicitação Reprovada em Compliance' : 'Solicitação Pendente em Compliance')}
             </span>
           </div>
@@ -185,38 +194,56 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit }: ComplianceFe
         </div>
       )}
 
-      {/* Mensagem de sucesso quando foi editado após a revisão */}
+      {/* Mensagem quando foi editado após a revisão */}
       {wasEditedAfterReview ? (
         <div className="pt-3 border-t border-neutral-200">
-          <div className="flex items-start gap-2 p-3 bg-success-50 rounded-md border border-success-200">
-            <CheckCircle2 className="h-4 w-4 text-success-600 flex-shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <p className="text-xs text-success-800 font-semibold mb-1">
-                ✓ Solicitação corrigida com sucesso
-              </p>
-              <p className="text-xs text-success-700 leading-relaxed">
-                A solicitação foi editada e está aguardando nova análise do compliance. O analista será notificado automaticamente.
-              </p>
+          {isComplianceView ? (
+            /* Mensagem para o ANALISTA de compliance */
+            <div className="flex items-start gap-2 p-3 bg-info-50 rounded-md border border-info-200">
+              <RefreshCw className="h-4 w-4 text-info-600 flex-shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-xs text-info-800 font-semibold mb-1">
+                  ⟳ Solicitação foi editada pelo solicitante
+                </p>
+                <p className="text-xs text-info-700 leading-relaxed">
+                  O solicitante corrigiu esta solicitação após o feedback. Por favor, revise novamente os dados e o checklist antes de aprovar.
+                </p>
+              </div>
             </div>
-          </div>
+          ) : (
+            /* Mensagem para o SOLICITANTE */
+            <div className="flex items-start gap-2 p-3 bg-success-50 rounded-md border border-success-200">
+              <CheckCircle2 className="h-4 w-4 text-success-600 flex-shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-xs text-success-800 font-semibold mb-1">
+                  ✓ Solicitação corrigida com sucesso
+                </p>
+                <p className="text-xs text-success-700 leading-relaxed">
+                  A solicitação foi editada e está aguardando nova análise do compliance. O analista será notificado automaticamente.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
-        /* Mensagem informativa sobre reenvio automático - só mostra se ainda não foi editado */
-        <div className="pt-3 border-t border-neutral-200">
-          <div className="flex items-start gap-2 p-3 bg-info-50 rounded-md border border-info-200">
-            <AlertCircle className="h-4 w-4 text-info-600 flex-shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <p className="text-xs text-info-800 font-semibold mb-1.5">
-                Como corrigir esta solicitação
-              </p>
-              <p className="text-xs text-info-700 leading-relaxed">
-                {onEdit 
-                  ? 'Use o botão Editar acima para corrigir os itens pendentes do checklist. Após salvar as alterações, a solicitação será reenviada automaticamente para compliance.'
-                  : 'Edite a solicitação para corrigir os itens pendentes do checklist. Após salvar as alterações, a solicitação será reenviada automaticamente para compliance.'}
-              </p>
+        /* Mensagem informativa sobre reenvio automático - só mostra para o solicitante se ainda não foi editado */
+        !isComplianceView && (
+          <div className="pt-3 border-t border-neutral-200">
+            <div className="flex items-start gap-2 p-3 bg-info-50 rounded-md border border-info-200">
+              <AlertCircle className="h-4 w-4 text-info-600 flex-shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-xs text-info-800 font-semibold mb-1.5">
+                  Como corrigir esta solicitação
+                </p>
+                <p className="text-xs text-info-700 leading-relaxed">
+                  {onEdit 
+                    ? 'Use o botão Editar acima para corrigir os itens pendentes do checklist. Após salvar as alterações, a solicitação será reenviada automaticamente para compliance.'
+                    : 'Edite a solicitação para corrigir os itens pendentes do checklist. Após salvar as alterações, a solicitação será reenviada automaticamente para compliance.'}
+                </p>
+              </div>
             </div>
           </div>
-        </div>
+        )
       )}
     </div>
   );
@@ -230,7 +257,8 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit }: ComplianceFe
     prevProps.request.complianceReviews?.[0]?.notes === nextProps.request.complianceReviews?.[0]?.notes &&
     prevProps.request.complianceReviews?.[0]?.reviewedAt === nextProps.request.complianceReviews?.[0]?.reviewedAt &&
     prevProps.request.complianceNotes === nextProps.request.complianceNotes &&
-    prevProps.onEdit === nextProps.onEdit
+    prevProps.onEdit === nextProps.onEdit &&
+    prevProps.viewContext === nextProps.viewContext
   );
 });
 
