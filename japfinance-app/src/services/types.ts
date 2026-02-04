@@ -418,6 +418,12 @@ export interface UpdatePaymentRequestPayload {
   expenseUnitId?: string;
   paymentMethod?: PaymentMethod;
   isUnaccountedExpense?: boolean;
+  // Campos bancários
+  bankName?: string;
+  agency?: string;
+  account?: string;
+  pixKey?: string;
+  beneficiaryName?: string;
 }
 
 export interface StatusTransitionPayload {

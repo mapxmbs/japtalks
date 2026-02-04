@@ -2435,6 +2435,13 @@ export class JAPFinanceService {
     if ((data as any).paymentMethod !== undefined) updateData.paymentMethod = (data as any).paymentMethod ?? null;
     if ((data as any).isUnaccountedExpense !== undefined) updateData.isUnaccountedExpense = (data as any).isUnaccountedExpense ?? false;
     if (data.invoiceLaunched !== undefined) (updateData as any).invoiceLaunched = data.invoiceLaunched ?? false;
+    
+    // Campos bancários
+    if ((data as any).bankName !== undefined) updateData.bankName = (data as any).bankName ?? null;
+    if ((data as any).agency !== undefined) updateData.agency = (data as any).agency ?? null;
+    if ((data as any).account !== undefined) updateData.account = (data as any).account ?? null;
+    if ((data as any).pixKey !== undefined) updateData.pixKey = (data as any).pixKey ?? null;
+    if ((data as any).beneficiaryName !== undefined) updateData.beneficiaryName = (data as any).beneficiaryName ?? null;
 
       // Verificar mudanças para histórico
       const amountChanged = (data as any).amount !== undefined && 

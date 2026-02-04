@@ -80,6 +80,12 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
       expenseUnitId: request?.expenseUnitId || '',
       paymentMethod: request?.paymentMethod || undefined,
       isUnaccountedExpense: request?.isUnaccountedExpense || false,
+      // Campos bancários
+      bankName: request?.bankName || '',
+      agency: request?.agency || '',
+      account: request?.account || '',
+      pixKey: request?.pixKey || '',
+      beneficiaryName: request?.beneficiaryName || '',
     },
   });
 
@@ -142,6 +148,12 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         expenseUnitId: request.expenseUnitId || '',
         paymentMethod: request.paymentMethod || undefined,
         isUnaccountedExpense: request.isUnaccountedExpense || false,
+        // Campos bancários
+        bankName: request.bankName || '',
+        agency: request.agency || '',
+        account: request.account || '',
+        pixKey: request.pixKey || '',
+        beneficiaryName: request.beneficiaryName || '',
       });
       
       // Carregar anexos existentes no estado uploadedFiles
@@ -383,6 +395,12 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         expenseUnitId: cleanValue(payload.expenseUnitId),
         paymentMethod: cleanValue(payload.paymentMethod),
         isUnaccountedExpense: payload.isUnaccountedExpense ?? undefined,
+        // Campos bancários
+        bankName: cleanValue(payload.bankName),
+        agency: cleanValue(payload.agency),
+        account: cleanValue(payload.account),
+        pixKey: cleanValue(payload.pixKey),
+        beneficiaryName: cleanValue(payload.beneficiaryName),
       };
       
       // Não incluir costCenter quando for "Compras e gastos 2025"
@@ -746,6 +764,71 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                 </select>
               </label>
             </div>
+
+            {/* Dados Bancários - aparecem quando forma de pagamento é PIX ou TRANSFERÊNCIA */}
+            {(watch('paymentMethod') === 'PIX' || watch('paymentMethod') === 'TRANSFER') && (
+              <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 space-y-3">
+                <h4 className="text-sm font-semibold text-japhub-black">Dados Bancários</h4>
+                
+                <div className="grid gap-3 md:grid-cols-2">
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span>Nome do Beneficiário</span>
+                    <input
+                      type="text"
+                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      placeholder="Nome de quem vai receber"
+                      {...register('beneficiaryName')}
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span>Banco</span>
+                    <input
+                      type="text"
+                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      placeholder="Ex: Bradesco, Itaú, Nubank..."
+                      {...register('bankName')}
+                    />
+                  </label>
+                </div>
+
+                {watch('paymentMethod') === 'TRANSFER' && (
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <label className="flex flex-col gap-1 text-sm">
+                      <span>Agência</span>
+                      <input
+                        type="text"
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        placeholder="Número da agência"
+                        {...register('agency')}
+                      />
+                    </label>
+
+                    <label className="flex flex-col gap-1 text-sm">
+                      <span>Conta</span>
+                      <input
+                        type="text"
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        placeholder="Número da conta com dígito"
+                        {...register('account')}
+                      />
+                    </label>
+                  </div>
+                )}
+
+                {watch('paymentMethod') === 'PIX' && (
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span>Chave PIX</span>
+                    <input
+                      type="text"
+                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"
+                      {...register('pixKey')}
+                    />
+                  </label>
+                )}
+              </div>
+            )}
 
             <label className="flex flex-col gap-1 text-sm">
               Descrição detalhada

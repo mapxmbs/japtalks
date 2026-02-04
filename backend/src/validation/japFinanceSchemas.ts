@@ -610,7 +610,28 @@ export const UpdatePaymentRequestSchema = z.object({
   ),
   paymentMethod: paymentMethodEnum.optional(),
   isUnaccountedExpense: z.boolean().optional(),
-  invoiceLaunched: z.boolean().optional()
+  invoiceLaunched: z.boolean().optional(),
+  // Campos bancários
+  bankName: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(100).optional()
+  ),
+  agency: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(20).optional()
+  ),
+  account: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(30).optional()
+  ),
+  pixKey: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(100).optional()
+  ),
+  beneficiaryName: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(150).optional()
+  ),
 });
 
 export const BudgetEvaluationSchema = z.object({
