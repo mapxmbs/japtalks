@@ -1467,16 +1467,17 @@ export class JAPFinanceService {
       // Para SUPPLIER nos departamentos Fiscal Japurá ou Fiscal MSM, fornecedor e CNPJ são opcionais
       // Verificar outros casos onde fornecedor e CNPJ são obrigatórios
       if (data.requestType === 'SUPPLIER' && !isFiscalJapura && !isFiscalMSM) {
-        // Verificar se é EMPRÉSTIMO COLABORADORES ou LIQUIDO RESCISÕES no DP Japurá
+        // Verificar se é EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá ou RPA
         const itemNormalized = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
         const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
         const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
+        const isRPA = itemNormalized.includes('RPA');
         const departmentNormalized = departmentName ? normalizeDepartmentName(departmentName) : '';
         const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
         const isCardPayment = data.paymentMethod === 'CARD';
         
         // Se não for nenhum dos casos especiais, fornecedor e CNPJ são obrigatórios
-        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isCardPayment) {
+        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isRPA && !isCardPayment) {
           if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
             throw new Error('Fornecedor é obrigatório no JAPPAY.');
           }
@@ -1752,6 +1753,8 @@ export class JAPFinanceService {
           supplierName: (finalSupplierName && typeof finalSupplierName === 'string' && finalSupplierName.trim() !== '') ? finalSupplierName : null,
           supplierCnpj: (finalSupplierCnpj && typeof finalSupplierCnpj === 'string' && finalSupplierCnpj.trim() !== '') ? finalSupplierCnpj : null,
           documentNumber: (data.documentNumber && typeof data.documentNumber === 'string' && data.documentNumber.trim() !== '') ? data.documentNumber : null,
+          physicalPersonName: (data.physicalPersonName && typeof data.physicalPersonName === 'string' && data.physicalPersonName.trim() !== '') ? data.physicalPersonName : null,
+          cpf: (data.cpf && typeof data.cpf === 'string' && data.cpf.trim() !== '') ? sanitizeCnpj(data.cpf) : null,
           grossAmount: new Prisma.Decimal((data as any).amount.toFixed(2)),
           netAmount: null, // Removido: não usamos mais valor líquido
           dueDate: data.dueDate || (data.paymentMethod === 'CARD' ? new Date() : new Date()), // Para cartão sem dueDate, usar data atual
@@ -2384,6 +2387,13 @@ export class JAPFinanceService {
     if (data.documentNumber !== undefined) {
       updateData.documentNumber = (data.documentNumber && typeof data.documentNumber === 'string' && data.documentNumber.trim() !== '') ? data.documentNumber : null;
     }
+    if (data.physicalPersonName !== undefined) {
+      updateData.physicalPersonName = (data.physicalPersonName && typeof data.physicalPersonName === 'string' && data.physicalPersonName.trim() !== '') ? data.physicalPersonName : null;
+    }
+    if ((data as any).cpf !== undefined) {
+      const normalizedCpf = (data as any).cpf ? sanitizeCnpj((data as any).cpf) : undefined;
+      updateData.cpf = (normalizedCpf && typeof normalizedCpf === 'string' && normalizedCpf.trim() !== '') ? normalizedCpf : null;
+    }
       if ((data as any).amount !== undefined) {
         updateData.grossAmount = new Prisma.Decimal((data as any).amount.toFixed(2));
         updateData.netAmount = null; // Sempre null agora
@@ -2425,6 +2435,13 @@ export class JAPFinanceService {
     if ((data as any).paymentMethod !== undefined) updateData.paymentMethod = (data as any).paymentMethod ?? null;
     if ((data as any).isUnaccountedExpense !== undefined) updateData.isUnaccountedExpense = (data as any).isUnaccountedExpense ?? false;
     if (data.invoiceLaunched !== undefined) (updateData as any).invoiceLaunched = data.invoiceLaunched ?? false;
+    
+    // Campos bancários
+    if ((data as any).bankName !== undefined) updateData.bankName = (data as any).bankName ?? null;
+    if ((data as any).agency !== undefined) updateData.agency = (data as any).agency ?? null;
+    if ((data as any).account !== undefined) updateData.account = (data as any).account ?? null;
+    if ((data as any).pixKey !== undefined) updateData.pixKey = (data as any).pixKey ?? null;
+    if ((data as any).beneficiaryName !== undefined) updateData.beneficiaryName = (data as any).beneficiaryName ?? null;
 
       // Verificar mudanças para histórico
       const amountChanged = (data as any).amount !== undefined && 
@@ -2685,13 +2702,15 @@ export class JAPFinanceService {
         await linkAttachments(data.attachmentIds, id, tx);
       }
 
-      // Se a solicitação foi reprovada no compliance e está sendo editada,
-      // voltar para o status apropriado baseado na revalidação orçamentária (se houver)
+      // Se a solicitação estava pendente ou rejeitada no compliance e está sendo editada,
+      // manter/voltar para COMPLIANCE_PENDING para nova análise
       // Exceto se for apenas atualização de invoiceLaunched
-      if (existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED && 
-          !isOnlyInvoiceLaunchedUpdate) {
+      const wasInComplianceReview = existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED || 
+                                     existing.status === PaymentRequestStatus.COMPLIANCE_PENDING;
+      
+      if (wasInComplianceReview && !isOnlyInvoiceLaunchedUpdate) {
         // Se houve revalidação orçamentária e foi rejeitada, ir para BUDGET_REJECTED
-        // Caso contrário, voltar para COMPLIANCE_PENDING
+        // Caso contrário, manter/voltar para COMPLIANCE_PENDING
         if (budgetEvaluationResult === PaymentBudgetStatus.REJECTED) {
           updateData.status = PaymentRequestStatus.BUDGET_REJECTED;
         } else {
@@ -2705,9 +2724,11 @@ export class JAPFinanceService {
       include: PAYMENT_REQUEST_INCLUDE
     });
     
-    // Notificar usuários de compliance se voltou para COMPLIANCE_PENDING após edição
-    if (existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED && 
-        updated.status === PaymentRequestStatus.COMPLIANCE_PENDING) {
+    // Notificar usuários de compliance se solicitação estava em revisão de compliance e foi editada
+    // Inclui tanto COMPLIANCE_REJECTED quanto COMPLIANCE_PENDING
+    if (wasInComplianceReview && 
+        updated.status === PaymentRequestStatus.COMPLIANCE_PENDING &&
+        !isOnlyInvoiceLaunchedUpdate) {
       try {
         const complianceUserIds = await NotificationService.getComplianceUsers('jappay');
         const requester = await tx.user.findUnique({
@@ -2716,10 +2737,11 @@ export class JAPFinanceService {
         });
         
         if (complianceUserIds.length > 0) {
+          const wasRejected = existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED;
           await NotificationService.createBulkNotifications(
             complianceUserIds,
-            'Solicitação editada aguardando Compliance',
-            `Solicitação #${updated.id.substring(0, 8)} de ${requester?.name || 'Usuário'} foi editada e aguarda nova análise de compliance. Valor: R$ ${Number(updated.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+            wasRejected ? 'Solicitação corrigida aguardando Compliance' : 'Solicitação editada aguardando nova análise',
+            `Solicitação #${updated.id.substring(0, 8)} de ${requester?.name || 'Usuário'} foi ${wasRejected ? 'corrigida após reprovação' : 'editada'} e aguarda ${wasRejected ? 'nova' : ''} análise de compliance. Valor: R$ ${Number(updated.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
             'action',
             {
               resourceType: 'payment_request',
@@ -2739,13 +2761,19 @@ export class JAPFinanceService {
       const statusChanged = finalStatus !== existing.status;
       
       if (statusChanged) {
-        // Mensagem mais específica quando volta para compliance ou orçamento após reprovação
+        // Mensagem mais específica quando volta para compliance ou orçamento após reprovação/pendência
         let notes = 'Solicitação atualizada pelo usuário.';
         if (existing.status === PaymentRequestStatus.COMPLIANCE_REJECTED) {
           if (finalStatus === PaymentRequestStatus.COMPLIANCE_PENDING) {
             notes = 'Solicitação editada após reprovação em compliance. Retornando para revisão.';
           } else if (finalStatus === PaymentRequestStatus.BUDGET_REJECTED) {
             notes = 'Solicitação editada após reprovação em compliance. Revalidação orçamentária resultou em rejeição.';
+          }
+        } else if (existing.status === PaymentRequestStatus.COMPLIANCE_PENDING) {
+          if (finalStatus === PaymentRequestStatus.COMPLIANCE_PENDING) {
+            notes = 'Solicitação editada enquanto aguardava análise de compliance. Aguardando nova revisão.';
+          } else if (finalStatus === PaymentRequestStatus.BUDGET_REJECTED) {
+            notes = 'Solicitação editada enquanto aguardava compliance. Revalidação orçamentária resultou em rejeição.';
           }
         }
         

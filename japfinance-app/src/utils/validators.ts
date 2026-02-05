@@ -73,6 +73,70 @@ export const applyCnpjMask = (value: string): string => {
 };
 
 /**
+ * Valida um CPF incluindo os dígitos verificadores
+ * @param cpf - CPF com ou sem formatação
+ * @returns true se o CPF é válido, false caso contrário
+ */
+export const validateCPF = (cpf: string): boolean => {
+  if (!cpf) return false;
+
+  // Remove caracteres não numéricos
+  const digits = cpf.replace(/\D/g, '');
+
+  // CPF deve ter 11 dígitos
+  if (digits.length !== 11) return false;
+
+  // Verifica se todos os dígitos são iguais (inválido)
+  if (/^(\d)\1+$/.test(digits)) return false;
+
+  // Calcula o primeiro dígito verificador
+  let sum = 0;
+  for (let i = 0; i < 9; i++) {
+    sum += parseInt(digits.charAt(i)) * (10 - i);
+  }
+  
+  let digit = (sum * 10) % 11;
+  if (digit === 10) digit = 0;
+  
+  if (parseInt(digits.charAt(9)) !== digit) return false;
+
+  // Calcula o segundo dígito verificador
+  sum = 0;
+  for (let i = 0; i < 10; i++) {
+    sum += parseInt(digits.charAt(i)) * (11 - i);
+  }
+  
+  digit = (sum * 10) % 11;
+  if (digit === 10) digit = 0;
+  
+  return parseInt(digits.charAt(10)) === digit;
+};
+
+/**
+ * Aplica máscara de CPF no formato 000.000.000-00
+ * @param value - Valor para aplicar a máscara
+ * @returns Valor com máscara aplicada
+ */
+export const applyCpfMask = (value: string): string => {
+  // Remove tudo que não é dígito
+  const digits = value.replace(/\D/g, '');
+  
+  // Limita a 11 dígitos
+  const limitedDigits = digits.slice(0, 11);
+  
+  // Aplica a máscara: 000.000.000-00
+  if (limitedDigits.length <= 3) {
+    return limitedDigits;
+  } else if (limitedDigits.length <= 6) {
+    return `${limitedDigits.slice(0, 3)}.${limitedDigits.slice(3)}`;
+  } else if (limitedDigits.length <= 9) {
+    return `${limitedDigits.slice(0, 3)}.${limitedDigits.slice(3, 6)}.${limitedDigits.slice(6)}`;
+  } else {
+    return `${limitedDigits.slice(0, 3)}.${limitedDigits.slice(3, 6)}.${limitedDigits.slice(6, 9)}-${limitedDigits.slice(9, 11)}`;
+  }
+};
+
+/**
  * Função de debounce genérica
  * @param func - Função a ser debounced
  * @param delay - Tempo de espera em ms

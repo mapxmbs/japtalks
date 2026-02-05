@@ -113,6 +113,8 @@ export interface PaymentRequest {
   supplierName?: string | null; // Opcional
   supplierCnpj?: string | null; // Opcional
   documentNumber?: string | null;
+  physicalPersonName?: string | null; // Para RPA
+  cpf?: string | null; // Para RPA
   amount: number;
   grossAmount: number; // Manter para compatibilidade
   netAmount?: number | null; // Sempre null agora
@@ -307,6 +309,8 @@ export interface CreatePaymentRequestPayload {
   supplierName?: string; // Opcional
   supplierCnpj?: string; // Opcional
   documentNumber?: string;
+  physicalPersonName?: string; // Para RPA
+  cpf?: string; // Para RPA
   amount: number;
   dueDate?: string; // Opcional para ENCONTRO_DE_CONTAS e CARD
   description?: string;
@@ -396,6 +400,8 @@ export interface UpdatePaymentRequestPayload {
   supplierName?: string; // Opcional
   supplierCnpj?: string; // Opcional
   documentNumber?: string;
+  physicalPersonName?: string; // Para RPA
+  cpf?: string; // Para RPA
   amount?: number;
   dueDate?: string;
   description?: string;
@@ -412,6 +418,12 @@ export interface UpdatePaymentRequestPayload {
   expenseUnitId?: string;
   paymentMethod?: PaymentMethod;
   isUnaccountedExpense?: boolean;
+  // Campos bancários
+  bankName?: string;
+  agency?: string;
+  account?: string;
+  pixKey?: string;
+  beneficiaryName?: string;
 }
 
 export interface StatusTransitionPayload {

@@ -111,6 +111,22 @@ export const CreatePaymentRequestSchema = z.object({
     (val) => (val === '' || val === null ? undefined : val),
     z.string().max(100).optional()
   ),
+  // Campos específicos para RPA (Recibo de Pagamento a Autônomo)
+  physicalPersonName: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(150).optional()
+  ),
+  cpf: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string()
+      .optional()
+      .refine((val) => {
+        if (!val) return true; // Opcional quando não fornecido
+        // Aceita CPF com ou sem formatação (apenas dígitos ou formatado)
+        const digitsOnly = val.replace(/[^\d]/g, '');
+        return digitsOnly.length === 11;
+      }, 'CPF deve ter 11 dígitos')
+  ),
   amount: z.coerce.number().positive(),
   dueDate: z.coerce.date().optional(),
   description: z.string().max(2000).optional(),
@@ -181,14 +197,15 @@ export const CreatePaymentRequestSchema = z.object({
   // IMPORTANTE: A validação de obrigatoriedade de fornecedor e CNPJ é feita no service, pois o schema não tem acesso ao nome do departamento
   // O schema apenas valida o formato quando os campos são fornecidos
   if (data.requestType === 'SUPPLIER') {
-    // Verificar se o item é "EMPRÉSTIMO COLABORADORES", "LIQUIDO RESCISÕES", "IMPOSTOS FEDERAIS" ou "FGTS" (case-insensitive, sem acentos)
+    // Verificar se o item é "EMPRÉSTIMO COLABORADORES", "LIQUIDO RESCISÕES", "IMPOSTOS FEDERAIS", "FGTS" ou "RPA" (case-insensitive, sem acentos)
     const itemNormalized = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
     const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
     const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
     const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
     const isFGTS = itemNormalized.includes('FGTS');
+    const isRPA = itemNormalized.includes('RPA');
     const isCardPayment = data.paymentMethod === 'CARD';
-    const shouldSkipSupplierValidation = isEmprestimoColaboradores || isLiquidoRescisoes || isImpostosFederais || isFGTS || isCardPayment;
+    const shouldSkipSupplierValidation = isEmprestimoColaboradores || isLiquidoRescisoes || isImpostosFederais || isFGTS || isRPA || isCardPayment;
     
     // A validação de obrigatoriedade é feita no service (que tem acesso ao nome do departamento)
     // Aqui apenas validamos o formato quando os campos são fornecidos
@@ -204,7 +221,38 @@ export const CreatePaymentRequestSchema = z.object({
       }
     }
     
-    // Para casos onde sabemos que é opcional (EMPRÉSTIMO, LIQUIDO RESCISÕES, IMPOSTOS FEDERAIS, FGTS, CARD),
+    // Validação específica para RPA: campos de pessoa física são obrigatórios
+    if (isRPA) {
+      // Nome da pessoa física é obrigatório para RPA
+      if (!data.physicalPersonName || (typeof data.physicalPersonName === 'string' && !data.physicalPersonName.trim())) {
+        ctx.addIssue({
+          path: ['physicalPersonName'],
+          code: z.ZodIssueCode.custom,
+          message: 'Nome da pessoa física é obrigatório para RPA.'
+        });
+      }
+      
+      // CPF é obrigatório para RPA
+      if (!data.cpf || (typeof data.cpf === 'string' && !data.cpf.trim())) {
+        ctx.addIssue({
+          path: ['cpf'],
+          code: z.ZodIssueCode.custom,
+          message: 'CPF é obrigatório para RPA.'
+        });
+      } else if (data.cpf && data.cpf.trim()) {
+        // Validar formato do CPF quando fornecido
+        const digitsOnly = data.cpf.replace(/[^\d]/g, '');
+        if (digitsOnly.length !== 11) {
+          ctx.addIssue({
+            path: ['cpf'],
+            code: z.ZodIssueCode.custom,
+            message: 'CPF deve ter 11 dígitos.'
+          });
+        }
+      }
+    }
+    
+    // Para casos onde sabemos que é opcional (EMPRÉSTIMO, LIQUIDO RESCISÕES, IMPOSTOS FEDERAIS, FGTS, RPA, CARD),
     // não exigimos no schema. Para outros casos, a validação de obrigatoriedade será feita no service.
     // Isso permite que departamentos como "Fiscal Japurá" e "Fiscal MSM" sejam tratados corretamente no service.
     if (!shouldSkipSupplierValidation) {
@@ -214,8 +262,11 @@ export const CreatePaymentRequestSchema = z.object({
   }
   
   // Número NF obrigatório apenas se houver fornecedor preenchido e não for despesa não contabilizada
+  // Exceto para RPA, que não requer número do documento
+  const itemNormalizedForDocCheck = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+  const isRPAForDocCheck = itemNormalizedForDocCheck.includes('RPA');
   const hasSupplier = data.supplierName && typeof data.supplierName === 'string' && data.supplierName.trim().length > 0;
-  if (hasSupplier && (!data.documentNumber || (typeof data.documentNumber === 'string' && !data.documentNumber.trim())) && !data.isUnaccountedExpense) {
+  if (hasSupplier && (!data.documentNumber || (typeof data.documentNumber === 'string' && !data.documentNumber.trim())) && !data.isUnaccountedExpense && !isRPAForDocCheck) {
     ctx.addIssue({
       path: ['documentNumber'],
       code: z.ZodIssueCode.custom,
@@ -491,6 +542,22 @@ export const UpdatePaymentRequestSchema = z.object({
     (val) => (val === '' || val === null ? undefined : val),
     z.string().max(100).optional()
   ),
+  // Campos específicos para RPA (Recibo de Pagamento a Autônomo)
+  physicalPersonName: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(150).optional()
+  ),
+  cpf: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string()
+      .refine((val) => {
+        if (!val) return true; // Opcional quando não fornecido
+        // Aceita CPF com ou sem formatação (apenas dígitos ou formatado)
+        const digitsOnly = val.replace(/[^\d]/g, '');
+        return digitsOnly.length === 11;
+      }, 'CPF deve ter 11 dígitos')
+      .optional()
+  ),
   amount: z.coerce.number().positive().optional(),
   dueDate: z.coerce.date().optional(),
   description: z.preprocess(
@@ -543,7 +610,28 @@ export const UpdatePaymentRequestSchema = z.object({
   ),
   paymentMethod: paymentMethodEnum.optional(),
   isUnaccountedExpense: z.boolean().optional(),
-  invoiceLaunched: z.boolean().optional()
+  invoiceLaunched: z.boolean().optional(),
+  // Campos bancários
+  bankName: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(100).optional()
+  ),
+  agency: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(20).optional()
+  ),
+  account: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(30).optional()
+  ),
+  pixKey: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(100).optional()
+  ),
+  beneficiaryName: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().max(150).optional()
+  ),
 });
 
 export const BudgetEvaluationSchema = z.object({

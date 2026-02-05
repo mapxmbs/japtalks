@@ -380,6 +380,8 @@ model PaymentRequest {
   supplierName           String?              @map("supplier_name")
   supplierCnpj           String?              @map("supplier_cnpj")
   documentNumber         String?              @map("document_number")
+  physicalPersonName     String?              @map("physical_person_name")
+  cpf                    String?
   grossAmount            Decimal              @map("gross_amount") @db.Decimal(14, 2)
   netAmount              Decimal?             @map("net_amount") @db.Decimal(14, 2)
   dueDate                DateTime             @map("due_date")
