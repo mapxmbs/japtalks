@@ -73,60 +73,77 @@ const GeolocationField: React.FC<{
   const hasLocation = value && typeof value === 'object' && value.lat && value.lng
 
   return (
-    <div className="space-y-3">
-      <button
-        type="button"
-        onClick={captureLocation}
-        disabled={isCapturing}
-        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg transition-colors"
-      >
-        {isCapturing ? (
-          <>
-            <Loader2 className="w-5 h-5 animate-spin" />
-            Capturando localização...
-          </>
-        ) : (
-          <>
-            <Navigation className="w-5 h-5" />
-            {hasLocation ? 'Capturar Nova Localização' : 'Capturar Minha Localização'}
-          </>
-        )}
-      </button>
-
-      {hasLocation && (
-        <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-          <div className="flex items-start gap-3">
-            <MapPin className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
-            <div className="flex-1 space-y-1">
-              <p className="text-sm font-medium text-green-900">Localização Capturada</p>
-              <div className="text-xs text-green-700 space-y-0.5">
-                <p>Latitude: {value.lat.toFixed(6)}</p>
-                <p>Longitude: {value.lng.toFixed(6)}</p>
+    <div className="space-y-4">
+      {hasLocation ? (
+        <div className="border-2 border-success-200 bg-success-50 rounded-2xl p-6">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 bg-success-100 rounded-xl flex items-center justify-center flex-shrink-0">
+              <MapPin className="w-6 h-6 text-success-600" />
+            </div>
+            <div className="flex-1">
+              <p className="font-semibold text-success-900 mb-2">Localização Capturada</p>
+              <div className="text-sm text-success-700 space-y-1 mb-3">
+                <p>📍 {value.lat.toFixed(6)}, {value.lng.toFixed(6)}</p>
                 {value.accuracy && (
                   <p>Precisão: ~{Math.round(value.accuracy)}m</p>
                 )}
               </div>
-              <a
-                href={`https://www.google.com/maps?q=${value.lat},${value.lng}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-block mt-2 text-xs text-blue-600 hover:text-blue-700 underline"
-              >
-                Ver no Google Maps
-              </a>
+              <div className="flex items-center gap-3">
+                <a
+                  href={`https://www.google.com/maps?q=${value.lat},${value.lng}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm font-medium text-primary-600 hover:text-primary-700 underline"
+                >
+                  Ver no Google Maps
+                </a>
+                <button
+                  type="button"
+                  onClick={captureLocation}
+                  disabled={isCapturing}
+                  className="text-sm font-medium text-neutral-500 hover:text-neutral-700"
+                >
+                  Capturar novamente
+                </button>
+              </div>
             </div>
           </div>
         </div>
+      ) : (
+        <button
+          type="button"
+          onClick={captureLocation}
+          disabled={isCapturing}
+          className={`w-full flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed rounded-2xl transition-all duration-200 ${
+            isCapturing 
+              ? 'border-primary-300 bg-primary-50' 
+              : 'border-neutral-300 bg-neutral-50 hover:border-primary-400 hover:bg-primary-50/50'
+          }`}
+        >
+          {isCapturing ? (
+            <>
+              <Loader2 className="w-10 h-10 text-primary-600 animate-spin" />
+              <span className="text-lg font-medium text-primary-600">Capturando localização...</span>
+            </>
+          ) : (
+            <>
+              <div className="w-16 h-16 bg-primary-100 rounded-2xl flex items-center justify-center">
+                <Navigation className="w-8 h-8 text-primary-600" />
+              </div>
+              <span className="text-lg font-medium text-neutral-700">Capturar Minha Localização</span>
+              <span className="text-sm text-neutral-500">Clique para compartilhar sua localização atual</span>
+            </>
+          )}
+        </button>
       )}
 
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-          <p className="text-sm text-red-700">{error}</p>
+        <div className="flex items-center gap-3 p-4 bg-danger-50 border border-danger-200 rounded-xl">
+          <div className="w-10 h-10 bg-danger-100 rounded-lg flex items-center justify-center flex-shrink-0">
+            <X className="w-5 h-5 text-danger-600" />
+          </div>
+          <p className="text-sm font-medium text-danger-700">{error}</p>
         </div>
-      )}
-
-      {field.properties?.helpText && (
-        <p className="text-sm text-gray-500">{field.properties.helpText}</p>
       )}
     </div>
   )
@@ -152,6 +169,9 @@ export const FormField: React.FC<FormFieldProps> = ({
   }
 
   const renderField = () => {
+    // Estilos base para inputs modernos
+    const inputBaseClass = "w-full px-4 py-4 text-lg bg-neutral-50 border-2 border-neutral-200 rounded-2xl focus:bg-white focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 outline-none transition-all duration-200 placeholder:text-neutral-400"
+    
     switch (field.type) {
       case 'text':
       case 'email':
@@ -162,11 +182,11 @@ export const FormField: React.FC<FormFieldProps> = ({
             id={field.id}
             value={value || ''}
             onChange={handleChange}
-            placeholder={field.placeholder}
+            placeholder={field.placeholder || 'Digite sua resposta...'}
             required={field.required}
-            className="input w-full text-base sm:text-sm touch-manipulation"
+            className={inputBaseClass}
             autoComplete={field.type === 'email' ? 'email' : field.type === 'tel' ? 'tel' : 'off'}
-            style={{ fontSize: '16px' }} // Previne zoom no iOS
+            style={{ fontSize: '16px' }}
           />
         )
 
@@ -177,12 +197,12 @@ export const FormField: React.FC<FormFieldProps> = ({
             id={field.id}
             value={value || ''}
             onChange={handleChange}
-            placeholder={field.placeholder}
+            placeholder={field.placeholder || 'Digite um número...'}
             required={field.required}
-            className="input w-full text-base sm:text-sm touch-manipulation"
+            className={inputBaseClass}
             min={field.validation?.min}
             max={field.validation?.max}
-            style={{ fontSize: '16px' }} // Previne zoom no iOS
+            style={{ fontSize: '16px' }}
           />
         )
 
@@ -192,11 +212,11 @@ export const FormField: React.FC<FormFieldProps> = ({
             id={field.id}
             value={value || ''}
             onChange={handleChange}
-            placeholder={field.placeholder}
+            placeholder={field.placeholder || 'Digite sua resposta...'}
             required={field.required}
             rows={4}
-            className="input w-full resize-none text-base sm:text-sm touch-manipulation"
-            style={{ fontSize: '16px' }} // Previne zoom no iOS
+            className={`${inputBaseClass} resize-none`}
+            style={{ fontSize: '16px' }}
           />
         )
 
@@ -207,8 +227,8 @@ export const FormField: React.FC<FormFieldProps> = ({
             value={value || ''}
             onChange={handleChange}
             required={field.required}
-            className="input w-full text-base sm:text-sm touch-manipulation"
-            style={{ fontSize: '16px' }} // Previne zoom no iOS
+            className={`${inputBaseClass} cursor-pointer`}
+            style={{ fontSize: '16px' }}
           >
             <option value="">Selecione uma opção</option>
             {field.options?.map((option, index) => (
@@ -221,52 +241,88 @@ export const FormField: React.FC<FormFieldProps> = ({
 
       case 'radio':
         return (
-          <div className="space-y-2 sm:space-y-3">
-            {field.options?.map((option, index) => (
-              <label
-                key={index}
-                className="flex items-center space-x-3 p-3 sm:p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors touch-manipulation min-h-[44px]"
-              >
-                <input
-                  type="radio"
-                  name={field.id}
-                  value={option}
-                  checked={value === option}
-                  onChange={handleChange}
-                  className="w-4 h-4 text-primary-600 focus:ring-primary-500 flex-shrink-0"
-                />
-                <span className="text-gray-900 text-sm sm:text-base flex-1">{option}</span>
-              </label>
-            ))}
+          <div className="space-y-3">
+            {field.options?.map((option, index) => {
+              const isSelected = value === option
+              return (
+                <label
+                  key={index}
+                  className={`group flex items-center gap-4 p-4 border-2 rounded-2xl cursor-pointer transition-all duration-200 touch-manipulation ${
+                    isSelected 
+                      ? 'border-primary-500 bg-primary-50 shadow-md' 
+                      : 'border-neutral-200 bg-neutral-50 hover:border-neutral-300 hover:bg-white'
+                  }`}
+                >
+                  <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
+                    isSelected 
+                      ? 'border-primary-500 bg-primary-500' 
+                      : 'border-neutral-300 group-hover:border-neutral-400'
+                  }`}>
+                    {isSelected && (
+                      <div className="w-2.5 h-2.5 bg-white rounded-full" />
+                    )}
+                  </div>
+                  <input
+                    type="radio"
+                    name={field.id}
+                    value={option}
+                    checked={isSelected}
+                    onChange={handleChange}
+                    className="sr-only"
+                  />
+                  <span className={`text-base font-medium flex-1 ${isSelected ? 'text-primary-900' : 'text-neutral-700'}`}>
+                    {option}
+                  </span>
+                </label>
+              )
+            })}
           </div>
         )
 
       case 'checkbox':
         return (
-          <div className="space-y-2 sm:space-y-3">
-            {field.options?.map((option, index) => (
-              <label
-                key={index}
-                className="flex items-center space-x-3 p-3 sm:p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors touch-manipulation min-h-[44px]"
-              >
-                <input
-                  type="checkbox"
-                  name={field.id}
-                  value={option}
-                  checked={Array.isArray(value) ? value.includes(option) : false}
-                  onChange={(e) => {
-                    const checked = e.target.checked
-                    const currentValues = Array.isArray(value) ? value : []
-                    const newValues = checked
-                      ? [...currentValues, option]
-                      : currentValues.filter(v => v !== option)
-                    onChange(newValues)
-                  }}
-                  className="w-4 h-4 text-primary-600 focus:ring-primary-500 flex-shrink-0"
-                />
-                <span className="text-gray-900 text-sm sm:text-base flex-1">{option}</span>
-              </label>
-            ))}
+          <div className="space-y-3">
+            {field.options?.map((option, index) => {
+              const isSelected = Array.isArray(value) ? value.includes(option) : false
+              return (
+                <label
+                  key={index}
+                  className={`group flex items-center gap-4 p-4 border-2 rounded-2xl cursor-pointer transition-all duration-200 touch-manipulation ${
+                    isSelected 
+                      ? 'border-primary-500 bg-primary-50 shadow-md' 
+                      : 'border-neutral-200 bg-neutral-50 hover:border-neutral-300 hover:bg-white'
+                  }`}
+                >
+                  <div className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${
+                    isSelected 
+                      ? 'border-primary-500 bg-primary-500' 
+                      : 'border-neutral-300 group-hover:border-neutral-400'
+                  }`}>
+                    {isSelected && (
+                      <CheckCircle className="w-4 h-4 text-white" />
+                    )}
+                  </div>
+                  <input
+                    type="checkbox"
+                    name={field.id}
+                    value={option}
+                    checked={isSelected}
+                    onChange={(e) => {
+                      const checked = e.target.checked
+                      const currentValues = Array.isArray(value) ? value : []
+                      const newValues = checked
+                        ? [...currentValues, option]
+                        : currentValues.filter(v => v !== option)
+                      onChange(newValues)
+                    }}
+                    className="sr-only"
+                  />
+                  <span className={`text-base font-medium flex-1 ${isSelected ? 'text-primary-900' : 'text-neutral-700'}`}>
+                    {option}
+                  </span>
+                </label>
+              )
+            })}
           </div>
         )
 
@@ -278,8 +334,8 @@ export const FormField: React.FC<FormFieldProps> = ({
             value={value || ''}
             onChange={handleChange}
             required={field.required}
-            className="input w-full text-base sm:text-sm touch-manipulation"
-            style={{ fontSize: '16px' }} // Previne zoom no iOS
+            className={inputBaseClass}
+            style={{ fontSize: '16px' }}
           />
         )
 
@@ -291,33 +347,37 @@ export const FormField: React.FC<FormFieldProps> = ({
             value={value || ''}
             onChange={handleChange}
             required={field.required}
-            className="input w-full text-base sm:text-sm touch-manipulation"
-            style={{ fontSize: '16px' }} // Previne zoom no iOS
+            className={inputBaseClass}
+            style={{ fontSize: '16px' }}
           />
         )
 
       case 'rating':
         return (
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center justify-center sm:justify-start gap-2">
             {[1, 2, 3, 4, 5].map((star) => (
               <button
                 key={star}
                 type="button"
                 onClick={() => onChange(star)}
-                className="touch-manipulation min-w-[44px] min-h-[44px] flex items-center justify-center"
+                className={`p-2 rounded-xl transition-all duration-200 touch-manipulation ${
+                  value >= star 
+                    ? 'scale-110' 
+                    : 'hover:scale-105 opacity-60 hover:opacity-100'
+                }`}
               >
                 <Star
-                  className={`h-8 w-8 sm:h-10 sm:w-10 transition-colors ${
+                  className={`h-10 w-10 sm:h-12 sm:w-12 transition-all duration-200 ${
                     value >= star
-                      ? 'text-yellow-400 fill-yellow-400'
-                      : 'text-gray-300 hover:text-yellow-200'
+                      ? 'text-yellow-400 fill-yellow-400 drop-shadow-lg'
+                      : 'text-neutral-300 hover:text-yellow-300'
                   }`}
                 />
               </button>
             ))}
             {value > 0 && (
-              <span className="ml-3 text-sm text-gray-600">
-                {value} de 5
+              <span className="ml-4 text-lg font-semibold text-neutral-600">
+                {value}/5
               </span>
             )}
           </div>
@@ -332,7 +392,7 @@ export const FormField: React.FC<FormFieldProps> = ({
             onChange={handleChange}
             placeholder={field.placeholder || 'https://exemplo.com'}
             required={field.required}
-            className="input w-full text-base sm:text-sm touch-manipulation"
+            className={inputBaseClass}
             style={{ fontSize: '16px' }}
           />
         )
@@ -350,7 +410,7 @@ export const FormField: React.FC<FormFieldProps> = ({
             placeholder={field.placeholder || '(11) 99999-9999'}
             required={field.required}
             maxLength={15}
-            className="input w-full text-base sm:text-sm touch-manipulation"
+            className={inputBaseClass}
             style={{ fontSize: '16px' }}
           />
         )
@@ -368,7 +428,7 @@ export const FormField: React.FC<FormFieldProps> = ({
             placeholder={field.placeholder || '00000-000'}
             required={field.required}
             maxLength={9}
-            className="input w-full text-base sm:text-sm touch-manipulation"
+            className={inputBaseClass}
             style={{ fontSize: '16px' }}
           />
         )
@@ -386,7 +446,7 @@ export const FormField: React.FC<FormFieldProps> = ({
             placeholder={field.placeholder || '000.000.000-00'}
             required={field.required}
             maxLength={14}
-            className="input w-full text-base sm:text-sm touch-manipulation"
+            className={inputBaseClass}
             style={{ fontSize: '16px' }}
           />
         )
@@ -404,7 +464,7 @@ export const FormField: React.FC<FormFieldProps> = ({
             placeholder={field.placeholder || '00.000.000/0000-00'}
             required={field.required}
             maxLength={18}
-            className="input w-full text-base sm:text-sm touch-manipulation"
+            className={inputBaseClass}
             style={{ fontSize: '16px' }}
           />
         )
@@ -421,35 +481,52 @@ export const FormField: React.FC<FormFieldProps> = ({
 
       case 'signature':
         return (
-          <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center bg-gray-50">
-            <PenTool className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-            <p className="text-sm text-gray-600 mb-3">
-              Campo de assinatura digital
-            </p>
-            <button
-              type="button"
-              onClick={() => onChange('assinado')}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors touch-manipulation min-h-[44px]"
-            >
-              Assinar Digitalmente
-            </button>
-            {value && (
-              <p className="mt-2 text-sm text-green-600 font-medium">
-                ✓ Assinado
-              </p>
+          <div className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-200 ${
+            value ? 'border-success-300 bg-success-50' : 'border-neutral-300 bg-neutral-50 hover:border-neutral-400'
+          }`}>
+            {value ? (
+              <>
+                <div className="w-16 h-16 bg-success-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                  <CheckCircle className="w-8 h-8 text-success-600" />
+                </div>
+                <p className="text-lg font-semibold text-success-700 mb-2">
+                  Assinado com sucesso
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onChange(null)}
+                  className="text-sm text-neutral-500 hover:text-neutral-700 underline"
+                >
+                  Remover assinatura
+                </button>
+              </>
+            ) : (
+              <>
+                <PenTool className="h-12 w-12 text-neutral-400 mx-auto mb-4" />
+                <p className="text-neutral-600 mb-4">
+                  Clique para assinar digitalmente
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onChange('assinado')}
+                  className="px-6 py-3 bg-primary-600 text-white rounded-xl font-medium hover:bg-primary-700 transition-colors touch-manipulation"
+                >
+                  Assinar Digitalmente
+                </button>
+              </>
             )}
           </div>
         )
 
       case 'table':
         return (
-          <div className="overflow-x-auto">
-            <table className="min-w-full border border-gray-300 rounded-lg">
+          <div className="overflow-x-auto rounded-2xl border-2 border-neutral-200">
+            <table className="min-w-full">
               <tbody>
                 {Array.from({ length: field.properties?.rows || 2 }).map((_, rowIndex) => (
-                  <tr key={rowIndex} className="border-b border-gray-200 last:border-b-0">
+                  <tr key={rowIndex} className="border-b border-neutral-200 last:border-b-0">
                     {Array.from({ length: field.properties?.columns || 2 }).map((_, colIndex) => (
-                      <td key={colIndex} className="border-r border-gray-200 last:border-r-0 p-2">
+                      <td key={colIndex} className="border-r border-neutral-200 last:border-r-0">
                         <input
                           type="text"
                           value={value?.[rowIndex]?.[colIndex] || ''}
@@ -458,7 +535,7 @@ export const FormField: React.FC<FormFieldProps> = ({
                             newValue[rowIndex][colIndex] = e.target.value
                             onChange([...newValue])
                           }}
-                          className="w-full border-none outline-none text-sm sm:text-base p-1 touch-manipulation"
+                          className="w-full bg-neutral-50 p-4 text-base outline-none focus:bg-white transition-colors"
                           placeholder={`R${rowIndex + 1}C${colIndex + 1}`}
                           style={{ fontSize: '16px' }}
                         />
@@ -479,7 +556,7 @@ export const FormField: React.FC<FormFieldProps> = ({
             value={value || ''}
             onChange={handleChange}
             required={field.required}
-            className="input w-full text-base sm:text-sm touch-manipulation"
+            className={inputBaseClass}
             min={field.properties?.minDate}
             max={field.properties?.maxDate}
             style={{ fontSize: '16px' }}
@@ -498,7 +575,7 @@ export const FormField: React.FC<FormFieldProps> = ({
             placeholder={field.placeholder || 'Digite o endereço completo'}
             required={field.required}
             rows={3}
-            className="input w-full resize-none text-base sm:text-sm touch-manipulation"
+            className={`${inputBaseClass} resize-none`}
             style={{ fontSize: '16px' }}
           />
         )
@@ -510,48 +587,50 @@ export const FormField: React.FC<FormFieldProps> = ({
             id={field.id}
             value={value || ''}
             onChange={handleChange}
-            placeholder={field.placeholder}
+            placeholder={field.placeholder || 'Digite sua resposta...'}
             required={field.required}
-            className="input w-full text-base sm:text-sm touch-manipulation"
-            style={{ fontSize: '16px' }} // Previne zoom no iOS
+            className={inputBaseClass}
+            style={{ fontSize: '16px' }}
           />
         )
     }
   }
 
   return (
-    <div className="space-y-3 sm:space-y-4">
-      {/* Label da Pergunta */}
-      <div>
+    <div className="space-y-4 sm:space-y-5">
+      {/* Label da Pergunta - Estilo moderno */}
+      <div className="text-center sm:text-left">
         <label
           htmlFor={field.id}
-          className="block text-base sm:text-lg font-medium text-gray-900 mb-2 sm:mb-3"
+          className="block text-xl sm:text-2xl font-semibold text-neutral-900 mb-3"
         >
           {field.label}
           {field.required && (
-            <span className="text-red-500 ml-1">*</span>
+            <span className="text-danger-500 ml-1">*</span>
           )}
         </label>
         
         {/* Texto de Ajuda */}
         {field.helpText && (
-          <p className="text-sm text-gray-600 mb-3 sm:mb-4">
+          <p className="text-sm sm:text-base text-neutral-500">
             {field.helpText}
           </p>
         )}
       </div>
 
       {/* Campo do Formulário */}
-      {renderField()}
+      <div className="max-w-xl mx-auto sm:mx-0">
+        {renderField()}
+      </div>
 
-      {/* Validação de Campo */}
+      {/* Validação de Campo - Estilo melhorado */}
       {error && (
-        <p className="text-sm text-red-600 mt-2 flex items-start">
-          <svg className="w-4 h-4 mr-1 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+        <div className="flex items-center justify-center sm:justify-start gap-2 p-3 bg-danger-50 border border-danger-200 rounded-xl animate-fade-in">
+          <svg className="w-5 h-5 text-danger-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
             <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
           </svg>
-          <span className="flex-1">{error}</span>
-        </p>
+          <span className="text-sm font-medium text-danger-700">{error}</span>
+        </div>
       )}
     </div>
   )
@@ -619,42 +698,49 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
   const fileInputId = `file-${field.id}`
 
   return (
-    <div className="space-y-3">
-      <div className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
+    <div className="space-y-4">
+      <div className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-200 ${
         error 
-          ? 'border-red-300 bg-red-50' 
+          ? 'border-danger-300 bg-danger-50' 
           : uploading
-          ? 'border-blue-300 bg-blue-50'
+          ? 'border-primary-300 bg-primary-50'
           : uploadedFile
-          ? 'border-green-300 bg-green-50'
-          : 'border-gray-300 hover:border-gray-400 bg-gray-50'
+          ? 'border-success-300 bg-success-50'
+          : 'border-neutral-300 bg-neutral-50 hover:border-primary-400 hover:bg-primary-50/50'
       }`}>
         {uploading ? (
           <div className="flex flex-col items-center">
-            <Loader2 className="h-12 w-12 text-blue-500 mx-auto mb-3 animate-spin" />
-            <p className="text-sm text-gray-600">Enviando arquivo...</p>
+            <div className="w-16 h-16 bg-primary-100 rounded-2xl flex items-center justify-center mb-4">
+              <Loader2 className="w-8 h-8 text-primary-600 animate-spin" />
+            </div>
+            <p className="text-lg font-medium text-primary-700">Enviando arquivo...</p>
+            <p className="text-sm text-primary-500 mt-1">Por favor, aguarde</p>
           </div>
         ) : uploadedFile ? (
           <div className="flex flex-col items-center">
-            <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-3" />
-            <p className="text-sm font-medium text-gray-900 mb-1">
+            <div className="w-16 h-16 bg-success-100 rounded-2xl flex items-center justify-center mb-4">
+              <CheckCircle className="w-8 h-8 text-success-600" />
+            </div>
+            <p className="text-lg font-semibold text-success-900 mb-1">
               {uploadedFile.originalName}
             </p>
-            <p className="text-xs text-gray-500 mb-3">
+            <p className="text-sm text-success-600 mb-4">
               {fileUploadService.formatFileSize(uploadedFile.size)}
             </p>
             <button
               type="button"
               onClick={handleRemove}
-              className="inline-flex items-center px-3 py-1.5 text-sm text-red-600 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-danger-600 hover:text-danger-700 bg-danger-50 hover:bg-danger-100 rounded-xl transition-colors"
             >
-              <X className="w-4 h-4 mr-1" />
-              Remover
+              <X className="w-4 h-4" />
+              Remover arquivo
             </button>
           </div>
         ) : (
           <>
-            <Upload className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+            <div className="w-16 h-16 bg-neutral-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+              <Upload className="w-8 h-8 text-neutral-400" />
+            </div>
             <input
               type="file"
               id={fileInputId}
@@ -665,25 +751,28 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
             />
             <label
               htmlFor={fileInputId}
-              className="cursor-pointer inline-block px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors touch-manipulation min-h-[44px]"
+              className="cursor-pointer inline-block px-6 py-3 bg-primary-600 text-white rounded-xl font-medium hover:bg-primary-700 transition-colors touch-manipulation"
             >
               Escolher Arquivo
             </label>
-            <p className="mt-2 text-xs text-gray-500">
+            <p className="mt-4 text-sm text-neutral-500">
               {field.properties?.maxSize 
                 ? `Tamanho máximo: ${field.properties.maxSize}MB` 
                 : 'Tamanho máximo: 10MB'}
             </p>
             {field.properties?.accept && (
-              <p className="mt-1 text-xs text-gray-500">
-                Formatos aceitos: {field.properties.accept}
+              <p className="mt-1 text-xs text-neutral-400">
+                Formatos: {field.properties.accept}
               </p>
             )}
           </>
         )}
       </div>
       {error && (
-        <p className="text-sm text-red-600">{error}</p>
+        <div className="flex items-center gap-2 p-3 bg-danger-50 border border-danger-200 rounded-xl">
+          <X className="w-4 h-4 text-danger-500" />
+          <span className="text-sm font-medium text-danger-700">{error}</span>
+        </div>
       )}
     </div>
   )
