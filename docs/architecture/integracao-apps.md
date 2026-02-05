@@ -1,10 +1,10 @@
 # 🔗 **INTEGRAÇÃO ENTRE APPS JAPHUB**
 
 **Data de Criação:** 06 de Janeiro de 2025  
-**Última Atualização:** 20 de Outubro de 2025  
-**Versão:** 2.0  
+**Última Atualização:** Janeiro de 2026  
+**Versão:** 2.1  
 **Status:** 🟢 Ativa  
-**Ambiente:** Desenvolvimento  
+**Ambiente:** Desenvolvimento / Produção  
 
 ---
 
@@ -26,24 +26,24 @@
 ### **📊 Arquitetura dos 5 Apps - Atual**
 
 ```
-┌────────────────────────────────────────────────────────────────────────┐
-│                      JAPHub - Sistema Integrado                        │
-│                         (Modelo JotForm)                               │
+┌──────────────────────────────────────────────────────────────────────┐
+│                      JAPHub - Sistema Integrado                      │
+│                    (Monorepo monolito modular)                       │
 ├──────────────┬──────────────┬──────────────┬──────────────┬──────────┤
 │  Auth App    │  Submission  │  Dashboard   │  JAPFinance  │  Admin   │
-│  (Core)      │  (Público)   │  (Interno)   │  (Financeiro)│  Sistema │
+│  (5175)      │  (5174)      │  (5173)      │  (5176)      │  (3000)  │
 ├──────────────┼──────────────┼──────────────┼──────────────┼──────────┤
-│  • Login     │  • Preencher │  • Criar     │  • Pagamentos│  • Users │
-│    único     │    forms     │    forms     │  • Aprovar   │  • Roles │
-│  • Seletor   │  • Listar    │  • Gerenciar │    despesas  │  • Config│
-│    módulos   │    forms     │    forms     │  • Workflow  │    sistema│
-│  • Controle  │  • Submeter  │  • Aprovar   │  • Relatórios│          │
-│    acesso    │    dados     │    submissões│              │          │
+│  • Login     │  • Preencher │  • Criar     │  • JAPPay:   │  • Users │
+│    único     │    forms     │    forms     │    Pagamentos│  • Roles │
+│  • Seletor   │  • Listar    │  • Gerenciar │ • JAPReceive:│  • Config│
+│    módulos   │    forms     │    forms     │   Cobrança   │   sistema│
+│  • Controle  │  • Submeter  │  • Aprovar   │  • Centros   │ • Permissões│
+│    acesso    │    dados     │    submissões│   de Custo   │por módulo│
 └──────────────┴──────────────┴──────────────┴──────────────┴──────────┘
                                     │
                           ┌─────────▼─────────┐
                           │  Backend Central  │
-                          │  (Fonte Única)    │
+                          │(3001 - Fonte Única) │
                           │                   │
                           │  • Usuários/Roles │
                           │  • Formulários    │
@@ -51,8 +51,11 @@
                           │  • Setores        │
                           │  • Permissões     │
                           │  • Financeiro     │
+                          │  • JAPReceive     │
                           └───────────────────┘
 ```
+
+**Nota:** O **japfinance-app** inclui os módulos **JAPPay** (Contas a Pagar) e **JAPReceive** (Cobrança). O acesso a cada um é controlado por permissões granulares no Sistema Admin (`module_permissions`: Centros de Custo, JAPPay, JAPReceive).
 
 ### **🎯 Princípios da Integração**
 
@@ -70,11 +73,13 @@
 
 | Role | Apps | Principais Permissões |
 |------|------|-----------------------|
-| **Admin** | Todos | Acesso total, gestão de usuários/roles |
+| **Admin** | Todos | Acesso total, gestão de usuários/roles e permissões por módulo |
 | **Aprovador** | Dashboard | Aprovar/rejeitar, visualizar submissões |
 | **Visualizador** | Dashboard | Visualizar relatórios/submissões |
 | **Usuário** | Submission | Preencher/submeter formulários |
-| **Financeiro** | JAPFinance | Operações de contas a pagar |
+| **Financeiro** | JAPFinance (japfinance-app) | JAPPay (contas a pagar), Centros de Custo; opcionalmente JAPReceive (cobrança) via `canAccessJapReceive` |
+
+**Permissões por módulo:** O acesso ao JAPFinance/JAPPay/JAPReceive é configurado no Sistema Admin (Permissões), via tabela `module_permissions`, e não apenas por role. Admin sempre tem acesso; demais usuários conforme atribuição (ex.: `canAccessJapReceive` para o módulo Cobrança).
 
 ### **🔐 Matriz de Permissões Detalhada**
 
@@ -208,7 +213,7 @@ sequenceDiagram
     participant FP as Frontend Principal
 
     AP->>DA: Clica em "Aprovar"
-    DA->>BE: PUT /api/submissions/:id/approve
+    DA->>BE: POST /api/submissions/:id/approve (ou PUT /api/dashboard/submissions/:id/approve)
     BE->>BE: Valida permissões + dados
     BE->>BE: Atualiza status da submissão
     BE-->>DA: 200 OK + submissão atualizada
@@ -226,85 +231,55 @@ sequenceDiagram
 
 ## 🔧 **IMPLEMENTAÇÃO TÉCNICA**
 
-### **1. Backend - Definição de Roles**
+### **1. Backend - Autenticação e Permissões**
+
+O backend usa **JWT** (`authenticateToken`) e dois mecanismos de autorização:
+
+- **Roles e permissões (formulários/dashboard):** `requireRole(['admin', 'approver', ...])` e `requirePermission(Permission.APPROVE_SUBMISSIONS)` em rotas de forms, submissions e dashboard. As permissões efetivas vêm do banco (configuradas no Sistema Admin), não de um mapeamento fixo no código.
+- **Permissões por módulo (JAPFinance/JAPReceive):** middlewares como `requireModuleAccess('jappay')` e `requireJapReceiveAccess` consultam a tabela `module_permissions` (ex.: `canAccessJapReceive` para o módulo Cobrança).
 
 ```typescript
-// backend/src/middleware/auth.ts
+// backend/src/middleware/auth.ts - Enum de permissões (formulários/submissões)
 export enum Permission {
-  // Formulários
   VIEW_FORMS = 'view_forms',
   CREATE_FORMS = 'create_forms',
   EDIT_FORMS = 'edit_forms',
   DELETE_FORMS = 'delete_forms',
   PUBLISH_FORMS = 'publish_forms',
-  
-  // Submissões
   VIEW_SUBMISSIONS = 'view_submissions',
   EDIT_SUBMISSIONS = 'edit_submissions',
   DELETE_SUBMISSIONS = 'delete_submissions',
   APPROVE_SUBMISSIONS = 'approve_submissions',
   REJECT_SUBMISSIONS = 'reject_submissions',
-  
-  // Relatórios
   VIEW_REPORTS = 'view_reports',
   EXPORT_REPORTS = 'export_reports',
   CREATE_REPORTS = 'create_reports',
-  
-  // Usuários
   VIEW_USERS = 'view_users',
   CREATE_USERS = 'create_users',
   EDIT_USERS = 'edit_users',
   DELETE_USERS = 'delete_users',
   MANAGE_PERMISSIONS = 'manage_permissions',
-  
-  // Sistema
+  VIEW_SYSTEM_LOGS = 'view_system_logs',
   MANAGE_SETTINGS = 'manage_settings',
   BACKUP_DATA = 'backup_data',
 }
 
-// Mapeamento de roles para permissões
-const ROLE_PERMISSIONS: Record<string, Permission[]> = {
-  admin: Object.values(Permission),
-  approver: [
-    Permission.VIEW_FORMS,
-    Permission.VIEW_SUBMISSIONS,
-    Permission.EDIT_SUBMISSIONS,
-    Permission.APPROVE_SUBMISSIONS,
-    Permission.REJECT_SUBMISSIONS,
-    Permission.VIEW_REPORTS,
-    Permission.EXPORT_REPORTS,
-  ],
-  viewer: [
-    Permission.VIEW_FORMS,
-    Permission.VIEW_SUBMISSIONS,
-    Permission.VIEW_REPORTS,
-    Permission.EXPORT_REPORTS,
-  ],
-  user: []
-};
+// backend/src/middleware/modulePermission.ts - Acesso por módulo
+// requireModuleAccess('japfinance' | 'jappay'), requireJapReceiveAccess
+// Consultam module_permissions (canAccess, canAccessJapReceive, etc.)
 ```
 
 ### **2. Backend - Proteção de Rotas**
 
 ```typescript
-// Exemplos de proteção de rotas
-router.get('/dashboard/stats', 
-  authenticateToken, 
-  requireRole(['admin', 'approver', 'viewer']), 
-  getDashboardStats
-);
+// Rotas de formulários/dashboard: requireRole ou requirePermission
+router.get('/dashboard/stats', authenticateToken, requireRole(['admin']), getDashboardStats);
+router.post('/forms', authenticateToken, requireRole(['admin']), createForm);
+router.post('/submissions/:id/approve', authenticateToken, requirePermission(Permission.APPROVE_SUBMISSIONS), approveSubmission);
 
-router.post('/forms', 
-  authenticateToken, 
-  requireRole(['admin']), 
-  createForm
-);
-
-router.put('/submissions/:id/approve', 
-  authenticateToken, 
-  requireRole(['admin', 'approver']), 
-  approveSubmission
-);
+// Rotas JAPFinance/JAPReceive: requireModuleAccess ou requireJapReceiveAccess
+router.get('/japfinance/requests', authenticateToken, requireModuleAccess('jappay'), listRequests);
+router.get('/japreceive/health', authenticateToken, requireJapReceiveAccess, getJapReceiveHealth);
 ```
 
 ### **3. Frontend - Aplicação de Permissões**
@@ -370,7 +345,7 @@ const useDataSync = (endpoint, interval = 30000) => {
 
 ## 🎭 **DISTRIBUIÇÃO DE FUNCIONALIDADES**
 
-### **📱 Frontend Principal (Sistema Administrativo)**
+### **📱 Sistema Admin (Sistema Administrativo)**
 **URL:** `http://localhost:3000`  
 **Acesso:** Apenas **Administradores**
 
@@ -382,6 +357,7 @@ const useDataSync = (endpoint, interval = 30000) => {
 - ✅ **Gerenciamento de Usuários**
   - Criar, editar, deletar usuários
   - Atribuir roles e permissões
+  - **Permissões por módulo:** Centros de Custo (japfinance), JAPPay, JAPReceive (cobrança) — ativar/desativar por usuário
   - Ativar/desativar contas
 - ✅ **Aprovação de Submissões**
   - Visualizar todas as submissões
@@ -493,13 +469,13 @@ const useDataSync = (endpoint, interval = 30000) => {
 ---
 
 **📅 Data de Criação:** 06 de Janeiro de 2025  
-**👨‍💻 Criado por:** Assistente de Desenvolvimento  
-**🔄 Última Atualização:** 06 de Janeiro de 2025 - 18:45  
+**🔄 Última Atualização:** Janeiro de 2026  
 **📊 Status:** 🟢 Ativa  
 
-**🎯 Objetivo:** Documentar completamente a integração entre os 3 apps do JAPHub  
-**🚀 Próximo Marco:** Implementação da refatoração do Dashboard App  
+**🎯 Objetivo:** Documentar a integração entre os apps do JAPHub (Auth, Submission, Dashboard, JAPFinance/japfinance-app, Sistema Admin) e o backend único (monolito modular).  
+
+**Atualizações nesta versão:** Inclusão do módulo JAPReceive (Cobrança) no japfinance-app; permissões por módulo (`module_permissions`, `canAccessJapReceive`); correção de exemplos de API (POST para approve/reject em submissions); alinhamento com backend atual (requireJapReceiveAccess, rotas `/api/japreceive`).  
 
 ---
 
-*Esta documentação deve ser atualizada sempre que houver mudanças na integração entre aplicações ou no sistema de roles e permissões.*
+*Esta documentação deve ser atualizada sempre que houver mudanças na integração entre aplicações, novos módulos (ex.: novos submódulos no japfinance-app) ou no sistema de roles e permissões.*

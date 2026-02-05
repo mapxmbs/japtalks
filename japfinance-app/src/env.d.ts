@@ -7,6 +7,8 @@ interface ImportMetaEnv {
   readonly VITE_DASHBOARD_URL?: string
   readonly VITE_SUBMISSION_URL?: string
   readonly VITE_JAPFINANCE_URL?: string
+  /** Opcional: URL base da API do JAPReceive quando em serviço separado */
+  readonly VITE_JAPRECEIVE_API_URL?: string
   readonly VITE_GOOGLE_CLIENT_ID?: string
   readonly VITE_ENVIRONMENT?: string
 }

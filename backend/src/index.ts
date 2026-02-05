@@ -21,6 +21,7 @@ import auditRoutes from './routes/audit';
 import permissionsRoutes from './routes/permissions';
 import modulePermissionsRoutes from './routes/modulePermissions';
 import japFinanceRoutes from './routes/japFinance';
+import japreceiveRoutes from './routes/japreceive';
 import costCentersRoutes from './routes/costCenters';
 import filesRoutes from './routes/files';
 import governanceRoutes from './routes/governance';
@@ -188,6 +189,7 @@ app.use('/api/module-permissions', modulePermissionsRoutes);
 app.use('/api/public', publicRoutes); // App de Submissão
 app.use('/api/dashboard', dashboardRoutes); // Dashboard Administrativo
 app.use('/api/japfinance', japFinanceRoutes); // JAPFinance
+app.use('/api/japreceive', japreceiveRoutes); // JAPReceive (Cobrança)
 app.use('/api/cost-centers', costCentersRoutes); // Cost Centers
 app.use('/api/files', filesRoutes); // File Uploads
 app.use('/api/governance', governanceRoutes); // Governance & Audit
@@ -211,6 +213,7 @@ app.get('/api/health', (_req, res) => {
         submissions: '/api/submissions',
         auth: '/api/auth',
         japfinance: '/api/japfinance',
+        japreceive: '/api/japreceive',
         costCenters: '/api/cost-centers',
         governance: '/api/governance'
       }
@@ -231,6 +234,7 @@ app.get('/', (_req, res) => {
       submissions: '/api/submissions/*',
       auth: '/api/auth/*',
       japfinance: '/api/japfinance/*',
+      japreceive: '/api/japreceive/*',
       costCenters: '/api/cost-centers/*',
       governance: '/api/governance/*'
     }
@@ -264,6 +268,7 @@ app.all('*', (req, res) => {
       '/api/dashboard',
       '/api/public',
       '/api/japfinance',
+      '/api/japreceive',
       '/api/cost-centers',
       '/api/governance'
     ]

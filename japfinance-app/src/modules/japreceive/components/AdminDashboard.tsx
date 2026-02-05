@@ -1,6 +1,7 @@
 import { TrendingUp, DollarSign, AlertCircle, CheckCircle, XCircle, Scale, CheckCheck } from 'lucide-react';
 import { StatCard } from './StatCard';
 import { PerformanceChart } from './PerformanceChart';
+import { useJapReceiveConfig } from '../hooks/useJapReceiveConfig';
 
 const mockStats = [
   { title: 'Previsão de Entrada', value: 'R$ 125.000', change: '+18%', icon: DollarSign, color: 'blue' as const },
@@ -24,6 +25,9 @@ const recentActivities = [
 ];
 
 export function AdminDashboard() {
+  // Config do backend (features, integrações); usar config.features.* para exibir/ocultar seções no futuro
+  const { config, loading: configLoading } = useJapReceiveConfig();
+
   return (
     <div className="p-8">
       <div className="mb-8">

@@ -425,3 +425,29 @@ export const requireRoutePermission = (
   };
 };
 
+/**
+ * Middleware para verificar acesso ao módulo JAPReceive (Cobrança).
+ * Usa permissão japfinance.canAccessJapReceive (independente de Centros de Custo).
+ */
+export const requireJapReceiveAccess = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    if (!authReq.user?.id) {
+      res.status(401).json({ success: false, message: 'Usuário não autenticado' });
+      return;
+    }
+    const isAdmin = authReq.user.role === 'admin';
+    const permission = await ModulePermissionService.getUserModulePermissions(authReq.user.id, 'japfinance');
+    const canAccessJapReceive = isAdmin || (permission?.canAccessJapReceive === true);
+    if (!canAccessJapReceive) {
+      logger.warn('Acesso negado ao JAPReceive', { userId: authReq.user.id, endpoint: req.path });
+      res.status(403).json({ success: false, message: 'Acesso negado ao módulo JAPReceive' });
+      return;
+    }
+    next();
+  } catch (error: any) {
+    logger.error('Erro ao verificar acesso JAPReceive', { error: error?.message, userId: authReq.user?.id });
+    res.status(500).json({ success: false, message: 'Erro ao verificar permissões' });
+  }
+};
+
