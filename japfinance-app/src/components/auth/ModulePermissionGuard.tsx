@@ -27,6 +27,7 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
   const [japfinancePermissions, setJapfinancePermissions] = useState<{
     canAccess: boolean;
     canAccessJapReceive?: boolean;
+    canAccessJapReceiveAdmin?: boolean;
     departmentIds: string[];
   } | null>(null);
   const [jappayPermissions, setJappayPermissions] = useState<{
@@ -77,12 +78,14 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
             setJapfinancePermissions({
               canAccess: d.canAccess ?? false,
               canAccessJapReceive: d.canAccessJapReceive ?? false,
+              canAccessJapReceiveAdmin: d.canAccessJapReceiveAdmin ?? false,
               departmentIds: d.departmentIds || [],
             });
           } else if (isAdmin) {
             setJapfinancePermissions({
               canAccess: true,
               canAccessJapReceive: true,
+              canAccessJapReceiveAdmin: true,
               departmentIds: [],
             });
           }
@@ -93,6 +96,7 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
           setJapfinancePermissions({
             canAccess: isAdmin,
             canAccessJapReceive: isAdmin,
+            canAccessJapReceiveAdmin: isAdmin,
             departmentIds: [],
           });
         } finally {

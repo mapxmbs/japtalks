@@ -152,7 +152,8 @@ export const useModuleSidebar = () => {
         } else if (module.id === 'japreceive') {
           const user = getUser();
           const isAdmin = user?.role === 'admin';
-          routeHasAccess = (japfinance?.canAccessJapReceive ?? false) || isAdmin;
+          const canAccessAdmin = (japfinance?.canAccessJapReceiveAdmin ?? false) || isAdmin;
+          routeHasAccess = route.to === '/japreceive/admin' ? canAccessAdmin : ((japfinance?.canAccessJapReceive ?? false) || isAdmin);
         } else {
           routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
         }
@@ -182,7 +183,8 @@ export const useModuleSidebar = () => {
     if (module.id === 'japreceive') {
       const user = getUser();
       const isAdmin = user?.role === 'admin';
-      return isAdmin ? '/japreceive/admin' : '/japreceive/user';
+      const canAccessAdmin = (japfinance?.canAccessJapReceiveAdmin ?? false) || isAdmin;
+      return canAccessAdmin ? '/japreceive/admin' : '/japreceive/user';
     }
     if (module.routes.length > 0) {
       const availableRoute = module.routes.find((route) => {
@@ -208,10 +210,11 @@ export const useModuleSidebar = () => {
       const user = getUser();
       const isAdmin = user?.role === 'admin';
       const canAccess = japfinance?.canAccessJapReceive ?? false;
-      const hasModuleAccess = canAccess || user?.role === 'admin';
+      const hasModuleAccess = canAccess || isAdmin;
       if (!hasModuleAccess) return [];
-      // Admin vê só "Administração", user vê só "Área do usuário"
-      const routeForRole = isAdmin
+      // Quem tem canAccessJapReceiveAdmin (ou é admin) vê só "Administração"; cobrador vê só "Área do usuário"
+      const canAccessAdmin = (japfinance?.canAccessJapReceiveAdmin ?? false) || isAdmin;
+      const routeForRole = canAccessAdmin
         ? currentModule.routes.find((r) => r.to === '/japreceive/admin')
         : currentModule.routes.find((r) => r.to === '/japreceive/user');
       return routeForRole ? [{ ...routeForRole, hasAccess: true }] : [];
@@ -246,9 +249,10 @@ export const useModuleSidebar = () => {
       const user = getUser();
       const isAdmin = user?.role === 'admin';
       const canAccess = japfinance?.canAccessJapReceive ?? false;
-      const hasModuleAccess = canAccess || user?.role === 'admin';
+      const hasModuleAccess = canAccess || isAdmin;
       if (!hasModuleAccess) return [];
-      const routeForRole = isAdmin
+      const canAccessAdmin = (japfinance?.canAccessJapReceiveAdmin ?? false) || isAdmin;
+      const routeForRole = canAccessAdmin
         ? module.routes.find((r) => r.to === '/japreceive/admin')
         : module.routes.find((r) => r.to === '/japreceive/user');
       return routeForRole ? [{ ...routeForRole, hasAccess: true }] : [];

@@ -33,6 +33,7 @@ export interface ModulePermissionData {
   canAccessCardExpenses?: boolean;
   departmentIds?: string[];
   canAccessJapReceive?: boolean; // Apenas para moduleName 'japfinance': acesso ao JAPReceive (independente de canAccess = Centros de Custo)
+  canAccessJapReceiveAdmin?: boolean; // Apenas para moduleName 'japfinance': acesso à tela de administração do JAPReceive (admin do módulo); sem isso é apenas cobrador
 }
 
 /**
@@ -609,19 +610,21 @@ export class ModulePermissionService {
   }
 
   /**
-   * Criar ou atualizar permissões de módulo
+   * Criar ou atualizar permissões de módulo.
+   * Retorna { permission, warning? }. Se a coluna can_access_jap_receive_admin não existir no banco,
+   * faz fallback salvando sem ela e retorna warning para o front exibir e orientar a rodar a migration.
    */
-  static async upsertModulePermission(data: ModulePermissionData) {
+  static async upsertModulePermission(data: ModulePermissionData): Promise<{ permission: Awaited<ReturnType<typeof prisma.modulePermission.upsert>>; warning?: string }> {
     // Invalidar cache ANTES de atualizar
     this.invalidateCache(data.userId, data.moduleName);
-    
+
     logger.info('🔄 Invalidando cache e atualizando permissão', {
       userId: data.userId,
       moduleName: data.moduleName,
       canCreateRequests: data.canCreateRequests,
       canAccess: data.canAccess,
     });
-    
+
     const updatePayload = {
       canAccess: data.canAccess ?? false,
       canCreateRequests: data.canCreateRequests ?? false,
@@ -637,46 +640,78 @@ export class ModulePermissionService {
       canAccessCardExpenses: data.canAccessCardExpenses ?? false,
       departmentIds: data.departmentIds ?? [],
       canAccessJapReceive: data.canAccessJapReceive ?? false,
+      canAccessJapReceiveAdmin: data.canAccessJapReceiveAdmin ?? false,
     };
     const createPayload = {
       userId: data.userId,
       moduleName: data.moduleName,
       ...updatePayload,
     };
-    const permission = await prisma.modulePermission.upsert({
-      where: {
-        userId_moduleName: {
-          userId: data.userId,
-          moduleName: data.moduleName,
+
+    type UpsertUpdate = Parameters<typeof prisma.modulePermission.upsert>[0]['update'];
+    type UpsertCreate = Parameters<typeof prisma.modulePermission.upsert>[0]['create'];
+
+    const runUpsert = (payload: UpsertUpdate, createPayloadFull: UpsertCreate) =>
+      prisma.modulePermission.upsert({
+        where: {
+          userId_moduleName: { userId: data.userId, moduleName: data.moduleName },
         },
-      },
-      update: updatePayload as Parameters<typeof prisma.modulePermission.upsert>[0]['update'],
-      create: createPayload as Parameters<typeof prisma.modulePermission.upsert>[0]['create'],
-    });
+        update: payload,
+        create: createPayloadFull,
+      });
 
-    // Invalidar cache NOVAMENTE após atualizar (garantir que está limpo)
-    this.invalidateCache(data.userId, data.moduleName);
-    
-    logger.info('✅ Permissão de módulo atualizada', {
-      userId: data.userId,
-      moduleName: data.moduleName,
-      permission: {
-        canAccess: permission.canAccess,
-        canCreateRequests: permission.canCreateRequests,
-        canViewAllCostCenters: permission.canViewAllCostCenters,
-        canViewAllRequests: permission.canViewAllRequests,
-        canApprove: permission.canApprove,
-        canExecutePayments: permission.canExecutePayments,
-        canAccessDashboard: permission.canAccessDashboard,
-        canAccessCompliance: permission.canAccessCompliance,
-        canAccessScheduling: permission.canAccessScheduling,
-        canAccessAccountsPayable: permission.canAccessAccountsPayable,
-        canAccessAccountsPaid: permission.canAccessAccountsPaid,
-        canAccessCardExpenses: permission.canAccessCardExpenses,
-      },
-    });
-
-    return permission;
+    try {
+      const permission = await runUpsert(updatePayload as UpsertUpdate, createPayload as UpsertCreate);
+      this.invalidateCache(data.userId, data.moduleName);
+      logger.info('✅ Permissão de módulo atualizada', {
+        userId: data.userId,
+        moduleName: data.moduleName,
+        permission: {
+          canAccess: permission.canAccess,
+          canCreateRequests: permission.canCreateRequests,
+          canViewAllCostCenters: permission.canViewAllCostCenters,
+          canViewAllRequests: permission.canViewAllRequests,
+          canApprove: permission.canApprove,
+          canExecutePayments: permission.canExecutePayments,
+          canAccessDashboard: permission.canAccessDashboard,
+          canAccessCompliance: permission.canAccessCompliance,
+          canAccessScheduling: permission.canAccessScheduling,
+          canAccessAccountsPayable: permission.canAccessAccountsPayable,
+          canAccessAccountsPaid: permission.canAccessAccountsPaid,
+          canAccessCardExpenses: permission.canAccessCardExpenses,
+        },
+      });
+      return { permission };
+    } catch (firstErr: any) {
+      // Fallback: para japfinance, se a coluna can_access_jap_receive_admin não existir: atualizar só se o registro já existir (update não envia a coluna)
+      if (data.moduleName === 'japfinance') {
+        const existing = await prisma.modulePermission.findUnique({
+          where: { userId_moduleName: { userId: data.userId, moduleName: data.moduleName } },
+        });
+        if (existing) {
+          try {
+            const { canAccessJapReceiveAdmin: _omit, ...updateWithoutAdmin } = updatePayload;
+            const permission = await prisma.modulePermission.update({
+              where: { userId_moduleName: { userId: data.userId, moduleName: data.moduleName } },
+              data: updateWithoutAdmin as Parameters<typeof prisma.modulePermission.update>[0]['data'],
+            });
+            this.invalidateCache(data.userId, data.moduleName);
+            logger.warn('Permissão salva sem canAccessJapReceiveAdmin (coluna inexistente). Execute migration_add_can_access_jap_receive_admin.sql');
+            return {
+              permission,
+              warning: 'Permissões salvas. Para usar "Administrador vs Cobrador" do JAPReceive, execute no banco: ALTER TABLE module_permissions ADD COLUMN IF NOT EXISTS can_access_jap_receive_admin BOOLEAN NOT NULL DEFAULT false;',
+            };
+          } catch (_updateErr) {
+            // update falhou; segue para lançar o erro original
+          }
+        }
+        // Registro não existe ou update falhou: lança erro com instrução da migration
+        const migrationMsg =
+          'A coluna can_access_jap_receive_admin não existe no banco. Execute no SQL (ex.: Supabase): ALTER TABLE module_permissions ADD COLUMN IF NOT EXISTS can_access_jap_receive_admin BOOLEAN NOT NULL DEFAULT false;';
+        throw Object.assign(new Error(migrationMsg), { code: 'MIGRATION_REQUIRED', originalError: firstErr });
+      }
+      throw firstErr;
+    }
   }
 
   /**
@@ -745,7 +780,7 @@ export class ModulePermissionService {
       }
 
       // Criar permissão padrão: acesso ao módulo e criar solicitações
-      const permission = await this.upsertModulePermission({
+      const { permission } = await this.upsertModulePermission({
         userId,
         moduleName: 'jappay',
         canAccess: true,
@@ -804,7 +839,7 @@ export class ModulePermissionService {
       }
 
       // Criar permissão padrão: acesso ao módulo
-      const permission = await this.upsertModulePermission({
+      const { permission } = await this.upsertModulePermission({
         userId,
         moduleName: 'japfinance',
         canAccess: true,

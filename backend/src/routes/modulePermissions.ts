@@ -101,6 +101,7 @@ router.post('/', authenticateToken, requireRole(['admin']), async (req: Authenti
       canAccessCardExpenses: z.boolean().optional(),
       departmentIds: z.array(z.string().uuid()).optional(),
       canAccessJapReceive: z.boolean().optional(),
+      canAccessJapReceiveAdmin: z.boolean().optional(),
     });
 
     const parseResult = schema.safeParse(req.body);
@@ -119,7 +120,7 @@ router.post('/', authenticateToken, requireRole(['admin']), async (req: Authenti
       body: req.body,
     });
 
-    const permission = await ModulePermissionService.upsertModulePermission({
+    const { permission, warning } = await ModulePermissionService.upsertModulePermission({
       userId: parseResult.data.userId,
       moduleName: parseResult.data.moduleName,
       canAccess: parseResult.data.canAccess ?? false,
@@ -136,18 +137,29 @@ router.post('/', authenticateToken, requireRole(['admin']), async (req: Authenti
       canAccessCardExpenses: parseResult.data.canAccessCardExpenses ?? false,
       departmentIds: parseResult.data.departmentIds ?? [],
       canAccessJapReceive: parseResult.data.canAccessJapReceive ?? false,
+      canAccessJapReceiveAdmin: parseResult.data.canAccessJapReceiveAdmin ?? false,
     });
 
     return res.json({
       success: true,
       message: 'Permissão atualizada com sucesso',
       data: permission,
+      ...(warning && { warning }),
     });
   } catch (error: any) {
     logger.error('Erro ao criar/atualizar permissão de módulo:', error);
+    const code = error?.code as string | undefined;
+    const meta = error?.meta as { column?: string } | undefined;
+    let message = error?.message ?? 'Erro interno ao salvar permissão';
+    if (code === 'MIGRATION_REQUIRED') {
+      return res.status(503).json({ success: false, message });
+    }
+    if (code === 'P2022' && (meta?.column === 'can_access_jap_receive_admin' || String(error?.message || '').includes('can_access_jap_receive_admin'))) {
+      message = 'A coluna can_access_jap_receive_admin não existe no banco. Execute no SQL (ex.: Supabase): ALTER TABLE module_permissions ADD COLUMN IF NOT EXISTS can_access_jap_receive_admin BOOLEAN NOT NULL DEFAULT false;';
+    }
     return res.status(500).json({
       success: false,
-      message: error?.message ?? 'Erro interno ao salvar permissão',
+      message,
     });
   }
 });
@@ -241,6 +253,7 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
     const canAccess = isAdmin || permission?.canAccess || false;
     // JAPReceive: independente de canAccess (Centros de Custo)
     const canAccessJapReceive = isAdmin || (permission && 'canAccessJapReceive' in permission ? (permission as { canAccessJapReceive?: boolean }).canAccessJapReceive : false) || false;
+    const canAccessJapReceiveAdmin = isAdmin || (permission && 'canAccessJapReceiveAdmin' in permission ? (permission as { canAccessJapReceiveAdmin?: boolean }).canAccessJapReceiveAdmin : false) || false;
     
     // Permissões por rota
     const canAccessDashboard = isAdmin || permission?.canAccessDashboard || false;
@@ -288,6 +301,7 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
     const responseData = {
       canAccess,
       canAccessJapReceive: moduleName === 'japfinance' ? canAccessJapReceive : undefined,
+      canAccessJapReceiveAdmin: moduleName === 'japfinance' ? canAccessJapReceiveAdmin : undefined,
       canCreateRequests,
       canViewAllCostCenters,
       canViewAllRequests,

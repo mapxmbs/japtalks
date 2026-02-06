@@ -299,6 +299,7 @@ model ModulePermission {
 
   departmentIds         String[] @default([]) @map("department_ids") // IDs dos departamentos que o usuário pode gerenciar (se canViewAllCostCenters = false)
   canAccessJapReceive   Boolean  @default(false) @map("can_access_jap_receive") // Acesso ao módulo JAPReceive (Cobrança); independente de canAccess (Centros de Custo)
+  canAccessJapReceiveAdmin Boolean @default(false) @map("can_access_jap_receive_admin") // Acesso à tela de administração do JAPReceive (admin do módulo); sem isso, usuário é apenas cobrador
   createdAt             DateTime @default(now()) @map("created_at")
   updatedAt             DateTime @updatedAt @map("updated_at")
 

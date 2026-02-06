@@ -47,6 +47,7 @@ interface ModulePermission {
   moduleName: 'japfinance' | 'jappay';
   canAccess: boolean;
   canAccessJapReceive?: boolean;
+  canAccessJapReceiveAdmin?: boolean;
   canCreateRequests: boolean;
   canViewAllCostCenters: boolean;
   canViewAllRequests: boolean;
@@ -208,6 +209,7 @@ export const Permissions: React.FC = () => {
           moduleName: 'japfinance' as const,
           canAccess: isAdmin,
           canAccessJapReceive: isAdmin,
+          canAccessJapReceiveAdmin: isAdmin,
           canCreateRequests: false,
           canViewAllCostCenters: isAdmin,
           canViewAllRequests: false,
@@ -375,8 +377,8 @@ export const Permissions: React.FC = () => {
     const current = modulePermissions[targetModule];
     if (!current) return;
 
-    // JAPReceive: toggle "Acesso ao Módulo" altera canAccessJapReceive (não canAccess)
-    const effectiveField = module === 'japreceive' && field === 'canAccess' ? 'canAccessJapReceive' : field;
+    // JAPReceive: toggle "Acesso ao Módulo" altera canAccessJapReceive; "Acesso à tela de administração" altera canAccessJapReceiveAdmin
+    const effectiveField = module === 'japreceive' && field === 'canAccess' ? 'canAccessJapReceive' : (module === 'japreceive' && field === 'canAccessJapReceiveAdmin' ? 'canAccessJapReceiveAdmin' : field);
 
     if (effectiveField === 'canViewAllCostCenters') {
       setModulePermissions({
@@ -451,6 +453,7 @@ export const Permissions: React.FC = () => {
               moduleName: 'japfinance',
               canAccess: modulePermissions.japfinance.canAccess,
               canAccessJapReceive: modulePermissions.japfinance.canAccessJapReceive ?? false,
+              canAccessJapReceiveAdmin: modulePermissions.japfinance.canAccessJapReceiveAdmin ?? false,
               departmentIds: modulePermissions.japfinance.departmentIds,
             },
             {
@@ -493,8 +496,11 @@ export const Permissions: React.FC = () => {
         );
       }
 
-      await Promise.all(modulePromises);
-
+      const moduleResults = await Promise.all(modulePromises);
+      const warningMsg = moduleResults.map((r: any) => r?.data?.warning).find(Boolean);
+      if (warningMsg) {
+        toast(warningMsg, { icon: '⚠️', duration: 8000 });
+      }
       toast.success('Permissões atualizadas com sucesso!');
     } catch (error: any) {
       console.error('Erro ao salvar permissões:', error);
@@ -990,6 +996,39 @@ export const Permissions: React.FC = () => {
                                 )}
                               </button>
                             </label>
+
+                            {/* JAPReceive: Acesso à tela de administração (admin do módulo) vs cobrador */}
+                            {selectedModule === 'japreceive' && (modulePermissions.japfinance?.canAccessJapReceive ?? false) && (
+                              <label
+                                className={`flex items-center justify-between rounded-lg border p-4 transition-colors ${
+                                  (modulePermissions.japfinance?.canAccessJapReceiveAdmin ?? false)
+                                    ? 'border-slate-900 bg-slate-900/5'
+                                    : 'border-gray-200 hover:border-slate-300'
+                                }`}
+                              >
+                                <div>
+                                  <p className="text-sm font-medium text-slate-900">Acesso à tela de administração</p>
+                                  <p className="text-xs text-slate-500">
+                                    Administrador do JAPReceive vê o painel de administração. Desmarque para que o usuário seja apenas cobrador (área do usuário).
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleModulePermission('japreceive', 'canAccessJapReceiveAdmin')}
+                                  className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
+                                    (modulePermissions.japfinance?.canAccessJapReceiveAdmin ?? false)
+                                      ? 'border-slate-900 bg-slate-900 text-white'
+                                      : 'border-gray-300 text-slate-500 hover:border-slate-400'
+                                  }`}
+                                >
+                                  {(modulePermissions.japfinance?.canAccessJapReceiveAdmin ?? false) ? (
+                                    <Check className="h-4 w-4" />
+                                  ) : (
+                                    <X className="h-4 w-4" />
+                                  )}
+                                </button>
+                              </label>
+                            )}
 
                             {/* Permissões específicas do JAPPay (Pagamentos) - não mostrar para JAPReceive */}
                             {selectedModule === 'jappay' && (

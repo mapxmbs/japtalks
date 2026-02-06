@@ -6,6 +6,7 @@ import { useModulePermissions } from '../contexts/ModulePermissionContext';
 interface JapfinancePermissions {
   canAccess: boolean;
   canAccessJapReceive?: boolean;
+  canAccessJapReceiveAdmin?: boolean;
   departmentIds: string[];
 }
 
@@ -48,12 +49,14 @@ export const useModulePermissionsForSidebar = () => {
           setJapfinancePermissions({
             canAccess: d.canAccess ?? false,
             canAccessJapReceive: d.canAccessJapReceive ?? false,
+            canAccessJapReceiveAdmin: d.canAccessJapReceiveAdmin ?? false,
             departmentIds: d.departmentIds || [],
           });
         } else if (isAdmin) {
           setJapfinancePermissions({
             canAccess: true,
             canAccessJapReceive: true,
+            canAccessJapReceiveAdmin: true,
             departmentIds: [],
           });
         }
@@ -65,6 +68,7 @@ export const useModulePermissionsForSidebar = () => {
         setJapfinancePermissions({
           canAccess: isAdmin,
           canAccessJapReceive: isAdmin,
+          canAccessJapReceiveAdmin: isAdmin,
           departmentIds: [],
         });
       } finally {

@@ -27,7 +27,7 @@
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│                      JAPHub - Sistema Integrado                      │
+│                     JAPHub - Sistema Integrado                       │
 │                    (Monorepo monolito modular)                       │
 ├──────────────┬──────────────┬──────────────┬──────────────┬──────────┤
 │  Auth App    │  Submission  │  Dashboard   │  JAPFinance  │  Admin   │
@@ -37,7 +37,7 @@
 │    único     │    forms     │    forms     │    Pagamentos│  • Roles │
 │  • Seletor   │  • Listar    │  • Gerenciar │ • JAPReceive:│  • Config│
 │    módulos   │    forms     │    forms     │   Cobrança   │   sistema│
-│  • Controle  │  • Submeter  │  • Aprovar   │  • Centros   │ • Permissões│
+│  • Controle  │  • Submeter  │  • Aprovar   │  • Centros   │• Permissões│
 │    acesso    │    dados     │    submissões│   de Custo   │por módulo│
 └──────────────┴──────────────┴──────────────┴──────────────┴──────────┘
                                     │

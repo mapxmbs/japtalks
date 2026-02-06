@@ -2388,11 +2388,11 @@ export class JAPFinanceService {
       updateData.documentNumber = (data.documentNumber && typeof data.documentNumber === 'string' && data.documentNumber.trim() !== '') ? data.documentNumber : null;
     }
     if (data.physicalPersonName !== undefined) {
-      updateData.physicalPersonName = (data.physicalPersonName && typeof data.physicalPersonName === 'string' && data.physicalPersonName.trim() !== '') ? data.physicalPersonName : null;
+      (updateData as any).physicalPersonName = (data.physicalPersonName && typeof data.physicalPersonName === 'string' && data.physicalPersonName.trim() !== '') ? data.physicalPersonName : null;
     }
     if ((data as any).cpf !== undefined) {
       const normalizedCpf = (data as any).cpf ? sanitizeCnpj((data as any).cpf) : undefined;
-      updateData.cpf = (normalizedCpf && typeof normalizedCpf === 'string' && normalizedCpf.trim() !== '') ? normalizedCpf : null;
+      (updateData as any).cpf = (normalizedCpf && typeof normalizedCpf === 'string' && normalizedCpf.trim() !== '') ? normalizedCpf : null;
     }
       if ((data as any).amount !== undefined) {
         updateData.grossAmount = new Prisma.Decimal((data as any).amount.toFixed(2));
