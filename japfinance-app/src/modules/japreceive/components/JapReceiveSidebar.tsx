@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  LayoutDashboard,
   DollarSign,
   ChevronLeft,
   ChevronRight,
@@ -17,7 +16,6 @@ export interface JapReceiveSidebarItem {
 }
 
 const MENU_ITEMS: JapReceiveSidebarItem[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'collection', label: 'Cobrança', icon: DollarSign },
 ];
 

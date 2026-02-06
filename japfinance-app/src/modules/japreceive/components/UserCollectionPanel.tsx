@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Bell, Eye, Users, FileText, Target, AlertTriangle, Calendar, TrendingUp, Clock, ArrowLeft, RotateCcw, StickyNote } from 'lucide-react';
+import { Bell, Eye, Users, FileText, Target, AlertTriangle, Calendar, TrendingUp, Clock, ArrowLeft, RotateCcw, StickyNote, LayoutDashboard } from 'lucide-react';
 import { CollectorQueue } from './CollectorQueue';
+import { UserDashboard } from './UserDashboard';
 import { RelatorioPanel } from './RelatorioPanel';
 import { RevisitaPanel } from './RevisitaPanel';
 import { MetasPanel } from './MetasPanel';
@@ -41,6 +42,7 @@ export function UserCollectionPanel() {
   const [showMetasPanel, setShowMetasPanel] = useState(false);
   const [showNotasPanel, setShowNotasPanel] = useState(false);
   const [showNoticeBoard, setShowNoticeBoard] = useState(false);
+  const [showDashboard, setShowDashboard] = useState(false);
 
   const percentage = (currentUserData.collected / currentUserData.meta) * 100;
 
@@ -49,6 +51,21 @@ export function UserCollectionPanel() {
   if (showRevisitaPanel) return <RevisitaPanel onBack={() => setShowRevisitaPanel(false)} />;
   if (showMetasPanel) return <MetasPanel onBack={() => setShowMetasPanel(false)} />;
   if (showNotasPanel) return <NotasPanel onBack={() => setShowNotasPanel(false)} />;
+  if (showDashboard) {
+    return (
+      <div className="p-8">
+        <button
+          type="button"
+          onClick={() => setShowDashboard(false)}
+          className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-6 font-medium"
+        >
+          <ArrowLeft className="w-5 h-5" />
+          Voltar
+        </button>
+        <UserDashboard />
+      </div>
+    );
+  }
 
   return (
     <>
@@ -147,8 +164,16 @@ export function UserCollectionPanel() {
         </div>
       </div>
 
-      {/* Relatórios, Revisita, Metas e Notas */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+      {/* Dashboard, Relatórios, Revisita, Metas e Notas */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-6">
+        <button type="button" onClick={() => setShowDashboard(true)} className="bg-white rounded-2xl border-2 border-gray-200 p-8 shadow-sm hover:shadow-lg transition-all text-center cursor-pointer hover:border-gray-300 group">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
+            <LayoutDashboard className="w-8 h-8" />
+          </div>
+          <h3 className="text-xl font-semibold text-gray-900 mb-2">Dashboard</h3>
+          <p className="text-gray-600 text-sm">Visão geral do seu desempenho de cobranças.</p>
+        </button>
+
         <button type="button" onClick={() => setShowRelatorioPanel(true)} className="bg-white rounded-2xl border-2 border-gray-200 p-8 shadow-sm hover:shadow-lg transition-all text-center cursor-pointer hover:border-gray-300 group">
           <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
             <FileText className="w-8 h-8" />

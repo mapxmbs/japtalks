@@ -1,19 +1,16 @@
 import { useState } from 'react';
-import { UserDashboard } from '../components/UserDashboard';
 import { UserCollectionPanel } from '../components/UserCollectionPanel';
 import { JapReceiveSidebar } from '../components/JapReceiveSidebar';
 
 export function JapReceiveUserPage() {
-  const [activeSection, setActiveSection] = useState<string>('dashboard');
+  const [activeSection, setActiveSection] = useState<string>('collection');
 
   const renderSection = () => {
     switch (activeSection) {
-      case 'dashboard':
-        return <UserDashboard />;
       case 'collection':
         return <UserCollectionPanel />;
       default:
-        return <UserDashboard />;
+        return <UserCollectionPanel />;
     }
   };
 

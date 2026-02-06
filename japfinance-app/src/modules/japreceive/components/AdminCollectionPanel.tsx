@@ -18,7 +18,9 @@ import {
   Trash2,
   Pencil,
   Zap,
+  LayoutDashboard,
 } from 'lucide-react';
+import { AdminDashboard } from './AdminDashboard';
 import { CollaboratorsPanel } from './CollaboratorsPanel';
 import { RelatorioPanel } from './RelatorioPanel';
 import { NoticeBoard } from './NoticeBoard';
@@ -123,6 +125,7 @@ export function AdminCollectionPanel() {
   const [showCollaboratorManagement, setShowCollaboratorManagement] = useState(false);
   const [showCollectionRuler, setShowCollectionRuler] = useState(false);
   const [showNoticeBoard, setShowNoticeBoard] = useState(false);
+  const [showDashboard, setShowDashboard] = useState(false);
   const [expandedCards, setExpandedCards] = useState<Record<number, boolean>>({});
 
   // EPT - formulário "Para Todos"
@@ -253,6 +256,22 @@ export function AdminCollectionPanel() {
           Voltar
         </button>
         <NoticeBoard mode="admin" />
+      </div>
+    );
+  }
+
+  if (showDashboard) {
+    return (
+      <div className="p-8">
+        <button
+          type="button"
+          onClick={() => setShowDashboard(false)}
+          className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-6 font-medium"
+        >
+          <ArrowLeft className="w-5 h-5" />
+          Voltar
+        </button>
+        <AdminDashboard />
       </div>
     );
   }
@@ -428,8 +447,22 @@ export function AdminCollectionPanel() {
         })}
       </div>
 
-      {/* Cartões: só Relatórios, Colaboradores e Régua de Cobrança */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* Cartões: Dashboard, Relatórios, Colaboradores e Régua de Cobrança */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <button
+          type="button"
+          onClick={() => setShowDashboard(true)}
+          className="bg-white rounded-2xl border-2 border-gray-200 p-8 text-center hover:shadow-lg transition-all cursor-pointer group shadow-sm"
+        >
+          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
+            <LayoutDashboard className="w-8 h-8" />
+          </div>
+          <h3 className="text-xl font-semibold text-gray-900 mb-2">Dashboard</h3>
+          <p className="text-gray-600 text-sm">
+            Visão geral do sistema de cobrança e desempenho da equipe.
+          </p>
+        </button>
+
         <button
           type="button"
           onClick={() => setShowReports(true)}
