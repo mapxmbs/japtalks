@@ -13,7 +13,8 @@ import { DepartmentsPage } from './modules/cost-centers/pages/DepartmentsPage';
 import { DepartmentDetailPage } from './modules/cost-centers/pages/DepartmentDetailPage';
 import { JapReceiveAdminPage } from './modules/japreceive/pages/JapReceiveAdminPage';
 import { JapReceiveUserPage } from './modules/japreceive/pages/JapReceiveUserPage';
-import { JapReceiveRedirect, JapReceiveAdminGuard, JapReceiveUserGuard } from './modules/japreceive/pages/JapReceiveRedirect';
+import { JapReceiveLandingPage } from './modules/japreceive/pages/JapReceiveLandingPage';
+import { JapReceiveAdminGuard, JapReceiveUserGuard } from './modules/japreceive/pages/JapReceiveRedirect';
 import { useAuthGuard } from './hooks/useAuthGuard';
 import { LoadingView } from './components/ui/LoadingView';
 import { AccessDenied } from './components/ui/AccessDenied';
@@ -51,12 +52,12 @@ const App = () => {
             element={<ModuleSelectorPage />}
           />
 
-          {/* JAPReceive - só a tela do módulo (sem sidebar/header do JAPFinance) */}
+          {/* JAPReceive - landing com sidebar única (9 itens) e Cobrança com 2 cards */}
           <Route
             path="/japreceive"
             element={
               <ModulePermissionGuard requireAccess moduleName="japfinance">
-                <JapReceiveRedirect />
+                <JapReceiveLandingPage />
               </ModulePermissionGuard>
             }
           />

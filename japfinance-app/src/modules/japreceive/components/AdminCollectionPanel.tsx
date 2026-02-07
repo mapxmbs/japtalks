@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Bell,
   Users,
@@ -116,6 +117,7 @@ const initialCollectors: CollectorData[] = [
 ];
 
 export function AdminCollectionPanel() {
+  const navigate = useNavigate();
   const [collectors, setCollectors] = useState<CollectorData[]>(initialCollectors);
   const [showViewModal, setShowViewModal] = useState(false);
   const [viewedCollector, setViewedCollector] = useState<CollectorData | null>(null);
@@ -279,9 +281,19 @@ export function AdminCollectionPanel() {
   return (
     <div className="p-8">
       <div className="mb-8 flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h2 className="text-3xl font-semibold text-gray-900">Regras de Cobrança</h2>
-          <p className="text-gray-600 mt-2">Gerencie as regras para cada cobrador</p>
+        <div className="flex items-start gap-4">
+          <div>
+            <h2 className="text-3xl font-semibold text-gray-900">Regras de Cobrança</h2>
+            <p className="text-gray-600 mt-2">Gerencie as regras para cada cobrador</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/japreceive')}
+            className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-gray-200 hover:border-gray-400 hover:bg-gray-50 text-gray-600 hover:text-gray-900 transition-colors shrink-0"
+            title="Voltar para seleção Cobrança (Admin / Usuário)"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
         </div>
         <div className="flex gap-3 flex-wrap">
           <button

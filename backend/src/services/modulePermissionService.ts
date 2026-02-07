@@ -32,8 +32,16 @@ export interface ModulePermissionData {
   canAccessAccountsPaid?: boolean;
   canAccessCardExpenses?: boolean;
   departmentIds?: string[];
-  canAccessJapReceive?: boolean; // Apenas para moduleName 'japfinance': acesso ao JAPReceive (independente de canAccess = Centros de Custo)
-  canAccessJapReceiveAdmin?: boolean; // Apenas para moduleName 'japfinance': acesso à tela de administração do JAPReceive (admin do módulo); sem isso é apenas cobrador
+  canAccessJapReceive?: boolean;
+  canAccessJapReceiveAdmin?: boolean;
+  canAccessJapReceiveDashboard?: boolean;
+  canAccessJapReceiveTitulos?: boolean;
+  canAccessJapReceiveRecebiveis?: boolean;
+  canAccessJapReceiveConciliacao?: boolean;
+  canAccessJapReceiveBaixas?: boolean;
+  canAccessJapReceiveSerasa?: boolean;
+  canAccessJapReceiveJuridico?: boolean;
+  canAccessJapReceiveAuditoria?: boolean;
 }
 
 /**
@@ -641,6 +649,14 @@ export class ModulePermissionService {
       departmentIds: data.departmentIds ?? [],
       canAccessJapReceive: data.canAccessJapReceive ?? false,
       canAccessJapReceiveAdmin: data.canAccessJapReceiveAdmin ?? false,
+      canAccessJapReceiveDashboard: data.canAccessJapReceiveDashboard ?? false,
+      canAccessJapReceiveTitulos: data.canAccessJapReceiveTitulos ?? false,
+      canAccessJapReceiveRecebiveis: data.canAccessJapReceiveRecebiveis ?? false,
+      canAccessJapReceiveConciliacao: data.canAccessJapReceiveConciliacao ?? false,
+      canAccessJapReceiveBaixas: data.canAccessJapReceiveBaixas ?? false,
+      canAccessJapReceiveSerasa: data.canAccessJapReceiveSerasa ?? false,
+      canAccessJapReceiveJuridico: data.canAccessJapReceiveJuridico ?? false,
+      canAccessJapReceiveAuditoria: data.canAccessJapReceiveAuditoria ?? false,
     };
     const createPayload = {
       userId: data.userId,

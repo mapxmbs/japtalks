@@ -48,6 +48,14 @@ interface ModulePermission {
   canAccess: boolean;
   canAccessJapReceive?: boolean;
   canAccessJapReceiveAdmin?: boolean;
+  canAccessJapReceiveDashboard?: boolean;
+  canAccessJapReceiveTitulos?: boolean;
+  canAccessJapReceiveRecebiveis?: boolean;
+  canAccessJapReceiveConciliacao?: boolean;
+  canAccessJapReceiveBaixas?: boolean;
+  canAccessJapReceiveSerasa?: boolean;
+  canAccessJapReceiveJuridico?: boolean;
+  canAccessJapReceiveAuditoria?: boolean;
   canCreateRequests: boolean;
   canViewAllCostCenters: boolean;
   canViewAllRequests: boolean;
@@ -210,6 +218,14 @@ export const Permissions: React.FC = () => {
           canAccess: isAdmin,
           canAccessJapReceive: isAdmin,
           canAccessJapReceiveAdmin: isAdmin,
+          canAccessJapReceiveDashboard: isAdmin,
+          canAccessJapReceiveTitulos: isAdmin,
+          canAccessJapReceiveRecebiveis: isAdmin,
+          canAccessJapReceiveConciliacao: isAdmin,
+          canAccessJapReceiveBaixas: isAdmin,
+          canAccessJapReceiveSerasa: isAdmin,
+          canAccessJapReceiveJuridico: isAdmin,
+          canAccessJapReceiveAuditoria: isAdmin,
           canCreateRequests: false,
           canViewAllCostCenters: isAdmin,
           canViewAllRequests: false,
@@ -454,6 +470,14 @@ export const Permissions: React.FC = () => {
               canAccess: modulePermissions.japfinance.canAccess,
               canAccessJapReceive: modulePermissions.japfinance.canAccessJapReceive ?? false,
               canAccessJapReceiveAdmin: modulePermissions.japfinance.canAccessJapReceiveAdmin ?? false,
+              canAccessJapReceiveDashboard: modulePermissions.japfinance.canAccessJapReceiveDashboard ?? false,
+              canAccessJapReceiveTitulos: modulePermissions.japfinance.canAccessJapReceiveTitulos ?? false,
+              canAccessJapReceiveRecebiveis: modulePermissions.japfinance.canAccessJapReceiveRecebiveis ?? false,
+              canAccessJapReceiveConciliacao: modulePermissions.japfinance.canAccessJapReceiveConciliacao ?? false,
+              canAccessJapReceiveBaixas: modulePermissions.japfinance.canAccessJapReceiveBaixas ?? false,
+              canAccessJapReceiveSerasa: modulePermissions.japfinance.canAccessJapReceiveSerasa ?? false,
+              canAccessJapReceiveJuridico: modulePermissions.japfinance.canAccessJapReceiveJuridico ?? false,
+              canAccessJapReceiveAuditoria: modulePermissions.japfinance.canAccessJapReceiveAuditoria ?? false,
               departmentIds: modulePermissions.japfinance.departmentIds,
             },
             {
@@ -959,75 +983,108 @@ export const Permissions: React.FC = () => {
                             </div>
                           )}
 
-                          {/* Permissões Básicas */}
+                          {/* Permissões Básicas - Acesso ao Módulo (não mostrar para JAPReceive; lá usamos só Permissões por Rota) */}
+                          {selectedModule !== 'japreceive' && (
                           <div className="space-y-3">
-                            {/* Acesso ao Módulo - sempre presente */}
                             <label
                               className={`flex items-center justify-between rounded-lg border p-4 transition-colors ${
-                                (selectedModule === 'japreceive' ? (modulePermissions.japfinance?.canAccessJapReceive ?? false) : (modulePermissions[selectedModule]!.canAccess))
+                                (modulePermissions[selectedModule]!.canAccess)
                                   ? 'border-slate-900 bg-slate-900/5'
                                   : 'border-gray-200 hover:border-slate-300'
                               }`}
                             >
                               <div>
                                 <p className="text-sm font-medium text-slate-900">Acesso ao Módulo</p>
-                                <p className="text-xs text-slate-500">
-                                  {selectedModule === 'japreceive' 
-                                    ? 'Permite acessar o módulo de Cobrança (JAPReceive). Admin vê painel de administração; usuário vê área do cobrador.'
-                                    : 'Permite acesso ao módulo'
-                                  }
-                                </p>
+                                <p className="text-xs text-slate-500">Permite acesso ao módulo</p>
                               </div>
                               <button
                                 type="button"
-                                onClick={() =>
-                                  handleToggleModulePermission(selectedModule, 'canAccess')
-                                }
+                                onClick={() => handleToggleModulePermission(selectedModule, 'canAccess')}
                                 className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
-                                  (selectedModule === 'japreceive' ? (modulePermissions.japfinance?.canAccessJapReceive ?? false) : (modulePermissions[selectedModule]!.canAccess))
-                                    ? 'border-slate-900 bg-slate-900 text-white'
-                                    : 'border-gray-300 text-slate-500 hover:border-slate-400'
+                                  (modulePermissions[selectedModule]!.canAccess) ? 'border-slate-900 bg-slate-900 text-white' : 'border-gray-300 text-slate-500 hover:border-slate-400'
                                 }`}
                               >
-                                {(selectedModule === 'japreceive' ? (modulePermissions.japfinance?.canAccessJapReceive ?? false) : (modulePermissions[selectedModule]!.canAccess)) ? (
-                                  <Check className="h-4 w-4" />
-                                ) : (
-                                  <X className="h-4 w-4" />
-                                )}
+                                {(modulePermissions[selectedModule]!.canAccess) ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
                               </button>
                             </label>
+                          </div>
+                          )}
+                          {selectedModule === 'japreceive' && (
+                          <div className="space-y-3" />
+                          )}
 
-                            {/* JAPReceive: Acesso à tela de administração (admin do módulo) vs cobrador */}
-                            {selectedModule === 'japreceive' && (modulePermissions.japfinance?.canAccessJapReceive ?? false) && (
-                              <label
-                                className={`flex items-center justify-between rounded-lg border p-4 transition-colors ${
-                                  (modulePermissions.japfinance?.canAccessJapReceiveAdmin ?? false)
-                                    ? 'border-slate-900 bg-slate-900/5'
-                                    : 'border-gray-200 hover:border-slate-300'
-                                }`}
-                              >
-                                <div>
-                                  <p className="text-sm font-medium text-slate-900">Acesso à tela de administração</p>
-                                  <p className="text-xs text-slate-500">
-                                    Administrador do JAPReceive vê o painel de administração. Desmarque para que o usuário seja apenas cobrador (área do usuário).
-                                  </p>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => handleToggleModulePermission('japreceive', 'canAccessJapReceiveAdmin')}
-                                  className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
-                                    (modulePermissions.japfinance?.canAccessJapReceiveAdmin ?? false)
-                                      ? 'border-slate-900 bg-slate-900 text-white'
-                                      : 'border-gray-300 text-slate-500 hover:border-slate-400'
-                                  }`}
-                                >
-                                  {(modulePermissions.japfinance?.canAccessJapReceiveAdmin ?? false) ? (
-                                    <Check className="h-4 w-4" />
-                                  ) : (
-                                    <X className="h-4 w-4" />
-                                  )}
-                                </button>
-                              </label>
+                            {/* JAPReceive: Permissões por Rota (igual JAPPay); Cobrança tem sub-cards Usuário e Admin */}
+                            {selectedModule === 'japreceive' && (
+                              <div>
+                                <h4 className="text-xs font-semibold text-slate-700 uppercase tracking-wide mb-3">
+                                  Permissões por Rota
+                                </h4>
+                                <p className="text-xs text-slate-500 mb-4">
+                                  Controle de acesso por tela do JAPReceive. Em Cobrança, defina se o usuário acessa como Cobrador (Usuário) ou como Administrador.
+                                </p>
+                                {[
+                                  { key: 'canAccessJapReceiveDashboard', label: 'Dashboard', description: 'Acesso à tela Dashboard' },
+                                  { key: 'canAccessJapReceiveTitulos', label: 'Títulos', description: 'Acesso à tela Títulos' },
+                                  {
+                                    key: 'cobranca',
+                                    label: 'Cobrança',
+                                    description: 'Acesso ao módulo de Cobrança',
+                                    isCobranca: true,
+                                  },
+                                  { key: 'canAccessJapReceiveRecebiveis', label: 'Recebíveis', description: 'Acesso à tela Recebíveis' },
+                                  { key: 'canAccessJapReceiveConciliacao', label: 'Conciliação', description: 'Acesso à tela Conciliação' },
+                                  { key: 'canAccessJapReceiveBaixas', label: 'Baixas', description: 'Acesso à tela Baixas' },
+                                  { key: 'canAccessJapReceiveSerasa', label: 'Serasa', description: 'Acesso à tela Serasa' },
+                                  { key: 'canAccessJapReceiveJuridico', label: 'Jurídico', description: 'Acesso à tela Jurídico' },
+                                  { key: 'canAccessJapReceiveAuditoria', label: 'Auditoria', description: 'Acesso à tela Auditoria' },
+                                ].map((item) => {
+                                  if (item.isCobranca) {
+                                    const cobrancaOn = modulePermissions.japfinance?.canAccessJapReceive ?? false;
+                                    const adminOn = modulePermissions.japfinance?.canAccessJapReceiveAdmin ?? false;
+                                    return (
+                                      <div key="cobranca" className="mb-3">
+                                        <label className={`flex items-center justify-between rounded-lg border p-4 transition-colors ${cobrancaOn ? 'border-slate-900 bg-slate-900/5' : 'border-gray-200 hover:border-slate-300'}`}>
+                                          <div>
+                                            <p className="text-sm font-medium text-slate-900">Cobrança</p>
+                                            <p className="text-xs text-slate-500">Acesso ao módulo de Cobrança. Abaixo defina se vê tela de Cobrador ou de Administrador.</p>
+                                          </div>
+                                          <button type="button" onClick={() => handleToggleModulePermission('japreceive', 'canAccessJapReceive')} className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${cobrancaOn ? 'border-slate-900 bg-slate-900 text-white' : 'border-gray-300 text-slate-500 hover:border-slate-400'}`}>
+                                            {cobrancaOn ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
+                                          </button>
+                                        </label>
+                                        {cobrancaOn && (
+                                          <div className="ml-4 mt-2 space-y-2 border-l-2 border-slate-200 pl-4">
+                                            <label className={`flex items-center justify-between rounded-lg border p-3 ${adminOn ? 'border-slate-900 bg-slate-900/5' : 'border-gray-200'}`}>
+                                              <span className="text-sm font-medium text-slate-900">Administrador</span>
+                                              <button type="button" onClick={() => handleToggleModulePermission('japreceive', 'canAccessJapReceiveAdmin')} className={`flex h-8 w-8 items-center justify-center rounded-full border ${adminOn ? 'border-slate-900 bg-slate-900 text-white' : 'border-gray-300'}`}>
+                                                {adminOn ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
+                                              </button>
+                                            </label>
+                                            <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 p-3">
+                                              <span className="text-sm font-medium text-slate-700">Usuário (Cobrador)</span>
+                                              <span className="text-xs text-slate-500">Sempre disponível quando Cobrança está ativo</span>
+                                            </div>
+                                          </div>
+                                        )}
+                                      </div>
+                                    );
+                                  }
+                                  const perm = modulePermissions.japfinance!;
+                                  const key = item.key as keyof ModulePermission;
+                                  const isEnabled = (perm[key] as boolean) ?? false;
+                                  return (
+                                    <label key={item.key} className={`flex items-center justify-between rounded-lg border p-4 transition-colors mb-3 ${isEnabled ? 'border-slate-900 bg-slate-900/5' : 'border-gray-200 hover:border-slate-300'}`}>
+                                      <div>
+                                        <p className="text-sm font-medium text-slate-900">{item.label}</p>
+                                        <p className="text-xs text-slate-500">{item.description}</p>
+                                      </div>
+                                      <button type="button" onClick={() => handleToggleModulePermission('japreceive', key)} className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${isEnabled ? 'border-slate-900 bg-slate-900 text-white' : 'border-gray-300 text-slate-500 hover:border-slate-400'}`}>
+                                        {isEnabled ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
+                                      </button>
+                                    </label>
+                                  );
+                                })}
+                              </div>
                             )}
 
                             {/* Permissões específicas do JAPPay (Pagamentos) - não mostrar para JAPReceive */}
@@ -1106,10 +1163,9 @@ export const Permissions: React.FC = () => {
                               </div>
                             )}
                           </div>
+                          )}
 
-                          {/* Permissões específicas do módulo (JAPReceive tem apenas Acesso ao Módulo acima) */}
                           {selectedModule === 'japreceive' ? null : selectedModule === 'japfinance' ? (
-                            /* Módulo CENTROS DE CUSTO: apenas seleção de departamentos */
                             <div>
                               <div className="mb-3">
                                 <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide mb-2">
@@ -1292,8 +1348,6 @@ export const Permissions: React.FC = () => {
                           )}
                         </div>
                       )}
-                    </div>
-                  )}
                 </section>
 
                 {/* 3. Formulários do JAPForm Interno */}
@@ -1321,7 +1375,7 @@ export const Permissions: React.FC = () => {
                   {isFormsExpanded && (
                     <div className="p-4 space-y-4">
                       {/* Validação: Avisar se formulários selecionados sem acesso ao app */}
-                      {summary && summary.formsCount > 0 && !permissionDetails.apps.dashboard && (
+                      {summary && summary.formsCount > 0 && !permissionDetails?.apps?.dashboard && (
                         <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3 flex items-start gap-2">
                           <AlertCircle className="h-4 w-4 text-yellow-600 mt-0.5" />
                           <div className="flex-1">

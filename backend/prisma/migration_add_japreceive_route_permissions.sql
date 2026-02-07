@@ -1,0 +1,9 @@
+-- Permissões por rota do JAPReceive (Dashboard, Títulos, Recebíveis, Conciliação, Baixas, Serasa, Jurídico, Auditoria)
+ALTER TABLE module_permissions ADD COLUMN IF NOT EXISTS can_access_jap_receive_dashboard BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE module_permissions ADD COLUMN IF NOT EXISTS can_access_jap_receive_titulos BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE module_permissions ADD COLUMN IF NOT EXISTS can_access_jap_receive_recebiveis BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE module_permissions ADD COLUMN IF NOT EXISTS can_access_jap_receive_conciliacao BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE module_permissions ADD COLUMN IF NOT EXISTS can_access_jap_receive_baixas BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE module_permissions ADD COLUMN IF NOT EXISTS can_access_jap_receive_serasa BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE module_permissions ADD COLUMN IF NOT EXISTS can_access_jap_receive_juridico BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE module_permissions ADD COLUMN IF NOT EXISTS can_access_jap_receive_auditoria BOOLEAN NOT NULL DEFAULT false;

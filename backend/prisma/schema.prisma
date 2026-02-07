@@ -300,6 +300,15 @@ model ModulePermission {
   departmentIds         String[] @default([]) @map("department_ids") // IDs dos departamentos que o usuário pode gerenciar (se canViewAllCostCenters = false)
   canAccessJapReceive   Boolean  @default(false) @map("can_access_jap_receive") // Acesso ao módulo JAPReceive (Cobrança); independente de canAccess (Centros de Custo)
   canAccessJapReceiveAdmin Boolean @default(false) @map("can_access_jap_receive_admin") // Acesso à tela de administração do JAPReceive (admin do módulo); sem isso, usuário é apenas cobrador
+  // Permissões por rota do JAPReceive (igual JAPPay)
+  canAccessJapReceiveDashboard    Boolean @default(false) @map("can_access_jap_receive_dashboard")
+  canAccessJapReceiveTitulos      Boolean @default(false) @map("can_access_jap_receive_titulos")
+  canAccessJapReceiveRecebiveis   Boolean @default(false) @map("can_access_jap_receive_recebiveis")
+  canAccessJapReceiveConciliacao  Boolean @default(false) @map("can_access_jap_receive_conciliacao")
+  canAccessJapReceiveBaixas       Boolean @default(false) @map("can_access_jap_receive_baixas")
+  canAccessJapReceiveSerasa       Boolean @default(false) @map("can_access_jap_receive_serasa")
+  canAccessJapReceiveJuridico     Boolean @default(false) @map("can_access_jap_receive_juridico")
+  canAccessJapReceiveAuditoria    Boolean @default(false) @map("can_access_jap_receive_auditoria")
   createdAt             DateTime @default(now()) @map("created_at")
   updatedAt             DateTime @updatedAt @map("updated_at")
 

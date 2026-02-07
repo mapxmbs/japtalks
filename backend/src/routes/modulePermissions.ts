@@ -102,6 +102,14 @@ router.post('/', authenticateToken, requireRole(['admin']), async (req: Authenti
       departmentIds: z.array(z.string().uuid()).optional(),
       canAccessJapReceive: z.boolean().optional(),
       canAccessJapReceiveAdmin: z.boolean().optional(),
+      canAccessJapReceiveDashboard: z.boolean().optional(),
+      canAccessJapReceiveTitulos: z.boolean().optional(),
+      canAccessJapReceiveRecebiveis: z.boolean().optional(),
+      canAccessJapReceiveConciliacao: z.boolean().optional(),
+      canAccessJapReceiveBaixas: z.boolean().optional(),
+      canAccessJapReceiveSerasa: z.boolean().optional(),
+      canAccessJapReceiveJuridico: z.boolean().optional(),
+      canAccessJapReceiveAuditoria: z.boolean().optional(),
     });
 
     const parseResult = schema.safeParse(req.body);
@@ -138,6 +146,14 @@ router.post('/', authenticateToken, requireRole(['admin']), async (req: Authenti
       departmentIds: parseResult.data.departmentIds ?? [],
       canAccessJapReceive: parseResult.data.canAccessJapReceive ?? false,
       canAccessJapReceiveAdmin: parseResult.data.canAccessJapReceiveAdmin ?? false,
+      canAccessJapReceiveDashboard: parseResult.data.canAccessJapReceiveDashboard ?? false,
+      canAccessJapReceiveTitulos: parseResult.data.canAccessJapReceiveTitulos ?? false,
+      canAccessJapReceiveRecebiveis: parseResult.data.canAccessJapReceiveRecebiveis ?? false,
+      canAccessJapReceiveConciliacao: parseResult.data.canAccessJapReceiveConciliacao ?? false,
+      canAccessJapReceiveBaixas: parseResult.data.canAccessJapReceiveBaixas ?? false,
+      canAccessJapReceiveSerasa: parseResult.data.canAccessJapReceiveSerasa ?? false,
+      canAccessJapReceiveJuridico: parseResult.data.canAccessJapReceiveJuridico ?? false,
+      canAccessJapReceiveAuditoria: parseResult.data.canAccessJapReceiveAuditoria ?? false,
     });
 
     return res.json({
@@ -254,7 +270,16 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
     // JAPReceive: independente de canAccess (Centros de Custo)
     const canAccessJapReceive = isAdmin || (permission && 'canAccessJapReceive' in permission ? (permission as { canAccessJapReceive?: boolean }).canAccessJapReceive : false) || false;
     const canAccessJapReceiveAdmin = isAdmin || (permission && 'canAccessJapReceiveAdmin' in permission ? (permission as { canAccessJapReceiveAdmin?: boolean }).canAccessJapReceiveAdmin : false) || false;
-    
+    const perm = permission as Record<string, boolean | undefined> | null;
+    const canAccessJapReceiveDashboard = isAdmin || perm?.['canAccessJapReceiveDashboard'] || false;
+    const canAccessJapReceiveTitulos = isAdmin || perm?.['canAccessJapReceiveTitulos'] || false;
+    const canAccessJapReceiveRecebiveis = isAdmin || perm?.['canAccessJapReceiveRecebiveis'] || false;
+    const canAccessJapReceiveConciliacao = isAdmin || perm?.['canAccessJapReceiveConciliacao'] || false;
+    const canAccessJapReceiveBaixas = isAdmin || perm?.['canAccessJapReceiveBaixas'] || false;
+    const canAccessJapReceiveSerasa = isAdmin || perm?.['canAccessJapReceiveSerasa'] || false;
+    const canAccessJapReceiveJuridico = isAdmin || perm?.['canAccessJapReceiveJuridico'] || false;
+    const canAccessJapReceiveAuditoria = isAdmin || perm?.['canAccessJapReceiveAuditoria'] || false;
+
     // Permissões por rota
     const canAccessDashboard = isAdmin || permission?.canAccessDashboard || false;
     const canAccessCompliance = isAdmin || permission?.canAccessCompliance || false;
@@ -302,6 +327,14 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
       canAccess,
       canAccessJapReceive: moduleName === 'japfinance' ? canAccessJapReceive : undefined,
       canAccessJapReceiveAdmin: moduleName === 'japfinance' ? canAccessJapReceiveAdmin : undefined,
+      canAccessJapReceiveDashboard: moduleName === 'japfinance' ? canAccessJapReceiveDashboard : undefined,
+      canAccessJapReceiveTitulos: moduleName === 'japfinance' ? canAccessJapReceiveTitulos : undefined,
+      canAccessJapReceiveRecebiveis: moduleName === 'japfinance' ? canAccessJapReceiveRecebiveis : undefined,
+      canAccessJapReceiveConciliacao: moduleName === 'japfinance' ? canAccessJapReceiveConciliacao : undefined,
+      canAccessJapReceiveBaixas: moduleName === 'japfinance' ? canAccessJapReceiveBaixas : undefined,
+      canAccessJapReceiveSerasa: moduleName === 'japfinance' ? canAccessJapReceiveSerasa : undefined,
+      canAccessJapReceiveJuridico: moduleName === 'japfinance' ? canAccessJapReceiveJuridico : undefined,
+      canAccessJapReceiveAuditoria: moduleName === 'japfinance' ? canAccessJapReceiveAuditoria : undefined,
       canCreateRequests,
       canViewAllCostCenters,
       canViewAllRequests,

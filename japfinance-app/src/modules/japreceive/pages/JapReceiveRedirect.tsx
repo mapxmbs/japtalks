@@ -14,10 +14,16 @@ export function JapReceiveRedirect() {
   const { japfinance, isLoading } = useModulePermissionsForSidebar();
 
   if (isLoading) return <LoadingView />;
-  const canAccessAdmin = (japfinance?.canAccessJapReceiveAdmin ?? false) || isAdmin;
-  const canAccess = (japfinance?.canAccessJapReceive ?? false) || isAdmin;
-  if (canAccessAdmin) return <Navigate to="/japreceive/admin" replace />;
-  if (canAccess) return <Navigate to="/japreceive/user" replace />;
+  const canAccess = (japfinance?.canAccessJapReceive ?? false) || isAdmin
+    || (japfinance?.canAccessJapReceiveDashboard ?? false)
+    || (japfinance?.canAccessJapReceiveTitulos ?? false)
+    || (japfinance?.canAccessJapReceiveRecebiveis ?? false)
+    || (japfinance?.canAccessJapReceiveConciliacao ?? false)
+    || (japfinance?.canAccessJapReceiveBaixas ?? false)
+    || (japfinance?.canAccessJapReceiveSerasa ?? false)
+    || (japfinance?.canAccessJapReceiveJuridico ?? false)
+    || (japfinance?.canAccessJapReceiveAuditoria ?? false);
+  if (canAccess) return <Navigate to="/japreceive" replace />;
   return <Navigate to="/" replace />;
 }
 

@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  LayoutDashboard,
+  FileText,
   DollarSign,
+  Receipt,
+  Scale,
+  ArrowDownToLine,
+  Shield,
+  Gavel,
+  ClipboardCheck,
   ChevronLeft,
   ChevronRight,
   LayoutGrid,
@@ -15,8 +23,16 @@ export interface JapReceiveSidebarItem {
   icon: LucideIcon;
 }
 
-const MENU_ITEMS: JapReceiveSidebarItem[] = [
+export const JAPRECEIVE_MENU_ITEMS: JapReceiveSidebarItem[] = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'titulos', label: 'Títulos', icon: FileText },
   { id: 'collection', label: 'Cobrança', icon: DollarSign },
+  { id: 'recebiveis', label: 'Recebíveis', icon: Receipt },
+  { id: 'conciliacao', label: 'Conciliação', icon: Scale },
+  { id: 'baixas', label: 'Baixas', icon: ArrowDownToLine },
+  { id: 'serasa', label: 'Serasa', icon: Shield },
+  { id: 'juridico', label: 'Jurídico', icon: Gavel },
+  { id: 'auditoria', label: 'Auditoria', icon: ClipboardCheck },
 ];
 
 interface JapReceiveSidebarProps {
@@ -78,7 +94,7 @@ export function JapReceiveSidebar({
 
       {/* Navegação */}
       <nav className="flex-1 p-4 space-y-1 overflow-y-auto scrollbar-aviso-card">
-        {MENU_ITEMS.map((item) => {
+        {JAPRECEIVE_MENU_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = activeSection === item.id;
           return (

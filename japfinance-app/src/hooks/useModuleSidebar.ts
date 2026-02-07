@@ -119,7 +119,12 @@ export const useModuleSidebar = () => {
       } else if (module.id === 'japreceive') {
         const user = getUser();
         const isAdmin = user?.role === 'admin';
-        hasAccess = (japfinance?.canAccessJapReceive ?? false) || isAdmin;
+        const p = japfinance;
+        hasAccess = isAdmin || (p?.canAccessJapReceive ?? false) || (p?.canAccessJapReceiveAdmin ?? false)
+          || (p?.canAccessJapReceiveDashboard ?? false) || (p?.canAccessJapReceiveTitulos ?? false)
+          || (p?.canAccessJapReceiveRecebiveis ?? false) || (p?.canAccessJapReceiveConciliacao ?? false)
+          || (p?.canAccessJapReceiveBaixas ?? false) || (p?.canAccessJapReceiveSerasa ?? false)
+          || (p?.canAccessJapReceiveJuridico ?? false) || (p?.canAccessJapReceiveAuditoria ?? false);
       } else if (module.requiredPermission) {
         // Para outros módulos com requiredPermission
         if (module.id === 'jappay') {
@@ -181,10 +186,7 @@ export const useModuleSidebar = () => {
       return availableRoute?.to || '/jappay/dashboard';
     }
     if (module.id === 'japreceive') {
-      const user = getUser();
-      const isAdmin = user?.role === 'admin';
-      const canAccessAdmin = (japfinance?.canAccessJapReceiveAdmin ?? false) || isAdmin;
-      return canAccessAdmin ? '/japreceive/admin' : '/japreceive/user';
+      return '/japreceive';
     }
     if (module.routes.length > 0) {
       const availableRoute = module.routes.find((route) => {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Bell, Eye, Users, FileText, Target, AlertTriangle, Calendar, TrendingUp, Clock, ArrowLeft, RotateCcw, StickyNote, LayoutDashboard } from 'lucide-react';
 import { CollectorQueue } from './CollectorQueue';
 import { UserDashboard } from './UserDashboard';
@@ -35,6 +36,7 @@ const currentUserData = {
 };
 
 export function UserCollectionPanel() {
+  const navigate = useNavigate();
   const [showRulesModal, setShowRulesModal] = useState(false);
   const [showCollectorQueue, setShowCollectorQueue] = useState(false);
   const [showRelatorioPanel, setShowRelatorioPanel] = useState(false);
@@ -88,9 +90,19 @@ export function UserCollectionPanel() {
       )}
 
       <div className="p-8">
-        <div className="mb-8">
-          <h2 className="text-3xl font-semibold text-gray-900">Minhas Regras de Cobrança</h2>
-          <p className="text-gray-600 mt-2">Suas metas e atividades atribuídas pelo administrador</p>
+        <div className="mb-8 flex items-start gap-4">
+          <div>
+            <h2 className="text-3xl font-semibold text-gray-900">Minhas Regras de Cobrança</h2>
+            <p className="text-gray-600 mt-2">Suas metas e atividades atribuídas pelo administrador</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/japreceive')}
+            className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-gray-200 hover:border-gray-400 hover:bg-gray-50 text-gray-600 hover:text-gray-900 transition-colors shrink-0"
+            title="Voltar para seleção Cobrança (Admin / Usuário)"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
         </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
