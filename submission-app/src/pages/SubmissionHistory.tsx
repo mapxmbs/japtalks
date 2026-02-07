@@ -1,12 +1,15 @@
 /**
- * Página principal do histórico de submissões
- * Layout responsivo com header, filtros e lista
- * Integração com useSubmissionHistory hook
- * Estados de loading, erro e vazio
- * Navegação mobile-friendly
+ * Página de Histórico de Submissões - Design Moderno
+ * 
+ * Visual estilo JotForm com cards organizados por status
+ * - Stats cards com gradientes e ícones
+ * - Lista de submissões com visual moderno
+ * - Filtros e busca elegantes
+ * - 100% responsivo
  */
 
 import React, { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useSubmissionHistory } from '../hooks/useSubmissionHistory'
 import { LoadingSpinner } from '@japhub/shared'
@@ -24,28 +27,93 @@ import { Pagination } from '../components/submissions/Pagination'
 import { MobileNavigation } from '../components/submissions/MobileNavigation'
 import { TouchGestures } from '../components/submissions/TouchGestures'
 import { FormSubmission } from '../types/form'
+import { 
+  ClipboardList, 
+  Clock, 
+  CheckCircle, 
+  XCircle, 
+  Search, 
+  Filter, 
+  RefreshCw,
+  Home,
+  FileText,
+  Sparkles,
+  AlertCircle,
+  ChevronLeft,
+  ArrowUpDown,
+  TrendingUp
+} from 'lucide-react'
 
 const StatsCard = ({ stats }: { stats: any }) => {
   if (!stats) return null
 
+  const statsConfig = [
+    {
+      label: 'Total',
+      value: stats.total,
+      icon: ClipboardList,
+      color: '#6366f1',
+      bgColor: 'bg-primary-50',
+      textColor: 'text-primary-600'
+    },
+    {
+      label: 'Pendentes',
+      value: stats.pending,
+      icon: Clock,
+      color: '#f59e0b',
+      bgColor: 'bg-warning-50',
+      textColor: 'text-warning-600'
+    },
+    {
+      label: 'Aprovadas',
+      value: stats.approved,
+      icon: CheckCircle,
+      color: '#10b981',
+      bgColor: 'bg-success-50',
+      textColor: 'text-success-600'
+    },
+    {
+      label: 'Rejeitadas',
+      value: stats.rejected,
+      icon: XCircle,
+      color: '#ef4444',
+      bgColor: 'bg-danger-50',
+      textColor: 'text-danger-600'
+    }
+  ]
+
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
-      <Card className="p-3 sm:p-4 text-center">
-        <div className="text-xl sm:text-2xl font-bold text-blue-600">{stats.total}</div>
-        <div className="text-xs sm:text-sm text-gray-500">Total</div>
-      </Card>
-      <Card className="p-3 sm:p-4 text-center">
-        <div className="text-xl sm:text-2xl font-bold text-yellow-600">{stats.pending}</div>
-        <div className="text-xs sm:text-sm text-gray-500">Pendentes</div>
-      </Card>
-      <Card className="p-3 sm:p-4 text-center">
-        <div className="text-xl sm:text-2xl font-bold text-green-600">{stats.approved}</div>
-        <div className="text-xs sm:text-sm text-gray-500">Aprovadas</div>
-      </Card>
-      <Card className="p-3 sm:p-4 text-center">
-        <div className="text-xl sm:text-2xl font-bold text-red-600">{stats.rejected}</div>
-        <div className="text-xs sm:text-sm text-gray-500">Rejeitadas</div>
-      </Card>
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      {statsConfig.map((stat, index) => {
+        const Icon = stat.icon
+        return (
+          <div 
+            key={stat.label}
+            className="relative bg-white rounded-2xl border border-neutral-200 p-4 sm:p-5 overflow-hidden group hover:shadow-lg transition-all duration-300 animate-fade-in"
+            style={{ animationDelay: `${index * 100}ms` }}
+          >
+            {/* Background decoration */}
+            <div 
+              className="absolute -top-6 -right-6 w-20 h-20 rounded-full opacity-10 transition-transform group-hover:scale-150"
+              style={{ backgroundColor: stat.color }}
+            />
+            
+            <div className="relative flex items-center gap-4">
+              <div 
+                className={`w-12 h-12 rounded-xl flex items-center justify-center ${stat.bgColor}`}
+              >
+                <Icon className={`w-6 h-6 ${stat.textColor}`} />
+              </div>
+              <div>
+                <div className="text-2xl sm:text-3xl font-bold text-neutral-900">
+                  {stat.value}
+                </div>
+                <div className="text-sm text-neutral-500">{stat.label}</div>
+              </div>
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -132,122 +200,131 @@ export const SubmissionHistory: React.FC = () => {
 
   if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <div className="text-center">
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-4">Acesso Negado</h2>
-          <p className="text-sm sm:text-base text-gray-600">Você precisa estar logado para acessar o histórico de submissões.</p>
+      <div className="min-h-screen bg-gradient-to-br from-neutral-50 via-white to-primary-50/30 flex items-center justify-center p-4">
+        <div className="text-center max-w-md">
+          <div className="w-20 h-20 bg-warning-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <AlertCircle className="w-10 h-10 text-warning-600" />
+          </div>
+          <h2 className="text-2xl font-bold text-neutral-900 mb-3">Acesso Restrito</h2>
+          <p className="text-neutral-600 mb-8">
+            Você precisa estar logado para acessar o histórico de submissões.
+          </p>
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-2 btn btn-primary px-6 py-3"
+          >
+            Fazer Login
+          </Link>
         </div>
       </div>
     )
   }
 
   return (
-    <AnimatedWrapper type="fadeIn">
+    <div className="min-h-screen bg-gradient-to-br from-neutral-50 via-white to-primary-50/30">
+      {/* Header fixo moderno */}
+      <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-neutral-200/50">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="flex items-center justify-between h-16">
+            {/* Voltar */}
+            <Link 
+              to="/" 
+              className="flex items-center gap-2 text-neutral-600 hover:text-neutral-900 transition-colors"
+            >
+              <ChevronLeft className="w-5 h-5" />
+              <span className="hidden sm:inline text-sm font-medium">Formulários</span>
+            </Link>
+            
+            {/* Título */}
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center">
+                <ClipboardList className="w-4 h-4 text-white" />
+              </div>
+              <span className="font-semibold text-neutral-900">Meu Histórico</span>
+            </div>
+            
+            {/* Ações */}
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowFilters(!showFilters)}
+                className={`p-2 rounded-lg transition-all ${
+                  showFilters 
+                    ? 'bg-primary-100 text-primary-600' 
+                    : 'text-neutral-500 hover:bg-neutral-100'
+                }`}
+                title="Filtros"
+              >
+                <Filter className="w-5 h-5" />
+              </button>
+              <button
+                onClick={refreshSubmissions}
+                disabled={isRefreshing}
+                className="p-2 rounded-lg text-neutral-500 hover:bg-neutral-100 transition-all disabled:opacity-50"
+                title="Atualizar"
+              >
+                <RefreshCw className={`w-5 h-5 ${isRefreshing ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
       <TouchGestures
         onPullToRefresh={refreshSubmissions}
         enablePullToRefresh={true}
-        className="min-h-screen bg-gray-50"
       >
-        {/* Header Mobile Otimizado */}
-        <div className="bg-white shadow-sm border-b sticky top-0 z-40">
-          <div className="px-3 sm:px-4 lg:px-6">
-            {/* Header Principal */}
-            <div className="flex items-center justify-between py-4">
-              <div className="flex-1 min-w-0">
-                <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900 truncate">
-                  Histórico de Submissões
-                </h1>
-                <p className="text-xs sm:text-sm text-gray-600 hidden sm:block">
-                  Visualize e gerencie todas as suas submissões
-                </p>
+        {/* Hero Section */}
+        <div className="relative overflow-hidden">
+          <div className="absolute inset-0 overflow-hidden pointer-events-none">
+            <div className="absolute -top-24 -right-24 w-96 h-96 bg-primary-100 rounded-full blur-3xl opacity-50" />
+          </div>
+          
+          <div className="relative max-w-6xl mx-auto px-4 py-8 sm:py-12">
+            <div className="text-center mb-8">
+              <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary-100 text-primary-700 rounded-full text-sm font-medium mb-4">
+                <TrendingUp className="w-4 h-4" />
+                <span>Acompanhe suas submissões</span>
               </div>
-              
-              {/* Botões de Ação Mobile */}
-              <div className="flex items-center space-x-2 ml-3">
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  onClick={() => setShowFilters(!showFilters)}
-                  className="hidden sm:flex items-center space-x-1"
-                >
-                  <span>{showFilters ? 'Ocultar' : 'Mostrar'} Filtros</span>
-                </Button>
-                
-                <Button 
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowFilters(!showFilters)}
-                  className="sm:hidden"
-                  aria-label="Filtros"
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                  </svg>
-                </Button>
-                
-                <Button 
-                  onClick={refreshSubmissions}
-                  disabled={isRefreshing}
-                  size="sm"
-                  className="hidden sm:flex"
-                >
-                  {isRefreshing ? 'Atualizando...' : 'Atualizar'}
-                </Button>
-                
-                <Button 
-                  onClick={refreshSubmissions}
-                  disabled={isRefreshing}
-                  size="sm"
-                  className="sm:hidden"
-                  aria-label="Atualizar"
-                >
-                  <svg className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                  </svg>
-                </Button>
-              </div>
+              <h1 className="text-3xl sm:text-4xl font-bold text-neutral-900 mb-3">
+                Histórico de Submissões
+              </h1>
+              <p className="text-neutral-600 max-w-lg mx-auto">
+                Visualize e acompanhe o status de todas as suas respostas enviadas
+              </p>
             </div>
-
-            {/* Barra de Busca Mobile */}
-            <div className="pb-4 sm:hidden">
-              <SearchBar
-                value={searchQuery}
-                onChange={handleSearch}
-                onClear={handleSearchClear}
-                placeholder="Buscar submissões..."
-                recentSearches={recentSearches}
-                showQuickFilters={false}
-                showRecentSearches={true}
-                size="sm"
-              />
-            </div>
+            
+            {/* Stats Cards */}
+            <StatsCard stats={stats} />
           </div>
         </div>
 
         {/* Conteúdo Principal */}
-        <div className="px-3 sm:px-4 lg:px-6 py-4 sm:py-6 pb-20 sm:pb-6">
-          {/* Estatísticas */}
-          <StatsCard stats={stats} />
-
-          {/* Barra de Busca Desktop */}
-          <div className="hidden sm:block mb-6">
-            <div className="flex flex-col lg:flex-row gap-4">
+        <div className="max-w-6xl mx-auto px-4 pb-24 sm:pb-8">
+          {/* Barra de Busca e Ordenação */}
+          <div className="bg-white rounded-2xl border border-neutral-200 p-4 mb-6 shadow-sm">
+            <div className="flex flex-col sm:flex-row gap-4">
               {/* Busca */}
-              <div className="flex-1">
-                <SearchBar
+              <div className="flex-1 relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
+                <input
+                  type="text"
                   value={searchQuery}
-                  onChange={handleSearch}
-                  onClear={handleSearchClear}
-                  placeholder="Buscar submissões..."
-                  recentSearches={recentSearches}
-                  showQuickFilters={true}
-                  showRecentSearches={true}
-                  size="md"
+                  onChange={(e) => handleSearch(e.target.value)}
+                  placeholder="Buscar por formulário..."
+                  className="w-full pl-12 pr-4 py-3 bg-neutral-50 border-2 border-neutral-200 rounded-xl focus:bg-white focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 outline-none transition-all"
                 />
+                {searchQuery && (
+                  <button
+                    onClick={handleSearchClear}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
+                  >
+                    ✕
+                  </button>
+                )}
               </div>
               
               {/* Ordenação */}
-              <div className="lg:w-64">
+              <div className="sm:w-56">
                 <SortOptions
                   currentSort={sortOption}
                   onSortChange={handleSortChange}
@@ -259,82 +336,96 @@ export const SubmissionHistory: React.FC = () => {
             </div>
           </div>
 
-          {/* Ordenação Mobile */}
-          <div className="sm:hidden mb-4">
-            <SortOptions
-              currentSort={sortOption}
-              onSortChange={handleSortChange}
-              variant="buttons"
-              size="sm"
-              showLabel={false}
-            />
-          </div>
-
-          {/* Filtros */}
-          <SubmissionFilters
-            filters={filters}
-            onFiltersChange={applyFilters}
-            onSearch={search}
-            searchQuery={searchQuery}
-            isCollapsible={true}
-            defaultCollapsed={!showFilters}
-          />
+          {/* Filtros Avançados */}
+          {showFilters && (
+            <div className="mb-6 animate-fade-in">
+              <SubmissionFilters
+                filters={filters}
+                onFiltersChange={applyFilters}
+                onSearch={search}
+                searchQuery={searchQuery}
+                isCollapsible={false}
+                defaultCollapsed={false}
+              />
+            </div>
+          )}
 
           {/* Estados de Erro */}
           {hasError && (
-            <Card className="p-4 sm:p-6 mb-4 sm:mb-6 border-red-200 bg-red-50">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
-                <div className="flex items-start sm:items-center">
-                  <div className="text-red-600 mr-3 text-lg">⚠️</div>
-                  <div>
-                    <h3 className="text-red-800 font-medium text-sm sm:text-base">Erro ao carregar histórico</h3>
-                    <p className="text-red-600 text-xs sm:text-sm mt-1">{error}</p>
+            <div className="bg-danger-50 border-2 border-danger-200 rounded-2xl p-6 mb-6 animate-fade-in">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 bg-danger-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                  <AlertCircle className="w-6 h-6 text-danger-600" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-semibold text-danger-900 mb-1">Erro ao carregar histórico</h3>
+                  <p className="text-sm text-danger-700 mb-4">{error}</p>
+                  <div className="flex gap-3">
+                    <button
+                      onClick={clearError}
+                      className="px-4 py-2 text-sm font-medium text-danger-700 hover:bg-danger-100 rounded-lg transition-colors"
+                    >
+                      Fechar
+                    </button>
+                    <button
+                      onClick={retry}
+                      className="px-4 py-2 text-sm font-medium bg-danger-600 text-white rounded-lg hover:bg-danger-700 transition-colors"
+                    >
+                      Tentar Novamente
+                    </button>
                   </div>
                 </div>
-                <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2">
-                  <Button variant="outline" size="sm" onClick={clearError} className="w-full sm:w-auto">
-                    Fechar
-                  </Button>
-                  <Button size="sm" onClick={retry} className="w-full sm:w-auto">
-                    Tentar Novamente
-                  </Button>
-                </div>
               </div>
-            </Card>
+            </div>
           )}
 
           {/* Loading State */}
           {isLoading && !isRefreshing && (
-            <div className="flex justify-center py-8 sm:py-12">
+            <div className="flex justify-center py-16">
               <div className="text-center">
-                <LoadingSpinner size="lg" />
-                <p className="text-gray-600 text-sm mt-4">Carregando submissões...</p>
+                <div className="relative">
+                  <div className="w-16 h-16 border-4 border-primary-200 rounded-full animate-spin border-t-primary-600 mx-auto" />
+                  <Sparkles className="w-6 h-6 text-primary-600 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+                </div>
+                <p className="text-neutral-600 mt-4 font-medium">Carregando submissões...</p>
               </div>
             </div>
           )}
 
           {/* Empty State */}
           {isEmpty && !isLoading && (
-            <Card className="p-6 sm:p-8 text-center">
-              <div className="text-4xl sm:text-6xl mb-4">📋</div>
-              <h3 className="text-lg sm:text-xl font-semibold text-gray-800 mb-2">
-                Nenhuma submissão encontrada
+            <div className="bg-white rounded-3xl border border-neutral-200 p-8 sm:p-12 text-center">
+              <div className="w-24 h-24 bg-neutral-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <FileText className="w-12 h-12 text-neutral-300" />
+              </div>
+              <h3 className="text-xl font-semibold text-neutral-900 mb-2">
+                {searchQuery ? 'Nenhuma submissão encontrada' : 'Sem submissões ainda'}
               </h3>
-              <p className="text-gray-600 text-sm sm:text-base mb-6 max-w-md mx-auto">
-                Você ainda não fez nenhuma submissão. Comece preenchendo um formulário!
+              <p className="text-neutral-500 mb-8 max-w-md mx-auto">
+                {searchQuery 
+                  ? `Não encontramos resultados para "${searchQuery}"`
+                  : 'Você ainda não enviou nenhum formulário. Comece agora!'
+                }
               </p>
-              <Button 
-                onClick={() => window.location.href = '/'}
-                className="w-full sm:w-auto"
-              >
-                Ver Formulários
-              </Button>
-            </Card>
+              {searchQuery ? (
+                <button
+                  onClick={handleSearchClear}
+                  className="btn btn-outline px-6 py-3"
+                >
+                  Limpar busca
+                </button>
+              ) : (
+                <Link to="/" className="btn btn-primary px-6 py-3 inline-flex items-center gap-2">
+                  <FileText className="w-5 h-5" />
+                  Ver Formulários
+                </Link>
+              )}
+            </div>
           )}
 
           {/* Lista de Submissões */}
           {!isEmpty && !isLoading && (
-            <div className="space-y-4 sm:space-y-6">
+            <div className="space-y-4">
               <SubmissionList
                 submissions={submissions}
                 onViewDetails={handleViewDetails}
@@ -347,32 +438,34 @@ export const SubmissionHistory: React.FC = () => {
 
               {/* Paginação */}
               {submissions.length > 0 && (
-                <Pagination
-                  currentPage={1}
-                  totalPages={Math.ceil(submissions.length / 10)}
-                  totalItems={submissions.length}
-                  itemsPerPage={10}
-                  onPageChange={goToPage}
-                  onLoadMore={loadMore}
-                  isLoading={isLoading}
-                  isLoadingMore={isLoadingMore}
-                  hasMore={hasMore}
-                  variant="auto"
-                  showInfo={true}
-                  showPageSize={false}
-                  pageSizeOptions={[10, 20, 50]}
-                  onPageSizeChange={setPageSize}
-                />
+                <div className="mt-8">
+                  <Pagination
+                    currentPage={1}
+                    totalPages={Math.ceil(submissions.length / 10)}
+                    totalItems={submissions.length}
+                    itemsPerPage={10}
+                    onPageChange={goToPage}
+                    onLoadMore={loadMore}
+                    isLoading={isLoading}
+                    isLoadingMore={isLoadingMore}
+                    hasMore={hasMore}
+                    variant="auto"
+                    showInfo={true}
+                    showPageSize={false}
+                    pageSizeOptions={[10, 20, 50]}
+                    onPageSizeChange={setPageSize}
+                  />
+                </div>
               )}
             </div>
           )}
 
           {/* Loading More */}
           {isLoadingMore && (
-            <div className="flex justify-center py-4">
-              <div className="flex items-center space-x-2 text-gray-600">
-                <LoadingSpinner size="sm" />
-                <span className="text-sm">Carregando mais...</span>
+            <div className="flex justify-center py-6">
+              <div className="flex items-center gap-3 text-neutral-600">
+                <div className="w-5 h-5 border-2 border-primary-200 rounded-full animate-spin border-t-primary-600" />
+                <span className="text-sm font-medium">Carregando mais...</span>
               </div>
             </div>
           )}
@@ -397,7 +490,6 @@ export const SubmissionHistory: React.FC = () => {
           }}
           onFilter={() => setShowFilters(!showFilters)}
           onSort={() => {
-            // Implementar modal de ordenação mobile
             console.log('Abrir modal de ordenação')
           }}
           onRefresh={refreshSubmissions}
@@ -407,7 +499,7 @@ export const SubmissionHistory: React.FC = () => {
           isRefreshing={isRefreshing}
         />
       </TouchGestures>
-    </AnimatedWrapper>
+    </div>
   )
 }
 

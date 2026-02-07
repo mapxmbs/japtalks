@@ -1,5 +1,5 @@
 import React from 'react'
-import { ArrowLeft, Send, CheckCircle } from 'lucide-react'
+import { ArrowLeft, Send, CheckCircle, FileText, Edit3, Sparkles } from 'lucide-react'
 import { Form, FormField } from '../../types/form'
 
 interface FormSummaryProps {
@@ -9,6 +9,7 @@ interface FormSummaryProps {
   onBack: () => void
   onSubmit: () => void
   isSubmitting: boolean
+  sectorColor?: string
 }
 
 export const FormSummary: React.FC<FormSummaryProps> = ({
@@ -17,10 +18,12 @@ export const FormSummary: React.FC<FormSummaryProps> = ({
   visibleFields,
   onBack,
   onSubmit,
-  isSubmitting
+  isSubmitting,
+  sectorColor = '#6366f1'
 }) => {
   // Usar campos visíveis se fornecidos, senão usar todos os campos
   const fieldsToShow = visibleFields || form.formSchema.fields
+  
   const formatValue = (field: any, value: any) => {
     if (value === null || value === undefined || value === '') {
       return 'Não informado'
@@ -41,108 +44,173 @@ export const FormSummary: React.FC<FormSummaryProps> = ({
     if (field.type === 'time' && value) {
       return value
     }
+    
+    if (field.type === 'rating' && value) {
+      return `${'★'.repeat(value)}${'☆'.repeat(5 - value)} (${value}/5)`
+    }
+    
+    if (field.type === 'geolocation' && value?.lat && value?.lng) {
+      return `📍 ${value.lat.toFixed(4)}, ${value.lng.toFixed(4)}`
+    }
+    
+    if (field.type === 'file' && value?.originalName) {
+      return `📎 ${value.originalName}`
+    }
 
     return String(value)
   }
+  
+  const isValueEmpty = (value: any) => {
+    return value === null || value === undefined || value === '' || 
+           (Array.isArray(value) && value.length === 0)
+  }
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 lg:p-8">
-      {/* Header da Revisão */}
-      <div className="text-center mb-6 sm:mb-8">
-        <div className="w-12 h-12 sm:w-16 sm:h-16 bg-success-100 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
-          <CheckCircle className="w-6 h-6 sm:w-8 sm:h-8 text-success-600" />
+    <div className="max-w-3xl mx-auto">
+      {/* Header Card */}
+      <div className="bg-white rounded-3xl shadow-xl border border-neutral-200/50 p-6 sm:p-8 mb-6">
+        <div className="text-center">
+          {/* Ícone animado */}
+          <div className="relative inline-block mb-6">
+            <div 
+              className="w-20 h-20 rounded-2xl flex items-center justify-center"
+              style={{ backgroundColor: `${sectorColor}15` }}
+            >
+              <CheckCircle className="w-10 h-10" style={{ color: sectorColor }} />
+            </div>
+            <div 
+              className="absolute -top-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center animate-bounce"
+              style={{ backgroundColor: sectorColor }}
+            >
+              <Sparkles className="w-3 h-3 text-white" />
+            </div>
+          </div>
+          
+          <h2 className="text-2xl sm:text-3xl font-bold text-neutral-900 mb-2">
+            Quase lá!
+          </h2>
+          <p className="text-neutral-500">
+            Revise suas respostas antes de enviar
+          </p>
         </div>
-        <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">
-          Revisar Respostas
-        </h2>
-        <p className="text-sm sm:text-base text-gray-600">
-          Verifique suas respostas antes de enviar o formulário
-        </p>
       </div>
 
       {/* Resumo das Respostas */}
-      <div className="space-y-4 sm:space-y-6 mb-6 sm:mb-8">
-        {fieldsToShow.map((field, index) => (
-          <div key={field.id} className="border-b border-gray-200 pb-3 sm:pb-4 last:border-b-0">
-            <div className="flex items-start justify-between mb-2">
-              <div className="flex-1 min-w-0 pr-2">
-                <h3 className="font-medium text-gray-900 mb-1 text-sm sm:text-base">
-                  {field.label}
-                  {field.required && (
-                    <span className="text-red-500 ml-1">*</span>
-                  )}
-                </h3>
-                {field.helpText && (
-                  <p className="text-gray-600 text-xs sm:text-sm">
-                    {field.helpText}
-                  </p>
-                )}
-              </div>
-              <div className="flex-shrink-0">
-                <span className="text-xs text-gray-500">
-                  {index + 1}
-                </span>
-              </div>
-            </div>
-            <div className="mt-2 p-3 bg-gray-50 rounded-lg">
-              <p className="text-gray-900 text-sm sm:text-base break-words">
-                {formatValue(field, formData[field.id])}
-              </p>
-            </div>
+      <div className="bg-white rounded-3xl shadow-xl border border-neutral-200/50 p-6 sm:p-8 mb-6">
+        <div className="flex items-center gap-3 mb-6">
+          <div 
+            className="w-10 h-10 rounded-xl flex items-center justify-center"
+            style={{ backgroundColor: `${sectorColor}15` }}
+          >
+            <FileText className="w-5 h-5" style={{ color: sectorColor }} />
           </div>
-        ))}
+          <div>
+            <h3 className="font-semibold text-neutral-900">Suas Respostas</h3>
+            <p className="text-sm text-neutral-500">{fieldsToShow.length} campos preenchidos</p>
+          </div>
+        </div>
+        
+        <div className="space-y-4">
+          {fieldsToShow.map((field, index) => {
+            const value = formData[field.id]
+            const isEmpty = isValueEmpty(value)
+            
+            return (
+              <div 
+                key={field.id} 
+                className={`group relative p-4 rounded-2xl border-2 transition-all duration-200 hover:shadow-md ${
+                  isEmpty 
+                    ? 'border-warning-200 bg-warning-50/50' 
+                    : 'border-neutral-100 hover:border-neutral-200 bg-neutral-50/50'
+                }`}
+              >
+                {/* Número do campo */}
+                <div 
+                  className="absolute -top-3 -left-2 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white"
+                  style={{ backgroundColor: isEmpty ? '#f59e0b' : sectorColor }}
+                >
+                  {index + 1}
+                </div>
+                
+                <div className="ml-2">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1">
+                      <h4 className="font-medium text-neutral-900 mb-1">
+                        {field.label}
+                        {field.required && (
+                          <span className="text-danger-500 ml-1">*</span>
+                        )}
+                      </h4>
+                      <p className={`text-sm ${isEmpty ? 'text-warning-600 italic' : 'text-neutral-700'}`}>
+                        {formatValue(field, value)}
+                      </p>
+                    </div>
+                    
+                    {/* Botão editar */}
+                    <button
+                      onClick={onBack}
+                      className="opacity-0 group-hover:opacity-100 p-2 rounded-lg hover:bg-white transition-all"
+                      title="Editar"
+                    >
+                      <Edit3 className="w-4 h-4 text-neutral-400" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
       </div>
 
       {/* Informações do Formulário */}
-      <div className="bg-gray-50 rounded-lg p-3 sm:p-4 mb-6 sm:mb-8">
-        <h3 className="font-medium text-gray-900 mb-3 text-sm sm:text-base">Informações do Formulário</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-xs sm:text-sm">
-          <div className="break-words">
-            <span className="text-gray-600">Título:</span>
-            <span className="ml-2 font-medium">{form.title}</span>
+      <div className="bg-neutral-100 rounded-2xl p-4 sm:p-5 mb-6">
+        <div className="grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <span className="text-neutral-500 block mb-1">Formulário</span>
+            <span className="font-medium text-neutral-900">{form.title}</span>
           </div>
-          <div className="break-words">
-            <span className="text-gray-600">Setor:</span>
-            <span className="ml-2 font-medium">{form.sector?.name || 'N/A'}</span>
-          </div>
-          <div className="break-words">
-            <span className="text-gray-600">Criado por:</span>
-            <span className="ml-2 font-medium">{form.createdBy.name}</span>
-          </div>
-          <div className="break-words">
-            <span className="text-gray-600">Data de criação:</span>
-            <span className="ml-2 font-medium">
-              {new Date(form.createdAt).toLocaleDateString('pt-BR')}
-            </span>
+          <div>
+            <span className="text-neutral-500 block mb-1">Setor</span>
+            <div className="flex items-center gap-2">
+              <div 
+                className="w-2 h-2 rounded-full"
+                style={{ backgroundColor: sectorColor }}
+              />
+              <span className="font-medium text-neutral-900">{form.sector?.name || 'Geral'}</span>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Botões de Ação */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 pt-4 sm:pt-6 border-t border-gray-200">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <button
           onClick={onBack}
           disabled={isSubmitting}
-          className="flex items-center justify-center space-x-2 px-4 sm:px-6 py-3 bg-gray-200 text-gray-700 rounded-lg font-medium hover:bg-gray-300 focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
+          className="flex items-center justify-center gap-2 px-6 py-4 bg-white border-2 border-neutral-200 text-neutral-700 rounded-2xl font-semibold hover:bg-neutral-50 hover:border-neutral-300 focus:ring-2 focus:ring-neutral-400 focus:ring-offset-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
         >
-          <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
-          <span className="text-sm sm:text-base">Voltar para Editar</span>
+          <ArrowLeft className="w-5 h-5" />
+          <span>Voltar e Editar</span>
         </button>
 
         <button
           onClick={onSubmit}
           disabled={isSubmitting}
-          className="flex items-center justify-center space-x-2 px-6 sm:px-8 py-3 bg-success-500 text-white rounded-lg font-medium hover:bg-success-600 focus:ring-2 focus:ring-success-500 focus:ring-offset-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation"
+          className="flex items-center justify-center gap-2 px-8 py-4 text-white rounded-2xl font-semibold shadow-lg hover:shadow-xl focus:ring-2 focus:ring-offset-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
+          style={{ 
+            backgroundColor: sectorColor,
+            boxShadow: `0 10px 25px -5px ${sectorColor}40`
+          }}
         >
           {isSubmitting ? (
             <>
-              <div className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              <span className="text-sm sm:text-base">Enviando...</span>
+              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              <span>Enviando...</span>
             </>
           ) : (
             <>
-              <Send className="w-4 h-4 sm:w-5 sm:h-5" />
-              <span className="text-sm sm:text-base">Enviar Formulário</span>
+              <Send className="w-5 h-5" />
+              <span>Enviar Formulário</span>
             </>
           )}
         </button>

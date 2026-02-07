@@ -49,9 +49,21 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
   if (!lastReview) return null;
   
   // Verificar se a solicitação foi editada APÓS a última revisão de compliance
+  // IMPORTANTE: Só consideramos "corrigida" se:
+  // 1. O status atual é COMPLIANCE_PENDING (significa que foi editada e o status mudou)
+  // 2. E a última revisão foi REJECTED (foi reprovada antes e agora está aguardando nova análise)
+  // Se o status atual é COMPLIANCE_REJECTED, NÃO foi corrigida (ou foi reprovada novamente após correção)
   const lastReviewDate = lastReview.reviewedAt ? new Date(lastReview.reviewedAt) : null;
   const lastUpdatedDate = request.updatedAt ? new Date(request.updatedAt) : null;
-  const wasEditedAfterReview = lastReviewDate && lastUpdatedDate && lastUpdatedDate > lastReviewDate;
+  const wasEditedAfterReviewByDate = lastReviewDate && lastUpdatedDate && lastUpdatedDate > lastReviewDate;
+  
+  // A solicitação só está "corrigida e aguardando" se:
+  // - O status atual é COMPLIANCE_PENDING (não REJECTED)
+  // - E a última revisão foi REJECTED (indicando que foi corrigida após reprovação)
+  // - E foi editada após essa revisão
+  const wasEditedAfterReview = request.status === 'COMPLIANCE_PENDING' && 
+                                lastReview.status === 'REJECTED' && 
+                                wasEditedAfterReviewByDate;
   
   // Se estamos na tela de compliance (analista) e a solicitação foi editada,
   // mostrar uma mensagem específica para o analista
