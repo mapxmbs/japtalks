@@ -854,7 +854,8 @@ export class JAPFinanceService {
         }
 
         // Excluir despesas de cartão das listagens normais (a menos que seja explicitamente solicitado)
-        if (excludeCardExpenses && !filters.paymentMethod && !filters.excludePaymentMethod) {
+        // Não aplicar para rascunhos (que podem ter paymentMethod nulo)
+        if (excludeCardExpenses && !filters.paymentMethod && !filters.excludePaymentMethod && !isFilteringDrafts) {
           where.paymentMethod = { not: 'CARD' };
         }
 
@@ -872,7 +873,12 @@ export class JAPFinanceService {
         
         if (isFilteringDrafts) {
           // Rascunhos: requesterId já foi aplicado acima, pular lógica de permissões
-          logger.info('Filtrando rascunhos - apenas do próprio usuário', { userId });
+          logger.info('Filtrando rascunhos - apenas do próprio usuário', { 
+            userId, 
+            whereStatus: where.status, 
+            whereRequesterId: where.requesterId,
+            whereKeys: Object.keys(where),
+          });
         } else if (userId && !canViewAllRequests) {
           // Caso 1: Ver apenas próprias solicitações
           // CORREÇÃO: Se houver filtro de departmentId, combinar com requesterId usando OR
