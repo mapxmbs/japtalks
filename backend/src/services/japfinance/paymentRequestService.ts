@@ -1089,21 +1089,34 @@ export class JAPFinanceService {
         status: { in: ['PAID', 'CLOSED'] }
       };
       
-      // Pending/Other: tudo que não é rejected, completed ou canceled
+      // Pending/Other: tudo que não é rejected, completed, canceled ou rascunho
       const pendingWhere: Prisma.PaymentRequestWhereInput = {
         ...where,
         status: {
-          notIn: ['BUDGET_REJECTED', 'COMPLIANCE_REJECTED', 'PAID', 'CLOSED', 'CANCELED']
+          notIn: ['DRAFT', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED', 'PAID', 'CLOSED', 'CANCELED'] as any
         }
       };
       
-      // Calcular counts em paralelo
-      const [rejectedCount, pendingCount, completedCount, canceledCount] = await Promise.all([
-        prisma.paymentRequest.count({ where: rejectedWhere }),
-        prisma.paymentRequest.count({ where: pendingWhere }),
-        prisma.paymentRequest.count({ where: completedWhere }),
-        prisma.paymentRequest.count({ where: canceledWhere })
-      ]);
+      // Calcular counts com uma ÚNICA query groupBy (em vez de 4 counts paralelos)
+      // Isso reduz conexões de banco simultâneas
+      const statusCounts = await prisma.paymentRequest.groupBy({
+        by: ['status'],
+        where,
+        _count: { id: true },
+      });
+      
+      const countByStatus = (statuses: string[]) => 
+        statusCounts
+          .filter(s => statuses.includes(s.status))
+          .reduce((sum, s) => sum + s._count.id, 0);
+      
+      const rejectedCount = countByStatus(['BUDGET_REJECTED', 'COMPLIANCE_REJECTED']);
+      const completedCount = countByStatus(['PAID', 'CLOSED']);
+      const canceledCount = countByStatus(['CANCELED']);
+      // Pending = total - rejected - completed - canceled - draft
+      const draftCount = countByStatus(['DRAFT']);
+      const totalAll = statusCounts.reduce((sum, s) => sum + s._count.id, 0);
+      const pendingCount = totalAll - rejectedCount - completedCount - canceledCount - draftCount;
       
       total = rejectedCount + pendingCount + completedCount + canceledCount;
       
@@ -1357,60 +1370,42 @@ export class JAPFinanceService {
       }
     }
 
-    // Buscar contagens por status em paralelo
-    const [
-      countsByStatus,
-      totalAmount,
-      pendingRequests,
-      completedRequests,
-      inProgressRequests
-    ] = await Promise.all([
-      // GroupBy status
-      prisma.paymentRequest.groupBy({
-        by: ['status'],
-        where,
-        _count: { id: true },
-        _sum: { grossAmount: true }
-      }),
-      // Soma total
-      prisma.paymentRequest.aggregate({
-        where,
-        _sum: { grossAmount: true },
-        _count: { id: true }
-      }),
-      // Pendentes (SCHEDULED com parcelas não pagas)
-      prisma.paymentRequest.count({
-        where: {
-          ...where,
-          status: 'SCHEDULED'
-        }
-      }),
-      // Concluídos (PAID/CLOSED)
-      prisma.paymentRequest.count({
-        where: {
-          ...where,
-          status: { in: ['PAID', 'CLOSED'] }
-        }
-      }),
-      // Em andamento (SCHEDULED com parcelas pagas)
-      prisma.paymentRequest.findMany({
-        where: {
-          ...where,
-          status: 'SCHEDULED',
-          installments: {
-            some: {
-              paidAt: { not: null }
-            }
-          }
-        },
-        select: { id: true }
-      })
-    ]);
+    // Excluir rascunhos do summary (não fazem parte das métricas)
+    if (!where.status) {
+      where.status = { not: 'DRAFT' as any };
+    }
+
+    // Buscar dados com o MÍNIMO de queries possível (reduzir uso do pool de conexões)
+    // 1) GroupBy status já nos dá contagens E somas por status
+    const countsByStatus = await prisma.paymentRequest.groupBy({
+      by: ['status'],
+      where,
+      _count: { id: true },
+      _sum: { grossAmount: true }
+    });
+
+    // Derivar totais a partir do groupBy (sem query extra)
+    const totalCount = countsByStatus.reduce((sum, s) => sum + s._count.id, 0);
+    const totalAmountValue = countsByStatus.reduce((sum, s) => sum + Number(s._sum.grossAmount || 0), 0);
+    const pendingRequests = countsByStatus.find(s => s.status === 'SCHEDULED')?._count.id || 0;
+    const completedRequests = countsByStatus
+      .filter(s => s.status === 'PAID' || s.status === 'CLOSED')
+      .reduce((sum, s) => sum + s._count.id, 0);
+
+    // Apenas esta query precisa ser separada (JOIN com installments)
+    const inProgressRequests = await prisma.paymentRequest.findMany({
+      where: {
+        ...where,
+        status: 'SCHEDULED',
+        installments: { some: { paidAt: { not: null } } }
+      },
+      select: { id: true }
+    });
 
     // Montar resposta
     return {
-      total: totalAmount._count.id || 0,
-      totalAmount: Number(totalAmount._sum.grossAmount || 0),
+      total: totalCount,
+      totalAmount: totalAmountValue,
       countsByStatus: countsByStatus.map(item => ({
         status: item.status,
         count: item._count.id,
@@ -1421,7 +1416,7 @@ export class JAPFinanceService {
         pending: pendingRequests - inProgressRequests.length, // Apenas os que não têm parcela paga
         completed: completedRequests,
         inProgress: inProgressRequests.length,
-        all: totalAmount._count.id || 0
+        all: totalCount
       }
     };
   }
