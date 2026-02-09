@@ -121,6 +121,20 @@ function extractCompetencia(text: string): { mes: number | null; ano: number | n
     }
   }
   
+  // Padrão: "Ref. a 12/2025" ou "Referência: 12/2025"
+  if (!result.mes || !result.ano) {
+    const refPattern = /ref(?:\.|er[êe]ncia)?[\s.:]*(?:a\s+)?(\d{1,2})[\/\s-](\d{4})/i;
+    const refMatch = text.match(refPattern);
+    if (refMatch) {
+      const mes = parseInt(refMatch[1], 10);
+      const ano = parseInt(refMatch[2], 10);
+      if (mes >= 1 && mes <= 12 && ano >= 2020 && ano <= 2100) {
+        result.mes = mes;
+        result.ano = ano;
+      }
+    }
+  }
+  
   // Padrão: buscar mês/ano após palavras-chave
   if (!result.mes || !result.ano) {
     const genericPattern = /(\d{1,2})[\s\/.-](\d{4})/g;
@@ -134,7 +148,7 @@ function extractCompetencia(text: string): { mes: number | null; ano: number | n
       if (mes >= 1 && mes <= 12 && ano >= 2020 && ano <= 2100) {
         // Preferir datas que parecem ser competência (não vencimento)
         const beforeText = text.substring(0, gMatch.index).slice(-50).toLowerCase();
-        if (beforeText.includes('compet') || beforeText.includes('apura') || beforeText.includes('refer')) {
+        if (beforeText.includes('compet') || beforeText.includes('apura') || beforeText.includes('refer') || beforeText.includes('ref.')) {
           result.mes = mes;
           result.ano = ano;
           break;
@@ -203,40 +217,52 @@ function extractVencimento(text: string): string | null {
  * Extrai o valor da guia do texto
  */
 function extractValor(text: string): number | null {
+  /**
+   * Converte string de valor brasileiro para número.
+   * Retorna null se o valor não parecer monetário (ex: sequência sem vírgula decimal).
+   */
+  const parseValorBR = (str: string): number | null => {
+    // Valor monetário brasileiro deve conter vírgula decimal (ex: 4.799,08 ou 25,88)
+    // Números sem vírgula (ex: 98402939739) NÃO são valores monetários
+    if (!str.includes(',')) return null;
+    
+    const valorStr = str
+      .replace(/\./g, '') // Remove pontos de milhar
+      .replace(',', '.'); // Troca vírgula decimal por ponto
+    
+    const valor = parseFloat(valorStr);
+    if (!isNaN(valor) && valor > 0 && valor < 10_000_000) {
+      return valor;
+    }
+    return null;
+  };
+
   // Padrão: "Valor: R$ 25,88" ou "Valor Total: 25,88" ou "Total a Pagar: R$ 25,88"
   const valorPatterns = [
     /(?:valor\s*(?:total)?|total\s*(?:a\s*)?pagar|valor\s*do\s*documento)[:\s]*R?\$?\s*([\d.,]+)/i,
     /R\$\s*([\d.,]+)\s*(?:valor|total)/i,
-    /(?:principal|imposto)[:\s]*R?\$?\s*([\d.,]+)/i
+    /(?:valor\s*(?:do\s*)?(?:principal|imposto)|total\s*do\s*imposto)[:\s]*R?\$?\s*([\d.,]+)/i
   ];
   
   for (const pattern of valorPatterns) {
     const match = text.match(pattern);
     if (match) {
-      // Converter formato brasileiro para número
-      const valorStr = match[1]
-        .replace(/\./g, '') // Remove pontos de milhar
-        .replace(',', '.'); // Troca vírgula decimal por ponto
-      
-      const valor = parseFloat(valorStr);
-      if (!isNaN(valor) && valor > 0) {
+      const valor = parseValorBR(match[1]);
+      if (valor !== null) {
         return valor;
       }
     }
   }
   
-  // Buscar por valores em formato brasileiro próximos a palavras-chave
-  const genericPattern = /([\d]{1,3}(?:[.,]\d{3})*[,]\d{2})/g;
+  // Buscar por valores em formato brasileiro (obrigatoriamente com vírgula decimal)
+  const genericPattern = /([\d]{1,3}(?:\.\d{3})*,\d{2})/g;
   const matches = [...text.matchAll(genericPattern)];
   
   // Pegar o maior valor encontrado (geralmente o total)
   let maxValor = 0;
   for (const m of matches) {
-    const valorStr = m[1]
-      .replace(/\./g, '')
-      .replace(',', '.');
-    const valor = parseFloat(valorStr);
-    if (!isNaN(valor) && valor > maxValor) {
+    const valor = parseValorBR(m[1]);
+    if (valor !== null && valor > maxValor) {
       maxValor = valor;
     }
   }
@@ -392,7 +418,8 @@ export function parseISSGuiaFromText(text: string): ISSGuiaExtractedData {
 }
 
 /**
- * Tenta extrair dados da linha digitável se não conseguiu do texto
+ * Tenta extrair/corrigir dados usando a linha digitável (mais confiável que texto OCR)
+ * O código de barras é a fonte mais confiável de valor e vencimento.
  */
 export function enhanceWithBarcodeData(
   guiaData: ISSGuiaExtractedData, 
@@ -401,14 +428,22 @@ export function enhanceWithBarcodeData(
   if (guiaData.linhaDigitavel) {
     const barcodeData = parseBarcode(guiaData.linhaDigitavel);
     
-    // Se não conseguiu extrair do texto, usa os dados do código de barras
-    if (!guiaData.valor && barcodeData.valor) {
+    // VALOR: O barcode é a fonte mais confiável. Sempre preferir quando disponível.
+    // O parser de texto pode capturar números errados (ex: inscrição municipal em vez de valor)
+    if (barcodeData.valor && barcodeData.valor > 0) {
       guiaData.valor = barcodeData.valor;
     }
     
+    // VENCIMENTO: Usar barcode como fallback (texto geralmente é confiável para datas)
     if (!guiaData.vencimento && barcodeData.vencimento) {
       guiaData.vencimento = barcodeData.vencimento;
     }
+  }
+  
+  // Validação de sanidade: valores acima de R$ 10.000.000 são provavelmente parsing incorreto
+  if (guiaData.valor && guiaData.valor > 10_000_000) {
+    console.warn(`[ISS Parser] Valor extraído muito alto (R$ ${guiaData.valor.toLocaleString('pt-BR')}), descartando.`);
+    guiaData.valor = null;
   }
   
   return guiaData;
