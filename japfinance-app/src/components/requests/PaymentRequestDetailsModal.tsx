@@ -70,6 +70,7 @@ interface ParsedISSGuide {
   competencia: string;
   valor: string;
   vencimento: string;
+  unidade?: string;
   linhaDigitavel?: string;
 }
 
@@ -106,8 +107,8 @@ const parseISSFromDescription = (description: string): ParsedISSData | null => {
   // Extrair guias
   const guias: ParsedISSGuide[] = [];
   
-  // Padrão: "1. Comp: Jan/2026 | Valor: R$ 25,88 | Venc: 12/01/2026 | Linha: 816200..."
-  const guiaPattern = /(\d+)\.\s*Comp:\s*(\w+\/\d{4})\s*\|\s*Valor:\s*(R\$\s*[\d.,]+)\s*\|\s*Venc:\s*(\d{2}\/\d{2}\/\d{4})(?:\s*\|\s*Linha:\s*([^\n]+))?/g;
+  // Padrão: "1. Comp: Jan/2026 | Valor: R$ 25,88 | Venc: 12/01/2026 | Unidade: Matriz | Linha: 816200..."
+  const guiaPattern = /(\d+)\.\s*(?:\(?(?:PF|PJ)\)?\.?\s*)?Comp:\s*(\w+\/\d{4})\s*\|\s*Valor:\s*(R\$\s*[\d.,]+)\s*\|\s*Venc:\s*(\d{2}\/\d{2}\/\d{4})(?:\s*\|\s*Unidade:\s*([^\n|]+))?(?:\s*\|\s*Linha:\s*([^\n]+))?/g;
   
   let match;
   while ((match = guiaPattern.exec(description)) !== null) {
@@ -116,7 +117,8 @@ const parseISSFromDescription = (description: string): ParsedISSData | null => {
       competencia: match[2],
       valor: match[3],
       vencimento: match[4],
-      linhaDigitavel: match[5]?.trim().replace('...', ''),
+      unidade: match[5]?.trim(),
+      linhaDigitavel: match[6]?.trim().replace('...', ''),
     });
   }
   
@@ -1963,6 +1965,9 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       <th className="px-4 py-3 text-left font-semibold text-amber-900">Competência</th>
                       <th className="px-4 py-3 text-right font-semibold text-amber-900">Valor</th>
                       <th className="px-4 py-3 text-left font-semibold text-amber-900">Vencimento</th>
+                      {issData.guias.some(g => g.unidade) && (
+                        <th className="px-4 py-3 text-left font-semibold text-amber-900">Unidade</th>
+                      )}
                       <th className="px-4 py-3 text-center font-semibold text-amber-900">Linha Digitável</th>
                       <th className="px-4 py-3 text-center font-semibold text-amber-900">Anexo</th>
                     </tr>
@@ -1979,6 +1984,9 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                           <td className="px-4 py-3 font-medium text-neutral-800">{guia.competencia}</td>
                           <td className="px-4 py-3 text-right font-bold text-neutral-900">{guia.valor}</td>
                           <td className="px-4 py-3 text-neutral-700">{guia.vencimento}</td>
+                          {issData.guias.some(g => g.unidade) && (
+                            <td className="px-4 py-3 text-neutral-700">{guia.unidade || '—'}</td>
+                          )}
                           <td className="px-4 py-3 text-center">
                             {guia.linhaDigitavel ? (
                               <button
@@ -2025,7 +2033,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                           return sum + (isNaN(valor) ? 0 : valor);
                         }, 0))}
                       </td>
-                      <td colSpan={3}></td>
+                      <td colSpan={issData.guias.some(g => g.unidade) ? 4 : 3}></td>
                     </tr>
                   </tfoot>
                 </table>

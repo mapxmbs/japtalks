@@ -847,6 +847,10 @@ export class JAPFinanceService {
             // Sem filtro de status = "Todas" - excluir DRAFT
             where.status = { not: 'DRAFT' as any };
           }
+        } else if (isFilteringDrafts && userId) {
+          // Rascunhos são SEMPRE filtrados por criador (requesterId)
+          // Mesmo admins só veem seus próprios rascunhos na aba Rascunhos
+          where.requesterId = userId;
         }
 
         // Excluir despesas de cartão das listagens normais (a menos que seja explicitamente solicitado)
@@ -859,11 +863,17 @@ export class JAPFinanceService {
         // 2. Se canViewAllRequests = true E canViewAllCostCenters = false → ver dos departamentos OU próprias
         // 3. Se canViewAllRequests = true E canViewAllCostCenters = true → ver todas (sem filtro)
         // 
+        // EXCEÇÃO: Rascunhos (DRAFT) sempre filtram por requesterId (já aplicado acima),
+        // então pulamos a lógica de permissões para não ampliar o escopo.
+        //
         // IMPORTANTE: O usuário SEMPRE deve poder ver suas próprias solicitações, independente do departamento.
         // Se houver um filtro de departmentId aplicado (de filtros avançados), ele deve ser combinado com
         // requesterId usando OR para garantir que as solicitações próprias apareçam.
         
-        if (userId && !canViewAllRequests) {
+        if (isFilteringDrafts) {
+          // Rascunhos: requesterId já foi aplicado acima, pular lógica de permissões
+          logger.info('Filtrando rascunhos - apenas do próprio usuário', { userId });
+        } else if (userId && !canViewAllRequests) {
           // Caso 1: Ver apenas próprias solicitações
           // CORREÇÃO: Se houver filtro de departmentId, combinar com requesterId usando OR
           // para garantir que o usuário sempre veja suas próprias solicitações
@@ -2459,6 +2469,11 @@ export class JAPFinanceService {
 
       if (!existing) {
         throw new Error('Solicitação não encontrada.');
+      }
+
+      // Rascunhos só podem ser editados pelo criador (ou admin)
+      if (existing.status === ('DRAFT' as any) && existing.requesterId !== userId && !isAdmin) {
+        throw new Error('Apenas o criador do rascunho pode editá-lo.');
       }
 
       // Validações de negócio: não permitir editar em certos status

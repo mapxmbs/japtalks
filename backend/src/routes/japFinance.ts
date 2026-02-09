@@ -216,6 +216,7 @@ router.get('/requests/:id', requireModuleAccess('jappay'), async (req: Request, 
       });
     }
 
+    const authReq = req as ModulePermissionRequest;
     const viewMode = view === 'modal' ? 'modal' : 'full';
     const request = await JAPFinanceService.getPaymentRequestById(id, viewMode);
 
@@ -224,6 +225,18 @@ router.get('/requests/:id', requireModuleAccess('jappay'), async (req: Request, 
         success: false,
         message: 'Solicitação não encontrada'
       });
+    }
+
+    // Rascunhos só podem ser visualizados pelo criador (ou admin)
+    if (request.status === 'DRAFT') {
+      const userId = authReq.user?.id;
+      const userRole = authReq.user?.role;
+      if (request.requesterId !== userId && userRole !== 'admin') {
+        return res.status(403).json({
+          success: false,
+          message: 'Você não tem permissão para visualizar este rascunho.'
+        });
+      }
     }
 
     return res.json({

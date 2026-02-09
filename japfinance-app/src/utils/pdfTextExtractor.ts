@@ -2,9 +2,10 @@
  * Utilitário para extrair texto de arquivos PDF usando pdf.js
  */
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
+import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
-// Configurar o worker do pdf.js usando arquivo da pasta public
-GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+// Configurar o worker do pdf.js usando import resolvido pelo Vite (funciona em dev e deploy)
+GlobalWorkerOptions.workerSrc = workerSrc;
 
 export interface PDFTextExtractionResult {
   text: string;

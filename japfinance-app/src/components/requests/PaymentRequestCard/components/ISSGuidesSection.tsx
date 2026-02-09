@@ -16,6 +16,7 @@ interface ParsedISSGuide {
   valor: number;
   valorFormatted: string;
   vencimento: string;
+  unidade?: string;
   linhaDigitavel?: string;
   pessoaTipo?: 'PF' | 'PJ';
 }
@@ -43,9 +44,9 @@ function parseISSDescription(description: string): ParsedISSData | null {
   // Extrair guias
   const guias: ParsedISSGuide[] = [];
   
-  // Padrão novo: "1. (PJ) Comp: Jan/2026 | Valor: R$ 25,88 | Venc: 12/01/2026"
+  // Padrão novo: "1. (PJ) Comp: Jan/2026 | Valor: R$ 25,88 | Venc: 12/01/2026 | Unidade: Matriz | Linha: 816200..."
   // Padrão antigo: "1. Comp: Jan/2026 | Valor: R$ 25,88 | Venc: 12/01/2026 | Linha: 816200..."
-  const guiaPattern = /(\d+)\.\s*(?:\(?(PF|PJ)\)?\.?\s*)?Comp:\s*(\w+)\/(\d{4})\s*\|\s*Valor:\s*R\$\s*([\d.,]+)\s*\|\s*Venc:\s*(\d{2}\/\d{2}\/\d{4})(?:\s*\|\s*Linha:\s*([^\n]+))?/g;
+  const guiaPattern = /(\d+)\.\s*(?:\(?(PF|PJ)\)?\.?\s*)?Comp:\s*(\w+)\/(\d{4})\s*\|\s*Valor:\s*R\$\s*([\d.,]+)\s*\|\s*Venc:\s*(\d{2}\/\d{2}\/\d{4})(?:\s*\|\s*Unidade:\s*([^\n|]+))?(?:\s*\|\s*Linha:\s*([^\n]+))?/g;
   
   let match;
   while ((match = guiaPattern.exec(description)) !== null) {
@@ -58,7 +59,8 @@ function parseISSDescription(description: string): ParsedISSData | null {
       valor: parseFloat(valorStr),
       valorFormatted: `R$ ${match[5]}`,
       vencimento: match[6],
-      linhaDigitavel: match[7]?.trim().replace('...', ''),
+      unidade: match[7]?.trim(),
+      linhaDigitavel: match[8]?.trim().replace('...', ''),
     });
   }
   

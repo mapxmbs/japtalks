@@ -196,7 +196,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
       
       if (isISS && request.description) {
         const MESES_MAP: Record<string, number> = { 'Jan': 1, 'Fev': 2, 'Mar': 3, 'Abr': 4, 'Mai': 5, 'Jun': 6, 'Jul': 7, 'Ago': 8, 'Set': 9, 'Out': 10, 'Nov': 11, 'Dez': 12 };
-        const guiaPattern = /(\d+)\.\s*(?:\(?(PF|PJ)\)?\.?\s*)?Comp:\s*(\w+)\/(\d{4})\s*\|\s*Valor:\s*R\$\s*([\d.,]+)\s*\|\s*Venc:\s*(\d{2})\/(\d{2})\/(\d{4})(?:\s*\|\s*Linha:\s*([^\n]+))?/g;
+        const guiaPattern = /(\d+)\.\s*(?:\(?(PF|PJ)\)?\.?\s*)?Comp:\s*(\w+)\/(\d{4})\s*\|\s*Valor:\s*R\$\s*([\d.,]+)\s*\|\s*Venc:\s*(\d{2})\/(\d{2})\/(\d{4})(?:\s*\|\s*Unidade:\s*([^\n|]+))?(?:\s*\|\s*Linha:\s*([^\n]+))?/g;
         const parsedGuias: ISSGuideItem[] = [];
         let match;
         
@@ -207,6 +207,13 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
           const ano = match[8];
           // Converter data DD/MM/YYYY para YYYY-MM-DD
           const vencimentoISO = `${ano}-${mes}-${dia}`;
+          // Resolver expenseUnitId pelo nome da unidade (match[9])
+          const unidadeNome = match[9]?.trim();
+          let expenseUnitId: string | undefined;
+          if (unidadeNome) {
+            const foundUnit = expenseUnits.find(u => u.name === unidadeNome);
+            expenseUnitId = foundUnit?.id || unidadeNome; // Se não achar pelo nome, pode ser o ID diretamente
+          }
           
           parsedGuias.push({
             id: `guia-edit-${Date.now()}-${match[1]}`,
@@ -214,8 +221,9 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
             competenciaAno: parseInt(match[4], 10),
             valor: parseFloat(valorStr),
             vencimento: vencimentoISO,
-            linhaDigitavel: match[9]?.trim().replace('...', '') || '',
+            linhaDigitavel: match[10]?.trim().replace('...', '') || '',
             pessoaTipo: match[2] as 'PF' | 'PJ' | undefined,
+            expenseUnitId,
             anexos: [], // Anexos existentes já estão no uploadedFiles
           });
         }
@@ -231,6 +239,29 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
       setIssGuias([]);
     }
   }, [isOpen, request, reset, isComprasGastos2025]);
+
+  // Re-resolver expenseUnitId das guias ISS quando as unidades de despesa carregarem
+  // (o parse inicial pode ter armazenado o nome como fallback se as unidades ainda não estavam disponíveis)
+  useEffect(() => {
+    if (expenseUnits.length > 0 && issGuias.length > 0) {
+      let hasChanges = false;
+      const updated = issGuias.map(g => {
+        if (g.expenseUnitId && !expenseUnits.find(u => u.id === g.expenseUnitId)) {
+          // O expenseUnitId pode ser o nome da unidade (fallback do parse), resolver para o ID real
+          const foundUnit = expenseUnits.find(u => u.name === g.expenseUnitId);
+          if (foundUnit) {
+            hasChanges = true;
+            return { ...g, expenseUnitId: foundUnit.id };
+          }
+        }
+        return g;
+      });
+      if (hasChanges) {
+        setIssGuias(updated);
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expenseUnits]);
 
   // Buscar departamentos
   useEffect(() => {
@@ -477,7 +508,8 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
           const mesLabel = MESES_LABELS_EDIT[g.competenciaMes] || 'N/D';
           const venc = g.vencimento ? new Date(g.vencimento + 'T12:00:00').toLocaleDateString('pt-BR') : 'N/D';
           const pessoaTipoLabel = issType === 'ISS_PROPRIO' && g.pessoaTipo ? (g.pessoaTipo === 'PF' ? ' (PF)' : ' (PJ)') : '';
-          return `${i + 1}.${pessoaTipoLabel} Comp: ${mesLabel}/${g.competenciaAno} | Valor: R$ ${g.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} | Venc: ${venc}`;
+          const unidadeLabel = g.expenseUnitId ? ` | Unidade: ${expenseUnits.find(u => u.id === g.expenseUnitId)?.name || g.expenseUnitId}` : '';
+          return `${i + 1}.${pessoaTipoLabel} Comp: ${mesLabel}/${g.competenciaAno} | Valor: R$ ${g.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} | Venc: ${venc}${unidadeLabel}`;
         }).join('\n');
         
         // Pegar observações do campo descrição do form (pode ter sido editado)
