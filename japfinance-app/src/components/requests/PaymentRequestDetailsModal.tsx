@@ -1914,7 +1914,15 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               if (file) {
                 setDownloadingFileId(file.id);
                 try {
-                  await filesApi.download(file.id, file.originalName || file.filename);
+                  const blob = await filesApi.downloadFile(file.id);
+                  const url = window.URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = file.originalName || file.filename || 'arquivo';
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  window.URL.revokeObjectURL(url);
                   toast.success('Download iniciado!');
                 } catch (error) {
                   toast.error('Erro ao baixar arquivo');
@@ -1963,7 +1971,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     {issData.guias.map((guia, index) => {
                       const hasAttachment = allAttachments.length > index;
                       const attachment = hasAttachment ? allAttachments[index] : null;
-                      const isDownloading = attachment && downloadingFileId === attachment.id;
+                      const isDownloading = !!(attachment && downloadingFileId === attachment.id);
                       
                       return (
                         <tr key={guia.numero} className="hover:bg-amber-50 transition-colors">
