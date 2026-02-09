@@ -18,6 +18,8 @@ export interface PaymentRequestCardProps {
   onCancel?: (request: PaymentRequest) => void;
   onEdit?: (request: PaymentRequest) => void;
   onEditPayment?: (request: PaymentRequest) => void;
+  onSubmitDraft?: (request: PaymentRequest) => void;
+  onDeleteDraft?: (request: PaymentRequest) => void;
   hidePrimaryAction?: boolean;
   isPrimaryActionLoading?: boolean;
   primaryActionLabel?: string; // Label customizado para o botão primário (sobrescreve o gerado pelo hook)
@@ -49,6 +51,8 @@ const PaymentRequestCardComponent = ({
   onCancel,
   onEdit,
   onEditPayment,
+  onSubmitDraft,
+  onDeleteDraft,
   hidePrimaryAction = false,
   isPrimaryActionLoading = false,
   primaryActionLabel: customPrimaryActionLabel,
@@ -90,8 +94,12 @@ const PaymentRequestCardComponent = ({
 
   const [isHovered, setIsHovered] = useState(false);
 
+  const isDraft = request.status === 'DRAFT';
+
   // Determinar classes CSS baseadas no estado - Design minimalista moderno
-  const cardClasses = state.isCritical
+  const cardClasses = isDraft
+    ? 'border-l-4 border-l-neutral-400 bg-neutral-50/50 shadow-sm border-dashed'
+    : state.isCritical
     ? 'border-l-4 border-l-warning-500 bg-white shadow-sm'
     : state.isRejected
     ? 'border-l-4 border-l-error-500 bg-white shadow-sm'
@@ -123,6 +131,8 @@ const PaymentRequestCardComponent = ({
           onCancel={() => onCancel?.(request)}
           onEdit={() => onEdit?.(request)}
           onEditPayment={() => onEditPayment?.(request)}
+          onSubmitDraft={onSubmitDraft ? () => onSubmitDraft(request) : undefined}
+          onDeleteDraft={onDeleteDraft ? () => onDeleteDraft(request) : undefined}
           onPrimaryAction={primaryActionHandler}
           primaryActionLabel={primaryActionLabel}
           hidePrimaryAction={hidePrimaryAction}

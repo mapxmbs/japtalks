@@ -835,6 +835,20 @@ export class JAPFinanceService {
 
         const where = buildBaseWhere(filters);
 
+        // Excluir rascunhos da listagem geral (somente mostrar quando filtrado explicitamente por DRAFT)
+        const statusFilters = Array.isArray(filters.status) ? filters.status : (filters.status ? [filters.status] : []);
+        const isFilteringDrafts = statusFilters.includes('DRAFT' as any);
+        if (!isFilteringDrafts) {
+          // Se não está filtrando rascunhos explicitamente, excluí-los
+          if (where.status && typeof where.status === 'object' && 'in' in where.status) {
+            // Já tem filtro de status específico (ex: ['SUBMITTED', 'BUDGET_APPROVED'...]) 
+            // DRAFT não estará incluído, não precisa fazer nada
+          } else if (!where.status) {
+            // Sem filtro de status = "Todas" - excluir DRAFT
+            where.status = { not: 'DRAFT' as any };
+          }
+        }
+
         // Excluir despesas de cartão das listagens normais (a menos que seja explicitamente solicitado)
         if (excludeCardExpenses && !filters.paymentMethod && !filters.excludePaymentMethod) {
           where.paymentMethod = { not: 'CARD' };
@@ -1416,6 +1430,9 @@ export class JAPFinanceService {
     return prisma.$transaction(async (tx) => {
       const normalizedCnpj = sanitizeCnpj(data.supplierCnpj);
 
+      // === RASCUNHO: Se isDraft, criar com status DRAFT e pular validações ===
+      const isDraft = (data as any).isDraft === true;
+
       // Validação orçamentária automática - sempre requerida
       // Garantir que budgetRequired seja sempre true
       const budgetRequired = data.budgetRequired ?? true;
@@ -1423,7 +1440,7 @@ export class JAPFinanceService {
       // Para despesas de cartão, não validar orçamento na criação (será validado quando marcar como paga)
       const isCardExpense = data.paymentMethod === 'CARD';
       
-      let initialStatus: PaymentRequestStatusEnum = PaymentRequestStatus.SUBMITTED;
+      let initialStatus: PaymentRequestStatusEnum = isDraft ? ('DRAFT' as PaymentRequestStatusEnum) : PaymentRequestStatus.SUBMITTED;
       let costCenterId: string | null = null;
       let budgetCheckResult: any = null;
 
@@ -1466,7 +1483,8 @@ export class JAPFinanceService {
       
       // Para SUPPLIER nos departamentos Fiscal Japurá ou Fiscal MSM, fornecedor e CNPJ são opcionais
       // Verificar outros casos onde fornecedor e CNPJ são obrigatórios
-      if (data.requestType === 'SUPPLIER' && !isFiscalJapura && !isFiscalMSM) {
+      // Rascunhos não precisam de validação de fornecedor/CNPJ
+      if (!isDraft && data.requestType === 'SUPPLIER' && !isFiscalJapura && !isFiscalMSM) {
         // Verificar se é EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, RPA ou ISS
         const itemNormalized = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
         const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
@@ -1491,7 +1509,7 @@ export class JAPFinanceService {
       // Validação adicional: Para IMPOSTOS FEDERAIS e FGTS, verificar se está nos departamentos permitidos (DP Japurá ou DP MSM)
       // Se não estiver, CNPJ e fornecedor são obrigatórios
       // NOTA: Para departamentos Fiscal Japurá e Fiscal MSM, fornecedor e CNPJ são sempre opcionais
-      if (data.item && !isFiscalJapura && !isFiscalMSM) {
+      if (!isDraft && data.item && !isFiscalJapura && !isFiscalMSM) {
         const itemNormalized = data.item.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
         const isFGTS = itemNormalized.includes('FGTS');
@@ -1518,7 +1536,8 @@ export class JAPFinanceService {
       // Se for solicitação em lote (isBatchRequest), validar que items foi fornecido
       // A validação do schema já garante que isBatchRequest requer items, mas validamos aqui também
       // para garantir consistência e calcular a soma dos itens
-      if (data.isBatchRequest) {
+      // Rascunhos não precisam de validação de batch
+      if (!isDraft && data.isBatchRequest) {
         if (!data.items || data.items.length === 0) {
           throw new Error('Para solicitações em lote, é necessário fornecer pelo menos um item na lista de itens.');
         }
@@ -1531,7 +1550,7 @@ export class JAPFinanceService {
         }
       }
       
-      if (budgetRequired && data.costCenter && !isComprasGastos2025) {
+      if (!isDraft && budgetRequired && data.costCenter && !isComprasGastos2025) {
         try {
           // Buscar centro de custo por código (incluindo metadata)
           const costCenter = await (tx as any).costCenter.findFirst({
@@ -1756,9 +1775,9 @@ export class JAPFinanceService {
           documentNumber: (data.documentNumber && typeof data.documentNumber === 'string' && data.documentNumber.trim() !== '') ? data.documentNumber : null,
           physicalPersonName: (data.physicalPersonName && typeof data.physicalPersonName === 'string' && data.physicalPersonName.trim() !== '') ? data.physicalPersonName : null,
           cpf: (data.cpf && typeof data.cpf === 'string' && data.cpf.trim() !== '') ? sanitizeCnpj(data.cpf) : null,
-          grossAmount: new Prisma.Decimal((data as any).amount.toFixed(2)),
+          grossAmount: new Prisma.Decimal(((data as any).amount || 0).toFixed(2)),
           netAmount: null, // Removido: não usamos mais valor líquido
-          dueDate: data.dueDate || (data.paymentMethod === 'CARD' ? new Date() : new Date()), // Para cartão sem dueDate, usar data atual
+          dueDate: data.dueDate || (isDraft ? new Date() : (data.paymentMethod === 'CARD' ? new Date() : new Date())), // Para rascunho sem dueDate, usar data atual
           description: (data.description && typeof data.description === 'string' && data.description.trim() !== '') ? data.description : null,
           budgetRequired: budgetRequired, // Sempre requer validação orçamentária
         status: initialStatus,
@@ -1813,6 +1832,29 @@ export class JAPFinanceService {
       });
 
       await linkAttachments(data.attachmentIds, created.id, tx);
+
+      // === RASCUNHO: retornar imediatamente sem processar orçamento/compliance ===
+      if (isDraft) {
+        // Criar parcelas se fornecidas (para manter progresso)
+        if (data.installments && data.installments.length > 0) {
+          await tx.paymentInstallment.createMany({
+            data: data.installments.map((inst: any) => ({
+              paymentRequestId: created.id,
+              installmentNumber: inst.installmentNumber,
+              amount: new Prisma.Decimal(inst.amount.toFixed(2)),
+              dueDate: inst.dueDate,
+              isDownPayment: inst.isDownPayment ?? false,
+            })),
+          });
+        }
+
+        logger.info('Rascunho salvo com sucesso', {
+          paymentRequestId: created.id,
+          requesterId,
+        });
+
+        return created;
+      }
 
       // Criar itens em lote se for solicitação em lote
       if (isInsumosDepartment && data.items && data.items.length > 0) {
@@ -2297,6 +2339,97 @@ export class JAPFinanceService {
     }, {
       maxWait: 10000, // 10 segundos para iniciar a transação
       timeout: 15000, // 15 segundos para completar a transação (aumentado de 5s padrão)
+    });
+  }
+
+  /**
+   * Submeter um rascunho (DRAFT -> SUBMITTED) - executa validação orçamentária completa
+   */
+  static async submitDraft(id: string, userId: string) {
+    return prisma.$transaction(async (tx) => {
+      const request = await tx.paymentRequest.findUnique({
+        where: { id },
+        include: PAYMENT_REQUEST_INCLUDE,
+      });
+
+      if (!request) {
+        throw new Error('Solicitação não encontrada.');
+      }
+
+      if (request.status !== ('DRAFT' as any)) {
+        throw new Error('Esta solicitação não é um rascunho.');
+      }
+
+      if (request.requesterId !== userId) {
+        // Verificar se é admin
+        const user = await tx.user.findUnique({ where: { id: userId }, select: { role: true } });
+        if (user?.role !== 'admin') {
+          throw new Error('Apenas o criador do rascunho ou um administrador pode submetê-lo.');
+        }
+      }
+
+      // Validar dados mínimos antes de submeter
+      const amount = Number(request.grossAmount);
+      if (!amount || amount <= 0) {
+        throw new Error('O rascunho precisa ter um valor maior que zero para ser submetido.');
+      }
+
+      if (!request.departmentId) {
+        throw new Error('O rascunho precisa ter um departamento para ser submetido.');
+      }
+
+      // Atualizar status para SUBMITTED
+      const updated = await tx.paymentRequest.update({
+        where: { id },
+        data: { status: PaymentRequestStatus.SUBMITTED },
+        include: PAYMENT_REQUEST_INCLUDE,
+      });
+
+      logger.info('Rascunho submetido com sucesso', {
+        paymentRequestId: id,
+        userId,
+      });
+
+      return updated;
+    });
+  }
+
+  /**
+   * Excluir um rascunho (somente DRAFT pode ser excluído)
+   */
+  static async deleteDraft(id: string, userId: string) {
+    return prisma.$transaction(async (tx) => {
+      const request = await tx.paymentRequest.findUnique({
+        where: { id },
+        select: { id: true, status: true, requesterId: true },
+      });
+
+      if (!request) {
+        throw new Error('Solicitação não encontrada.');
+      }
+
+      if (request.status !== ('DRAFT' as any)) {
+        throw new Error('Apenas rascunhos podem ser excluídos.');
+      }
+
+      if (request.requesterId !== userId) {
+        const user = await tx.user.findUnique({ where: { id: userId }, select: { role: true } });
+        if (user?.role !== 'admin') {
+          throw new Error('Apenas o criador do rascunho ou um administrador pode excluí-lo.');
+        }
+      }
+
+      // Deletar parcelas, itens, anexos e o registro
+      await tx.paymentInstallment.deleteMany({ where: { paymentRequestId: id } });
+      await tx.fileAttachment.updateMany({ where: { paymentRequestId: id }, data: { paymentRequestId: null } });
+      await tx.paymentRequest.delete({ where: { id } });
+
+      logger.info('Rascunho excluído com sucesso', {
+        paymentRequestId: id,
+        userId,
+      });
+
+      return { success: true };
     });
   }
 

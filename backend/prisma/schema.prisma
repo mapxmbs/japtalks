@@ -316,6 +316,7 @@ enum PaymentRequestType {
 }
 
 enum PaymentRequestStatus {
+  DRAFT
   SUBMITTED
   BUDGET_APPROVED
   BUDGET_WARNING

@@ -127,14 +127,15 @@ export const CreatePaymentRequestSchema = z.object({
         return digitsOnly.length === 11;
       }, 'CPF deve ter 11 dígitos')
   ),
-  amount: z.coerce.number().positive(),
+  amount: z.coerce.number().nonnegative(), // Permite 0 para rascunhos; validação de positivo no superRefine
   dueDate: z.coerce.date().optional(),
   description: z.string().max(2000).optional(),
   budgetRequired: z.boolean().optional(),
   attachmentIds: z.array(z.string().uuid()).optional(),
   // Novos campos
-  departmentId: z.string({ required_error: 'Departamento é obrigatório.' })
+  departmentId: z.string().optional()
     .refine((val) => {
+      if (!val) return true; // Opcional para rascunhos
       // Permite UUID válido ou o valor especial 'COMPRAS_GASTOS_2025'
       if (val === 'COMPRAS_GASTOS_2025') return true;
       // Valida UUID usando regex
@@ -168,7 +169,31 @@ export const CreatePaymentRequestSchema = z.object({
   // Campos específicos para impostos
   taxType: z.enum(['A_RECOLHER', 'RETIDO']).optional(),
   taxSubtype: z.enum(['FISICO', 'JURIDICO']).optional(),
+  // Rascunho - quando true, pula validações obrigatórias
+  isDraft: z.boolean().optional().default(false),
 }).superRefine((data, ctx) => {
+  // Rascunhos não precisam de validações obrigatórias
+  if (data.isDraft) return;
+
+  // Validação: amount deve ser positivo (não-rascunho)
+  if (!data.amount || data.amount <= 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Valor deve ser maior que zero.',
+      path: ['amount'],
+    });
+  }
+
+  // Validação: departmentId obrigatório (não-rascunho)
+  if (!data.departmentId) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Departamento é obrigatório.',
+      path: ['departmentId'],
+    });
+    return; // Sem departamento, não dá para continuar as validações abaixo
+  }
+
   // Validação condicional: costCenter é obrigatório exceto quando departmentId é 'COMPRAS_GASTOS_2025'
   if (data.departmentId !== 'COMPRAS_GASTOS_2025') {
     if (!data.costCenter || data.costCenter.trim().length < 2) {

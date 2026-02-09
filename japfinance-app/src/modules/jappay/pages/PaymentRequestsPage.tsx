@@ -87,10 +87,14 @@ interface CostCenter {
   }>;
 }
 
-type StatusFilterKey = 'all' | 'pending' | 'completed' | 'rejected';
+type StatusFilterKey = 'all' | 'drafts' | 'pending' | 'completed' | 'rejected';
 
 const STATUS_FILTERS: Record<StatusFilterKey, { label: string; statuses?: PaymentRequestStatus[] }> = {
   all: { label: 'Todas' },
+  drafts: {
+    label: 'Rascunhos',
+    statuses: ['DRAFT'],
+  },
   pending: {
     label: 'Pendentes',
     statuses: ['SUBMITTED', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'COMPLIANCE_PENDING', 'AWAITING_SCHEDULING', 'SCHEDULED'],
@@ -107,6 +111,7 @@ const STATUS_FILTERS: Record<StatusFilterKey, { label: string; statuses?: Paymen
 
 const STATUS_TABS: FilterTab[] = [
   { id: 'all', label: 'Todas' },
+  { id: 'drafts', label: 'Rascunhos', variant: 'neutral' },
   { id: 'pending', label: 'Pendentes', variant: 'info' },
   { id: 'completed', label: 'Concluídas', variant: 'success' },
   { id: 'rejected', label: 'Reprovadas', variant: 'danger' },
@@ -876,6 +881,96 @@ export const PaymentRequestsPage = () => {
     ));
   };
 
+  // Estado de salvamento de rascunho
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+
+  // Função para salvar rascunho de ISS
+  const onSaveDraft = async () => {
+    setIsSavingDraft(true);
+    try {
+      const payload = getValues();
+      
+      // Validação mínima para rascunho: item deve ser ISS
+      const itemNorm = payload.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+      const isISS = (itemNorm.includes('ISS') && itemNorm.includes('PROPRIO')) || (itemNorm.includes('ISS') && itemNorm.includes('RETIDO'));
+      if (!isISS) {
+        toast.error('Rascunho só está disponível para ISS');
+        setIsSavingDraft(false);
+        return;
+      }
+
+      // Preparar descrição com guias se houver
+      let descricaoFinal = payload.description || '';
+      let anexosIds = uploadedFiles.map((f) => f.id);
+      const isISSProprio = itemNorm.includes('ISS') && itemNorm.includes('PROPRIO');
+      
+      if (issGuias.length > 0) {
+        const tipoISS = isISSProprio ? 'ISS Próprio' : 'ISS Retido';
+        const guiasDetalhes = issGuias.map((g, i) => {
+          const mesLabel = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'][g.competenciaMes];
+          const venc = g.vencimento ? new Date(g.vencimento + 'T12:00:00').toLocaleDateString('pt-BR') : 'N/D';
+          const pessoaTipoLabel = isISSProprio && g.pessoaTipo ? (g.pessoaTipo === 'PF' ? ' (PF)' : ' (PJ)') : '';
+          return `${i + 1}.${pessoaTipoLabel} Comp: ${mesLabel}/${g.competenciaAno} | Valor: R$ ${g.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} | Venc: ${venc}`;
+        }).join('\n');
+        
+        descricaoFinal = `${tipoISS}\n\nGuias (${issGuias.length}) - Cada guia é uma parcela com vencimento próprio:\n${guiasDetalhes}${descricaoFinal ? `\n\nObservações:\n${descricaoFinal}` : ''}`;
+        
+        issGuias.forEach(g => {
+          g.anexos.forEach(a => {
+            if (!anexosIds.includes(a.id)) {
+              anexosIds.push(a.id);
+            }
+          });
+        });
+      }
+
+      // Calcular valores disponíveis
+      const valorTotal = issGuias.length > 0 ? issGuias.reduce((sum, g) => sum + g.valor, 0) : 0;
+      const dueDateISS = issGuias.length > 0
+        ? issGuias.reduce((min, g) => (!min || g.vencimento < min) ? g.vencimento : min, '')
+        : undefined;
+
+      // Criar parcelas a partir das guias
+      const installments = issGuias.length > 0 ? issGuias.map((guia, index) => ({
+        installmentNumber: index + 1,
+        amount: guia.valor,
+        dueDate: guia.vencimento ? new Date(guia.vencimento + 'T12:00:00').toISOString() : new Date().toISOString(),
+        isDownPayment: false,
+      })) : undefined;
+
+      const prepared: CreatePaymentRequestPayload = {
+        requestType: 'SUPPLIER',
+        amount: valorTotal || 0,
+        dueDate: dueDateISS ? new Date(dueDateISS + 'T12:00:00').toISOString() : undefined,
+        description: descricaoFinal,
+        attachmentIds: anexosIds,
+        budgetRequired: true,
+        departmentId: payload.departmentId || undefined,
+        item: payload.item,
+        itemId: payload.itemId || undefined,
+        itemCode: payload.itemCode || undefined,
+        itemCategory: payload.itemCategory || undefined,
+        itemCompany: payload.itemCompany || undefined,
+        costCenter: payload.costCenter || '',
+        paymentMethod: payload.paymentMethod || undefined,
+        ...(installments && installments.length > 0 ? { installments } : {}),
+        isDraft: true,
+      };
+
+      await japFinanceApi.createRequest(prepared);
+      toast.success('Rascunho salvo com sucesso! Você pode continuar depois.');
+      handleCloseModal(true);
+      setCurrentPage(1);
+      fetchRequests(1);
+    } catch (error: any) {
+      console.error('Erro ao salvar rascunho:', error);
+      const errorData = error?.response?.data;
+      toast.error(errorData?.message || 'Erro ao salvar rascunho');
+    } finally {
+      setIsSavingDraft(false);
+    }
+  };
+
   const onCreateRequest = handleSubmit(async (payload) => {
     try {
       // Validar campos obrigatórios
@@ -1331,6 +1426,9 @@ export const PaymentRequestsPage = () => {
 
   const emptyDescription = useMemo(() => {
     if (isLoading) return 'Buscando solicitações em andamento.';
+    if (statusFilter === 'drafts') {
+      return 'Nenhum rascunho encontrado. Ao criar uma solicitação de ISS, você pode salvar como rascunho.';
+    }
     if (statusFilter === 'pending') {
       return 'Nenhuma solicitação aguardando aprovação. Excelente sinal!';
     }
@@ -1345,6 +1443,31 @@ export const PaymentRequestsPage = () => {
 
   // Nota: A ordenação por prioridade de status agora é feita no backend
   // via sortBy=statusPriority (para aba "Todas")
+
+  // Handlers para rascunhos
+  const handleSubmitDraft = async (request: PaymentRequest) => {
+    if (!confirm('Deseja submeter este rascunho? A solicitação entrará no fluxo de aprovação.')) return;
+    try {
+      await japFinanceApi.submitDraft(request.id);
+      toast.success('Rascunho submetido com sucesso!');
+      fetchRequests(currentPage);
+    } catch (error: any) {
+      const msg = error?.response?.data?.message || 'Erro ao submeter rascunho';
+      toast.error(msg);
+    }
+  };
+
+  const handleDeleteDraft = async (request: PaymentRequest) => {
+    if (!confirm('Tem certeza que deseja excluir este rascunho? Esta ação não pode ser desfeita.')) return;
+    try {
+      await japFinanceApi.deleteDraft(request.id);
+      toast.success('Rascunho excluído com sucesso!');
+      fetchRequests(currentPage);
+    } catch (error: any) {
+      const msg = error?.response?.data?.message || 'Erro ao excluir rascunho';
+      toast.error(msg);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -1462,6 +1585,8 @@ export const PaymentRequestsPage = () => {
                 onViewHistory={() => setSelectedRequestForHistory(request)}
                 onCancel={() => setSelectedRequestForCancel(request)}
                 onEdit={() => setSelectedRequestForEdit(request)}
+                onSubmitDraft={request.status === 'DRAFT' ? () => handleSubmitDraft(request) : undefined}
+                onDeleteDraft={request.status === 'DRAFT' ? () => handleDeleteDraft(request) : undefined}
                 hidePrimaryAction={true}
               />
             ))}
@@ -1488,18 +1613,30 @@ export const PaymentRequestsPage = () => {
         title="Nova solicitação de pagamento"
         description="Preencha os dados obrigatórios para iniciar o fluxo de aprovação."
         footer={
-          <>
+          <div className="flex items-center justify-between w-full">
             <Button variant="ghost" onClick={() => handleCloseModal()}>
               Cancelar
             </Button>
-            <Button 
-              onClick={onCreateRequest} 
-              isLoading={isSubmitting}
-              disabled={isSubmitting || !!installmentsError || !!cnpjError}
-            >
-              Salvar solicitação
-            </Button>
-          </>
+            <div className="flex items-center gap-2">
+              {isISSItem && (
+                <Button
+                  variant="outline"
+                  onClick={onSaveDraft}
+                  isLoading={isSavingDraft}
+                  disabled={isSavingDraft || isSubmitting}
+                >
+                  Salvar rascunho
+                </Button>
+              )}
+              <Button 
+                onClick={onCreateRequest} 
+                isLoading={isSubmitting}
+                disabled={isSubmitting || isSavingDraft || !!installmentsError || !!cnpjError}
+              >
+                Salvar solicitação
+              </Button>
+            </div>
+          </div>
         }
         size="lg"
       >

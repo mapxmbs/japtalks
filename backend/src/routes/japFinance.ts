@@ -532,6 +532,83 @@ router.post('/requests/:id/schedule', requireModulePermission('jappay', 'canExec
 });
 
 // PATCH /api/japfinance/requests/:id/cancel
+// POST /api/japfinance/requests/:id/submit-draft - Submeter rascunho
+router.post('/requests/:id/submit-draft', requireModulePermission('jappay', 'canCreateRequests'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    if (!authReq.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+
+    const { id } = req.params;
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da solicitação é obrigatório'
+      });
+    }
+
+    const result = await JAPFinanceService.submitDraft(id, authReq.user.id);
+
+    // Invalidar cache de métricas e listagens
+    invalidatePaymentRequestCache(id);
+
+    return res.json({
+      success: true,
+      data: serializeBigInt(result)
+    });
+  } catch (error: any) {
+    logger.error('Erro ao submeter rascunho:', error);
+    const message = error?.message ?? 'Erro interno ao submeter rascunho';
+    const statusCode = message.includes('não encontrad') ? 404 : message.includes('não é um rascunho') ? 400 : 500;
+    return res.status(statusCode).json({
+      success: false,
+      message
+    });
+  }
+});
+
+// DELETE /api/japfinance/requests/:id/draft - Excluir rascunho
+router.delete('/requests/:id/draft', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    if (!authReq.user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+
+    const { id } = req.params;
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da solicitação é obrigatório'
+      });
+    }
+
+    await JAPFinanceService.deleteDraft(id, authReq.user.id);
+
+    // Invalidar cache
+    invalidatePaymentRequestCache(id);
+
+    return res.json({
+      success: true,
+      message: 'Rascunho excluído com sucesso'
+    });
+  } catch (error: any) {
+    logger.error('Erro ao excluir rascunho:', error);
+    const message = error?.message ?? 'Erro interno ao excluir rascunho';
+    return res.status(message.includes('não encontrad') ? 404 : 500).json({
+      success: false,
+      message
+    });
+  }
+});
+
 router.patch('/requests/:id/cancel', requireModuleAccess('jappay'), async (req: Request, res: Response) => {
   const authReq = req as ModulePermissionRequest;
   try {

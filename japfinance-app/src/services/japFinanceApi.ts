@@ -252,6 +252,19 @@ export const japFinanceApi = {
     return data.data;
   },
 
+  async submitDraft(id: string): Promise<PaymentRequest> {
+    const { data } = await api.post<{ success: boolean; data: PaymentRequest }>(
+      `/api/japfinance/requests/${id}/submit-draft`,
+      {},
+      { timeout: 30000 }
+    );
+    return data.data;
+  },
+
+  async deleteDraft(id: string): Promise<void> {
+    await api.delete(`/api/japfinance/requests/${id}/draft`);
+  },
+
   async cancelRequest(id: string, reason: string) {
     const { data } = await api.patch<{ success: boolean; data: PaymentRequest }>(
       `/api/japfinance/requests/${id}/cancel`,
