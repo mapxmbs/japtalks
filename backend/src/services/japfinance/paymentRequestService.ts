@@ -1496,7 +1496,7 @@ export class JAPFinanceService {
       // Verificar outros casos onde fornecedor e CNPJ são obrigatórios
       // Rascunhos não precisam de validação de fornecedor/CNPJ
       if (!isDraft && data.requestType === 'SUPPLIER' && !isFiscalJapura && !isFiscalMSM) {
-        // Verificar se é EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, RPA ou ISS
+        // Verificar se é EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, RPA, ISS, ou IMPOSTOS FEDERAIS/FGTS nos departamentos DP permitidos
         const itemNormalized = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
         const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
         const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
@@ -1504,10 +1504,15 @@ export class JAPFinanceService {
         const isISSItem = (itemNormalized.includes('ISS') && itemNormalized.includes('PROPRIO')) || (itemNormalized.includes('ISS') && itemNormalized.includes('RETIDO'));
         const departmentNormalized = departmentName ? normalizeDepartmentName(departmentName) : '';
         const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
+        const isDPMSM = departmentNormalized.includes('DP') && departmentNormalized.includes('MSM');
         const isCardPayment = data.paymentMethod === 'CARD';
+        const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
+        const isFGTS = itemNormalized.includes('FGTS');
+        const isImpostosFederaisInAllowedDepts = isImpostosFederais && (isDPJapura || isDPMSM);
+        const isFGTSInAllowedDepts = isFGTS && (isDPJapura || isDPMSM);
         
         // Se não for nenhum dos casos especiais, fornecedor e CNPJ são obrigatórios
-        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isRPA && !isISSItem && !isCardPayment) {
+        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isRPA && !isISSItem && !isCardPayment && !isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts) {
           if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
             throw new Error('Fornecedor é obrigatório no JAPPAY.');
           }
