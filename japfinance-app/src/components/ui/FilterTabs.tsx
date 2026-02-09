@@ -17,12 +17,12 @@ interface FilterTabsProps {
   variant?: 'default' | 'minimal';
 }
 
-const variantMap: Record<NonNullable<FilterTab['variant']>, { bg: string; text: string }> = {
-  neutral: { bg: '#3E3F40', text: '#FFFFFF' },
-  success: { bg: '#059669', text: '#FFFFFF' },
-  info: { bg: '#2563EB', text: '#FFFFFF' },
-  warning: { bg: '#F59E0B', text: '#FFFFFF' },
-  danger: { bg: '#DC2626', text: '#FFFFFF' },
+const variantMap: Record<NonNullable<FilterTab['variant']>, { bg: string; text: string; border: string }> = {
+  neutral: { bg: '#3E3F40', text: '#FFFFFF', border: '#3E3F40' },
+  success: { bg: '#059669', text: '#FFFFFF', border: '#059669' },
+  info: { bg: '#2563EB', text: '#FFFFFF', border: '#2563EB' },
+  warning: { bg: '#F59E0B', text: '#FFFFFF', border: '#F59E0B' },
+  danger: { bg: '#DC2626', text: '#FFFFFF', border: '#DC2626' },
 };
 
 export const FilterTabs = ({
@@ -36,7 +36,6 @@ export const FilterTabs = ({
   const [isChanging, setIsChanging] = useState(false);
 
   const handleChange = useCallback((tabId: string) => {
-    // Prevenir múltiplos cliques rápidos
     if (isChanging || tabId === activeTab) {
       return;
     }
@@ -44,71 +43,91 @@ export const FilterTabs = ({
     setIsChanging(true);
     onChange(tabId);
     
-    // Resetar após 300ms
     setTimeout(() => {
       setIsChanging(false);
     }, 300);
   }, [isChanging, activeTab, onChange]);
 
+  if (variant === 'minimal') {
+    return (
+      <div className={clsx('flex gap-2', className)}>
+        {tabs.map((tab) => {
+          const isActive = tab.id === activeTab;
+          const colors = tab.variant ? variantMap[tab.variant] : variantMap.neutral;
+
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => handleChange(tab.id)}
+              disabled={isChanging}
+              className={clsx(
+                'rounded-full px-2.5 py-1 text-xs font-semibold transition-colors duration-200 whitespace-nowrap',
+                'border border-neutral-200 bg-white shadow-sm',
+                stretch && 'flex-1',
+                !isActive && 'text-japhub-gray-medium hover:border-info-200 hover:text-japhub-black',
+                isChanging && 'opacity-50 cursor-wait',
+              )}
+              style={
+                isActive
+                  ? { backgroundColor: colors.bg, color: colors.text, borderColor: colors.border }
+                  : undefined
+              }
+            >
+              <span className="inline-flex items-center justify-center gap-1">
+                {tab.label}
+                {typeof tab.count !== 'undefined' && tab.count !== null && (
+                  <span className={clsx('text-xs', isActive ? 'text-white/80' : 'text-japhub-gray-medium')}>
+                    ({tab.count.toLocaleString('pt-BR')})
+                  </span>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  // Default variant — segmented control style
   return (
     <div
       className={clsx(
-        'flex',
-        variant === 'default'
-          ? 'rounded-xl border border-neutral-200 bg-white p-1 shadow-sm'
-          : 'gap-2',
-        !stretch && 'gap-0.5',
+        'inline-flex w-full rounded-lg border border-neutral-200 bg-neutral-100/60 p-0.5',
         className,
       )}
+      role="tablist"
     >
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;
         const colors = tab.variant ? variantMap[tab.variant] : variantMap.neutral;
 
-        const baseClasses =
-          variant === 'default'
-            ? 'rounded-lg px-2.5 py-1 text-xs'
-            : 'rounded-full px-2.5 py-1 text-xs border border-neutral-200 bg-white shadow-sm';
-        const inactiveClasses =
-          variant === 'default'
-            ? 'text-japhub-gray-medium hover:bg-japhub-gray-light'
-            : 'text-japhub-gray-medium hover:border-info-200 hover:text-japhub-black';
-
         return (
           <button
             key={tab.id}
             type="button"
+            role="tab"
+            aria-selected={isActive}
             onClick={() => handleChange(tab.id)}
             disabled={isChanging}
             className={clsx(
-              'text-sm font-semibold transition-colors duration-200 whitespace-nowrap',
-              stretch ? 'flex-1' : '',
-              baseClasses,
-              !isActive && inactiveClasses,
+              'relative flex-1 rounded-md px-2 py-1.5 text-[13px] font-medium transition-all duration-200 whitespace-nowrap',
+              'text-center select-none',
+              !isActive && 'text-neutral-500 hover:text-neutral-700 hover:bg-white/60',
+              isActive && 'shadow-sm',
               isChanging && 'opacity-50 cursor-wait',
             )}
             style={
               isActive
-                ? {
-                    backgroundColor: tab.variant ? colors.bg : variantMap.neutral.bg,
-                    color: tab.variant ? colors.text : variantMap.neutral.text,
-                    borderColor: variant === 'minimal' ? colors.bg : undefined,
-                  }
+                ? { backgroundColor: colors.bg, color: colors.text }
                 : undefined
             }
           >
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center justify-center gap-1">
               {tab.label}
               {typeof tab.count !== 'undefined' && tab.count !== null && (
-                <span 
-                  className={clsx(
-                    'text-xs',
-                    isActive 
-                      ? 'text-white/80' 
-                      : 'text-japhub-gray-medium'
-                  )}
-                >
-                  ({tab.count.toLocaleString('pt-BR')})
+                <span className={clsx('text-[11px]', isActive ? 'opacity-75' : 'text-neutral-400')}>
+                  {tab.count.toLocaleString('pt-BR')}
                 </span>
               )}
             </span>
@@ -118,5 +137,3 @@ export const FilterTabs = ({
     </div>
   );
 };
-
-

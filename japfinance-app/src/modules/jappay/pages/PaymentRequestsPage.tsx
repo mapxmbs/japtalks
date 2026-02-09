@@ -1486,66 +1486,63 @@ export const PaymentRequestsPage = () => {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <FilterTabs
-            tabs={STATUS_TABS}
-            activeTab={statusFilter}
-            onChange={(tabId) => setStatusFilter(tabId as StatusFilterKey)}
-            className="flex-1 min-w-0 overflow-x-auto"
-            stretch={false}
-          />
+        {/* Filtros por status */}
+        <FilterTabs
+          tabs={STATUS_TABS}
+          activeTab={statusFilter}
+          onChange={(tabId) => setStatusFilter(tabId as StatusFilterKey)}
+          stretch={true}
+        />
+
+        {/* Busca + Ações */}
+        <div className="flex items-center gap-2">
           <SearchBar
             value={searchTerm}
             onChange={setSearchTerm}
-            placeholder="Buscar por ID, fornecedor, CNPJ, item, categoria, beneficiário..."
-            className="flex-1 min-w-[200px]"
+            placeholder="Buscar por ID, fornecedor, CNPJ, item..."
+            className="flex-1 min-w-0"
           />
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => navigate('/jappay/requests/table')}
-              aria-label="Ver solicitações em formato de tabela"
-            >
-              <Table2 className="h-4 w-4" />
-              <span className="ml-2 hidden sm:inline">Tabela</span>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => navigate('/jappay/requests/table')}
+            aria-label="Ver solicitações em formato de tabela"
+          >
+            <Table2 className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setShowAdvancedFilters(true)}
+          >
+            <Filter className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="info"
+            size="sm"
+            onClick={() => setShowReportGenerator(true)}
+            title="Gerar relatório"
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+          </Button>
+          <AdvancedFilters
+            filters={advancedFilters}
+            onApply={(filters) => {
+              setAdvancedFilters(filters);
+              setShowAdvancedFilters(false);
+            }}
+            onClear={() => {
+              setAdvancedFilters({});
+            }}
+            isOpen={showAdvancedFilters}
+            onClose={() => setShowAdvancedFilters(false)}
+          />
+          {canCreateRequests() && (
+            <Button onClick={() => setShowCreateModal(true)} size="sm">
+              <PlusCircle className="h-4 w-4" />
+              <span className="ml-1.5">Nova</span>
             </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setShowAdvancedFilters(true)}
-            >
-              <Filter className="h-4 w-4" />
-              <span className="ml-2 hidden sm:inline">Filtros</span>
-            </Button>
-            <Button
-              variant="info"
-              size="sm"
-              onClick={() => setShowReportGenerator(true)}
-              title="Gerar relatório"
-            >
-              <FileSpreadsheet className="h-4 w-4" />
-              <span className="ml-2 hidden sm:inline">Relatório</span>
-            </Button>
-            <AdvancedFilters
-              filters={advancedFilters}
-              onApply={(filters) => {
-                setAdvancedFilters(filters);
-                setShowAdvancedFilters(false);
-              }}
-              onClear={() => {
-                setAdvancedFilters({});
-              }}
-              isOpen={showAdvancedFilters}
-              onClose={() => setShowAdvancedFilters(false)}
-            />
-            {canCreateRequests() && (
-              <Button onClick={() => setShowCreateModal(true)} size="sm">
-                <PlusCircle className="h-4 w-4" />
-                <span className="ml-2">Nova</span>
-              </Button>
-            )}
-          </div>
+          )}
         </div>
       </section>
 
