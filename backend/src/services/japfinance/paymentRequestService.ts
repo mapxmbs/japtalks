@@ -2419,9 +2419,11 @@ export class JAPFinanceService {
         }
       }
 
-      // Deletar parcelas, itens, anexos e o registro
+      // Deletar parcelas e desvincular anexos antes de deletar o registro
       await tx.paymentInstallment.deleteMany({ where: { paymentRequestId: id } });
-      await tx.fileAttachment.updateMany({ where: { paymentRequestId: id }, data: { paymentRequestId: null } });
+      await (tx as any).paymentRequestItem.deleteMany({ where: { paymentRequestId: id } });
+      // Desvincular arquivos (evitar cascade delete dos arquivos)
+      await tx.file.updateMany({ where: { paymentRequestId: id }, data: { paymentRequestId: null } });
       await tx.paymentRequest.delete({ where: { id } });
 
       logger.info('Rascunho excluído com sucesso', {
@@ -2521,12 +2523,12 @@ export class JAPFinanceService {
     if (data.documentNumber !== undefined) {
       updateData.documentNumber = (data.documentNumber && typeof data.documentNumber === 'string' && data.documentNumber.trim() !== '') ? data.documentNumber : null;
     }
-    if (data.physicalPersonName !== undefined) {
-      updateData.physicalPersonName = (data.physicalPersonName && typeof data.physicalPersonName === 'string' && data.physicalPersonName.trim() !== '') ? data.physicalPersonName : null;
+    if ((data as any).physicalPersonName !== undefined) {
+      (updateData as any).physicalPersonName = ((data as any).physicalPersonName && typeof (data as any).physicalPersonName === 'string' && (data as any).physicalPersonName.trim() !== '') ? (data as any).physicalPersonName : null;
     }
     if ((data as any).cpf !== undefined) {
       const normalizedCpf = (data as any).cpf ? sanitizeCnpj((data as any).cpf) : undefined;
-      updateData.cpf = (normalizedCpf && typeof normalizedCpf === 'string' && normalizedCpf.trim() !== '') ? normalizedCpf : null;
+      (updateData as any).cpf = (normalizedCpf && typeof normalizedCpf === 'string' && normalizedCpf.trim() !== '') ? normalizedCpf : null;
     }
       if ((data as any).amount !== undefined) {
         updateData.grossAmount = new Prisma.Decimal((data as any).amount.toFixed(2));
