@@ -146,12 +146,26 @@ function parseConvenio(digitos: string): ParsedBarcodeData {
 
   // Tentar extrair data de vencimento do campo livre
   // Formatos possíveis: AAAAMMDD, DDMMAAAA, AAMMDD
+  // IMPORTANTE: Validar que a data é recente (guias não vencem há mais de 1 ano atrás nem daqui a 2+ anos)
   try {
+    const now = new Date();
+    const minDate = new Date(now.getFullYear() - 1, now.getMonth(), 1); // 1 ano atrás
+    const maxDate = new Date(now.getFullYear() + 2, 11, 31); // 2 anos no futuro
+
+    const isDateReasonable = (ano: number, mes: number, dia: number): string | null => {
+      if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return null;
+      const dataStr = `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+      const dataTest = new Date(dataStr + 'T12:00:00');
+      if (isNaN(dataTest.getTime())) return null;
+      // Verificar se a data é razoável para um vencimento de guia
+      if (dataTest < minDate || dataTest > maxDate) return null;
+      return dataStr;
+    };
+
     // Campo livre começa na posição 16 (índice 15) do código de barras
     const campoLivre = codigoBarras.substring(15);
     
     // Primeiro, tentar formato AAMMDD (6 dígitos) - comum em guias de ISS
-    // Procurar em várias posições do campo livre
     const possibleAAMMDDPositions = [
       campoLivre.substring(8, 14),  // Posição comum em guias de ISS (ex: 260112 = 12/01/2026)
       campoLivre.substring(0, 6),   // Início do campo livre
@@ -161,19 +175,15 @@ function parseConvenio(digitos: string): ParsedBarcodeData {
 
     for (const possibleDate of possibleAAMMDDPositions) {
       if (/^\d{6}$/.test(possibleDate)) {
-        // Formato AAMMDD (ano 2 dígitos, mês, dia)
         const anoShort = parseInt(possibleDate.substring(0, 2), 10);
         const mes = parseInt(possibleDate.substring(2, 4), 10);
         const dia = parseInt(possibleDate.substring(4, 6), 10);
-        const ano = 2000 + anoShort; // Assumir século 21
+        const ano = 2000 + anoShort;
         
-        if (ano >= 2020 && ano <= 2099 && mes >= 1 && mes <= 12 && dia >= 1 && dia <= 31) {
-          const dataStr = `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
-          const dataTest = new Date(dataStr + 'T12:00:00');
-          if (!isNaN(dataTest.getTime())) {
-            result.vencimento = dataStr;
-            break;
-          }
+        const dataStr = isDateReasonable(ano, mes, dia);
+        if (dataStr) {
+          result.vencimento = dataStr;
+          break;
         }
       }
     }
@@ -181,10 +191,10 @@ function parseConvenio(digitos: string): ParsedBarcodeData {
     // Se não encontrou no formato AAMMDD, tentar AAAAMMDD (8 dígitos)
     if (!result.vencimento) {
       const possibleAAAAMMDDPositions = [
-        campoLivre.substring(0, 8),   // Primeiros 8 dígitos do campo livre
-        campoLivre.substring(8, 16),  // Próximos 8 dígitos
-        campoLivre.substring(4, 12),  // Posição alternativa
-        campoLivre.substring(12, 20), // Outra posição
+        campoLivre.substring(0, 8),
+        campoLivre.substring(8, 16),
+        campoLivre.substring(4, 12),
+        campoLivre.substring(12, 20),
       ];
 
       for (const possibleDate of possibleAAAAMMDDPositions) {
@@ -194,13 +204,10 @@ function parseConvenio(digitos: string): ParsedBarcodeData {
           let mes = parseInt(possibleDate.substring(4, 6), 10);
           let dia = parseInt(possibleDate.substring(6, 8), 10);
 
-          if (ano >= 2020 && ano <= 2100 && mes >= 1 && mes <= 12 && dia >= 1 && dia <= 31) {
-            const dataStr = `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
-            const dataTest = new Date(dataStr + 'T12:00:00');
-            if (!isNaN(dataTest.getTime())) {
-              result.vencimento = dataStr;
-              break;
-            }
+          let dataStr = isDateReasonable(ano, mes, dia);
+          if (dataStr) {
+            result.vencimento = dataStr;
+            break;
           }
           
           // Tentar formato DDMMAAAA
@@ -208,13 +215,10 @@ function parseConvenio(digitos: string): ParsedBarcodeData {
           mes = parseInt(possibleDate.substring(2, 4), 10);
           ano = parseInt(possibleDate.substring(4, 8), 10);
           
-          if (ano >= 2020 && ano <= 2100 && mes >= 1 && mes <= 12 && dia >= 1 && dia <= 31) {
-            const dataStr = `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
-            const dataTest = new Date(dataStr + 'T12:00:00');
-            if (!isNaN(dataTest.getTime())) {
-              result.vencimento = dataStr;
-              break;
-            }
+          dataStr = isDateReasonable(ano, mes, dia);
+          if (dataStr) {
+            result.vencimento = dataStr;
+            break;
           }
         }
       }

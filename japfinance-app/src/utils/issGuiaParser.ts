@@ -161,52 +161,69 @@ function extractCompetencia(text: string): { mes: number | null; ano: number | n
 }
 
 /**
+ * Valida e formata uma data DD/MM/YYYY para YYYY-MM-DD
+ * Retorna null se a data for inválida
+ */
+function parseAndValidateDate(dia: string, mes: string, ano: string): string | null {
+  const d = dia.padStart(2, '0');
+  const m = mes.padStart(2, '0');
+  const dataStr = `${ano}-${m}-${d}`;
+  const data = new Date(dataStr + 'T12:00:00');
+  if (isNaN(data.getTime())) return null;
+  // Verificar que a data é razoável (não muito antiga)
+  if (data.getFullYear() < 2020) return null;
+  return dataStr;
+}
+
+/**
  * Extrai a data de vencimento do texto
  */
 function extractVencimento(text: string): string | null {
-  // Padrão: "Vencimento: 12/01/2026" ou "Data de Vencimento: 12/01/2026"
+  // 1. Padrão direto: "Vencimento: 12/01/2026" ou "Data de Vencimento: 12/01/2026"
   const vencimentoPattern = /vencimento[:\s]*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/i;
   const match = text.match(vencimentoPattern);
   
   if (match) {
-    const dia = match[1].padStart(2, '0');
-    const mes = match[2].padStart(2, '0');
-    const ano = match[3];
-    
-    // Validar data
-    const data = new Date(`${ano}-${mes}-${dia}`);
-    if (!isNaN(data.getTime())) {
-      return `${ano}-${mes}-${dia}`;
-    }
+    const result = parseAndValidateDate(match[1], match[2], match[3]);
+    if (result) return result;
   }
   
-  // Padrão alternativo: "Pagar até: 12/01/2026"
+  // 2. Padrão alternativo: "Pagar até: 12/01/2026"
   const pagarAtePattern = /pagar\s*at[ée][:\s]*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/i;
   const pagarMatch = text.match(pagarAtePattern);
   
   if (pagarMatch) {
-    const dia = pagarMatch[1].padStart(2, '0');
-    const mes = pagarMatch[2].padStart(2, '0');
-    const ano = pagarMatch[3];
-    
-    const data = new Date(`${ano}-${mes}-${dia}`);
-    if (!isNaN(data.getTime())) {
-      return `${ano}-${mes}-${dia}`;
-    }
+    const result = parseAndValidateDate(pagarMatch[1], pagarMatch[2], pagarMatch[3]);
+    if (result) return result;
   }
   
-  // Padrão: buscar "Data Limite" ou similar
-  const dataLimitePattern = /data\s*(?:limite|pagamento)[:\s]*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/i;
+  // 3. Padrão: buscar "Data Limite" ou similar
+  const dataLimitePattern = /data\s*(?:limite|pagamento|de\s*vencimento)[:\s]*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/i;
   const limiteMatch = text.match(dataLimitePattern);
   
   if (limiteMatch) {
-    const dia = limiteMatch[1].padStart(2, '0');
-    const mes = limiteMatch[2].padStart(2, '0');
-    const ano = limiteMatch[3];
+    const result = parseAndValidateDate(limiteMatch[1], limiteMatch[2], limiteMatch[3]);
+    if (result) return result;
+  }
+  
+  // 4. Busca tolerante: encontrar a palavra "vencimento" e procurar a data DD/MM/YYYY
+  //    mais próxima (até 200 caracteres depois), mesmo que haja texto entre eles.
+  //    Isso cobre casos de tabelas onde o cabeçalho e os dados ficam separados no texto extraído.
+  const vencIdx = text.toLowerCase().indexOf('vencimento');
+  if (vencIdx >= 0) {
+    const searchRegion = text.substring(vencIdx, vencIdx + 200);
+    const datePattern = /(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/g;
+    const dateMatches = [...searchRegion.matchAll(datePattern)];
     
-    const data = new Date(`${ano}-${mes}-${dia}`);
-    if (!isNaN(data.getTime())) {
-      return `${ano}-${mes}-${dia}`;
+    for (const dm of dateMatches) {
+      const dia = parseInt(dm[1], 10);
+      const mes = parseInt(dm[2], 10);
+      const ano = parseInt(dm[3], 10);
+      // Aceitar apenas datas válidas no formato DD/MM/YYYY (dia <= 31, mês <= 12)
+      if (dia >= 1 && dia <= 31 && mes >= 1 && mes <= 12 && ano >= 2020) {
+        const result = parseAndValidateDate(dm[1], dm[2], dm[3]);
+        if (result) return result;
+      }
     }
   }
   
