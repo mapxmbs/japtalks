@@ -942,7 +942,12 @@ export const PaymentRequestsPage = () => {
         const costCenter = costCenters.find((cc) => cc.code === payload.costCenter);
         const shouldHideExpenseUnit = costCenter?.metadata?.hideExpenseUnit;
         
-        if (!shouldHideExpenseUnit && !payload.expenseUnitId) {
+        // Para ISS, unidade de despesa não é obrigatória no formulário principal (é selecionada na aba de guias)
+        const itemNormalizedForExpUnit = payload.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+        const isISSForExpUnit = (itemNormalizedForExpUnit.includes('ISS') && itemNormalizedForExpUnit.includes('PROPRIO')) ||
+                                (itemNormalizedForExpUnit.includes('ISS') && itemNormalizedForExpUnit.includes('RETIDO'));
+        
+        if (!shouldHideExpenseUnit && !isISSForExpUnit && !payload.expenseUnitId) {
           toast.error('Unidade da despesa é obrigatória');
           return;
         }
@@ -1225,8 +1230,8 @@ export const PaymentRequestsPage = () => {
         itemCode: (isInsumosDepartment && itemMode === 'batch') ? undefined : payload.itemCode,
         itemCategory: (isInsumosDepartment && itemMode === 'batch') ? undefined : payload.itemCategory,
         itemCompany: payload.itemCompany,
-        // Se hideExpenseUnit estiver marcado, não enviar expenseUnitId
-        expenseUnitId: shouldHideExpenseUnit ? undefined : payload.expenseUnitId,
+        // Se hideExpenseUnit estiver marcado ou for ISS, não enviar expenseUnitId do formulário principal
+        expenseUnitId: (shouldHideExpenseUnit || isISSItem) ? undefined : payload.expenseUnitId,
         paymentMethod: payload.paymentMethod,
         isUnaccountedExpense: payload.isUnaccountedExpense || false,
         isAlreadyPaid: isAlreadyPaidValue,
@@ -1587,12 +1592,13 @@ export const PaymentRequestsPage = () => {
               )}
               </label>
 
-              {/* Ocultar campo "Unidade da despesa" se hideExpenseUnit estiver marcado */}
+              {/* Ocultar campo "Unidade da despesa" se hideExpenseUnit estiver marcado ou se for ISS */}
               {(() => {
                 const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
                 const shouldHideExpenseUnit = costCenter?.metadata?.hideExpenseUnit;
                 
-                if (shouldHideExpenseUnit) {
+                // Ocultar para ISS (unidade será selecionada na aba de guias)
+                if (shouldHideExpenseUnit || isISSItem) {
                   return null; // Não renderizar o campo
                 }
                 
