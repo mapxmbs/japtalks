@@ -6,6 +6,7 @@ import { useInstallmentInfo } from '../../hooks/useInstallmentInfo';
 import { InstallmentTable } from './InstallmentTable';
 import { ContextualInfoSection, ViewContext } from './ContextualInfoSection';
 import { ComplianceFeedbackSection } from './ComplianceFeedbackSection';
+import { ISSGuidesSection } from './ISSGuidesSection';
 import { formatCurrencyBRL } from '../../../../utils/transformers';
 
 interface CardBodyProps {
@@ -153,6 +154,9 @@ export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBod
       {showInstallments && installmentInfo && installmentInfo.allInstallments && (
         <InstallmentTable installments={installmentInfo.allInstallments} />
       )}
+
+      {/* Seção de guias de ISS (quando aplicável) */}
+      <ISSGuidesSection request={request} viewContext={viewContext} />
 
       {/* Seção de informações contextuais */}
       <ContextualInfoSection request={request} viewContext={viewContext} />

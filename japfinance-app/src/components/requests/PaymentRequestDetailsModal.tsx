@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
-import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers, Printer, Edit, Save } from 'lucide-react';
+import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers, Printer, Edit, Save, Clipboard } from 'lucide-react';
 import { PaymentRequest, FileAttachment } from '../../services/types';
 import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
@@ -62,6 +62,76 @@ const getFileTypeLabel = (mimeType?: string): string => {
   if (mimeType.includes('text/plain')) return 'Texto';
   
   return mimeType.split('/')[1]?.toUpperCase() || 'Arquivo';
+};
+
+// Interface para guias de ISS parseadas
+interface ParsedISSGuide {
+  numero: number;
+  competencia: string;
+  valor: string;
+  vencimento: string;
+  linhaDigitavel?: string;
+}
+
+interface ParsedISSData {
+  tipoISS: string;
+  pessoaTipo?: string;
+  guias: ParsedISSGuide[];
+  observacoes?: string;
+}
+
+// Função para fazer parse da descrição e extrair dados das guias de ISS
+const parseISSFromDescription = (description: string): ParsedISSData | null => {
+  if (!description) return null;
+  
+  // Verificar se é uma solicitação de ISS
+  const isISSProprio = description.toLowerCase().includes('iss próprio') || description.toLowerCase().includes('iss proprio');
+  const isISSRetido = description.toLowerCase().includes('iss retido');
+  
+  if (!isISSProprio && !isISSRetido) return null;
+  
+  // Extrair tipo
+  let tipoISS = isISSProprio ? 'ISS Próprio' : 'ISS Retido';
+  
+  // Extrair tipo de pessoa (para ISS Próprio)
+  let pessoaTipo: string | undefined;
+  if (isISSProprio) {
+    if (description.toLowerCase().includes('pessoa física') || description.toLowerCase().includes('pessoa fisica')) {
+      pessoaTipo = 'Pessoa Física';
+    } else if (description.toLowerCase().includes('pessoa jurídica') || description.toLowerCase().includes('pessoa juridica')) {
+      pessoaTipo = 'Pessoa Jurídica';
+    }
+  }
+  
+  // Extrair guias
+  const guias: ParsedISSGuide[] = [];
+  
+  // Padrão: "1. Comp: Jan/2026 | Valor: R$ 25,88 | Venc: 12/01/2026 | Linha: 816200..."
+  const guiaPattern = /(\d+)\.\s*Comp:\s*(\w+\/\d{4})\s*\|\s*Valor:\s*(R\$\s*[\d.,]+)\s*\|\s*Venc:\s*(\d{2}\/\d{2}\/\d{4})(?:\s*\|\s*Linha:\s*([^\n]+))?/g;
+  
+  let match;
+  while ((match = guiaPattern.exec(description)) !== null) {
+    guias.push({
+      numero: parseInt(match[1], 10),
+      competencia: match[2],
+      valor: match[3],
+      vencimento: match[4],
+      linhaDigitavel: match[5]?.trim().replace('...', ''),
+    });
+  }
+  
+  // Extrair observações
+  const obsMatch = description.match(/Observações:\n(.+)/s);
+  const observacoes = obsMatch ? obsMatch[1].trim() : undefined;
+  
+  if (guias.length === 0) return null;
+  
+  return {
+    tipoISS,
+    pessoaTipo,
+    guias,
+    observacoes,
+  };
 };
 
 export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: PaymentRequestDetailsModalProps) => {
@@ -1819,6 +1889,151 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             </div>
           </div>
         )}
+
+        {/* Seção de Guias de ISS - se aplicável */}
+        {(() => {
+          const issData = parseISSFromDescription(currentRequest.description || '');
+          if (!issData) return null;
+          
+          // Função para copiar linha digitável
+          const copyLinhaDigitavel = async (linha: string, guiaNum: number) => {
+            try {
+              await navigator.clipboard.writeText(linha);
+              toast.success(`Linha da guia ${guiaNum} copiada!`, { duration: 2000 });
+            } catch {
+              toast.error('Erro ao copiar');
+            }
+          };
+          
+          // Função para baixar anexo de uma guia específica
+          const handleDownloadGuiaAttachment = async (guiaIndex: number) => {
+            // Os anexos das guias estão na ordem em que foram adicionados
+            // Cada guia tem seu anexo correspondente pelo índice
+            if (allAttachments.length > guiaIndex) {
+              const file = allAttachments[guiaIndex];
+              if (file) {
+                setDownloadingFileId(file.id);
+                try {
+                  await filesApi.download(file.id, file.originalName || file.filename);
+                  toast.success('Download iniciado!');
+                } catch (error) {
+                  toast.error('Erro ao baixar arquivo');
+                } finally {
+                  setDownloadingFileId(null);
+                }
+              }
+            } else {
+              toast.error('Anexo não encontrado para esta guia');
+            }
+          };
+          
+          return (
+            <div className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50 p-6">
+              <div className="mb-5 flex items-center justify-between">
+                <h3 className="font-semibold text-amber-900 flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm">
+                    <Receipt className="h-5 w-5" />
+                  </div>
+                  <span className="text-lg">{issData.tipoISS}</span>
+                  {issData.pessoaTipo && (
+                    <span className="ml-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700 border border-amber-200">
+                      {issData.pessoaTipo}
+                    </span>
+                  )}
+                </h3>
+                <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
+                  {issData.guias.length} {issData.guias.length === 1 ? 'guia' : 'guias'}
+                </span>
+              </div>
+              
+              {/* Tabela de Guias */}
+              <div className="overflow-hidden rounded-lg border border-amber-200 bg-white">
+                <table className="w-full text-sm">
+                  <thead className="bg-amber-100 border-b border-amber-200">
+                    <tr>
+                      <th className="px-4 py-3 text-left font-semibold text-amber-900">#</th>
+                      <th className="px-4 py-3 text-left font-semibold text-amber-900">Competência</th>
+                      <th className="px-4 py-3 text-right font-semibold text-amber-900">Valor</th>
+                      <th className="px-4 py-3 text-left font-semibold text-amber-900">Vencimento</th>
+                      <th className="px-4 py-3 text-center font-semibold text-amber-900">Linha Digitável</th>
+                      <th className="px-4 py-3 text-center font-semibold text-amber-900">Anexo</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-amber-100">
+                    {issData.guias.map((guia, index) => {
+                      const hasAttachment = allAttachments.length > index;
+                      const attachment = hasAttachment ? allAttachments[index] : null;
+                      const isDownloading = attachment && downloadingFileId === attachment.id;
+                      
+                      return (
+                        <tr key={guia.numero} className="hover:bg-amber-50 transition-colors">
+                          <td className="px-4 py-3 font-semibold text-amber-700">{guia.numero}</td>
+                          <td className="px-4 py-3 font-medium text-neutral-800">{guia.competencia}</td>
+                          <td className="px-4 py-3 text-right font-bold text-neutral-900">{guia.valor}</td>
+                          <td className="px-4 py-3 text-neutral-700">{guia.vencimento}</td>
+                          <td className="px-4 py-3 text-center">
+                            {guia.linhaDigitavel ? (
+                              <button
+                                onClick={() => copyLinhaDigitavel(guia.linhaDigitavel!, guia.numero)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-100 text-amber-700 hover:bg-amber-200 transition-colors text-xs font-medium"
+                                title={`Copiar: ${guia.linhaDigitavel}`}
+                              >
+                                <Clipboard className="h-3.5 w-3.5" />
+                                Copiar
+                              </button>
+                            ) : (
+                              <span className="text-neutral-400">—</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-center">
+                            {hasAttachment ? (
+                              <button
+                                onClick={() => handleDownloadGuiaAttachment(index)}
+                                disabled={isDownloading}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-info-100 text-info-700 hover:bg-info-200 transition-colors text-xs font-medium disabled:opacity-50"
+                                title={attachment?.originalName || 'Baixar anexo'}
+                              >
+                                {isDownloading ? (
+                                  <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-info-300 border-t-info-600" />
+                                ) : (
+                                  <Download className="h-3.5 w-3.5" />
+                                )}
+                                {attachment?.mimeType === 'application/pdf' ? 'PDF' : 'Baixar'}
+                              </button>
+                            ) : (
+                              <span className="text-neutral-400 text-xs">Sem anexo</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot className="bg-amber-100 border-t border-amber-200">
+                    <tr>
+                      <td colSpan={2} className="px-4 py-3 font-bold text-amber-900">Total</td>
+                      <td className="px-4 py-3 text-right font-bold text-amber-900">
+                        {formatCurrencyBRL(issData.guias.reduce((sum, g) => {
+                          const valor = parseFloat(g.valor.replace('R$', '').replace(/\./g, '').replace(',', '.').trim());
+                          return sum + (isNaN(valor) ? 0 : valor);
+                        }, 0))}
+                      </td>
+                      <td colSpan={3}></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              
+              {/* Observações */}
+              {issData.observacoes && (
+                <div className="mt-4 p-3 bg-white rounded-lg border border-amber-200">
+                  <p className="text-sm text-neutral-700">
+                    <strong className="text-amber-900">Observações:</strong> {issData.observacoes}
+                  </p>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Seção de Anexos - Design Premium */}
         <div className="rounded-xl border border-neutral-200 bg-white p-6">

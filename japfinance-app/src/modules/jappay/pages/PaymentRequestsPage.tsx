@@ -12,6 +12,7 @@ import { CurrencyInput } from '../../../components/ui/CurrencyInput';
 import { Tooltip } from '../../../components/ui/Tooltip';
 import { validateCNPJ, applyCnpjMask as applyCnpjMaskUtil, validateCPF, applyCpfMask, debounce, validateAgency, validateAccount } from '../../../utils/validators';
 import { BatchItemsList } from '../../../components/requests/BatchItemsList';
+import { ISSGuidesList, ISSGuideItem, ISSType } from '../../../components/requests/ISSGuidesList';
 import {
   CreatePaymentRequestPayload,
   ListPaymentRequestsQuery,
@@ -189,6 +190,9 @@ export const PaymentRequestsPage = () => {
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [showReportGenerator, setShowReportGenerator] = useState(false);
+  
+  // Estados para guias de ISS (inline no formulário)
+  const [issGuias, setIssGuias] = useState<ISSGuideItem[]>([]);
 
   const {
     register,
@@ -233,6 +237,39 @@ export const PaymentRequestsPage = () => {
   const [cnpjError, setCnpjError] = useState<string>('');
   const [cpfError, setCpfError] = useState<string>('');
   const [installmentsError, setInstallmentsError] = useState<string>('');
+
+  // Verificar se é departamento Fiscal (para mostrar botão de guias ISS)
+  const isFiscalDepartment = useMemo(() => {
+    if (!selectedDepartmentName) return false;
+    const normalized = selectedDepartmentName.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return normalized.includes('FISCAL');
+  }, [selectedDepartmentName]);
+
+  // Verificar se o item selecionado é ISS (para mostrar seção de guias)
+  const selectedItem = watch('item');
+  const issItemInfo = useMemo(() => {
+    if (!selectedItem) return null;
+    const normalized = selectedItem.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    
+    if (normalized.includes('ISS') && normalized.includes('PROPRIO')) {
+      return { type: 'ISS_PROPRIO' as ISSType, label: 'ISS Próprio (a recolher)' };
+    }
+    if (normalized.includes('ISS') && normalized.includes('RETIDO')) {
+      return { type: 'ISS_RETIDO' as ISSType, label: 'ISS Retido' };
+    }
+    return null;
+  }, [selectedItem]);
+
+  // Flag para saber se é item de ISS
+  const isISSItem = !!issItemInfo;
+
+  // Atualizar valor automaticamente quando as guias de ISS mudarem
+  useEffect(() => {
+    if (isISSItem && issGuias.length > 0) {
+      const totalISS = issGuias.reduce((sum, g) => sum + g.valor, 0);
+      setValue('amount', totalISS);
+    }
+  }, [isISSItem, issGuias, setValue]);
 
   // Buscar centros de custo
   const fetchCostCenters = useCallback(async (departmentId?: string) => {
@@ -464,6 +501,7 @@ export const PaymentRequestsPage = () => {
     setCnpjError('');
     setCpfError('');
     setInstallmentsError('');
+    setIssGuias([]); // Limpar guias de ISS
   };
 
   // Carregar itens quando centro de custo mudar (carregar todos inicialmente)
@@ -929,8 +967,39 @@ export const PaymentRequestsPage = () => {
         }
       }
 
+      // Validar guias de ISS se item for ISS PRÓPRIO ou ISS RETIDO
+      const itemNormalizedForISS = payload.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+      const isISSProprio = itemNormalizedForISS.includes('ISS') && itemNormalizedForISS.includes('PROPRIO');
+      const isISSRetido = itemNormalizedForISS.includes('ISS') && itemNormalizedForISS.includes('RETIDO');
+      const isISSItem = isISSProprio || isISSRetido;
+
+      if (isISSItem) {
+        if (issGuias.length === 0) {
+          toast.error('Adicione pelo menos uma guia de ISS');
+          return;
+        }
+
+        // Validar cada guia
+        for (let i = 0; i < issGuias.length; i++) {
+          const guia = issGuias[i];
+          if (guia.valor <= 0) {
+            toast.error(`Guia ${i + 1}: informe o valor`);
+            return;
+          }
+          if (!guia.vencimento) {
+            toast.error(`Guia ${i + 1}: informe o vencimento`);
+            return;
+          }
+        }
+      }
+
+      // Calcular valor total (se for ISS, usar soma das guias)
+      const valorFinal = isISSItem 
+        ? issGuias.reduce((sum, g) => sum + g.valor, 0)
+        : Number(totalAmount);
+
       // Validar valor mínimo
-      if (Number(totalAmount) < 1) {
+      if (valorFinal < 1) {
         toast.error('O valor mínimo da solicitação é R$ 1,00');
         return;
       }
@@ -951,7 +1020,7 @@ export const PaymentRequestsPage = () => {
       // Verificar se é departamento Fiscal Japurá ou Fiscal MSM
       const isFiscalJapura = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('JAPURA');
       const isFiscalMSM = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('MSM');
-      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isRPA || isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isCardPayment || isFiscalJapura || isFiscalMSM;
+      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isRPA || isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isCardPayment || isFiscalJapura || isFiscalMSM || isISSItem;
 
       // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, IMPOSTOS FEDERAIS/FGTS no DP Japurá/MSM, Fiscal Japurá/MSM ou pagamento com cartão de crédito)
       if (!shouldSkipSupplierValidation) {
@@ -1070,6 +1139,17 @@ export const PaymentRequestsPage = () => {
         }
       }
 
+      // Para ISS, criar parcelas automáticas a partir das guias
+      if (isISSItem && issGuias.length > 0) {
+        // Cada guia de ISS se torna uma parcela com sua data de vencimento
+        finalInstallments = issGuias.map((guia, index) => ({
+          installmentNumber: index + 1,
+          amount: guia.valor,
+          dueDate: localDateStringToISO(guia.vencimento),
+          isDownPayment: false,
+        }));
+      }
+
       // Verificar se o campo "Unidade da despesa" deve ser ocultado
       const costCenter = isComprasGastos2025 ? null : costCenters.find((cc) => cc.code === payload.costCenter);
       const shouldHideExpenseUnit = costCenter?.metadata?.hideExpenseUnit;
@@ -1089,20 +1169,52 @@ export const PaymentRequestsPage = () => {
       const isAlreadyPaidValue = payloadAny.isAlreadyPaid || false;
       const executedDateValue = isAlreadyPaidValue && payloadAny.executedDate ? new Date(payloadAny.executedDate).toISOString() : undefined;
       
+      // Preparar descrição com guias de ISS se aplicável
+      let descricaoFinal = payload.description || '';
+      let anexosIds = uploadedFiles.map((f) => f.id);
+      
+      if (isISSItem && issGuias.length > 0) {
+        const tipoISS = isISSProprio ? 'ISS Próprio' : 'ISS Retido';
+        
+        const guiasDetalhes = issGuias.map((g, i) => {
+          const mesLabel = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'][g.competenciaMes];
+          const venc = g.vencimento ? new Date(g.vencimento + 'T12:00:00').toLocaleDateString('pt-BR') : 'N/D';
+          const pessoaTipoLabel = isISSProprio && g.pessoaTipo ? (g.pessoaTipo === 'PF' ? ' (PF)' : ' (PJ)') : '';
+          return `${i + 1}.${pessoaTipoLabel} Comp: ${mesLabel}/${g.competenciaAno} | Valor: R$ ${g.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} | Venc: ${venc}`;
+        }).join('\n');
+        
+        descricaoFinal = `${tipoISS}\n\nGuias (${issGuias.length}) - Cada guia é uma parcela com vencimento próprio:\n${guiasDetalhes}${descricaoFinal ? `\n\nObservações:\n${descricaoFinal}` : ''}`;
+        
+        // Adicionar anexos das guias
+        issGuias.forEach(g => {
+          g.anexos.forEach(a => {
+            if (!anexosIds.includes(a.id)) {
+              anexosIds.push(a.id);
+            }
+          });
+        });
+      }
+
+      // Determinar data de vencimento para ISS (usar o primeiro vencimento das guias)
+      const dueDateFinalISS = isISSItem && issGuias.length > 0
+        ? issGuias.reduce((min, g) => (!min || g.vencimento < min) ? g.vencimento : min, '')
+        : finalDueDateValue;
+
       // Criar objeto sem tipagem explícita primeiro para evitar erros de TypeScript
       const preparedBase = {
         ...payload,
         requestType: 'SUPPLIER' as const, // Sempre SUPPLIER para JAPPAY
-        amount: Number(payload.amount),
-        dueDate: finalDueDateValue,
-        // Para EMPRÉSTIMO COLABORADORES ou RPA, não enviar fornecedor e CNPJ
-        supplierName: (isEmprestimoColaboradores || isRPA) ? undefined : (payload.supplierName?.trim() || undefined),
-        supplierCnpj: (isEmprestimoColaboradores || isRPA) ? undefined : (payload.supplierCnpj?.replace(/[^\d]/g, '') || undefined),
-        documentNumber: (isRPA) ? undefined : (payload.documentNumber?.trim() || undefined),
+        amount: isISSItem ? valorFinal : Number(payload.amount),
+        dueDate: isISSItem ? dueDateFinalISS : finalDueDateValue,
+        description: descricaoFinal,
+        // Para EMPRÉSTIMO COLABORADORES, RPA ou ISS, não enviar fornecedor, CNPJ e documento
+        supplierName: (isEmprestimoColaboradores || isRPA || isISSItem) ? undefined : (payload.supplierName?.trim() || undefined),
+        supplierCnpj: (isEmprestimoColaboradores || isRPA || isISSItem) ? undefined : (payload.supplierCnpj?.replace(/[^\d]/g, '') || undefined),
+        documentNumber: (isRPA || isISSItem) ? undefined : (payload.documentNumber?.trim() || undefined),
         // Campos RPA
         physicalPersonName: isRPA ? (payloadAny.physicalPersonName?.trim() || undefined) : undefined,
         cpf: isRPA ? (payloadAny.cpf?.replace(/[^\d]/g, '') || undefined) : undefined,
-        attachmentIds: uploadedFiles.map((f) => f.id),
+        attachmentIds: anexosIds,
         budgetRequired: true, // Sempre requer validação orçamentária
         // Novos campos
         departmentId: payload.departmentId,
@@ -1939,10 +2051,17 @@ export const PaymentRequestsPage = () => {
             // Verificar se é departamento Fiscal Japurá ou Fiscal MSM
             const isFiscalJapura = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('JAPURA');
             const isFiscalMSM = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('MSM');
+            // Verificar se é item de ISS
+            const isISSItemLocal = itemNormalized.includes('ISS') && (itemNormalized.includes('PROPRIO') || itemNormalized.includes('RETIDO'));
             const shouldHideSupplierFields = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura);
             const shouldMakeSupplierOptional = isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isFiscalJapura || isFiscalMSM;
             const isUnaccountedExpense = watch('isUnaccountedExpense') || false;
             
+            // Para ISS, ocultar completamente a seção de fornecedor
+            if (isISSItemLocal) {
+              return null;
+            }
+
             // Para RPA: mostrar campos de pessoa física e CPF
             if (isRPA) {
               return (
@@ -2286,19 +2405,30 @@ export const PaymentRequestsPage = () => {
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2">
                   Valor (R$) *
-                  <Tooltip content="Valor total da despesa" />
+                  <Tooltip content={isISSItem ? "Valor calculado automaticamente pela soma das guias" : "Valor total da despesa"} />
                 </span>
-                <CurrencyInput
-                  value={watch('amount')}
-                  onChange={(value) => {
-                    setValue('amount', value ?? 0);
-                    generateInstallments();
-                  }}
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                  placeholder="0,00"
-                  required
-                  min={0}
-                />
+                {isISSItem ? (
+                  <>
+                    <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">
+                      {watch('amount').toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                    </div>
+                    <p className="text-xs text-amber-700 mt-1">
+                      Valor calculado automaticamente pela soma das guias
+                    </p>
+                  </>
+                ) : (
+                  <CurrencyInput
+                    value={watch('amount')}
+                    onChange={(value) => {
+                      setValue('amount', value ?? 0);
+                      generateInstallments();
+                    }}
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    placeholder="0,00"
+                    required
+                    min={0}
+                  />
+                )}
               </label>
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2">
@@ -2573,6 +2703,18 @@ export const PaymentRequestsPage = () => {
             )}
           </div>
 
+          {/* Seção de Guias de ISS - Aparece quando item é ISS PRÓPRIO ou ISS RETIDO */}
+          {issItemInfo && (
+            <div className="space-y-4 pb-4 border-b border-neutral-200">
+              <ISSGuidesList
+                issType={issItemInfo.type}
+                guias={issGuias}
+                onChange={setIssGuias}
+                expenseUnits={expenseUnits}
+              />
+            </div>
+          )}
+
           {/* Seção 5: Detalhes e Anexos */}
           <div className="space-y-4">
             <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider flex items-center gap-2">
@@ -2597,8 +2739,8 @@ export const PaymentRequestsPage = () => {
             )}
             </label>
 
-            {/* Seção de Parcelas */}
-            {['CARD', 'PIX', 'BOLETO', 'TRANSFER'].includes(selectedPaymentMethod || '') && (
+            {/* Seção de Parcelas - Ocultar quando for ISS (parcelas vêm automaticamente das guias) */}
+            {['CARD', 'PIX', 'BOLETO', 'TRANSFER'].includes(selectedPaymentMethod || '') && !isISSItem && (
             <div className="border-t border-gray-200 pt-4">
               <h3 className="text-sm font-medium text-gray-900 mb-4 flex items-center gap-2">
                 Parcelamento {
