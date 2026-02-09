@@ -53,6 +53,7 @@ const validateAccountFormat = (account: string | undefined | null): boolean => {
 
 const paymentRequestTypeEnum = z.enum(['INTERNAL', 'SUPPLIER', 'BILLS']);
 const paymentStatusEnum = z.enum([
+  'DRAFT',
   'SUBMITTED',
   'BUDGET_APPROVED',
   'BUDGET_WARNING',
