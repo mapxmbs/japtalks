@@ -206,11 +206,17 @@ function extractVencimento(text: string): string | null {
     if (result) return result;
   }
   
-  // 4. Busca tolerante: encontrar a palavra "vencimento" e procurar a data DD/MM/YYYY
+  // 4. Busca tolerante: encontrar TODAS as ocorrências de "vencimento" e procurar a data DD/MM/YYYY
   //    mais próxima (até 200 caracteres depois), mesmo que haja texto entre eles.
   //    Isso cobre casos de tabelas onde o cabeçalho e os dados ficam separados no texto extraído.
-  const vencIdx = text.toLowerCase().indexOf('vencimento');
-  if (vencIdx >= 0) {
+  //    Itera por TODAS as ocorrências porque a primeira pode ser "NÃO RECEBER APÓS O VENCIMENTO"
+  //    que não tem uma data associada.
+  const lowerText = text.toLowerCase();
+  let searchIdx = 0;
+  while (true) {
+    const vencIdx = lowerText.indexOf('vencimento', searchIdx);
+    if (vencIdx < 0) break;
+    
     const searchRegion = text.substring(vencIdx, vencIdx + 200);
     const datePattern = /(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/g;
     const dateMatches = [...searchRegion.matchAll(datePattern)];
@@ -225,6 +231,9 @@ function extractVencimento(text: string): string | null {
         if (result) return result;
       }
     }
+    
+    // Avançar para procurar a próxima ocorrência de "vencimento"
+    searchIdx = vencIdx + 11;
   }
   
   return null;
@@ -414,6 +423,18 @@ export function parseISSGuiaFromText(text: string): ISSGuiaExtractedData {
   const razaoSocial = extractRazaoSocial(text);
   const tipoGuia = extractTipoGuia(text);
   
+  // Debug log para ajudar a identificar problemas de parsing
+  console.log('[ISS Parser] Resultado da extração de texto:', {
+    competencia,
+    vencimento,
+    valor,
+    linhaDigitavel: linhaDigitavel ? `${linhaDigitavel.substring(0, 12)}...` : null,
+    cnpj,
+    tipoGuia,
+    textLength: text.length,
+    primeiros200chars: text.substring(0, 200),
+  });
+  
   const result: ISSGuiaExtractedData = {
     competenciaMes: competencia.mes,
     competenciaAno: competencia.ano,
@@ -445,14 +466,22 @@ export function enhanceWithBarcodeData(
   if (guiaData.linhaDigitavel) {
     const barcodeData = parseBarcode(guiaData.linhaDigitavel);
     
+    console.log('[ISS Parser] Dados do barcode:', {
+      barcodeValor: barcodeData.valor,
+      barcodeVencimento: barcodeData.vencimento,
+      textoValor: guiaData.valor,
+      textoVencimento: guiaData.vencimento,
+    });
+    
     // VALOR: O barcode é a fonte mais confiável. Sempre preferir quando disponível.
     // O parser de texto pode capturar números errados (ex: inscrição municipal em vez de valor)
     if (barcodeData.valor && barcodeData.valor > 0) {
       guiaData.valor = barcodeData.valor;
     }
     
-    // VENCIMENTO: Usar barcode como fallback (texto geralmente é confiável para datas)
-    if (!guiaData.vencimento && barcodeData.vencimento) {
+    // VENCIMENTO: O barcode é a fonte mais confiável (assim como o valor).
+    // O texto pode capturar datas erradas ou não encontrar a data de vencimento.
+    if (barcodeData.vencimento) {
       guiaData.vencimento = barcodeData.vencimento;
     }
   }
