@@ -965,7 +965,15 @@ export const PaymentRequestsPage = () => {
     } catch (error: any) {
       console.error('Erro ao salvar rascunho:', error);
       const errorData = error?.response?.data;
-      toast.error(errorData?.message || 'Erro ao salvar rascunho');
+      // Mostrar erros detalhados de validação se existirem
+      if (errorData?.errors && Array.isArray(errorData.errors) && errorData.errors.length > 0) {
+        errorData.errors.forEach((err: any) => {
+          const fieldName = err.path ? err.path.split('.').pop() : 'Campo';
+          toast.error(`${fieldName}: ${err.message || 'Erro de validação'}`, { duration: 5000 });
+        });
+      } else {
+        toast.error(errorData?.message || 'Erro ao salvar rascunho');
+      }
     } finally {
       setIsSavingDraft(false);
     }
