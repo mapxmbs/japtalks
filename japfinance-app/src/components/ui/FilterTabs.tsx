@@ -57,6 +57,7 @@ export const FilterTabs = ({
         variant === 'default'
           ? 'rounded-xl border border-neutral-200 bg-white p-1 shadow-sm'
           : 'gap-2',
+        !stretch && 'gap-0.5',
         className,
       )}
     >
@@ -80,7 +81,7 @@ export const FilterTabs = ({
             onClick={() => handleChange(tab.id)}
             disabled={isChanging}
             className={clsx(
-              'text-sm font-semibold transition-colors duration-200',
+              'text-sm font-semibold transition-colors duration-200 whitespace-nowrap',
               stretch ? 'flex-1' : '',
               baseClasses,
               !isActive && inactiveClasses,

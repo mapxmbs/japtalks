@@ -1491,7 +1491,8 @@ export const PaymentRequestsPage = () => {
             tabs={STATUS_TABS}
             activeTab={statusFilter}
             onChange={(tabId) => setStatusFilter(tabId as StatusFilterKey)}
-            className="flex-1 min-w-[200px]"
+            className="flex-1 min-w-0 overflow-x-auto"
+            stretch={false}
           />
           <SearchBar
             value={searchTerm}
