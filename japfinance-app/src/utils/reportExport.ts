@@ -380,6 +380,7 @@ function getRequestTypeLabel(type: PaymentRequestType): string {
 
 function getStatusLabel(status: PaymentRequestStatus): string {
   const labels: Record<PaymentRequestStatus, string> = {
+    DRAFT: 'Rascunho',
     SUBMITTED: 'Submetida',
     BUDGET_APPROVED: 'Aprovada (Orçamento)',
     BUDGET_WARNING: 'Aviso (Orçamento)',
