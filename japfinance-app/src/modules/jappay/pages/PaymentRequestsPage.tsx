@@ -198,6 +198,7 @@ export const PaymentRequestsPage = () => {
   
   // Estados para guias de ISS (inline no formulário)
   const [issGuias, setIssGuias] = useState<ISSGuideItem[]>([]);
+  const [selectedISSType, setSelectedISSType] = useState<ISSType | null>(null);
 
   const {
     register,
@@ -257,16 +258,29 @@ export const PaymentRequestsPage = () => {
     const normalized = selectedItem.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     
     if (normalized.includes('ISS') && normalized.includes('PROPRIO')) {
-      return { type: 'ISS_PROPRIO' as ISSType, label: 'ISS Próprio (a recolher)' };
+      return { type: 'ISS_PROPRIO' as ISSType, label: 'ISS Próprio (a recolher)', isGeneric: false };
     }
     if (normalized.includes('ISS') && normalized.includes('RETIDO')) {
-      return { type: 'ISS_RETIDO' as ISSType, label: 'ISS Retido' };
+      return { type: 'ISS_RETIDO' as ISSType, label: 'ISS Retido', isGeneric: false };
+    }
+    // ISS genérico (sem especificar tipo) - usuário escolhe
+    if (normalized.includes('ISS') && !normalized.includes('PROPRIO') && !normalized.includes('RETIDO')) {
+      const resolvedType = selectedISSType || 'ISS_PROPRIO';
+      const resolvedLabel = selectedISSType === 'ISS_RETIDO' ? 'ISS Retido' : 'ISS Próprio (a recolher)';
+      return { type: resolvedType as ISSType, label: resolvedLabel, isGeneric: true };
     }
     return null;
-  }, [selectedItem]);
+  }, [selectedItem, selectedISSType]);
 
   // Flag para saber se é item de ISS
   const isISSItem = !!issItemInfo;
+
+  // Resetar selectedISSType quando mudar o item
+  useEffect(() => {
+    if (!issItemInfo?.isGeneric) {
+      setSelectedISSType(null);
+    }
+  }, [issItemInfo?.isGeneric]);
 
   // Atualizar valor automaticamente quando as guias de ISS mudarem
   useEffect(() => {
@@ -892,7 +906,7 @@ export const PaymentRequestsPage = () => {
       
       // Validação mínima para rascunho: item deve ser ISS
       const itemNorm = payload.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-      const isISS = (itemNorm.includes('ISS') && itemNorm.includes('PROPRIO')) || (itemNorm.includes('ISS') && itemNorm.includes('RETIDO'));
+      const isISS = itemNorm.includes('ISS');
       if (!isISS) {
         toast.error('Rascunho só está disponível para ISS');
         setIsSavingDraft(false);
@@ -902,14 +916,16 @@ export const PaymentRequestsPage = () => {
       // Preparar descrição com guias se houver
       let descricaoFinal = payload.description || '';
       let anexosIds = uploadedFiles.map((f) => f.id);
-      const isISSProprio = itemNorm.includes('ISS') && itemNorm.includes('PROPRIO');
+      const isISSProprioDraft = (itemNorm.includes('ISS') && itemNorm.includes('PROPRIO'))
+        || (itemNorm.includes('ISS') && selectedISSType === 'ISS_PROPRIO')
+        || (itemNorm.includes('ISS') && !selectedISSType); // Default é próprio
       
       if (issGuias.length > 0) {
-        const tipoISS = isISSProprio ? 'ISS Próprio' : 'ISS Retido';
+        const tipoISS = isISSProprioDraft ? 'ISS Próprio' : 'ISS Retido';
         const guiasDetalhes = issGuias.map((g, i) => {
           const mesLabel = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'][g.competenciaMes];
           const venc = g.vencimento ? new Date(g.vencimento + 'T12:00:00').toLocaleDateString('pt-BR') : 'N/D';
-          const pessoaTipoLabel = isISSProprio && g.pessoaTipo ? (g.pessoaTipo === 'PF' ? ' (PF)' : ' (PJ)') : '';
+          const pessoaTipoLabel = isISSProprioDraft && g.pessoaTipo ? (g.pessoaTipo === 'PF' ? ' (PF)' : ' (PJ)') : '';
           const unidadeLabel = g.expenseUnitId ? ` | Unidade: ${expenseUnits.find(u => u.id === g.expenseUnitId)?.name || g.expenseUnitId}` : '';
           return `${i + 1}.${pessoaTipoLabel} Comp: ${mesLabel}/${g.competenciaAno} | Valor: R$ ${g.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} | Venc: ${venc}${unidadeLabel}`;
         }).join('\n');
@@ -1076,11 +1092,12 @@ export const PaymentRequestsPage = () => {
         }
       }
 
-      // Validar guias de ISS se item for ISS PRÓPRIO ou ISS RETIDO
+      // Validar guias de ISS se item for ISS (próprio, retido ou genérico com tipo selecionado)
       const itemNormalizedForISS = payload.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-      const isISSProprio = itemNormalizedForISS.includes('ISS') && itemNormalizedForISS.includes('PROPRIO');
-      const isISSRetido = itemNormalizedForISS.includes('ISS') && itemNormalizedForISS.includes('RETIDO');
-      const isISSItem = isISSProprio || isISSRetido;
+      const isISSProprio = (itemNormalizedForISS.includes('ISS') && itemNormalizedForISS.includes('PROPRIO'))
+        || (itemNormalizedForISS.includes('ISS') && selectedISSType === 'ISS_PROPRIO');
+      const isISSRetido = (itemNormalizedForISS.includes('ISS') && itemNormalizedForISS.includes('RETIDO'))
+        || (itemNormalizedForISS.includes('ISS') && selectedISSType === 'ISS_RETIDO');
 
       if (isISSItem) {
         if (issGuias.length === 0) {
@@ -2202,8 +2219,8 @@ export const PaymentRequestsPage = () => {
             // Verificar se é departamento Fiscal Japurá ou Fiscal MSM
             const isFiscalJapura = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('JAPURA');
             const isFiscalMSM = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('MSM');
-            // Verificar se é item de ISS
-            const isISSItemLocal = itemNormalized.includes('ISS') && (itemNormalized.includes('PROPRIO') || itemNormalized.includes('RETIDO'));
+            // Verificar se é item de ISS (inclui ISS genérico, ISS Próprio e ISS Retido)
+            const isISSItemLocal = itemNormalized.includes('ISS');
             const shouldHideSupplierFields = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura);
             const shouldMakeSupplierOptional = isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isFiscalJapura || isFiscalMSM;
             const isUnaccountedExpense = watch('isUnaccountedExpense') || false;
@@ -2854,9 +2871,57 @@ export const PaymentRequestsPage = () => {
             )}
           </div>
 
-          {/* Seção de Guias de ISS - Aparece quando item é ISS PRÓPRIO ou ISS RETIDO */}
+          {/* Seção de Guias de ISS - Aparece quando item contém ISS */}
           {issItemInfo && (
             <div className="space-y-4 pb-4 border-b border-neutral-200">
+              {/* Seletor de tipo ISS - aparece quando o item é ISS genérico */}
+              {issItemInfo.isGeneric && (
+                <div className="space-y-3">
+                  <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider flex items-center gap-2">
+                    📋 Tipo de ISS
+                  </h3>
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedISSType('ISS_PROPRIO');
+                        // Limpar guias ao trocar tipo para evitar inconsistências
+                        if (selectedISSType && selectedISSType !== 'ISS_PROPRIO') setIssGuias([]);
+                      }}
+                      className={`flex-1 py-3 px-4 rounded-xl border-2 text-sm font-medium transition-all ${
+                        (!selectedISSType || selectedISSType === 'ISS_PROPRIO')
+                          ? 'border-amber-500 bg-amber-50 text-amber-800 shadow-sm'
+                          : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                      }`}
+                    >
+                      <div className="flex flex-col items-center gap-1">
+                        <span className="text-lg">🏢</span>
+                        <span>ISS Próprio</span>
+                        <span className="text-xs font-normal text-gray-500">(a recolher)</span>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedISSType('ISS_RETIDO');
+                        // Limpar guias ao trocar tipo para evitar inconsistências
+                        if (selectedISSType && selectedISSType !== 'ISS_RETIDO') setIssGuias([]);
+                      }}
+                      className={`flex-1 py-3 px-4 rounded-xl border-2 text-sm font-medium transition-all ${
+                        selectedISSType === 'ISS_RETIDO'
+                          ? 'border-orange-500 bg-orange-50 text-orange-800 shadow-sm'
+                          : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                      }`}
+                    >
+                      <div className="flex flex-col items-center gap-1">
+                        <span className="text-lg">📄</span>
+                        <span>ISS Retido</span>
+                        <span className="text-xs font-normal text-gray-500">(retido na fonte)</span>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              )}
               <ISSGuidesList
                 issType={issItemInfo.type}
                 guias={issGuias}

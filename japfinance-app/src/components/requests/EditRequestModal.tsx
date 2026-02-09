@@ -54,6 +54,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
   
   // Estado para guias de ISS
   const [issGuias, setIssGuias] = useState<ISSGuideItem[]>([]);
+  const [selectedISSType, setSelectedISSType] = useState<ISSType | null>(null);
 
   const {
     register,
@@ -100,21 +101,29 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
   // Verificar se é "Compras e gastos 2025"
   const isComprasGastos2025 = request?.expenseType === 'Compras e gastos 2025';
 
-  // Detectar se é item de ISS
+  // Detectar se é item de ISS (inclui ISS genérico)
   const watchedItem = watch('item');
   const isISSItem = useMemo(() => {
     const normalized = watchedItem?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-    return (normalized.includes('ISS') && normalized.includes('PROPRIO')) || 
-           (normalized.includes('ISS') && normalized.includes('RETIDO'));
+    return normalized.includes('ISS');
   }, [watchedItem]);
+
+  // Verificar se é ISS genérico (sem Próprio/Retido no nome)
+  const isISSGeneric = useMemo(() => {
+    if (!isISSItem) return false;
+    const normalized = watchedItem?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+    return !normalized.includes('PROPRIO') && !normalized.includes('RETIDO');
+  }, [isISSItem, watchedItem]);
 
   const issType: ISSType | null = useMemo(() => {
     if (!isISSItem) return null;
     const normalized = watchedItem?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
     if (normalized.includes('ISS') && normalized.includes('PROPRIO')) return 'ISS_PROPRIO';
     if (normalized.includes('ISS') && normalized.includes('RETIDO')) return 'ISS_RETIDO';
+    // ISS genérico: usar tipo selecionado ou default ISS_PROPRIO
+    if (isISSGeneric) return selectedISSType || 'ISS_PROPRIO';
     return null;
-  }, [isISSItem, watchedItem]);
+  }, [isISSItem, isISSGeneric, watchedItem, selectedISSType]);
 
   // Função para aplicar máscara de CNPJ
   const applyCnpjMask = (value: string): string => {
@@ -192,7 +201,17 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
       
       // Parse de guias ISS da descrição existente
       const itemNorm = request.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-      const isISS = (itemNorm.includes('ISS') && itemNorm.includes('PROPRIO')) || (itemNorm.includes('ISS') && itemNorm.includes('RETIDO'));
+      const isISS = itemNorm.includes('ISS');
+      
+      // Detectar tipo ISS da descrição (para ISS genérico)
+      if (isISS && request.description) {
+        const descNorm = request.description.toLowerCase();
+        if (descNorm.includes('iss próprio') || descNorm.includes('iss proprio')) {
+          setSelectedISSType('ISS_PROPRIO');
+        } else if (descNorm.includes('iss retido')) {
+          setSelectedISSType('ISS_RETIDO');
+        }
+      }
       
       if (isISS && request.description) {
         const MESES_MAP: Record<string, number> = { 'Jan': 1, 'Fev': 2, 'Mar': 3, 'Abr': 4, 'Mai': 5, 'Jun': 6, 'Jul': 7, 'Ago': 8, 'Set': 9, 'Out': 10, 'Nov': 11, 'Dez': 12 };
@@ -878,6 +897,42 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
             {/* Seção de Guias ISS - aparece quando item é ISS */}
             {isISSItem && issType && (
               <div className="space-y-2">
+                {/* Seletor de tipo ISS - aparece quando item é ISS genérico */}
+                {isISSGeneric && (
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-700">Tipo de ISS</label>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedISSType('ISS_PROPRIO');
+                          if (selectedISSType && selectedISSType !== 'ISS_PROPRIO') setIssGuias([]);
+                        }}
+                        className={`flex-1 py-2.5 px-3 rounded-lg border-2 text-sm font-medium transition-all ${
+                          (!selectedISSType || selectedISSType === 'ISS_PROPRIO')
+                            ? 'border-amber-500 bg-amber-50 text-amber-800'
+                            : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                        }`}
+                      >
+                        🏢 ISS Próprio
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedISSType('ISS_RETIDO');
+                          if (selectedISSType && selectedISSType !== 'ISS_RETIDO') setIssGuias([]);
+                        }}
+                        className={`flex-1 py-2.5 px-3 rounded-lg border-2 text-sm font-medium transition-all ${
+                          selectedISSType === 'ISS_RETIDO'
+                            ? 'border-orange-500 bg-orange-50 text-orange-800'
+                            : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                        }`}
+                      >
+                        📄 ISS Retido
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <ISSGuidesList
                   issType={issType}
                   guias={issGuias}
