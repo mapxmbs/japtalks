@@ -601,21 +601,40 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
   }
 
   if ('dueStart' in filters || 'dueEnd' in filters) {
-    where.dueDate = {};
+    // Filtrar por data de vencimento: considerar tanto o dueDate da request
+    // quanto as datas de vencimento das parcelas (installments)
+    const dueDateFilter: Prisma.DateTimeFilter = {};
+    const installmentDueDateFilter: Prisma.DateTimeFilter = {};
     
-    // Usar utilitário de data que evita problemas de timezone (mesma lógica do frontend)
     if ('dueStart' in filters && filters.dueStart) {
       const adjustedStart = adjustToStartOfDay(filters.dueStart);
       if (adjustedStart) {
-        where.dueDate.gte = adjustedStart;
+        dueDateFilter.gte = adjustedStart;
+        installmentDueDateFilter.gte = adjustedStart;
       }
     }
     
     if ('dueEnd' in filters && filters.dueEnd) {
       const adjustedEnd = adjustToEndOfDay(filters.dueEnd);
       if (adjustedEnd) {
-        where.dueDate.lte = adjustedEnd;
+        dueDateFilter.lte = adjustedEnd;
+        installmentDueDateFilter.lte = adjustedEnd;
       }
+    }
+
+    // Usar AND para combinar com outros filtros (ex: search).
+    // Dentro do AND, usar OR para: dueDate da request OU dueDate de alguma parcela
+    const dateCondition: Prisma.PaymentRequestWhereInput = {
+      OR: [
+        { dueDate: dueDateFilter },
+        { installments: { some: { dueDate: installmentDueDateFilter } } }
+      ]
+    };
+
+    if (where.AND) {
+      (where.AND as Prisma.PaymentRequestWhereInput[]).push(dateCondition);
+    } else {
+      where.AND = [dateCondition];
     }
   }
 
