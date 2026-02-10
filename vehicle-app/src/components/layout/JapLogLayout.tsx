@@ -1,4 +1,4 @@
-import { ReactNode, useMemo } from 'react';
+import { ReactNode, useMemo, useRef, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ModuleSidebar } from './ModuleSidebar';
 import { Topbar } from './Topbar';
@@ -45,6 +45,11 @@ const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
 
 export const JapLogLayout = ({ children, user }: JapLogLayoutProps) => {
   const location = useLocation();
+  const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+  }, [location.pathname]);
 
   const current = useMemo(() => {
     const entries = Object.entries(PAGE_METADATA)
@@ -59,7 +64,7 @@ export const JapLogLayout = ({ children, user }: JapLogLayoutProps) => {
       <ModuleSidebar />
       <div className="flex min-h-screen flex-1 flex-col min-w-0">
         <Topbar title={current.title} subtitle={current.subtitle} user={user} />
-        <main className="flex-1 overflow-y-auto px-4 sm:px-6 md:px-8 lg:px-10 pb-8 md:pb-16 pt-6 md:pt-10">
+        <main ref={mainRef} className="flex-1 overflow-y-auto px-4 sm:px-6 md:px-8 lg:px-10 pb-8 md:pb-16 pt-6 md:pt-10">
           <div className="mx-auto w-full max-w-6xl space-y-6 md:space-y-8">{children}</div>
         </main>
       </div>

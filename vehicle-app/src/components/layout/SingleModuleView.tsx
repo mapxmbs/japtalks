@@ -46,9 +46,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
       </div>
       {routes.map((route) => {
         const RouteIcon = ROUTE_ICONS[route.to] ?? FileText;
-        const isActive =
-          location.pathname === route.to ||
-          (route.to !== `/${module.id}` && location.pathname.startsWith(route.to));
+        const isActive = location.pathname === route.to;
         const hasAccess = route.hasAccess !== false;
 
         if (!hasAccess) {
@@ -74,9 +72,10 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
           <NavLink
             key={route.to}
             to={route.to}
+            end
             onClick={onNavigate}
-            className={({ isActive: navIsActive }) => {
-              const active = navIsActive || isActive;
+            className={() => {
+              const active = isActive;
               return clsx(
                 'group relative block w-full rounded-lg border-2 transition-all duration-200 p-4',
                 'hover:shadow-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2',

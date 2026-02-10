@@ -12,7 +12,7 @@ export const FleetMapPreview: React.FC = () => {
   return (
     <div className="bg-white rounded-xl shadow-card border border-gray-200 overflow-hidden">
       {/* Header */}
-      <div className="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+      <div className="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-white">
         <div className="flex items-center gap-2">
           <Globe className="w-5 h-5 text-gray-500" />
           <h3 className="font-semibold text-gray-900">Visão Geral da Frota</h3>

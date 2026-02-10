@@ -1,0 +1,123 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { FleetKpiCards } from '@/components/fleet/FleetKpiCards';
+import { FleetGrid } from '@/components/fleet/FleetGrid';
+import { Button } from '@/components/ui/Button';
+import { Plus, Search, Filter } from 'lucide-react';
+import { Vehicle, Maintenance } from '@/types/vehicle';
+import toast from 'react-hot-toast';
+import { vehicleApi } from '@/services/vehicleApi';
+
+interface JapFleetFrotaPageProps {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    role: string;
+  };
+}
+
+export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) => {
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [maintenances, setMaintenances] = useState<Maintenance[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+
+  const loadData = async () => {
+    setIsLoading(true);
+    try {
+      const [vehiclesList, maintenancesList] = await Promise.all([
+        vehicleApi.listVehicles({ limit: 500 }),
+        vehicleApi.listMaintenances({ limit: 500 }),
+      ]);
+      setVehicles(vehiclesList);
+      setMaintenances(maintenancesList);
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao carregar dados');
+      setVehicles([]);
+      setMaintenances([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const maintenanceMap = useMemo(() => {
+    const map = new Map<string, Maintenance>();
+    const sorted = [...maintenances].sort(
+      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+    );
+    for (const m of sorted) {
+      if (!map.has(m.vehicleId)) {
+        map.set(m.vehicleId, m);
+      }
+    }
+    return map;
+  }, [maintenances]);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-24">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-japhub-gray-dark mx-auto" />
+          <p className="mt-4 text-japhub-gray-medium">Carregando...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-7xl mx-auto space-y-8">
+      {/* Header */}
+      <div>
+        <h2 className="text-2xl font-bold text-gray-900">Frota de Veículos</h2>
+        <p className="text-sm text-gray-500 mt-1">
+          Gerencie os caminhões, status e histórico da frota.
+        </p>
+      </div>
+
+      {/* Search + Actions */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="relative w-full md:w-96">
+          <Search className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Buscar veículo por placa, marca ou modelo..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 text-sm shadow-sm transition"
+          />
+        </div>
+        <div className="flex gap-3">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="bg-white border border-gray-300 text-gray-700 py-2.5 pl-3 pr-8 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer shadow-sm"
+          >
+            <option value="all">Todos os status</option>
+            <option value="active">Ativos</option>
+            <option value="maintenance">Em Manutenção</option>
+            <option value="inactive">Inativos</option>
+          </select>
+          <Button variant="success" icon={Plus}>
+            Novo Veículo
+          </Button>
+        </div>
+      </div>
+
+      {/* KPI Cards */}
+      <FleetKpiCards vehicles={vehicles} maintenances={maintenances} />
+
+      {/* Fleet Grid */}
+      <FleetGrid
+        vehicles={vehicles}
+        maintenanceMap={maintenanceMap}
+        searchTerm={searchTerm}
+        statusFilter={statusFilter}
+      />
+    </div>
+  );
+};

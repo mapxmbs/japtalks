@@ -22,6 +22,7 @@ const MODULES: Module[] = [
     hasAccess: true,
     routes: [
       { to: '/japfleet', label: 'Resumo', description: 'Visão geral da frota e manutenções', hasAccess: true },
+      { to: '/japfleet/fleet', label: 'Frota de Veículos', description: 'Gerenciar caminhões e status', hasAccess: true },
       { to: '/japfleet/maintenance', label: 'Manutenções', description: 'Controle e histórico de manutenção', hasAccess: true },
       { to: '/japfleet/preventive', label: 'Próximas revisões', description: 'Planos preventivos e alertas', hasAccess: true },
       { to: '/japfleet/fuel', label: 'Combustível', description: 'Abastecimentos e Veloe Go', hasAccess: true },

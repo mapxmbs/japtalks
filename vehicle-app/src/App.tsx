@@ -1,15 +1,25 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { JapLogLayout } from './components/layout/JapLogLayout';
 import { ModuleSelectorPage } from './pages/ModuleSelectorPage';
 import { JapFleetResumoPage } from './pages/JapFleetResumoPage';
 import { VehicleMaintenance } from './pages/VehicleMaintenance';
 import { JapFleetPreventivePage } from './pages/JapFleetPreventivePage';
 import { JapFleetFuelPage } from './pages/JapFleetFuelPage';
+import { JapFleetFrotaPage } from './pages/JapFleetFrotaPage';
 import { JapFleetMapPage } from './pages/JapFleetMapPage';
 import { ComingSoonPage } from './pages/ComingSoonPage';
 import { useAuthGuard } from './hooks/useAuthGuard';
 import { LoadingView } from './components/ui/LoadingView';
 import { AccessDenied } from './components/ui/AccessDenied';
+
+const ScrollToTop = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+};
 
 const App = () => {
   const { isReady, user, error } = useAuthGuard();
@@ -23,7 +33,9 @@ const App = () => {
   }
 
   return (
-    <Routes>
+    <>
+      <ScrollToTop />
+      <Routes>
       <Route path="/modules" element={<ModuleSelectorPage />} />
       <Route
         path="*"
@@ -32,6 +44,7 @@ const App = () => {
             <Routes>
               <Route path="/" element={<Navigate to="/modules" replace />} />
               <Route path="/japfleet" element={<JapFleetResumoPage user={user} />} />
+              <Route path="/japfleet/fleet" element={<JapFleetFrotaPage user={user} />} />
               <Route path="/japfleet/maintenance" element={<VehicleMaintenance user={user} />} />
               <Route path="/japfleet/preventive" element={<JapFleetPreventivePage />} />
               <Route path="/japfleet/fuel" element={<JapFleetFuelPage />} />
@@ -45,6 +58,7 @@ const App = () => {
         }
       />
     </Routes>
+    </>
   );
 };
 
