@@ -2844,7 +2844,7 @@ export const PaymentRequestsPage = () => {
                   <label className="flex flex-col gap-1 text-sm">
                     <span className="flex items-center gap-2">
                       Data de Vencimento *
-                      <Tooltip content="Data de vencimento do débito automático. O pagamento vai direto para PENDENTE DE PAGAMENTO para consulta no banco." />
+                      <Tooltip content="Data de vencimento do débito automático. A solicitação seguirá o fluxo normal de aprovação (compliance → programação → pagamento)." />
                     </span>
                     <input
                       type="date"
