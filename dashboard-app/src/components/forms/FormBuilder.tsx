@@ -23,6 +23,7 @@ import { FieldProperties } from './FieldProperties';
 import { FormPreview } from './FormPreview';
 import { LogicOverview } from './LogicOverview';
 import { IntegrationsTab } from './IntegrationsTab';
+import { FormSettingsPanel } from './FormSettingsPanel';
 import { 
   Save, 
   Eye, 
@@ -775,201 +776,13 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
           )}
 
           {activeTab === 'settings' && (
-            <div className="flex-1 overflow-y-auto formbuilder-scroll bg-gray-50">
-              <div className="max-w-3xl mx-auto py-8 px-6">
-                <div className="mb-6">
-                  <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                    <Settings className="h-5 w-5 text-blue-600" />
-                    Configurações
-                  </h2>
-                  <p className="text-sm text-gray-500 mt-0.5">
-                    Opções gerais e comportamento do formulário
-                  </p>
-                </div>
-
-                <div className="space-y-5">
-                  {/* Publicação */}
-                  {initialForm?.id && (
-                    <div className="bg-white rounded-xl border border-gray-200 p-5">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                            settings.status === 'PUBLISHED' ? 'bg-emerald-50' : 'bg-gray-100'
-                          }`}>
-                            <CheckCircle2 className={`h-5 w-5 ${
-                              settings.status === 'PUBLISHED' ? 'text-emerald-600' : 'text-gray-400'
-                            }`} />
-                          </div>
-                          <div>
-                            <h3 className="text-sm font-semibold text-gray-900">Status</h3>
-                            <p className="text-xs text-gray-500">
-                              {settings.status === 'PUBLISHED' 
-                                ? 'Publicado e recebendo submissões' 
-                                : 'Rascunho - não visível para usuários'
-                              }
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          onClick={handlePublishToggle}
-                          disabled={isSaving}
-                          className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                            settings.status === 'PUBLISHED'
-                              ? 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                              : 'bg-emerald-600 text-white hover:bg-emerald-700'
-                          }`}
-                        >
-                          {isSaving ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : settings.status === 'PUBLISHED' ? 'Despublicar' : 'Publicar'}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                  
-                  {/* Informações Básicas */}
-                  <div className="bg-white rounded-xl border border-gray-200 p-5">
-                    <h3 className="text-sm font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                      <FileText className="h-4 w-4 text-blue-600" />
-                      Informações Básicas
-                    </h3>
-                    
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                          Título <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={settings.title}
-                          onChange={(e) => updateSetting('title', e.target.value)}
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                          placeholder="Título do formulário"
-                        />
-                      </div>
-                      
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                          Descrição
-                        </label>
-                        <textarea
-                          value={settings.description}
-                          onChange={(e) => updateSetting('description', e.target.value)}
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all resize-none"
-                          rows={2}
-                          placeholder="Descreva o formulário"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Mensagens */}
-                  <div className="bg-white rounded-xl border border-gray-200 p-5">
-                    <h3 className="text-sm font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                      Mensagens
-                    </h3>
-                    
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                          Mensagem de Sucesso
-                        </label>
-                        <textarea
-                          value={settings.thankYouMessage}
-                          onChange={(e) => updateSetting('thankYouMessage', e.target.value)}
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all resize-none"
-                          rows={2}
-                          placeholder="Mensagem após envio"
-                        />
-                      </div>
-                      
-                      <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                          Texto do Botão
-                        </label>
-                        <input
-                          type="text"
-                          value={settings.submitButtonText}
-                          onChange={(e) => updateSetting('submitButtonText', e.target.value)}
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                          placeholder="Enviar"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Comportamento */}
-                  <div className="bg-white rounded-xl border border-gray-200 p-5">
-                    <h3 className="text-sm font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                      <Settings className="h-4 w-4 text-orange-600" />
-                      Comportamento
-                    </h3>
-                    
-                    <div className="space-y-3">
-                      {[
-                        { 
-                          key: 'allowMultipleSubmissions' as const,
-                          label: 'Múltiplas submissões',
-                          desc: 'Permitir enviar várias vezes'
-                        },
-                        { 
-                          key: 'requireAuthentication' as const,
-                          label: 'Exigir autenticação',
-                          desc: 'Apenas usuários logados'
-                        },
-                        { 
-                          key: 'showProgressBar' as const,
-                          label: 'Barra de progresso',
-                          desc: 'Mostrar progresso de preenchimento'
-                        },
-                      ].map(item => (
-                        <label key={item.key} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors">
-                          <div>
-                            <span className="text-sm font-medium text-gray-700 block">{item.label}</span>
-                            <span className="text-xs text-gray-500">{item.desc}</span>
-                          </div>
-                          <div className="relative">
-                            <input
-                              type="checkbox"
-                              checked={settings[item.key] as boolean}
-                              onChange={(e) => updateSetting(item.key, e.target.checked)}
-                              className="sr-only peer"
-                            />
-                            <div className="w-9 h-5 bg-gray-300 rounded-full peer-checked:bg-blue-600 peer-focus:ring-2 peer-focus:ring-blue-500/20 transition-colors"></div>
-                            <div className="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow-sm peer-checked:translate-x-4 transition-transform"></div>
-                          </div>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Redirecionamento */}
-                  <div className="bg-white rounded-xl border border-gray-200 p-5">
-                    <h3 className="text-sm font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                      <Settings className="h-4 w-4 text-violet-600" />
-                      Redirecionamento
-                    </h3>
-                    
-                    <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                        URL após envio
-                      </label>
-                      <input
-                        type="url"
-                        value={settings.redirectUrl}
-                        onChange={(e) => updateSetting('redirectUrl', e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                        placeholder="https://exemplo.com/obrigado"
-                      />
-                      <p className="text-xs text-gray-400 mt-1.5">
-                        Redirecionar após envio (opcional)
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <FormSettingsPanel
+              settings={settings}
+              updateSetting={updateSetting}
+              handlePublishToggle={handlePublishToggle}
+              isSaving={isSaving}
+              initialForm={initialForm}
+            />
           )}
         </div>
 
