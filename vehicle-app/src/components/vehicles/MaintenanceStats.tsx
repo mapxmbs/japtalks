@@ -1,8 +1,7 @@
 import React from 'react'
-import { Vehicle, Maintenance } from '../../types/vehicle'
-import { Card } from '../ui/Card'
+import { Vehicle, Maintenance } from '@/types/vehicle'
 import { DollarSign, Wrench, Calendar, AlertTriangle } from 'lucide-react'
-import { StatsCard } from '../ui/StatsCard'
+import { StatsCard } from '@/components/ui/StatsCard'
 
 interface MaintenanceStatsProps {
   vehicles: Vehicle[]

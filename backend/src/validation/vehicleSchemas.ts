@@ -63,6 +63,8 @@ export const CreateMaintenanceSchema = z.object({
   maintenanceType: maintenanceTypeEnum,
   scheduledDate: z.coerce.date().optional(),
   startDate: z.coerce.date().optional(),
+  completedDate: z.coerce.date().optional(),
+  status: maintenanceStatusEnum.optional(),
   mileageAtService: z.coerce.number().nonnegative().optional(),
   serviceProvider: z.string().max(200).optional(),
   serviceProviderCnpj: z.string().refine((val) => {

@@ -1,9 +1,9 @@
 import React from 'react'
-import { Maintenance } from '../../types/vehicle'
-import { Card } from '../ui/Card'
+import { Maintenance } from '@/types/vehicle'
+import { Card } from '@/components/ui/Card'
 import { History, Calendar, DollarSign, Wrench, Package } from 'lucide-react'
 import { format } from 'date-fns'
-import { Badge } from '../ui/Badge'
+import { Badge } from '@/components/ui/Badge'
 
 interface MaintenanceHistoryProps {
   maintenances: Maintenance[]

@@ -1,0 +1,31 @@
+import React from 'react';
+import { FleetMapPreview } from '../components/resumo/FleetMapPreview';
+import { ResumoKpiCards } from '../components/resumo/ResumoKpiCards';
+import { MaintenanceCostChart } from '../components/resumo/MaintenanceCostChart';
+import { FuelEfficiencyChart } from '../components/resumo/FuelEfficiencyChart';
+import { RecentAlerts } from '../components/resumo/RecentAlerts';
+
+interface JapFleetResumoPageProps {
+  user: { id: string; name?: string; email?: string };
+}
+
+export const JapFleetResumoPage: React.FC<JapFleetResumoPageProps> = () => {
+  return (
+    <div className="space-y-6">
+      {/* Fleet Map Preview */}
+      <FleetMapPreview />
+
+      {/* KPI Cards */}
+      <ResumoKpiCards />
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <MaintenanceCostChart />
+        <FuelEfficiencyChart />
+      </div>
+
+      {/* Recent Alerts */}
+      <RecentAlerts />
+    </div>
+  );
+};

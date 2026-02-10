@@ -120,7 +120,8 @@ export const APP_CONFIG = {
   DASHBOARD_URL: getEnvVar('VITE_DASHBOARD_URL', 'REACT_APP_DASHBOARD_URL', 'http://localhost:5173'),
   SUBMISSION_URL: getEnvVar('VITE_SUBMISSION_URL', 'REACT_APP_SUBMISSION_URL', 'http://localhost:5174'),
   JAPFINANCE_URL: getEnvVar('VITE_JAPFINANCE_URL', 'REACT_APP_JAPFINANCE_URL', 'http://localhost:5176'),
-  
+  VEHICLE_URL: getEnvVar('VITE_VEHICLE_URL', 'REACT_APP_VEHICLE_URL', 'http://localhost:5177'),
+
   // Ambiente
   ENVIRONMENT: detectEnv(),
   IS_PRODUCTION: detectEnv() === 'production',
@@ -184,6 +185,13 @@ export const redirectTo = {
    */
   japfinance: (): void => {
     window.location.href = APP_CONFIG.JAPFINANCE_URL;
+  },
+
+  /**
+   * Redireciona para o Vehicle App
+   */
+  vehicle: (): void => {
+    window.location.href = APP_CONFIG.VEHICLE_URL;
   },
 };
 
@@ -281,6 +289,49 @@ export const apiUrl = {
   audit: {
     log: () => apiUrl.build('/audit'),
   },
+
+  /**
+   * URLs de veículos e manutenções (JapLog / JapFleet)
+   */
+  vehicles: {
+    list: (params?: string) => apiUrl.build('/vehicles' + (params ? `?${params}` : '')),
+    stats: () => apiUrl.build('/vehicles/stats'),
+    get: (id: string) => apiUrl.build(`/vehicles/${id}`),
+    create: () => apiUrl.build('/vehicles'),
+    update: (id: string) => apiUrl.build(`/vehicles/${id}`),
+    updateMileage: (id: string) => apiUrl.build(`/vehicles/${id}/mileage`),
+    delete: (id: string) => apiUrl.build(`/vehicles/${id}`),
+  },
+  maintenances: {
+    list: (params?: string) => apiUrl.build('/maintenances' + (params ? `?${params}` : '')),
+    stats: (vehicleId?: string) => apiUrl.build('/maintenances/stats' + (vehicleId ? `?vehicleId=${vehicleId}` : '')),
+    history: (vehicleId: string, params?: string) => apiUrl.build(`/maintenances/history/${vehicleId}` + (params ? `?${params}` : '')),
+    get: (id: string) => apiUrl.build(`/maintenances/${id}`),
+    create: () => apiUrl.build('/maintenances'),
+    update: (id: string) => apiUrl.build(`/maintenances/${id}`),
+    delete: (id: string) => apiUrl.build(`/maintenances/${id}`),
+  },
+  fuelEntries: {
+    list: (params?: string) => apiUrl.build('/fuel-entries' + (params ? `?${params}` : '')),
+    stats: (vehicleId?: string) => apiUrl.build('/fuel-entries/stats' + (vehicleId ? `?vehicleId=${vehicleId}` : '')),
+    create: () => apiUrl.build('/fuel-entries'),
+  },
+  vehicleLocations: {
+    latest: () => apiUrl.build('/vehicle-locations/latest'),
+    list: (vehicleId: string, params?: string) => apiUrl.build(`/vehicle-locations/${vehicleId}` + (params ? `?${params}` : '')),
+    create: (vehicleId: string) => apiUrl.build(`/vehicle-locations/${vehicleId}`),
+  },
+  preventivePlans: {
+    list: (vehicleId?: string) => apiUrl.build('/preventive-plans' + (vehicleId ? `?vehicleId=${vehicleId}` : '')),
+    nextDue: (vehicleId?: string) => apiUrl.build('/preventive-plans/next-due' + (vehicleId ? `?vehicleId=${vehicleId}` : '')),
+    create: () => apiUrl.build('/preventive-plans'),
+    update: (id: string) => apiUrl.build(`/preventive-plans/${id}`),
+    delete: (id: string) => apiUrl.build(`/preventive-plans/${id}`),
+  },
+  vehicleCheckIns: {
+    list: (vehicleId: string) => apiUrl.build(`/vehicle-check-ins/${vehicleId}`),
+    create: (vehicleId: string) => apiUrl.build(`/vehicle-check-ins/${vehicleId}`),
+  },
 };
 
 /**
@@ -335,6 +386,7 @@ if (APP_CONFIG.IS_DEVELOPMENT) {
     dashboardUrl: APP_CONFIG.DASHBOARD_URL,
     submissionUrl: APP_CONFIG.SUBMISSION_URL,
     japfinanceUrl: APP_CONFIG.JAPFINANCE_URL,
+    vehicleUrl: APP_CONFIG.VEHICLE_URL,
   });
 }
 

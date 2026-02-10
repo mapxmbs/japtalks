@@ -1,8 +1,8 @@
 import React from 'react'
-import { Vehicle } from '../../types/vehicle'
-import { Card } from '../ui/Card'
+import { Vehicle } from '@/types/vehicle'
+import { Card } from '@/components/ui/Card'
 import { Truck, AlertCircle, Wrench } from 'lucide-react'
-import { Badge } from '../ui/Badge'
+import { Badge } from '@/components/ui/Badge'
 
 interface VehicleListProps {
   vehicles: Vehicle[]

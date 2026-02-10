@@ -1,17 +1,24 @@
 import React, { useState, useEffect } from 'react'
-import { useAuth } from '../contexts/AuthContext'
-import { Sidebar } from '../components/dashboard/Sidebar'
-import { VehicleList } from '../components/vehicles/VehicleList'
-import { MaintenanceHistory } from '../components/vehicles/MaintenanceHistory'
-import { MaintenanceForm } from '../components/vehicles/MaintenanceForm'
-import { MaintenanceStats } from '../components/vehicles/MaintenanceStats'
-import { Button } from '../components/ui/Button'
+import { VehicleList } from '@/components/vehicles/VehicleList'
+import { MaintenanceHistory } from '@/components/vehicles/MaintenanceHistory'
+import { MaintenanceForm } from '@/components/vehicles/MaintenanceForm'
+import { MaintenanceStats } from '@/components/vehicles/MaintenanceStats'
+import { Button } from '@/components/ui/Button'
 import { Plus, Search } from 'lucide-react'
-import { Vehicle, Maintenance, MaintenanceFormData } from '../types/vehicle'
+import { Vehicle, Maintenance, MaintenanceFormData } from '@/types/vehicle'
 import toast from 'react-hot-toast'
+import { vehicleApi } from '@/services/vehicleApi'
 
-export const VehicleMaintenance: React.FC = () => {
-  const { user } = useAuth()
+interface VehicleMaintenanceProps {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    role: string;
+  };
+}
+
+export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) => {
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
   const [maintenances, setMaintenances] = useState<Maintenance[]>([])
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | undefined>()
@@ -19,169 +26,44 @@ export const VehicleMaintenance: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('')
   const [isLoading, setIsLoading] = useState(true)
 
-  // Dados mockados para demonstração (MVP sem backend)
-  useEffect(() => {
-    // Simular carregamento
-    setTimeout(() => {
-      const mockVehicles: Vehicle[] = [
-        {
-          id: '1',
-          plate: 'ABC-1234',
-          brand: 'Volkswagen',
-          model: 'Amarok',
-          year: 2020,
-          color: 'Branco',
-          currentMileage: 45000,
-          status: 'active',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-        {
-          id: '2',
-          plate: 'XYZ-5678',
-          brand: 'Ford',
-          model: 'Ranger',
-          year: 2019,
-          color: 'Preto',
-          currentMileage: 62000,
-          status: 'active',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-        {
-          id: '3',
-          plate: 'DEF-9012',
-          brand: 'Toyota',
-          model: 'Hilux',
-          year: 2021,
-          color: 'Prata',
-          currentMileage: 28000,
-          status: 'maintenance',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-      ]
-
-      const mockMaintenances: Maintenance[] = [
-        {
-          id: '1',
-          vehicleId: '1',
-          vehicle: mockVehicles[0],
-          date: new Date(2024, 0, 15).toISOString(),
-          mileage: 40000,
-          type: 'preventive',
-          description: 'Troca de óleo, filtros e revisão geral',
-          serviceProvider: 'Oficina Central',
-          totalCost: 850.00,
-          warrantyExpiry: new Date(2024, 6, 15).toISOString(),
-          warrantyMonths: 6,
-          parts: [
-            {
-              id: '1',
-              maintenanceId: '1',
-              name: 'Óleo Motor',
-              partNumber: 'VW-12345',
-              quantity: 1,
-              unitPrice: 120.00,
-              totalPrice: 120.00,
-              warrantyMonths: 6,
-            },
-            {
-              id: '2',
-              maintenanceId: '1',
-              name: 'Filtro de Óleo',
-              partNumber: 'VW-67890',
-              quantity: 1,
-              unitPrice: 45.00,
-              totalPrice: 45.00,
-            },
-          ],
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-        {
-          id: '2',
-          vehicleId: '2',
-          vehicle: mockVehicles[1],
-          date: new Date(2024, 1, 20).toISOString(),
-          mileage: 60000,
-          type: 'corrective',
-          description: 'Substituição de pastilhas de freio dianteiras',
-          serviceProvider: 'Auto Peças Silva',
-          totalCost: 450.00,
-          warrantyExpiry: new Date(2024, 7, 20).toISOString(),
-          warrantyMonths: 6,
-          parts: [
-            {
-              id: '3',
-              maintenanceId: '2',
-              name: 'Pastilhas de Freio',
-              partNumber: 'FP-98765',
-              quantity: 2,
-              unitPrice: 180.00,
-              totalPrice: 360.00,
-              warrantyMonths: 6,
-            },
-          ],
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-        {
-          id: '3',
-          vehicleId: '1',
-          vehicle: mockVehicles[0],
-          date: new Date(2024, 2, 10).toISOString(),
-          mileage: 42000,
-          type: 'inspection',
-          description: 'Inspeção veicular anual',
-          serviceProvider: 'DETRAN',
-          totalCost: 150.00,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-      ]
-
-      setVehicles(mockVehicles)
-      setMaintenances(mockMaintenances)
+  const loadData = async () => {
+    setIsLoading(true)
+    try {
+      const [vehiclesList, maintenancesList] = await Promise.all([
+        vehicleApi.listVehicles({ limit: 500 }),
+        vehicleApi.listMaintenances({ limit: 500 }),
+      ])
+      setVehicles(vehiclesList)
+      setMaintenances(maintenancesList)
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao carregar dados')
+      setVehicles([])
+      setMaintenances([])
+    } finally {
       setIsLoading(false)
-    }, 500)
+    }
+  }
+
+  useEffect(() => {
+    loadData()
   }, [])
 
-  const handleSubmitMaintenance = (data: MaintenanceFormData) => {
-    // Simular criação de manutenção (sem backend)
-    const newMaintenance: Maintenance = {
-      id: Date.now().toString(),
-      vehicleId: data.vehicleId,
-      vehicle: vehicles.find((v) => v.id === data.vehicleId),
-      date: data.date,
-      mileage: data.mileage,
-      type: data.type,
-      description: data.description,
-      serviceProvider: data.serviceProvider,
-      totalCost: data.totalCost,
-      warrantyExpiry: data.warrantyExpiry,
-      warrantyMonths: data.warrantyMonths,
-      parts: data.parts.map((part, index) => ({
-        id: `${Date.now()}-${index}`,
-        maintenanceId: Date.now().toString(),
-        ...part,
-      })),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    }
-
-    setMaintenances([newMaintenance, ...maintenances])
-
-    // Atualizar quilometragem do veículo
-    setVehicles(
-      vehicles.map((v) =>
-        v.id === data.vehicleId
-          ? { ...v, currentMileage: data.mileage, updatedAt: new Date().toISOString() }
-          : v
+  const handleSubmitMaintenance = async (data: MaintenanceFormData) => {
+    try {
+      const newMaintenance = await vehicleApi.createMaintenance(data)
+      setMaintenances([newMaintenance, ...maintenances])
+      setVehicles(
+        vehicles.map((v) =>
+          v.id === data.vehicleId
+            ? { ...v, currentMileage: data.mileage, updatedAt: new Date().toISOString() }
+            : v
+        )
       )
-    )
-
-    toast.success('Manutenção registrada com sucesso!')
+      toast.success('Manutenção registrada com sucesso!')
+      setIsFormOpen(false)
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao registrar manutenção')
+    }
   }
 
   const filteredVehicles = vehicles.filter((vehicle) => {
@@ -202,27 +84,18 @@ export const VehicleMaintenance: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen" style={{ backgroundColor: '#F0EFEE' }}>
-        <div className="flex">
-          <Sidebar user={user} />
-          <div className="flex-1 flex items-center justify-center">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900 mx-auto"></div>
-              <p className="mt-4 text-gray-600">Carregando...</p>
-            </div>
-          </div>
+      <div className="flex items-center justify-center py-24">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-japhub-gray-dark mx-auto"></div>
+          <p className="mt-4 text-japhub-gray-medium">Carregando...</p>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#F0EFEE' }}>
-      <div className="flex">
-        <Sidebar user={user} />
-        <div className="flex-1 flex flex-col">
-          <main className="flex-1 p-4 md:p-6">
-            <div className="max-w-7xl mx-auto">
+    <div className="flex flex-col">
+      <div className="max-w-7xl mx-auto w-full">
               {/* Header */}
               <div className="mb-6">
                 <div className="flex items-center justify-between mb-4">
@@ -281,9 +154,6 @@ export const VehicleMaintenance: React.FC = () => {
                 </div>
               </div>
             </div>
-          </main>
-        </div>
-      </div>
 
       {/* Maintenance Form Modal */}
       <MaintenanceForm

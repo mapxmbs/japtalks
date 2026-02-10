@@ -85,8 +85,10 @@ export class MaintenanceService {
         const maintenanceData: Prisma.MaintenanceCreateInput = {
           vehicle: { connect: { id: data.vehicleId } },
           maintenanceType: data.maintenanceType,
+          status: data.status ?? 'SCHEDULED',
           scheduledDate: data.scheduledDate ?? null,
           startDate: data.startDate ?? null,
+          completedDate: data.completedDate ?? null,
           mileageAtService: data.mileageAtService ?? null,
           serviceProvider: data.serviceProvider ?? null,
           serviceProviderCnpj: data.serviceProviderCnpj

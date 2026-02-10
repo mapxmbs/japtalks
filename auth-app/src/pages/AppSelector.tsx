@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Settings, BarChart3, FileText, LogOut, Loader2, X, ArrowLeft, CreditCard } from 'lucide-react'
+import { Settings, BarChart3, FileText, LogOut, Loader2, X, ArrowLeft, CreditCard, Car, Truck } from 'lucide-react'
 import axios from 'axios'
 import toast from 'react-hot-toast'
 import confetti from 'canvas-confetti'
@@ -11,6 +11,7 @@ interface AppAccess {
   dashboard: boolean
   submission: boolean
   japfinance: boolean
+  vehicle: boolean
 }
 
 // Mapeamento de nomes de apps
@@ -18,7 +19,8 @@ const APP_NAMES: Record<string, string> = {
   frontend: 'Admin do Sistema',
   dashboard: 'JAPForm Interno',
   submission: 'JAPForm',
-  japfinance: 'JAPFinance'
+  japfinance: 'JAPFinance',
+  vehicle: 'JapLog'
 }
 
 export const AppSelector: React.FC = () => {
@@ -65,6 +67,7 @@ export const AppSelector: React.FC = () => {
             dashboard: !!data.dashboard,
             submission: !!data.submission,
             japfinance: !!data.japfinance,
+            vehicle: !!data.vehicle,
           })
         }
       } catch (error) {
@@ -104,13 +107,14 @@ export const AppSelector: React.FC = () => {
     return name.substring(0, 2).toUpperCase()
   }
 
-  const handleAppClick = (app: 'frontend' | 'dashboard' | 'submission' | 'japfinance', event: React.MouseEvent<HTMLButtonElement>) => {
+  const handleAppClick = (app: 'frontend' | 'dashboard' | 'submission' | 'japfinance' | 'vehicle', event: React.MouseEvent<HTMLButtonElement>) => {
     // Cores do confetti baseadas no app
     const colors = {
       frontend: ['#3E3F40', '#827F7F', '#000000'],
       dashboard: ['#2563EB', '#1E40AF', '#3B82F6'],
       submission: ['#059669', '#065F46', '#10B981'],
-      japfinance: ['#C00074', '#8E3B72', '#099268']
+      japfinance: ['#C00074', '#8E3B72', '#099268'],
+      vehicle: ['#F59E0B', '#D97706', '#FBBF24']
     }
     
     // Capturar a posição do card clicado
@@ -157,6 +161,7 @@ export const AppSelector: React.FC = () => {
       dashboard: APP_CONFIG.DASHBOARD_URL,
       submission: APP_CONFIG.SUBMISSION_URL,
       japfinance: APP_CONFIG.JAPFINANCE_URL,
+      vehicle: APP_CONFIG.VEHICLE_URL,
     }
     
     // Aguardar animação do confetti e redirecionar
@@ -207,7 +212,8 @@ export const AppSelector: React.FC = () => {
     access.frontend ||
     access.dashboard ||
     access.submission ||
-    access.japfinance
+    access.japfinance ||
+    access.vehicle
   )
 
   return (
@@ -404,18 +410,18 @@ export const AppSelector: React.FC = () => {
             <button
               onClick={(e) => handleAppClick('submission', e)}
               className="relative bg-white rounded-2xl shadow-lg p-8 text-center transition-all duration-200 hover:shadow-2xl hover:-translate-y-1 group animate-fade-in-up animate-delay-450 flex flex-col items-center"
-              style={{ 
+              style={{
                 border: '1px solid #827F7F'
               }}
             >
               {/* Ícone */}
-              <div 
+              <div
                 className="w-20 h-20 rounded-xl flex items-center justify-center mb-6 shadow-md transition-transform duration-200 group-hover:scale-110"
                 style={{ background: 'linear-gradient(135deg, #059669 0%, #065F46 100%)' }}
               >
                 <FileText className="w-10 h-10 text-white" />
               </div>
-              
+
               {/* Conteúdo */}
               <h3 className="text-2xl font-bold mb-2" style={{ color: '#000000' }}>
                 JAPForm
@@ -423,11 +429,44 @@ export const AppSelector: React.FC = () => {
               <p className="text-base" style={{ color: '#827F7F' }}>
                 Preencher e enviar formulários inteligentes
               </p>
-              
+
               {/* Barra inferior de progresso (decorativa) */}
-              <div 
+              <div
                 className="absolute bottom-0 left-0 right-0 h-1 rounded-b-2xl transition-transform duration-200 origin-left group-hover:scale-x-100 scale-x-0"
                 style={{ backgroundColor: '#059669' }}
+              />
+            </button>
+          )}
+
+          {/* Vehicle App */}
+          {access?.vehicle && (
+            <button
+              onClick={(e) => handleAppClick('vehicle', e)}
+              className="relative bg-white rounded-2xl shadow-lg p-8 text-center transition-all duration-200 hover:shadow-2xl hover:-translate-y-1 group animate-fade-in-up animate-delay-525 flex flex-col items-center"
+              style={{
+                border: '1px solid #F59E0B'
+              }}
+            >
+              {/* Ícone */}
+              <div
+                className="w-20 h-20 rounded-xl flex items-center justify-center mb-6 shadow-md transition-transform duration-200 group-hover:scale-110"
+                style={{ background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)' }}
+              >
+                <Truck className="w-10 h-10 text-white" />
+              </div>
+
+              {/* Conteúdo */}
+              <h3 className="text-2xl font-bold mb-2" style={{ color: '#000000' }}>
+                JAPLog
+              </h3>
+              <p className="text-base" style={{ color: '#827F7F' }}>
+                Logística e frotas: distribuição, docas, carga e gestão de frotas
+              </p>
+
+              {/* Barra inferior de progresso (decorativa) */}
+              <div
+                className="absolute bottom-0 left-0 right-0 h-1 rounded-b-2xl transition-transform duration-200 origin-left group-hover:scale-x-100 scale-x-0"
+                style={{ backgroundColor: '#F59E0B' }}
               />
             </button>
           )}

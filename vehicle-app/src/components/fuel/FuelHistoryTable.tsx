@@ -1,0 +1,187 @@
+import React, { useState, useMemo } from 'react';
+import { Search, Fuel, Truck, ChevronLeft, ChevronRight, MoreVertical } from 'lucide-react';
+import { Badge } from '../ui/Badge';
+import { format } from 'date-fns';
+
+interface FuelEntryRow {
+  id: string;
+  refuelDate: string;
+  liters: number;
+  amount: number;
+  odometerKm?: number;
+  stationName?: string;
+  vehicle?: { plate: string; brand: string; model: string };
+}
+
+interface FuelHistoryTableProps {
+  entries: FuelEntryRow[];
+  loading: boolean;
+}
+
+const ITEMS_PER_PAGE = 10;
+
+export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loading }) => {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const filtered = useMemo(() => {
+    if (!searchTerm.trim()) return entries;
+    const term = searchTerm.toLowerCase();
+    return entries.filter(
+      (e) =>
+        (e.vehicle?.plate ?? '').toLowerCase().includes(term) ||
+        (e.vehicle?.model ?? '').toLowerCase().includes(term) ||
+        (e.stationName ?? '').toLowerCase().includes(term)
+    );
+  }, [entries, searchTerm]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
+  const paginated = filtered.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
+
+  const formatCurrency = (value: number) =>
+    value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+  if (loading) {
+    return (
+      <div className="bg-white rounded-xl shadow-card border border-gray-200 p-12">
+        <div className="flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-gray-700 mx-auto" />
+            <p className="mt-3 text-sm text-gray-500">Carregando abastecimentos...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white rounded-xl shadow-card border border-gray-200 overflow-hidden">
+      {/* Header */}
+      <div className="p-5 border-b border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h3 className="text-lg font-bold text-gray-900">Histórico de Abastecimentos</h3>
+          <p className="text-sm text-gray-500">Registros recentes com comprovantes</p>
+        </div>
+        <div className="relative w-full md:w-64">
+          <Search className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setCurrentPage(1);
+            }}
+            placeholder="Buscar por placa, posto..."
+            className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-green-500 focus:border-green-500"
+          />
+        </div>
+      </div>
+
+      {/* Table */}
+      {filtered.length === 0 ? (
+        <div className="p-12 text-center">
+          <Fuel className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+          <p className="text-gray-500">Nenhum abastecimento encontrado.</p>
+          {searchTerm && (
+            <p className="text-sm text-gray-400 mt-1">Tente ajustar o termo de busca.</p>
+          )}
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                <th className="px-5 py-3.5">Data/Hora</th>
+                <th className="px-5 py-3.5">Veículo</th>
+                <th className="px-5 py-3.5 text-center">Litros</th>
+                <th className="px-5 py-3.5 text-center">Valor (R$)</th>
+                <th className="px-5 py-3.5 text-center">KM Atual</th>
+                <th className="px-5 py-3.5">Posto</th>
+                <th className="px-5 py-3.5 w-10"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {paginated.map((entry) => (
+                <tr key={entry.id} className="hover:bg-gray-50 transition">
+                  <td className="px-5 py-4 whitespace-nowrap">
+                    <div className="text-sm font-medium text-gray-900">
+                      {format(new Date(entry.refuelDate), 'dd MMM, HH:mm')}
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      {entry.stationName ?? '-'}
+                    </div>
+                  </td>
+                  <td className="px-5 py-4 whitespace-nowrap">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded bg-gray-100 flex items-center justify-center">
+                        <Truck className="w-4 h-4 text-gray-400" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-medium text-gray-900">
+                          {entry.vehicle ? `${entry.vehicle.brand} ${entry.vehicle.model}` : '-'}
+                        </div>
+                        <div className="text-xs text-gray-500">
+                          {entry.vehicle?.plate ?? '-'}
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-5 py-4 whitespace-nowrap text-center">
+                    <Badge variant="info">
+                      {Number(entry.liters).toLocaleString('pt-BR')} L
+                    </Badge>
+                  </td>
+                  <td className="px-5 py-4 whitespace-nowrap text-center text-sm font-medium text-gray-900">
+                    {formatCurrency(Number(entry.amount))}
+                  </td>
+                  <td className="px-5 py-4 whitespace-nowrap text-center text-sm text-gray-500">
+                    {entry.odometerKm
+                      ? `${Number(entry.odometerKm).toLocaleString('pt-BR')} km`
+                      : '-'}
+                  </td>
+                  <td className="px-5 py-4 whitespace-nowrap text-sm text-gray-700">
+                    {entry.stationName ?? '-'}
+                  </td>
+                  <td className="px-5 py-4 whitespace-nowrap text-right">
+                    <button className="text-gray-400 hover:text-green-600 transition p-1 rounded">
+                      <MoreVertical className="w-4 h-4" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Pagination Footer */}
+      {filtered.length > 0 && (
+        <div className="bg-gray-50 px-5 py-3 border-t border-gray-100 flex items-center justify-between">
+          <span className="text-sm text-gray-500">
+            Mostrando {Math.min((currentPage - 1) * ITEMS_PER_PAGE + 1, filtered.length)}–
+            {Math.min(currentPage * ITEMS_PER_PAGE, filtered.length)} de {filtered.length} registros
+          </span>
+          <div className="flex gap-1">
+            <button
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+              className="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-300 text-gray-500 hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+              className="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-300 text-gray-500 hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed transition"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

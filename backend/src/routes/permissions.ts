@@ -48,7 +48,8 @@ router.get('/user/:userId/apps', authenticateToken, async (req: Request, res: Re
           frontend: true,
           dashboard: true,
           submission: true,
-          japfinance: true
+          japfinance: true,
+          vehicle: true
         }
       });
     }
@@ -71,7 +72,8 @@ router.get('/user/:userId/apps', authenticateToken, async (req: Request, res: Re
       frontend: accessMap.has('frontend'),
       dashboard: accessMap.has('dashboard'),
       submission: accessMap.has('submission'),
-      japfinance: accessMap.has('japfinance')
+      japfinance: accessMap.has('japfinance'),
+      vehicle: accessMap.has('vehicle')
     };
     
     return res.json({ success: true, data: access });
@@ -186,7 +188,8 @@ router.get('/user/:userId/details', authenticateToken, async (req: Request, res:
             frontend: true,
             dashboard: true,
             submission: true,
-            japfinance: true
+            japfinance: true,
+            vehicle: true
           },
           formPermissions: allForms.map(f => ({ formId: f.id, canView: true }))
         }
@@ -200,7 +203,8 @@ router.get('/user/:userId/details', authenticateToken, async (req: Request, res:
       frontend: appAccess.some((a: any) => a.appName === 'frontend' && a.hasAccess),
       dashboard: appAccess.some((a: any) => a.appName === 'dashboard' && a.hasAccess),
       submission: appAccess.some((a: any) => a.appName === 'submission' && a.hasAccess),
-      japfinance: appAccess.some((a: any) => a.appName === 'japfinance' && a.hasAccess)
+      japfinance: appAccess.some((a: any) => a.appName === 'japfinance' && a.hasAccess),
+      vehicle: appAccess.some((a: any) => a.appName === 'vehicle' && a.hasAccess)
     };
     
     return res.json({
@@ -302,6 +306,23 @@ router.post('/batch', authenticateToken, requireRole(['admin']), async (req: Req
           create: {
             userId,
             appName: 'japfinance',
+            hasAccess: true
+          }
+        });
+      }
+
+      if (apps.vehicle) {
+        await prisma.appAccess.upsert({
+          where: {
+            userId_appName: {
+              userId,
+              appName: 'vehicle'
+            }
+          },
+          update: { hasAccess: true },
+          create: {
+            userId,
+            appName: 'vehicle',
             hasAccess: true
           }
         });

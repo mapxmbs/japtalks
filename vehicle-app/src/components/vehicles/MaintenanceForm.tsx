@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { MaintenanceFormData, Vehicle, MaintenancePart } from '../../types/vehicle'
-import { Modal } from '../ui/Modal'
-import { Button } from '../ui/Button'
+import { MaintenanceFormData, Vehicle, MaintenancePart } from '@/types/vehicle'
+import { Modal } from '@/components/ui/Modal'
+import { Button } from '@/components/ui/Button'
 import { Plus, X, DollarSign, Package, Calendar } from 'lucide-react'
 import toast from 'react-hot-toast'
 

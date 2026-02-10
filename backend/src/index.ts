@@ -28,6 +28,12 @@ import notificationsRoutes from './routes/notifications';
 import { integrationRoutes } from './routes/integrations';
 import { integrationOAuthRoutes } from './routes/integrations-oauth';
 import jotformRoutes from './routes/jotform';
+import { vehicleRoutes } from './routes/vehicles';
+import { maintenanceRoutes } from './routes/maintenances';
+import { fuelRoutes } from './routes/fuel';
+import { locationRoutes } from './routes/locations';
+import { preventiveRoutes } from './routes/preventive';
+import { checkInRoutes } from './routes/checkIns';
 import { prisma } from './lib/prisma';
 
 // Carregar variáveis de ambiente
@@ -195,8 +201,12 @@ app.use('/api/notifications', notificationsRoutes); // Notifications
 app.use('/api/integrations', integrationRoutes); // Form Integrations
 app.use('/api/integrations/oauth', integrationOAuthRoutes); // Integration OAuth
 app.use('/api/jotform', jotformRoutes); // JotForm Migration
-
-// Rota de health check
+app.use('/api/vehicles', vehicleRoutes); // JapLog / JapFleet - Veículos
+app.use('/api/maintenances', maintenanceRoutes); // JapLog / JapFleet - Manutenções
+app.use('/api/fuel-entries', fuelRoutes); // JapFleet - Abastecimentos / Veloe
+app.use('/api/vehicle-locations', locationRoutes); // JapFleet - Mapa / localizações
+app.use('/api/preventive-plans', preventiveRoutes); // JapFleet - Planos preventivos
+app.use('/api/vehicle-check-ins', checkInRoutes); // JapFleet Mobile - Check-ins
 app.get('/api/health', (_req, res) => {
   res.json({ 
     status: 'OK', 

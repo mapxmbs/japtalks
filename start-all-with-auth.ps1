@@ -2,7 +2,7 @@
 # Executa em modo background, mantendo uma única janela do PowerShell
 
 Write-Host "==================================" -ForegroundColor Cyan
-Write-Host "Iniciando JAPHub com Auth-App e JAPFinance" -ForegroundColor Cyan
+Write-Host "Iniciando JAPHub com Auth-App, JAPFinance e Vehicle" -ForegroundColor Cyan
 Write-Host "==================================" -ForegroundColor Cyan
 Write-Host ""
 
@@ -24,7 +24,7 @@ Write-Host ""
 $scriptPath = Split-Path -Parent $MyInvocation.MyCommand.Path
 
 # Backend (porta 3001)
-Write-Host "[1/6] Backend (porta 3001)..." -ForegroundColor Cyan
+Write-Host "[1/7] Backend (porta 3001)..." -ForegroundColor Cyan
 $backendPath = Join-Path $scriptPath "backend"
 Start-Process powershell -ArgumentList @(
     "-NoExit",
@@ -35,7 +35,7 @@ Start-Process powershell -ArgumentList @(
 Start-Sleep -Seconds 3
 
 # Auth-App (porta 5175) - Login Único
-Write-Host "[2/6] Auth-App - Login Unico (porta 5175)..." -ForegroundColor Cyan
+Write-Host "[2/7] Auth-App - Login Unico (porta 5175)..." -ForegroundColor Cyan
 $authPath = Join-Path $scriptPath "auth-app"
 Start-Process powershell -ArgumentList @(
     "-NoExit",
@@ -46,7 +46,7 @@ Start-Process powershell -ArgumentList @(
 Start-Sleep -Seconds 2
 
 # Frontend Administrativo (porta 3000)
-Write-Host "[3/6] Frontend Administrativo (porta 3000)..." -ForegroundColor Cyan
+Write-Host "[3/7] Frontend Administrativo (porta 3000)..." -ForegroundColor Cyan
 $frontendPath = Join-Path $scriptPath "sistema_admin"
 Start-Process powershell -ArgumentList @(
     "-NoExit",
@@ -57,7 +57,7 @@ Start-Process powershell -ArgumentList @(
 Start-Sleep -Seconds 2
 
 # Dashboard App (porta 5173)
-Write-Host "[4/6] Dashboard App (porta 5173)..." -ForegroundColor Cyan
+Write-Host "[4/7] Dashboard App (porta 5173)..." -ForegroundColor Cyan
 $dashboardPath = Join-Path $scriptPath "dashboard-app"
 Start-Process powershell -ArgumentList @(
     "-NoExit",
@@ -68,7 +68,7 @@ Start-Process powershell -ArgumentList @(
 Start-Sleep -Seconds 2
 
 # Submission App (porta 5174)
-Write-Host "[5/6] Submission App (porta 5174)..." -ForegroundColor Cyan
+Write-Host "[5/7] Submission App (porta 5174)..." -ForegroundColor Cyan
 $submissionPath = Join-Path $scriptPath "submission-app"
 Start-Process powershell -ArgumentList @(
     "-NoExit",
@@ -79,12 +79,23 @@ Start-Process powershell -ArgumentList @(
 Start-Sleep -Seconds 2
 
 # JAPFinance App (porta 5176)
-Write-Host "[6/6] JAPFinance App (porta 5176)..." -ForegroundColor Cyan
+Write-Host "[6/7] JAPFinance App (porta 5176)..." -ForegroundColor Cyan
 $financePath = Join-Path $scriptPath "japfinance-app"
 Start-Process powershell -ArgumentList @(
     "-NoExit",
     "-Command",
     "cd '$financePath'; Write-Host 'JAPFinance rodando em http://localhost:5176' -ForegroundColor DarkCyan; npm run dev"
+)
+
+Start-Sleep -Seconds 2
+
+# Vehicle App (porta 5177)
+Write-Host "[7/7] Vehicle App (porta 5177)..." -ForegroundColor Cyan
+$vehiclePath = Join-Path $scriptPath "vehicle-app"
+Start-Process powershell -ArgumentList @(
+    "-NoExit",
+    "-Command",
+    "cd '$vehiclePath'; Write-Host 'Vehicle App rodando em http://localhost:5177' -ForegroundColor DarkYellow; npm run dev"
 )
 
 Write-Host ""
@@ -98,6 +109,7 @@ Write-Host "  Frontend Admin: http://localhost:3000" -ForegroundColor Blue
 Write-Host "  Dashboard:      http://localhost:5173" -ForegroundColor Yellow
 Write-Host "  Submissions:    http://localhost:5174" -ForegroundColor Green
 Write-Host "  JAPFinance:     http://localhost:5176" -ForegroundColor DarkCyan
+Write-Host "  Vehicle:        http://localhost:5177" -ForegroundColor DarkYellow
 Write-Host "  Backend API:    http://localhost:3001" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "IMPORTANTE: Comece acessando http://localhost:5175 (Login Unico)" -ForegroundColor Yellow
