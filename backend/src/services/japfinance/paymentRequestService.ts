@@ -29,43 +29,6 @@ const {
   CardInvoiceStatus
 } = $Enums;
 
-/**
- * Calcula a data mais recente de pagamento de uma solicitação
- * Considera schedules executados e parcelas pagas
- */
-function getLastPaymentDate(request: any): Date | null {
-  let latestDate: Date | null = null;
-  
-  // Verificar schedules executados (status PAID com executedDate)
-  if (request.schedules && request.schedules.length > 0) {
-    const executedDates = request.schedules
-      .filter((s: any) => s.status === 'PAID' && s.executedDate)
-      .map((s: any) => new Date(s.executedDate));
-    
-    if (executedDates.length > 0) {
-      const maxScheduleDate = new Date(Math.max(...executedDates.map((d: Date) => d.getTime())));
-      latestDate = maxScheduleDate;
-    }
-  }
-  
-  // Verificar parcelas pagas (paidAt)
-  if (request.installments && request.installments.length > 0) {
-    const paidDates = request.installments
-      .filter((i: any) => i.paidAt)
-      .map((i: any) => new Date(i.paidAt));
-    
-    if (paidDates.length > 0) {
-      const maxInstallmentDate = new Date(Math.max(...paidDates.map((d: Date) => d.getTime())));
-      if (!latestDate || maxInstallmentDate > latestDate) {
-        latestDate = maxInstallmentDate;
-      }
-    }
-  }
-  
-  // Se não tem data de pagamento, usar createdAt como fallback
-  return latestDate || (request.createdAt ? new Date(request.createdAt) : null);
-}
-
 type PaymentRequestStatusEnum = $Enums.PaymentRequestStatus;
 type PaymentRequestTypeEnum = $Enums.PaymentRequestType;
 type PaymentMethodEnum = $Enums.PaymentMethod;
@@ -1022,6 +985,7 @@ export class JAPFinanceService {
       'dueDate': 'dueDate',
       'supplier': 'supplierName',
       'costCenter': 'costCenter',
+      'lastPaidAt': 'lastPaidAt', // Desnormalizado: data do último pagamento
     };
 
     // Construir orderBy
@@ -1059,6 +1023,9 @@ export class JAPFinanceService {
           break;
         case 'costCenter':
           orderBy = { costCenter: direction };
+          break;
+        case 'lastPaidAt':
+          orderBy = { lastPaidAt: direction };
           break;
         default:
           // Manter default
@@ -1201,57 +1168,6 @@ export class JAPFinanceService {
         limit,
         returnedCount: requests.length
       });
-    } else if (filters.sortBy === 'lastPaidAt') {
-      logger.debug('Ordenação customizada lastPaidAt');
-      
-      // Buscar todos os registros (com limite de segurança de 1000)
-      const allRequests = await prisma.paymentRequest.findMany({
-        where,
-        include: PAYMENT_REQUEST_LIST_INCLUDE,
-        // Não usar skip/take aqui - vamos aplicar depois da ordenação
-        take: 1000 // Limite de segurança para não sobrecarregar
-      });
-      
-      // Filtrar registros que realmente têm pagamentos realizados
-      // - Sempre incluir PAID e CLOSED
-      // - Incluir SCHEDULED apenas se tiver parcelas pagas
-      const filteredRequests = allRequests.filter(req => {
-        const hasInstallments = req.installments && req.installments.length > 0;
-        const hasPaidInstallments = hasInstallments && req.installments.some(i => i.paidAt !== null);
-        
-        // Incluir PAID e CLOSED sempre
-        if (req.status === 'PAID' || req.status === 'CLOSED') {
-          return true;
-        }
-        
-        // Incluir SCHEDULED apenas se tiver parcelas pagas
-        if (req.status === 'SCHEDULED') {
-          return hasPaidInstallments;
-        }
-        
-        return false;
-      });
-      
-      total = filteredRequests.length;
-      
-      // Ordenar por data de pagamento
-      const direction = filters.sortOrder === 'asc' ? 1 : -1;
-      filteredRequests.sort((a, b) => {
-        const dateA = getLastPaymentDate(a);
-        const dateB = getLastPaymentDate(b);
-        
-        // Registros sem data de pagamento vão para o final
-        if (!dateA && !dateB) return 0;
-        if (!dateA) return 1;
-        if (!dateB) return -1;
-        
-        // Para desc: dateB - dateA (mais recente primeiro)
-        // Para asc: dateA - dateB (mais antigo primeiro)
-        return (dateA.getTime() - dateB.getTime()) * direction;
-      });
-      
-      // Aplicar paginação manualmente APÓS ordenar
-      requests = filteredRequests.slice(skip, skip + limit);
     } else {
       // Ordenação normal do Prisma
       [requests, total] = await Promise.all([
@@ -2029,10 +1945,13 @@ export class JAPFinanceService {
           }
         }
 
-        // Atualizar status para PAID
+        // Atualizar status para PAID e setar lastPaidAt (desnormalizado para ordenação eficiente)
         await tx.paymentRequest.update({
           where: { id: created.id },
-          data: { status: PaymentRequestStatus.PAID }
+          data: {
+            status: PaymentRequestStatus.PAID,
+            lastPaidAt: executedDate
+          }
         });
         created.status = PaymentRequestStatus.PAID;
 
@@ -3937,10 +3856,15 @@ export class JAPFinanceService {
           nextStatus = PaymentRequestStatus.CANCELED;
         }
 
+        // Atualizar status e lastPaidAt quando pagamento foi executado
+        const paymentDate = input.executedDate ?? new Date();
         const updatedRequest = await tx.paymentRequest.update({
           where: { id: request.id },
           data: {
-            status: nextStatus
+            status: nextStatus,
+            ...(updatedSchedule.status === PaymentScheduleStatus.PAID ? {
+              lastPaidAt: (!request.lastPaidAt || paymentDate > request.lastPaidAt) ? paymentDate : request.lastPaidAt
+            } : {})
           }
         });
 
@@ -4102,6 +4026,33 @@ export class JAPFinanceService {
         });
       }
 
+      // Se executedDate foi alterado, recalcular lastPaidAt do PaymentRequest
+      if (input.executedDate) {
+        const paidSchedules = await tx.paymentSchedule.findMany({
+          where: { requestId: schedule.requestId, status: PaymentScheduleStatus.PAID, executedDate: { not: null } },
+          select: { executedDate: true },
+          orderBy: { executedDate: 'desc' },
+          take: 1
+        });
+        const paidInstallments = await tx.paymentInstallment.findMany({
+          where: { paymentRequestId: schedule.requestId, paidAt: { not: null } },
+          select: { paidAt: true },
+          orderBy: { paidAt: 'desc' },
+          take: 1
+        });
+        const maxScheduleDate = paidSchedules[0]?.executedDate;
+        const maxInstallmentDate = paidInstallments[0]?.paidAt;
+        const newLastPaidAt = maxScheduleDate && maxInstallmentDate
+          ? (maxScheduleDate > maxInstallmentDate ? maxScheduleDate : maxInstallmentDate)
+          : maxScheduleDate || maxInstallmentDate;
+        if (newLastPaidAt) {
+          await tx.paymentRequest.update({
+            where: { id: schedule.requestId },
+            data: { lastPaidAt: newLastPaidAt }
+          });
+        }
+      }
+
       // Recarregar schedule atualizado com installment
       const scheduleWithInstallment = await tx.paymentSchedule.findUnique({
         where: { id: scheduleId },
@@ -4239,6 +4190,33 @@ export class JAPFinanceService {
             executedDate: input.paidAt,
           }
         });
+      }
+
+      // Recalcular lastPaidAt se paidAt foi alterado
+      if (input.paidAt) {
+        const paidSchedules = await tx.paymentSchedule.findMany({
+          where: { requestId: installment.paymentRequestId, status: PaymentScheduleStatus.PAID, executedDate: { not: null } },
+          select: { executedDate: true },
+          orderBy: { executedDate: 'desc' },
+          take: 1
+        });
+        const paidInstallments = await tx.paymentInstallment.findMany({
+          where: { paymentRequestId: installment.paymentRequestId, paidAt: { not: null } },
+          select: { paidAt: true },
+          orderBy: { paidAt: 'desc' },
+          take: 1
+        });
+        const maxScheduleDate = paidSchedules[0]?.executedDate;
+        const maxInstallmentDate = paidInstallments[0]?.paidAt;
+        const newLastPaidAt = maxScheduleDate && maxInstallmentDate
+          ? (maxScheduleDate > maxInstallmentDate ? maxScheduleDate : maxInstallmentDate)
+          : maxScheduleDate || maxInstallmentDate;
+        if (newLastPaidAt) {
+          await tx.paymentRequest.update({
+            where: { id: installment.paymentRequestId },
+            data: { lastPaidAt: newLastPaidAt }
+          });
+        }
       }
 
       // Recarregar request atualizado
@@ -4978,11 +4956,13 @@ export class JAPFinanceService {
             const allPaid = allInstallments.every((inst: any) => inst.paidAt !== null);
             
             // Atualizar status da despesa apenas se todas as parcelas foram pagas
+            // Atualizar lastPaidAt para ordenação eficiente
             return tx.paymentRequest.update({
               where: { id: expense.id },
               data: { 
                 status: allPaid ? PaymentRequestStatus.PAID : expense.status,
-                cardInvoiceStatus: allPaid ? CardInvoiceStatus.PAID : expense.cardInvoiceStatus
+                cardInvoiceStatus: allPaid ? CardInvoiceStatus.PAID : expense.cardInvoiceStatus,
+                lastPaidAt: actualPaymentDate
               },
               include: PAYMENT_REQUEST_INCLUDE
             });
@@ -5001,11 +4981,13 @@ export class JAPFinanceService {
             });
 
             // Atualizar status da despesa e status da fatura
+            // Atualizar lastPaidAt para ordenação eficiente
             return tx.paymentRequest.update({
               where: { id: expense.id },
               data: { 
                 status: PaymentRequestStatus.PAID,
-                cardInvoiceStatus: CardInvoiceStatus.PAID
+                cardInvoiceStatus: CardInvoiceStatus.PAID,
+                lastPaidAt: actualPaymentDate
               },
               include: PAYMENT_REQUEST_INCLUDE
             });
