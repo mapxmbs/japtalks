@@ -1,81 +1,76 @@
-/* FormBuilder Custom Scroll Styles */
+/* FormBuilder - Clean Scroll Styles */
 
-/* Scrollbar personalizada para navegadores Webkit */
+/* Webkit scrollbar */
 .formbuilder-scroll::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 .formbuilder-scroll::-webkit-scrollbar-track {
-  background: #f1f5f9;
-  border-radius: 4px;
+  background: transparent;
 }
 
 .formbuilder-scroll::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
-  transition: background 0.2s ease;
+  background: #d1d5db;
+  border-radius: 3px;
 }
 
 .formbuilder-scroll::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #9ca3af;
 }
 
-/* Scroll suave para todos os elementos */
-.formbuilder-scroll {
-  scroll-behavior: smooth;
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 #f1f5f9;
-}
-
-/* Estilos para scroll em Firefox */
+/* Only show scrollbar on hover */
 .formbuilder-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 #f1f5f9;
-}
-
-/* Melhorar o scroll do canvas */
-.form-canvas-scroll {
+  scrollbar-color: transparent transparent;
   scroll-behavior: smooth;
-  overscroll-behavior: contain;
 }
 
-/* Estilo para indicador de scroll */
-.scroll-indicator {
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 4px;
-  background: linear-gradient(to bottom, #3b82f6, #1d4ed8);
-  border-radius: 2px;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  pointer-events: none;
+.formbuilder-scroll:hover {
+  scrollbar-color: #d1d5db transparent;
 }
 
-.scroll-indicator.visible {
-  opacity: 0.6;
-}
-
-/* Melhorar o scroll dos painéis laterais */
+/* Panel scroll */
 .panel-scroll {
   scroll-behavior: smooth;
   overscroll-behavior: contain;
 }
 
-/* Estilo para scroll quando arrastando */
-.drag-scroll {
-  scroll-behavior: auto;
+/* Canvas scroll */
+.form-canvas-scroll {
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
 }
 
-/* Melhorar o scroll em dispositivos móveis */
+/* Touch devices */
 @media (max-width: 768px) {
   .formbuilder-scroll {
     -webkit-overflow-scrolling: touch;
   }
 }
 
-/* Cursores durante drag & drop */
+/* Smooth field transitions for drag & drop */
+.field-transition {
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+/* Drop zone animation */
+@keyframes pulse-border {
+  0%, 100% {
+    border-color: rgb(147, 197, 253);
+  }
+  50% {
+    border-color: rgb(59, 130, 246);
+  }
+}
+
+.drop-zone-active {
+  animation: pulse-border 1.5s ease-in-out infinite;
+}
+
+/* Drag cursor states */
 .dragging-cursor {
   cursor: grabbing !important;
 }
@@ -83,25 +78,3 @@
 .drag-over-cursor {
   cursor: copy !important;
 }
-
-/* Animações suaves para elementos durante drag */
-@keyframes pulse-glow {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 0 8px rgba(59, 130, 246, 0);
-  }
-}
-
-.drop-zone-active {
-  animation: pulse-glow 2s ease-in-out infinite;
-}
-
-/* Transições suaves para reordenação */
-.field-transition {
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-              opacity 0.3s ease,
-              box-shadow 0.3s ease;
-}
-
