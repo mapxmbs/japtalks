@@ -6,6 +6,7 @@ import type { Module } from '../../hooks/useModuleSidebar';
 
 const ROUTE_ICONS: Record<string, React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
   '/japfleet': Car,
+  '/japfleet/fleet': Truck,
   '/japfleet/maintenance': FileText,
   '/japfleet/preventive': Wrench,
   '/japfleet/fuel': Fuel,
