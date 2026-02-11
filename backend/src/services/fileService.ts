@@ -63,6 +63,8 @@ export class FileService {
       paymentRequestId?: string;
       paymentScheduleId?: string;
       formSubmissionId?: string;
+      subscriptionRenewalId?: string;
+      subscriptionId?: string; // Comprovante de criação da assinatura (1:1)
     }
   ): Promise<FileUploadResult> {
     try {
@@ -175,6 +177,8 @@ export class FileService {
           paymentRequestId: options?.paymentRequestId ?? null,
           paymentScheduleId: options?.paymentScheduleId ?? null,
           formSubmissionId: options?.formSubmissionId ?? null,
+          subscriptionRenewalId: options?.subscriptionRenewalId ?? null,
+          subscriptionId: options?.subscriptionId ?? null,
         },
       });
 
@@ -500,6 +504,23 @@ export class FileService {
   static async getFilesByPaymentSchedule(paymentScheduleId: string) {
     return prisma.file.findMany({
       where: { paymentScheduleId },
+      include: {
+        uploader: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  /** Comprovantes de pagamento de uma renovação de assinatura (Gestão de Assinaturas) */
+  static async getFilesBySubscriptionRenewal(subscriptionRenewalId: string) {
+    return prisma.file.findMany({
+      where: { subscriptionRenewalId },
       include: {
         uploader: {
           select: {

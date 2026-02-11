@@ -42,17 +42,19 @@ router.post('/upload', uploadLimiter, upload.single('file'), async (req: Authent
       });
     }
 
-    const { paymentRequestId, paymentScheduleId, formSubmissionId } = req.body;
+    const { paymentRequestId, paymentScheduleId, formSubmissionId, subscriptionRenewalId } = req.body;
 
     const uploadOptions: {
       paymentRequestId?: string;
       paymentScheduleId?: string;
       formSubmissionId?: string;
+      subscriptionRenewalId?: string;
     } = {};
     
     if (paymentRequestId) uploadOptions.paymentRequestId = String(paymentRequestId);
     if (paymentScheduleId) uploadOptions.paymentScheduleId = String(paymentScheduleId);
     if (formSubmissionId) uploadOptions.formSubmissionId = String(formSubmissionId);
+    if (subscriptionRenewalId) uploadOptions.subscriptionRenewalId = String(subscriptionRenewalId);
 
     const result = await FileService.uploadFile(req.file, req.user.id, uploadOptions);
 

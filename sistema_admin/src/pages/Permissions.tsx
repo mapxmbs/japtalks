@@ -40,6 +40,22 @@ interface Form {
   isActive: boolean;
 }
 
+const ALLOWED_SECTORS = [
+  'Inovação',
+  'Financeiro',
+  'Fiscal',
+  'Comercial',
+  'CallCenter',
+  'RH',
+  'DP',
+  'Logística',
+  'Licitação',
+  'TI',
+  'Infraestrutura',
+  'Marketing',
+  'Importação',
+] as const;
+
 interface ModulePermission {
   id: string;
   userId: string;
@@ -56,7 +72,11 @@ interface ModulePermission {
   canAccessAccountsPayable: boolean;
   canAccessAccountsPaid: boolean;
   canAccessCardExpenses: boolean;
+  canAccessSubscriptions?: boolean;
+  canViewAllSubscriptions?: boolean;
   departmentIds: string[];
+  allowedSectors?: string[];
+  allowedDepartmentIds?: string[]; // Departamentos que pode ver nas assinaturas (além de gestor/membro)
 }
 
 interface Department {
@@ -235,7 +255,11 @@ export const Permissions: React.FC = () => {
           canAccessAccountsPayable: isAdmin,
           canAccessAccountsPaid: isAdmin,
           canAccessCardExpenses: isAdmin,
+          canAccessSubscriptions: isAdmin,
+          canViewAllSubscriptions: false,
           departmentIds: [],
+          allowedSectors: [],
+          allowedDepartmentIds: [],
         };
 
         const japfinancePerm = japfinanceResponse.data?.success && japfinanceResponse.data.data
@@ -247,11 +271,20 @@ export const Permissions: React.FC = () => {
             }
           : defaultJapfinancePerm;
 
+        // Garantir canAccessSubscriptions, canViewAllSubscriptions, allowedSectors e allowedDepartmentIds vindos da API
         const jappayPerm = jappayResponse.data?.success && jappayResponse.data.data
           ? {
               ...jappayResponse.data.data,
               departmentIds: Array.isArray(jappayResponse.data.data.departmentIds) 
                 ? jappayResponse.data.data.departmentIds 
+                : [],
+              canAccessSubscriptions: jappayResponse.data.data.canAccessSubscriptions === true,
+              canViewAllSubscriptions: jappayResponse.data.data.canViewAllSubscriptions === true,
+              allowedSectors: Array.isArray(jappayResponse.data.data.allowedSectors) 
+                ? jappayResponse.data.data.allowedSectors 
+                : [],
+              allowedDepartmentIds: Array.isArray(jappayResponse.data.data.allowedDepartmentIds) 
+                ? jappayResponse.data.data.allowedDepartmentIds 
                 : [],
             }
           : defaultJappayPerm;
@@ -407,6 +440,39 @@ export const Permissions: React.FC = () => {
     });
   };
 
+  const handleToggleSector = (module: 'japfinance' | 'jappay', sector: string) => {
+    const current = modulePermissions[module];
+    if (!current) return;
+
+    const currentSectors = current.allowedSectors || [];
+    const newSectors = currentSectors.includes(sector)
+      ? currentSectors.filter((s) => s !== sector)
+      : [...currentSectors, sector];
+
+    setModulePermissions({
+      ...modulePermissions,
+      [module]: {
+        ...current,
+        allowedSectors: newSectors,
+      },
+    });
+  };
+
+  // Usado na seção "Gestão de Assinaturas – Visibilidade por departamento" (onChange da lista de departamentos)
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- usado em JSX condicional (linha ~1382)
+  const handleToggleSubscriptionDepartment = (departmentId: string) => {
+    const current = modulePermissions.jappay;
+    if (!current) return;
+    const currentIds = current.allowedDepartmentIds || [];
+    const newIds = currentIds.includes(departmentId)
+      ? currentIds.filter((id) => id !== departmentId)
+      : [...currentIds, departmentId];
+    setModulePermissions({
+      ...modulePermissions,
+      jappay: { ...current, allowedDepartmentIds: newIds },
+    });
+  };
+
   const handleSave = async () => {
     if (!selectedUserId || !permissionDetails) return;
 
@@ -475,7 +541,11 @@ export const Permissions: React.FC = () => {
               canAccessAccountsPayable: modulePermissions.jappay.canAccessAccountsPayable,
               canAccessAccountsPaid: modulePermissions.jappay.canAccessAccountsPaid,
               canAccessCardExpenses: modulePermissions.jappay.canAccessCardExpenses,
+              canAccessSubscriptions: modulePermissions.jappay.canAccessSubscriptions,
+              canViewAllSubscriptions: modulePermissions.jappay.canViewAllSubscriptions ?? false,
               departmentIds: modulePermissions.jappay.departmentIds,
+              allowedSectors: modulePermissions.jappay.allowedSectors || [],
+              allowedDepartmentIds: modulePermissions.jappay.allowedDepartmentIds || [],
             },
             {
               headers: {
@@ -490,6 +560,7 @@ export const Permissions: React.FC = () => {
       await Promise.all(modulePromises);
 
       toast.success('Permissões atualizadas com sucesso!');
+      toast('Peça ao usuário para atualizar a página (F5) ou fazer login novamente para as alterações terem efeito.', { duration: 6000 });
     } catch (error: any) {
       console.error('Erro ao salvar permissões:', error);
       toast.error(error.response?.data?.message || 'Erro ao salvar permissões');
@@ -650,6 +721,11 @@ export const Permissions: React.FC = () => {
                         {selectedUser.role === 'admin' ? 'Administrador' : 'Usuário'}
                       </span>
                     </div>
+                    {selectedUser.role === 'admin' && (
+                      <p className="text-xs text-amber-700 bg-amber-50 rounded px-2 py-1 mt-2">
+                        Usuários administradores têm acesso total; alterações aqui não afetam o que eles veem no app. Para testar permissões, use um usuário não-admin.
+                      </p>
+                    )}
                     
                     <div className="space-y-4">
                       {/* Apps com Acesso */}
@@ -984,6 +1060,11 @@ export const Permissions: React.FC = () => {
                                       label: 'Despesas de Cartão',
                                       description: 'Acesso à página de despesas de cartão',
                                     },
+                                    {
+                                      key: 'canAccessSubscriptions',
+                                      label: 'Gestão de Assinaturas',
+                                      description: 'Acesso à página de gestão de assinaturas',
+                                    },
                                   ].map(({ key, label, description }) => {
                                   const permission = modulePermissions[selectedModule]!;
                                   const isEnabled = permission[key as keyof ModulePermission] as boolean;
@@ -1204,6 +1285,119 @@ export const Permissions: React.FC = () => {
                               </div>
                             </>
                           )}
+
+                          {/* Setores Permitidos para Assinaturas (apenas JAPPay) */}
+                          {selectedModule === 'jappay' && modulePermissions.jappay?.canAccessSubscriptions && (
+                            <div className="mt-6 space-y-3">
+                              <h4 className="text-xs font-semibold text-slate-700 uppercase tracking-wide">
+                                Setores Permitidos para Assinaturas
+                              </h4>
+                              <p className="text-xs text-slate-500">
+                                Selecione os setores que o usuário pode visualizar nas assinaturas. 
+                                Deixe vazio para permitir ver todos os setores.
+                              </p>
+                              <div className="max-h-64 overflow-y-auto space-y-2 rounded-lg border border-gray-200 p-4">
+                                {ALLOWED_SECTORS.map((sector) => {
+                                  const isSelected = modulePermissions.jappay?.allowedSectors?.includes(sector);
+                                  return (
+                                    <label
+                                      key={sector}
+                                      className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
+                                        isSelected
+                                          ? 'border-slate-900 bg-slate-900/5'
+                                          : 'border-gray-200 hover:border-slate-300'
+                                      }`}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={isSelected || false}
+                                        onChange={() => handleToggleSector('jappay', sector)}
+                                        className="rounded border-gray-300 text-slate-900 focus:ring-slate-500"
+                                      />
+                                      <div className="flex-1">
+                                        <p className="text-sm font-medium text-slate-900">{sector}</p>
+                                      </div>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                              {(!modulePermissions.jappay.allowedSectors || modulePermissions.jappay.allowedSectors.length === 0) && (
+                                <p className="mt-2 text-xs text-slate-500 italic">
+                                  Nenhum setor selecionado = pode ver todos os setores
+                                </p>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Gestão de Assinaturas – Visibilidade por departamento (sempre visível para JAPPay) */}
+                          <div className="mt-6 space-y-3">
+                            <h4 className="text-xs font-semibold text-slate-700 uppercase tracking-wide">
+                              Gestão de Assinaturas – Visibilidade por departamento
+                            </h4>
+                            <p className="text-xs text-slate-500">
+                              O usuário sempre vê assinaturas dos departamentos em que é <strong>gestor</strong> ou <strong>membro</strong>.
+                              Para ver todas ou outros departamentos, use as opções abaixo.
+                            </p>
+                            <label className="flex items-center gap-3 rounded-lg border border-gray-200 p-3 cursor-pointer hover:border-slate-300">
+                              <input
+                                type="checkbox"
+                                checked={modulePermissions.jappay?.canViewAllSubscriptions ?? false}
+                                onChange={() =>
+                                  setModulePermissions({
+                                    ...modulePermissions,
+                                    jappay: modulePermissions.jappay
+                                      ? {
+                                          ...modulePermissions.jappay,
+                                          canViewAllSubscriptions: !(modulePermissions.jappay.canViewAllSubscriptions ?? false),
+                                        }
+                                      : null,
+                                  })
+                                }
+                                className="rounded border-gray-300 text-slate-900 focus:ring-slate-500"
+                              />
+                              <div>
+                                <p className="text-sm font-medium text-slate-900">Pode ver todas as assinaturas</p>
+                                <p className="text-xs text-slate-500">Ignora filtro por departamento (como admin)</p>
+                              </div>
+                            </label>
+                            {!(modulePermissions.jappay?.canViewAllSubscriptions ?? false) && (
+                              <div>
+                                <p className="text-xs text-slate-500 mb-2">
+                                  Conceder acesso a departamentos adicionais (além dos que é gestor/membro):
+                                </p>
+                                <div className="max-h-64 overflow-y-auto space-y-2 rounded-lg border border-gray-200 p-4">
+                                  {departments.length === 0 ? (
+                                    <p className="text-xs text-slate-500">Nenhum departamento cadastrado.</p>
+                                  ) : (
+                                    departments.map((dept) => {
+                                      const isSelected = modulePermissions.jappay?.allowedDepartmentIds?.includes(dept.id);
+                                      return (
+                                        <label
+                                          key={dept.id}
+                                          className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
+                                            isSelected ? 'border-slate-900 bg-slate-900/5' : 'border-gray-200 hover:border-slate-300'
+                                          }`}
+                                        >
+                                          <input
+                                            type="checkbox"
+                                            checked={isSelected || false}
+                                            onChange={() => handleToggleSubscriptionDepartment(dept.id)}
+                                            className="rounded border-gray-300 text-slate-900 focus:ring-slate-500"
+                                          />
+                                          <div className="flex-1">
+                                            <p className="text-sm font-medium text-slate-900">{dept.name}</p>
+                                            {dept.description && (
+                                              <p className="text-xs text-slate-500">{dept.description}</p>
+                                            )}
+                                          </div>
+                                        </label>
+                                      );
+                                    })
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       )}
                     </div>

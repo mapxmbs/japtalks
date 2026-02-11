@@ -1,3 +1,10 @@
+import dotenv from 'dotenv';
+import path from 'path';
+
+// Carregar .env antes de ler DATABASE_URL (index.ts importa prisma antes de chamar dotenv.config())
+const envPath = path.resolve(__dirname, '..', '..', '.env');
+dotenv.config({ path: envPath });
+
 import { PrismaClient } from '@prisma/client';
 
 // Singleton pattern para Prisma Client

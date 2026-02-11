@@ -142,6 +142,16 @@ O Sistema Admin integra com:
 - **Shared Package** - Componentes compartilhados
 - **Auth App** - Autenticação unificada
 
+### Conexão com o Backend e Permissões
+
+- **URL da API:** `REACT_APP_API_BASE_URL` (ex.: `http://localhost:3001`); o cliente adiciona `/api` automaticamente.
+- **Autenticação:** token em `localStorage` (`japhub_token`) enviado como `Authorization: Bearer <token>` em todas as requisições.
+- **Acesso ao Sistema Admin:** ao carregar, o app chama `GET /api/permissions/user/:userId/apps` e exige `data.frontend === true` (ou usuário admin). Quem não tem permissão é redirecionado.
+- **Páginas de permissões:**
+  - **Permissões** (`/permissions`): usa `GET /api/permissions/user/:id/details` e `GET /api/module-permissions/user/:id?moduleName=japfinance|jappay`; salva com `POST /api/permissions/batch` e `POST /api/module-permissions`. Apenas **admin** pode acessar essas rotas no backend.
+  - **Permissões por Módulo** (`/module-permissions`): usa `GET /api/module-permissions/user/:id?moduleName=...` e `POST /api/module-permissions`. Apenas **admin** pode listar/editar.
+- **Segurança:** as rotas de detalhes e edição de permissões (`/user/:id/details`, `/user/:id/forms`, `/batch`, `/module-permissions`) exigem role **admin** no backend.
+
 ---
 
 ## 🔑 Credenciais de Teste

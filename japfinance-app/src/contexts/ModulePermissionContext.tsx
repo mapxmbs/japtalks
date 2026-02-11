@@ -15,6 +15,7 @@ export interface ModulePermissions {
   canAccessAccountsPayable: boolean;
   canAccessAccountsPaid: boolean;
   canAccessCardExpenses: boolean;
+  canAccessSubscriptions: boolean;
   departmentIds: string[];
 }
 
@@ -76,6 +77,7 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
           canAccessAccountsPayable: false,
           canAccessAccountsPaid: false,
           canAccessCardExpenses: false,
+          canAccessSubscriptions: false,
           departmentIds: [],
         });
       }
@@ -134,11 +136,12 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
         }
 
         if (response.data.success) {
+          const data = response.data.data;
           setPermissions({
-            ...response.data.data,
-            departmentIds: Array.isArray(response.data.data.departmentIds) 
-              ? response.data.data.departmentIds 
-              : [],
+            ...data,
+            departmentIds: Array.isArray(data?.departmentIds) ? data.departmentIds : [],
+            // Garantir que permissões de rota não fiquem undefined (backend antigo ou cache)
+            canAccessSubscriptions: data?.canAccessSubscriptions === true,
           });
         } else {
           throw new Error(response.data.message || 'Erro ao buscar permissões');
@@ -177,6 +180,7 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
           canAccessAccountsPayable: false,
           canAccessAccountsPaid: false,
           canAccessCardExpenses: false,
+          canAccessSubscriptions: false,
           departmentIds: [],
         });
       } finally {
@@ -283,6 +287,7 @@ export const ModulePermissionProvider: React.FC<ModulePermissionProviderProps> =
         canAccessAccountsPayable: false,
         canAccessAccountsPaid: false,
         canAccessCardExpenses: false,
+        canAccessSubscriptions: false,
         departmentIds: [],
       });
     } finally {

@@ -1,9 +1,14 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import path from 'path'
 
 export default defineConfig({
   plugins: [react()],
   resolve: {
+    alias: {
+      '@japhub/shared': path.resolve(__dirname, '../shared'),
+    },
+    preserveSymlinks: true,
     dedupe: ['react', 'react-dom'],
   },
   optimizeDeps: {

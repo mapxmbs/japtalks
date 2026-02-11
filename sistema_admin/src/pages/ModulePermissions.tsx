@@ -6,6 +6,22 @@ import { User } from '../types/user';
 import { LoadingSpinner } from '@japhub/shared';
 import { API_BASE_URL, getAuthHeaders } from '../utils/apiConfig';
 
+const ALLOWED_SECTORS = [
+  'Inovação',
+  'Financeiro',
+  'Fiscal',
+  'Comercial',
+  'CallCenter',
+  'RH',
+  'DP',
+  'Logística',
+  'Licitação',
+  'TI',
+  'Infraestrutura',
+  'Marketing',
+  'Importação',
+] as const;
+
 interface ModulePermission {
   id: string;
   userId: string;
@@ -15,7 +31,11 @@ interface ModulePermission {
   canViewAllCostCenters: boolean;
   canApprove: boolean;
   canExecutePayments: boolean;
+  canAccessSubscriptions?: boolean;
+  canViewAllSubscriptions?: boolean;
   departmentIds: string[];
+  allowedSectors?: string[];
+  allowedDepartmentIds?: string[]; // Departamentos que pode ver nas assinaturas (além de gestor/membro)
   user?: {
     id: string;
     name: string;
@@ -122,19 +142,21 @@ export const ModulePermissions: React.FC = () => {
               canViewAllCostCenters: false,
               canApprove: false,
               canExecutePayments: false,
+              canAccessSubscriptions: false,
+              canViewAllSubscriptions: false,
               departmentIds: [],
+              allowedSectors: [],
+              allowedDepartmentIds: [],
             });
           } else {
             console.log('Permissão encontrada:', response.data.data);
             setPermission({
               ...response.data.data,
-              departmentIds: Array.isArray(response.data.data.departmentIds) 
-                ? response.data.data.departmentIds 
-                : [],
+              departmentIds: Array.isArray(response.data.data.departmentIds) ? response.data.data.departmentIds : [],
+              allowedDepartmentIds: Array.isArray(response.data.data.allowedDepartmentIds) ? response.data.data.allowedDepartmentIds : [],
             });
           }
         } else {
-          // Se não existe, criar objeto vazio
           setPermission({
             id: '',
             userId: selectedUserId,
@@ -144,7 +166,10 @@ export const ModulePermissions: React.FC = () => {
             canViewAllCostCenters: false,
             canApprove: false,
             canExecutePayments: false,
+            canAccessSubscriptions: false,
+            canViewAllSubscriptions: false,
             departmentIds: [],
+            allowedDepartmentIds: [],
           });
         }
       } catch (error: any) {
@@ -161,10 +186,12 @@ export const ModulePermissions: React.FC = () => {
             canViewAllCostCenters: false,
             canApprove: false,
             canExecutePayments: false,
+            canAccessSubscriptions: false,
+            canViewAllSubscriptions: false,
             departmentIds: [],
+            allowedDepartmentIds: [],
           });
         } else {
-          // Outros erros, mostrar mensagem e criar objeto vazio
           toast.error(error.response?.data?.message || 'Erro ao carregar permissões');
           setPermission({
             id: '',
@@ -175,7 +202,10 @@ export const ModulePermissions: React.FC = () => {
             canViewAllCostCenters: false,
             canApprove: false,
             canExecutePayments: false,
+            canAccessSubscriptions: false,
+            canViewAllSubscriptions: false,
             departmentIds: [],
+            allowedDepartmentIds: [],
           });
         }
       } finally {
@@ -227,6 +257,34 @@ export const ModulePermissions: React.FC = () => {
     });
   };
 
+  const handleToggleSector = (sector: string) => {
+    if (!permission) return;
+
+    const currentSectors = permission.allowedSectors || [];
+    const newSectors = currentSectors.includes(sector)
+      ? currentSectors.filter((s) => s !== sector)
+      : [...currentSectors, sector];
+
+    setPermission({
+      ...permission,
+      allowedSectors: newSectors,
+    });
+  };
+
+  const handleToggleSubscriptionDepartment = (departmentId: string) => {
+    if (!permission) return;
+
+    const current = permission.allowedDepartmentIds || [];
+    const newIds = current.includes(departmentId)
+      ? current.filter((id) => id !== departmentId)
+      : [...current, departmentId];
+
+    setPermission({
+      ...permission,
+      allowedDepartmentIds: newIds,
+    });
+  };
+
   const handleSave = async () => {
     if (!selectedUserId || !permission) return;
 
@@ -242,7 +300,11 @@ export const ModulePermissions: React.FC = () => {
           canViewAllCostCenters: permission.canViewAllCostCenters,
           canApprove: permission.canApprove,
           canExecutePayments: permission.canExecutePayments,
+          canAccessSubscriptions: permission.canAccessSubscriptions || false,
+          canViewAllSubscriptions: permission.canViewAllSubscriptions || false,
           departmentIds: permission.departmentIds,
+          allowedSectors: permission.allowedSectors || [],
+          allowedDepartmentIds: permission.allowedDepartmentIds || [],
         },
         {
           headers: {
@@ -636,6 +698,75 @@ export const ModulePermissions: React.FC = () => {
                     </div>
                   )}
                 </section>
+
+                {/* Gestão de Assinaturas – visibilidade por departamento (apenas JAPPay) */}
+                {selectedModule === 'jappay' && (
+                  <section className="space-y-4">
+                    <h3 className="text-sm font-semibold text-slate-700 uppercase tracking-wide">
+                      Gestão de Assinaturas – Visibilidade por departamento
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      O usuário sempre vê assinaturas dos departamentos em que é <strong>gestor</strong> ou <strong>membro</strong>.
+                      Ninguém vê assinaturas de outros departamentos, exceto admin ou quem for configurado abaixo.
+                    </p>
+
+                    <label className="flex items-center gap-3 rounded-lg border border-gray-200 p-3 cursor-pointer hover:border-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={permission.canViewAllSubscriptions ?? false}
+                        onChange={() =>
+                          setPermission({
+                            ...permission,
+                            canViewAllSubscriptions: !(permission.canViewAllSubscriptions ?? false),
+                          })
+                        }
+                        className="rounded border-gray-300 text-slate-900 focus:ring-slate-500"
+                      />
+                      <div>
+                        <p className="text-sm font-medium text-slate-900">Pode ver todas as assinaturas</p>
+                        <p className="text-xs text-slate-500">Ignora filtro por departamento (como admin)</p>
+                      </div>
+                    </label>
+
+                    {!(permission.canViewAllSubscriptions ?? false) && (
+                      <div>
+                        <p className="text-xs text-slate-500 mb-2">
+                          Conceder acesso a departamentos adicionais (além dos que é gestor/membro):
+                        </p>
+                        <div className="max-h-64 overflow-y-auto space-y-2 rounded-lg border border-gray-200 p-4">
+                          {departments.length === 0 ? (
+                            <p className="text-xs text-slate-500">Nenhum departamento cadastrado.</p>
+                          ) : (
+                            departments.map((dept) => {
+                              const isSelected = permission.allowedDepartmentIds?.includes(dept.id);
+                              return (
+                                <label
+                                  key={dept.id}
+                                  className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
+                                    isSelected ? 'border-slate-900 bg-slate-900/5' : 'border-gray-200 hover:border-slate-300'
+                                  }`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={isSelected}
+                                    onChange={() => handleToggleSubscriptionDepartment(dept.id)}
+                                    className="rounded border-gray-300 text-slate-900 focus:ring-slate-500"
+                                  />
+                                  <div className="flex-1">
+                                    <p className="text-sm font-medium text-slate-900">{dept.name}</p>
+                                    {dept.description && (
+                                      <p className="text-xs text-slate-500">{dept.description}</p>
+                                    )}
+                                  </div>
+                                </label>
+                              );
+                            })
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </section>
+                )}
               </div>
             )}
           </div>

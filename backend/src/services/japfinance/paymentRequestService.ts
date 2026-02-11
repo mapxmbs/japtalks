@@ -519,7 +519,7 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
   if ('status' in filters && filters.status) {
     const statuses = buildStatusArray(filters.status as any);
     if (statuses) {
-      where.status = { in: statuses };
+      where.status = { in: statuses as any };
     }
   }
 
@@ -1044,7 +1044,7 @@ export class JAPFinanceService {
           orderBy = { costCenter: direction };
           break;
         case 'lastPaidAt':
-          orderBy = { lastPaidAt: direction };
+          orderBy = { lastPaidAt: direction } as Prisma.PaymentRequestOrderByWithRelationInput;
           break;
         default:
           // Manter default
@@ -1970,7 +1970,7 @@ export class JAPFinanceService {
           data: {
             status: PaymentRequestStatus.PAID,
             lastPaidAt: executedDate
-          }
+          } as Prisma.PaymentRequestUpdateInput
         });
         created.status = PaymentRequestStatus.PAID;
 
@@ -2445,11 +2445,11 @@ export class JAPFinanceService {
       updateData.documentNumber = (data.documentNumber && typeof data.documentNumber === 'string' && data.documentNumber.trim() !== '') ? data.documentNumber : null;
     }
     if ((data as any).physicalPersonName !== undefined) {
-      (updateData as any).physicalPersonName = ((data as any).physicalPersonName && typeof (data as any).physicalPersonName === 'string' && (data as any).physicalPersonName.trim() !== '') ? (data as any).physicalPersonName : null;
+      (updateData as Record<string, unknown>)['physicalPersonName'] = ((data as any).physicalPersonName && typeof (data as any).physicalPersonName === 'string' && (data as any).physicalPersonName.trim() !== '') ? (data as any).physicalPersonName : null;
     }
     if ((data as any).cpf !== undefined) {
       const normalizedCpf = (data as any).cpf ? sanitizeCnpj((data as any).cpf) : undefined;
-      (updateData as any).cpf = (normalizedCpf && typeof normalizedCpf === 'string' && normalizedCpf.trim() !== '') ? normalizedCpf : null;
+      (updateData as Record<string, unknown>)['cpf'] = (normalizedCpf && typeof normalizedCpf === 'string' && normalizedCpf.trim() !== '') ? normalizedCpf : null;
     }
       if ((data as any).amount !== undefined) {
         updateData.grossAmount = new Prisma.Decimal((data as any).amount.toFixed(2));
@@ -2457,7 +2457,7 @@ export class JAPFinanceService {
     }
     if (data.dueDate !== undefined) updateData.dueDate = data.dueDate;
     if (data.description !== undefined) updateData.description = data.description ?? null;
-    if (data.status !== undefined) updateData.status = data.status;
+    if (data.status !== undefined) updateData.status = data.status as any;
     // Sempre garantir que budgetRequired seja true
     updateData.budgetRequired = data.budgetRequired ?? true;
     
@@ -4029,7 +4029,7 @@ export class JAPFinanceService {
         if (newLastPaidAt) {
           await tx.paymentRequest.update({
             where: { id: schedule.requestId },
-            data: { lastPaidAt: newLastPaidAt }
+            data: { lastPaidAt: newLastPaidAt } as Prisma.PaymentRequestUpdateInput
           });
         }
       }
@@ -4195,7 +4195,7 @@ export class JAPFinanceService {
         if (newLastPaidAt) {
           await tx.paymentRequest.update({
             where: { id: installment.paymentRequestId },
-            data: { lastPaidAt: newLastPaidAt }
+            data: { lastPaidAt: newLastPaidAt } as Prisma.PaymentRequestUpdateInput
           });
         }
       }
@@ -4362,7 +4362,7 @@ export class JAPFinanceService {
         data: {
           requestId,
           fromStatus: request.status,
-          toStatus: input.status,
+          toStatus: input.status as any,
           changedBy: userId,
           notes: input.notes ?? null
         }
@@ -4944,7 +4944,7 @@ export class JAPFinanceService {
                 status: allPaid ? PaymentRequestStatus.PAID : expense.status,
                 cardInvoiceStatus: allPaid ? CardInvoiceStatus.PAID : expense.cardInvoiceStatus,
                 lastPaidAt: actualPaymentDate
-              },
+              } as Prisma.PaymentRequestUpdateInput,
               include: PAYMENT_REQUEST_INCLUDE
             });
           } else {
@@ -4969,7 +4969,7 @@ export class JAPFinanceService {
                 status: PaymentRequestStatus.PAID,
                 cardInvoiceStatus: CardInvoiceStatus.PAID,
                 lastPaidAt: actualPaymentDate
-              },
+              } as Prisma.PaymentRequestUpdateInput,
               include: PAYMENT_REQUEST_INCLUDE
             });
           }
@@ -5614,25 +5614,25 @@ export class JAPFinanceService {
           paidAmount: 0,
         };
       }
-
+      const entry = pipelineByMonth[month]!;
       const amount = Number(request.grossAmount);
 
       // Contar por status
       if (['SUBMITTED', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'BUDGET_REJECTED', 'COMPLIANCE_PENDING'].includes(request.status)) {
-        pipelineByMonth[month].submitted++;
-        pipelineByMonth[month].submittedAmount += amount;
+        entry.submitted++;
+        entry.submittedAmount += amount;
       }
       if (['COMPLIANCE_APPROVED', 'AWAITING_SCHEDULING'].includes(request.status)) {
-        pipelineByMonth[month].approved++;
-        pipelineByMonth[month].approvedAmount += amount;
+        entry.approved++;
+        entry.approvedAmount += amount;
       }
       if (request.status === 'SCHEDULED') {
-        pipelineByMonth[month].scheduled++;
-        pipelineByMonth[month].scheduledAmount += amount;
+        entry.scheduled++;
+        entry.scheduledAmount += amount;
       }
       if (['PAID', 'CLOSED'].includes(request.status)) {
-        pipelineByMonth[month].paid++;
-        pipelineByMonth[month].paidAmount += amount;
+        entry.paid++;
+        entry.paidAmount += amount;
       }
     });
 
@@ -5713,8 +5713,9 @@ export class JAPFinanceService {
           count: 0,
         };
       }
-      consumptionByMonth[month].amount += Number(request.grossAmount);
-      consumptionByMonth[month].count++;
+      const entry = consumptionByMonth[month]!;
+      entry.amount += Number(request.grossAmount);
+      entry.count++;
     });
 
     // Converter para array e ordenar
@@ -5883,6 +5884,7 @@ export class JAPFinanceService {
 
       // Processar dados da solicitação
       const dayData = timelineByDay[dateKey];
+      if (!dayData) return;
       const amount = Number(request.grossAmount);
       
       dayData.count++;

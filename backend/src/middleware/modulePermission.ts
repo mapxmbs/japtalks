@@ -17,7 +17,9 @@ export interface ModulePermissionRequest extends AuthRequest {
     canAccessAccountsPayable: boolean;
     canAccessAccountsPaid: boolean;
     canAccessCardExpenses: boolean;
+    canAccessSubscriptions: boolean;
     departmentIds: string[];
+    allowedSectors: string[]; // Setores permitidos para ver assinaturas
   };
 }
 
@@ -131,7 +133,9 @@ export const requireModuleAccess = (moduleName: 'japfinance' | 'jappay') => {
         canAccessAccountsPayable,
         canAccessAccountsPaid,
         canAccessCardExpenses: isAdmin || (permission?.canAccessCardExpenses === true),
+        canAccessSubscriptions: isAdmin || (permission?.canAccessSubscriptions === true),
         departmentIds: permission?.departmentIds || [],
+        allowedSectors: isAdmin ? [] : (permission?.allowedSectors || []), // Admin pode ver todos ([]), outros veem apenas os permitidos
       };
 
       next();
@@ -305,7 +309,9 @@ export const requireModulePermission = (
         canAccessAccountsPayable,
         canAccessAccountsPaid,
         canAccessCardExpenses: isAdmin || (permission?.canAccessCardExpenses === true),
+        canAccessSubscriptions: isAdmin || (permission?.canAccessSubscriptions === true),
         departmentIds: permission?.departmentIds || [],
+        allowedSectors: isAdmin ? [] : (permission?.allowedSectors || []), // Admin pode ver todos ([]), outros veem apenas os permitidos
       };
 
       next();
@@ -331,7 +337,7 @@ export const requireModulePermission = (
 export const requireRoutePermission = (
   moduleName: 'japfinance' | 'jappay',
   routePermission: 'canAccessDashboard' | 'canAccessCompliance' | 'canAccessScheduling' | 
-                   'canAccessAccountsPayable' | 'canAccessAccountsPaid' | 'canAccessCardExpenses'
+                   'canAccessAccountsPayable' | 'canAccessAccountsPaid' | 'canAccessCardExpenses' | 'canAccessSubscriptions'
 ) => {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const authReq = req as ModulePermissionRequest;
@@ -373,6 +379,9 @@ export const requireRoutePermission = (
           case 'canAccessCardExpenses':
             hasPermission = permission?.canAccessCardExpenses || false;
             break;
+          case 'canAccessSubscriptions':
+            hasPermission = permission?.canAccessSubscriptions || false;
+            break;
         }
       }
 
@@ -405,7 +414,9 @@ export const requireRoutePermission = (
         canAccessAccountsPayable: isAdmin || (permission?.canAccessAccountsPayable === true),
         canAccessAccountsPaid: isAdmin || (permission?.canAccessAccountsPaid === true),
         canAccessCardExpenses: isAdmin || (permission?.canAccessCardExpenses === true),
+        canAccessSubscriptions: isAdmin || (permission?.canAccessSubscriptions === true),
         departmentIds: permission?.departmentIds || [],
+        allowedSectors: isAdmin ? [] : (permission?.allowedSectors || []), // Admin pode ver todos ([]), outros veem apenas os permitidos
       };
 
       next();

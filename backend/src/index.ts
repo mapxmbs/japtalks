@@ -25,6 +25,7 @@ import costCentersRoutes from './routes/costCenters';
 import filesRoutes from './routes/files';
 import governanceRoutes from './routes/governance';
 import notificationsRoutes from './routes/notifications';
+import subscriptionsRoutes from './routes/subscriptions';
 import { integrationRoutes } from './routes/integrations';
 import { integrationOAuthRoutes } from './routes/integrations-oauth';
 import jotformRoutes from './routes/jotform';
@@ -192,6 +193,7 @@ app.use('/api/cost-centers', costCentersRoutes); // Cost Centers
 app.use('/api/files', filesRoutes); // File Uploads
 app.use('/api/governance', governanceRoutes); // Governance & Audit
 app.use('/api/notifications', notificationsRoutes); // Notifications
+app.use('/api/subscriptions', subscriptionsRoutes); // Gestão de Assinaturas
 app.use('/api/integrations', integrationRoutes); // Form Integrations
 app.use('/api/integrations/oauth', integrationOAuthRoutes); // Integration OAuth
 app.use('/api/jotform', jotformRoutes); // JotForm Migration

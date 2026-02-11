@@ -1,14 +1,14 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
+// NOTE: Este projeto usa Prisma 5.7.0. A propriedade 'url' é obrigatória e suportada nesta versão.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL") // Pooler para queries (mais eficiente)
-  directUrl = env("DIRECT_URL") // Temporariamente usando pooler (DIRECT_URL não acessível)
+  provider = "postgresql"
+  url      = env("DATABASE_URL") // Obrigatório no Prisma 5.22.0
 }
 
 model User {
@@ -52,6 +52,8 @@ model User {
   governanceRequestsCreated  GovernanceRequest[]       @relation("GovernanceRequestRequester")
   governanceRequestsApproved GovernanceRequest[]       @relation("GovernanceRequestApprover")
   maintenancesPerformed      Maintenance[]             @relation("MaintenancePerformedBy")
+  cards                      Card[]                    @relation("UserCards")
+  subscriptions              Subscription[]            @relation("UserSubscriptions")
 
   @@map("users")
 }
@@ -164,26 +166,30 @@ model SystemSetting {
 }
 
 model File {
-  id                String   @id @default(uuid())
-  filename          String
-  originalName      String   @map("original_name")
-  mimeType          String   @map("mime_type")
-  size              BigInt
-  path              String
-  uploadedBy        String   @map("uploaded_by")
-  formSubmissionId  String?  @map("form_submission_id")
-  paymentRequestId  String?  @map("payment_request_id")
-  paymentScheduleId String?  @map("payment_schedule_id")
-  maintenanceId     String?  @map("maintenance_id")
-  createdAt         DateTime @default(now()) @map("created_at")
+  id                   String   @id @default(uuid())
+  filename             String
+  originalName         String   @map("original_name")
+  mimeType             String   @map("mime_type")
+  size                 BigInt
+  path                 String
+  uploadedBy           String   @map("uploaded_by")
+  formSubmissionId     String?  @map("form_submission_id")
+  paymentRequestId     String?  @map("payment_request_id")
+  paymentScheduleId    String?  @map("payment_schedule_id")
+  maintenanceId        String?  @map("maintenance_id")
+  subscriptionRenewalId String? @map("subscription_renewal_id") // Comprovante de pagamento da renovação (Gestão de Assinaturas)
+  subscriptionId        String? @unique @map("subscription_id") // Comprovante de criação da assinatura (1:1)
+  createdAt             DateTime @default(now()) @map("created_at")
 
   // Relacionamentos
-  uploader                   User             @relation(fields: [uploadedBy], references: [id])
-  formSubmission             FormSubmission?  @relation(fields: [formSubmissionId], references: [id], onDelete: Cascade)
-  paymentRequest             PaymentRequest?  @relation("PaymentRequestFiles", fields: [paymentRequestId], references: [id], onDelete: Cascade)
-  paymentSchedule            PaymentSchedule? @relation("PaymentScheduleFiles", fields: [paymentScheduleId], references: [id], onDelete: Cascade)
-  maintenance                Maintenance?     @relation("MaintenanceFiles", fields: [maintenanceId], references: [id], onDelete: Cascade)
-  costCenterItemsSpreadsheet CostCenter?      @relation("CostCenterItemsSpreadsheet")
+  uploader                   User                @relation(fields: [uploadedBy], references: [id])
+  formSubmission             FormSubmission?     @relation(fields: [formSubmissionId], references: [id], onDelete: Cascade)
+  paymentRequest             PaymentRequest?     @relation("PaymentRequestFiles", fields: [paymentRequestId], references: [id], onDelete: Cascade)
+  paymentSchedule            PaymentSchedule?   @relation("PaymentScheduleFiles", fields: [paymentScheduleId], references: [id], onDelete: Cascade)
+  maintenance                Maintenance?        @relation("MaintenanceFiles", fields: [maintenanceId], references: [id], onDelete: Cascade)
+  costCenterItemsSpreadsheet CostCenter?        @relation("CostCenterItemsSpreadsheet")
+  subscriptionRenewal        SubscriptionRenewal? @relation("SubscriptionRenewalFiles", fields: [subscriptionRenewalId], references: [id], onDelete: Cascade)
+  subscription               Subscription?       @relation("SubscriptionCreationProof", fields: [subscriptionId], references: [id], onDelete: SetNull)
 
   @@map("files")
 }
@@ -296,8 +302,12 @@ model ModulePermission {
   canAccessAccountsPayable Boolean @default(false) @map("can_access_accounts_payable") // Acesso a Pendentes de Pagamento
   canAccessAccountsPaid    Boolean @default(false) @map("can_access_accounts_paid") // Acesso a Pagamentos Realizados
   canAccessCardExpenses    Boolean @default(false) @map("can_access_card_expenses") // Acesso a Despesas de Cartão
+  canAccessSubscriptions   Boolean @default(false) @map("can_access_subscriptions") // Acesso a Gestão de Assinaturas
+  canViewAllSubscriptions  Boolean @default(false) @map("can_view_all_subscriptions") // Ver assinaturas de todos os departamentos (admin/configurado)
 
   departmentIds String[] @default([]) @map("department_ids") // IDs dos departamentos que o usuário pode gerenciar (se canViewAllCostCenters = false)
+  allowedSectors String[] @default([]) @map("allowed_sectors") // Setores permitidos para ver assinaturas (legado; preferir allowedDepartmentIds)
+  allowedDepartmentIds String[] @default([]) @map("allowed_department_ids") // IDs dos departamentos que pode ver nas assinaturas (gestor/membro veem os seus; aqui o admin concede extras)
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
@@ -665,6 +675,7 @@ model Department {
   paymentRequests PaymentRequest[]
   expenseItems    ExpenseItem[]
   vehicles        Vehicle[]        @relation("VehicleDepartment")
+  subscriptions   Subscription[]
 
   @@index([managerId])
   @@map("departments")
@@ -991,4 +1002,103 @@ model MaintenanceWarranty {
   @@index([isActive])
   @@index([endDate])
   @@map("maintenance_warranties")
+}
+
+// ===== GESTÃO DE ASSINATURAS =====
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+}
+
+model Card {
+  id         String   @id @default(uuid())
+  name       String // Nome do cartão (ex: "Nubank", "Inter")
+  lastDigits String   @map("last_digits") // Últimos 4 dígitos
+  userId     String   @map("user_id") // Usuário dono do cartão
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  // Relacionamentos
+  user          User           @relation("UserCards", fields: [userId], references: [id], onDelete: Cascade)
+  subscriptions Subscription[]
+
+  @@unique([userId, lastDigits]) // Um usuário não pode ter dois cartões com os mesmos últimos dígitos
+  @@index([userId])
+  @@index([isActive])
+  @@map("cards")
+}
+
+model Subscription {
+  id                String             @id @default(uuid())
+  serviceName       String             @map("service_name") // Nome do serviço (ex: "Cursor AI", "Spotify")
+  amount            Decimal            @db.Decimal(14, 2) // Valor da assinatura em reais
+  amountUSD         Decimal?           @db.Decimal(14, 2) @map("amount_usd") // Valor da assinatura em dólar (se aplicável)
+  exchangeRate      Decimal?           @db.Decimal(10, 4) @map("exchange_rate") // Cotação do dólar no momento da criação
+  responsibleName   String?            @map("responsible_name") // Nome do responsável pela assinatura
+  startDate         DateTime?          @map("start_date") // Data de início da assinatura
+  endDate           DateTime?          @map("end_date") // Data final (preenchida quando cancelada)
+  purpose           String?            @db.Text // Detalhamento do propósito da assinatura
+  dueDay            Int                @map("due_day") // Dia do mês (1-31)
+  cardId            String             @map("card_id")
+  sector            String             // Setor da assinatura (Inovação, Financeiro, Fiscal, Comercial, etc) – exibição
+  departmentId      String?            @map("department_id") // Departamento dono da assinatura – visibilidade por gestor/membro
+  status            SubscriptionStatus @default(ACTIVE)
+  userId            String             @map("user_id") // Usuário que criou a assinatura
+  canceledAt        DateTime?          @map("canceled_at") // Data de cancelamento
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+
+  // Relacionamentos
+  card              Card               @relation(fields: [cardId], references: [id], onDelete: Restrict) // Não permite deletar cartão com assinaturas ativas
+  user              User               @relation("UserSubscriptions", fields: [userId], references: [id], onDelete: Cascade)
+  department        Department?        @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  renewals          SubscriptionRenewal[] @relation("SubscriptionRenewals")
+  exchangeRateHistory ExchangeRateHistory[] @relation("SubscriptionExchangeRates")
+  creationProof     File?              @relation("SubscriptionCreationProof") // Comprovante opcional na criação
+
+  @@index([cardId])
+  @@index([userId])
+  @@index([status])
+  @@index([dueDay])
+  @@index([sector])
+  @@index([departmentId])
+  @@index([startDate])
+  @@index([endDate])
+  @@map("subscriptions")
+}
+
+// Histórico de renovações da assinatura
+model SubscriptionRenewal {
+  id            String       @id @default(uuid())
+  subscriptionId String       @map("subscription_id")
+  renewalDate   DateTime     @map("renewal_date") // Data da renovação
+  amount        Decimal      @db.Decimal(14, 2) // Valor pago na renovação
+  amountUSD     Decimal?     @db.Decimal(14, 2) @map("amount_usd") // Valor em dólar (se aplicável)
+  exchangeRate  Decimal?     @db.Decimal(10, 4) @map("exchange_rate") // Cotação do dólar na renovação
+  createdAt     DateTime     @default(now()) @map("created_at")
+
+  subscription Subscription @relation("SubscriptionRenewals", fields: [subscriptionId], references: [id], onDelete: Cascade)
+  files        File[]       @relation("SubscriptionRenewalFiles") // Comprovantes de pagamento
+
+  @@index([subscriptionId])
+  @@index([renewalDate])
+  @@map("subscription_renewals")
+}
+
+// Histórico de cotações do dólar para assinaturas
+model ExchangeRateHistory {
+  id            String       @id @default(uuid())
+  subscriptionId String       @map("subscription_id")
+  date          DateTime     // Data da cotação
+  exchangeRate  Decimal      @db.Decimal(10, 4) @map("exchange_rate") // Cotação do dólar
+  source        String?      // Fonte da cotação (ex: "API", "Manual")
+  createdAt     DateTime     @default(now()) @map("created_at")
+
+  subscription Subscription @relation("SubscriptionExchangeRates", fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([subscriptionId])
+  @@index([date])
+  @@map("exchange_rate_history")
 }
