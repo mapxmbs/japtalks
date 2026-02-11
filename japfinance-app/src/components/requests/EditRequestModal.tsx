@@ -1,13 +1,13 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, File as FileIcon, Trash2, Loader2 } from 'lucide-react';
 import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
 import { FileUpload, UploadedFile } from '../ui/FileUpload';
 import { CurrencyInput } from '../ui/CurrencyInput';
 import { Autocomplete } from '../ui/Autocomplete';
 import toast from 'react-hot-toast';
-import { japFinanceApi, costCentersApi } from '../../services/japFinanceApi';
+import { japFinanceApi, costCentersApi, filesApi } from '../../services/japFinanceApi';
 import { PaymentRequest, UpdatePaymentRequestPayload, PaymentRequestType } from '../../services/types';
 import { getDueDateLabel } from '../../utils/transformers';
 import { getUser } from '@japhub/shared';
@@ -46,6 +46,8 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
   const [isLoadingCostCenters, setIsLoadingCostCenters] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [existingAttachments, setExistingAttachments] = useState<Array<{ id: string; filename: string; originalName: string; mimeType: string; size: number }>>([]);
+  const [removingFileId, setRemovingFileId] = useState<string | null>(null);
   const [departments, setDepartments] = useState<Array<{ id: string; name: string }>>([]);
   const [expenseUnits, setExpenseUnits] = useState<Array<{ id: string; name: string; code?: string }>>([]);
   const [expenseItems, setExpenseItems] = useState<Array<{ id: string; item: string; code: string; category: string; company: string }>>([]);
@@ -185,7 +187,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         beneficiaryName: request.beneficiaryName || '',
       });
       
-      // Carregar anexos existentes no estado uploadedFiles
+      // Carregar anexos existentes no estado uploadedFiles e existingAttachments
       if (request.attachments && request.attachments.length > 0) {
         const existingFiles: UploadedFile[] = request.attachments.map((attachment) => ({
           id: attachment.id,
@@ -195,8 +197,10 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
           size: attachment.size,
         }));
         setUploadedFiles(existingFiles);
+        setExistingAttachments(existingFiles);
       } else {
         setUploadedFiles([]);
+        setExistingAttachments([]);
       }
       
       // Parse de guias ISS da descrição existente
@@ -621,6 +625,34 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
       const newFiles = files.filter(f => !existingIds.has(f.id));
       return [...prevFiles, ...newFiles];
     });
+  };
+
+  const handleRemoveAttachment = async (fileId: string, fileName: string) => {
+    const confirmed = window.confirm(
+      `Tem certeza que deseja excluir o anexo "${fileName}"?\nEsta ação não pode ser desfeita.`
+    );
+    if (!confirmed) return;
+
+    setRemovingFileId(fileId);
+    try {
+      await filesApi.deleteFile(fileId);
+      setExistingAttachments((prev) => prev.filter((a) => a.id !== fileId));
+      setUploadedFiles((prev) => prev.filter((f) => f.id !== fileId));
+      toast.success('Anexo excluído com sucesso');
+    } catch (error: any) {
+      console.error('Erro ao excluir anexo:', error);
+      toast.error('Erro ao excluir o anexo. Tente novamente.');
+    } finally {
+      setRemovingFileId(null);
+    }
+  };
+
+  const formatFileSize = (bytes: number): string => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
   };
 
   if (!request) return null;
@@ -1101,14 +1133,44 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
               label="Adicionar novos anexos (opcional)"
             />
 
-            {request.attachments && request.attachments.length > 0 && (
-              <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3">
-                <p className="text-sm font-medium text-japhub-black mb-2">
-                  Anexos existentes ({request.attachments.length})
+            {existingAttachments.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-japhub-black">
+                  Anexos existentes ({existingAttachments.length})
                 </p>
-                <p className="text-xs text-japhub-gray-medium">
-                  Os anexos existentes serão mantidos. Use o campo acima para adicionar novos anexos.
-                </p>
+                <div className="space-y-2">
+                  {existingAttachments.map((attachment) => (
+                    <div
+                      key={attachment.id}
+                      className="flex items-center justify-between rounded-xl border border-neutral-200 bg-neutral-50 p-3"
+                    >
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <FileIcon className="h-5 w-5 text-japhub-gray-medium shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-japhub-black truncate">
+                            {attachment.originalName}
+                          </p>
+                          <p className="text-xs text-japhub-gray-medium">
+                            {formatFileSize(attachment.size)}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveAttachment(attachment.id, attachment.originalName)}
+                        disabled={removingFileId === attachment.id || isSubmitting}
+                        className="ml-2 p-1.5 rounded-lg text-danger-500 hover:bg-danger-50 hover:text-danger-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        title="Excluir anexo"
+                      >
+                        {removingFileId === attachment.id ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </form>
