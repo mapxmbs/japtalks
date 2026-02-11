@@ -12,6 +12,7 @@ import { PaymentRequest, UpdatePaymentRequestPayload, PaymentRequestType } from 
 import { getDueDateLabel } from '../../utils/transformers';
 import { getUser } from '@japhub/shared';
 import { debounce, validateCPF, applyCpfMask, validateCNPJ } from '../../utils/validators';
+import { ISSGuidesList, ISSGuideItem, ISSType } from './ISSGuidesList';
 
 interface CostCenter {
   id: string;
@@ -50,6 +51,10 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
   const [expenseItems, setExpenseItems] = useState<Array<{ id: string; item: string; code: string; category: string; company: string }>>([]);
   const [isLoadingExpenseItems, setIsLoadingExpenseItems] = useState(false);
   const [selectedExpenseItem, setSelectedExpenseItem] = useState<any>(null);
+  
+  // Estado para guias de ISS
+  const [issGuias, setIssGuias] = useState<ISSGuideItem[]>([]);
+  const [selectedISSType, setSelectedISSType] = useState<ISSType | null>(null);
 
   const {
     register,
@@ -95,6 +100,30 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
 
   // Verificar se é "Compras e gastos 2025"
   const isComprasGastos2025 = request?.expenseType === 'Compras e gastos 2025';
+
+  // Detectar se é item de ISS (inclui ISS genérico)
+  const watchedItem = watch('item');
+  const isISSItem = useMemo(() => {
+    const normalized = watchedItem?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+    return normalized.includes('ISS');
+  }, [watchedItem]);
+
+  // Verificar se é ISS genérico (sem Próprio/Retido no nome)
+  const isISSGeneric = useMemo(() => {
+    if (!isISSItem) return false;
+    const normalized = watchedItem?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+    return !normalized.includes('PROPRIO') && !normalized.includes('RETIDO');
+  }, [isISSItem, watchedItem]);
+
+  const issType: ISSType | null = useMemo(() => {
+    if (!isISSItem) return null;
+    const normalized = watchedItem?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+    if (normalized.includes('ISS') && normalized.includes('PROPRIO')) return 'ISS_PROPRIO';
+    if (normalized.includes('ISS') && normalized.includes('RETIDO')) return 'ISS_RETIDO';
+    // ISS genérico: usar tipo selecionado ou default ISS_PROPRIO
+    if (isISSGeneric) return selectedISSType || 'ISS_PROPRIO';
+    return null;
+  }, [isISSItem, isISSGeneric, watchedItem, selectedISSType]);
 
   // Função para aplicar máscara de CNPJ
   const applyCnpjMask = (value: string): string => {
@@ -169,12 +198,89 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
       } else {
         setUploadedFiles([]);
       }
+      
+      // Parse de guias ISS da descrição existente
+      const itemNorm = request.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+      const isISS = itemNorm.includes('ISS');
+      
+      // Detectar tipo ISS da descrição (para ISS genérico)
+      if (isISS && request.description) {
+        const descNorm = request.description.toLowerCase();
+        if (descNorm.includes('iss próprio') || descNorm.includes('iss proprio')) {
+          setSelectedISSType('ISS_PROPRIO');
+        } else if (descNorm.includes('iss retido')) {
+          setSelectedISSType('ISS_RETIDO');
+        }
+      }
+      
+      if (isISS && request.description) {
+        const MESES_MAP: Record<string, number> = { 'Jan': 1, 'Fev': 2, 'Mar': 3, 'Abr': 4, 'Mai': 5, 'Jun': 6, 'Jul': 7, 'Ago': 8, 'Set': 9, 'Out': 10, 'Nov': 11, 'Dez': 12 };
+        const guiaPattern = /(\d+)\.\s*(?:\(?(PF|PJ)\)?\.?\s*)?Comp:\s*(\w+)\/(\d{4})\s*\|\s*Valor:\s*R\$\s*([\d.,]+)\s*\|\s*Venc:\s*(\d{2})\/(\d{2})\/(\d{4})(?:\s*\|\s*Unidade:\s*([^\n|]+))?(?:\s*\|\s*Linha:\s*([^\n]+))?/g;
+        const parsedGuias: ISSGuideItem[] = [];
+        let match;
+        
+        while ((match = guiaPattern.exec(request.description)) !== null) {
+          const valorStr = match[5].replace(/\./g, '').replace(',', '.');
+          const dia = match[6];
+          const mes = match[7];
+          const ano = match[8];
+          // Converter data DD/MM/YYYY para YYYY-MM-DD
+          const vencimentoISO = `${ano}-${mes}-${dia}`;
+          // Resolver expenseUnitId pelo nome da unidade (match[9])
+          const unidadeNome = match[9]?.trim();
+          let expenseUnitId: string | undefined;
+          if (unidadeNome) {
+            const foundUnit = expenseUnits.find(u => u.name === unidadeNome);
+            expenseUnitId = foundUnit?.id || unidadeNome; // Se não achar pelo nome, pode ser o ID diretamente
+          }
+          
+          parsedGuias.push({
+            id: `guia-edit-${Date.now()}-${match[1]}`,
+            competenciaMes: MESES_MAP[match[3]] || 1,
+            competenciaAno: parseInt(match[4], 10),
+            valor: parseFloat(valorStr),
+            vencimento: vencimentoISO,
+            linhaDigitavel: match[10]?.trim().replace('...', '') || '',
+            pessoaTipo: match[2] as 'PF' | 'PJ' | undefined,
+            expenseUnitId,
+            anexos: [], // Anexos existentes já estão no uploadedFiles
+          });
+        }
+        
+        setIssGuias(parsedGuias);
+      } else {
+        setIssGuias([]);
+      }
     } else if (!isOpen) {
       // Limpar estados quando o modal fechar
       setExpenseItems([]);
       setCostCenters([]);
+      setIssGuias([]);
     }
   }, [isOpen, request, reset, isComprasGastos2025]);
+
+  // Re-resolver expenseUnitId das guias ISS quando as unidades de despesa carregarem
+  // (o parse inicial pode ter armazenado o nome como fallback se as unidades ainda não estavam disponíveis)
+  useEffect(() => {
+    if (expenseUnits.length > 0 && issGuias.length > 0) {
+      let hasChanges = false;
+      const updated = issGuias.map(g => {
+        if (g.expenseUnitId && !expenseUnits.find(u => u.id === g.expenseUnitId)) {
+          // O expenseUnitId pode ser o nome da unidade (fallback do parse), resolver para o ID real
+          const foundUnit = expenseUnits.find(u => u.name === g.expenseUnitId);
+          if (foundUnit) {
+            hasChanges = true;
+            return { ...g, expenseUnitId: foundUnit.id };
+          }
+        }
+        return g;
+      });
+      if (hasChanges) {
+        setIssGuias(updated);
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expenseUnits]);
 
   // Buscar departamentos
   useEffect(() => {
@@ -374,16 +480,90 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         return value;
       };
       
+      // Verificar se é ISS com guias para recalcular valores
+      const isISSWithGuias = isISSItem && issGuias.length > 0;
+      
+      // Validar guias ISS
+      if (isISSItem) {
+        if (issGuias.length === 0) {
+          toast.error('Adicione pelo menos uma guia de ISS');
+          setIsSubmitting(false);
+          return;
+        }
+        for (let i = 0; i < issGuias.length; i++) {
+          if (issGuias[i].valor <= 0) {
+            toast.error(`Guia ${i + 1}: informe o valor`);
+            setIsSubmitting(false);
+            return;
+          }
+          if (!issGuias[i].vencimento) {
+            toast.error(`Guia ${i + 1}: informe o vencimento`);
+            setIsSubmitting(false);
+            return;
+          }
+        }
+      }
+      
+      // Calcular valores de ISS
+      const MESES_LABELS_EDIT = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+      let issAmount: number | undefined;
+      let issDueDate: string | undefined;
+      let issDescription: string | undefined;
+      let issAnexosIds: string[] = [];
+      let issInstallments: Array<{ installmentNumber: number; amount: number; dueDate: string; isDownPayment: boolean }> | undefined;
+      
+      if (isISSWithGuias) {
+        issAmount = issGuias.reduce((sum, g) => sum + g.valor, 0);
+        
+        // Primeiro vencimento das guias
+        issDueDate = issGuias.reduce((min, g) => (!min || g.vencimento < min) ? g.vencimento : min, '');
+        if (issDueDate) {
+          issDueDate = new Date(issDueDate + 'T12:00:00').toISOString();
+        }
+        
+        // Reconstruir descrição
+        const tipoISSLabel = issType === 'ISS_PROPRIO' ? 'ISS Próprio' : 'ISS Retido';
+        const guiasDetalhes = issGuias.map((g, i) => {
+          const mesLabel = MESES_LABELS_EDIT[g.competenciaMes] || 'N/D';
+          const venc = g.vencimento ? new Date(g.vencimento + 'T12:00:00').toLocaleDateString('pt-BR') : 'N/D';
+          const pessoaTipoLabel = issType === 'ISS_PROPRIO' && g.pessoaTipo ? (g.pessoaTipo === 'PF' ? ' (PF)' : ' (PJ)') : '';
+          const unidadeLabel = g.expenseUnitId ? ` | Unidade: ${expenseUnits.find(u => u.id === g.expenseUnitId)?.name || g.expenseUnitId}` : '';
+          return `${i + 1}.${pessoaTipoLabel} Comp: ${mesLabel}/${g.competenciaAno} | Valor: R$ ${g.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} | Venc: ${venc}${unidadeLabel}`;
+        }).join('\n');
+        
+        // Pegar observações do campo descrição do form (pode ter sido editado)
+        const userDescription = payload.description || '';
+        issDescription = `${tipoISSLabel}\n\nGuias (${issGuias.length}) - Cada guia é uma parcela com vencimento próprio:\n${guiasDetalhes}${userDescription ? `\n\nObservações:\n${userDescription}` : ''}`;
+        
+        // Parcelas: cada guia vira uma parcela
+        issInstallments = issGuias.map((guia, index) => ({
+          installmentNumber: index + 1,
+          amount: guia.valor,
+          dueDate: new Date(guia.vencimento + 'T12:00:00').toISOString(),
+          isDownPayment: false,
+        }));
+        
+        // Anexos: combinar uploadedFiles + anexos das guias
+        issAnexosIds = [...uploadedFiles.map((f) => f.id)];
+        issGuias.forEach(g => {
+          g.anexos.forEach(a => {
+            if (!issAnexosIds.includes(a.id)) {
+              issAnexosIds.push(a.id);
+            }
+          });
+        });
+      }
+      
       const prepared: UpdatePaymentRequestPayload = {
-        amount: payload.amount ? Number(payload.amount) : undefined,
-        dueDate: payload.dueDate ? new Date(payload.dueDate).toISOString() : undefined,
-        supplierCnpj: payload.supplierCnpj ? payload.supplierCnpj.replace(/[^\d]/g, '') : undefined,
-        supplierName: cleanValue(payload.supplierName),
-        documentNumber: cleanValue(payload.documentNumber?.trim()),
+        amount: isISSWithGuias ? issAmount : (payload.amount ? Number(payload.amount) : undefined),
+        dueDate: isISSWithGuias ? issDueDate : (payload.dueDate ? new Date(payload.dueDate).toISOString() : undefined),
+        supplierCnpj: isISSItem ? undefined : (payload.supplierCnpj ? payload.supplierCnpj.replace(/[^\d]/g, '') : undefined),
+        supplierName: isISSItem ? undefined : cleanValue(payload.supplierName),
+        documentNumber: isISSItem ? undefined : cleanValue(payload.documentNumber?.trim()),
         physicalPersonName: cleanValue((payload as any).physicalPersonName),
         cpf: (payload as any).cpf ? (payload as any).cpf.replace(/[^\d]/g, '') : undefined,
-        description: cleanValue(payload.description),
-        attachmentIds: uploadedFiles.map((f) => f.id),
+        description: isISSWithGuias ? issDescription : cleanValue(payload.description),
+        attachmentIds: isISSWithGuias ? issAnexosIds : uploadedFiles.map((f) => f.id),
         budgetRequired: true, // Sempre requer validação orçamentária
         // Novos campos - apenas incluir se tiver valor
         departmentId: isComprasGastos2025Payload ? undefined : cleanValue(payload.departmentId),
@@ -392,7 +572,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         itemCode: cleanValue(payload.itemCode),
         itemCategory: cleanValue(payload.itemCategory),
         itemCompany: cleanValue(payload.itemCompany),
-        expenseUnitId: cleanValue(payload.expenseUnitId),
+        expenseUnitId: isISSItem ? undefined : cleanValue(payload.expenseUnitId),
         paymentMethod: cleanValue(payload.paymentMethod),
         isUnaccountedExpense: payload.isUnaccountedExpense ?? undefined,
         // Campos bancários
@@ -401,6 +581,8 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         account: cleanValue(payload.account),
         pixKey: cleanValue(payload.pixKey),
         beneficiaryName: cleanValue(payload.beneficiaryName),
+        // Parcelas ISS
+        ...(issInstallments ? { installments: issInstallments } : {}),
       };
       
       // Não incluir costCenter quando for "Compras e gastos 2025"
@@ -629,6 +811,11 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
               const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
               const isRPA = itemNormalized.includes('RPA');
               
+              // Para ISS: não mostrar campos de fornecedor/CNPJ
+              if (isISSItem) {
+                return null;
+              }
+              
               // Para EMPRÉSTIMO COLABORADORES: não mostrar campos de fornecedor/CNPJ
               if (isEmprestimoColaboradores) {
                 return null;
@@ -707,42 +894,109 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
               return null;
             })()}
 
-            <div className="grid gap-3 md:grid-cols-3">
-              <label className="flex flex-col gap-1 text-sm">
-                Valor (R$) *
-                <CurrencyInput
-                  value={watch('amount')}
-                  onChange={(value) => {
-                    const current = getValues();
-                    reset({
-                      ...current,
-                      amount: value ?? 0,
-                    });
-                  }}
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                  placeholder="0,00"
-                  required
-                  min={0}
+            {/* Seção de Guias ISS - aparece quando item é ISS */}
+            {isISSItem && issType && (
+              <div className="space-y-2">
+                {/* Seletor de tipo ISS - aparece quando item é ISS genérico */}
+                {isISSGeneric && (
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-700">Tipo de ISS</label>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedISSType('ISS_PROPRIO');
+                          if (selectedISSType && selectedISSType !== 'ISS_PROPRIO') setIssGuias([]);
+                        }}
+                        className={`flex-1 py-2.5 px-3 rounded-lg border-2 text-sm font-medium transition-all ${
+                          (!selectedISSType || selectedISSType === 'ISS_PROPRIO')
+                            ? 'border-amber-500 bg-amber-50 text-amber-800'
+                            : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                        }`}
+                      >
+                        🏢 ISS Próprio
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedISSType('ISS_RETIDO');
+                          if (selectedISSType && selectedISSType !== 'ISS_RETIDO') setIssGuias([]);
+                        }}
+                        className={`flex-1 py-2.5 px-3 rounded-lg border-2 text-sm font-medium transition-all ${
+                          selectedISSType === 'ISS_RETIDO'
+                            ? 'border-orange-500 bg-orange-50 text-orange-800'
+                            : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                        }`}
+                      >
+                        📄 ISS Retido
+                      </button>
+                    </div>
+                  </div>
+                )}
+                <ISSGuidesList
+                  issType={issType}
+                  guias={issGuias}
+                  onChange={setIssGuias}
+                  expenseUnits={expenseUnits}
                 />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                {getDueDateLabel(watch('paymentMethod') || null)} *
-                <input
-                  type="date"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                  {...register('dueDate', { required: true })}
-                />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                Número do documento
-                <input
-                  type="text"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
-                  placeholder="NF, contrato, recibo..."
-                  {...register('documentNumber')}
-                />
-              </label>
-            </div>
+                {issGuias.length > 0 && (
+                  <div className="rounded-lg border border-info-200 bg-info-50 p-3 text-xs text-info-700">
+                    O valor total e o vencimento serão calculados automaticamente a partir das guias.
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Valor, Vencimento, Documento - ocultar valor e vencimento quando for ISS com guias */}
+            {isISSItem && issGuias.length > 0 ? (
+              <div className="grid gap-3">
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+                  <p className="text-sm font-semibold text-amber-900">
+                    Total: R$ {issGuias.reduce((sum, g) => sum + g.valor, 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </p>
+                  <p className="text-xs text-amber-700 mt-0.5">
+                    {issGuias.length} {issGuias.length === 1 ? 'guia' : 'guias'} — valor e vencimento calculados automaticamente
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="grid gap-3 md:grid-cols-3">
+                <label className="flex flex-col gap-1 text-sm">
+                  Valor (R$) *
+                  <CurrencyInput
+                    value={watch('amount')}
+                    onChange={(value) => {
+                      const current = getValues();
+                      reset({
+                        ...current,
+                        amount: value ?? 0,
+                      });
+                    }}
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    placeholder="0,00"
+                    required
+                    min={0}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  {getDueDateLabel(watch('paymentMethod') || null)} *
+                  <input
+                    type="date"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    {...register('dueDate', { required: true })}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  Número do documento
+                  <input
+                    type="text"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    placeholder="NF, contrato, recibo..."
+                    {...register('documentNumber')}
+                  />
+                </label>
+              </div>
+            )}
 
             {/* Forma de pagamento */}
             <div className="grid gap-3">

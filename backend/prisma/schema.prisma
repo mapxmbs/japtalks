@@ -327,6 +327,7 @@ enum PaymentRequestType {
 }
 
 enum PaymentRequestStatus {
+  DRAFT
   SUBMITTED
   BUDGET_APPROVED
   BUDGET_WARNING
@@ -427,6 +428,7 @@ model PaymentRequest {
   invoiceLaunched        Boolean              @default(false) @map("invoice_launched")
   isBatchRequest         Boolean              @default(false) @map("is_batch_request")
   isAlreadyPaid          Boolean              @default(false) @map("is_already_paid")
+  lastPaidAt             DateTime?            @map("last_paid_at")
   createdAt              DateTime             @default(now()) @map("created_at")
   updatedAt              DateTime             @updatedAt @map("updated_at")
 
@@ -458,6 +460,7 @@ model PaymentRequest {
   @@index([grossAmount]) // Para ordenação por valor
   @@index([supplierName]) // Para ordenação por fornecedor
   @@index([createdAt]) // Para ordenação por data de criação
+  @@index([lastPaidAt]) // Para ordenação por data do último pagamento
   @@index([requesterId, createdAt]) // Para queries filtradas por requester com ordenação
   @@index([status, dueDate]) // Para queries de overdue/due soon - OTIMIZAÇÃO
   @@index([status, createdAt]) // Para queries de timeline - OTIMIZAÇÃO

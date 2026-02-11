@@ -53,6 +53,7 @@ const validateAccountFormat = (account: string | undefined | null): boolean => {
 
 const paymentRequestTypeEnum = z.enum(['INTERNAL', 'SUPPLIER', 'BILLS']);
 const paymentStatusEnum = z.enum([
+  'DRAFT',
   'SUBMITTED',
   'BUDGET_APPROVED',
   'BUDGET_WARNING',
@@ -127,14 +128,15 @@ export const CreatePaymentRequestSchema = z.object({
         return digitsOnly.length === 11;
       }, 'CPF deve ter 11 dígitos')
   ),
-  amount: z.coerce.number().positive(),
+  amount: z.coerce.number().nonnegative(), // Permite 0 para rascunhos; validação de positivo no superRefine
   dueDate: z.coerce.date().optional(),
   description: z.string().max(2000).optional(),
   budgetRequired: z.boolean().optional(),
   attachmentIds: z.array(z.string().uuid()).optional(),
   // Novos campos
-  departmentId: z.string({ required_error: 'Departamento é obrigatório.' })
+  departmentId: z.string().optional()
     .refine((val) => {
+      if (!val) return true; // Opcional para rascunhos
       // Permite UUID válido ou o valor especial 'COMPRAS_GASTOS_2025'
       if (val === 'COMPRAS_GASTOS_2025') return true;
       // Valida UUID usando regex
@@ -168,7 +170,31 @@ export const CreatePaymentRequestSchema = z.object({
   // Campos específicos para impostos
   taxType: z.enum(['A_RECOLHER', 'RETIDO']).optional(),
   taxSubtype: z.enum(['FISICO', 'JURIDICO']).optional(),
+  // Rascunho - quando true, pula validações obrigatórias
+  isDraft: z.boolean().optional().default(false),
 }).superRefine((data, ctx) => {
+  // Rascunhos não precisam de validações obrigatórias
+  if (data.isDraft) return;
+
+  // Validação: amount deve ser positivo (não-rascunho)
+  if (!data.amount || data.amount <= 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Valor deve ser maior que zero.',
+      path: ['amount'],
+    });
+  }
+
+  // Validação: departmentId obrigatório (não-rascunho)
+  if (!data.departmentId) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Departamento é obrigatório.',
+      path: ['departmentId'],
+    });
+    return; // Sem departamento, não dá para continuar as validações abaixo
+  }
+
   // Validação condicional: costCenter é obrigatório exceto quando departmentId é 'COMPRAS_GASTOS_2025'
   if (data.departmentId !== 'COMPRAS_GASTOS_2025') {
     if (!data.costCenter || data.costCenter.trim().length < 2) {
@@ -197,15 +223,16 @@ export const CreatePaymentRequestSchema = z.object({
   // IMPORTANTE: A validação de obrigatoriedade de fornecedor e CNPJ é feita no service, pois o schema não tem acesso ao nome do departamento
   // O schema apenas valida o formato quando os campos são fornecidos
   if (data.requestType === 'SUPPLIER') {
-    // Verificar se o item é "EMPRÉSTIMO COLABORADORES", "LIQUIDO RESCISÕES", "IMPOSTOS FEDERAIS", "FGTS" ou "RPA" (case-insensitive, sem acentos)
+    // Verificar se o item é "EMPRÉSTIMO COLABORADORES", "LIQUIDO RESCISÕES", "IMPOSTOS FEDERAIS", "FGTS", "RPA" ou "ISS" (case-insensitive, sem acentos)
     const itemNormalized = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
     const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
     const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
     const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
     const isFGTS = itemNormalized.includes('FGTS');
     const isRPA = itemNormalized.includes('RPA');
+    const isISSItem = (itemNormalized.includes('ISS') && itemNormalized.includes('PROPRIO')) || (itemNormalized.includes('ISS') && itemNormalized.includes('RETIDO'));
     const isCardPayment = data.paymentMethod === 'CARD';
-    const shouldSkipSupplierValidation = isEmprestimoColaboradores || isLiquidoRescisoes || isImpostosFederais || isFGTS || isRPA || isCardPayment;
+    const shouldSkipSupplierValidation = isEmprestimoColaboradores || isLiquidoRescisoes || isImpostosFederais || isFGTS || isRPA || isISSItem || isCardPayment;
     
     // A validação de obrigatoriedade é feita no service (que tem acesso ao nome do departamento)
     // Aqui apenas validamos o formato quando os campos são fornecidos

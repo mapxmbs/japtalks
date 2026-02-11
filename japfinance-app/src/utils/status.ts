@@ -13,6 +13,11 @@ interface StatusStyle {
 }
 
 const STATUS_MAP: Record<PaymentRequestStatus, StatusStyle> = {
+  DRAFT: {
+    label: 'Rascunho',
+    description: 'Solicitação em rascunho - não submetida',
+    tone: 'neutral',
+  },
   SUBMITTED: {
     label: 'Recebida',
     description: 'Aguardando validação orçamentária',

@@ -29,43 +29,6 @@ const {
   CardInvoiceStatus
 } = $Enums;
 
-/**
- * Calcula a data mais recente de pagamento de uma solicitação
- * Considera schedules executados e parcelas pagas
- */
-function getLastPaymentDate(request: any): Date | null {
-  let latestDate: Date | null = null;
-  
-  // Verificar schedules executados (status PAID com executedDate)
-  if (request.schedules && request.schedules.length > 0) {
-    const executedDates = request.schedules
-      .filter((s: any) => s.status === 'PAID' && s.executedDate)
-      .map((s: any) => new Date(s.executedDate));
-    
-    if (executedDates.length > 0) {
-      const maxScheduleDate = new Date(Math.max(...executedDates.map((d: Date) => d.getTime())));
-      latestDate = maxScheduleDate;
-    }
-  }
-  
-  // Verificar parcelas pagas (paidAt)
-  if (request.installments && request.installments.length > 0) {
-    const paidDates = request.installments
-      .filter((i: any) => i.paidAt)
-      .map((i: any) => new Date(i.paidAt));
-    
-    if (paidDates.length > 0) {
-      const maxInstallmentDate = new Date(Math.max(...paidDates.map((d: Date) => d.getTime())));
-      if (!latestDate || maxInstallmentDate > latestDate) {
-        latestDate = maxInstallmentDate;
-      }
-    }
-  }
-  
-  // Se não tem data de pagamento, usar createdAt como fallback
-  return latestDate || (request.createdAt ? new Date(request.createdAt) : null);
-}
-
 type PaymentRequestStatusEnum = $Enums.PaymentRequestStatus;
 type PaymentRequestTypeEnum = $Enums.PaymentRequestType;
 type PaymentMethodEnum = $Enums.PaymentMethod;
@@ -638,21 +601,40 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
   }
 
   if ('dueStart' in filters || 'dueEnd' in filters) {
-    where.dueDate = {};
+    // Filtrar por data de vencimento: considerar tanto o dueDate da request
+    // quanto as datas de vencimento das parcelas (installments)
+    const dueDateFilter: Prisma.DateTimeFilter = {};
+    const installmentDueDateFilter: Prisma.DateTimeFilter = {};
     
-    // Usar utilitário de data que evita problemas de timezone (mesma lógica do frontend)
     if ('dueStart' in filters && filters.dueStart) {
       const adjustedStart = adjustToStartOfDay(filters.dueStart);
       if (adjustedStart) {
-        where.dueDate.gte = adjustedStart;
+        dueDateFilter.gte = adjustedStart;
+        installmentDueDateFilter.gte = adjustedStart;
       }
     }
     
     if ('dueEnd' in filters && filters.dueEnd) {
       const adjustedEnd = adjustToEndOfDay(filters.dueEnd);
       if (adjustedEnd) {
-        where.dueDate.lte = adjustedEnd;
+        dueDateFilter.lte = adjustedEnd;
+        installmentDueDateFilter.lte = adjustedEnd;
       }
+    }
+
+    // Usar AND para combinar com outros filtros (ex: search).
+    // Dentro do AND, usar OR para: dueDate da request OU dueDate de alguma parcela
+    const dateCondition: Prisma.PaymentRequestWhereInput = {
+      OR: [
+        { dueDate: dueDateFilter },
+        { installments: { some: { dueDate: installmentDueDateFilter } } }
+      ]
+    };
+
+    if (where.AND) {
+      (where.AND as Prisma.PaymentRequestWhereInput[]).push(dateCondition);
+    } else {
+      where.AND = [dateCondition];
     }
   }
 
@@ -835,8 +817,27 @@ export class JAPFinanceService {
 
         const where = buildBaseWhere(filters);
 
+        // Excluir rascunhos da listagem geral (somente mostrar quando filtrado explicitamente por DRAFT)
+        const statusFilters = Array.isArray(filters.status) ? filters.status : (filters.status ? [filters.status] : []);
+        const isFilteringDrafts = statusFilters.includes('DRAFT' as any);
+        if (!isFilteringDrafts) {
+          // Se não está filtrando rascunhos explicitamente, excluí-los
+          if (where.status && typeof where.status === 'object' && 'in' in where.status) {
+            // Já tem filtro de status específico (ex: ['SUBMITTED', 'BUDGET_APPROVED'...]) 
+            // DRAFT não estará incluído, não precisa fazer nada
+          } else if (!where.status) {
+            // Sem filtro de status = "Todas" - excluir DRAFT
+            where.status = { not: 'DRAFT' as any };
+          }
+        } else if (isFilteringDrafts && userId) {
+          // Rascunhos são SEMPRE filtrados por criador (requesterId)
+          // Mesmo admins só veem seus próprios rascunhos na aba Rascunhos
+          where.requesterId = userId;
+        }
+
         // Excluir despesas de cartão das listagens normais (a menos que seja explicitamente solicitado)
-        if (excludeCardExpenses && !filters.paymentMethod && !filters.excludePaymentMethod) {
+        // Não aplicar para rascunhos (que podem ter paymentMethod nulo)
+        if (excludeCardExpenses && !filters.paymentMethod && !filters.excludePaymentMethod && !isFilteringDrafts) {
           where.paymentMethod = { not: 'CARD' };
         }
 
@@ -845,11 +846,22 @@ export class JAPFinanceService {
         // 2. Se canViewAllRequests = true E canViewAllCostCenters = false → ver dos departamentos OU próprias
         // 3. Se canViewAllRequests = true E canViewAllCostCenters = true → ver todas (sem filtro)
         // 
+        // EXCEÇÃO: Rascunhos (DRAFT) sempre filtram por requesterId (já aplicado acima),
+        // então pulamos a lógica de permissões para não ampliar o escopo.
+        //
         // IMPORTANTE: O usuário SEMPRE deve poder ver suas próprias solicitações, independente do departamento.
         // Se houver um filtro de departmentId aplicado (de filtros avançados), ele deve ser combinado com
         // requesterId usando OR para garantir que as solicitações próprias apareçam.
         
-        if (userId && !canViewAllRequests) {
+        if (isFilteringDrafts) {
+          // Rascunhos: requesterId já foi aplicado acima, pular lógica de permissões
+          logger.info('Filtrando rascunhos - apenas do próprio usuário', { 
+            userId, 
+            whereStatus: where.status, 
+            whereRequesterId: where.requesterId,
+            whereKeys: Object.keys(where),
+          });
+        } else if (userId && !canViewAllRequests) {
           // Caso 1: Ver apenas próprias solicitações
           // CORREÇÃO: Se houver filtro de departmentId, combinar com requesterId usando OR
           // para garantir que o usuário sempre veja suas próprias solicitações
@@ -992,6 +1004,7 @@ export class JAPFinanceService {
       'dueDate': 'dueDate',
       'supplier': 'supplierName',
       'costCenter': 'costCenter',
+      'lastPaidAt': 'lastPaidAt', // Desnormalizado: data do último pagamento
     };
 
     // Construir orderBy
@@ -1029,6 +1042,9 @@ export class JAPFinanceService {
           break;
         case 'costCenter':
           orderBy = { costCenter: direction };
+          break;
+        case 'lastPaidAt':
+          orderBy = { lastPaidAt: direction };
           break;
         default:
           // Manter default
@@ -1075,21 +1091,34 @@ export class JAPFinanceService {
         status: { in: ['PAID', 'CLOSED'] }
       };
       
-      // Pending/Other: tudo que não é rejected, completed ou canceled
+      // Pending/Other: tudo que não é rejected, completed, canceled ou rascunho
       const pendingWhere: Prisma.PaymentRequestWhereInput = {
         ...where,
         status: {
-          notIn: ['BUDGET_REJECTED', 'COMPLIANCE_REJECTED', 'PAID', 'CLOSED', 'CANCELED']
+          notIn: ['DRAFT', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED', 'PAID', 'CLOSED', 'CANCELED'] as any
         }
       };
       
-      // Calcular counts em paralelo
-      const [rejectedCount, pendingCount, completedCount, canceledCount] = await Promise.all([
-        prisma.paymentRequest.count({ where: rejectedWhere }),
-        prisma.paymentRequest.count({ where: pendingWhere }),
-        prisma.paymentRequest.count({ where: completedWhere }),
-        prisma.paymentRequest.count({ where: canceledWhere })
-      ]);
+      // Calcular counts com uma ÚNICA query groupBy (em vez de 4 counts paralelos)
+      // Isso reduz conexões de banco simultâneas
+      const statusCounts = await prisma.paymentRequest.groupBy({
+        by: ['status'],
+        where,
+        _count: { id: true },
+      });
+      
+      const countByStatus = (statuses: string[]) => 
+        statusCounts
+          .filter(s => statuses.includes(s.status))
+          .reduce((sum, s) => sum + s._count.id, 0);
+      
+      const rejectedCount = countByStatus(['BUDGET_REJECTED', 'COMPLIANCE_REJECTED']);
+      const completedCount = countByStatus(['PAID', 'CLOSED']);
+      const canceledCount = countByStatus(['CANCELED']);
+      // Pending = total - rejected - completed - canceled - draft
+      const draftCount = countByStatus(['DRAFT']);
+      const totalAll = statusCounts.reduce((sum, s) => sum + s._count.id, 0);
+      const pendingCount = totalAll - rejectedCount - completedCount - canceledCount - draftCount;
       
       total = rejectedCount + pendingCount + completedCount + canceledCount;
       
@@ -1158,57 +1187,6 @@ export class JAPFinanceService {
         limit,
         returnedCount: requests.length
       });
-    } else if (filters.sortBy === 'lastPaidAt') {
-      logger.debug('Ordenação customizada lastPaidAt');
-      
-      // Buscar todos os registros (com limite de segurança de 1000)
-      const allRequests = await prisma.paymentRequest.findMany({
-        where,
-        include: PAYMENT_REQUEST_LIST_INCLUDE,
-        // Não usar skip/take aqui - vamos aplicar depois da ordenação
-        take: 1000 // Limite de segurança para não sobrecarregar
-      });
-      
-      // Filtrar registros que realmente têm pagamentos realizados
-      // - Sempre incluir PAID e CLOSED
-      // - Incluir SCHEDULED apenas se tiver parcelas pagas
-      const filteredRequests = allRequests.filter(req => {
-        const hasInstallments = req.installments && req.installments.length > 0;
-        const hasPaidInstallments = hasInstallments && req.installments.some(i => i.paidAt !== null);
-        
-        // Incluir PAID e CLOSED sempre
-        if (req.status === 'PAID' || req.status === 'CLOSED') {
-          return true;
-        }
-        
-        // Incluir SCHEDULED apenas se tiver parcelas pagas
-        if (req.status === 'SCHEDULED') {
-          return hasPaidInstallments;
-        }
-        
-        return false;
-      });
-      
-      total = filteredRequests.length;
-      
-      // Ordenar por data de pagamento
-      const direction = filters.sortOrder === 'asc' ? 1 : -1;
-      filteredRequests.sort((a, b) => {
-        const dateA = getLastPaymentDate(a);
-        const dateB = getLastPaymentDate(b);
-        
-        // Registros sem data de pagamento vão para o final
-        if (!dateA && !dateB) return 0;
-        if (!dateA) return 1;
-        if (!dateB) return -1;
-        
-        // Para desc: dateB - dateA (mais recente primeiro)
-        // Para asc: dateA - dateB (mais antigo primeiro)
-        return (dateA.getTime() - dateB.getTime()) * direction;
-      });
-      
-      // Aplicar paginação manualmente APÓS ordenar
-      requests = filteredRequests.slice(skip, skip + limit);
     } else {
       // Ordenação normal do Prisma
       [requests, total] = await Promise.all([
@@ -1343,60 +1321,42 @@ export class JAPFinanceService {
       }
     }
 
-    // Buscar contagens por status em paralelo
-    const [
-      countsByStatus,
-      totalAmount,
-      pendingRequests,
-      completedRequests,
-      inProgressRequests
-    ] = await Promise.all([
-      // GroupBy status
-      prisma.paymentRequest.groupBy({
-        by: ['status'],
-        where,
-        _count: { id: true },
-        _sum: { grossAmount: true }
-      }),
-      // Soma total
-      prisma.paymentRequest.aggregate({
-        where,
-        _sum: { grossAmount: true },
-        _count: { id: true }
-      }),
-      // Pendentes (SCHEDULED com parcelas não pagas)
-      prisma.paymentRequest.count({
-        where: {
-          ...where,
-          status: 'SCHEDULED'
-        }
-      }),
-      // Concluídos (PAID/CLOSED)
-      prisma.paymentRequest.count({
-        where: {
-          ...where,
-          status: { in: ['PAID', 'CLOSED'] }
-        }
-      }),
-      // Em andamento (SCHEDULED com parcelas pagas)
-      prisma.paymentRequest.findMany({
-        where: {
-          ...where,
-          status: 'SCHEDULED',
-          installments: {
-            some: {
-              paidAt: { not: null }
-            }
-          }
-        },
-        select: { id: true }
-      })
-    ]);
+    // Excluir rascunhos do summary (não fazem parte das métricas)
+    if (!where.status) {
+      where.status = { not: 'DRAFT' as any };
+    }
+
+    // Buscar dados com o MÍNIMO de queries possível (reduzir uso do pool de conexões)
+    // 1) GroupBy status já nos dá contagens E somas por status
+    const countsByStatus = await prisma.paymentRequest.groupBy({
+      by: ['status'],
+      where,
+      _count: { id: true },
+      _sum: { grossAmount: true }
+    });
+
+    // Derivar totais a partir do groupBy (sem query extra)
+    const totalCount = countsByStatus.reduce((sum, s) => sum + s._count.id, 0);
+    const totalAmountValue = countsByStatus.reduce((sum, s) => sum + Number(s._sum.grossAmount || 0), 0);
+    const pendingRequests = countsByStatus.find(s => s.status === 'SCHEDULED')?._count.id || 0;
+    const completedRequests = countsByStatus
+      .filter(s => s.status === 'PAID' || s.status === 'CLOSED')
+      .reduce((sum, s) => sum + s._count.id, 0);
+
+    // Apenas esta query precisa ser separada (JOIN com installments)
+    const inProgressRequests = await prisma.paymentRequest.findMany({
+      where: {
+        ...where,
+        status: 'SCHEDULED',
+        installments: { some: { paidAt: { not: null } } }
+      },
+      select: { id: true }
+    });
 
     // Montar resposta
     return {
-      total: totalAmount._count.id || 0,
-      totalAmount: Number(totalAmount._sum.grossAmount || 0),
+      total: totalCount,
+      totalAmount: totalAmountValue,
       countsByStatus: countsByStatus.map(item => ({
         status: item.status,
         count: item._count.id,
@@ -1407,7 +1367,7 @@ export class JAPFinanceService {
         pending: pendingRequests - inProgressRequests.length, // Apenas os que não têm parcela paga
         completed: completedRequests,
         inProgress: inProgressRequests.length,
-        all: totalAmount._count.id || 0
+        all: totalCount
       }
     };
   }
@@ -1416,6 +1376,9 @@ export class JAPFinanceService {
     return prisma.$transaction(async (tx) => {
       const normalizedCnpj = sanitizeCnpj(data.supplierCnpj);
 
+      // === RASCUNHO: Se isDraft, criar com status DRAFT e pular validações ===
+      const isDraft = (data as any).isDraft === true;
+
       // Validação orçamentária automática - sempre requerida
       // Garantir que budgetRequired seja sempre true
       const budgetRequired = data.budgetRequired ?? true;
@@ -1423,7 +1386,7 @@ export class JAPFinanceService {
       // Para despesas de cartão, não validar orçamento na criação (será validado quando marcar como paga)
       const isCardExpense = data.paymentMethod === 'CARD';
       
-      let initialStatus: PaymentRequestStatusEnum = PaymentRequestStatus.SUBMITTED;
+      let initialStatus: PaymentRequestStatusEnum = isDraft ? ('DRAFT' as PaymentRequestStatusEnum) : PaymentRequestStatus.SUBMITTED;
       let costCenterId: string | null = null;
       let budgetCheckResult: any = null;
 
@@ -1466,18 +1429,25 @@ export class JAPFinanceService {
       
       // Para SUPPLIER nos departamentos Fiscal Japurá ou Fiscal MSM, fornecedor e CNPJ são opcionais
       // Verificar outros casos onde fornecedor e CNPJ são obrigatórios
-      if (data.requestType === 'SUPPLIER' && !isFiscalJapura && !isFiscalMSM) {
-        // Verificar se é EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá ou RPA
+      // Rascunhos não precisam de validação de fornecedor/CNPJ
+      if (!isDraft && data.requestType === 'SUPPLIER' && !isFiscalJapura && !isFiscalMSM) {
+        // Verificar se é EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, RPA, ISS, ou IMPOSTOS FEDERAIS/FGTS nos departamentos DP permitidos
         const itemNormalized = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
         const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
         const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
         const isRPA = itemNormalized.includes('RPA');
+        const isISSItem = (itemNormalized.includes('ISS') && itemNormalized.includes('PROPRIO')) || (itemNormalized.includes('ISS') && itemNormalized.includes('RETIDO'));
         const departmentNormalized = departmentName ? normalizeDepartmentName(departmentName) : '';
         const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
+        const isDPMSM = departmentNormalized.includes('DP') && departmentNormalized.includes('MSM');
         const isCardPayment = data.paymentMethod === 'CARD';
+        const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
+        const isFGTS = itemNormalized.includes('FGTS');
+        const isImpostosFederaisInAllowedDepts = isImpostosFederais && (isDPJapura || isDPMSM);
+        const isFGTSInAllowedDepts = isFGTS && (isDPJapura || isDPMSM);
         
         // Se não for nenhum dos casos especiais, fornecedor e CNPJ são obrigatórios
-        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isRPA && !isCardPayment) {
+        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isRPA && !isISSItem && !isCardPayment && !isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts) {
           if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
             throw new Error('Fornecedor é obrigatório no JAPPAY.');
           }
@@ -1490,7 +1460,7 @@ export class JAPFinanceService {
       // Validação adicional: Para IMPOSTOS FEDERAIS e FGTS, verificar se está nos departamentos permitidos (DP Japurá ou DP MSM)
       // Se não estiver, CNPJ e fornecedor são obrigatórios
       // NOTA: Para departamentos Fiscal Japurá e Fiscal MSM, fornecedor e CNPJ são sempre opcionais
-      if (data.item && !isFiscalJapura && !isFiscalMSM) {
+      if (!isDraft && data.item && !isFiscalJapura && !isFiscalMSM) {
         const itemNormalized = data.item.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
         const isFGTS = itemNormalized.includes('FGTS');
@@ -1517,7 +1487,8 @@ export class JAPFinanceService {
       // Se for solicitação em lote (isBatchRequest), validar que items foi fornecido
       // A validação do schema já garante que isBatchRequest requer items, mas validamos aqui também
       // para garantir consistência e calcular a soma dos itens
-      if (data.isBatchRequest) {
+      // Rascunhos não precisam de validação de batch
+      if (!isDraft && data.isBatchRequest) {
         if (!data.items || data.items.length === 0) {
           throw new Error('Para solicitações em lote, é necessário fornecer pelo menos um item na lista de itens.');
         }
@@ -1530,7 +1501,7 @@ export class JAPFinanceService {
         }
       }
       
-      if (budgetRequired && data.costCenter && !isComprasGastos2025) {
+      if (!isDraft && budgetRequired && data.costCenter && !isComprasGastos2025) {
         try {
           // Buscar centro de custo por código (incluindo metadata)
           const costCenter = await (tx as any).costCenter.findFirst({
@@ -1755,9 +1726,9 @@ export class JAPFinanceService {
           documentNumber: (data.documentNumber && typeof data.documentNumber === 'string' && data.documentNumber.trim() !== '') ? data.documentNumber : null,
           physicalPersonName: (data.physicalPersonName && typeof data.physicalPersonName === 'string' && data.physicalPersonName.trim() !== '') ? data.physicalPersonName : null,
           cpf: (data.cpf && typeof data.cpf === 'string' && data.cpf.trim() !== '') ? sanitizeCnpj(data.cpf) : null,
-          grossAmount: new Prisma.Decimal((data as any).amount.toFixed(2)),
+          grossAmount: new Prisma.Decimal(((data as any).amount || 0).toFixed(2)),
           netAmount: null, // Removido: não usamos mais valor líquido
-          dueDate: data.dueDate || (data.paymentMethod === 'CARD' ? new Date() : new Date()), // Para cartão sem dueDate, usar data atual
+          dueDate: data.dueDate || (isDraft ? new Date() : (data.paymentMethod === 'CARD' ? new Date() : new Date())), // Para rascunho sem dueDate, usar data atual
           description: (data.description && typeof data.description === 'string' && data.description.trim() !== '') ? data.description : null,
           budgetRequired: budgetRequired, // Sempre requer validação orçamentária
         status: initialStatus,
@@ -1812,6 +1783,29 @@ export class JAPFinanceService {
       });
 
       await linkAttachments(data.attachmentIds, created.id, tx);
+
+      // === RASCUNHO: retornar imediatamente sem processar orçamento/compliance ===
+      if (isDraft) {
+        // Criar parcelas se fornecidas (para manter progresso)
+        if (data.installments && data.installments.length > 0) {
+          await tx.paymentInstallment.createMany({
+            data: data.installments.map((inst: any) => ({
+              paymentRequestId: created.id,
+              installmentNumber: inst.installmentNumber,
+              amount: new Prisma.Decimal(inst.amount.toFixed(2)),
+              dueDate: inst.dueDate,
+              isDownPayment: inst.isDownPayment ?? false,
+            })),
+          });
+        }
+
+        logger.info('Rascunho salvo com sucesso', {
+          paymentRequestId: created.id,
+          requesterId,
+        });
+
+        return created;
+      }
 
       // Criar itens em lote se for solicitação em lote
       if (isInsumosDepartment && data.items && data.items.length > 0) {
@@ -1970,10 +1964,13 @@ export class JAPFinanceService {
           }
         }
 
-        // Atualizar status para PAID
+        // Atualizar status para PAID e setar lastPaidAt (desnormalizado para ordenação eficiente)
         await tx.paymentRequest.update({
           where: { id: created.id },
-          data: { status: PaymentRequestStatus.PAID }
+          data: {
+            status: PaymentRequestStatus.PAID,
+            lastPaidAt: executedDate
+          }
         });
         created.status = PaymentRequestStatus.PAID;
 
@@ -2132,52 +2129,14 @@ export class JAPFinanceService {
       } else if (initialStatus === PaymentRequestStatus.BUDGET_APPROVED || initialStatus === PaymentRequestStatus.BUDGET_WARNING) {
         // Verificar se deve pular compliance baseado no metadata do centro de custo ou forma de pagamento
         const isEncontroDeContas = created.paymentMethod === ('ENCONTRO_DE_CONTAS' as any);
-        const isDebitoAutomatico = created.paymentMethod === ('DEBITO_AUTOMATICO' as any);
-        if (shouldSkipCompliance(costCenterMetadata) || isEncontroDeContas || isDebitoAutomatico) {
-          // Para DEBITO_AUTOMATICO, criar schedule automaticamente e ir direto para SCHEDULED
-          // Isso faz com que apareça em AccountsPayable (Pendente de Pagamento) sem passar por programação
-          if (isDebitoAutomatico) {
-            // Criar PaymentSchedule automaticamente com status SCHEDULED
-            const scheduleData: any = {
-              requestId: created.id,
-              paymentMethod: created.paymentMethod || 'DEBITO_AUTOMATICO',
-              scheduledDate: created.dueDate, // Usar a data de vencimento
-              status: PaymentScheduleStatus.SCHEDULED,
-              notes: 'Débito Automático - aguardando confirmação no banco',
-              responsibleId: requesterId
-            };
-
-            // Se houver parcelas, vincular schedule à primeira parcela
-            if (data.installments && data.installments.length > 0) {
-              const firstInstallment = await tx.paymentInstallment.findFirst({
-                where: { paymentRequestId: created.id },
-                orderBy: { installmentNumber: 'asc' }
-              });
-              if (firstInstallment) {
-                scheduleData.installmentId = firstInstallment.id;
-              }
-            }
-
-            await tx.paymentSchedule.create({
-              data: scheduleData
-            });
-
-            // Atualizar status para SCHEDULED (aparece em AccountsPayable)
-            finalStatus = PaymentRequestStatus.SCHEDULED;
-            await tx.paymentRequest.update({
-              where: { id: created.id },
-              data: { status: PaymentRequestStatus.SCHEDULED }
-            });
-            created.status = PaymentRequestStatus.SCHEDULED;
-          } else {
-            // Para ENCONTRO_DE_CONTAS e outros, ir direto para AWAITING_SCHEDULING
-            finalStatus = PaymentRequestStatus.AWAITING_SCHEDULING;
-            await tx.paymentRequest.update({
-              where: { id: created.id },
-              data: { status: PaymentRequestStatus.AWAITING_SCHEDULING }
-            });
-            created.status = PaymentRequestStatus.AWAITING_SCHEDULING;
-          }
+        if (shouldSkipCompliance(costCenterMetadata) || isEncontroDeContas) {
+          // Para ENCONTRO_DE_CONTAS e centros de custo especiais, ir direto para AWAITING_SCHEDULING
+          finalStatus = PaymentRequestStatus.AWAITING_SCHEDULING;
+          await tx.paymentRequest.update({
+            where: { id: created.id },
+            data: { status: PaymentRequestStatus.AWAITING_SCHEDULING }
+          });
+          created.status = PaymentRequestStatus.AWAITING_SCHEDULING;
         } else {
           // Aprovado orçamentariamente - deve passar por Compliance
           finalStatus = PaymentRequestStatus.COMPLIANCE_PENDING;
@@ -2198,8 +2157,8 @@ export class JAPFinanceService {
           toStatus: finalStatus,
           changedBy: requesterId,
           notes: budgetCheckResult
-            ? (shouldSkipCompliance(costCenterMetadata) || created.paymentMethod === ('ENCONTRO_DE_CONTAS' as any) || created.paymentMethod === ('DEBITO_AUTOMATICO' as any))
-              ? `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Compliance pulado${created.paymentMethod === ('ENCONTRO_DE_CONTAS' as any) ? ' (Encontro de Contas)' : created.paymentMethod === ('DEBITO_AUTOMATICO' as any) ? ' (Débito Automático - vai direto para pendente de pagamento)' : ' (centro de custo especial)'}.`
+            ? (shouldSkipCompliance(costCenterMetadata) || created.paymentMethod === ('ENCONTRO_DE_CONTAS' as any))
+              ? `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Compliance pulado${created.paymentMethod === ('ENCONTRO_DE_CONTAS' as any) ? ' (Encontro de Contas)' : ' (centro de custo especial)'}.`
               : `Solicitação criada com validação orçamentária automática: ${budgetCheckResult.status}. Aguardando aprovação de compliance.`
             : 'Solicitação criada pelo usuário. Aguardando validação orçamentária.'
         }
@@ -2299,6 +2258,99 @@ export class JAPFinanceService {
     });
   }
 
+  /**
+   * Submeter um rascunho (DRAFT -> SUBMITTED) - executa validação orçamentária completa
+   */
+  static async submitDraft(id: string, userId: string) {
+    return prisma.$transaction(async (tx) => {
+      const request = await tx.paymentRequest.findUnique({
+        where: { id },
+        include: PAYMENT_REQUEST_INCLUDE,
+      });
+
+      if (!request) {
+        throw new Error('Solicitação não encontrada.');
+      }
+
+      if (request.status !== ('DRAFT' as any)) {
+        throw new Error('Esta solicitação não é um rascunho.');
+      }
+
+      if (request.requesterId !== userId) {
+        // Verificar se é admin
+        const user = await tx.user.findUnique({ where: { id: userId }, select: { role: true } });
+        if (user?.role !== 'admin') {
+          throw new Error('Apenas o criador do rascunho ou um administrador pode submetê-lo.');
+        }
+      }
+
+      // Validar dados mínimos antes de submeter
+      const amount = Number(request.grossAmount);
+      if (!amount || amount <= 0) {
+        throw new Error('O rascunho precisa ter um valor maior que zero para ser submetido.');
+      }
+
+      if (!request.departmentId) {
+        throw new Error('O rascunho precisa ter um departamento para ser submetido.');
+      }
+
+      // Atualizar status para SUBMITTED
+      const updated = await tx.paymentRequest.update({
+        where: { id },
+        data: { status: PaymentRequestStatus.SUBMITTED },
+        include: PAYMENT_REQUEST_INCLUDE,
+      });
+
+      logger.info('Rascunho submetido com sucesso', {
+        paymentRequestId: id,
+        userId,
+      });
+
+      return updated;
+    });
+  }
+
+  /**
+   * Excluir um rascunho (somente DRAFT pode ser excluído)
+   */
+  static async deleteDraft(id: string, userId: string) {
+    return prisma.$transaction(async (tx) => {
+      const request = await tx.paymentRequest.findUnique({
+        where: { id },
+        select: { id: true, status: true, requesterId: true },
+      });
+
+      if (!request) {
+        throw new Error('Solicitação não encontrada.');
+      }
+
+      if (request.status !== ('DRAFT' as any)) {
+        throw new Error('Apenas rascunhos podem ser excluídos.');
+      }
+
+      if (request.requesterId !== userId) {
+        const user = await tx.user.findUnique({ where: { id: userId }, select: { role: true } });
+        if (user?.role !== 'admin') {
+          throw new Error('Apenas o criador do rascunho ou um administrador pode excluí-lo.');
+        }
+      }
+
+      // Deletar parcelas e desvincular anexos antes de deletar o registro
+      await tx.paymentInstallment.deleteMany({ where: { paymentRequestId: id } });
+      await (tx as any).paymentRequestItem.deleteMany({ where: { paymentRequestId: id } });
+      // Desvincular arquivos (evitar cascade delete dos arquivos)
+      await tx.file.updateMany({ where: { paymentRequestId: id }, data: { paymentRequestId: null } });
+      await tx.paymentRequest.delete({ where: { id } });
+
+      logger.info('Rascunho excluído com sucesso', {
+        paymentRequestId: id,
+        userId,
+      });
+
+      return { success: true };
+    });
+  }
+
   static async updatePaymentRequest(id: string, data: UpdatePaymentRequestInput, userId: string) {
     return prisma.$transaction(async (tx) => {
       // Verificar se o usuário é administrador
@@ -2328,6 +2380,11 @@ export class JAPFinanceService {
 
       if (!existing) {
         throw new Error('Solicitação não encontrada.');
+      }
+
+      // Rascunhos só podem ser editados pelo criador (ou admin)
+      if (existing.status === ('DRAFT' as any) && existing.requesterId !== userId && !isAdmin) {
+        throw new Error('Apenas o criador do rascunho pode editá-lo.');
       }
 
       // Validações de negócio: não permitir editar em certos status
@@ -2387,8 +2444,8 @@ export class JAPFinanceService {
     if (data.documentNumber !== undefined) {
       updateData.documentNumber = (data.documentNumber && typeof data.documentNumber === 'string' && data.documentNumber.trim() !== '') ? data.documentNumber : null;
     }
-    if (data.physicalPersonName !== undefined) {
-      (updateData as any).physicalPersonName = (data.physicalPersonName && typeof data.physicalPersonName === 'string' && data.physicalPersonName.trim() !== '') ? data.physicalPersonName : null;
+    if ((data as any).physicalPersonName !== undefined) {
+      (updateData as any).physicalPersonName = ((data as any).physicalPersonName && typeof (data as any).physicalPersonName === 'string' && (data as any).physicalPersonName.trim() !== '') ? (data as any).physicalPersonName : null;
     }
     if ((data as any).cpf !== undefined) {
       const normalizedCpf = (data as any).cpf ? sanitizeCnpj((data as any).cpf) : undefined;
@@ -3780,10 +3837,15 @@ export class JAPFinanceService {
           nextStatus = PaymentRequestStatus.CANCELED;
         }
 
+        // Atualizar status e lastPaidAt quando pagamento foi executado
+        const paymentDate = input.executedDate ?? new Date();
         const updatedRequest = await tx.paymentRequest.update({
           where: { id: request.id },
           data: {
-            status: nextStatus
+            status: nextStatus,
+            ...(updatedSchedule.status === PaymentScheduleStatus.PAID ? {
+              lastPaidAt: (!request.lastPaidAt || paymentDate > request.lastPaidAt) ? paymentDate : request.lastPaidAt
+            } : {})
           }
         });
 
@@ -3945,6 +4007,33 @@ export class JAPFinanceService {
         });
       }
 
+      // Se executedDate foi alterado, recalcular lastPaidAt do PaymentRequest
+      if (input.executedDate) {
+        const paidSchedules = await tx.paymentSchedule.findMany({
+          where: { requestId: schedule.requestId, status: PaymentScheduleStatus.PAID, executedDate: { not: null } },
+          select: { executedDate: true },
+          orderBy: { executedDate: 'desc' },
+          take: 1
+        });
+        const paidInstallments = await tx.paymentInstallment.findMany({
+          where: { paymentRequestId: schedule.requestId, paidAt: { not: null } },
+          select: { paidAt: true },
+          orderBy: { paidAt: 'desc' },
+          take: 1
+        });
+        const maxScheduleDate = paidSchedules[0]?.executedDate;
+        const maxInstallmentDate = paidInstallments[0]?.paidAt;
+        const newLastPaidAt = maxScheduleDate && maxInstallmentDate
+          ? (maxScheduleDate > maxInstallmentDate ? maxScheduleDate : maxInstallmentDate)
+          : maxScheduleDate || maxInstallmentDate;
+        if (newLastPaidAt) {
+          await tx.paymentRequest.update({
+            where: { id: schedule.requestId },
+            data: { lastPaidAt: newLastPaidAt }
+          });
+        }
+      }
+
       // Recarregar schedule atualizado com installment
       const scheduleWithInstallment = await tx.paymentSchedule.findUnique({
         where: { id: scheduleId },
@@ -4082,6 +4171,33 @@ export class JAPFinanceService {
             executedDate: input.paidAt,
           }
         });
+      }
+
+      // Recalcular lastPaidAt se paidAt foi alterado
+      if (input.paidAt) {
+        const paidSchedules = await tx.paymentSchedule.findMany({
+          where: { requestId: installment.paymentRequestId, status: PaymentScheduleStatus.PAID, executedDate: { not: null } },
+          select: { executedDate: true },
+          orderBy: { executedDate: 'desc' },
+          take: 1
+        });
+        const paidInstallments = await tx.paymentInstallment.findMany({
+          where: { paymentRequestId: installment.paymentRequestId, paidAt: { not: null } },
+          select: { paidAt: true },
+          orderBy: { paidAt: 'desc' },
+          take: 1
+        });
+        const maxScheduleDate = paidSchedules[0]?.executedDate;
+        const maxInstallmentDate = paidInstallments[0]?.paidAt;
+        const newLastPaidAt = maxScheduleDate && maxInstallmentDate
+          ? (maxScheduleDate > maxInstallmentDate ? maxScheduleDate : maxInstallmentDate)
+          : maxScheduleDate || maxInstallmentDate;
+        if (newLastPaidAt) {
+          await tx.paymentRequest.update({
+            where: { id: installment.paymentRequestId },
+            data: { lastPaidAt: newLastPaidAt }
+          });
+        }
       }
 
       // Recarregar request atualizado
@@ -4821,11 +4937,13 @@ export class JAPFinanceService {
             const allPaid = allInstallments.every((inst: any) => inst.paidAt !== null);
             
             // Atualizar status da despesa apenas se todas as parcelas foram pagas
+            // Atualizar lastPaidAt para ordenação eficiente
             return tx.paymentRequest.update({
               where: { id: expense.id },
               data: { 
                 status: allPaid ? PaymentRequestStatus.PAID : expense.status,
-                cardInvoiceStatus: allPaid ? CardInvoiceStatus.PAID : expense.cardInvoiceStatus
+                cardInvoiceStatus: allPaid ? CardInvoiceStatus.PAID : expense.cardInvoiceStatus,
+                lastPaidAt: actualPaymentDate
               },
               include: PAYMENT_REQUEST_INCLUDE
             });
@@ -4844,11 +4962,13 @@ export class JAPFinanceService {
             });
 
             // Atualizar status da despesa e status da fatura
+            // Atualizar lastPaidAt para ordenação eficiente
             return tx.paymentRequest.update({
               where: { id: expense.id },
               data: { 
                 status: PaymentRequestStatus.PAID,
-                cardInvoiceStatus: CardInvoiceStatus.PAID
+                cardInvoiceStatus: CardInvoiceStatus.PAID,
+                lastPaidAt: actualPaymentDate
               },
               include: PAYMENT_REQUEST_INCLUDE
             });

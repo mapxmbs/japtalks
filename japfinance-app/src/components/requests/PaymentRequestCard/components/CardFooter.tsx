@@ -1,6 +1,6 @@
 import { memo, useState, useRef, useEffect, useMemo } from 'react';
 import { PaymentRequest } from '../../../../services/types';
-import { FileText, X, Edit, MoreVertical, Clock, ChevronDown, ChevronUp } from 'lucide-react';
+import { FileText, X, Edit, MoreVertical, Clock, ChevronDown, ChevronUp, Send, Trash2 } from 'lucide-react';
 import { Button } from '../../../ui/Button';
 import { PaymentRequestCardProgress } from '../../PaymentRequestCardProgress';
 import { usePaymentRequestDisplay } from '../hooks/usePaymentRequestDisplay';
@@ -15,6 +15,8 @@ interface CardFooterProps {
   onCancel: () => void;
   onEdit: () => void;
   onEditPayment?: () => void;
+  onSubmitDraft?: () => void;
+  onDeleteDraft?: () => void;
   onPrimaryAction: () => void;
   primaryActionLabel: string;
   hidePrimaryAction?: boolean;
@@ -30,6 +32,8 @@ export const CardFooter = memo(({
   onCancel,
   onEdit,
   onEditPayment,
+  onSubmitDraft,
+  onDeleteDraft,
   onPrimaryAction,
   primaryActionLabel,
   hidePrimaryAction = false,
@@ -283,18 +287,62 @@ export const CardFooter = memo(({
         )}
       </div>
       
-      {/* CTA Primário - Compacto mas Destacado */}
-      {!hidePrimaryAction && (
-        <Button
-          size="md"
-          onClick={onPrimaryAction}
-          isLoading={isPrimaryActionLoading}
-          disabled={isPrimaryActionLoading}
-          className="w-full font-semibold shadow-sm hover:shadow-md active:shadow-sm transition-all duration-200 active:scale-[0.98]"
-          aria-label={primaryActionLabel}
-        >
-          {primaryActionLabel}
-        </Button>
+      {/* Ações específicas para rascunho */}
+      {request.status === 'DRAFT' && (onSubmitDraft || onDeleteDraft || onEdit) ? (
+        <div className="flex items-center gap-2">
+          {onEdit && (
+            <Button
+              size="md"
+              variant="outline"
+              onClick={onEdit}
+              className="flex-1 font-semibold"
+              aria-label="Continuar editando rascunho"
+            >
+              <Edit className="h-4 w-4 mr-1.5" />
+              Continuar
+            </Button>
+          )}
+          {onSubmitDraft && (
+            <Button
+              size="md"
+              onClick={onSubmitDraft}
+              isLoading={isPrimaryActionLoading}
+              disabled={isPrimaryActionLoading}
+              className="flex-1 font-semibold shadow-sm hover:shadow-md"
+              aria-label="Submeter rascunho"
+            >
+              <Send className="h-4 w-4 mr-1.5" />
+              Submeter
+            </Button>
+          )}
+          {onDeleteDraft && (
+            <Button
+              size="md"
+              variant="ghost"
+              onClick={onDeleteDraft}
+              className="px-3 text-error-600 hover:bg-error-50"
+              aria-label="Excluir rascunho"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+      ) : (
+        <>
+          {/* CTA Primário - Compacto mas Destacado */}
+          {!hidePrimaryAction && (
+            <Button
+              size="md"
+              onClick={onPrimaryAction}
+              isLoading={isPrimaryActionLoading}
+              disabled={isPrimaryActionLoading}
+              className="w-full font-semibold shadow-sm hover:shadow-md active:shadow-sm transition-all duration-200 active:scale-[0.98]"
+              aria-label={primaryActionLabel}
+            >
+              {primaryActionLabel}
+            </Button>
+          )}
+        </>
       )}
     </footer>
   );

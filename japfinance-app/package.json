@@ -13,16 +13,17 @@
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0"
   },
   "dependencies": {
+    "@japhub/shared": "file:../shared",
     "@tanstack/react-virtual": "^3.13.17",
     "axios": "^1.7.4",
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
     "framer-motion": "^11.0.3",
-    "@japhub/shared": "file:../shared",
     "jspdf": "^2.5.1",
     "jspdf-autotable": "^3.8.0",
     "lucide-react": "^0.555.0",
+    "pdfjs-dist": "4.8.69",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.53.0",

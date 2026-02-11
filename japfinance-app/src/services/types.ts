@@ -1,6 +1,7 @@
 export type PaymentRequestType = 'INTERNAL' | 'SUPPLIER' | 'BILLS';
 
 export type PaymentRequestStatus =
+  | 'DRAFT'
   | 'SUBMITTED'
   | 'BUDGET_APPROVED'
   | 'BUDGET_WARNING'
@@ -305,7 +306,7 @@ export interface PaymentInstallment {
 export interface CreatePaymentRequestPayload {
   requestType: PaymentRequestType;
   expenseType?: string;
-  costCenter: string;
+  costCenter?: string;
   supplierName?: string; // Opcional
   supplierCnpj?: string; // Opcional
   documentNumber?: string;
@@ -345,6 +346,8 @@ export interface CreatePaymentRequestPayload {
   pixKey?: string;
   beneficiaryName?: string;
   cardLastDigits?: string;
+  // Rascunho
+  isDraft?: boolean;
 }
 
 export interface BudgetEvaluationPayload {
