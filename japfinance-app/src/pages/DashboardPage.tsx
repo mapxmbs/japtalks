@@ -10,6 +10,7 @@ import { japFinanceApi } from '../services/japFinanceApi';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { DashboardMetrics, PaymentRequest, PaymentRequestStatus } from '../services/types';
 import { formatCurrencyBRL, formatPercent, createLocalDate } from '../utils/transformers';
+import { getDisplayStatus } from '../utils/status';
 import toast from 'react-hot-toast';
 import { useModulePermissions } from '../contexts/ModulePermissionContext';
 import { StatusBadge } from '../components/ui/StatusBadge';
@@ -813,7 +814,7 @@ export const DashboardPage = () => {
                         {request.costCenter} • {formatCurrencyBRL(request.amount || 0)}
                       </p>
                     </div>
-                    <StatusBadge value={request.status} />
+                    <StatusBadge value={getDisplayStatus(request)} />
                   </div>
                 </Link>
                 );
@@ -1297,7 +1298,7 @@ export const DashboardPage = () => {
                                 </span>
                               )}
                             </div>
-                            <StatusBadge value={request.status} />
+                            <StatusBadge value={getDisplayStatus(request)} />
                           </div>
                         </div>
                       );
@@ -1378,7 +1379,7 @@ export const DashboardPage = () => {
                                 </span>
                               )}
                             </div>
-                            <StatusBadge value={request.status} />
+                            <StatusBadge value={getDisplayStatus(request)} />
                           </div>
                         </div>
                       );

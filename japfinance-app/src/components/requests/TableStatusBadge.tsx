@@ -1,8 +1,7 @@
-import { PaymentRequestStatus } from '../../services/types';
-import { getStatusStyle } from '../../utils/status';
+import { getStatusStyle, DisplayPaymentStatus } from '../../utils/status';
 
 interface TableStatusBadgeProps {
-  status: PaymentRequestStatus;
+  status: DisplayPaymentStatus;
 }
 
 export const TableStatusBadge = ({ status }: TableStatusBadgeProps) => {

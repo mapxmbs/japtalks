@@ -4,18 +4,18 @@ import {
   getBudgetStatusStyle,
   getComplianceStatusStyle,
   getScheduleStatusStyle,
+  DisplayPaymentStatus,
 } from '../../utils/status';
 import {
   PaymentBudgetStatus,
   PaymentComplianceStatus,
-  PaymentRequestStatus,
   PaymentScheduleStatus,
 } from '../../services/types';
 
 type StatusKind = 'request' | 'budget' | 'compliance' | 'schedule';
 
 interface StatusBadgeProps {
-  value: PaymentRequestStatus | PaymentBudgetStatus | PaymentComplianceStatus | PaymentScheduleStatus;
+  value: DisplayPaymentStatus | PaymentBudgetStatus | PaymentComplianceStatus | PaymentScheduleStatus;
   kind?: StatusKind;
   withDescription?: boolean;
   size?: 'sm' | 'md' | 'lg';
@@ -34,7 +34,7 @@ export const StatusBadge = ({
         ? getComplianceStatusStyle(value as PaymentComplianceStatus)
         : kind === 'schedule'
           ? getScheduleStatusStyle(value as PaymentScheduleStatus)
-          : getStatusStyle(value as PaymentRequestStatus);
+          : getStatusStyle(value as DisplayPaymentStatus);
 
   const sizeClasses = {
     sm: 'px-2 py-0.5 text-[10px]',

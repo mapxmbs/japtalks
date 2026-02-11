@@ -6,13 +6,19 @@ import {
   PaymentScheduleStatus,
 } from '../services/types';
 
+/**
+ * Status de exibição que estende o PaymentRequestStatus com valores visuais extras.
+ * Esses valores NÃO existem no banco de dados, são apenas para exibição de badges no frontend.
+ */
+export type DisplayPaymentStatus = PaymentRequestStatus | 'PARTIALLY_PAID';
+
 interface StatusStyle {
   label: string;
   description?: string;
   tone: 'neutral' | 'positive' | 'warning' | 'error' | 'info';
 }
 
-const STATUS_MAP: Record<PaymentRequestStatus, StatusStyle> = {
+const STATUS_MAP: Record<DisplayPaymentStatus, StatusStyle> = {
   DRAFT: {
     label: 'Rascunho',
     description: 'Solicitação em rascunho - não submetida',
@@ -63,6 +69,11 @@ const STATUS_MAP: Record<PaymentRequestStatus, StatusStyle> = {
     description: 'Execução agendada',
     tone: 'info',
   },
+  PARTIALLY_PAID: {
+    label: 'Parcialmente pago',
+    description: 'Algumas parcelas já foram pagas',
+    tone: 'warning',
+  },
   PAID: {
     label: 'Pago',
     description: 'Comprovante disponível',
@@ -107,7 +118,7 @@ const TONE_STYLES: Record<StatusStyle['tone'], string> = {
   info: 'bg-info-50 text-info-700 border border-info-200',
 };
 
-export const getStatusStyle = (status: PaymentRequestStatus): StatusStyle & { className: string } => {
+export const getStatusStyle = (status: DisplayPaymentStatus): StatusStyle & { className: string } => {
   const entry = STATUS_MAP[status];
   return {
     ...entry,
@@ -137,6 +148,52 @@ export const getScheduleStatusStyle = (status: PaymentScheduleStatus): StatusSty
     ...entry,
     className: TONE_STYLES[entry.tone],
   };
+};
+
+/**
+ * Retorna o status de exibição da solicitação.
+ * Leva em consideração o estado real de pagamento para exibir a badge correta:
+ * 
+ * - Sem parcelas + schedule PAID → PAID
+ * - Sem parcelas + isAlreadyPaid → PAID
+ * - Com parcelas + TODAS pagas → PAID
+ * - Com parcelas + ALGUMAS pagas → PARTIALLY_PAID
+ * - Com parcelas + nenhuma paga + sem execução → SCHEDULED (mantém)
+ * - Qualquer outro status → mantém o status original
+ */
+export const getDisplayStatus = (request: PaymentRequest): DisplayPaymentStatus => {
+  if (request.status === 'SCHEDULED') {
+    // Marcado manualmente como já pago
+    if (request.isAlreadyPaid) {
+      return 'PAID';
+    }
+
+    // Com parcelas: verificar quantas foram pagas
+    if (request.installments && request.installments.length > 0) {
+      const paidInstallments = request.installments.filter(i => i.paidAt !== null);
+      
+      if (paidInstallments.length === request.installments.length) {
+        // Todas as parcelas pagas
+        return 'PAID';
+      }
+      
+      if (paidInstallments.length > 0) {
+        // Algumas parcelas pagas, mas não todas
+        return 'PARTIALLY_PAID';
+      }
+      
+      // Nenhuma parcela paga ainda - manter SCHEDULED
+      return 'SCHEDULED';
+    }
+
+    // Sem parcelas: verificar se há schedule executado/pago
+    const hasPaidSchedule = request.schedules?.some(s => s.status === 'PAID');
+    if (hasPaidSchedule) {
+      return 'PAID';
+    }
+  }
+  
+  return request.status;
 };
 
 /**

@@ -8,7 +8,7 @@ import { LazyImage } from '../ui/LazyImage';
 import { formatCurrencyBRL, formatCNPJ, formatCPF, getDueDateLabel, formatDateLocal } from '../../utils/transformers';
 import { filesApi, japFinanceApi } from '../../services/japFinanceApi';
 import toast from 'react-hot-toast';
-import { getBudgetStatusStyle, getComplianceStatusStyle } from '../../utils/status';
+import { getBudgetStatusStyle, getComplianceStatusStyle, getDisplayStatus } from '../../utils/status';
 
 interface PaymentRequestDetailsModalProps {
   request: PaymentRequest | null;
@@ -1141,7 +1141,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               <Printer className="h-4 w-4" />
               <span className="ml-2 hidden sm:inline">Imprimir</span>
             </Button>
-            <StatusBadge value={currentRequest.status} />
+            <StatusBadge value={getDisplayStatus(currentRequest)} />
           </div>
         </div>
 
