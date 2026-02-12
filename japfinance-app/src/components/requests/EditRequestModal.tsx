@@ -104,10 +104,11 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
   const isComprasGastos2025 = request?.expenseType === 'Compras e gastos 2025';
 
   // Detectar se é item de ISS (inclui ISS genérico)
+  // Usa \bISS\b para evitar falso positivo com palavras como "COMISSAO"
   const watchedItem = watch('item');
   const isISSItem = useMemo(() => {
     const normalized = watchedItem?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-    return normalized.includes('ISS');
+    return /\bISS\b/.test(normalized);
   }, [watchedItem]);
 
   // Verificar se é ISS genérico (sem Próprio/Retido no nome)
@@ -120,8 +121,8 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
   const issType: ISSType | null = useMemo(() => {
     if (!isISSItem) return null;
     const normalized = watchedItem?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-    if (normalized.includes('ISS') && normalized.includes('PROPRIO')) return 'ISS_PROPRIO';
-    if (normalized.includes('ISS') && normalized.includes('RETIDO')) return 'ISS_RETIDO';
+    if (/\bISS\b/.test(normalized) && normalized.includes('PROPRIO')) return 'ISS_PROPRIO';
+    if (/\bISS\b/.test(normalized) && normalized.includes('RETIDO')) return 'ISS_RETIDO';
     // ISS genérico: usar tipo selecionado ou default ISS_PROPRIO
     if (isISSGeneric) return selectedISSType || 'ISS_PROPRIO';
     return null;
@@ -204,8 +205,9 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
       }
       
       // Parse de guias ISS da descrição existente
+      // Usa \bISS\b para evitar falso positivo com palavras como "COMISSAO"
       const itemNorm = request.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-      const isISS = itemNorm.includes('ISS');
+      const isISS = /\bISS\b/.test(itemNorm);
       
       // Detectar tipo ISS da descrição (para ISS genérico)
       if (isISS && request.description) {
