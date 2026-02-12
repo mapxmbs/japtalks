@@ -14,15 +14,7 @@ export function JapReceiveRedirect() {
   const { japfinance, isLoading } = useModulePermissionsForSidebar();
 
   if (isLoading) return <LoadingView />;
-  const canAccess = (japfinance?.canAccessJapReceive ?? false) || isAdmin
-    || (japfinance?.canAccessJapReceiveDashboard ?? false)
-    || (japfinance?.canAccessJapReceiveTitulos ?? false)
-    || (japfinance?.canAccessJapReceiveRecebiveis ?? false)
-    || (japfinance?.canAccessJapReceiveConciliacao ?? false)
-    || (japfinance?.canAccessJapReceiveBaixas ?? false)
-    || (japfinance?.canAccessJapReceiveSerasa ?? false)
-    || (japfinance?.canAccessJapReceiveJuridico ?? false)
-    || (japfinance?.canAccessJapReceiveAuditoria ?? false);
+  const canAccess = (japfinance?.canAccessJapReceive ?? false) || (japfinance?.canAccessJapReceiveAdmin ?? false) || isAdmin;
   if (canAccess) return <Navigate to="/japreceive" replace />;
   return <Navigate to="/" replace />;
 }
@@ -48,5 +40,17 @@ export function JapReceiveUserGuard({ children }: { children: React.ReactNode })
   if (isLoading) return <LoadingView />;
   const canAccess = (japfinance?.canAccessJapReceive ?? false) || isAdmin;
   if (!canAccess) return <Navigate to="/japreceive" replace />;
+  return <>{children}</>;
+}
+
+/** Só permite ver tela de outro cobrador (view as) para admin ou canAccessJapReceiveAdmin. */
+export function JapReceiveViewAsGuard({ children }: { children: React.ReactNode }) {
+  const user = getUser();
+  const isAdmin = user?.role === 'admin';
+  const { japfinance, isLoading } = useModulePermissionsForSidebar();
+
+  if (isLoading) return <LoadingView />;
+  const canViewAs = (japfinance?.canAccessJapReceiveAdmin ?? false) || isAdmin;
+  if (!canViewAs) return <Navigate to="/japreceive/user" replace />;
   return <>{children}</>;
 }

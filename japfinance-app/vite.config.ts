@@ -8,6 +8,9 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
       '@japhub/shared': path.resolve(__dirname, '../shared'),
+      // pdfjs-dist: main ESM e worker (Vite não resolve subpaths do pacote)
+      'pdfjs-dist': path.resolve(__dirname, 'node_modules/pdfjs-dist/build/pdf.mjs'),
+      'pdfjs-dist/build/pdf.worker.min.mjs': path.resolve(__dirname, 'node_modules/pdfjs-dist/build/pdf.worker.min.mjs'),
     },
     preserveSymlinks: true,
     // Garantir que dependências do shared sejam resolvidas corretamente

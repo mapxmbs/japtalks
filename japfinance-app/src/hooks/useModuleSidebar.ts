@@ -119,12 +119,8 @@ export const useModuleSidebar = () => {
       } else if (module.id === 'japreceive') {
         const user = getUser();
         const isAdmin = user?.role === 'admin';
-        const p = japfinance;
-        hasAccess = isAdmin || (p?.canAccessJapReceive ?? false) || (p?.canAccessJapReceiveAdmin ?? false)
-          || (p?.canAccessJapReceiveDashboard ?? false) || (p?.canAccessJapReceiveTitulos ?? false)
-          || (p?.canAccessJapReceiveRecebiveis ?? false) || (p?.canAccessJapReceiveConciliacao ?? false)
-          || (p?.canAccessJapReceiveBaixas ?? false) || (p?.canAccessJapReceiveSerasa ?? false)
-          || (p?.canAccessJapReceiveJuridico ?? false) || (p?.canAccessJapReceiveAuditoria ?? false);
+        // Acesso ao módulo JAPReceive só com Admin ou Cobrador (não por permissões de rota isoladas)
+        hasAccess = isAdmin || (japfinance?.canAccessJapReceive ?? false) || (japfinance?.canAccessJapReceiveAdmin ?? false);
       } else if (module.requiredPermission) {
         // Para outros módulos com requiredPermission
         if (module.id === 'jappay') {
@@ -204,7 +200,7 @@ export const useModuleSidebar = () => {
     return `/${module.id}`;
   };
 
-  // Retornar rotas do módulo ativo com acesso. JAPReceive: só a rota do perfil (admin → Administração, user → Área do usuário)
+  // Retornar rotas do módulo ativo com acesso. JAPReceive: admin vê ambas (Administração + Área do usuário); cobrador vê só Área do usuário (direto para /me)
   const filteredRoutes = useMemo(() => {
     if (!currentModule) return [];
 
@@ -214,12 +210,23 @@ export const useModuleSidebar = () => {
       const canAccess = japfinance?.canAccessJapReceive ?? false;
       const hasModuleAccess = canAccess || isAdmin;
       if (!hasModuleAccess) return [];
-      // Quem tem canAccessJapReceiveAdmin (ou é admin) vê só "Administração"; cobrador vê só "Área do usuário"
       const canAccessAdmin = (japfinance?.canAccessJapReceiveAdmin ?? false) || isAdmin;
-      const routeForRole = canAccessAdmin
-        ? currentModule.routes.find((r) => r.to === '/japreceive/admin')
-        : currentModule.routes.find((r) => r.to === '/japreceive/user');
-      return routeForRole ? [{ ...routeForRole, hasAccess: true }] : [];
+      const routes: { to: string; label: string; description?: string; requiredPermission?: string; hasAccess: boolean }[] = [];
+      if (canAccessAdmin) {
+        const adminRoute = currentModule.routes.find((r) => r.to === '/japreceive/admin');
+        if (adminRoute) routes.push({ ...adminRoute, hasAccess: true });
+      }
+      if (canAccess) {
+        const userRoute = currentModule.routes.find((r) => r.to === '/japreceive/user');
+        if (userRoute) {
+          routes.push({
+            ...userRoute,
+            to: canAccessAdmin ? '/japreceive/user' : '/japreceive/user/me',
+            hasAccess: true,
+          });
+        }
+      }
+      return routes;
     }
 
     return currentModule.routes.map((route) => {
@@ -245,7 +252,7 @@ export const useModuleSidebar = () => {
     });
   }, [currentModule, activeModule, jappay, japfinance]);
 
-  // Função para obter rotas de um módulo. JAPReceive: só a rota do perfil (admin/user)
+  // Função para obter rotas de um módulo. JAPReceive: admin vê ambas; cobrador vê só Área do usuário (link para /me)
   const getModuleRoutes = (module: Module) => {
     if (module.id === 'japreceive') {
       const user = getUser();
@@ -254,10 +261,22 @@ export const useModuleSidebar = () => {
       const hasModuleAccess = canAccess || isAdmin;
       if (!hasModuleAccess) return [];
       const canAccessAdmin = (japfinance?.canAccessJapReceiveAdmin ?? false) || isAdmin;
-      const routeForRole = canAccessAdmin
-        ? module.routes.find((r) => r.to === '/japreceive/admin')
-        : module.routes.find((r) => r.to === '/japreceive/user');
-      return routeForRole ? [{ ...routeForRole, hasAccess: true }] : [];
+      const routes: { to: string; label: string; description?: string; requiredPermission?: string; hasAccess: boolean }[] = [];
+      if (canAccessAdmin) {
+        const adminRoute = module.routes.find((r) => r.to === '/japreceive/admin');
+        if (adminRoute) routes.push({ ...adminRoute, hasAccess: true });
+      }
+      if (canAccess) {
+        const userRoute = module.routes.find((r) => r.to === '/japreceive/user');
+        if (userRoute) {
+          routes.push({
+            ...userRoute,
+            to: canAccessAdmin ? '/japreceive/user' : '/japreceive/user/me',
+            hasAccess: true,
+          });
+        }
+      }
+      return routes;
     }
 
     return module.routes.map((route) => {

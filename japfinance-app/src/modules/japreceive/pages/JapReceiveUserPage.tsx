@@ -1,13 +1,16 @@
 import { useState } from 'react';
+import { useParams } from 'react-router-dom';
 import { UserCollectionPanel } from '../components/UserCollectionPanel';
 import { JapReceiveSidebar } from '../components/JapReceiveSidebar';
 import { EmDesenvolvimentoView } from '../components/EmDesenvolvimentoView';
 
 export function JapReceiveUserPage() {
   const [activeSection, setActiveSection] = useState<string>('collection');
+  const { userId } = useParams<{ userId: string }>();
+  const viewingUserId = userId && userId !== 'me' ? userId : undefined;
 
   const renderSection = () => {
-    if (activeSection === 'collection') return <UserCollectionPanel />;
+    if (activeSection === 'collection') return <UserCollectionPanel viewingUserId={viewingUserId} />;
     return <EmDesenvolvimentoView />;
   };
 

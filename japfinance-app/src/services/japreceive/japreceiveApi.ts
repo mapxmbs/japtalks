@@ -67,6 +67,12 @@ export const japreceiveApi = {
     return data;
   },
 
+  /** Lista de cobradores (para admin escolher qual usuário ver). Requer canAccessJapReceiveAdmin. */
+  async getCobradores(signal?: AbortSignal): Promise<{ id: string; name: string; email: string }[]> {
+    const { data } = await api.get<{ success: boolean; data: { id: string; name: string; email: string }[] }>(`${PREFIX}/cobradores`, { signal });
+    return data.success ? data.data : [];
+  },
+
   /**
    * Futuros métodos (descomentar e implementar quando os endpoints existirem):
    * - getMetas(query): Promise<MetasResponse>

@@ -258,12 +258,8 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     if (targetModule === 'japfinance') {
       const isJapreceiveRoute = location.pathname.startsWith('/japreceive');
       if (isJapreceiveRoute) {
-        const p = japfinancePermissions;
-        hasAccess = isAdmin || (p?.canAccessJapReceive ?? false) || (p?.canAccessJapReceiveAdmin ?? false)
-          || (p?.canAccessJapReceiveDashboard ?? false) || (p?.canAccessJapReceiveTitulos ?? false)
-          || (p?.canAccessJapReceiveRecebiveis ?? false) || (p?.canAccessJapReceiveConciliacao ?? false)
-          || (p?.canAccessJapReceiveBaixas ?? false) || (p?.canAccessJapReceiveSerasa ?? false)
-          || (p?.canAccessJapReceiveJuridico ?? false) || (p?.canAccessJapReceiveAuditoria ?? false);
+        // Acesso ao módulo JAPReceive só com Admin ou Cobrador (não por rotas isoladas)
+        hasAccess = isAdmin || (japfinancePermissions?.canAccessJapReceive ?? false) || (japfinancePermissions?.canAccessJapReceiveAdmin ?? false);
       } else {
         hasAccess = (japfinancePermissions?.canAccess ?? false) || isAdmin;
       }
@@ -295,12 +291,7 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
       if (requiredPermission === 'canViewAllCostCenters') {
         hasPermission = japfinancePermissions?.canAccess || isAdmin;
       } else if (isJapreceiveRoute) {
-        const p = japfinancePermissions;
-        hasPermission = isAdmin || (p?.canAccessJapReceive ?? false) || (p?.canAccessJapReceiveAdmin ?? false)
-          || (p?.canAccessJapReceiveDashboard ?? false) || (p?.canAccessJapReceiveTitulos ?? false)
-          || (p?.canAccessJapReceiveRecebiveis ?? false) || (p?.canAccessJapReceiveConciliacao ?? false)
-          || (p?.canAccessJapReceiveBaixas ?? false) || (p?.canAccessJapReceiveSerasa ?? false)
-          || (p?.canAccessJapReceiveJuridico ?? false) || (p?.canAccessJapReceiveAuditoria ?? false);
+        hasPermission = isAdmin || (japfinancePermissions?.canAccessJapReceive ?? false) || (japfinancePermissions?.canAccessJapReceiveAdmin ?? false);
       } else {
         hasPermission = isAdmin;
       }
@@ -363,12 +354,7 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
         const isJapreceiveRoute = location.pathname.startsWith('/japreceive');
         let hasModuleAccess = false;
         if (isJapreceiveRoute) {
-          const p = japfinancePermissions;
-          hasModuleAccess = isAdmin || (p?.canAccessJapReceive ?? false) || (p?.canAccessJapReceiveAdmin ?? false)
-            || (p?.canAccessJapReceiveDashboard ?? false) || (p?.canAccessJapReceiveTitulos ?? false)
-            || (p?.canAccessJapReceiveRecebiveis ?? false) || (p?.canAccessJapReceiveConciliacao ?? false)
-            || (p?.canAccessJapReceiveBaixas ?? false) || (p?.canAccessJapReceiveSerasa ?? false)
-            || (p?.canAccessJapReceiveJuridico ?? false) || (p?.canAccessJapReceiveAuditoria ?? false);
+          hasModuleAccess = isAdmin || (japfinancePermissions?.canAccessJapReceive ?? false) || (japfinancePermissions?.canAccessJapReceiveAdmin ?? false);
         } else {
           hasModuleAccess = (japfinancePermissions?.canAccess ?? false) || isAdmin;
         }

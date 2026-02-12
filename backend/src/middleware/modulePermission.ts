@@ -438,7 +438,7 @@ export const requireJapReceiveAccess = async (req: Request, res: Response, next:
     }
     const isAdmin = authReq.user.role === 'admin';
     const permission = await ModulePermissionService.getUserModulePermissions(authReq.user.id, 'japfinance');
-    const canAccessJapReceive = isAdmin || (permission?.canAccessJapReceive === true);
+    const canAccessJapReceive = isAdmin || (permission?.canAccessJapReceive === true) || (permission?.canAccessJapReceiveAdmin === true);
     if (!canAccessJapReceive) {
       logger.warn('Acesso negado ao JAPReceive', { userId: authReq.user.id, endpoint: req.path });
       res.status(403).json({ success: false, message: 'Acesso negado ao módulo JAPReceive' });

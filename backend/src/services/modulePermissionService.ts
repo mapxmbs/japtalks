@@ -54,6 +54,10 @@ export class ModulePermissionService {
    * Obter permissões de módulo de um usuário (com cache)
    */
   static async getUserModulePermissions(userId: string, moduleName: 'japfinance' | 'jappay') {
+    if (!userId || !moduleName) {
+      logger.warn('getUserModulePermissions chamado com userId ou moduleName inválido', { userId, moduleName });
+      return null;
+    }
     const cacheKey = `${userId}:${moduleName}`;
     const cached = permissionCache.get(cacheKey);
     

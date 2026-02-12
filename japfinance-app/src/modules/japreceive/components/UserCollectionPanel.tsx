@@ -35,7 +35,12 @@ const currentUserData = {
   lastUpdate: '2 dias atrás',
 };
 
-export function UserCollectionPanel() {
+interface UserCollectionPanelProps {
+  /** Quando preenchido, indica que o admin está visualizando a tela deste cobrador (view as). */
+  viewingUserId?: string;
+}
+
+export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps) {
   const navigate = useNavigate();
   const [showRulesModal, setShowRulesModal] = useState(false);
   const [showCollectorQueue, setShowCollectorQueue] = useState(false);
@@ -92,14 +97,21 @@ export function UserCollectionPanel() {
       <div className="p-8">
         <div className="mb-8 flex items-start gap-4">
           <div>
-            <h2 className="text-3xl font-semibold text-gray-900">Minhas Regras de Cobrança</h2>
-            <p className="text-gray-600 mt-2">Suas metas e atividades atribuídas pelo administrador</p>
+            {viewingUserId && (
+              <p className="text-sm text-slate-600 mb-1">Visualizando cobrador (modo administrador)</p>
+            )}
+            <h2 className="text-3xl font-semibold text-gray-900">
+              {viewingUserId ? 'Regras de Cobrança do Cobrador' : 'Minhas Regras de Cobrança'}
+            </h2>
+            <p className="text-gray-600 mt-2">
+              {viewingUserId ? 'Metas e atividades atribuídas ao cobrador' : 'Suas metas e atividades atribuídas pelo administrador'}
+            </p>
           </div>
           <button
             type="button"
-            onClick={() => navigate('/japreceive')}
+            onClick={() => navigate(viewingUserId ? '/japreceive/user' : '/japreceive')}
             className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-gray-200 hover:border-gray-400 hover:bg-gray-50 text-gray-600 hover:text-gray-900 transition-colors shrink-0"
-            title="Voltar para seleção Cobrança (Admin / Usuário)"
+            title={viewingUserId ? 'Voltar para seleção de cobradores' : 'Voltar para seleção Cobrança (Admin / Usuário)'}
           >
             <ArrowLeft className="w-5 h-5" />
           </button>

@@ -44,7 +44,11 @@ export function CobrancaChoiceView() {
 
         <button
           type="button"
-          onClick={() => canAccessUser && navigate('/japreceive/user')}
+          onClick={() => {
+            if (!canAccessUser) return;
+            if (canAccessAdmin) navigate('/japreceive/user');
+            else navigate('/japreceive/user/me');
+          }}
           disabled={!canAccessUser}
           className={`rounded-2xl border-2 p-12 text-center transition-all flex flex-col items-center gap-6 w-full max-w-[340px] min-h-[280px] ${
             canAccessUser
