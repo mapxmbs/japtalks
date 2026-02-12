@@ -289,17 +289,10 @@ export const CreatePaymentRequestSchema = z.object({
   }
   
   // Número NF obrigatório apenas se houver fornecedor preenchido e não for despesa não contabilizada
-  // Exceto para RPA, que não requer número do documento
-  const itemNormalizedForDocCheck = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-  const isRPAForDocCheck = itemNormalizedForDocCheck.includes('RPA');
-  const hasSupplier = data.supplierName && typeof data.supplierName === 'string' && data.supplierName.trim().length > 0;
-  if (hasSupplier && (!data.documentNumber || (typeof data.documentNumber === 'string' && !data.documentNumber.trim())) && !data.isUnaccountedExpense && !isRPAForDocCheck) {
-    ctx.addIssue({
-      path: ['documentNumber'],
-      code: z.ZodIssueCode.custom,
-      message: 'Número do documento é obrigatório quando há fornecedor.'
-    });
-  }
+  // Exceto para RPA, ISS, e departamentos DP Japurá/MSM e Fiscal Japurá/MSM
+  // NOTA: A validação completa de obrigatoriedade do número do documento é feita no service,
+  // pois o schema não tem acesso ao nome do departamento para verificar se é DP Japurá/MSM ou Fiscal Japurá/MSM.
+  // O schema apenas valida o formato quando o campo é fornecido.
 
   // Validação para solicitações em lote
   if (data.isBatchRequest) {

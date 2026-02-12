@@ -1427,10 +1427,15 @@ export class JAPFinanceService {
       const isFiscalJapura = departmentName ? normalizeDepartmentName(departmentName).includes('FISCAL') && normalizeDepartmentName(departmentName).includes('JAPURA') : false;
       const isFiscalMSM = departmentName ? normalizeDepartmentName(departmentName).includes('FISCAL') && normalizeDepartmentName(departmentName).includes('MSM') : false;
       
-      // Para SUPPLIER nos departamentos Fiscal Japurá ou Fiscal MSM, fornecedor e CNPJ são opcionais
+      // Verificar se é departamento DP Japurá ou DP MSM (fornecedor, CNPJ e número do documento são opcionais)
+      const departmentNormalizedForDP = departmentName ? normalizeDepartmentName(departmentName) : '';
+      const isDPJapuraGlobal = departmentNormalizedForDP.includes('DP') && departmentNormalizedForDP.includes('JAPURA');
+      const isDPMSMGlobal = departmentNormalizedForDP.includes('DP') && departmentNormalizedForDP.includes('MSM');
+      
+      // Para SUPPLIER nos departamentos Fiscal Japurá/MSM ou DP Japurá/MSM, fornecedor, CNPJ e número do documento são opcionais
       // Verificar outros casos onde fornecedor e CNPJ são obrigatórios
       // Rascunhos não precisam de validação de fornecedor/CNPJ
-      if (!isDraft && data.requestType === 'SUPPLIER' && !isFiscalJapura && !isFiscalMSM) {
+      if (!isDraft && data.requestType === 'SUPPLIER' && !isFiscalJapura && !isFiscalMSM && !isDPJapuraGlobal && !isDPMSMGlobal) {
         // Verificar se é EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, RPA, ISS, ou IMPOSTOS FEDERAIS/FGTS nos departamentos DP permitidos
         const itemNormalized = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
         const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
@@ -1459,8 +1464,8 @@ export class JAPFinanceService {
       
       // Validação adicional: Para IMPOSTOS FEDERAIS e FGTS, verificar se está nos departamentos permitidos (DP Japurá ou DP MSM)
       // Se não estiver, CNPJ e fornecedor são obrigatórios
-      // NOTA: Para departamentos Fiscal Japurá e Fiscal MSM, fornecedor e CNPJ são sempre opcionais
-      if (!isDraft && data.item && !isFiscalJapura && !isFiscalMSM) {
+      // NOTA: Para departamentos Fiscal Japurá/MSM e DP Japurá/MSM, fornecedor, CNPJ e número do documento são sempre opcionais
+      if (!isDraft && data.item && !isFiscalJapura && !isFiscalMSM && !isDPJapuraGlobal && !isDPMSMGlobal) {
         const itemNormalized = data.item.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
         const isFGTS = itemNormalized.includes('FGTS');
@@ -1481,6 +1486,19 @@ export class JAPFinanceService {
               throw new Error(`CNPJ é obrigatório para ${itemName} fora dos departamentos DP Japurá e DP MSM.`);
             }
           }
+        }
+      }
+      
+      // Validação do número do documento: obrigatório quando há fornecedor preenchido,
+      // exceto para despesa não contabilizada, RPA, ISS, ou departamentos DP Japurá/MSM e Fiscal Japurá/MSM
+      if (!isDraft && !isDPJapuraGlobal && !isDPMSMGlobal && !isFiscalJapura && !isFiscalMSM) {
+        const itemNormalizedForDoc = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+        const isRPAForDoc = itemNormalizedForDoc.includes('RPA');
+        const isISSForDoc = (itemNormalizedForDoc.includes('ISS') && itemNormalizedForDoc.includes('PROPRIO')) || (itemNormalizedForDoc.includes('ISS') && itemNormalizedForDoc.includes('RETIDO'));
+        const hasSupplierForDoc = data.supplierName && typeof data.supplierName === 'string' && data.supplierName.trim().length > 0;
+        
+        if (hasSupplierForDoc && (!data.documentNumber || (typeof data.documentNumber === 'string' && !data.documentNumber.trim())) && !data.isUnaccountedExpense && !isRPAForDoc && !isISSForDoc) {
+          throw new Error('Número do documento é obrigatório quando há fornecedor.');
         }
       }
 

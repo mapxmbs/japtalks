@@ -1146,9 +1146,9 @@ export const PaymentRequestsPage = () => {
       // Verificar se é departamento Fiscal Japurá ou Fiscal MSM
       const isFiscalJapura = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('JAPURA');
       const isFiscalMSM = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('MSM');
-      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isRPA || isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isCardPayment || isFiscalJapura || isFiscalMSM || isISSItem;
+      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isRPA || isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isCardPayment || isFiscalJapura || isFiscalMSM || isISSItem || isDPJapura || isDPMSM;
 
-      // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, IMPOSTOS FEDERAIS/FGTS no DP Japurá/MSM, Fiscal Japurá/MSM ou pagamento com cartão de crédito)
+      // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, IMPOSTOS FEDERAIS/FGTS no DP Japurá/MSM, Fiscal Japurá/MSM, DP Japurá/MSM ou pagamento com cartão de crédito)
       if (!shouldSkipSupplierValidation) {
         // Se CNPJ foi preenchido, validar mesmo que seja opcional
         if (payload.supplierCnpj && payload.supplierCnpj.trim()) {
@@ -2222,7 +2222,7 @@ export const PaymentRequestsPage = () => {
             // Verificar se é item de ISS (inclui ISS genérico, ISS Próprio e ISS Retido)
             const isISSItemLocal = itemNormalized.includes('ISS');
             const shouldHideSupplierFields = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura);
-            const shouldMakeSupplierOptional = isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isFiscalJapura || isFiscalMSM;
+            const shouldMakeSupplierOptional = isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isFiscalJapura || isFiscalMSM || isDPJapura || isDPMSM;
             const isUnaccountedExpense = watch('isUnaccountedExpense') || false;
             
             // Para ISS, ocultar completamente a seção de fornecedor
@@ -2311,13 +2311,20 @@ export const PaymentRequestsPage = () => {
               );
             }
             
+            const isDocumentOptionalForDept = isDPJapura || isDPMSM;
+            
             if (shouldHideSupplierFields) {
               // Para EMPRÉSTIMO COLABORADORES ou LIQUIDO RESCISÕES no DP Japurá: mostrar apenas número do documento
               return (
                 <div className="space-y-4 pb-4 border-b border-neutral-200">
                   <label className="flex flex-col gap-1 text-sm">
                     <span className="flex items-center gap-2">
-                      Número do documento {!isUnaccountedExpense && '*'}
+                      Número do documento {!isUnaccountedExpense && !isDocumentOptionalForDept && '*'}
+                      {isDocumentOptionalForDept && (
+                        <span className="px-2 py-0.5 text-xs font-medium bg-neutral-100 text-neutral-600 rounded">
+                          Opcional
+                        </span>
+                      )}
                       <Tooltip content="Número da nota fiscal, contrato ou recibo" />
                     </span>
                     <input
@@ -2325,7 +2332,7 @@ export const PaymentRequestsPage = () => {
                       className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                       placeholder="NF, contrato, recibo..."
                       {...register('documentNumber', { 
-                        required: !isUnaccountedExpense
+                        required: !isUnaccountedExpense && !isDocumentOptionalForDept
                       })}
                       disabled={isUnaccountedExpense}
                     />
@@ -2366,7 +2373,11 @@ export const PaymentRequestsPage = () => {
                   <div className="p-3 bg-info-50 rounded-lg border border-info-200 flex items-start gap-2">
                     <AlertCircle className="h-4 w-4 text-info-600 mt-0.5 flex-shrink-0" />
                     <p className="text-xs text-info-700">
-                      {isFiscalJapura || isFiscalMSM ? (
+                      {isDPJapura || isDPMSM ? (
+                        <>
+                          <strong>Para os departamentos DP Japurá e DP MSM</strong>, os campos Fornecedor, CNPJ e Número do Documento são <strong>opcionais</strong>. Você pode preenchê-los se necessário ou deixá-los em branco.
+                        </>
+                      ) : isFiscalJapura || isFiscalMSM ? (
                         <>
                           <strong>Para os departamentos Fiscal Japurá e Fiscal MSM</strong>, os campos Fornecedor e CNPJ são <strong>opcionais</strong>. Você pode preenchê-los se necessário ou deixá-los em branco.
                         </>
@@ -2446,16 +2457,23 @@ export const PaymentRequestsPage = () => {
                     )}
                     {shouldMakeSupplierOptional && !cnpjError && (
                       <p className="text-xs text-neutral-500 mt-1">
-                        {isFiscalJapura || isFiscalMSM 
-                          ? 'Este campo é opcional para os departamentos Fiscal Japurá e Fiscal MSM'
-                          : 'Este campo é opcional para IMPOSTOS FEDERAIS e FGTS'}
+                        {isDPJapura || isDPMSM
+                          ? 'Este campo é opcional para os departamentos DP Japurá e DP MSM'
+                          : isFiscalJapura || isFiscalMSM 
+                            ? 'Este campo é opcional para os departamentos Fiscal Japurá e Fiscal MSM'
+                            : 'Este campo é opcional para IMPOSTOS FEDERAIS e FGTS'}
                       </p>
                     )}
                   </label>
 
                   <label className="flex flex-col gap-1 text-sm">
                     <span className="flex items-center gap-2">
-                      Número do documento {!isUnaccountedExpenseOther && '*'}
+                      Número do documento {!isUnaccountedExpenseOther && !isDocumentOptionalForDept && '*'}
+                      {isDocumentOptionalForDept && (
+                        <span className="px-2 py-0.5 text-xs font-medium bg-neutral-100 text-neutral-600 rounded">
+                          Opcional
+                        </span>
+                      )}
                       <Tooltip content="Número da nota fiscal, contrato ou recibo" />
                     </span>
                     <input
@@ -2463,12 +2481,15 @@ export const PaymentRequestsPage = () => {
                       className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                       placeholder="NF, contrato, recibo..."
                       {...register('documentNumber', { 
-                        required: !isUnaccountedExpenseOther
+                        required: !isUnaccountedExpenseOther && !isDocumentOptionalForDept
                       })}
                       disabled={isUnaccountedExpenseOther}
                     />
                     {isUnaccountedExpenseOther && (
                       <p className="text-xs text-gray-500 mt-1">Não obrigatório para despesa não contabilizada</p>
+                    )}
+                    {isDocumentOptionalForDept && !isUnaccountedExpenseOther && (
+                      <p className="text-xs text-neutral-500 mt-1">Este campo é opcional para os departamentos DP Japurá e DP MSM</p>
                     )}
                   </label>
                 </div>
