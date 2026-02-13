@@ -188,6 +188,8 @@ export const PaymentRequestsPage = () => {
   const [installmentPattern, setInstallmentPattern] = useState<InstallmentPattern | ''>('');
   // Overrides de vencimento: mapa de installmentNumber → dueDate (YYYY-MM-DD)
   const [installmentDueDateOverrides, setInstallmentDueDateOverrides] = useState<Map<number, string>>(new Map());
+  // Overrides de valor: mapa de installmentNumber → amount (number)
+  const [installmentAmountOverrides, setInstallmentAmountOverrides] = useState<Map<number, number>>(new Map());
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [selectedRequestForHistory, setSelectedRequestForHistory] = useState<PaymentRequest | null>(null);
   const [selectedRequestForCancel, setSelectedRequestForCancel] = useState<PaymentRequest | null>(null);
@@ -519,6 +521,7 @@ export const PaymentRequestsPage = () => {
     setDownPaymentAmount(0);
     setInstallmentPattern('');
     setInstallmentDueDateOverrides(new Map()); // Limpar overrides de vencimento
+    setInstallmentAmountOverrides(new Map()); // Limpar overrides de valor
     setCnpjError('');
     setCpfError('');
     setInstallmentsError('');
@@ -737,9 +740,10 @@ export const PaymentRequestsPage = () => {
       for (let i = 0; i < installmentsCount; i++) {
         const dueDate = addMonths(startDate, i); // Usar função segura para adicionar meses
         const instNumber = i + 1;
+        const calculatedAmount = i === installmentsCount - 1 ? amount - (installmentAmount * (installmentsCount - 1)) : installmentAmount;
         installments.push({
           installmentNumber: instNumber,
-          amount: i === installmentsCount - 1 ? amount - (installmentAmount * (installmentsCount - 1)) : installmentAmount, // Ajustar última parcela para garantir soma exata
+          amount: installmentAmountOverrides.get(instNumber) ?? calculatedAmount, // Aplicar override de valor se existir
           dueDate: installmentDueDateOverrides.get(instNumber) || formatLocalDate(dueDate), // Aplicar override se existir
           isDownPayment: false,
         });
@@ -770,7 +774,7 @@ export const PaymentRequestsPage = () => {
       // Adicionar entrada (installmentNumber: 1, mas marcada como isDownPayment: true)
       installments.push({
         installmentNumber: 1,
-        amount: downPaymentAmount,
+        amount: installmentAmountOverrides.get(1) ?? downPaymentAmount, // Aplicar override de valor se existir
         dueDate: installmentDueDateOverrides.get(1) || formatLocalDate(entryDate), // Aplicar override se existir
         isDownPayment: true,
       });
@@ -785,14 +789,14 @@ export const PaymentRequestsPage = () => {
         
         // Ajustar última parcela para garantir soma exata
         const isLastParcel = index === pattern.days.length - 1;
-        const finalAmount = isLastParcel 
+        const calculatedAmount = isLastParcel 
           ? remainingAmount - (parcelAmount * (pattern.days.length - 1))
           : parcelAmount;
 
         const instNumber = index + 2; // Começar em 2 (1 é a entrada)
         installments.push({
           installmentNumber: instNumber,
-          amount: finalAmount,
+          amount: installmentAmountOverrides.get(instNumber) ?? calculatedAmount, // Aplicar override de valor se existir
           dueDate: installmentDueDateOverrides.get(instNumber) || formatLocalDate(dueDate), // Aplicar override se existir
           isDownPayment: false,
         });
@@ -825,14 +829,14 @@ export const PaymentRequestsPage = () => {
         
         // Ajustar última parcela para garantir soma exata
         const isLastParcel = index === pattern.days.length - 1;
-        const finalAmount = isLastParcel 
+        const calculatedAmount = isLastParcel 
           ? amount - (parcelAmount * (pattern.days.length - 1))
           : parcelAmount;
 
         const instNumber = index + 1; // Começar em 1 (sem entrada)
         installments.push({
           installmentNumber: instNumber,
-          amount: finalAmount,
+          amount: installmentAmountOverrides.get(instNumber) ?? calculatedAmount, // Aplicar override de valor se existir
           dueDate: installmentDueDateOverrides.get(instNumber) || formatLocalDate(dueDate), // Aplicar override se existir
           isDownPayment: false,
         });
@@ -841,7 +845,7 @@ export const PaymentRequestsPage = () => {
       setInstallments(installments);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [installmentType, totalAmount, installmentsCount, firstInstallmentDate, downPaymentAmount, installmentPattern, installmentDueDateOverrides]);
+  }, [installmentType, totalAmount, installmentsCount, firstInstallmentDate, downPaymentAmount, installmentPattern, installmentDueDateOverrides, installmentAmountOverrides]);
 
   // Gerar parcelas quando parâmetros mudarem
   useEffect(() => {
@@ -857,27 +861,47 @@ export const PaymentRequestsPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [installmentType, installmentsCount, firstInstallmentDate, totalAmount, downPaymentAmount, installmentPattern]); // generateInstallments removido das dependências para evitar loop
 
+  // Regenerar parcelas quando os overrides de valor forem limpos (botão "Recalcular valores")
+  useEffect(() => {
+    if (installmentAmountOverrides.size === 0 && installments.length > 0 && installmentType !== 'single') {
+      generateInstallments();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [installmentAmountOverrides]);
+
   // Limpar overrides quando mudar o tipo de parcela ou quando quantidade de parcelas diminuir
   useEffect(() => {
     if (installmentType === 'single') {
       // Limpar todos os overrides ao voltar para pagamento à vista
       setInstallmentDueDateOverrides(new Map());
+      setInstallmentAmountOverrides(new Map());
     } else {
       // Remover overrides de parcelas que não existem mais
-      const newOverrides = new Map(installmentDueDateOverrides);
+      const newDateOverrides = new Map(installmentDueDateOverrides);
+      const newAmountOverrides = new Map(installmentAmountOverrides);
       let hasChanges = false;
       
-      // Remover overrides de parcelas que não existem mais
-      for (const instNumber of newOverrides.keys()) {
+      // Remover overrides de data de parcelas que não existem mais
+      for (const instNumber of newDateOverrides.keys()) {
         const existsInCurrent = installments.some(inst => inst.installmentNumber === instNumber);
         if (!existsInCurrent) {
-          newOverrides.delete(instNumber);
+          newDateOverrides.delete(instNumber);
+          hasChanges = true;
+        }
+      }
+      
+      // Remover overrides de valor de parcelas que não existem mais
+      for (const instNumber of newAmountOverrides.keys()) {
+        const existsInCurrent = installments.some(inst => inst.installmentNumber === instNumber);
+        if (!existsInCurrent) {
+          newAmountOverrides.delete(instNumber);
           hasChanges = true;
         }
       }
       
       if (hasChanges) {
-        setInstallmentDueDateOverrides(newOverrides);
+        setInstallmentDueDateOverrides(newDateOverrides);
+        setInstallmentAmountOverrides(newAmountOverrides);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -893,6 +917,20 @@ export const PaymentRequestsPage = () => {
     setInstallments(prev => prev.map(inst => 
       inst.installmentNumber === installmentNumber 
         ? { ...inst, dueDate: newDate }
+        : inst
+    ));
+  };
+
+  // Função para atualizar o valor de uma parcela
+  const handleInstallmentAmountChange = (installmentNumber: number, newAmount: number) => {
+    const newOverrides = new Map(installmentAmountOverrides);
+    newOverrides.set(installmentNumber, newAmount);
+    setInstallmentAmountOverrides(newOverrides);
+    
+    // Atualizar imediatamente a parcela no estado
+    setInstallments(prev => prev.map(inst => 
+      inst.installmentNumber === installmentNumber 
+        ? { ...inst, amount: newAmount }
         : inst
     ));
   };
@@ -3193,7 +3231,20 @@ export const PaymentRequestsPage = () => {
                 {/* Tabela de parcelas */}
                 {installments.length > 0 && (
                   <div className="mt-4">
-                    <h4 className="text-sm font-medium text-gray-900 mb-2">Resumo das Parcelas</h4>
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="text-sm font-medium text-gray-900">Resumo das Parcelas</h4>
+                      {installmentAmountOverrides.size > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setInstallmentAmountOverrides(new Map());
+                          }}
+                          className="text-xs text-info-600 hover:text-info-800 underline"
+                        >
+                          Recalcular valores
+                        </button>
+                      )}
+                    </div>
                     <div className="overflow-x-auto border border-gray-200 rounded-lg">
                       <table className="min-w-full divide-y divide-gray-200">
                         <thead className="bg-gray-50">
@@ -3224,10 +3275,22 @@ export const PaymentRequestsPage = () => {
                                   {inst.isDownPayment ? 'Entrada' : `${inst.installmentNumber}ª`}
                                 </td>
                                 <td className="px-4 py-2 text-sm text-gray-900">
-                                  {new Intl.NumberFormat('pt-BR', {
-                                    style: 'currency',
-                                    currency: 'BRL',
-                                  }).format(inst.amount)}
+                                  <div className="flex items-center gap-1">
+                                    <span className="text-gray-500 text-xs">R$</span>
+                                    <input
+                                      type="number"
+                                      step="0.01"
+                                      min="0"
+                                      value={inst.amount}
+                                      onChange={(e) => {
+                                        const val = parseFloat(e.target.value);
+                                        if (!isNaN(val) && val >= 0) {
+                                          handleInstallmentAmountChange(inst.installmentNumber, val);
+                                        }
+                                      }}
+                                      className="w-28 rounded-lg border border-neutral-200 px-2 py-1 text-sm text-gray-900 focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                                    />
+                                  </div>
                                 </td>
                                 <td className="px-4 py-2 text-sm">
                                   <div className="flex items-center gap-2">
