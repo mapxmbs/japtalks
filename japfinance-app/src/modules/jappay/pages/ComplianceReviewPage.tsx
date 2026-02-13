@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ShieldCheck, FileCheck2, AlertTriangle, FileSpreadsheet } from 'lucide-react';
+import { ShieldCheck, FileCheck2, AlertTriangle, FileSpreadsheet, Calendar, Pencil, Check, X } from 'lucide-react';
 import { japFinanceApi } from '../../../services/japFinanceApi';
+import { formatDateLocal } from '../../../utils/transformers';
 import { useModulePermissions } from '../../../contexts/ModulePermissionContext';
 import {
   ComplianceReviewPayload,
@@ -56,6 +57,13 @@ export const ComplianceReviewPage = () => {
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [showReportGenerator, setShowReportGenerator] = useState(false);
+
+  // Estados para edição de data de vencimento no modal de compliance
+  const [isEditingDueDate, setIsEditingDueDate] = useState(false);
+  const [editedDueDate, setEditedDueDate] = useState<string>('');
+  const [installmentDueDates, setInstallmentDueDates] = useState<Map<string, string>>(new Map());
+  const [editingInstallmentId, setEditingInstallmentId] = useState<string | null>(null);
+  const [isUpdatingDueDate, setIsUpdatingDueDate] = useState(false);
 
   const {
     register,
@@ -252,6 +260,15 @@ export const ComplianceReviewPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tabFilter, sortBy, sortOrder, searchTerm, advancedFilters]);
 
+  // Função helper para extrair data YYYY-MM-DD de uma string ISO
+  const extractDateString = (isoDate: string | null | undefined): string => {
+    if (!isoDate) return '';
+    // Se já está no formato YYYY-MM-DD, retornar direto
+    if (/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate;
+    // Extrair apenas a parte da data (ignorar timezone)
+    return isoDate.substring(0, 10);
+  };
+
   const openComplianceModal = (request: PaymentRequest) => {
     const lastReview = request.complianceReviews?.[0];
     const hasCnpj = request.supplierCnpj && request.supplierCnpj.trim().length > 0;
@@ -268,6 +285,23 @@ export const ComplianceReviewPage = () => {
       policyCompliant: lastReview?.policyCompliant ?? true,
       bankDataVerified: lastReview?.bankDataVerified ?? true,
     });
+
+    // Inicializar estados de data de vencimento
+    setEditedDueDate(extractDateString(request.dueDate));
+    setIsEditingDueDate(false);
+    setEditingInstallmentId(null);
+    
+    // Inicializar datas das parcelas
+    if (request.installments && request.installments.length > 0) {
+      const dates = new Map<string, string>();
+      request.installments.forEach(inst => {
+        const key = inst.id || `inst-${inst.installmentNumber}`;
+        dates.set(key, extractDateString(inst.dueDate));
+      });
+      setInstallmentDueDates(dates);
+    } else {
+      setInstallmentDueDates(new Map());
+    }
   };
 
   // Abrir modal de compliance se houver requestId na query string (vindo de notificação)
@@ -288,7 +322,61 @@ export const ComplianceReviewPage = () => {
   const onSubmitCompliance = handleSubmit(async (payload) => {
     if (!selectedRequest) return;
     try {
-      // Garantir que valores booleanos sejam enviados explicitamente
+      setIsUpdatingDueDate(true);
+
+      // 1. Verificar se a data de vencimento principal foi alterada
+      const originalDueDate = extractDateString(selectedRequest.dueDate);
+      const hasMainDueDateChanged = editedDueDate && editedDueDate !== originalDueDate;
+
+      // 2. Verificar se alguma parcela teve a data alterada
+      const installmentChanges: Array<{ installmentId: string; newDate: string }> = [];
+      if (selectedRequest.installments && selectedRequest.installments.length > 0) {
+        selectedRequest.installments.forEach(inst => {
+          if (inst.paidAt) return; // Não alterar parcelas já pagas
+          const instKey = inst.id || `inst-${inst.installmentNumber}`;
+          const newDate = installmentDueDates.get(instKey);
+          const originalInstDate = extractDateString(inst.dueDate);
+          if (newDate && newDate !== originalInstDate && inst.id) {
+            installmentChanges.push({ installmentId: inst.id, newDate });
+          }
+        });
+      }
+
+      // 3. Atualizar data de vencimento principal se alterada (e não tem parcelas)
+      if (hasMainDueDateChanged && (!selectedRequest.installments || selectedRequest.installments.length <= 1)) {
+        try {
+          await japFinanceApi.updateRequest(selectedRequest.id, { 
+            dueDate: editedDueDate + 'T12:00:00.000Z'
+          });
+          toast.success('Data de vencimento atualizada.');
+        } catch (err) {
+          console.error('Erro ao atualizar data de vencimento:', err);
+          toast.error('Erro ao atualizar data de vencimento.');
+        }
+      }
+
+      // 4. Atualizar datas das parcelas se alteradas
+      if (installmentChanges.length > 0) {
+        const updatePromises = installmentChanges.map(change =>
+          japFinanceApi.updateInstallment(change.installmentId, {
+            dueDate: change.newDate + 'T12:00:00.000Z'
+          }).catch(err => {
+            console.error(`Erro ao atualizar parcela ${change.installmentId}:`, err);
+            return null;
+          })
+        );
+        
+        const results = await Promise.all(updatePromises);
+        const successCount = results.filter(r => r !== null).length;
+        if (successCount > 0) {
+          toast.success(`${successCount} parcela(s) atualizada(s).`);
+        }
+        if (successCount < installmentChanges.length) {
+          toast.error(`${installmentChanges.length - successCount} parcela(s) não puderam ser atualizadas.`);
+        }
+      }
+
+      // 5. Registrar revisão de compliance
       const compliancePayload = {
         ...payload,
         invoiceValid: payload.invoiceValid ?? false,
@@ -306,6 +394,8 @@ export const ComplianceReviewPage = () => {
     } catch (error) {
       console.error(error);
       toast.error('Não foi possível registrar a revisão de compliance.');
+    } finally {
+      setIsUpdatingDueDate(false);
     }
   });
 
@@ -463,7 +553,7 @@ export const ComplianceReviewPage = () => {
             <Button variant="ghost" onClick={() => setSelectedRequest(null)}>
               Cancelar
             </Button>
-            <Button onClick={onSubmitCompliance} isLoading={isSubmitting}>
+            <Button onClick={onSubmitCompliance} isLoading={isSubmitting || isUpdatingDueDate}>
               Registrar compliance
             </Button>
           </>
@@ -478,6 +568,150 @@ export const ComplianceReviewPage = () => {
               <p className="text-japhub-gray-medium">
                 Tipo de Despesa: <span className="font-semibold text-japhub-black">{selectedRequest.expenseType || selectedRequest.itemCategory || '—'}</span>
               </p>
+            </div>
+
+            {/* Seção de Data de Vencimento - Editável pelo analista de compliance */}
+            <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-4 space-y-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-blue-800">
+                <Calendar className="h-4 w-4" />
+                Data de Vencimento
+              </div>
+              
+              {/* Data de vencimento principal da solicitação */}
+              {(!selectedRequest.installments || selectedRequest.installments.length <= 1) && (
+                <div className="flex items-center gap-2">
+                  {isEditingDueDate ? (
+                    <div className="flex items-center gap-2 flex-1">
+                      <input
+                        type="date"
+                        value={editedDueDate}
+                        onChange={(e) => setEditedDueDate(e.target.value)}
+                        className="rounded-xl border border-blue-300 bg-white px-3 py-1.5 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200 flex-1"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingDueDate(false)}
+                        className="p-1.5 rounded-lg bg-green-100 text-green-700 hover:bg-green-200 transition-colors"
+                        title="Confirmar"
+                      >
+                        <Check className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditedDueDate(extractDateString(selectedRequest.dueDate));
+                          setIsEditingDueDate(false);
+                        }}
+                        className="p-1.5 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 transition-colors"
+                        title="Cancelar"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 flex-1">
+                      <span className="text-sm text-japhub-black font-medium">
+                        {formatDateLocal(editedDueDate || selectedRequest.dueDate)}
+                      </span>
+                      {editedDueDate !== extractDateString(selectedRequest.dueDate) && (
+                        <span className="text-xs text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full font-medium">
+                          Alterada (era {formatDateLocal(selectedRequest.dueDate)})
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingDueDate(true)}
+                        className="p-1.5 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors ml-auto"
+                        title="Alterar data de vencimento"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Datas de vencimento das parcelas */}
+              {selectedRequest.installments && selectedRequest.installments.length > 1 && (
+                <div className="space-y-2">
+                  <p className="text-xs text-blue-600 font-medium">
+                    Parcelas ({selectedRequest.installments.length})
+                  </p>
+                  {selectedRequest.installments.map((inst) => {
+                    const instKey = inst.id || `inst-${inst.installmentNumber}`;
+                    const currentDate = installmentDueDates.get(instKey) || extractDateString(inst.dueDate);
+                    const originalDate = extractDateString(inst.dueDate);
+                    const isEditing = editingInstallmentId === instKey;
+                    const isPaid = !!inst.paidAt;
+
+                    return (
+                      <div key={instKey} className={`flex items-center gap-2 rounded-lg border ${isPaid ? 'border-green-200 bg-green-50/50' : 'border-neutral-200 bg-white'} px-3 py-2`}>
+                        <span className="text-xs font-semibold text-neutral-500 min-w-[60px]">
+                          {inst.installmentNumber}ª parcela
+                        </span>
+                        {isPaid ? (
+                          <span className="text-xs text-green-600 font-medium">
+                            Paga em {formatDateLocal(inst.paidAt!)} — Venc: {formatDateLocal(inst.dueDate)}
+                          </span>
+                        ) : isEditing ? (
+                          <div className="flex items-center gap-2 flex-1">
+                            <input
+                              type="date"
+                              value={currentDate}
+                              onChange={(e) => {
+                                const newMap = new Map(installmentDueDates);
+                                newMap.set(instKey, e.target.value);
+                                setInstallmentDueDates(newMap);
+                              }}
+                              className="rounded-xl border border-blue-300 bg-white px-3 py-1 text-xs text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200 flex-1"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setEditingInstallmentId(null)}
+                              className="p-1 rounded-lg bg-green-100 text-green-700 hover:bg-green-200 transition-colors"
+                              title="Confirmar"
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const newMap = new Map(installmentDueDates);
+                                newMap.set(instKey, originalDate);
+                                setInstallmentDueDates(newMap);
+                                setEditingInstallmentId(null);
+                              }}
+                              className="p-1 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 transition-colors"
+                              title="Cancelar"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2 flex-1">
+                            <span className="text-xs text-japhub-black font-medium">
+                              {formatDateLocal(currentDate)}
+                            </span>
+                            {currentDate !== originalDate && (
+                              <span className="text-[10px] text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-full font-medium">
+                                Alterada (era {formatDateLocal(originalDate)})
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setEditingInstallmentId(instKey)}
+                              className="p-1 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors ml-auto"
+                              title="Alterar vencimento desta parcela"
+                            >
+                              <Pencil className="h-3 w-3" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="grid gap-3 md:grid-cols-2">
