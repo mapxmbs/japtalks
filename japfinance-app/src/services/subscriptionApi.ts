@@ -232,6 +232,12 @@ export const subscriptionApi = {
 
   // ===== SUBSCRIPTIONS =====
 
+  /** Processar renovações automáticas (assinaturas que vencem hoje). Chamar uma vez ao entrar na página; não faz side-effect no GET. */
+  async processRenewals(): Promise<{ processed: number }> {
+    const response = await api.post<{ success: true; data: { processed: number } }>('/api/subscriptions/process-renewals');
+    return response.data.data;
+  },
+
   async listSubscriptions(includeCanceled: boolean = false, grouped: boolean = true): Promise<GroupedSubscription[] | Subscription[]> {
     const response = await api.get('/api/subscriptions', {
       params: { includeCanceled, grouped },
@@ -272,6 +278,12 @@ export const subscriptionApi = {
   /** Cotação atual USD/BRL (DolarApi/AwesomeAPI via backend). Usado na Gestão de Assinaturas. */
   async getExchangeRate(): Promise<ExchangeRateResponse> {
     const response = await api.get<{ success: true; data: ExchangeRateResponse }>('/api/subscriptions/exchange-rate');
+    return response.data.data;
+  },
+
+  /** Renovação rápida: data = dia de vencimento do mês atual, cotação só se for em dólar. Retorna renewal + amountBRL e message. */
+  async quickRenew(subscriptionId: string): Promise<{ renewal: { id: string; subscriptionId: string; renewalDate: string; amount: number; amountUSD?: number | null; exchangeRate?: number | null; createdAt: string }; amountBRL: number; amountUSD?: number; exchangeRate?: number; message: string }> {
+    const response = await api.post(`/api/subscriptions/${subscriptionId}/renewals/quick`);
     return response.data.data;
   },
 

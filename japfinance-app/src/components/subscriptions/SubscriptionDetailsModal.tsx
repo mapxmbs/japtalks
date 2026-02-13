@@ -12,17 +12,18 @@ import { ptBR } from 'date-fns/locale';
 interface SubscriptionDetailsModalProps {
   subscriptionId: string;
   onClose: () => void;
+  /** Chamado após renovação rápida ou cancelamento para a lista atualizar */
+  onUpdated?: () => void;
 }
 
 export const SubscriptionDetailsModal = ({
   subscriptionId,
   onClose,
+  onUpdated,
 }: SubscriptionDetailsModalProps) => {
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [liveRate, setLiveRate] = useState<{ rate: number; date: string; source: string } | null>(null);
-  const [liveRateLoading, setLiveRateLoading] = useState(false);
-  const [renewalSubmitting, setRenewalSubmitting] = useState(false);
+  const [cancelLoading, setCancelLoading] = useState(false);
   const [uploadingReceiptRenewalId, setUploadingReceiptRenewalId] = useState<string | null>(null);
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
   const [deletingFileId, setDeletingFileId] = useState<string | null>(null);
@@ -46,35 +47,20 @@ export const SubscriptionDetailsModal = ({
     loadDetails();
   }, [subscriptionId, onClose]);
 
-  const handleRegisterRenewal = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const formData = new FormData(form);
-    const renewalDate = formData.get('renewalDate') as string;
-    const amount = formData.get('amount') as string;
-    if (!renewalDate || !amount) {
-      toast.error('Preencha data e valor da renovação.');
-      return;
-    }
-    const fd = new FormData();
-    fd.append('renewalDate', renewalDate);
-    fd.append('amount', amount);
-    const amountUSD = formData.get('amountUSD') as string;
-    const exchangeRate = formData.get('exchangeRate') as string;
-    if (amountUSD?.trim()) fd.append('amountUSD', amountUSD.trim());
-    if (exchangeRate?.trim()) fd.append('exchangeRate', exchangeRate.trim());
-    const receipt = formData.get('receipt') as File | null;
-    if (receipt && receipt.size > 0) fd.append('receipt', receipt);
-    setRenewalSubmitting(true);
+  const handleCancelSubscription = async () => {
+    if (!subscription) return;
+    const ok = window.confirm('Tem certeza que deseja cancelar esta assinatura? Ela será encerrada e não poderá ser renovada por aqui.');
+    if (!ok) return;
+    setCancelLoading(true);
     try {
-      await subscriptionApi.recordRenewal(subscriptionId, fd);
-      toast.success('Renovação registrada com sucesso.');
-      form.reset();
-      await loadDetails();
+      await subscriptionApi.deleteSubscription(subscriptionId);
+      toast.success('Assinatura cancelada.');
+      onUpdated?.();
+      onClose();
     } catch (err: any) {
-      toast.error(err.response?.data?.message || err.message || 'Erro ao registrar renovação.');
+      toast.error(err.response?.data?.message || err.message || 'Erro ao cancelar.');
     } finally {
-      setRenewalSubmitting(false);
+      setCancelLoading(false);
     }
   };
 
@@ -129,31 +115,12 @@ export const SubscriptionDetailsModal = ({
     }
   };
 
-  // Cotação em tempo real (DolarApi via backend) para assinaturas em dólar
-  useEffect(() => {
-    if (!subscription?.amountUSD && !subscription?.exchangeRate) return;
-    let cancelled = false;
-    const load = async () => {
-      setLiveRateLoading(true);
-      try {
-        const data = await subscriptionApi.getExchangeRate();
-        if (!cancelled) setLiveRate({ rate: data.rate, date: data.date, source: data.source });
-      } catch {
-        if (!cancelled) setLiveRate(null);
-      } finally {
-        if (!cancelled) setLiveRateLoading(false);
-      }
-    };
-    load();
-    return () => { cancelled = true; };
-  }, [subscription?.id, subscription?.amountUSD, subscription?.exchangeRate]);
-
-  // Preparar dados para gráfico de cotação (histórico + ponto em tempo real)
+  // Gráfico de cotação usa apenas histórico registrado (início da assinatura + renovações); não consome API ao abrir detalhes
   const exchangeRateData = subscription?.exchangeRateHistory || [];
   const hasExchangeRateHistory = exchangeRateData.length > 0;
 
   const exchangeRateChartData = useMemo(() => {
-    const base: { date: string; dateISO: string; cotacao: number; source: string }[] = exchangeRateData
+    return exchangeRateData
       .map((rate) => ({
         date: format(parseISO(rate.date), 'dd/MM/yyyy', { locale: ptBR }),
         dateISO: rate.date,
@@ -161,19 +128,7 @@ export const SubscriptionDetailsModal = ({
         source: rate.source || 'Manual',
       }))
       .sort((a, b) => new Date(a.dateISO).getTime() - new Date(b.dateISO).getTime());
-
-    if (liveRate) {
-      const now = new Date().toISOString();
-      base.push({
-        date: 'Hoje (tempo real)',
-        dateISO: now,
-        cotacao: liveRate.rate,
-        source: liveRate.source === 'dolarapi' ? 'DolarApi' : liveRate.source,
-      });
-      base.sort((a, b) => new Date(a.dateISO).getTime() - new Date(b.dateISO).getTime());
-    }
-    return base;
-  }, [exchangeRateData, liveRate]);
+  }, [exchangeRateData]);
 
   const showExchangeRateChart = exchangeRateChartData.length > 0;
 
@@ -431,69 +386,21 @@ export const SubscriptionDetailsModal = ({
             Renovações e Comprovantes
           </h3>
 
-          {/* Form: Registrar nova renovação (com opcional comprovante) */}
-          <form onSubmit={handleRegisterRenewal} className="mb-6 p-4 bg-green-50/50 border border-green-200 rounded-lg space-y-3">
-            <p className="text-sm font-medium text-gray-700">Registrar nova renovação</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Data da renovação *</label>
-                <input
-                  type="date"
-                  name="renewalDate"
-                  required
-                  className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Valor (BRL) *</label>
-                <input
-                  type="number"
-                  name="amount"
-                  required
-                  step="0.01"
-                  min="0"
-                  placeholder="0,00"
-                  className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Valor (USD)</label>
-                <input
-                  type="number"
-                  name="amountUSD"
-                  step="0.01"
-                  min="0"
-                  placeholder="Opcional"
-                  className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-gray-500 mb-1">Cotação USD/BRL</label>
-                <input
-                  type="number"
-                  name="exchangeRate"
-                  step="0.0001"
-                  min="0"
-                  placeholder="Opcional"
-                  className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm"
-                />
-              </div>
-            </div>
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="flex-1 min-w-[180px]">
-                <label className="block text-xs font-medium text-gray-500 mb-1">Comprovante de pagamento (opcional)</label>
-                <input
-                  type="file"
-                  name="receipt"
-                  accept=".pdf,.jpg,.jpeg,.png,.gif,.webp"
-                  className="w-full text-sm text-gray-600 file:mr-2 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-green-100 file:text-green-800"
-                />
-              </div>
-              <Button type="submit" disabled={renewalSubmitting}>
-                {renewalSubmitting ? 'Registrando...' : 'Registrar renovação'}
+          {/* Cancelar assinatura (renovação é automática na data de vencimento) */}
+          {subscription.status === 'ACTIVE' && (
+            <div className="mb-4 p-4 bg-gray-50 border border-gray-200 rounded-lg flex flex-wrap items-center gap-3">
+              <span className="text-sm font-medium text-gray-700">Não deseja mais renovar?</span>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleCancelSubscription}
+                disabled={cancelLoading}
+                className="border-red-300 text-red-700 hover:bg-red-50"
+              >
+                {cancelLoading ? 'Cancelando...' : 'Não renovar (cancelar assinatura)'}
               </Button>
             </div>
-          </form>
+          )}
 
           {subscription.renewals && subscription.renewals.length > 0 && (
             <>
@@ -666,16 +573,8 @@ export const SubscriptionDetailsModal = ({
           <div className="border-t pt-4">
             <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-blue-600" />
-              Cotação do Dólar (histórico e tempo real)
+              Cotação do Dólar (histórico registrado)
             </h3>
-            {liveRateLoading && !liveRate && (
-              <p className="text-sm text-gray-500 mb-2">Carregando cotação em tempo real...</p>
-            )}
-            {liveRate && !liveRateLoading && (
-              <p className="text-sm text-gray-500 mb-2">
-                Cotação agora: <strong>{liveRate.rate.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}</strong> BRL (fonte: {liveRate.source === 'dolarapi' ? 'DolarApi' : liveRate.source})
-              </p>
-            )}
             <div className="bg-gray-50 p-4 rounded-lg">
               {/* Gráfico de Linha */}
               {showExchangeRateChart && (
@@ -724,19 +623,8 @@ export const SubscriptionDetailsModal = ({
                 </div>
               )}
               
-              {/* Lista de valores (histórico + tempo real) */}
+              {/* Lista de valores (histórico registrado) */}
               <div className="space-y-2 max-h-64 overflow-y-auto">
-                {liveRate && (
-                  <div className="flex items-center justify-between py-2 border-b border-gray-200 bg-blue-50 px-3 rounded">
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">Hoje (tempo real)</p>
-                      <p className="text-xs text-gray-500">Fonte: {liveRate.source === 'dolarapi' ? 'DolarApi' : liveRate.source}</p>
-                    </div>
-                    <p className="text-sm font-semibold text-blue-700">
-                      {liveRate.rate.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}
-                    </p>
-                  </div>
-                )}
                 {exchangeRateData.map((rate) => (
                   <div key={rate.id} className="flex items-center justify-between py-2 border-b border-gray-200 last:border-0 bg-white px-3 rounded">
                     <div>

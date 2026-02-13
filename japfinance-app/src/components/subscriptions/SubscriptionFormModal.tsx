@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X, Package, Calendar, DollarSign, CreditCard, Building2, User, FileText, Globe, RefreshCw, Paperclip } from 'lucide-react';
+import { X, Package, Calendar, DollarSign, CreditCard, Building2, FileText, Globe, RefreshCw, Paperclip } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { subscriptionApi, Subscription, Card, CreateSubscriptionInput, UpdateSubscriptionInput, ALLOWED_SECTORS } from '../../services/subscriptionApi';
 import { OverlayModal } from '../ui/OverlayModal';
@@ -25,7 +25,6 @@ export const SubscriptionFormModal = ({
   const [amount, setAmount] = useState<number | undefined>(undefined);
   const [amountUSD, setAmountUSD] = useState<number | undefined>(undefined);
   const [exchangeRate, setExchangeRate] = useState<number | undefined>(undefined);
-  const [responsibleName, setResponsibleName] = useState('');
   const [startDate, setStartDate] = useState('');
   const [purpose, setPurpose] = useState('');
   const [dueDay, setDueDay] = useState('');
@@ -43,7 +42,6 @@ export const SubscriptionFormModal = ({
       setAmount(Number(subscription.amount));
       setAmountUSD(subscription.amountUSD ? Number(subscription.amountUSD) : undefined);
       setExchangeRate(subscription.exchangeRate ? Number(subscription.exchangeRate) : undefined);
-      setResponsibleName(subscription.responsibleName || '');
       setStartDate(subscription.startDate ? subscription.startDate.split('T')[0] : '');
       setPurpose(subscription.purpose || '');
       setDueDay(subscription.dueDay.toString());
@@ -94,9 +92,20 @@ export const SubscriptionFormModal = ({
       return;
     }
 
-    if (amount === undefined || amount <= 0) {
-      toast.error('Valor deve ser maior que zero');
-      return;
+    if (isUSD) {
+      if (amountUSD === undefined || amountUSD <= 0) {
+        toast.error('Valor em dólar deve ser maior que zero');
+        return;
+      }
+      if (!exchangeRate || exchangeRate <= 0) {
+        toast.error('Informe a cotação do dólar');
+        return;
+      }
+    } else {
+      if (amount === undefined || amount <= 0) {
+        toast.error('Valor mensal deve ser maior que zero');
+        return;
+      }
     }
 
     if (!dueDay || parseInt(dueDay) < 1 || parseInt(dueDay) > 31) {
@@ -117,9 +126,10 @@ export const SubscriptionFormModal = ({
     try {
       setIsSubmitting(true);
 
+      const amountBRL = isUSD && amountUSD != null && exchangeRate ? Number((amountUSD * exchangeRate).toFixed(2)) : amount!;
       const baseData = {
         serviceName: serviceName.trim(),
-        amount: amount!,
+        amount: amountBRL,
         dueDay: parseInt(dueDay),
         cardId,
         sector,
@@ -137,9 +147,8 @@ export const SubscriptionFormModal = ({
 
         const data: UpdateSubscriptionInput = {
           ...baseData,
-          amountUSD: isUSD ? amountUSD : null,
+          amountUSD: isUSD && amountUSD != null ? amountUSD : null,
           exchangeRate: isUSD && exchangeRate ? exchangeRate : null,
-          responsibleName: responsibleName.trim() || null,
           startDate: formattedStartDate,
           purpose: purpose.trim() || null,
         };
@@ -158,13 +167,12 @@ export const SubscriptionFormModal = ({
         if (comprovanteFile) {
           const formData = new FormData();
           formData.append('serviceName', serviceName.trim());
-          formData.append('amount', String(amount));
+          formData.append('amount', String(amountBRL));
           formData.append('dueDay', dueDay);
           formData.append('cardId', cardId);
           formData.append('sector', sector);
           if (isUSD && amountUSD != null) formData.append('amountUSD', String(amountUSD));
           if (isUSD && exchangeRate != null) formData.append('exchangeRate', String(exchangeRate));
-          if (responsibleName.trim()) formData.append('responsibleName', responsibleName.trim());
           if (formattedStartDate) formData.append('startDate', formattedStartDate);
           if (purpose.trim()) formData.append('purpose', purpose.trim());
           formData.append('comprovante', comprovanteFile);
@@ -172,9 +180,8 @@ export const SubscriptionFormModal = ({
         } else {
           const data: CreateSubscriptionInput = {
             ...baseData,
-            amountUSD: isUSD ? amountUSD : undefined,
+            amountUSD: isUSD && amountUSD != null ? amountUSD : undefined,
             exchangeRate: isUSD && exchangeRate ? exchangeRate : undefined,
-            responsibleName: responsibleName.trim() || undefined,
             startDate: formattedStartDate,
             purpose: purpose.trim() || undefined,
           };
@@ -239,26 +246,7 @@ export const SubscriptionFormModal = ({
             />
           </div>
 
-          {/* Valor */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              <DollarSign className="w-4 h-4 inline mr-1" />
-              Valor Mensal
-            </label>
-            <CurrencyInput
-              value={amount}
-              onChange={setAmount}
-              placeholder="0,00"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              required
-              min={0.01}
-            />
-            <p className="text-xs text-gray-500 mt-1">
-              Valor mensal da assinatura em reais
-            </p>
-          </div>
-
-          {/* Checkbox para assinatura em dólar */}
+          {/* Checkbox para assinatura em dólar (define se mostra Valor Mensal ou Valor em Dólar) */}
           <div>
             <label className="flex items-center gap-2">
               <input
@@ -269,6 +257,8 @@ export const SubscriptionFormModal = ({
                   if (!e.target.checked) {
                     setAmountUSD(undefined);
                     setExchangeRate(undefined);
+                  } else {
+                    setAmount(undefined);
                   }
                 }}
                 className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
@@ -278,7 +268,28 @@ export const SubscriptionFormModal = ({
             </label>
           </div>
 
-          {/* Valor em Dólar */}
+          {/* Valor Mensal (apenas quando NÃO for em dólar) */}
+          {!isUSD && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                <DollarSign className="w-4 h-4 inline mr-1" />
+                Valor Mensal
+              </label>
+              <CurrencyInput
+                value={amount}
+                onChange={setAmount}
+                placeholder="0,00"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required={!isUSD}
+                min={0.01}
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Valor mensal da assinatura em reais
+              </p>
+            </div>
+          )}
+
+          {/* Valor em Dólar + Cotação (apenas quando for assinatura em dólar) */}
           {isUSD && (
             <>
               <div>
@@ -291,6 +302,7 @@ export const SubscriptionFormModal = ({
                   onChange={setAmountUSD}
                   placeholder="0,00"
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  min={0.01}
                 />
                 <p className="text-xs text-gray-500 mt-1">
                   Valor mensal da assinatura em dólares
@@ -335,24 +347,6 @@ export const SubscriptionFormModal = ({
               </div>
             </>
           )}
-
-          {/* Nome do Responsável */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              <User className="w-4 h-4 inline mr-1" />
-              Nome do Responsável
-            </label>
-            <input
-              type="text"
-              value={responsibleName}
-              onChange={(e) => setResponsibleName(e.target.value)}
-              placeholder="Ex: João Silva"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-            <p className="text-xs text-gray-500 mt-1">
-              Nome da pessoa responsável por esta assinatura
-            </p>
-          </div>
 
           {/* Data de Início */}
           <div>

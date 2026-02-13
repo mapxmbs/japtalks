@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { CreditCard, Plus, Edit, Trash2, Calendar, DollarSign, Package, X, ArrowUpDown, CheckCircle2, XCircle, Building2, Eye } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { subscriptionApi, GroupedSubscription, Card, Subscription, ALLOWED_SECTORS } from '../../../services/subscriptionApi';
+import { subscriptionApi, GroupedSubscription, Card, Subscription } from '../../../services/subscriptionApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import { playNotificationSound } from '../../../utils/notificationSound';
 import { Button } from '../../../components/ui/Button';
@@ -40,7 +41,17 @@ export const SubscriptionsPage = () => {
   const [editingCard, setEditingCard] = useState<Card | null>(null);
   const [selectedCardForSubscription, setSelectedCardForSubscription] = useState<string | null>(null);
   const [viewingSubscriptionId, setViewingSubscriptionId] = useState<string | null>(null);
-  
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Abrir modal de detalhes quando vier da notificação (URL ?subscriptionId=...)
+  useEffect(() => {
+    const id = searchParams.get('subscriptionId');
+    if (id) {
+      setViewingSubscriptionId(id);
+      setShowDetailsModal(true);
+    }
+  }, [searchParams]);
+
   // Filtros e busca
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -53,6 +64,12 @@ export const SubscriptionsPage = () => {
   const fetchData = useCallback(async () => {
     try {
       setIsLoading(true);
+      // Processar renovações automáticas (POST dedicado; GET permanece idempotente)
+      try {
+        await subscriptionApi.processRenewals();
+      } catch {
+        // Não bloquear listagem se o processamento falhar
+      }
       const [groupedData, cardsData] = await Promise.all([
         subscriptionApi.listSubscriptions(true, true) as Promise<GroupedSubscription[]>, // Incluir canceladas
         subscriptionApi.listCards(true), // Incluir inativos
@@ -100,6 +117,10 @@ export const SubscriptionsPage = () => {
 
     if (hasAnyDueSoon) {
       playNotificationSound();
+      toast('Você tem assinatura(s) vencendo. Acesse Ver detalhes para renovar ou cancelar.', {
+        icon: '🔔',
+        duration: 6000,
+      });
       setHasPlayedDueSoonSound(true);
     }
   }, [allGroupedSubscriptions, hasPlayedDueSoonSound]);
@@ -188,6 +209,17 @@ export const SubscriptionsPage = () => {
 
     return filtered;
   }, [allGroupedSubscriptions, statusFilter, cardFilter, sectorFilter, searchTerm, sortBy, sortOrder]);
+
+  // Setores que aparecem nas assinaturas que o usuário pode ver (restringe o dropdown ao que ele tem acesso)
+  const visibleSectors = useMemo(() => {
+    const sectors = new Set<string>();
+    allGroupedSubscriptions.forEach((group) => {
+      group.subscriptions.forEach((sub) => {
+        if (sub.sector) sectors.add(sub.sector);
+      });
+    });
+    return Array.from(sectors).sort((a, b) => a.localeCompare(b));
+  }, [allGroupedSubscriptions]);
 
   // Estatísticas
   const stats = useMemo(() => {
@@ -387,14 +419,14 @@ export const SubscriptionsPage = () => {
               ))}
             </select>
 
-            {/* Filtro por Setor */}
+            {/* Filtro por Setor - apenas setores das assinaturas que o usuário pode ver */}
             <select
               value={sectorFilter}
               onChange={(e) => setSectorFilter(e.target.value)}
               className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             >
               <option value="all">Todos os Setores</option>
-              {ALLOWED_SECTORS.map((sector) => (
+              {visibleSectors.map((sector) => (
                 <option key={sector} value={sector}>
                   {sector}
                 </option>
@@ -648,7 +680,12 @@ export const SubscriptionsPage = () => {
           onClose={() => {
             setShowDetailsModal(false);
             setViewingSubscriptionId(null);
+            // Limpar subscriptionId da URL ao fechar o modal
+            const next = new URLSearchParams(searchParams);
+            next.delete('subscriptionId');
+            setSearchParams(next, { replace: true });
           }}
+          onUpdated={fetchData}
         />
       )}
     </div>

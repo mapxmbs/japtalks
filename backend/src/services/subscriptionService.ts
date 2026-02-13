@@ -1,6 +1,9 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { logger } from '../utils/logger';
+import { getCurrentUsdBrlRate } from './exchangeRateService';
+import { NotificationService } from './notificationService';
+import { SubscriptionError } from '../errors/subscriptionErrors';
 
 export interface CreateSubscriptionInput {
   serviceName: string;
@@ -64,6 +67,24 @@ export interface UpdateCardInput {
 }
 
 export class SubscriptionService {
+  /**
+   * Retorna IDs de usuários que são gestores ou membros dos departamentos informados.
+   * Usado para filtrar assinaturas/cartões por visibilidade (evita duplicação em ~8 pontos).
+   */
+  private static async getUserIdsInDepartments(departmentIds: string[]): Promise<string[]> {
+    const [managerIds, memberIds] = await Promise.all([
+      prisma.department.findMany({
+        where: { id: { in: departmentIds } },
+        select: { managerId: true },
+      }).then((rows) => rows.map((d) => d.managerId).filter((id): id is string => id != null)),
+      prisma.departmentUser.findMany({
+        where: { departmentId: { in: departmentIds } },
+        select: { userId: true },
+      }).then((rows) => rows.map((r) => r.userId)),
+    ]);
+    return [...new Set([...managerIds, ...memberIds])];
+  }
+
   // ===== CARDS =====
 
   static async createCard(data: CreateCardInput) {
@@ -105,35 +126,113 @@ export class SubscriptionService {
     }
   }
 
-  static async listCards(userId: string, includeInactive: boolean = false) {
+  /**
+   * Lista cartões visíveis ao usuário:
+   * - Próprios cartões (criados pelo usuário)
+   * - Cartões usados em assinaturas que o usuário pode ver (mesmo departamento, ou "ver todas", ou departamentos extras)
+   * Assim, usuários do mesmo setor/departamento veem os mesmos cartões registrados.
+   */
+  static async listCards(
+    userId: string,
+    includeInactive: boolean = false,
+    allowedDepartmentIds?: 'all' | string[]
+  ) {
     try {
-      const cards = await prisma.card.findMany({
-        where: {
-          userId,
-          ...(includeInactive ? {} : { isActive: true }),
-        },
-        include: {
-          subscriptions: {
-            where: {
-              status: 'ACTIVE',
+      const baseWhere: { isActive?: boolean } = includeInactive ? {} : { isActive: true };
+
+      if (allowedDepartmentIds === 'all') {
+        // Quem vê todas as assinaturas vê todos os cartões
+        const cards = await prisma.card.findMany({
+          where: baseWhere,
+          include: {
+            subscriptions: {
+              where: { status: 'ACTIVE' },
+              orderBy: { serviceName: 'asc' },
             },
-            orderBy: {
-              serviceName: 'asc',
-            },
-          },
-          _count: {
-            select: {
-              subscriptions: {
-                where: {
-                  status: 'ACTIVE',
-                },
+            _count: {
+              select: {
+                subscriptions: { where: { status: 'ACTIVE' } },
               },
             },
           },
+          orderBy: { name: 'asc' },
+        });
+        return cards;
+      }
+
+      if (Array.isArray(allowedDepartmentIds) && allowedDepartmentIds.length > 0) {
+        // 1) Cartões em assinaturas com departamento preenchido (nos departamentos permitidos)
+        const cardIdsFromDept = await prisma.subscription.findMany({
+          where: {
+            departmentId: { in: allowedDepartmentIds },
+            status: 'ACTIVE',
+          },
+          select: { cardId: true },
+          distinct: ['cardId'],
+        }).then((rows) => rows.map((r) => r.cardId));
+
+        // 2) Cartões em assinaturas SEM departamento (departmentId null): incluir se o DONO da assinatura
+        //    é gestor ou membro de algum dos departamentos permitidos (mesmo setor enxerga)
+        const userIdsInAllowedDepts = await this.getUserIdsInDepartments(allowedDepartmentIds);
+
+        const cardIdsFromNullDept =
+          userIdsInAllowedDepts.length > 0
+            ? await prisma.subscription.findMany({
+                where: {
+                  departmentId: null,
+                  status: 'ACTIVE',
+                  userId: { in: userIdsInAllowedDepts },
+                },
+                select: { cardId: true },
+                distinct: ['cardId'],
+              }).then((rows) => rows.map((r) => r.cardId))
+            : [];
+
+        const cardIds = [...new Set([...cardIdsFromDept, ...cardIdsFromNullDept])];
+        const where = {
+          ...baseWhere,
+          OR: [
+            { userId },
+            ...(cardIds.length > 0 ? [{ id: { in: cardIds } }] : []),
+          ],
+        };
+
+        const cards = await prisma.card.findMany({
+          where,
+          include: {
+            subscriptions: {
+              where: { status: 'ACTIVE' },
+              orderBy: { serviceName: 'asc' },
+            },
+            _count: {
+              select: {
+                subscriptions: { where: { status: 'ACTIVE' } },
+              },
+            },
+          },
+          orderBy: { name: 'asc' },
+        });
+        return cards;
+      }
+
+      // Sem permissão por departamento: apenas próprios cartões
+      const cards = await prisma.card.findMany({
+        where: {
+          userId,
+          ...baseWhere,
         },
-        orderBy: {
-          name: 'asc',
+        include: {
+          subscriptions: {
+            where: { status: 'ACTIVE' },
+            orderBy: { serviceName: 'asc' },
+          },
+          _count: {
+            select: {
+              subscriptions: { where: { status: 'ACTIVE' } },
+            },
+          },
         },
+        orderBy: { name: 'asc' },
       });
 
       return cards;
@@ -143,26 +242,56 @@ export class SubscriptionService {
     }
   }
 
-  static async getCardById(cardId: string, userId: string) {
+  /**
+   * Busca cartão por ID. Só retorna se o usuário tiver permissão (findFirst com filtro;
+   * não carrega dados do banco para usuários sem acesso).
+   */
+  static async getCardById(
+    cardId: string,
+    userId: string,
+    allowedDepartmentIds?: 'all' | string[]
+  ) {
     try {
-      const card = await prisma.card.findFirst({
-        where: {
+      let where: { id: string; OR?: Array<{ userId: string } | { id: { in: string[] } }> } = { id: cardId };
+
+      if (allowedDepartmentIds === 'all') {
+        // qualquer cartão
+      } else if (Array.isArray(allowedDepartmentIds) && allowedDepartmentIds.length > 0) {
+        const cardIdsFromDept = await prisma.subscription.findMany({
+          where: { departmentId: { in: allowedDepartmentIds }, status: 'ACTIVE' },
+          select: { cardId: true },
+          distinct: ['cardId'],
+        }).then((rows) => rows.map((r) => r.cardId));
+        const userIdsInDepts = await this.getUserIdsInDepartments(allowedDepartmentIds);
+        const cardIdsFromNull =
+          userIdsInDepts.length > 0
+            ? await prisma.subscription.findMany({
+                where: { departmentId: null, status: 'ACTIVE', userId: { in: userIdsInDepts } },
+                select: { cardId: true },
+                distinct: ['cardId'],
+              }).then((rows) => rows.map((r) => r.cardId))
+            : [];
+        const cardIds = [...new Set([...cardIdsFromDept, ...cardIdsFromNull])];
+        where = {
           id: cardId,
-          userId, // Garantir que o cartão pertence ao usuário
-        },
+          OR: [{ userId }, ...(cardIds.length > 0 ? [{ id: { in: cardIds } }] : [])],
+        };
+      } else {
+        (where as any).userId = userId;
+      }
+
+      const card = await prisma.card.findFirst({
+        where,
         include: {
           subscriptions: {
-            orderBy: {
-              serviceName: 'asc',
-            },
+            orderBy: { serviceName: 'asc' },
           },
         },
       });
 
       if (!card) {
-        throw new Error('Cartão não encontrado');
+        throw new SubscriptionError('Cartão não encontrado', 'CARD_NOT_FOUND');
       }
-
       return card;
     } catch (error: any) {
       logger.error('Erro ao buscar cartão:', error);
@@ -347,10 +476,12 @@ export class SubscriptionService {
       if (allowedDepartmentIds === 'all') {
         // Admin ou canViewAllSubscriptions: sem filtro de departamento
       } else if (Array.isArray(allowedDepartmentIds) && allowedDepartmentIds.length > 0) {
-        // Ver apenas assinaturas dos departamentos permitidos (gestor/membro + extras do admin)
-        where.departmentId = { in: allowedDepartmentIds };
+        const userIdsInDepts = await this.getUserIdsInDepartments(allowedDepartmentIds);
+        where.OR = [
+          { departmentId: { in: allowedDepartmentIds } },
+          ...(userIdsInDepts.length > 0 ? [{ departmentId: null, userId: { in: userIdsInDepts } }] : []),
+        ];
       } else {
-        // Sem permissão por departamento: só as próprias
         where.userId = userId;
       }
 
@@ -391,7 +522,11 @@ export class SubscriptionService {
       if (allowedDepartmentIds === 'all') {
         // sem filtro extra
       } else if (Array.isArray(allowedDepartmentIds) && allowedDepartmentIds.length > 0) {
-        where.departmentId = { in: allowedDepartmentIds };
+        const userIdsInDepts = await this.getUserIdsInDepartments(allowedDepartmentIds);
+        where.OR = [
+          { departmentId: { in: allowedDepartmentIds } },
+          ...(userIdsInDepts.length > 0 ? [{ departmentId: null, userId: { in: userIdsInDepts } }] : []),
+        ];
       } else {
         where.userId = userId;
       }
@@ -455,15 +590,19 @@ export class SubscriptionService {
       }
 
       const isOwner = subscription.userId === userId;
-      const hasDeptAccess =
+      let hasDeptAccess =
         allowedDepartmentIds === 'all' ||
         (Array.isArray(allowedDepartmentIds) &&
           allowedDepartmentIds.length > 0 &&
           subscription.departmentId != null &&
           allowedDepartmentIds.includes(subscription.departmentId));
+      if (!hasDeptAccess && Array.isArray(allowedDepartmentIds) && allowedDepartmentIds.length > 0 && subscription.departmentId == null) {
+        const userIdsInDepts = await this.getUserIdsInDepartments(allowedDepartmentIds);
+        hasDeptAccess = userIdsInDepts.includes(subscription.userId);
+      }
 
       if (!isOwner && !hasDeptAccess) {
-        throw new Error('Assinatura não encontrada');
+        throw new SubscriptionError('Assinatura não encontrada', 'NOT_FOUND');
       }
 
       // Validar dia do vencimento se fornecido
@@ -552,15 +691,19 @@ export class SubscriptionService {
       }
 
       const isOwner = subscription.userId === userId;
-      const hasDeptAccess =
+      let hasDeptAccess =
         allowedDepartmentIds === 'all' ||
         (Array.isArray(allowedDepartmentIds) &&
           allowedDepartmentIds.length > 0 &&
           subscription.departmentId != null &&
           allowedDepartmentIds.includes(subscription.departmentId));
+      if (!hasDeptAccess && Array.isArray(allowedDepartmentIds) && allowedDepartmentIds.length > 0 && subscription.departmentId == null) {
+        const userIdsInDepts = await this.getUserIdsInDepartments(allowedDepartmentIds);
+        hasDeptAccess = userIdsInDepts.includes(subscription.userId);
+      }
 
       if (!isOwner && !hasDeptAccess) {
-        throw new Error('Assinatura não encontrada');
+        throw new SubscriptionError('Assinatura não encontrada', 'NOT_FOUND');
       }
 
       // Ao invés de deletar, marcar como cancelada
@@ -637,7 +780,11 @@ export class SubscriptionService {
       if (allowedDepartmentIds === 'all') {
         // sem filtro
       } else if (Array.isArray(allowedDepartmentIds) && allowedDepartmentIds.length > 0) {
-        where.departmentId = { in: allowedDepartmentIds };
+        const userIdsInDepts = await this.getUserIdsInDepartments(allowedDepartmentIds);
+        where.OR = [
+          { departmentId: { in: allowedDepartmentIds } },
+          ...(userIdsInDepts.length > 0 ? [{ departmentId: null, userId: { in: userIdsInDepts } }] : []),
+        ];
       } else {
         where.userId = userId;
       }
@@ -748,7 +895,21 @@ export class SubscriptionService {
       if (allowedDepartmentIds === 'all') {
         // sem filtro
       } else if (Array.isArray(allowedDepartmentIds) && allowedDepartmentIds.length > 0) {
-        where.departmentId = { in: allowedDepartmentIds };
+        const [managerIds, memberIds] = await Promise.all([
+          prisma.department.findMany({
+            where: { id: { in: allowedDepartmentIds } },
+            select: { managerId: true },
+          }).then((rows) => rows.map((d) => d.managerId).filter(Boolean) as string[]),
+          prisma.departmentUser.findMany({
+            where: { departmentId: { in: allowedDepartmentIds } },
+            select: { userId: true },
+          }).then((rows) => rows.map((r) => r.userId)),
+        ]);
+        const userIdsInDepts = [...new Set([...managerIds, ...memberIds])];
+        where.OR = [
+          { departmentId: { in: allowedDepartmentIds } },
+          ...(userIdsInDepts.length > 0 ? [{ departmentId: null, userId: { in: userIdsInDepts } }] : []),
+        ];
       } else {
         where.userId = userId;
       }
@@ -780,6 +941,232 @@ export class SubscriptionService {
   }
 
   /**
+   * Processa renovações automáticas: para cada assinatura ativa (que o usuário pode ver) cujo dia de vencimento é hoje
+   * e ainda não tem renovação registrada neste mês, cria a renovação e envia notificação no sino para o dono da assinatura.
+   * Chamado ao listar assinaturas (ex.: ao abrir a página) para que renovações e alertas fiquem em dia.
+   */
+  static async processDueRenewals(
+    userId: string,
+    allowedDepartmentIds?: 'all' | string[]
+  ): Promise<{ processed: number }> {
+    const now = new Date();
+    const todayDay = now.getDate();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const firstOfMonth = new Date(year, month, 1);
+    const lastOfMonth = new Date(year, month + 1, 0, 23, 59, 59, 999);
+
+    const where: any = {
+      status: 'ACTIVE',
+      dueDay: todayDay,
+    };
+    if (allowedDepartmentIds === 'all') {
+      // sem filtro de departamento
+    } else if (Array.isArray(allowedDepartmentIds) && allowedDepartmentIds.length > 0) {
+      const userIdsInDepts = await this.getUserIdsInDepartments(allowedDepartmentIds);
+      where.OR = [
+        { departmentId: { in: allowedDepartmentIds } },
+        ...(userIdsInDepts.length > 0 ? [{ departmentId: null, userId: { in: userIdsInDepts } }] : []),
+      ];
+    } else {
+      where.userId = userId;
+    }
+
+    const subscriptions = await prisma.subscription.findMany({
+      where,
+      select: {
+        id: true,
+        userId: true,
+        serviceName: true,
+        amount: true,
+        amountUSD: true,
+        dueDay: true,
+      },
+    });
+
+    // Uma única chamada à API de cotação para todas as assinaturas em USD (evita N chamadas)
+    let sharedExchangeRate: number | null = null;
+    const subsWithUsd = subscriptions.filter((s) => s.amountUSD && Number(s.amountUSD) > 0);
+    if (subsWithUsd.length > 0) {
+      try {
+        const cotacao = await getCurrentUsdBrlRate();
+        sharedExchangeRate = cotacao.rate;
+      } catch (err) {
+        logger.warn('Erro ao buscar cotação na renovação automática', { error: (err as Error).message });
+      }
+    }
+
+    let processed = 0;
+    for (const sub of subscriptions) {
+      const existing = await prisma.subscriptionRenewal.findFirst({
+        where: {
+          subscriptionId: sub.id,
+          renewalDate: { gte: firstOfMonth, lte: lastOfMonth },
+        },
+      });
+      if (existing) continue;
+
+      const dueDay = Math.min(sub.dueDay, new Date(year, month + 1, 0).getDate());
+      const renewalDate = new Date(year, month, dueDay);
+
+      let amountBRL: number;
+      let amountUSD: number | undefined;
+      let exchangeRate: number | undefined;
+      const subAmountUSD = sub.amountUSD ? Number(sub.amountUSD) : null;
+      if (subAmountUSD != null && subAmountUSD > 0 && sharedExchangeRate != null) {
+        exchangeRate = sharedExchangeRate;
+        amountBRL = Number((subAmountUSD * exchangeRate).toFixed(2));
+        amountUSD = subAmountUSD;
+      } else if (subAmountUSD != null && subAmountUSD > 0) {
+        continue; // cotação indisponível, pular esta assinatura em USD
+      } else {
+        amountBRL = Number(sub.amount);
+      }
+
+      try {
+        await prisma.subscriptionRenewal.create({
+          data: {
+            subscriptionId: sub.id,
+            renewalDate,
+            amount: new Prisma.Decimal(amountBRL),
+            amountUSD: amountUSD != null ? new Prisma.Decimal(amountUSD) : null,
+            exchangeRate: exchangeRate != null ? new Prisma.Decimal(exchangeRate) : null,
+          },
+        });
+      } catch (createErr: any) {
+        if (createErr?.code === 'P2002') {
+          continue; // constraint único (subscriptionId, renewalDate): outra requisição já criou
+        }
+        throw createErr;
+      }
+      processed++;
+
+      const valueText = amountBRL.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      try {
+        await NotificationService.createNotification({
+          userId: sub.userId,
+          title: 'Assinatura vence hoje',
+          message: `Efetue o pagamento: ${sub.serviceName} - ${valueText}`,
+          type: 'warning',
+          data: {
+            resourceType: 'subscription',
+            resourceId: sub.id,
+            actionUrl: '/jappay/subscriptions',
+          },
+        });
+      } catch (notifErr) {
+        logger.warn('Erro ao criar notificação de assinatura vencendo', { subscriptionId: sub.id, error: (notifErr as Error).message });
+      }
+    }
+
+    if (processed > 0) {
+      logger.info('Renovações automáticas processadas', { userId, processed });
+    }
+    return { processed };
+  }
+
+  /**
+   * Renovação com um clique: usa data de vencimento do mês atual e, se assinatura em USD, busca cotação atual (único momento que consome API de cotação na renovação).
+   * Verifica se já existe renovação no mês para evitar duplicatas (cliques duplos).
+   */
+  static async quickRenew(
+    subscriptionId: string,
+    userId: string,
+    allowedDepartmentIds?: 'all' | string[]
+  ): Promise<{ renewal: any; amountBRL: number; amountUSD?: number; exchangeRate?: number }> {
+    const where: any = { id: subscriptionId };
+    if (allowedDepartmentIds === 'all') {
+      // sem filtro
+    } else if (Array.isArray(allowedDepartmentIds) && allowedDepartmentIds.length > 0) {
+      const userIdsInDepts = await this.getUserIdsInDepartments(allowedDepartmentIds);
+      where.OR = [
+        { departmentId: { in: allowedDepartmentIds } },
+        ...(userIdsInDepts.length > 0 ? [{ departmentId: null, userId: { in: userIdsInDepts } }] : []),
+      ];
+    } else {
+      where.userId = userId;
+    }
+
+    const subscription = await prisma.subscription.findFirst({
+      where,
+      select: {
+        id: true,
+        status: true,
+        amount: true,
+        amountUSD: true,
+        dueDay: true,
+      },
+    });
+
+    if (!subscription) {
+      throw new SubscriptionError('Assinatura não encontrada', 'NOT_FOUND');
+    }
+    if (subscription.status !== 'ACTIVE') {
+      throw new SubscriptionError('Somente assinaturas ativas podem ser renovadas', 'NOT_ACTIVE');
+    }
+
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const firstOfMonth = new Date(year, month, 1);
+    const lastOfMonth = new Date(year, month + 1, 0, 23, 59, 59, 999);
+
+    const existingRenewal = await prisma.subscriptionRenewal.findFirst({
+      where: {
+        subscriptionId,
+        renewalDate: { gte: firstOfMonth, lte: lastOfMonth },
+      },
+    });
+    if (existingRenewal) {
+      throw new SubscriptionError('Já existe renovação registrada para este mês.', 'ALREADY_RENEWED');
+    }
+
+    const dueDay = Math.min(subscription.dueDay, new Date(year, month + 1, 0).getDate());
+    const renewalDate = new Date(year, month, dueDay);
+
+    let amountBRL: number;
+    let amountUSD: number | undefined;
+    let exchangeRate: number | undefined;
+
+    const subAmountUSD = subscription.amountUSD ? Number(subscription.amountUSD) : null;
+    if (subAmountUSD != null && subAmountUSD > 0) {
+      const cotacao = await getCurrentUsdBrlRate();
+      exchangeRate = cotacao.rate;
+      amountBRL = Number((subAmountUSD * exchangeRate).toFixed(2));
+      amountUSD = subAmountUSD;
+    } else {
+      amountBRL = Number(subscription.amount);
+    }
+
+    let renewal;
+    try {
+      renewal = await prisma.subscriptionRenewal.create({
+        data: {
+          subscriptionId,
+          renewalDate,
+          amount: new Prisma.Decimal(amountBRL),
+          amountUSD: amountUSD != null ? new Prisma.Decimal(amountUSD) : null,
+          exchangeRate: exchangeRate != null ? new Prisma.Decimal(exchangeRate) : null,
+        },
+      });
+    } catch (createErr: any) {
+      if (createErr?.code === 'P2002') {
+        throw new SubscriptionError('Já existe renovação registrada para este mês.', 'ALREADY_RENEWED');
+      }
+      throw createErr;
+    }
+
+    logger.info('Renovação rápida registrada', { subscriptionId, renewalId: renewal.id, amountBRL, exchangeRate });
+    const result: { renewal: typeof renewal; amountBRL: number; amountUSD?: number; exchangeRate?: number } = {
+      renewal,
+      amountBRL,
+    };
+    if (amountUSD !== undefined) result.amountUSD = amountUSD;
+    if (exchangeRate !== undefined) result.exchangeRate = exchangeRate;
+    return result;
+  }
+
+  /**
    * Buscar renovação por ID e validar acesso à assinatura (para anexar comprovante)
    */
   static async getRenewalWithSubscription(
@@ -807,15 +1194,20 @@ export class SubscriptionService {
 
     const sub = renewal.subscription;
     const isOwner = sub.userId === userId;
-    const hasDeptAccess =
+    let hasDeptAccess =
       allowedDepartmentIds === 'all' ||
       (Array.isArray(allowedDepartmentIds) &&
         allowedDepartmentIds.length > 0 &&
         sub.departmentId != null &&
         allowedDepartmentIds.includes(sub.departmentId));
 
+    if (!hasDeptAccess && Array.isArray(allowedDepartmentIds) && allowedDepartmentIds.length > 0 && sub.departmentId == null) {
+      const userIdsInDepts = await this.getUserIdsInDepartments(allowedDepartmentIds);
+      hasDeptAccess = userIdsInDepts.includes(sub.userId);
+    }
+
     if (!isOwner && !hasDeptAccess) {
-      throw new Error('Renovação não encontrada');
+      throw new SubscriptionError('Renovação não encontrada', 'RENEWAL_NOT_FOUND');
     }
 
     return renewal;

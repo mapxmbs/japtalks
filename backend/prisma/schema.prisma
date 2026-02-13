@@ -1082,6 +1082,7 @@ model SubscriptionRenewal {
   subscription Subscription @relation("SubscriptionRenewals", fields: [subscriptionId], references: [id], onDelete: Cascade)
   files        File[]       @relation("SubscriptionRenewalFiles") // Comprovantes de pagamento
 
+  @@unique([subscriptionId, renewalDate])
   @@index([subscriptionId])
   @@index([renewalDate])
   @@map("subscription_renewals")

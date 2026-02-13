@@ -7,6 +7,7 @@ import { SubscriptionService, CreateSubscriptionInput, CreateCardInput } from '.
 import { ModulePermissionService } from '../services/modulePermissionService';
 import { getCurrentUsdBrlRate } from '../services/exchangeRateService';
 import { FileService } from '../services/fileService';
+import { SubscriptionError, SUBSCRIPTION_ERROR_CODES } from '../errors/subscriptionErrors';
 import { z } from 'zod';
 
 const upload = multer({
@@ -175,7 +176,7 @@ router.use(requireRoutePermission('jappay', 'canAccessSubscriptions'));
 
 // ===== CARDS =====
 
-// GET /api/subscriptions/cards - Listar cartões do usuário
+// GET /api/subscriptions/cards - Listar cartões visíveis ao usuário (próprios + dos departamentos que pode ver)
 router.get('/cards', async (req: Request, res: Response) => {
   const authReq = req as ModulePermissionRequest;
   try {
@@ -188,7 +189,14 @@ router.get('/cards', async (req: Request, res: Response) => {
     }
 
     const includeInactive = req.query['includeInactive'] === 'true';
-    const cards = await SubscriptionService.listCards(userId, includeInactive);
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'jappay');
+    const allowedDepts = await ModulePermissionService.getAllowedDepartmentIdsForSubscriptions(
+      userId,
+      'jappay',
+      permission,
+      authReq.user?.role
+    );
+    const cards = await SubscriptionService.listCards(userId, includeInactive, allowedDepts);
 
     return res.json({
       success: true,
@@ -201,7 +209,7 @@ router.get('/cards', async (req: Request, res: Response) => {
   }
 });
 
-// GET /api/subscriptions/cards/:id - Buscar cartão por ID
+// GET /api/subscriptions/cards/:id - Buscar cartão por ID (visível se for dono ou se cartão está em assinaturas que pode ver)
 router.get('/cards/:id', async (req: Request, res: Response) => {
   const authReq = req as ModulePermissionRequest;
   try {
@@ -220,7 +228,14 @@ router.get('/cards/:id', async (req: Request, res: Response) => {
         message: 'ID do cartão é obrigatório',
       });
     }
-    const card = await SubscriptionService.getCardById(cardId, userId);
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'jappay');
+    const allowedDepts = await ModulePermissionService.getAllowedDepartmentIdsForSubscriptions(
+      userId,
+      'jappay',
+      permission,
+      authReq.user?.role
+    );
+    const card = await SubscriptionService.getCardById(cardId, userId, allowedDepts);
 
     return res.json({
       success: true,
@@ -390,6 +405,29 @@ router.delete('/cards/:id', async (req: Request, res: Response) => {
 
 // ===== SUBSCRIPTIONS =====
 
+// POST /api/subscriptions/process-renewals - Processar renovações automáticas (assinaturas que vencem hoje). Idempotente; evita side-effect em GET.
+router.post('/process-renewals', async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    const userId = authReq.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'Usuário não autenticado' });
+    }
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'jappay');
+    const allowedDepts = await ModulePermissionService.getAllowedDepartmentIdsForSubscriptions(
+      userId,
+      'jappay',
+      permission,
+      authReq.user?.role
+    );
+    const result = await SubscriptionService.processDueRenewals(userId, allowedDepts);
+    return res.json({ success: true, data: { processed: result.processed } });
+  } catch (error: any) {
+    logger.error('Erro ao processar renovações automáticas:', error);
+    return res.status(500).json(error500Payload('Erro ao processar renovações automáticas', error));
+  }
+});
+
 // GET /api/subscriptions - Listar assinaturas do usuário (agrupadas por cartão)
 router.get('/', async (req: Request, res: Response) => {
   const authReq = req as ModulePermissionRequest;
@@ -474,6 +512,53 @@ router.post('/renewals/:renewalId/receipt', upload.single('file'), async (req: R
     return res.status(500).json({
       success: false,
       message: error.message || 'Erro ao anexar comprovante',
+      error: isDev ? error?.message : undefined,
+    });
+  }
+});
+
+// POST /api/subscriptions/:subscriptionId/renewals/quick - Renovação com um clique (data = vencimento do mês; cotação só aqui)
+router.post('/:subscriptionId/renewals/quick', async (req: Request, res: Response) => {
+  const authReq = req as ModulePermissionRequest;
+  try {
+    const userId = authReq.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'Usuário não autenticado' });
+    }
+    const subscriptionId = req.params['subscriptionId'];
+    if (!subscriptionId) {
+      return res.status(400).json({ success: false, message: 'ID da assinatura é obrigatório' });
+    }
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'jappay');
+    const allowedDepts = await ModulePermissionService.getAllowedDepartmentIdsForSubscriptions(
+      userId,
+      'jappay',
+      permission,
+      authReq.user?.role
+    );
+    const result = await SubscriptionService.quickRenew(subscriptionId, userId, allowedDepts);
+    return res.status(201).json({
+      success: true,
+      data: serializeForJson(result.renewal),
+      amountBRL: result.amountBRL,
+      amountUSD: result.amountUSD,
+      exchangeRate: result.exchangeRate,
+      message: result.exchangeRate
+        ? `Renovação registrada. Valor: R$ ${result.amountBRL.toFixed(2).replace('.', ',')} (cotação ${result.exchangeRate.toFixed(4)}).`
+        : `Renovação registrada. Valor: R$ ${result.amountBRL.toFixed(2).replace('.', ',')}.`,
+    });
+  } catch (error: any) {
+    if (error instanceof SubscriptionError) {
+      const status = error.code === 'NOT_FOUND' || error.code === 'CARD_NOT_FOUND' || error.code === 'RENEWAL_NOT_FOUND' ? 404 : 400;
+      return res.status(status).json({ success: false, message: error.message, code: error.code });
+    }
+    if (error?.code === SUBSCRIPTION_ERROR_CODES.NOT_FOUND || error?.code === SUBSCRIPTION_ERROR_CODES.NOT_ACTIVE || error?.code === SUBSCRIPTION_ERROR_CODES.ALREADY_RENEWED) {
+      return res.status(400).json({ success: false, message: error.message, code: error.code });
+    }
+    logger.error('Erro na renovação rápida:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Erro ao registrar renovação',
       error: isDev ? error?.message : undefined,
     });
   }
