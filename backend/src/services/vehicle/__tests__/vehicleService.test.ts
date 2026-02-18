@@ -1,0 +1,140 @@
+import { VehicleService } from '../vehicleService';
+import { prisma } from '../../../lib/prisma';
+
+// Mock do Prisma
+jest.mock('../../../lib/prisma', () => ({
+  prisma: {
+    vehicle: {
+      create: jest.fn(),
+      findUnique: jest.fn(),
+      findMany: jest.fn(),
+      update: jest.fn(),
+      count: jest.fn(),
+    },
+    maintenance: {
+      findMany: jest.fn(),
+      count: jest.fn(),
+      aggregate: jest.fn(),
+    },
+    preventivePlan: {
+      findMany: jest.fn(),
+    },
+  },
+}));
+
+// Mock do logger
+jest.mock('../../../utils/logger', () => ({
+  logger: {
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
+  },
+}));
+
+// Mock do AlertService
+jest.mock('../alertService', () => ({
+  AlertService: {
+    generateAlerts: jest.fn().mockResolvedValue({ generated: 0 }),
+    getUnresolvedAlerts: jest.fn().mockResolvedValue([]),
+  },
+}));
+
+describe('VehicleService', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  describe('createVehicle', () => {
+    it('deve criar veículo com sucesso', async () => {
+      const mockVehicle = {
+        id: 'vehicle-1',
+        plate: 'ABC1234',
+        brand: 'Volvo',
+        model: 'FH',
+        year: 2023,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      (prisma.vehicle.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.vehicle.create as jest.Mock).mockResolvedValue(mockVehicle);
+
+      const result = await VehicleService.createVehicle({
+        plate: 'ABC1234',
+        brand: 'Volvo',
+        model: 'FH',
+        year: 2023,
+      });
+
+      expect(result).toBeDefined();
+      expect(result.plate).toBe('ABC1234');
+      expect(prisma.vehicle.create).toHaveBeenCalled();
+    });
+
+    it('deve lançar erro quando placa já existe', async () => {
+      (prisma.vehicle.findUnique as jest.Mock).mockResolvedValue({
+        id: 'existing-vehicle',
+        plate: 'ABC1234',
+      });
+
+      await expect(
+        VehicleService.createVehicle({
+          plate: 'ABC1234',
+          brand: 'Volvo',
+          model: 'FH',
+          year: 2023,
+        })
+      ).rejects.toThrow('já cadastrado');
+    });
+  });
+
+  describe('updateVehicle', () => {
+    it('deve atualizar veículo com sucesso', async () => {
+      const mockVehicle = {
+        id: 'vehicle-1',
+        plate: 'ABC1234',
+        brand: 'Volvo',
+        model: 'FH',
+        year: 2023,
+        updatedAt: new Date(),
+      };
+
+      (prisma.vehicle.findUnique as jest.Mock).mockResolvedValue(mockVehicle);
+      (prisma.vehicle.update as jest.Mock).mockResolvedValue({
+        ...mockVehicle,
+        brand: 'Scania',
+      });
+
+      const result = await VehicleService.updateVehicle('vehicle-1', {
+        brand: 'Scania',
+      });
+
+      expect(result.brand).toBe('Scania');
+      expect(prisma.vehicle.update).toHaveBeenCalled();
+    });
+  });
+
+  describe('getAlerts', () => {
+    it('deve retornar alertas usando AlertService', async () => {
+      const { AlertService } = await import('../alertService');
+      const mockAlerts = [
+        {
+          id: 'alert-1',
+          severity: 'danger',
+          title: 'Test Alert',
+          description: 'Test Description',
+          createdAt: new Date(),
+        },
+      ];
+
+      (AlertService.generateAlerts as jest.Mock).mockResolvedValue({ generated: 1 });
+      (AlertService.getUnresolvedAlerts as jest.Mock).mockResolvedValue(mockAlerts);
+
+      const result = await VehicleService.getAlerts();
+
+      expect(result).toBeDefined();
+      expect(Array.isArray(result)).toBe(true);
+    });
+  });
+});
