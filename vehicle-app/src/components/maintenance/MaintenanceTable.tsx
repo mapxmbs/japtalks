@@ -14,6 +14,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { format } from 'date-fns';
+import toast from 'react-hot-toast';
 
 interface MaintenanceTableProps {
   maintenances: Maintenance[];
@@ -165,7 +166,12 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
             <option value="corrective">Corretiva</option>
             <option value="inspection">Inspeção</option>
           </select>
-          <button className="flex items-center gap-1 text-gray-600 hover:bg-gray-100 px-3 py-2 rounded-lg text-sm font-medium transition">
+          <button
+            onClick={() => {
+              toast.success('Funcionalidade de exportação em desenvolvimento');
+            }}
+            className="flex items-center gap-1 text-gray-600 hover:bg-gray-100 px-3 py-2 rounded-lg text-sm font-medium transition"
+          >
             <Download className="w-4 h-4" />
             Exportar
           </button>
@@ -285,14 +291,24 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                     {/* Ações */}
                     <td className="py-4 px-6 text-right">
                       <button
+                        onClick={() => {
+                          toast.success(`Visualizando detalhes da manutenção: ${maintenance.description}`);
+                        }}
                         className="text-gray-400 hover:text-green-600 transition"
                         title="Ver Detalhes"
                       >
                         <Eye className="w-5 h-5" />
                       </button>
                       <button
+                        onClick={() => {
+                          if (isWarrantyValid(maintenance.warrantyExpiry)) {
+                            toast.success('Visualizando nota fiscal');
+                          } else {
+                            toast.success('Upload de nota fiscal em desenvolvimento');
+                          }
+                        }}
                         className="ml-2 text-gray-400 hover:text-blue-500 transition"
-                        title="Nota Fiscal"
+                        title={isWarrantyValid(maintenance.warrantyExpiry) ? 'Nota Fiscal' : 'Upload Nota Fiscal'}
                       >
                         {isWarrantyValid(maintenance.warrantyExpiry) ? (
                           <Receipt className="w-5 h-5" />

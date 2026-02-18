@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Search, Fuel, Truck, ChevronLeft, ChevronRight, MoreVertical } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { format } from 'date-fns';
+import toast from 'react-hot-toast';
 
 interface FuelEntryRow {
   id: string;
@@ -146,7 +147,13 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                     {entry.stationName ?? '-'}
                   </td>
                   <td className="px-5 py-4 whitespace-nowrap text-right">
-                    <button className="text-gray-400 hover:text-green-600 transition p-1 rounded">
+                    <button
+                      onClick={() => {
+                        toast.success(`Ações para abastecimento de ${entry.vehicle?.plate ?? 'veículo'}`);
+                      }}
+                      className="text-gray-400 hover:text-green-600 transition p-1 rounded"
+                      title="Mais opções"
+                    >
                       <MoreVertical className="w-4 h-4" />
                     </button>
                   </td>
