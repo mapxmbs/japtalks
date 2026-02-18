@@ -296,7 +296,14 @@ export const apiUrl = {
   vehicles: {
     list: (params?: string) => apiUrl.build('/vehicles' + (params ? `?${params}` : '')),
     stats: () => apiUrl.build('/vehicles/stats'),
+    dashboardStats: () => apiUrl.build('/vehicles/stats/dashboard'),
+    alerts: () => apiUrl.build('/vehicles/alerts'),
+    alertsGenerate: () => apiUrl.build('/vehicles/alerts/generate'),
+    alertsResolve: (id: string) => apiUrl.build(`/vehicles/alerts/${id}/resolve`),
+    alertsResolveAll: () => apiUrl.build('/vehicles/alerts/resolve-all'),
+    alertsDelete: (id: string) => apiUrl.build(`/vehicles/alerts/${id}`),
     get: (id: string) => apiUrl.build(`/vehicles/${id}`),
+    locationLink: (id: string) => apiUrl.build(`/vehicles/${id}/location-link`),
     create: () => apiUrl.build('/vehicles'),
     update: (id: string) => apiUrl.build(`/vehicles/${id}`),
     updateMileage: (id: string) => apiUrl.build(`/vehicles/${id}/mileage`),
@@ -305,11 +312,18 @@ export const apiUrl = {
   maintenances: {
     list: (params?: string) => apiUrl.build('/maintenances' + (params ? `?${params}` : '')),
     stats: (vehicleId?: string) => apiUrl.build('/maintenances/stats' + (vehicleId ? `?vehicleId=${vehicleId}` : '')),
+    monthlyTrend: (months?: number) => apiUrl.build('/maintenances/stats/monthly-trend' + (months ? `?months=${months}` : '')),
     history: (vehicleId: string, params?: string) => apiUrl.build(`/maintenances/history/${vehicleId}` + (params ? `?${params}` : '')),
     get: (id: string) => apiUrl.build(`/maintenances/${id}`),
     create: () => apiUrl.build('/maintenances'),
     update: (id: string) => apiUrl.build(`/maintenances/${id}`),
     delete: (id: string) => apiUrl.build(`/maintenances/${id}`),
+    warranties: {
+      list: (maintenanceId: string) => apiUrl.build(`/maintenances/${maintenanceId}/warranties`),
+      active: (vehicleId?: string) => apiUrl.build('/maintenances/warranties/active' + (vehicleId ? `?vehicleId=${vehicleId}` : '')),
+      create: (maintenanceId: string) => apiUrl.build(`/maintenances/${maintenanceId}/warranties`),
+      update: (warrantyId: string) => apiUrl.build(`/maintenances/warranties/${warrantyId}`),
+    },
   },
   fuelEntries: {
     list: (params?: string) => apiUrl.build('/fuel-entries' + (params ? `?${params}` : '')),
@@ -320,6 +334,7 @@ export const apiUrl = {
     latest: () => apiUrl.build('/vehicle-locations/latest'),
     list: (vehicleId: string, params?: string) => apiUrl.build(`/vehicle-locations/${vehicleId}` + (params ? `?${params}` : '')),
     create: (vehicleId: string) => apiUrl.build(`/vehicle-locations/${vehicleId}`),
+    driver: () => apiUrl.build('/vehicle-locations/driver'),
   },
   preventivePlans: {
     list: (vehicleId?: string) => apiUrl.build('/preventive-plans' + (vehicleId ? `?vehicleId=${vehicleId}` : '')),

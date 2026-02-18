@@ -107,6 +107,7 @@ export class MaintenanceService {
         });
 
         // Criar items se fornecidos
+        let createdItems: Array<{ id: string; warrantyDays: number | null }> = [];
         if (data.items && data.items.length > 0) {
           const itemsData: Prisma.MaintenanceItemCreateManyInput[] = data.items.map((item) => ({
             maintenanceId: newMaintenance.id,
@@ -123,6 +124,58 @@ export class MaintenanceService {
 
           await tx.maintenanceItem.createMany({
             data: itemsData,
+          });
+
+          // Buscar os itens criados para obter seus IDs
+          createdItems = await tx.maintenanceItem.findMany({
+            where: { maintenanceId: newMaintenance.id },
+            select: { id: true, warrantyDays: true },
+          });
+        }
+
+        // Criar garantias automaticamente
+        const warrantyStartDate = data.completedDate || data.startDate || data.scheduledDate || new Date();
+        const warrantiesToCreate: Prisma.MaintenanceWarrantyCreateManyInput[] = [];
+        
+        // Criar garantia de serviço se warrantyDays > 0 no nível da manutenção
+        if (data.warrantyDays && data.warrantyDays > 0) {
+          const endDate = new Date(warrantyStartDate);
+          endDate.setDate(endDate.getDate() + data.warrantyDays);
+          
+          warrantiesToCreate.push({
+            maintenanceId: newMaintenance.id,
+            warrantyType: 'service',
+            startDate: warrantyStartDate,
+            endDate,
+            warrantyDays: data.warrantyDays,
+            description: data.description ? `Garantia de serviço: ${data.description.substring(0, 100)}` : 'Garantia de serviço',
+          });
+        }
+        
+        // Criar garantias para itens com warrantyDays > 0
+        if (createdItems.length > 0) {
+          for (const item of createdItems) {
+            if (item.warrantyDays && item.warrantyDays > 0) {
+              const endDate = new Date(warrantyStartDate);
+              endDate.setDate(endDate.getDate() + item.warrantyDays);
+              
+              warrantiesToCreate.push({
+                maintenanceId: newMaintenance.id,
+                itemId: item.id,
+                warrantyType: 'part',
+                startDate: warrantyStartDate,
+                endDate,
+                warrantyDays: item.warrantyDays,
+                description: `Garantia de peça`,
+              });
+            }
+          }
+        }
+        
+        // Criar todas as garantias de uma vez
+        if (warrantiesToCreate.length > 0) {
+          await tx.maintenanceWarranty.createMany({
+            data: warrantiesToCreate,
           });
         }
 
@@ -478,6 +531,44 @@ export class MaintenanceService {
       return warranties;
     } catch (error: any) {
       logger.error('Erro ao buscar garantias ativas:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Obter tendência mensal de custos de manutenção
+   */
+  static async getMonthlyTrend(months = 6) {
+    try {
+      const now = new Date();
+      const startDate = new Date(now.getFullYear(), now.getMonth() - months + 1, 1);
+
+      const maintenances = await prisma.maintenance.findMany({
+        where: {
+          status: 'COMPLETED',
+          completedDate: { gte: startDate },
+        },
+        select: { completedDate: true, totalCost: true },
+        orderBy: { completedDate: 'asc' },
+      });
+
+      const trend: Array<{ month: string; total: number }> = [];
+      for (let i = months - 1; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const monthLabel = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
+        const monthTotal = maintenances
+          .filter((m) => {
+            if (!m.completedDate) return false;
+            const md = new Date(m.completedDate);
+            return md.getFullYear() === d.getFullYear() && md.getMonth() === d.getMonth();
+          })
+          .reduce((sum, m) => sum + Number(m.totalCost ?? 0), 0);
+        trend.push({ month: monthLabel, total: Math.round(monthTotal * 100) / 100 });
+      }
+
+      return trend;
+    } catch (error: any) {
+      logger.error('Erro ao obter tendência mensal:', error);
       throw error;
     }
   }

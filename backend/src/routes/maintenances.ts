@@ -6,6 +6,8 @@ import {
   UpdateMaintenanceSchema,
   ListMaintenancesSchema,
   VehicleMaintenanceHistorySchema,
+  CreateWarrantySchema,
+  UpdateWarrantySchema,
 } from '../validation/vehicleSchemas';
 
 const router = express.Router();
@@ -13,6 +15,17 @@ const router = express.Router();
 router.use(authenticateToken);
 
 const getUserId = (req: AuthRequest) => (req.user?.id as string) || '';
+
+// GET /api/maintenances/stats/monthly-trend - Tendência mensal de custos (deve vir antes de /stats)
+router.get('/stats/monthly-trend', async (req: Request, res: Response) => {
+  try {
+    const months = Number(req.query['months']) || 6;
+    const trend = await MaintenanceService.getMonthlyTrend(Math.min(months, 24));
+    return res.json({ success: true, data: trend });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao obter tendência mensal' });
+  }
+});
 
 // GET /api/maintenances/stats - Estatísticas (deve vir antes de /:id)
 router.get('/stats', async (req: Request, res: Response) => {
@@ -58,6 +71,8 @@ router.get('/', async (req: Request, res: Response) => {
       sortOrder: req.query['sortOrder'],
     });
     if (!parsed.success) {
+      const { logger } = await import('../utils/logger');
+      logger.warn('ListMaintenances validação falhou', { query: req.query, errors: parsed.error.flatten() });
       return res.status(400).json({ success: false, message: 'Parâmetros inválidos', errors: parsed.error.flatten() });
     }
     const result = await MaintenanceService.listMaintenances(parsed.data);
@@ -123,6 +138,69 @@ router.delete('/:id', async (req: Request, res: Response) => {
   } catch (error: any) {
     if (error.message === 'Manutenção não encontrada') return res.status(404).json({ success: false, message: error.message });
     return res.status(500).json({ success: false, message: error.message || 'Erro ao cancelar manutenção' });
+  }
+});
+
+// ─── Rotas de Garantias ────────────────────────────────────────────────
+
+// GET /api/maintenances/warranties/active - Listar garantias ativas (deve vir antes de /:id/warranties)
+router.get('/warranties/active', async (req: Request, res: Response) => {
+  try {
+    const vehicleId = typeof req.query['vehicleId'] === 'string' ? req.query['vehicleId'] : undefined;
+    const warranties = await MaintenanceService.getActiveWarranties(vehicleId);
+    return res.json({ success: true, data: warranties });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao listar garantias ativas' });
+  }
+});
+
+// GET /api/maintenances/:id/warranties - Listar garantias de uma manutenção
+router.get('/:id/warranties', async (req: Request, res: Response) => {
+  try {
+    const maintenanceId = req.params['id'];
+    if (!maintenanceId) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
+    const maintenance = await MaintenanceService.getMaintenanceById(maintenanceId);
+    return res.json({ success: true, data: maintenance.warranties || [] });
+  } catch (error: any) {
+    if (error.message === 'Manutenção não encontrada') return res.status(404).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao listar garantias' });
+  }
+});
+
+// POST /api/maintenances/:id/warranties - Criar garantia manualmente
+router.post('/:id/warranties', async (req: Request, res: Response) => {
+  try {
+    const maintenanceId = req.params['id'];
+    if (!maintenanceId) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
+    const parsed = CreateWarrantySchema.safeParse({
+      ...req.body,
+      maintenanceId,
+    });
+    if (!parsed.success) {
+      return res.status(400).json({ success: false, message: 'Dados inválidos', errors: parsed.error.flatten() });
+    }
+    const warranty = await MaintenanceService.createWarranty(parsed.data);
+    return res.status(201).json({ success: true, data: warranty });
+  } catch (error: any) {
+    if (error.message === 'Manutenção não encontrada') return res.status(404).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao criar garantia' });
+  }
+});
+
+// PUT /api/maintenances/warranties/:id - Atualizar garantia
+router.put('/warranties/:id', async (req: Request, res: Response) => {
+  try {
+    const warrantyId = req.params['id'];
+    if (!warrantyId) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
+    const parsed = UpdateWarrantySchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ success: false, message: 'Dados inválidos', errors: parsed.error.flatten() });
+    }
+    const warranty = await MaintenanceService.updateWarranty(warrantyId, parsed.data);
+    return res.json({ success: true, data: warranty });
+  } catch (error: any) {
+    if (error.message === 'Garantia não encontrada') return res.status(404).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao atualizar garantia' });
   }
 });
 

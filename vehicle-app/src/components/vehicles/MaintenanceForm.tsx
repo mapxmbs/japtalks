@@ -9,7 +9,7 @@ import toast from 'react-hot-toast'
 interface MaintenanceFormProps {
   isOpen: boolean
   onClose: () => void
-  onSubmit: (data: MaintenanceFormData) => void
+  onSubmit: (data: MaintenanceFormData) => void | Promise<void>
   vehicles: Vehicle[]
   selectedVehicleId?: string
 }
@@ -24,7 +24,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
     reset,
     watch,
     setValue,
@@ -100,7 +100,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
     return partsTotal + serviceCost
   }
 
-  const onFormSubmit = (data: MaintenanceFormData) => {
+  const onFormSubmit = async (data: MaintenanceFormData) => {
     if (parts.length > 0) {
       // Calcular warrantyExpiry para cada peça se necessário
       const partsWithWarranty = parts.map((part) => ({
@@ -117,11 +117,15 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
       data.warrantyExpiry = calculateWarrantyExpiry(data.warrantyMonths, maintenanceDate)
     }
 
-    onSubmit(data)
-    reset()
-    setParts([])
-    onClose()
-    toast.success('Manutenção registrada com sucesso!')
+    try {
+      await onSubmit(data)
+      reset()
+      setParts([])
+      onClose()
+      toast.success('Manutenção registrada com sucesso!')
+    } catch {
+      // Erro já tratado pelo parent (toast); não fechar modal para o usuário poder corrigir
+    }
   }
 
   const handleClose = () => {
@@ -426,8 +430,8 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
           <Button type="button" variant="outline" onClick={handleClose}>
             Cancelar
           </Button>
-          <Button type="submit" variant="success">
-            Registrar Manutenção
+          <Button type="submit" variant="success" disabled={isSubmitting}>
+            {isSubmitting ? 'Salvando...' : 'Registrar Manutenção'}
           </Button>
         </div>
       </form>
