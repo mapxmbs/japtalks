@@ -1,14 +1,139 @@
-import React from 'react';
-import { Globe } from 'lucide-react';
-import { mockFleetVehicles } from '../../data/resumoMockData';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { MapContainer, TileLayer, Marker, Tooltip, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { Globe, Maximize2, RefreshCw } from 'lucide-react';
+import { getToken, apiUrl } from '@japhub/shared';
 
-const colorMap = {
-  green: 'bg-green-500',
-  blue: 'bg-blue-500',
-  yellow: 'bg-yellow-500',
-} as const;
+/** Formato esperado após mapear a API (lat/lng/vehicle da API → latitude/longitude/plate) */
+interface VehicleLocation {
+  vehicleId: string;
+  plate: string;
+  model?: string;
+  latitude: number;
+  longitude: number;
+  speed?: number;
+  updatedAt?: string;
+}
+
+// Fix default marker icons (common bundler issue with Leaflet)
+delete (L.Icon.Default.prototype as any)._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+});
+
+const MARKER_COLORS = ['#22c55e', '#3b82f6', '#eab308'] as const;
+
+function createPreviewMarkerIcon(hexColor: string) {
+  const hex = hexColor;
+  const size = 16;
+  return L.divIcon({
+    html: `<div style="
+      width:${size}px;height:${size}px;
+      background:${hex};
+      border:2px solid white;
+      border-radius:50%;
+      box-shadow:0 2px 4px rgba(0,0,0,0.3);
+    "></div>`,
+    className: '',
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+  });
+}
+
+/** Mapeia o formato da API (lat, lng, vehicle) para VehicleLocation */
+function mapApiToLocations(raw: any[]): VehicleLocation[] {
+  return (raw ?? [])
+    .map((item: any) => ({
+      vehicleId: item.vehicleId ?? item.vehicle?.id ?? '',
+      plate: item.vehicle?.plate ?? item.plate ?? '',
+      model: item.vehicle?.model,
+      latitude: Number(item.lat ?? item.latitude),
+      longitude: Number(item.lng ?? item.longitude),
+      speed: item.speed != null ? Number(item.speed) : undefined,
+      updatedAt: item.recordedAt ?? item.updatedAt,
+    }))
+    .filter(
+      (l: VehicleLocation) =>
+        l.vehicleId && !Number.isNaN(l.latitude) && !Number.isNaN(l.longitude)
+    );
+}
+
+/** Posiciona o mapa automaticamente para exibir todas as localizações */
+const FitBounds: React.FC<{ locations: VehicleLocation[] }> = ({ locations }) => {
+  const map = useMap();
+  useEffect(() => {
+    if (locations.length === 0) return;
+    const points = locations.map(
+      (l) => [l.latitude, l.longitude] as [number, number]
+    );
+    const bounds =
+      points.length === 1
+        ? L.latLngBounds(
+            [
+              [points[0][0] - 0.02, points[0][1] - 0.02],
+              [points[0][0] + 0.02, points[0][1] + 0.02],
+            ]
+          )
+        : L.latLngBounds(points);
+    map.fitBounds(bounds, { padding: [24, 24], maxZoom: 14 });
+  }, [locations, map]);
+  return null;
+}
 
 export const FleetMapPreview: React.FC = () => {
+  const [locations, setLocations] = useState<VehicleLocation[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const token = getToken();
+      const res = await fetch(apiUrl.vehicleLocations.latest(), {
+        headers: { Authorization: token ? `Bearer ${token}` : '' },
+      });
+      if (!res.ok) {
+        setLocations([]);
+        return;
+      }
+      const json = await res.json();
+      setLocations(mapApiToLocations(json.data ?? []));
+    } catch {
+      setLocations([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  useEffect(() => {
+    const interval = setInterval(load, 30_000);
+    return () => clearInterval(interval);
+  }, [load]);
+
+  const center = useMemo<[number, number]>(() => {
+    if (locations.length === 0) return [-15.78, -47.93];
+    if (locations.length === 1)
+      return [locations[0].latitude, locations[0].longitude];
+    const minLat = Math.min(...locations.map((l) => l.latitude));
+    const maxLat = Math.max(...locations.map((l) => l.latitude));
+    const minLng = Math.min(...locations.map((l) => l.longitude));
+    const maxLng = Math.max(...locations.map((l) => l.longitude));
+    return [(minLat + maxLat) / 2, (minLng + maxLng) / 2];
+  }, [locations]);
+
+  const zoom = useMemo(() => {
+    if (locations.length === 0) return 4;
+    if (locations.length === 1) return 14;
+    return 10;
+  }, [locations]);
+
   return (
     <div className="bg-white rounded-xl shadow-card border border-gray-200 overflow-hidden">
       {/* Header */}
@@ -17,51 +142,75 @@ export const FleetMapPreview: React.FC = () => {
           <Globe className="w-5 h-5 text-gray-500" />
           <h3 className="font-semibold text-gray-900">Visão Geral da Frota</h3>
         </div>
-        <button className="text-sm text-gray-700 font-medium hover:underline">
-          Expandir Mapa
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => load()}
+            disabled={loading}
+            className="p-1.5 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+            title="Atualizar"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+          <Link
+            to="/japfleet/map"
+            className="inline-flex items-center gap-1.5 text-sm text-gray-700 font-medium hover:underline"
+          >
+            <Maximize2 className="w-4 h-4" />
+            Expandir Mapa
+          </Link>
+        </div>
       </div>
 
-      {/* Map placeholder */}
-      <div className="h-64 w-full bg-gradient-to-br from-gray-200 via-gray-300 to-gray-200 relative overflow-hidden group">
-        {/* Simulated map texture */}
-        <div className="absolute inset-0 opacity-30">
-          <div className="absolute top-8 left-12 w-32 h-px bg-gray-400" />
-          <div className="absolute top-16 left-8 w-48 h-px bg-gray-400" />
-          <div className="absolute top-24 left-20 w-40 h-px bg-gray-400" />
-          <div className="absolute top-12 left-24 w-px h-32 bg-gray-400" />
-          <div className="absolute top-8 left-40 w-px h-40 bg-gray-400" />
-          <div className="absolute top-20 right-20 w-36 h-px bg-gray-400" />
-          <div className="absolute top-10 right-32 w-px h-36 bg-gray-400" />
-        </div>
-
-        {/* Vehicle markers */}
-        {mockFleetVehicles.map((vehicle) => (
-          <div
-            key={vehicle.id}
-            className="absolute transform -translate-x-1/2 -translate-y-1/2 group/pin"
-            style={{ top: vehicle.top, left: vehicle.left }}
-          >
-            <div className="relative flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
-              {vehicle.animate && (
-                <div
-                  className={`animate-ping absolute inline-flex h-full w-full rounded-full ${colorMap[vehicle.color]} opacity-75`}
-                />
+      {/* Map */}
+      <div className="h-64 w-full relative" style={{ minHeight: 256 }}>
+        <MapContainer
+          center={center}
+          zoom={zoom}
+          className="h-full w-full rounded-b-xl"
+          style={{ height: 256, minHeight: 256 }}
+          zoomControl={false}
+          scrollWheelZoom={false}
+        >
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+          <FitBounds locations={locations} />
+          {locations.map((loc, index) => (
+            <Marker
+              key={loc.vehicleId}
+              position={[loc.latitude, loc.longitude]}
+              icon={createPreviewMarkerIcon(
+                MARKER_COLORS[index % MARKER_COLORS.length]
               )}
-              <span
-                className={`relative inline-flex rounded-full h-4 w-4 ${colorMap[vehicle.color]} border-2 border-white shadow-md`}
-              />
-              {/* Tooltip */}
-              <div className="absolute bottom-6 bg-white text-xs px-2 py-1 rounded shadow-lg whitespace-nowrap opacity-0 group-hover/pin:opacity-100 transition-opacity pointer-events-none text-gray-700 font-medium">
-                {vehicle.label}
-              </div>
+            >
+              <Tooltip permanent={false} direction="top">
+                {loc.plate || `Veículo ${index + 1}`}
+              </Tooltip>
+            </Marker>
+          ))}
+        </MapContainer>
+
+        {loading && (
+          <div className="absolute inset-0 flex items-center justify-center bg-white/80 rounded-b-xl">
+            <div className="animate-pulse text-gray-500 text-sm">
+              Carregando localizações...
             </div>
           </div>
-        ))}
+        )}
+
+        {!loading && locations.length === 0 && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none rounded-b-xl">
+            <span className="bg-white/90 px-3 py-2 rounded-lg text-gray-600 text-sm shadow">
+              Nenhum veículo com localização
+            </span>
+          </div>
+        )}
 
         {/* Map label */}
-        <div className="absolute bottom-3 left-3 bg-white/80 backdrop-blur-sm rounded px-2 py-1 text-xs text-gray-500">
-          {mockFleetVehicles.length} veículos rastreados
+        <div className="absolute bottom-3 left-3 z-[1000] bg-white/90 backdrop-blur-sm rounded px-2 py-1 text-xs text-gray-500 shadow">
+          {loading ? '...' : `${locations.length} veículos rastreados`}
         </div>
       </div>
     </div>

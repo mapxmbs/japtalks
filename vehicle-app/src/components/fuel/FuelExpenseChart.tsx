@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   AreaChart,
   Area,
@@ -10,11 +10,22 @@ import {
 } from 'recharts';
 import { TrendingUp } from 'lucide-react';
 import { Card } from '../ui/Card';
-import { mockFuelChartData } from '../../data/fuelMockData';
+import { vehicleApi } from '../../services/vehicleApi';
 
 export const FuelExpenseChart: React.FC = () => {
+  const [chartData, setChartData] = useState<Array<{ month: string; amount: number }>>([]);
+  const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState<'6m' | '12m'>('6m');
-  const chartData = period === '6m' ? mockFuelChartData : mockFuelChartData;
+
+  useEffect(() => {
+    vehicleApi
+      .getFuelStats()
+      .then((stats) => setChartData(stats.monthlyChart))
+      .catch(() => setChartData([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const displayData = period === '6m' ? chartData.slice(-6) : chartData;
 
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
@@ -35,54 +46,64 @@ export const FuelExpenseChart: React.FC = () => {
       }
     >
       <div className="h-64 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-            <defs>
-              <linearGradient id="fuelGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#22C55E" stopOpacity={0.25} />
-                <stop offset="95%" stopColor="#22C55E" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
-            <XAxis
-              dataKey="month"
-              tick={{ fontSize: 11, fill: '#6B7280' }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <YAxis
-              tick={{ fontSize: 11, fill: '#6B7280' }}
-              axisLine={false}
-              tickLine={false}
-              tickFormatter={(v: number) => `R$${(v / 1000).toFixed(0)}k`}
-              width={60}
-            />
-            <Tooltip
-              formatter={(value: number | undefined) => [
-                value != null ? formatCurrency(value) : '-',
-                'Custo Mensal',
-              ]}
-              contentStyle={{
-                backgroundColor: '#1F2937',
-                border: 'none',
-                borderRadius: '8px',
-                color: '#F9FAFB',
-                fontSize: '12px',
-              }}
-              labelStyle={{ color: '#9CA3AF' }}
-              itemStyle={{ color: '#F9FAFB' }}
-            />
-            <Area
-              type="monotone"
-              dataKey="amount"
-              stroke="#22C55E"
-              strokeWidth={2}
-              fill="url(#fuelGradient)"
-              dot={{ r: 4, fill: '#FFFFFF', stroke: '#22C55E', strokeWidth: 2 }}
-              activeDot={{ r: 6, fill: '#22C55E', stroke: '#FFFFFF', strokeWidth: 2 }}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
+        {loading ? (
+          <div className="h-full flex items-center justify-center">
+            <div className="animate-pulse text-sm text-gray-400">Carregando dados...</div>
+          </div>
+        ) : displayData.length === 0 ? (
+          <div className="h-full flex items-center justify-center">
+            <p className="text-sm text-gray-400">Nenhum dado de combustível disponível.</p>
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={displayData} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id="fuelGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#22C55E" stopOpacity={0.25} />
+                  <stop offset="95%" stopColor="#22C55E" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
+              <XAxis
+                dataKey="month"
+                tick={{ fontSize: 11, fill: '#6B7280' }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <YAxis
+                tick={{ fontSize: 11, fill: '#6B7280' }}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={(v: number) => `R$${(v / 1000).toFixed(0)}k`}
+                width={60}
+              />
+              <Tooltip
+                formatter={(value: number | undefined) => [
+                  value != null ? formatCurrency(value) : '-',
+                  'Custo Mensal',
+                ]}
+                contentStyle={{
+                  backgroundColor: '#1F2937',
+                  border: 'none',
+                  borderRadius: '8px',
+                  color: '#F9FAFB',
+                  fontSize: '12px',
+                }}
+                labelStyle={{ color: '#9CA3AF' }}
+                itemStyle={{ color: '#F9FAFB' }}
+              />
+              <Area
+                type="monotone"
+                dataKey="amount"
+                stroke="#22C55E"
+                strokeWidth={2}
+                fill="url(#fuelGradient)"
+                dot={{ r: 4, fill: '#FFFFFF', stroke: '#22C55E', strokeWidth: 2 }}
+                activeDot={{ r: 6, fill: '#22C55E', stroke: '#FFFFFF', strokeWidth: 2 }}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        )}
       </div>
 
       {/* Legenda */}

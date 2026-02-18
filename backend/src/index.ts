@@ -116,14 +116,11 @@ app.options('*', (req, res) => {
   res.sendStatus(200);
 });
 
-// Middleware para parsing
-app.use(express.json({ 
+// Middleware para parsing: GET/HEAD não parseiam body (evita 400 quando alguém chama a raiz com body)
+const jsonParser = express.json({
   limit: '10mb',
-  verify: (_req, res, buf) => {
-    // Verificar se o JSON é válido apenas se houver conteúdo
-    if (buf.length === 0) {
-      return; // Body vazio é permitido
-    }
+  verify: (req, res, buf) => {
+    if (req.method === 'GET' || req.method === 'HEAD' || buf.length === 0) return;
     try {
       JSON.parse(buf.toString());
     } catch (e) {
@@ -138,10 +135,16 @@ app.use(express.json({
           statusCode: 400
         }
       }));
-      return;
     }
   }
-}));
+});
+app.use((req, res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    req.body = {};
+    return next();
+  }
+  jsonParser(req, res, next);
+});
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Middleware de logging
@@ -228,22 +231,12 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
-// Rota raiz - ignorar requisições sem autenticação (favicon, etc.)
+// Rota raiz – retorna 200 para não gerar 400/404 em health checks ou abertura da URL no navegador
 app.get('/', (_req, res) => {
-  res.status(404).json({
-    success: false,
-    message: 'Rota não encontrada. Use /api/* para acessar os endpoints da API.',
-    availableEndpoints: {
-      health: '/api/health',
-      public: '/api/public/*',
-      dashboard: '/api/dashboard/*',
-      forms: '/api/forms/*',
-      submissions: '/api/submissions/*',
-      auth: '/api/auth/*',
-      japfinance: '/api/japfinance/*',
-      costCenters: '/api/cost-centers/*',
-      governance: '/api/governance/*'
-    }
+  res.status(200).json({
+    success: true,
+    message: 'JAPHub API',
+    docs: 'Use /api/* para os endpoints. Health: /api/health'
   });
 });
 

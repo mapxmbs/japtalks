@@ -8,6 +8,9 @@ interface FleetGridProps {
   maintenanceMap: Map<string, Maintenance>;
   searchTerm: string;
   statusFilter: string;
+  onEditVehicle?: (vehicle: Vehicle) => void;
+  onViewDetails?: (vehicle: Vehicle) => void;
+  onNewLog?: (vehicle: Vehicle) => void;
 }
 
 const ITEMS_PER_PAGE = 6;
@@ -17,6 +20,9 @@ export const FleetGrid: React.FC<FleetGridProps> = ({
   maintenanceMap,
   searchTerm,
   statusFilter,
+  onEditVehicle,
+  onViewDetails,
+  onNewLog,
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -86,6 +92,9 @@ export const FleetGrid: React.FC<FleetGridProps> = ({
             key={vehicle.id}
             vehicle={vehicle}
             lastMaintenance={maintenanceMap.get(vehicle.id)}
+            onEdit={onEditVehicle ? () => onEditVehicle(vehicle) : undefined}
+            onViewDetails={onViewDetails ? () => onViewDetails(vehicle) : undefined}
+            onNewLog={onNewLog ? () => onNewLog(vehicle) : undefined}
           />
         ))}
       </div>

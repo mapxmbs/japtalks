@@ -1,8 +1,33 @@
-import React from 'react';
-import { Truck, TrendingUp, PieChart, BarChart3 } from 'lucide-react';
-import { fleetSummaryText, monthlyCostText } from '@/data/maintenanceMockData';
+import React, { useEffect, useState } from 'react';
+import { Truck, TrendingUp, TrendingDown, PieChart, BarChart3 } from 'lucide-react';
+import { vehicleApi } from '@/services/vehicleApi';
+import { DashboardStats } from '@/types/vehicle';
 
 export const MaintenanceAnalytics: React.FC = () => {
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+
+  useEffect(() => {
+    vehicleApi.getDashboardStats().then(setStats).catch(() => setStats(null));
+  }, []);
+
+  const criticalCount = stats?.criticalMaintenance ?? 0;
+  const variationPercent = stats?.expenseVariationPercent ?? 0;
+  const monthlyExpense = stats?.monthlyMaintenanceExpense ?? 0;
+
+  const fleetSummaryText =
+    criticalCount === 0
+      ? 'Nenhum veículo precisa de atenção urgente.'
+      : `${criticalCount} veículo${criticalCount > 1 ? 's' : ''} precisa${criticalCount > 1 ? 'm' : ''} de atenção urgente.`;
+
+  const costDirection = variationPercent >= 0 ? 'subiram' : 'caíram';
+  const absVariation = Math.abs(variationPercent).toFixed(0);
+  const monthlyCostText =
+    monthlyExpense === 0
+      ? 'Sem registros de custo neste mês.'
+      : `Os custos de manutenção ${costDirection} ${absVariation}% este mês.`;
+
+  const CostIcon = variationPercent >= 0 ? TrendingUp : TrendingDown;
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-8">
       {/* Frota de Veículos */}
@@ -26,7 +51,7 @@ export const MaintenanceAnalytics: React.FC = () => {
       <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-card">
         <div className="flex items-center gap-2 mb-4">
           <div className="bg-gray-100 p-2 rounded-lg">
-            <TrendingUp className="w-5 h-5 text-gray-500" />
+            <CostIcon className="w-5 h-5 text-gray-500" />
           </div>
           <h3 className="font-bold text-gray-900">Custos Mensais</h3>
         </div>

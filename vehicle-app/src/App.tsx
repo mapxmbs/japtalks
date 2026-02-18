@@ -8,6 +8,7 @@ import { JapFleetPreventivePage } from './pages/JapFleetPreventivePage';
 import { JapFleetFuelPage } from './pages/JapFleetFuelPage';
 import { JapFleetFrotaPage } from './pages/JapFleetFrotaPage';
 import { JapFleetMapPage } from './pages/JapFleetMapPage';
+import { EnviarLocalizacaoPage } from './pages/EnviarLocalizacaoPage';
 import { ComingSoonPage } from './pages/ComingSoonPage';
 import { useAuthGuard } from './hooks/useAuthGuard';
 import { LoadingView } from './components/ui/LoadingView';
@@ -22,7 +23,21 @@ const ScrollToTop = () => {
 };
 
 const App = () => {
+  const location = useLocation();
   const { isReady, user, error } = useAuthGuard();
+
+  const isPublicLocationPage = location.pathname === '/enviar-localizacao';
+
+  if (isPublicLocationPage) {
+    return (
+      <>
+        <ScrollToTop />
+        <Routes>
+          <Route path="/enviar-localizacao" element={<EnviarLocalizacaoPage />} />
+        </Routes>
+      </>
+    );
+  }
 
   if (error) {
     return <AccessDenied message={error} />;

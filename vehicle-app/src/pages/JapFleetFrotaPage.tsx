@@ -1,9 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { FleetKpiCards } from '@/components/fleet/FleetKpiCards';
 import { FleetGrid } from '@/components/fleet/FleetGrid';
+import { VehicleDetailModal } from '@/components/fleet/VehicleDetailModal';
+import { VehicleForm } from '@/components/vehicles/VehicleForm';
+import { MaintenanceForm } from '@/components/vehicles/MaintenanceForm';
 import { Button } from '@/components/ui/Button';
-import { Plus, Search, Filter } from 'lucide-react';
-import { Vehicle, Maintenance } from '@/types/vehicle';
+import { Plus, Search } from 'lucide-react';
+import { Vehicle, Maintenance, VehicleFormData, MaintenanceFormData } from '@/types/vehicle';
 import toast from 'react-hot-toast';
 import { vehicleApi } from '@/services/vehicleApi';
 
@@ -22,6 +25,11 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingVehicle, setEditingVehicle] = useState<Vehicle | undefined>(undefined);
+  const [detailVehicle, setDetailVehicle] = useState<Vehicle | null>(null);
+  const [isMaintenanceFormOpen, setIsMaintenanceFormOpen] = useState(false);
+  const [maintenanceFormVehicleId, setMaintenanceFormVehicleId] = useState<string | null>(null);
 
   const loadData = async () => {
     setIsLoading(true);
@@ -57,6 +65,57 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
     }
     return map;
   }, [maintenances]);
+
+  const handleCreateVehicle = async (data: VehicleFormData) => {
+    try {
+      await vehicleApi.createVehicle(data);
+      toast.success('Veículo cadastrado com sucesso!');
+      loadData();
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao cadastrar veículo');
+      throw err;
+    }
+  };
+
+  const handleEditVehicle = async (data: VehicleFormData) => {
+    if (!editingVehicle) return;
+    try {
+      await vehicleApi.updateVehicle(editingVehicle.id, data);
+      toast.success('Veículo atualizado com sucesso!');
+      setEditingVehicle(undefined);
+      loadData();
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao atualizar veículo');
+      throw err;
+    }
+  };
+
+  const openNewForm = () => {
+    setEditingVehicle(undefined);
+    setIsFormOpen(true);
+  };
+
+  const openEditForm = (vehicle: Vehicle) => {
+    setEditingVehicle(vehicle);
+    setIsFormOpen(true);
+  };
+
+  const closeForm = () => {
+    setIsFormOpen(false);
+    setEditingVehicle(undefined);
+  };
+
+  const handleSubmitMaintenance = async (data: MaintenanceFormData) => {
+    try {
+      await vehicleApi.createMaintenance(data);
+      setMaintenanceFormVehicleId(null);
+      setIsMaintenanceFormOpen(false);
+      loadData();
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao registrar manutenção');
+      throw err;
+    }
+  };
 
   if (isLoading) {
     return (
@@ -102,7 +161,7 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
             <option value="maintenance">Em Manutenção</option>
             <option value="inactive">Inativos</option>
           </select>
-          <Button variant="success" icon={Plus}>
+          <Button variant="success" icon={Plus} onClick={openNewForm}>
             Novo Veículo
           </Button>
         </div>
@@ -117,6 +176,44 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
         maintenanceMap={maintenanceMap}
         searchTerm={searchTerm}
         statusFilter={statusFilter}
+        onEditVehicle={openEditForm}
+        onViewDetails={(v) => v?.id && setDetailVehicle(v)}
+        onNewLog={(v) => {
+          if (v?.id) {
+            setMaintenanceFormVehicleId(v.id);
+            setIsMaintenanceFormOpen(true);
+          }
+        }}
+      />
+
+      {/* Vehicle Form Modal - key força remontagem e defaultValues corretos ao editar */}
+      <VehicleForm
+        key={editingVehicle?.id ?? 'new'}
+        isOpen={isFormOpen}
+        onClose={closeForm}
+        onSubmit={editingVehicle ? handleEditVehicle : handleCreateVehicle}
+        vehicle={editingVehicle}
+      />
+
+      {/* Modal de detalhes do veículo */}
+      <VehicleDetailModal
+        vehicle={detailVehicle}
+        lastMaintenance={detailVehicle ? maintenanceMap.get(detailVehicle.id) : undefined}
+        isOpen={!!detailVehicle}
+        onClose={() => setDetailVehicle(null)}
+      />
+
+      {/* Novo Log (registro de manutenção) - key força veículo selecionado ao abrir do card */}
+      <MaintenanceForm
+        key={maintenanceFormVehicleId ?? 'none'}
+        isOpen={isMaintenanceFormOpen}
+        onClose={() => {
+          setMaintenanceFormVehicleId(null);
+          setIsMaintenanceFormOpen(false);
+        }}
+        onSubmit={handleSubmitMaintenance}
+        vehicles={vehicles}
+        selectedVehicleId={maintenanceFormVehicleId ?? undefined}
       />
     </div>
   );

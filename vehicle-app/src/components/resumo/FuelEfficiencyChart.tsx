@@ -1,16 +1,42 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-  LineChart,
-  Line,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { mockFuelEfficiencyData } from '../../data/resumoMockData';
+import { vehicleApi } from '@/services/vehicleApi';
+import type { FuelStats } from '@/types/vehicle';
 
 export const FuelEfficiencyChart: React.FC = () => {
+  const [fuelStats, setFuelStats] = useState<FuelStats | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true);
+      try {
+        const data = await vehicleApi.getFuelStats();
+        if (!cancelled) setFuelStats(data);
+      } catch {
+        if (!cancelled) setFuelStats(null);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    load();
+    return () => { cancelled = true; };
+  }, []);
+
+  const chartData = (fuelStats?.vehicleRanking ?? []).map((v) => ({
+    name: `${v.plate}`,
+    kmPerLiter: v.kmPerLiter,
+  }));
+
   return (
     <div className="bg-white p-6 rounded-xl shadow-card border border-gray-200">
       <div className="flex items-center justify-between mb-6">
@@ -24,46 +50,61 @@ export const FuelEfficiencyChart: React.FC = () => {
       </div>
 
       <div className="h-64">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={mockFuelEfficiencyData} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="5 5" stroke="#E5E7EB" vertical={false} />
-            <XAxis
-              dataKey="week"
-              tick={{ fontSize: 11, fill: '#6B7280' }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <YAxis
-              domain={[1.5, 3.0]}
-              tick={{ fontSize: 11, fill: '#6B7280' }}
-              axisLine={false}
-              tickLine={false}
-              tickFormatter={(v: number) => `${v.toFixed(1)}`}
-              width={40}
-            />
-            <Tooltip
-              formatter={(value: number | undefined) => [
-                value != null ? `${value.toFixed(1)} km/L` : '-',
-                'Média',
-              ]}
-              contentStyle={{
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #E5E7EB',
-                borderRadius: '8px',
-                fontSize: '12px',
-              }}
-              labelStyle={{ color: '#6B7280' }}
-            />
-            <Line
-              type="monotone"
-              dataKey="avg"
-              stroke="#10B981"
-              strokeWidth={3}
-              dot={{ r: 4, fill: '#10B981', stroke: '#FFFFFF', strokeWidth: 2 }}
-              activeDot={{ r: 6, fill: '#10B981', stroke: '#FFFFFF', strokeWidth: 2 }}
-            />
-          </LineChart>
-        </ResponsiveContainer>
+        {loading ? (
+          <div className="h-full w-full flex items-center justify-center">
+            <div className="animate-pulse space-y-3 w-full">
+              <div className="h-4 bg-gray-200 rounded w-3/4 mx-auto" />
+              <div className="h-40 bg-gray-100 rounded w-full" />
+              <div className="h-4 bg-gray-200 rounded w-1/2 mx-auto" />
+            </div>
+          </div>
+        ) : chartData.length === 0 ? (
+          <div className="h-full w-full flex items-center justify-center text-gray-400 text-sm">
+            Sem dados de eficiência disponíveis
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="5 5" stroke="#E5E7EB" vertical={false} />
+              <XAxis
+                dataKey="name"
+                tick={{ fontSize: 10, fill: '#6B7280' }}
+                axisLine={false}
+                tickLine={false}
+                interval={0}
+                angle={-30}
+                textAnchor="end"
+                height={50}
+              />
+              <YAxis
+                tick={{ fontSize: 11, fill: '#6B7280' }}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={(v: number) => `${v.toFixed(1)}`}
+                width={40}
+              />
+              <Tooltip
+                formatter={(value: number | undefined) => [
+                  value != null ? `${value.toFixed(1)} km/L` : '-',
+                  'Eficiência',
+                ]}
+                contentStyle={{
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #E5E7EB',
+                  borderRadius: '8px',
+                  fontSize: '12px',
+                }}
+                labelStyle={{ color: '#6B7280' }}
+              />
+              <Bar
+                dataKey="kmPerLiter"
+                fill="#10B981"
+                radius={[4, 4, 0, 0]}
+                maxBarSize={40}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </div>
     </div>
   );

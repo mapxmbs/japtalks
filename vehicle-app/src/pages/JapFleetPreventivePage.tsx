@@ -1,8 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { getToken } from '@japhub/shared';
 import { apiUrl } from '@japhub/shared';
-import { Wrench, Calendar } from 'lucide-react';
+import { Wrench, Calendar, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { Button } from '../components/ui/Button';
+import { PreventivePlanForm } from '../components/preventive/PreventivePlanForm';
+import { vehicleApi } from '../services/vehicleApi';
+import { PreventivePlanFormData } from '../types/vehicle';
 
 interface NextDueItem {
   plan: {
@@ -21,24 +25,38 @@ interface NextDueItem {
 export const JapFleetPreventivePage: React.FC = () => {
   const [nextDue, setNextDue] = useState<NextDueItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const fetchNextDue = useCallback(async () => {
+    try {
+      setLoading(true);
+      const token = getToken();
+      const res = await fetch(apiUrl.preventivePlans.nextDue(), { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error('Erro ao carregar');
+      const json = await res.json();
+      setNextDue(json.data ?? []);
+    } catch (e: any) {
+      toast.error(e?.message || 'Erro ao carregar próximas revisões');
+      setNextDue([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const fetchNextDue = async () => {
-      try {
-        const token = getToken();
-        const res = await fetch(apiUrl.preventivePlans.nextDue(), { headers: { Authorization: `Bearer ${token}` } });
-        if (!res.ok) throw new Error('Erro ao carregar');
-        const json = await res.json();
-        setNextDue(json.data ?? []);
-      } catch (e: any) {
-        toast.error(e?.message || 'Erro ao carregar próximas revisões');
-        setNextDue([]);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchNextDue();
-  }, []);
+  }, [fetchNextDue, refreshKey]);
+
+  const handleCreatePlan = async (data: PreventivePlanFormData) => {
+    try {
+      await vehicleApi.createPreventivePlan(data);
+      toast.success('Plano preventivo criado!');
+      setRefreshKey((k) => k + 1);
+    } catch (e: any) {
+      toast.error(e?.message || 'Erro ao criar plano preventivo');
+    }
+  };
 
   if (loading) {
     return (
@@ -53,9 +71,14 @@ export const JapFleetPreventivePage: React.FC = () => {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-japhub-black">Próximas Revisões</h1>
-        <p className="text-japhub-gray-medium mt-1">Planos preventivos e alertas por km ou tempo</p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-japhub-black">Próximas Revisões</h1>
+          <p className="text-japhub-gray-medium mt-1">Planos preventivos e alertas por km ou tempo</p>
+        </div>
+        <Button variant="success" icon={Plus} onClick={() => setIsFormOpen(true)}>
+          Novo Plano
+        </Button>
       </div>
       {nextDue.length === 0 ? (
         <div className="rounded-xl border-2 border-neutral-200 bg-white p-8 text-center">
@@ -94,6 +117,12 @@ export const JapFleetPreventivePage: React.FC = () => {
           ))}
         </div>
       )}
+      {/* Form Modal */}
+      <PreventivePlanForm
+        isOpen={isFormOpen}
+        onClose={() => setIsFormOpen(false)}
+        onSubmit={handleCreatePlan}
+      />
     </div>
   );
 };

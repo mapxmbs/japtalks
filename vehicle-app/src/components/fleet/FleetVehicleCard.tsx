@@ -1,11 +1,14 @@
 import React from 'react';
 import { Vehicle, Maintenance } from '@/types/vehicle';
-import { Truck, FileEdit } from 'lucide-react';
+import { Truck, FileEdit, Pencil } from 'lucide-react';
 import { format } from 'date-fns';
 
 interface FleetVehicleCardProps {
   vehicle: Vehicle;
   lastMaintenance?: Maintenance;
+  onEdit?: () => void;
+  onViewDetails?: (vehicle: Vehicle) => void;
+  onNewLog?: (vehicle: Vehicle) => void;
 }
 
 const getStatusConfig = (status: Vehicle['status']) => {
@@ -21,15 +24,23 @@ const getStatusConfig = (status: Vehicle['status']) => {
   }
 };
 
-const calculateHealth = (vehicle: Vehicle, lastMaintenance?: Maintenance): number => {
+/**
+ * Calcula saúde do veículo no cliente a partir de vehicle + última manutenção
+ * (dados de listVehicles e listMaintenances).
+ * Retorna null quando não há dados suficientes (ex.: sem última manutenção válida) → exibir "N/A".
+ */
+export const calculateHealth = (vehicle: Vehicle, lastMaintenance?: Maintenance): number | null => {
   if (vehicle.status === 'inactive') return 50;
   if (vehicle.status === 'maintenance') return 35;
 
-  if (!lastMaintenance) return 60;
+  if (!lastMaintenance?.date) return null;
+  const dateMs = new Date(lastMaintenance.date).getTime();
+  if (Number.isNaN(dateMs)) return null;
 
   const daysSinceMaintenance = Math.floor(
-    (Date.now() - new Date(lastMaintenance.date).getTime()) / (1000 * 60 * 60 * 24)
+    (Date.now() - dateMs) / (1000 * 60 * 60 * 24)
   );
+  if (daysSinceMaintenance < 0 || !Number.isFinite(daysSinceMaintenance)) return null;
 
   if (daysSinceMaintenance <= 30) return 95;
   if (daysSinceMaintenance <= 90) return 80;
@@ -38,7 +49,7 @@ const calculateHealth = (vehicle: Vehicle, lastMaintenance?: Maintenance): numbe
   return 30;
 };
 
-const getHealthColor = (health: number): string => {
+export const getHealthColor = (health: number): string => {
   if (health >= 70) return 'bg-green-500';
   if (health >= 40) return 'bg-yellow-500';
   return 'bg-red-500';
@@ -47,10 +58,13 @@ const getHealthColor = (health: number): string => {
 export const FleetVehicleCard: React.FC<FleetVehicleCardProps> = ({
   vehicle,
   lastMaintenance,
+  onEdit,
+  onViewDetails,
+  onNewLog,
 }) => {
   const statusConfig = getStatusConfig(vehicle.status);
   const health = calculateHealth(vehicle, lastMaintenance);
-  const healthColor = getHealthColor(health);
+  const healthColor = health !== null ? getHealthColor(health) : 'bg-gray-300';
 
   const lastRevisionText = lastMaintenance
     ? format(new Date(lastMaintenance.date), 'dd/MM/yyyy')
@@ -96,27 +110,53 @@ export const FleetVehicleCard: React.FC<FleetVehicleCardProps> = ({
 
         {/* Health Bar */}
         <div className="mt-2">
-          <div className="w-full bg-gray-200 rounded-full h-1.5 mb-1">
-            <div
-              className={`${healthColor} h-1.5 rounded-full transition-all`}
-              style={{ width: `${health}%` }}
-            />
-          </div>
-          <div className="flex justify-between text-xs text-gray-500">
-            <span>Saúde do veículo</span>
-            <span>{health}%</span>
-          </div>
+          {health !== null ? (
+            <>
+              <div className="w-full bg-gray-200 rounded-full h-1.5 mb-1">
+                <div
+                  className={`${healthColor} h-1.5 rounded-full transition-all`}
+                  style={{ width: `${health}%` }}
+                />
+              </div>
+              <div className="flex justify-between text-xs text-gray-500">
+                <span>Saúde do veículo</span>
+                <span>{health}%</span>
+              </div>
+            </>
+          ) : (
+            <div className="flex justify-between text-xs text-gray-500">
+              <span>Saúde do veículo</span>
+              <span className="text-gray-400">N/A</span>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Footer */}
       <div className="border-t border-gray-100 p-3 bg-gray-50 rounded-b-xl flex gap-2">
-        <button className="flex-1 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 py-2 rounded text-sm font-medium transition">
+        <button
+          type="button"
+          onClick={() => vehicle?.id && onViewDetails?.(vehicle)}
+          className="flex-1 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 py-2 rounded text-sm font-medium transition"
+        >
           Ver Detalhes
         </button>
-        <button className="flex-1 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 py-2 rounded text-sm font-medium transition flex items-center justify-center gap-1">
+        <button
+          type="button"
+          onClick={() => vehicle?.id && onNewLog?.(vehicle)}
+          className="flex-1 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 py-2 rounded text-sm font-medium transition flex items-center justify-center gap-1"
+        >
           <FileEdit className="w-3.5 h-3.5" /> Novo Log
         </button>
+        {onEdit && (
+          <button
+            onClick={onEdit}
+            className="bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 py-2 px-3 rounded text-sm font-medium transition flex items-center justify-center"
+            title="Editar veículo"
+          >
+            <Pencil className="w-3.5 h-3.5" />
+          </button>
+        )}
       </div>
     </div>
   );

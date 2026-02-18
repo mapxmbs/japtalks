@@ -5,23 +5,23 @@ import { logger } from '../../utils/logger';
 export interface CreatePreventivePlanInput {
   vehicleId: string;
   description: string;
-  intervalKm?: number;
-  intervalMonths?: number;
-  lastKm?: number;
-  lastDate?: Date;
-  nextDueKm?: number;
-  nextDueDate?: Date;
+  intervalKm?: number | undefined;
+  intervalMonths?: number | undefined;
+  lastKm?: number | undefined;
+  lastDate?: Date | undefined;
+  nextDueKm?: number | undefined;
+  nextDueDate?: Date | undefined;
 }
 
 export interface UpdatePreventivePlanInput {
-  description?: string;
-  intervalKm?: number | null;
-  intervalMonths?: number | null;
-  lastKm?: number | null;
-  lastDate?: Date | null;
-  nextDueKm?: number | null;
-  nextDueDate?: Date | null;
-  isActive?: boolean;
+  description?: string | undefined;
+  intervalKm?: number | null | undefined;
+  intervalMonths?: number | null | undefined;
+  lastKm?: number | null | undefined;
+  lastDate?: Date | null | undefined;
+  nextDueKm?: number | null | undefined;
+  nextDueDate?: Date | null | undefined;
+  isActive?: boolean | undefined;
 }
 
 export class PreventiveService {

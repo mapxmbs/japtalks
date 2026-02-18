@@ -17,6 +17,19 @@ export const JapFleetMapPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
 
+  const refreshLocations = React.useCallback(async () => {
+    try {
+      const locationsData = await fetchLocations();
+      const locMap = new Map<string, LocationItem>();
+      for (const loc of locationsData) {
+        locMap.set(loc.vehicleId, loc);
+      }
+      setLocations(locMap);
+    } catch {
+      setLocations(new Map());
+    }
+  }, []);
+
   useEffect(() => {
     const loadData = async () => {
       setIsLoading(true);
@@ -68,6 +81,7 @@ export const JapFleetMapPage: React.FC = () => {
         onSearchChange={setSearchTerm}
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
+        onRefreshLocations={refreshLocations}
       />
       <MapView
         vehicles={vehicles}

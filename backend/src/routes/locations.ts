@@ -1,9 +1,52 @@
 import express, { Request, Response } from 'express';
 import { authenticateToken } from '../middleware/auth';
 import { LocationService } from '../services/vehicle/locationService';
+import { TrackerIntegration } from '../services/vehicle/trackerIntegration';
+import { VehicleService } from '../services/vehicle/vehicleService';
 
 const router = express.Router();
 
+// POST /api/vehicle-locations/webhook/tracker — Webhook de rastreador GPS (sem JWT, usa API key)
+const TRACKER_API_KEY = process.env['TRACKER_API_KEY'] || '';
+
+router.post('/webhook/tracker', async (req: Request, res: Response) => {
+  try {
+    const apiKey = req.headers['x-api-key'] as string;
+    if (!TRACKER_API_KEY || apiKey !== TRACKER_API_KEY) {
+      return res.status(401).json({ success: false, message: 'API key inválida ou não configurada' });
+    }
+    const result = await TrackerIntegration.receiveWebhook(req.body);
+    const status = result.success ? 201 : 400;
+    return res.status(status).json({ success: result.success, message: result.message });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao processar webhook' });
+  }
+});
+
+// POST /api/vehicle-locations/driver — Envio de localização pelo motorista (sem login, usa token no body)
+router.post('/driver', async (req: Request, res: Response) => {
+  try {
+    const { token, lat, lng } = req.body;
+    if (!token || lat == null || lng == null) {
+      return res.status(400).json({ success: false, message: 'token, lat e lng são obrigatórios' });
+    }
+    const vehicle = await VehicleService.getVehicleByLocationLinkToken(String(token).trim());
+    if (!vehicle) {
+      return res.status(404).json({ success: false, message: 'Link inválido ou expirado' });
+    }
+    const loc = await LocationService.createOne({
+      vehicleId: vehicle.id,
+      lat: Number(lat),
+      lng: Number(lng),
+      source: 'mobile',
+    });
+    return res.status(201).json({ success: true, data: loc, message: 'Localização enviada com sucesso' });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao registrar localização' });
+  }
+});
+
+// Rotas autenticadas abaixo
 router.use(authenticateToken);
 
 router.get('/latest', async (_req: Request, res: Response) => {

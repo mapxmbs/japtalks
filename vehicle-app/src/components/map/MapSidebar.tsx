@@ -1,7 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Vehicle } from '@/types/vehicle';
 import { MapVehicleCard, LocationItem } from './MapVehicleCard';
-import { Search, Truck } from 'lucide-react';
+import { Search, Truck, MapPin, RefreshCw, Link2, Copy } from 'lucide-react';
+import { vehicleApi } from '@/services/vehicleApi';
+import toast from 'react-hot-toast';
 
 interface MapSidebarProps {
   vehicles: Vehicle[];
@@ -12,6 +14,7 @@ interface MapSidebarProps {
   onSearchChange: (value: string) => void;
   statusFilter: string;
   onStatusFilterChange: (value: string) => void;
+  onRefreshLocations?: () => Promise<void>;
 }
 
 export const MapSidebar: React.FC<MapSidebarProps> = ({
@@ -23,7 +26,93 @@ export const MapSidebar: React.FC<MapSidebarProps> = ({
   onSearchChange,
   statusFilter,
   onStatusFilterChange,
+  onRefreshLocations,
 }) => {
+  const [testVehicleId, setTestVehicleId] = useState<string>('');
+  const [isSendingLocation, setIsSendingLocation] = useState(false);
+  const [driverLinkVehicleId, setDriverLinkVehicleId] = useState<string>('');
+  const [driverLinkUrl, setDriverLinkUrl] = useState<string>('');
+  const [isLoadingLink, setIsLoadingLink] = useState(false);
+
+  const vehiclesForTest = useMemo(() => {
+    const list = [...vehicles];
+    const celular = list.find((v) => v.plate.toUpperCase() === 'CELULAR');
+    if (celular) {
+      const rest = list.filter((v) => v.id !== celular.id);
+      return [celular, ...rest];
+    }
+    return list;
+  }, [vehicles]);
+
+  const handleGetDriverLink = async () => {
+    if (!driverLinkVehicleId) {
+      toast.error('Selecione um veículo');
+      return;
+    }
+    setIsLoadingLink(true);
+    setDriverLinkUrl('');
+    try {
+      const { url } = await vehicleApi.getLocationLink(driverLinkVehicleId);
+      setDriverLinkUrl(url);
+      toast.success('Link copiado para a área de transferência');
+      if (url && navigator.clipboard?.writeText) navigator.clipboard.writeText(url);
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao obter link');
+    } finally {
+      setIsLoadingLink(false);
+    }
+  };
+
+  const handleCopyDriverLink = () => {
+    if (!driverLinkUrl) return;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(driverLinkUrl);
+      toast.success('Link copiado');
+    }
+  };
+
+  const handleSendMyLocation = async () => {
+    if (!testVehicleId) {
+      toast.error('Selecione um veículo para teste');
+      return;
+    }
+    if (!navigator.geolocation) {
+      toast.error('Geolocalização não disponível neste navegador');
+      return;
+    }
+    if (!window.isSecureContext) {
+      toast.error('Localização só funciona em HTTPS ou localhost');
+      return;
+    }
+    setIsSendingLocation(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        try {
+          await vehicleApi.sendVehicleLocation(
+            testVehicleId,
+            position.coords.latitude,
+            position.coords.longitude,
+            'mobile'
+          );
+          toast.success('Localização enviada! O mapa será atualizado.');
+          await onRefreshLocations?.();
+        } catch (err: any) {
+          toast.error(err?.message || 'Erro ao enviar localização');
+        } finally {
+          setIsSendingLocation(false);
+        }
+      },
+      (err) => {
+        setIsSendingLocation(false);
+        if (err.code === 1) toast.error('Permissão de localização negada');
+        else if (err.code === 2) toast.error('Posição indisponível');
+        else if (err.code === 3) toast.error('Tempo esgotado ao obter localização');
+        else toast.error('Erro ao obter localização');
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  };
+
   const counts = useMemo(() => {
     const total = vehicles.length;
     const active = vehicles.filter((v) => v.status === 'active').length;
@@ -87,6 +176,107 @@ export const MapSidebar: React.FC<MapSidebarProps> = ({
             </button>
           ))}
         </div>
+      </div>
+
+      {/* Teste de localização */}
+      <div className="p-4 border-b border-gray-200 bg-green-50/50">
+        <h3 className="text-sm font-semibold text-gray-800 flex items-center gap-2 mb-2">
+          <MapPin className="w-4 h-4 text-green-600" />
+          Teste de localização
+        </h3>
+        <p className="text-xs text-gray-600 mb-3">
+          Use um veículo de teste (ex.: CELULAR). No celular, permita o acesso à localização para enviar sua posição ao mapa.
+        </p>
+        <select
+          value={testVehicleId}
+          onChange={(e) => setTestVehicleId(e.target.value)}
+          className="w-full mb-2 px-3 py-2 border border-gray-200 rounded-md text-sm bg-white text-gray-900 focus:ring-2 focus:ring-green-500 focus:border-transparent"
+        >
+          <option value="">Selecione o veículo para teste</option>
+          {vehiclesForTest.map((v) => (
+            <option key={v.id} value={v.id}>
+              {v.plate} – {v.brand} {v.model}
+              {v.plate.toUpperCase() === 'CELULAR' ? ' (recomendado)' : ''}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={handleSendMyLocation}
+          disabled={isSendingLocation || !testVehicleId}
+          className="w-full py-2 px-3 rounded-md text-sm font-medium bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        >
+          {isSendingLocation ? (
+            'Obtendo localização...'
+          ) : (
+            <>
+              <MapPin className="w-4 h-4" />
+              Enviar minha localização agora
+            </>
+          )}
+        </button>
+        {onRefreshLocations && (
+          <button
+            type="button"
+            onClick={() => onRefreshLocations()}
+            className="w-full mt-2 py-1.5 px-3 rounded-md text-xs font-medium text-gray-600 bg-white border border-gray-200 hover:bg-gray-50 flex items-center justify-center gap-1"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Atualizar localizações
+          </button>
+        )}
+        {!window.isSecureContext && (
+          <p className="text-xs text-amber-700 mt-2">Localização requer HTTPS ou localhost.</p>
+        )}
+      </div>
+
+      {/* Link para motorista */}
+      <div className="p-4 border-b border-gray-200 bg-blue-50/50">
+        <h3 className="text-sm font-semibold text-gray-800 flex items-center gap-2 mb-2">
+          <Link2 className="w-4 h-4 text-blue-600" />
+          Link para motorista
+        </h3>
+        <p className="text-xs text-gray-600 mb-3">
+          Gere um link único para o motorista enviar a localização sem precisar acessar o sistema.
+        </p>
+        <select
+          value={driverLinkVehicleId}
+          onChange={(e) => { setDriverLinkVehicleId(e.target.value); setDriverLinkUrl(''); }}
+          className="w-full mb-2 px-3 py-2 border border-gray-200 rounded-md text-sm bg-white text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        >
+          <option value="">Selecione o veículo</option>
+          {vehicles.map((v) => (
+            <option key={v.id} value={v.id}>
+              {v.plate} – {v.brand} {v.model}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={handleGetDriverLink}
+          disabled={isLoadingLink || !driverLinkVehicleId}
+          className="w-full py-2 px-3 rounded-md text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {isLoadingLink ? 'Gerando...' : 'Obter link e copiar'}
+        </button>
+        {driverLinkUrl && (
+          <div className="mt-3 flex gap-2">
+            <input
+              type="text"
+              readOnly
+              value={driverLinkUrl}
+              className="flex-1 min-w-0 px-2 py-1.5 text-xs border border-gray-200 rounded bg-white text-gray-700"
+            />
+            <button
+              type="button"
+              onClick={handleCopyDriverLink}
+              className="p-1.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-gray-600"
+              title="Copiar"
+            >
+              <Copy className="w-4 h-4" />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Vehicle List */}
