@@ -54,6 +54,7 @@ model User {
   maintenancesPerformed      Maintenance[]             @relation("MaintenancePerformedBy")
   vehicleCheckIns           VehicleCheckIn[]          @relation("CheckInUser")
   vehicleInspections        VehicleInspection[]       @relation("InspectionUser")
+  vehicleAlertsResolved     VehicleAlert[]            @relation("VehicleAlertResolver")
 
   @@map("users")
 }
@@ -867,21 +868,22 @@ model GovernanceRequest {
 // ===== VEHICLE MAINTENANCE MODULE =====
 
 model Vehicle {
-  id             String   @id @default(uuid())
-  plate          String   @unique // Placa do veículo
-  brand          String // Marca
-  model          String // Modelo
-  year           Int // Ano
-  color          String? // Cor
-  chassisNumber  String?  @unique @map("chassis_number") // Número do chassi
-  renavam        String?  @unique // RENAVAM
-  fuelType       String?  @map("fuel_type") // Tipo de combustível (gasolina, diesel, flex, elétrico)
-  currentMileage Decimal? @map("current_mileage") @db.Decimal(10, 2) // Quilometragem atual
-  departmentId   String?  @map("department_id") // Departamento responsável
-  isActive       Boolean  @default(true) @map("is_active")
-  notes          String? // Observações gerais
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  id                  String   @id @default(uuid())
+  plate               String   @unique // Placa do veículo
+  brand               String // Marca
+  model               String // Modelo
+  year                Int // Ano
+  color               String? // Cor
+  chassisNumber       String?  @unique @map("chassis_number") // Número do chassi
+  renavam             String?  @unique // RENAVAM
+  fuelType            String?  @map("fuel_type") // Tipo de combustível (gasolina, diesel, flex, elétrico)
+  currentMileage      Decimal? @map("current_mileage") @db.Decimal(10, 2) // Quilometragem atual
+  departmentId        String?  @map("department_id") // Departamento responsável
+  isActive            Boolean  @default(true) @map("is_active")
+  notes               String? // Observações gerais
+  locationLinkToken   String?  @unique @map("location_link_token") // Token para link "Enviar localização" (motorista sem login)
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
 
   // Relacionamentos
   department        Department?       @relation("VehicleDepartment", fields: [departmentId], references: [id], onDelete: SetNull)
@@ -891,6 +893,7 @@ model Vehicle {
   preventivePlans   PreventivePlan[]
   checkIns          VehicleCheckIn[]
   inspections       VehicleInspection[]
+  alerts            VehicleAlert[]
 
   @@index([plate])
   @@index([departmentId])
@@ -1052,6 +1055,31 @@ model PreventivePlan {
 
   @@index([vehicleId])
   @@map("preventive_plans")
+}
+
+// JapFleet: Alertas de veículos (preventivos vencidos, manutenções atrasadas, garantias expirando)
+model VehicleAlert {
+  id          String   @id @default(uuid())
+  alertType   String   @map("alert_type") // 'preventive_overdue', 'maintenance_overdue', 'warranty_expiring'
+  vehicleId   String?  @map("vehicle_id")
+  referenceId String?  @map("reference_id") // ID do plano/manutenção/garantia relacionado
+  severity    String   @default("warning") // 'danger', 'warning', 'info'
+  title       String
+  description String
+  isResolved  Boolean  @default(false) @map("is_resolved")
+  resolvedBy  String?  @map("resolved_by")
+  resolvedAt  DateTime? @map("resolved_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Relacionamentos
+  vehicle Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  resolver User?  @relation("VehicleAlertResolver", fields: [resolvedBy], references: [id], onDelete: SetNull)
+
+  @@index([vehicleId])
+  @@index([alertType])
+  @@index([isResolved])
+  @@index([createdAt])
+  @@map("vehicle_alerts")
 }
 
 // JapFleet Mobile: Check-in de veículos
