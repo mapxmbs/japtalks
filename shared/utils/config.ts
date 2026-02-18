@@ -132,6 +132,10 @@ export const APP_CONFIG = {
   
   // Google OAuth
   GOOGLE_CLIENT_ID: getEnvVar('VITE_GOOGLE_CLIENT_ID', 'REACT_APP_GOOGLE_CLIENT_ID', ''),
+
+  // Feature Flags
+  /** V2 é o padrão. Definir VITE_TABLE_V2_ENABLED=false para forçar V1. */
+  TABLE_V2_ENABLED: getEnvVar('VITE_TABLE_V2_ENABLED', 'REACT_APP_TABLE_V2_ENABLED', 'true') === 'true',
 };
 
 /**

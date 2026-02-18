@@ -238,17 +238,17 @@ class DashboardApiService {
   }
 
   /**
-   * Aprova ou rejeita uma submissão
+   * Aprova ou rejeita uma submissão.
+   * Nota: O approverId é obtido automaticamente do token no backend,
+   * não é necessário enviar pelo body (e não deve ser enviado para evitar spoofing).
    */
-  async approveSubmission(submissionId: string, approved: boolean, comments?: string, approverId?: string): Promise<void> {
+  async approveSubmission(submissionId: string, approved: boolean, comments?: string): Promise<void> {
     const endpoint = approved 
       ? `/submissions/${submissionId}/approve`
       : `/submissions/${submissionId}/reject`;
     
-    const body = JSON.stringify({ 
-      comments,
-      approverId: approverId || 'admin_001' // Em produção, pegar do auth context
-    });
+    // O backend extrai o userId do token de autenticação automaticamente
+    const body = JSON.stringify({ comments });
     
     return this.makeRequest<void>(endpoint, {
       method: 'POST',

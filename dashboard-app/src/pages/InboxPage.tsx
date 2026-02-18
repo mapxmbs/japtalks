@@ -7,8 +7,7 @@ import { DropdownButton } from '../components/ui/Dropdown'
 import { LoadingSpinner, ErrorToast, useErrorToast } from '@japhub/shared'
 import { FormSubmission } from '../types/form'
 import { dashboardApi } from '../services/dashboardApi'
-import { mapUserToApproverId } from '../utils/approverMapping'
-import { requiresApproval, isApprover, getApprovers } from '../utils/approvalHelpers'
+import { requiresApproval, getApprovers } from '../utils/approvalHelpers'
 import { mapSubmissionDataToLabels } from '../utils/fieldMapping'
 import { toast } from 'react-hot-toast'
 import { 
@@ -207,22 +206,16 @@ export const InboxPage: React.FC = () => {
 
   const handleApprove = async (id: string, comments?: string) => {
     try {
-      // Mapear usuário logado para ID de aprovador mockado
-      const approverId = mapUserToApproverId(user);
-      
       // Debug: mostrar informações
       const submission = submissions.find(s => s.id === id);
       console.log('🔍 Tentando aprovar:', {
         submissionId: id,
         userEmail: user?.email,
         userRole: user?.role,
-        approverId,
         formId: submission?.formId,
         formTitle: submission?.form?.title,
-        form: submission?.form,  // ✨ Ver objeto completo
         requiresApproval: requiresApproval(submission?.form),
         approvers: getApprovers(submission?.form),
-        isInApproversList: isApprover(submission?.form, approverId)
       });
       
       // Verificação adicional
@@ -231,11 +224,12 @@ export const InboxPage: React.FC = () => {
         console.log('📋 Dados do formulário:', submission?.form);
       }
       
-      await dashboardApi.approveSubmission(id, true, comments, approverId)
+      // O backend obtém o ID do aprovador automaticamente do token
+      await dashboardApi.approveSubmission(id, true, comments)
       console.log('✅ [InboxPage] Aprovação bem-sucedida! Recarregando...');
       
       // Mostrar toast de sucesso
-      toast.success('✅ Submissão aprovada com sucesso!', {
+      toast.success('Submissão aprovada com sucesso!', {
         duration: 3000,
         position: 'top-right'
       });
@@ -251,10 +245,9 @@ export const InboxPage: React.FC = () => {
       console.error('❌ Erro ao aprovar:', error);
       // Mostrar erro específico se for problema de permissão
       if (error.message?.includes('permissão')) {
-        const approverId = mapUserToApproverId(user);
         const submission = submissions.find(s => s.id === id);
         showError({
-          message: `Você não tem permissão. Seu ID: ${approverId}. Aprovadores: ${submission?.form?.approvalWorkflow?.approvers?.join(', ')}`,
+          message: `Você não tem permissão para aprovar. Aprovadores: ${submission?.form?.approvalWorkflow?.approvers?.join(', ') || 'não configurado'}`,
           type: 'error'
         })
       } else {
@@ -265,20 +258,17 @@ export const InboxPage: React.FC = () => {
 
   const handleReject = async (id: string, comments?: string) => {
     try {
-      // Mapear usuário logado para ID de aprovador mockado
-      const approverId = mapUserToApproverId(user);
-      
       console.log('🔍 Tentando rejeitar:', {
         submissionId: id,
         userEmail: user?.email,
-        approverId
       });
       
-      await dashboardApi.approveSubmission(id, false, comments, approverId)
+      // O backend obtém o ID do aprovador automaticamente do token
+      await dashboardApi.approveSubmission(id, false, comments)
       console.log('✅ [InboxPage] Rejeição bem-sucedida! Recarregando...');
       
       // Mostrar toast de sucesso
-      toast.success('✅ Submissão rejeitada', {
+      toast.success('Submissão rejeitada', {
         duration: 3000,
         position: 'top-right'
       });
@@ -294,9 +284,8 @@ export const InboxPage: React.FC = () => {
       console.error('❌ Erro ao rejeitar:', error);
       // Mostrar erro específico se for problema de permissão
       if (error.message?.includes('permissão')) {
-        const approverId = mapUserToApproverId(user);
         showError({
-          message: `Você não tem permissão para rejeitar. Seu ID: ${approverId}`,
+          message: 'Você não tem permissão para rejeitar esta submissão',
           type: 'error'
         })
       } else {
@@ -359,8 +348,6 @@ export const InboxPage: React.FC = () => {
   const handleBulkApprove = async () => {
     if (selectedIds.size === 0) return
     try {
-      const approverId = mapUserToApproverId(user);
-      
       // Filtrar apenas submissões que requerem aprovação
       const submissionsToApprove = submissions.filter(sub => 
         selectedIds.has(sub.id) && 
@@ -375,13 +362,27 @@ export const InboxPage: React.FC = () => {
         return;
       }
       
+      // O backend obtém o ID do aprovador automaticamente do token
+      let successCount = 0;
+      let failCount = 0;
+      
       for (const submission of submissionsToApprove) {
-        await dashboardApi.approveSubmission(submission.id, true, undefined, approverId)
+        try {
+          await dashboardApi.approveSubmission(submission.id, true)
+          successCount++;
+        } catch (err) {
+          failCount++;
+          console.error(`Erro ao aprovar ${submission.id}:`, err);
+        }
       }
       
-      toast.success(`✅ ${submissionsToApprove.length} submissão(ões) aprovada(s)!`, {
-        duration: 3000
-      });
+      if (failCount === 0) {
+        toast.success(`${successCount} submissão(ões) aprovada(s)!`, { duration: 3000 });
+      } else if (successCount === 0) {
+        toast.error('Falha ao aprovar submissões', { duration: 3000 });
+      } else {
+        toast.success(`${successCount} aprovada(s), ${failCount} falha(s)`, { duration: 3000 });
+      }
       
       setSelectedIds(new Set())
       await new Promise(resolve => setTimeout(resolve, 300));
@@ -404,8 +405,6 @@ export const InboxPage: React.FC = () => {
       return
     }
     try {
-      const approverId = mapUserToApproverId(user);
-      
       // Filtrar apenas submissões que requerem aprovação
       const submissionsToReject = submissions.filter(sub => 
         selectedIds.has(sub.id) && 
@@ -420,13 +419,27 @@ export const InboxPage: React.FC = () => {
         return;
       }
       
+      // O backend obtém o ID do aprovador automaticamente do token
+      let successCount = 0;
+      let failCount = 0;
+      
       for (const submission of submissionsToReject) {
-        await dashboardApi.approveSubmission(submission.id, false, undefined, approverId)
+        try {
+          await dashboardApi.approveSubmission(submission.id, false)
+          successCount++;
+        } catch (err) {
+          failCount++;
+          console.error(`Erro ao rejeitar ${submission.id}:`, err);
+        }
       }
       
-      toast.success(`✅ ${submissionsToReject.length} submissão(ões) rejeitada(s)`, {
-        duration: 3000
-      });
+      if (failCount === 0) {
+        toast.success(`${successCount} submissão(ões) rejeitada(s)`, { duration: 3000 });
+      } else if (successCount === 0) {
+        toast.error('Falha ao rejeitar submissões', { duration: 3000 });
+      } else {
+        toast.success(`${successCount} rejeitada(s), ${failCount} falha(s)`, { duration: 3000 });
+      }
       
       setSelectedIds(new Set())
       await new Promise(resolve => setTimeout(resolve, 300));

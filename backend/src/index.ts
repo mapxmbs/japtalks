@@ -29,6 +29,7 @@ import subscriptionsRoutes from './routes/subscriptions';
 import { integrationRoutes } from './routes/integrations';
 import { integrationOAuthRoutes } from './routes/integrations-oauth';
 import jotformRoutes from './routes/jotform';
+import { tableV2Routes } from './routes/tableV2';
 import { prisma } from './lib/prisma';
 
 // Carregar variáveis de ambiente
@@ -73,7 +74,7 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Table-Share-Token'],
   exposedHeaders: ['Authorization']
 }));
 
@@ -197,6 +198,7 @@ app.use('/api/subscriptions', subscriptionsRoutes); // Gestão de Assinaturas
 app.use('/api/integrations', integrationRoutes); // Form Integrations
 app.use('/api/integrations/oauth', integrationOAuthRoutes); // Integration OAuth
 app.use('/api/jotform', jotformRoutes); // JotForm Migration
+app.use('/api/v2', tableV2Routes); // Tabela V2
 
 // Rota de health check
 app.get('/api/health', (_req, res) => {

@@ -18,6 +18,8 @@ export declare const APP_CONFIG: {
     API_TIMEOUT: number;
     API_RETRIES: number;
     GOOGLE_CLIENT_ID: string;
+    /** V2 é o padrão. Definir VITE_TABLE_V2_ENABLED=false para forçar V1. */
+    TABLE_V2_ENABLED: boolean;
 };
 /**
  * Helpers para redirecionamentos entre aplicações

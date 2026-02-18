@@ -7,8 +7,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL") // Obrigatório no Prisma 5.22.0
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // Pooler (pgbouncer) para queries normais
+  directUrl = env("DIRECT_URL")   // Conexão direta para migrações
 }
 
 model User {
@@ -54,6 +55,9 @@ model User {
   maintenancesPerformed      Maintenance[]             @relation("MaintenancePerformedBy")
   cards                      Card[]                    @relation("UserCards")
   subscriptions              Subscription[]            @relation("UserSubscriptions")
+  tableAccess                FormTableAccess[]         @relation("UserTableAccess")
+  tableAccessCreated         FormTableAccess[]         @relation("TableAccessCreator")
+  tableShareLinksCreated     FormTableShareLink[]      @relation("TableShareLinkCreator")
 
   @@map("users")
 }
@@ -94,6 +98,8 @@ model Form {
   workflows       ApprovalWorkflow[]
   formPermissions FormPermission[]   @relation("FormPermissions")
   integrations    FormIntegration[]
+  tableAccess     FormTableAccess[]  @relation("FormTableAccessEntries")
+  tableShareLinks FormTableShareLink[] @relation("FormTableShareLinks")
 
   @@map("forms")
 }
@@ -1102,4 +1108,47 @@ model ExchangeRateHistory {
   @@index([subscriptionId])
   @@index([date])
   @@map("exchange_rate_history")
+}
+
+// ============================================================================
+// Tabela V2 - ACL e Share Links
+// ============================================================================
+
+// ACL por usuário para tabelas de formulário (Viewer/Editor/Admin)
+model FormTableAccess {
+  id        String   @id @default(uuid())
+  formId    String   @map("form_id")
+  userId    String   @map("user_id")
+  role      String   @default("viewer") // 'viewer' | 'editor' | 'admin'
+  createdBy String   @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  form      Form @relation("FormTableAccessEntries", fields: [formId], references: [id], onDelete: Cascade)
+  user      User @relation("UserTableAccess", fields: [userId], references: [id], onDelete: Cascade)
+  creator   User @relation("TableAccessCreator", fields: [createdBy], references: [id])
+
+  @@unique([formId, userId])
+  @@index([formId])
+  @@index([userId])
+  @@map("form_table_access")
+}
+
+// Links de compartilhamento para tabelas de formulário
+model FormTableShareLink {
+  id        String    @id @default(uuid())
+  formId    String    @map("form_id")
+  role      String    @default("viewer") // 'viewer' | 'editor' | 'admin'
+  tokenHash String    @map("token_hash")
+  createdBy String    @map("created_by")
+  expiresAt DateTime? @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  form    Form @relation("FormTableShareLinks", fields: [formId], references: [id], onDelete: Cascade)
+  creator User @relation("TableShareLinkCreator", fields: [createdBy], references: [id])
+
+  @@index([formId])
+  @@index([tokenHash])
+  @@map("form_table_share_links")
 }

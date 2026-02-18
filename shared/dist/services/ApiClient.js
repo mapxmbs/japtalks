@@ -87,8 +87,19 @@ export class ApiClient {
      * Cria configuração de fetch com timeout
      */
     async createFetchConfig(config) {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), this.config.timeout);
+        // Se um signal externo foi fornecido, usar ele. Caso contrário, criar um novo para timeout
+        let signal;
+        let timeoutId = null;
+        if (config.signal) {
+            // Usar signal externo (permite cancelamento externo)
+            signal = config.signal;
+        }
+        else {
+            // Criar novo controller apenas para timeout
+            const controller = new AbortController();
+            timeoutId = setTimeout(() => controller.abort(), this.config.timeout);
+            signal = controller.signal;
+        }
         const headers = {
             ...this.config.defaultHeaders,
             ...config.headers
@@ -116,7 +127,7 @@ export class ApiClient {
             method: config.method,
             headers,
             body: config.body ? JSON.stringify(config.body) : undefined,
-            signal: controller.signal
+            signal
         };
     }
     /**
@@ -125,11 +136,39 @@ export class ApiClient {
     async processResponse(response, endpoint) {
         clearTimeout(this.config.timeout);
         if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
+            let errorData = {};
+            const contentType = response.headers.get('content-type');
+            try {
+                if (contentType && contentType.includes('application/json')) {
+                    errorData = await response.json();
+                }
+                else {
+                    const text = await response.text();
+                    if (text) {
+                        try {
+                            errorData = JSON.parse(text);
+                        }
+                        catch {
+                            errorData = { message: text || `HTTP ${response.status}` };
+                        }
+                    }
+                    else {
+                        errorData = { message: `HTTP ${response.status}: ${response.statusText}` };
+                    }
+                }
+            }
+            catch (parseError) {
+                errorData = { message: `HTTP ${response.status}: ${response.statusText}` };
+            }
             const error = new Error(errorData.message || `HTTP ${response.status}`);
             error.status = response.status;
             error.response = { data: errorData };
             throw error;
+        }
+        const contentType = response.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) {
+            const text = await response.text();
+            throw new Error(`Resposta não é JSON válido: ${text.substring(0, 100)}`);
         }
         const data = await response.json();
         if (!data.success) {
