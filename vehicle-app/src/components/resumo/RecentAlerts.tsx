@@ -1,43 +1,144 @@
-import React from 'react';
-import { AlertTriangle, Fuel } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { AlertTriangle, Fuel, Info, Check, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { mockAlerts } from '../../data/resumoMockData';
+import { vehicleApi } from '@/services/vehicleApi';
+import type { Alert } from '@/types/vehicle';
+import toast from 'react-hot-toast';
 
 const alertConfig: Record<string, { bg: string; text: string; icon: LucideIcon }> = {
   danger: { bg: 'bg-red-100', text: 'text-red-600', icon: AlertTriangle },
   warning: { bg: 'bg-yellow-100', text: 'text-yellow-600', icon: Fuel },
+  info: { bg: 'bg-blue-100', text: 'text-blue-600', icon: Info },
 };
 
 export const RecentAlerts: React.FC = () => {
+  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [resolvingIds, setResolvingIds] = useState<Set<string>>(new Set());
+
+  const loadAlerts = async () => {
+    setLoading(true);
+    try {
+      const data = await vehicleApi.getAlerts();
+      setAlerts(data);
+    } catch {
+      setAlerts([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAlerts();
+    // Recarregar alertas a cada 30 segundos
+    const interval = setInterval(loadAlerts, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleResolveAlert = async (alertId: string) => {
+    if (resolvingIds.has(alertId)) return;
+    
+    setResolvingIds((prev) => new Set(prev).add(alertId));
+    try {
+      await vehicleApi.resolveAlert(alertId);
+      toast.success('Alerta marcado como resolvido');
+      // Remover alerta da lista local
+      setAlerts((prev) => prev.filter((a) => a.id !== alertId));
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao resolver alerta');
+    } finally {
+      setResolvingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(alertId);
+        return next;
+      });
+    }
+  };
+
+  const handleResolveAll = async () => {
+    if (alerts.length === 0) return;
+    
+    try {
+      await vehicleApi.resolveAllAlerts();
+      toast.success('Todos os alertas foram marcados como resolvidos');
+      setAlerts([]);
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao resolver alertas');
+    }
+  };
+
   return (
     <div className="bg-white rounded-xl shadow-card border border-gray-200">
-      <div className="px-6 py-4 border-b border-gray-200">
+      <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
         <h3 className="font-semibold text-gray-900">Alertas Recentes</h3>
+        {alerts.length > 0 && !loading && (
+          <button
+            onClick={handleResolveAll}
+            className="text-xs text-green-600 hover:text-green-700 font-medium transition"
+            title="Marcar todos como resolvidos"
+          >
+            Resolver todos
+          </button>
+        )}
       </div>
       <div className="divide-y divide-gray-100">
-        {mockAlerts.map((alert) => {
-          const config = alertConfig[alert.type] ?? alertConfig['warning']!;
-          const Icon = config.icon;
-          return (
-            <div
-              key={alert.id}
-              className="px-6 py-3 flex items-center justify-between hover:bg-gray-50 transition"
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className={`w-8 h-8 rounded-full ${config.bg} ${config.text} flex items-center justify-center`}
-                >
-                  <Icon className="w-4 h-4" />
+        {loading ? (
+          Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="px-6 py-3 flex items-center gap-3 animate-pulse">
+              <div className="w-8 h-8 rounded-full bg-gray-200" />
+              <div className="flex-1 space-y-2">
+                <div className="h-4 bg-gray-200 rounded w-3/4" />
+                <div className="h-3 bg-gray-100 rounded w-1/2" />
+              </div>
+              <div className="h-3 bg-gray-100 rounded w-16" />
+            </div>
+          ))
+        ) : alerts.length === 0 ? (
+          <div className="px-6 py-8 text-center text-gray-400 text-sm">
+            Nenhum alerta recente
+          </div>
+        ) : (
+          alerts.map((alert) => {
+            const config = alertConfig[alert.type] ?? alertConfig['warning']!;
+            const Icon = config.icon;
+            const isResolving = resolvingIds.has(alert.id);
+            return (
+              <div
+                key={alert.id}
+                className="px-6 py-3 flex items-center justify-between hover:bg-gray-50 transition group"
+              >
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <div
+                    className={`w-8 h-8 rounded-full ${config.bg} ${config.text} flex items-center justify-center shrink-0`}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-900 truncate">{alert.title}</p>
+                    <p className="text-xs text-gray-500 truncate">{alert.description}</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-900">{alert.title}</p>
-                  <p className="text-xs text-gray-500">{alert.description}</p>
+                <div className="flex items-center gap-2 ml-4 shrink-0">
+                  <span className="text-xs text-gray-400 whitespace-nowrap">
+                    {new Date(alert.time).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+                  </span>
+                  <button
+                    onClick={() => handleResolveAlert(alert.id)}
+                    disabled={isResolving}
+                    className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-green-50 text-green-600 hover:text-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                    title="Marcar como resolvido"
+                  >
+                    {isResolving ? (
+                      <div className="w-4 h-4 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
+                    ) : (
+                      <Check className="w-4 h-4" />
+                    )}
+                  </button>
                 </div>
               </div>
-              <span className="text-xs text-gray-400 whitespace-nowrap ml-4">{alert.time}</span>
-            </div>
-          );
-        })}
+            );
+          })
+        )}
       </div>
     </div>
   );
