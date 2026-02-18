@@ -275,6 +275,139 @@ export class VehicleService {
   }
 
   /**
+   * Obter estatísticas do dashboard (resumo geral)
+   */
+  static async getDashboardStats() {
+    try {
+      const now = new Date();
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      const startOfPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const endOfPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
+
+      const [
+        totalVehicles,
+        inMaintenanceCount,
+        monthExpense,
+        prevMonthExpense,
+        overdueScheduled,
+      ] = await Promise.all([
+        prisma.vehicle.count({ where: { isActive: true } }),
+        prisma.vehicle.count({
+          where: {
+            isActive: true,
+            maintenances: {
+              some: {
+                status: { in: ['IN_PROGRESS', 'SCHEDULED'] },
+              },
+            },
+          },
+        }),
+        prisma.maintenance.aggregate({
+          where: {
+            status: 'COMPLETED',
+            completedDate: { gte: startOfMonth },
+          },
+          _sum: { totalCost: true },
+        }),
+        prisma.maintenance.aggregate({
+          where: {
+            status: 'COMPLETED',
+            completedDate: { gte: startOfPrevMonth, lte: endOfPrevMonth },
+          },
+          _sum: { totalCost: true },
+        }),
+        prisma.maintenance.count({
+          where: {
+            status: 'SCHEDULED',
+            scheduledDate: { lt: now },
+          },
+        }),
+      ]);
+
+      const monthlyExpense = Number(monthExpense._sum.totalCost ?? 0);
+      const prevMonthlyExpense = Number(prevMonthExpense._sum.totalCost ?? 0);
+      const expenseVariation = prevMonthlyExpense > 0
+        ? ((monthlyExpense - prevMonthlyExpense) / prevMonthlyExpense) * 100
+        : 0;
+
+      return {
+        totalVehicles,
+        inMaintenance: inMaintenanceCount,
+        criticalMaintenance: overdueScheduled,
+        monthlyMaintenanceExpense: monthlyExpense,
+        expenseVariationPercent: Math.round(expenseVariation * 10) / 10,
+      };
+    } catch (error: any) {
+      logger.error('Erro ao obter estatísticas do dashboard:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Obter alertas da frota (usa AlertService para retornar alertas não resolvidos)
+   */
+  static async getAlerts() {
+    try {
+      const { AlertService } = await import('./alertService');
+      
+      // Gerar alertas antes de retornar
+      await AlertService.generateAlerts();
+      
+      // Buscar alertas não resolvidos
+      const alerts = await AlertService.getUnresolvedAlerts();
+      
+      // Converter para formato esperado pelo frontend
+      return alerts.map((alert) => ({
+        id: alert.id,
+        type: alert.severity as 'danger' | 'warning' | 'info',
+        title: alert.title,
+        description: alert.description,
+        time: alert.createdAt.toISOString(),
+        alertType: alert.alertType,
+        vehicleId: alert.vehicleId,
+        referenceId: alert.referenceId,
+        isResolved: alert.isResolved,
+        resolvedBy: alert.resolvedBy,
+        resolvedAt: alert.resolvedAt?.toISOString(),
+      }));
+    } catch (error: any) {
+      logger.error('Erro ao obter alertas:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Buscar veículo por token do link de localização (uso na rota pública do motorista)
+   */
+  static async getVehicleByLocationLinkToken(token: string) {
+    if (!token || typeof token !== 'string') return null;
+    const vehicle = await prisma.vehicle.findFirst({
+      where: { locationLinkToken: token.trim(), isActive: true },
+      select: { id: true, plate: true },
+    });
+    return vehicle;
+  }
+
+  /**
+   * Obter ou criar token do link "Enviar localização" para o veículo
+   */
+  static async getOrCreateLocationLinkToken(vehicleId: string): Promise<string> {
+    const vehicle = await prisma.vehicle.findUnique({
+      where: { id: vehicleId },
+      select: { locationLinkToken: true },
+    });
+    if (!vehicle) throw new Error('Veículo não encontrado');
+    if (vehicle.locationLinkToken) return vehicle.locationLinkToken;
+    const crypto = await import('crypto');
+    const token = crypto.randomBytes(32).toString('hex');
+    await prisma.vehicle.update({
+      where: { id: vehicleId },
+      data: { locationLinkToken: token },
+    });
+    return token;
+  }
+
+  /**
    * Obter estatísticas de veículos
    */
   static async getVehicleStats() {
