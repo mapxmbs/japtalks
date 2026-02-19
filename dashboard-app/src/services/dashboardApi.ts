@@ -197,13 +197,26 @@ class DashboardApiService {
    */
   async getFormResponses(formId: string, userId?: string): Promise<FormSubmission[]> {
     const resolvedUserId = userId ?? getUser()?.id
-    const params = new URLSearchParams({ formId });
+    const params = new URLSearchParams({ formId, limit: '500' });
     if (resolvedUserId) {
       params.append('userId', resolvedUserId);
     }
 
     const endpoint = `/submissions?${params.toString()}`;
     return this.makeRequest<FormSubmission[]>(endpoint);
+  }
+
+  /**
+   * Busca todas as submissões de todos os formulários em uma única requisição.
+   * Substitui o loop N+1 de getFormResponses por formulário.
+   */
+  async getAllSubmissions(userId?: string): Promise<FormSubmission[]> {
+    const resolvedUserId = userId ?? getUser()?.id
+    const params = new URLSearchParams({ limit: '500' });
+    if (resolvedUserId) {
+      params.append('userId', resolvedUserId);
+    }
+    return this.makeRequest<FormSubmission[]>(`/submissions?${params.toString()}`);
   }
 
   /**

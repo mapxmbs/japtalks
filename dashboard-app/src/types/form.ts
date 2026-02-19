@@ -163,6 +163,11 @@ export interface FormSubmission {
     name: string;
     email: string;
   };
+  approver?: {
+    id?: string;
+    name: string;
+    email: string;
+  };
   form?: {
     id: string;
     title: string;

@@ -1,34 +1,33 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { usePermissions } from '../contexts/PermissionContext'
 import { InboxItem } from '../components/inbox/InboxItem'
+import { ApprovalModal, ApprovalModalMode } from '../components/inbox/ApprovalModal'
 import { DropdownButton } from '../components/ui/Dropdown'
 import { LoadingSpinner, ErrorToast, useErrorToast } from '@japhub/shared'
 import { FormSubmission } from '../types/form'
 import { dashboardApi } from '../services/dashboardApi'
-import { requiresApproval, getApprovers } from '../utils/approvalHelpers'
+import { requiresApproval } from '../utils/approvalHelpers'
 import { mapSubmissionDataToLabels } from '../utils/fieldMapping'
 import { toast } from 'react-hot-toast'
 import { 
   Inbox, 
   Search, 
-  Filter,
   Clock,
   CheckCircle,
   XCircle,
-  ArrowLeft,
   RefreshCw,
   Menu,
   Home,
   FileText,
   ChevronDown,
-  Trash2,
-  CheckSquare,
-  Square
+  Star,
+  MailOpen,
+  User
 } from 'lucide-react'
 
-type FilterStatus = 'pending' | 'all' | 'approved' | 'rejected'
+type FilterStatus = 'pending' | 'all' | 'approved' | 'rejected' | 'starred'
 type SortBy = 'recent' | 'oldest' | 'submitter'
 
 interface Form {
@@ -48,18 +47,26 @@ export const InboxPage: React.FC = () => {
   const [forms, setForms] = useState<Form[]>([])
   const [selectedForm, setSelectedForm] = useState<Form | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [searchInput, setSearchInput] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('all')
   const [filterFormId, setFilterFormId] = useState<string>(formId || 'all')
   const [sortBy, setSortBy] = useState<SortBy>('recent')
   const [selectedSubmission, setSelectedSubmission] = useState<FormSubmission | null>(null)
-  const [showViewer, setShowViewer] = useState(false)
+
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [starredIds, setStarredIds] = useState<Set<string>>(new Set())
-  
-  // Ref para debounce do salvamento de seleções
+
+  // Modal de aprovação/rejeição
+  const [approvalModal, setApprovalModal] = useState<{
+    mode: ApprovalModalMode
+    submissionId?: string
+    submissionName?: string
+  } | null>(null)
+  const [isApproving, setIsApproving] = useState(false)
+
+  // Ref para debounce do salvamento de estrelas
   const saveSelectionTimeoutRef = useRef<NodeJS.Timeout | null>(null)
-  const hasUnsavedSelectionsRef = useRef(false)
 
   // Helper function para formatar datas com segurança
   const formatDate = (dateString: string | undefined | null, options?: Intl.DateTimeFormatOptions) => {
@@ -103,90 +110,50 @@ export const InboxPage: React.FC = () => {
     }
   }, [formId])
 
+  // Debounce da busca — só recalcula 300ms após o usuário parar de digitar
+  useEffect(() => {
+    const timeout = setTimeout(() => setSearchTerm(searchInput), 300)
+    return () => clearTimeout(timeout)
+  }, [searchInput])
+
+  // Carrega estrelas salvas ao montar
+  useEffect(() => {
+    dashboardApi.getSelection()
+      .then(({ starredIds: saved }) => {
+        if (saved?.length) setStarredIds(new Set(saved))
+      })
+      .catch(() => {})
+  }, [])
+
+  const filterSubmissions = (raw: FormSubmission[]) =>
+    raw.filter(s =>
+      s.isTableInsert !== true &&
+      s.status !== 'draft' &&
+      !((!s.submissionData || Object.keys(s.submissionData).length === 0) && (!s.submittedBy || s.submittedBy === ''))
+    )
+
   const loadData = async (keepSelectedId?: string) => {
     try {
       setIsLoading(true)
       
-      // Carregar formulários
       const formsData = await dashboardApi.getForms()
       setForms(formsData)
 
       let allSubmissions: FormSubmission[] = []
 
-      // Se tem formId específico, carregar apenas desse formulário
       if (formId) {
         const form = formsData.find(f => f.id === formId)
         setSelectedForm(form || null)
         
         if (form) {
           const submissionsData = await dashboardApi.getFormResponses(formId, user?.id)
-          // Filtrar submissões que foram inseridas diretamente na tabela (não devem aparecer no inbox)
-          console.log('🔍 [InboxPage] Submissões antes do filtro:', submissionsData.length)
-          console.log('🔍 [InboxPage] Exemplo de submissão:', submissionsData[0])
-          
-          const filteredSubmissions = submissionsData.filter(submission => {
-            // Verificar se é inserção direta na tabela
-            const isTableInsert = submission.isTableInsert === true
-            const isDraftStatus = submission.status === 'draft'
-            const hasEmptyData = !submission.submissionData || Object.keys(submission.submissionData).length === 0
-            const hasEmptySubmittedBy = !submission.submittedBy || submission.submittedBy === ''
-            
-            const shouldExclude = isTableInsert || isDraftStatus || (hasEmptyData && hasEmptySubmittedBy)
-            
-            if (shouldExclude) {
-              console.log('🚫 [InboxPage] Excluindo submissão:', {
-                id: submission.id,
-                isTableInsert: submission.isTableInsert,
-                status: submission.status,
-                hasEmptyData,
-                hasEmptySubmittedBy,
-                submissionData: submission.submissionData
-              })
-            }
-            return !shouldExclude
-          })
-          
-          console.log('✅ [InboxPage] Submissões após filtro:', filteredSubmissions.length)
-          allSubmissions = filteredSubmissions
-          setSubmissions(filteredSubmissions)
+          allSubmissions = filterSubmissions(submissionsData)
+          setSubmissions(allSubmissions)
         }
       } else {
-        // Carregar todas as submissões de todos os formulários
-        for (const form of formsData) {
-          try {
-            const formSubmissions = await dashboardApi.getFormResponses(form.id, user?.id)
-            // Filtrar submissões que foram inseridas diretamente na tabela (não devem aparecer no inbox)
-            console.log(`🔍 [InboxPage] Formulário ${form.id} - Submissões antes do filtro:`, formSubmissions.length)
-            
-            const filteredSubmissions = formSubmissions.filter(submission => {
-              // Verificar se é inserção direta na tabela
-              const isTableInsert = submission.isTableInsert === true
-              const isDraftStatus = submission.status === 'draft'
-              const hasEmptyData = !submission.submissionData || Object.keys(submission.submissionData).length === 0
-              const hasEmptySubmittedBy = !submission.submittedBy || submission.submittedBy === ''
-              
-              const shouldExclude = isTableInsert || isDraftStatus || (hasEmptyData && hasEmptySubmittedBy)
-              
-              if (shouldExclude) {
-                console.log('🚫 [InboxPage] Excluindo submissão:', {
-                  id: submission.id,
-                  formId: form.id,
-                  isTableInsert: submission.isTableInsert,
-                  status: submission.status,
-                  hasEmptyData,
-                  hasEmptySubmittedBy,
-                  submissionData: submission.submissionData
-                })
-              }
-              return !shouldExclude
-            })
-            
-            console.log(`✅ [InboxPage] Formulário ${form.id} - Submissões após filtro:`, filteredSubmissions.length)
-            allSubmissions.push(...filteredSubmissions)
-          } catch (error) {
-            console.error(`Erro ao carregar submissões do formulário ${form.id}:`, error)
-          }
-        }
+        // Requisição única — sem N+1 queries por formulário
+        const allSubsData = await dashboardApi.getAllSubmissions(user?.id)
+        allSubmissions = filterSubmissions(allSubsData)
         setSubmissions(allSubmissions)
       }
 
@@ -206,48 +173,15 @@ export const InboxPage: React.FC = () => {
 
   const handleApprove = async (id: string, comments?: string) => {
     try {
-      // Debug: mostrar informações
-      const submission = submissions.find(s => s.id === id);
-      console.log('🔍 Tentando aprovar:', {
-        submissionId: id,
-        userEmail: user?.email,
-        userRole: user?.role,
-        formId: submission?.formId,
-        formTitle: submission?.form?.title,
-        requiresApproval: requiresApproval(submission?.form),
-        approvers: getApprovers(submission?.form),
-      });
-      
-      // Verificação adicional
-      if (!requiresApproval(submission?.form)) {
-        console.warn('⚠️ Este formulário NÃO tem approvalWorkflow configurado!');
-        console.log('📋 Dados do formulário:', submission?.form);
-      }
-      
-      // O backend obtém o ID do aprovador automaticamente do token
-      await dashboardApi.approveSubmission(id, true, comments)
-      console.log('✅ [InboxPage] Aprovação bem-sucedida! Recarregando...');
-      
-      // Mostrar toast de sucesso
-      toast.success('Submissão aprovada com sucesso!', {
-        duration: 3000,
-        position: 'top-right'
-      });
-      
-      // Aguardar um pouco antes de recarregar para garantir que backend processou
-      await new Promise(resolve => setTimeout(resolve, 300));
-      
-      // Recarregar dados mantendo a submissão selecionada
+      await dashboardApi.approveSubmission(id, true, comments || undefined)
+      toast.success('Submissão aprovada com sucesso!', { duration: 3000, position: 'top-right' })
+      await new Promise(resolve => setTimeout(resolve, 300))
       await loadData(id)
-      
-      console.log('✅ [InboxPage] Página atualizada!');
     } catch (error: any) {
-      console.error('❌ Erro ao aprovar:', error);
-      // Mostrar erro específico se for problema de permissão
       if (error.message?.includes('permissão')) {
-        const submission = submissions.find(s => s.id === id);
+        const submission = submissions.find(s => s.id === id)
         showError({
-          message: `Você não tem permissão para aprovar. Aprovadores: ${submission?.form?.approvalWorkflow?.approvers?.join(', ') || 'não configurado'}`,
+          message: `Sem permissão para aprovar. Aprovadores: ${submission?.form?.approvalWorkflow?.approvers?.join(', ') || 'não configurado'}`,
           type: 'error'
         })
       } else {
@@ -258,36 +192,13 @@ export const InboxPage: React.FC = () => {
 
   const handleReject = async (id: string, comments?: string) => {
     try {
-      console.log('🔍 Tentando rejeitar:', {
-        submissionId: id,
-        userEmail: user?.email,
-      });
-      
-      // O backend obtém o ID do aprovador automaticamente do token
-      await dashboardApi.approveSubmission(id, false, comments)
-      console.log('✅ [InboxPage] Rejeição bem-sucedida! Recarregando...');
-      
-      // Mostrar toast de sucesso
-      toast.success('Submissão rejeitada', {
-        duration: 3000,
-        position: 'top-right'
-      });
-      
-      // Aguardar um pouco antes de recarregar
-      await new Promise(resolve => setTimeout(resolve, 300));
-      
-      // Recarregar dados mantendo a submissão selecionada
+      await dashboardApi.approveSubmission(id, false, comments || undefined)
+      toast.success('Submissão rejeitada', { duration: 3000, position: 'top-right' })
+      await new Promise(resolve => setTimeout(resolve, 300))
       await loadData(id)
-      
-      console.log('✅ [InboxPage] Página atualizada!');
     } catch (error: any) {
-      console.error('❌ Erro ao rejeitar:', error);
-      // Mostrar erro específico se for problema de permissão
       if (error.message?.includes('permissão')) {
-        showError({
-          message: 'Você não tem permissão para rejeitar esta submissão',
-          type: 'error'
-        })
+        showError({ message: 'Você não tem permissão para rejeitar esta submissão', type: 'error' })
       } else {
         showError(error as any)
       }
@@ -310,6 +221,18 @@ export const InboxPage: React.FC = () => {
       } catch (error) {
         console.error('Erro ao marcar como lida:', error)
       }
+    }
+  }
+
+  const handleMarkAllRead = async () => {
+    const unreadCount = submissions.filter(s => s.isNew).length
+    if (unreadCount === 0) return
+    try {
+      await dashboardApi.markAllAsRead(user?.id || '')
+      setSubmissions(prev => prev.map(s => ({ ...s, isNew: false })))
+      toast.success(`${unreadCount} submissão(ões) marcada(s) como lida(s)`, { duration: 2000 })
+    } catch (error) {
+      showError(error as any)
     }
   }
 
@@ -336,123 +259,79 @@ export const InboxPage: React.FC = () => {
   const handleToggleStar = (id: string) => {
     setStarredIds(prev => {
       const newSet = new Set(prev)
-      if (newSet.has(id)) {
-        newSet.delete(id)
-      } else {
-        newSet.add(id)
-      }
+      if (newSet.has(id)) newSet.delete(id)
+      else newSet.add(id)
+
+      // Persiste no backend com debounce de 1s
+      if (saveSelectionTimeoutRef.current) clearTimeout(saveSelectionTimeoutRef.current)
+      saveSelectionTimeoutRef.current = setTimeout(() => {
+        dashboardApi.saveSelection([], Array.from(newSet)).catch(() => {})
+      }, 1000)
+
       return newSet
     })
   }
 
-  const handleBulkApprove = async () => {
-    if (selectedIds.size === 0) return
-    try {
-      // Filtrar apenas submissões que requerem aprovação
-      const submissionsToApprove = submissions.filter(sub => 
-        selectedIds.has(sub.id) && 
-        requiresApproval(sub.form)
-      );
-      
-      if (submissionsToApprove.length === 0) {
-        showError({
-          message: 'Nenhuma das submissões selecionadas requer aprovação',
-          type: 'warning'
-        });
-        return;
-      }
-      
-      // O backend obtém o ID do aprovador automaticamente do token
-      let successCount = 0;
-      let failCount = 0;
-      
-      for (const submission of submissionsToApprove) {
-        try {
-          await dashboardApi.approveSubmission(submission.id, true)
-          successCount++;
-        } catch (err) {
-          failCount++;
-          console.error(`Erro ao aprovar ${submission.id}:`, err);
-        }
-      }
-      
-      if (failCount === 0) {
-        toast.success(`${successCount} submissão(ões) aprovada(s)!`, { duration: 3000 });
-      } else if (successCount === 0) {
-        toast.error('Falha ao aprovar submissões', { duration: 3000 });
-      } else {
-        toast.success(`${successCount} aprovada(s), ${failCount} falha(s)`, { duration: 3000 });
-      }
-      
-      setSelectedIds(new Set())
-      await new Promise(resolve => setTimeout(resolve, 300));
-      await loadData()
-    } catch (error: any) {
-      if (error.message?.includes('permissão')) {
-        showError({
-          message: 'Você não tem permissão para aprovar algumas dessas submissões',
-          type: 'error'
-        })
-      } else {
-        showError(error as any)
-      }
-    }
-  }
+  const executeBulkAction = async (approve: boolean, comment?: string) => {
+    const submissionsToProcess = submissions.filter(
+      sub => selectedIds.has(sub.id) && requiresApproval(sub.form)
+    )
 
-  const handleBulkReject = async () => {
-    if (selectedIds.size === 0) return
-    if (!window.confirm('Tem certeza que deseja rejeitar as submissões selecionadas?')) {
+    if (submissionsToProcess.length === 0) {
+      showError({ message: 'Nenhuma das submissões selecionadas requer aprovação', type: 'warning' })
       return
     }
+
+    const results = await Promise.allSettled(
+      submissionsToProcess.map(sub =>
+        dashboardApi.approveSubmission(sub.id, approve, comment || undefined)
+      )
+    )
+
+    const success = results.filter(r => r.status === 'fulfilled').length
+    const fail = results.filter(r => r.status === 'rejected').length
+
+    if (fail === 0) {
+      toast.success(`${success} submissão(ões) ${approve ? 'aprovada(s)' : 'rejeitada(s)'}!`, { duration: 3000 })
+    } else if (success === 0) {
+      toast.error(`Falha ao ${approve ? 'aprovar' : 'rejeitar'} submissões`, { duration: 3000 })
+    } else {
+      toast.success(`${success} ${approve ? 'aprovada(s)' : 'rejeitada(s)'}, ${fail} falha(s)`, { duration: 3000 })
+    }
+
+    setSelectedIds(new Set())
+    await new Promise(resolve => setTimeout(resolve, 300))
+    await loadData()
+  }
+
+  // Abre modal para ações individuais ou em massa
+  const handleOpenApproval = (mode: ApprovalModalMode, submissionId?: string) => {
+    const sub = submissionId ? submissions.find(s => s.id === submissionId) : undefined
+    setApprovalModal({
+      mode,
+      submissionId,
+      submissionName: sub?.submitter?.name || sub?.submitter?.email,
+    })
+  }
+
+  // Chamado pelo modal ao confirmar
+  const handleModalConfirm = async (comment: string) => {
+    if (!approvalModal) return
+    setIsApproving(true)
     try {
-      // Filtrar apenas submissões que requerem aprovação
-      const submissionsToReject = submissions.filter(sub => 
-        selectedIds.has(sub.id) && 
-        requiresApproval(sub.form)
-      );
-      
-      if (submissionsToReject.length === 0) {
-        showError({
-          message: 'Nenhuma das submissões selecionadas requer aprovação',
-          type: 'warning'
-        });
-        return;
+      const { mode, submissionId } = approvalModal
+      if (mode === 'approve' && submissionId) {
+        await handleApprove(submissionId, comment)
+      } else if (mode === 'reject' && submissionId) {
+        await handleReject(submissionId, comment)
+      } else if (mode === 'bulk-approve') {
+        await executeBulkAction(true, comment)
+      } else if (mode === 'bulk-reject') {
+        await executeBulkAction(false, comment)
       }
-      
-      // O backend obtém o ID do aprovador automaticamente do token
-      let successCount = 0;
-      let failCount = 0;
-      
-      for (const submission of submissionsToReject) {
-        try {
-          await dashboardApi.approveSubmission(submission.id, false)
-          successCount++;
-        } catch (err) {
-          failCount++;
-          console.error(`Erro ao rejeitar ${submission.id}:`, err);
-        }
-      }
-      
-      if (failCount === 0) {
-        toast.success(`${successCount} submissão(ões) rejeitada(s)`, { duration: 3000 });
-      } else if (successCount === 0) {
-        toast.error('Falha ao rejeitar submissões', { duration: 3000 });
-      } else {
-        toast.success(`${successCount} rejeitada(s), ${failCount} falha(s)`, { duration: 3000 });
-      }
-      
-      setSelectedIds(new Set())
-      await new Promise(resolve => setTimeout(resolve, 300));
-      await loadData()
-    } catch (error: any) {
-      if (error.message?.includes('permissão')) {
-        showError({
-          message: 'Você não tem permissão para rejeitar algumas dessas submissões',
-          type: 'error'
-        })
-      } else {
-        showError(error as any)
-      }
+      setApprovalModal(null)
+    } finally {
+      setIsApproving(false)
     }
   }
 
@@ -471,11 +350,11 @@ export const InboxPage: React.FC = () => {
     }
 
     // Filtro por status
-    if (filterStatus === 'pending') {
-      // Filtrar apenas pendentes que requerem aprovação
-      filtered = filtered.filter(sub => 
-        sub.status === 'pending' && 
-        requiresApproval(sub.form)
+    if (filterStatus === 'starred') {
+      filtered = filtered.filter(sub => starredIds.has(sub.id))
+    } else if (filterStatus === 'pending') {
+      filtered = filtered.filter(sub =>
+        sub.status === 'pending' && requiresApproval(sub.form)
       )
     } else if (filterStatus !== 'all') {
       filtered = filtered.filter(sub => sub.status === filterStatus)
@@ -500,7 +379,7 @@ export const InboxPage: React.FC = () => {
     })
 
     return sorted
-  }, [submissions, searchTerm, filterStatus, filterFormId, sortBy])
+  }, [submissions, searchTerm, filterStatus, filterFormId, sortBy, starredIds])
 
   // Estatísticas
   const stats = useMemo(() => {
@@ -526,14 +405,17 @@ export const InboxPage: React.FC = () => {
       requiresApproval(s.form)
     ).length
     
+    const starred = submissions.filter(s => starredIds.has(s.id)).length
+
     return { 
       total: submissions.length, 
       pending, 
       approved, 
       rejected,
+      starred,
       hasApprovalWorkflow 
     }
-  }, [submissions])
+  }, [submissions, starredIds])
 
   if (isLoading) {
     return (
@@ -648,14 +530,19 @@ export const InboxPage: React.FC = () => {
                   {formId && selectedForm ? selectedForm.title : 'Caixa de Envios'}
                 </h1>
               </div>
-              <button 
-                className="p-2 transition-colors" 
-                style={{ color: '#827F7F' }}
-                onMouseEnter={(e) => e.currentTarget.style.color = '#2563EB'}
-                onMouseLeave={(e) => e.currentTarget.style.color = '#827F7F'}
-              >
-                <Filter className="w-4 h-4" />
-              </button>
+              {submissions.some(s => s.isNew) && (
+                <button
+                  onClick={handleMarkAllRead}
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors"
+                  style={{ color: '#2563EB', backgroundColor: '#EFF6FF' }}
+                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#DBEAFE')}
+                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#EFF6FF')}
+                  title="Marcar todas como lidas"
+                >
+                  <MailOpen className="w-3.5 h-3.5" />
+                  <span className="hidden xl:inline">Marcar lidas</span>
+                </button>
+              )}
             </div>
 
             {/* Tabs */}
@@ -692,6 +579,42 @@ export const InboxPage: React.FC = () => {
                 </span>
               </button>
               
+              {/* Aba Favoritas — sempre visível se houver pelo menos 1 estrela */}
+              {stats.starred > 0 && (
+                <button
+                  onClick={() => setFilterStatus('starred')}
+                  className="px-3 py-2 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-2"
+                  style={{
+                    backgroundColor: filterStatus === 'starred' ? '#3E3F40' : 'transparent',
+                    color: filterStatus === 'starred' ? '#FFFFFF' : '#827F7F',
+                  }}
+                  onMouseEnter={(e) => {
+                    if (filterStatus !== 'starred') {
+                      e.currentTarget.style.backgroundColor = '#F0EFEE'
+                      e.currentTarget.style.color = '#000000'
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (filterStatus !== 'starred') {
+                      e.currentTarget.style.backgroundColor = 'transparent'
+                      e.currentTarget.style.color = '#827F7F'
+                    }
+                  }}
+                >
+                  <Star className="w-3.5 h-3.5" style={{ fill: filterStatus === 'starred' ? '#F59E0B' : 'none', color: filterStatus === 'starred' ? '#F59E0B' : 'inherit' }} />
+                  Favoritas
+                  <span
+                    className="px-2 py-0.5 text-xs rounded-full font-semibold"
+                    style={{
+                      backgroundColor: filterStatus === 'starred' ? '#F59E0B' : '#F0EFEE',
+                      color: filterStatus === 'starred' ? '#FFFFFF' : '#827F7F',
+                    }}
+                  >
+                    {stats.starred}
+                  </span>
+                </button>
+              )}
+
               {/* Só mostrar tabs de aprovação se houver formulários com aprovação */}
               {stats.hasApprovalWorkflow && (
                 <>
@@ -767,8 +690,8 @@ export const InboxPage: React.FC = () => {
               <input
                 type="text"
                 placeholder="Pesquisar submissões..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
                 style={{
                   borderColor: '#827F7F30',
@@ -839,7 +762,7 @@ export const InboxPage: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={handleBulkApprove}
+                    onClick={() => handleOpenApproval('bulk-approve')}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white rounded-lg transition-colors"
                     style={{ backgroundColor: '#059669' }}
                     onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#047857'}
@@ -849,7 +772,7 @@ export const InboxPage: React.FC = () => {
                     Aprovar
                   </button>
                   <button
-                    onClick={handleBulkReject}
+                    onClick={() => handleOpenApproval('bulk-reject')}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white rounded-lg transition-colors"
                     style={{ backgroundColor: '#DC2626' }}
                     onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#B91C1C'}
@@ -989,7 +912,7 @@ export const InboxPage: React.FC = () => {
                         </div>
                         <div className="flex items-center gap-3">
                           <button
-                            onClick={() => handleApprove(selectedSubmission.id)}
+                            onClick={() => handleOpenApproval('approve', selectedSubmission.id)}
                             className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white rounded-lg shadow-md hover:shadow-lg transition-all"
                             style={{ backgroundColor: '#059669' }}
                             onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#047857'}
@@ -999,7 +922,7 @@ export const InboxPage: React.FC = () => {
                             Aprovar
                           </button>
                           <button
-                            onClick={() => handleReject(selectedSubmission.id)}
+                            onClick={() => handleOpenApproval('reject', selectedSubmission.id)}
                             className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white rounded-lg shadow-md hover:shadow-lg transition-all"
                             style={{ backgroundColor: '#DC2626' }}
                             onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#B91C1C'}
@@ -1176,43 +1099,78 @@ export const InboxPage: React.FC = () => {
                       );
                     })}
 
-                    {/* Show additional metadata if available */}
-                    {selectedSubmission.reviewedAt && (
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                          Revisado em
-                        </label>
-                        <p className="text-sm text-gray-900">
-                          {formatDate(selectedSubmission.reviewedAt, {
-                            day: 'numeric',
-                            month: 'long',
-                            year: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })}
+                    {/* Bloco de revisão — mostra revisor, data e comentário quando disponíveis */}
+                    {(selectedSubmission.reviewedAt || selectedSubmission.approver || selectedSubmission.comments || selectedSubmission.reviewNotes) && (
+                      <div className="border-t border-gray-100 pt-4 mt-2 space-y-3">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                          Revisão
                         </p>
-                      </div>
-                    )}
 
-                    {selectedSubmission.reviewNotes && (
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                          Observações da Revisão
-                        </label>
-                        <p className="text-sm text-gray-900">
-                          {selectedSubmission.reviewNotes}
-                        </p>
-                      </div>
-                    )}
+                        {/* Revisor */}
+                        {selectedSubmission.approver ? (
+                          <div className="flex items-center gap-3 bg-gradient-to-r from-gray-50 to-gray-100 px-4 py-2.5 rounded-lg border border-gray-200">
+                            {(() => {
+                              const name = selectedSubmission.approver!.name || 'Revisor'
+                              const colors = ['bg-blue-500', 'bg-purple-500', 'bg-pink-500', 'bg-green-500', 'bg-yellow-500', 'bg-indigo-500', 'bg-red-500', 'bg-teal-500']
+                              const initials = (() => {
+                                const parts = name.trim().split(' ')
+                                return parts.length >= 2
+                                  ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+                                  : name.substring(0, 2).toUpperCase()
+                              })()
+                              return (
+                                <>
+                                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold text-xs shadow-sm flex-shrink-0 ${colors[name.charCodeAt(0) % colors.length]}`}>
+                                    {initials}
+                                  </div>
+                                  <div>
+                                    <p className="text-sm font-medium text-gray-900">{name}</p>
+                                    {selectedSubmission.approver!.email && (
+                                      <p className="text-xs text-gray-500">{selectedSubmission.approver!.email}</p>
+                                    )}
+                                  </div>
+                                </>
+                              )
+                            })()}
+                          </div>
+                        ) : selectedSubmission.reviewedBy && (
+                          <div className="flex items-center gap-3 bg-gradient-to-r from-gray-50 to-gray-100 px-4 py-2.5 rounded-lg border border-gray-200">
+                            <div className="w-8 h-8 rounded-full bg-gray-400 flex items-center justify-center flex-shrink-0">
+                              <User className="w-4 h-4 text-white" />
+                            </div>
+                            <p className="text-sm text-gray-700">{selectedSubmission.reviewedBy}</p>
+                          </div>
+                        )}
 
-                    {selectedSubmission.comments && (
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                          Comentários
-                        </label>
-                        <p className="text-sm text-gray-900">
-                          {selectedSubmission.comments}
-                        </p>
+                        {/* Data da revisão */}
+                        {selectedSubmission.reviewedAt && (
+                          <div>
+                            <label className="block text-xs font-medium text-gray-500 mb-1">
+                              {selectedSubmission.status === 'approved' ? 'Aprovado em' : 'Rejeitado em'}
+                            </label>
+                            <p className="text-sm text-gray-900 bg-gradient-to-r from-gray-50 to-gray-100 px-4 py-2.5 rounded-lg border border-gray-200">
+                              {formatDate(selectedSubmission.reviewedAt, {
+                                day: 'numeric',
+                                month: 'long',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })}
+                            </p>
+                          </div>
+                        )}
+
+                        {/* Comentários do revisor */}
+                        {(selectedSubmission.comments || selectedSubmission.reviewNotes) && (
+                          <div>
+                            <label className="block text-xs font-medium text-gray-500 mb-1">
+                              Observação do revisor
+                            </label>
+                            <p className="text-sm text-gray-900 bg-gradient-to-r from-gray-50 to-gray-100 px-4 py-3 rounded-lg border border-gray-200 whitespace-pre-wrap leading-relaxed">
+                              {selectedSubmission.comments || selectedSubmission.reviewNotes}
+                            </p>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -1237,6 +1195,21 @@ export const InboxPage: React.FC = () => {
         </div>
       </main>
       <ErrorToast error={errorToast} onDismiss={dismissError} />
+
+      {/* Modal de aprovação/rejeição */}
+      <ApprovalModal
+        isOpen={!!approvalModal}
+        mode={approvalModal?.mode ?? 'approve'}
+        submissionName={approvalModal?.submissionName}
+        count={
+          approvalModal?.mode === 'bulk-approve' || approvalModal?.mode === 'bulk-reject'
+            ? selectedIds.size
+            : undefined
+        }
+        onConfirm={handleModalConfirm}
+        onClose={() => !isApproving && setApprovalModal(null)}
+        isLoading={isApproving}
+      />
     </div>
   )
 }
