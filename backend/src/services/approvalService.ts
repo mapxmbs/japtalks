@@ -1,5 +1,4 @@
 import { prisma } from '../lib/prisma';
-import { logger } from '../utils/logger';
 
 export interface ApprovalHistoryEntry {
   userId: string;
@@ -66,7 +65,7 @@ export async function processApprovalAction(
     userId,
     userName,
     action,
-    comments,
+    comments: comments ?? '',
     timestamp: new Date().toISOString(),
   };
 
