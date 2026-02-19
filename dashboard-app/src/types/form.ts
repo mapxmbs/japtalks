@@ -138,6 +138,15 @@ export interface FormUpdateRequest {
   sectorId?: string;
 }
 
+export interface ApprovalHistoryEntry {
+  userId: string;
+  userName: string;
+  action: 'approved' | 'rejected';
+  comments?: string;
+  timestamp: string;
+  stepOrder?: number;
+}
+
 export interface FormSubmission {
   id: string;
   formId: string;
@@ -147,12 +156,13 @@ export interface FormSubmission {
   isApproved: boolean;
   approvedBy?: string;
   approvedAt?: string;
+  rejectedBy?: string;
+  rejectedAt?: string;
   comments?: string;
+  approvalHistory?: ApprovalHistoryEntry[];
   createdAt: string;
   updatedAt: string;
-  // Flag para identificar inserções diretas na tabela (não vão para o inbox)
   isTableInsert?: boolean;
-  // Campos adicionais para compatibilidade com dashboard-app
   submittedAt?: string;
   reviewedAt?: string;
   reviewedBy?: string;
@@ -164,6 +174,11 @@ export interface FormSubmission {
     email: string;
   };
   approver?: {
+    id?: string;
+    name: string;
+    email: string;
+  };
+  rejector?: {
     id?: string;
     name: string;
     email: string;
@@ -185,6 +200,7 @@ export interface FormSubmission {
       notifySubmitter: boolean;
       approvalTimeoutHours?: number;
       approverMessage?: string;
+      minimumApprovals?: number;
     };
   };
 }

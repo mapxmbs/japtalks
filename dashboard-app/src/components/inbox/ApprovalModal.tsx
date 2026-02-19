@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Modal } from '../ui/Modal'
-import { CheckCircle, XCircle, AlertTriangle } from 'lucide-react'
+import { CheckCircle, XCircle, AlertTriangle, Loader2 } from 'lucide-react'
 
 export type ApprovalModalMode = 'approve' | 'reject' | 'bulk-approve' | 'bulk-reject'
 
@@ -31,80 +31,87 @@ export const ApprovalModal: React.FC<ApprovalModalProps> = ({
 
   const isApprove = mode === 'approve' || mode === 'bulk-approve'
   const isBulk = mode === 'bulk-approve' || mode === 'bulk-reject'
-  const accentColor = isApprove ? '#059669' : '#DC2626'
-  const Icon = isApprove ? CheckCircle : XCircle
 
-  const title = isApprove
-    ? isBulk
-      ? `Aprovar ${count} submissão(ões)`
-      : 'Aprovar submissão'
-    : isBulk
-    ? `Rejeitar ${count} submissão(ões)`
-    : 'Rejeitar submissão'
+  const config = isApprove
+    ? {
+        icon: CheckCircle,
+        accentColor: '#059669',
+        bgLight: 'bg-emerald-50',
+        borderColor: 'border-emerald-200',
+        textColor: 'text-emerald-700',
+        hoverBg: 'hover:bg-emerald-700',
+        btnBg: 'bg-emerald-600',
+        title: isBulk ? `Aprovar ${count} submissão(ões)` : 'Aprovar submissão',
+        description: isBulk
+          ? `Tem certeza que deseja aprovar ${count} submissão(ões) selecionada(s)?`
+          : 'Confirme a aprovação desta submissão. Adicione uma observação opcional.',
+        inputLabel: 'Observação (opcional)',
+        inputPlaceholder: 'Ex: Documentação conferida e aprovada...',
+        confirmLabel: 'Confirmar aprovação',
+      }
+    : {
+        icon: XCircle,
+        accentColor: '#DC2626',
+        bgLight: 'bg-red-50',
+        borderColor: 'border-red-200',
+        textColor: 'text-red-700',
+        hoverBg: 'hover:bg-red-700',
+        btnBg: 'bg-red-600',
+        title: isBulk ? `Rejeitar ${count} submissão(ões)` : 'Rejeitar submissão',
+        description: isBulk
+          ? `Tem certeza que deseja rejeitar ${count} submissão(ões) selecionada(s)?`
+          : 'Informe o motivo da rejeição para que o solicitante possa ser notificado.',
+        inputLabel: 'Motivo da rejeição',
+        inputPlaceholder: 'Ex: Dados incompletos, favor preencher o campo X...',
+        confirmLabel: 'Confirmar rejeição',
+      }
 
-  const description = isApprove
-    ? isBulk
-      ? `Você está prestes a aprovar ${count} submissão(ões). Esta ação não pode ser desfeita.`
-      : 'Adicione uma observação opcional antes de confirmar a aprovação.'
-    : isBulk
-    ? `Você está prestes a rejeitar ${count} submissão(ões). Esta ação não pode ser desfeita.`
-    : 'Informe o motivo da rejeição para que o solicitante possa ser notificado.'
+  const Icon = config.icon
 
   return (
-    <Modal isOpen={isOpen} onClose={isLoading ? () => {} : onClose} title={title} size="sm">
-      <div className="space-y-5">
-        {/* Ícone + descrição */}
-        <div className="flex items-start gap-4">
-          <div
-            className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5"
-            style={{ backgroundColor: `${accentColor}18` }}
-          >
-            <Icon className="w-5 h-5" style={{ color: accentColor }} />
+    <Modal isOpen={isOpen} onClose={isLoading ? () => {} : onClose} title="" size="sm">
+      <div className="pb-1">
+        {/* Header */}
+        <div className="flex items-center gap-3 mb-5">
+          <div className={`w-10 h-10 rounded-xl ${config.bgLight} ${config.borderColor} border flex items-center justify-center flex-shrink-0`}>
+            <Icon className={`w-5 h-5 ${config.textColor}`} />
           </div>
           <div>
+            <h3 className="text-base font-semibold text-gray-900">{config.title}</h3>
             {!isBulk && submissionName && (
-              <p className="font-semibold text-gray-900 mb-1">{submissionName}</p>
+              <p className="text-xs text-gray-500 mt-0.5">{submissionName}</p>
             )}
-            <p className="text-sm text-gray-600 leading-relaxed">{description}</p>
           </div>
         </div>
 
-        {/* Aviso para rejeição em massa */}
+        <p className="text-sm text-gray-600 leading-relaxed mb-4">{config.description}</p>
+
+        {/* Warning for bulk reject */}
         {mode === 'bulk-reject' && (
-          <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5">
-            <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
-            <p className="text-xs text-amber-700">
-              Apenas submissões que requerem aprovação serão afetadas.
+          <div className="flex items-start gap-2.5 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mb-4">
+            <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+            <p className="text-xs text-amber-700 leading-relaxed">
+              Apenas submissões com aprovação configurada serão afetadas. Esta ação não pode ser desfeita.
             </p>
           </div>
         )}
 
-        {/* Textarea de comentário */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">
-            {isApprove ? 'Observação' : 'Motivo da rejeição'}
-            {isApprove && (
-              <span className="ml-1 text-xs font-normal text-gray-400">(opcional)</span>
-            )}
-          </label>
+        {/* Comment textarea */}
+        <div className="mb-5">
+          <label className="block text-xs font-semibold text-gray-700 mb-1.5">{config.inputLabel}</label>
           <textarea
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder={
-              isApprove
-                ? 'Ex: Documentação conferida e aprovada...'
-                : 'Ex: Dados incompletos, favor preencher o campo X...'
-            }
+            placeholder={config.inputPlaceholder}
             rows={3}
-            className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none transition-colors"
-            style={{ backgroundColor: '#F9FAFB' }}
+            className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 resize-none transition-all"
             autoFocus={!isApprove}
             disabled={isLoading}
           />
         </div>
 
-        {/* Botões de ação */}
-        <div className="flex items-center justify-end gap-3 pt-1">
+        {/* Actions */}
+        <div className="flex items-center justify-end gap-2">
           <button
             onClick={onClose}
             disabled={isLoading}
@@ -115,15 +122,14 @@ export const ApprovalModal: React.FC<ApprovalModalProps> = ({
           <button
             onClick={() => onConfirm(comment)}
             disabled={isLoading}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white rounded-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
-            style={{ backgroundColor: isLoading ? '#9CA3AF' : accentColor }}
+            className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white rounded-lg shadow-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed ${config.btnBg} ${config.hoverBg}`}
           >
-            <Icon className="w-4 h-4" />
-            {isLoading
-              ? 'Processando...'
-              : isApprove
-              ? 'Confirmar aprovação'
-              : 'Confirmar rejeição'}
+            {isLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Icon className="w-4 h-4" />
+            )}
+            {isLoading ? 'Processando...' : config.confirmLabel}
           </button>
         </div>
       </div>

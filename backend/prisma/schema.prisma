@@ -31,6 +31,7 @@ model User {
   createdForms               Form[]                    @relation("FormCreator")
   formSubmissions            FormSubmission[]          @relation("FormSubmitter")
   approvedSubmissions        FormSubmission[]          @relation("FormApprover")
+  rejectedSubmissions        FormSubmission[]          @relation("FormRejector")
   permissions                Permission[]
   activityLogs               ActivityLog[]
   uploadedFiles              File[]
@@ -105,22 +106,26 @@ model Form {
 }
 
 model FormSubmission {
-  id             String    @id @default(uuid())
-  formId         String    @map("form_id")
-  submittedBy    String    @map("submitted_by")
-  submissionData Json      @map("submission_data")
-  status         String    @default("pending")
-  isApproved     Boolean   @default(false) @map("is_approved")
-  approvedBy     String?   @map("approved_by")
-  approvedAt     DateTime? @map("approved_at")
-  comments       String?
-  createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      DateTime  @updatedAt @map("updated_at")
+  id              String    @id @default(uuid())
+  formId          String    @map("form_id")
+  submittedBy     String    @map("submitted_by")
+  submissionData  Json      @map("submission_data")
+  status          String    @default("pending")
+  isApproved      Boolean   @default(false) @map("is_approved")
+  approvedBy      String?   @map("approved_by")
+  approvedAt      DateTime? @map("approved_at")
+  rejectedBy      String?   @map("rejected_by")
+  rejectedAt      DateTime? @map("rejected_at")
+  comments        String?
+  approvalHistory Json?     @map("approval_history")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
 
   // Relacionamentos
   form      Form   @relation(fields: [formId], references: [id], onDelete: Cascade)
   submitter User   @relation("FormSubmitter", fields: [submittedBy], references: [id])
   approver  User?  @relation("FormApprover", fields: [approvedBy], references: [id])
+  rejector  User?  @relation("FormRejector", fields: [rejectedBy], references: [id])
   files     File[]
 
   @@map("form_submissions")
@@ -213,6 +218,8 @@ model Notification {
   // Relacionamentos
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId, isRead, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
   @@map("notifications")
 }
 
