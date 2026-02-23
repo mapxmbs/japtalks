@@ -116,9 +116,9 @@ export const FileUpload = ({
           });
 
           const uploaded = await Promise.all(uploadPromises);
-          setUploadedFiles((prev) => [...prev, ...uploaded]);
-          // Notificar apenas os novos arquivos enviados - o componente pai fará o merge
-          onFilesUploaded(uploaded);
+          const allFiles = [...uploadedFiles, ...uploaded];
+          setUploadedFiles(allFiles);
+          onFilesUploaded(allFiles);
           // Remover apenas os arquivos que foram enviados com sucesso
           setFiles((prev) => prev.filter((file) => !validFiles.includes(file)));
           toast.success(`${uploaded.length} arquivo(s) enviado(s) com sucesso`);

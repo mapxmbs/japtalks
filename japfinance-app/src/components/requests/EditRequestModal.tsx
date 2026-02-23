@@ -621,16 +621,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
   });
 
   const handleFilesUploaded = (files: UploadedFile[]) => {
-    setUploadedFiles((prevFiles) => {
-      const receivedIds = new Set(files.map(f => f.id));
-      const hasRemovals = prevFiles.some(f => !receivedIds.has(f.id));
-      if (hasRemovals) {
-        return files;
-      }
-      const existingIds = new Set(prevFiles.map(f => f.id));
-      const newFiles = files.filter(f => !existingIds.has(f.id));
-      return [...prevFiles, ...newFiles];
-    });
+    setUploadedFiles(files);
   };
 
   const handleRemoveAttachment = async (fileId: string, fileName: string) => {
