@@ -401,6 +401,26 @@ export class FileService {
   static async deleteFile(fileId: string, deletedBy?: string): Promise<void> {
     const file = await this.getFile(fileId);
 
+    // Verificar autorização: só o criador da solicitação pode excluir anexos vinculados
+    // e apenas enquanto o compliance não tiver sido aprovado
+    if (file.paymentRequestId && deletedBy) {
+      const request = await prisma.paymentRequest.findUnique({
+        where: { id: file.paymentRequestId },
+        select: { requesterId: true, status: true }
+      });
+
+      if (request) {
+        if (request.requesterId !== deletedBy) {
+          throw new Error('Apenas o criador da solicitação pode excluir anexos');
+        }
+
+        const blockedStatuses = ['COMPLIANCE_APPROVED', 'AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
+        if (blockedStatuses.includes(request.status)) {
+          throw new Error('Não é possível excluir anexos após a aprovação do compliance');
+        }
+      }
+    }
+
     // Salvar informações necessárias antes de deletar
     const paymentRequestId = file.paymentRequestId;
     const fileName = file.originalName;

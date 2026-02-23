@@ -244,7 +244,9 @@ router.delete('/:id', async (req: AuthenticatedRequest, res: Response) => {
     });
   } catch (error: any) {
     logger.error('Erro ao deletar arquivo:', error);
-    return res.status(500).json({
+    const isAuthError = error.message?.includes('Apenas o criador') || error.message?.includes('Não é possível excluir');
+    const status = isAuthError ? 403 : 500;
+    return res.status(status).json({
       success: false,
       message: error.message || 'Erro interno ao deletar arquivo',
     });
