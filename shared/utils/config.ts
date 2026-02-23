@@ -329,6 +329,8 @@ export const apiUrl = {
     list: (params?: string) => apiUrl.build('/fuel-entries' + (params ? `?${params}` : '')),
     stats: (vehicleId?: string) => apiUrl.build('/fuel-entries/stats' + (vehicleId ? `?vehicleId=${vehicleId}` : '')),
     create: () => apiUrl.build('/fuel-entries'),
+    veloeConfigured: () => apiUrl.build('/fuel-entries/veloe/configured'),
+    veloeSync: () => apiUrl.build('/fuel-entries/veloe/sync'),
   },
   vehicleLocations: {
     latest: () => apiUrl.build('/vehicle-locations/latest'),
@@ -343,9 +345,33 @@ export const apiUrl = {
     update: (id: string) => apiUrl.build(`/preventive-plans/${id}`),
     delete: (id: string) => apiUrl.build(`/preventive-plans/${id}`),
   },
+  preventiveServices: {
+    list: () => apiUrl.build('/preventive-services'),
+    create: () => apiUrl.build('/preventive-services'),
+    delete: (id: string) => apiUrl.build(`/preventive-services/${id}`),
+  },
+  preventiveRules: {
+    list: (activeOnly?: boolean) => apiUrl.build('/preventive-rules' + (activeOnly ? '?activeOnly=true' : '')),
+    create: () => apiUrl.build('/preventive-rules'),
+    update: (id: string) => apiUrl.build(`/preventive-rules/${id}`),
+    delete: (id: string) => apiUrl.build(`/preventive-rules/${id}`),
+    apply: (id: string) => apiUrl.build(`/preventive-rules/${id}/apply`),
+  },
   vehicleCheckIns: {
     list: (vehicleId: string) => apiUrl.build(`/vehicle-check-ins/${vehicleId}`),
     create: (vehicleId: string) => apiUrl.build(`/vehicle-check-ins/${vehicleId}`),
+  },
+
+  /**
+   * URLs de anexos (files) - manutenções, etc.
+   */
+  files: {
+    upload: () => apiUrl.build('/files/upload'),
+    listByMaintenance: (maintenanceId: string) => apiUrl.build(`/files/maintenance/${maintenanceId}`),
+    listByVehicle: (vehicleId: string) => apiUrl.build(`/files/vehicle/${vehicleId}`),
+    download: (id: string) => apiUrl.build(`/files/${id}/download`),
+    signedUrl: (id: string) => apiUrl.build(`/files/${id}/signed-url`),
+    delete: (id: string) => apiUrl.build(`/files/${id}`),
   },
 };
 

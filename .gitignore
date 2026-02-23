@@ -68,6 +68,7 @@ prisma/*.db
 /sketch
 /governanca
 nul
+/api-integracao
 
 # Guia de variáveis de ambiente (contém URLs de produção)
 docs/deployment/GUIA_VARIAVEIS_AMBIENTE_VERCEL.mdd i s t / 
