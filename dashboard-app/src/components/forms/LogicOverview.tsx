@@ -32,7 +32,7 @@ interface ConditionRule {
     targetField: string;
     value?: string;
   }>;
-  targetFields: string[];
+  targetFields?: string[];
 }
 
 export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateField }) => {
@@ -69,7 +69,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
         const logic = conditional.logic || 'AND';
         const conditionKey = createConditionKey(rules, logic);
 
-        let actions: Array<{ type: string; targetField: string; value?: string }> = [];
+        let actions: Array<{ type: 'show' | 'hide' | 'set_value' | 'clear_value'; targetField: string; value?: string }> = [];
         if (conditional.actions && conditional.actions.length > 0) {
           actions = conditional.actions;
         } else {
@@ -84,7 +84,8 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
             );
             if (!exists) {
               existing.actions.push(newAction);
-              if (!existing.targetFields.includes(newAction.targetField)) {
+              if (!existing.targetFields?.includes(newAction.targetField)) {
+                if (!existing.targetFields) existing.targetFields = [];
                 existing.targetFields.push(newAction.targetField);
               }
             }
@@ -179,7 +180,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
       });
     }
 
-    const actionsByTarget = new Map<string, Array<{ type: string; targetField: string; value?: string }>>();
+    const actionsByTarget = new Map<string, Array<{ type: 'show' | 'hide' | 'set_value' | 'clear_value'; targetField: string; value?: string }>>();
     condition.actions.forEach(action => {
       if (!actionsByTarget.has(action.targetField)) actionsByTarget.set(action.targetField, []);
       actionsByTarget.get(action.targetField)!.push(action);
@@ -189,7 +190,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
       const target = fields.find(f => f.id === targetId) || fields.find(f => f.name === targetId);
       if (target) {
         onUpdateField(target.id, {
-          conditional: { rules: condition.rules, logic: condition.logic, actions }
+          conditional: { rules: condition.rules as any, logic: condition.logic, actions }
         });
       }
     });
@@ -424,7 +425,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
                             </p>
                             <p>
                               <span className="font-medium text-gray-700">Campos afetados:</span>{' '}
-                              {condition.targetFields.map(id => getFieldLabel(id)).join(', ')}
+                              {condition.targetFields?.map(id => getFieldLabel(id)).join(', ') || 'Nenhum'}
                             </p>
                           </div>
                         </div>

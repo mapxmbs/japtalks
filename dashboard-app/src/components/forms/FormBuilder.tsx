@@ -87,7 +87,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [showApprovalModal, setShowApprovalModal] = useState(false);
   const [approvalWorkflow, setApprovalWorkflow] = useState<any>(
-    initialForm?.formSchema?.approvalWorkflow || null
+    initialForm?.approvalWorkflow || null
   );
   
   // Configurações iniciais do formulário
@@ -179,6 +179,10 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
       signature: { label: 'Assinatura', placeholder: 'Assine aqui' },
       table: { label: 'Tabela', placeholder: 'Preencha a tabela' },
       rating: { label: 'Avaliação', placeholder: 'Dê sua nota' },
+      address: { label: 'Endereço', placeholder: 'Endereço completo' },
+      time: { label: 'Horário', placeholder: 'Selecione o horário' },
+      datetime: { label: 'Data e Hora', placeholder: 'Selecione data e hora' },
+      geolocation: { label: 'Localização', placeholder: 'Capturar localização' },
     };
     
     return defaults[fieldType] || { label: 'Novo Campo', placeholder: 'Digite aqui...' };
@@ -833,7 +837,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
             onSave={async () => {
               try {
                 const updatedForm = await formService.getForm(initialForm.id);
-                setApprovalWorkflow(updatedForm.formSchema?.approvalWorkflow || null);
+                setApprovalWorkflow(updatedForm.approvalWorkflow || null);
                 toast.success('Workflow atualizado');
               } catch (error) {
                 console.error('Erro ao recarregar formulário:', error);

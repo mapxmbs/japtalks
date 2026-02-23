@@ -3,6 +3,7 @@ import { Plus, Trash2, Mail, Plug, MessageSquare, TestTube, CheckCircle, XCircle
 import { FormIntegration, IntegrationType, EmailIntegrationConfig, N8NIntegrationConfig, SlackIntegrationConfig } from '../../types/integration';
 import { integrationService } from '../../services/integrationService';
 import { sharedApiClient } from '../../services/sharedApiClient';
+import { formService } from '../../services/formService';
 import toast from 'react-hot-toast';
 
 interface IntegrationsTabProps {

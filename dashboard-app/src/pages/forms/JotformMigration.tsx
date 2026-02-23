@@ -19,6 +19,7 @@ import {
 import { jotformService, JotFormForm, JotFormFormDetails, ImportResult } from '../../services/jotformService';
 import { Sidebar } from '../../components/dashboard/Sidebar';
 import { PageTransition } from '../../components/ui';
+import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 
 type Step = 1 | 2 | 3 | 4;
@@ -29,6 +30,7 @@ const STORAGE_KEY_CUSTOM_DOMAIN = 'jotform_custom_domain';
 
 export const JotformMigration: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [currentStep, setCurrentStep] = useState<Step>(1);
   const [apiKey, setApiKey] = useState('');
   const [customDomain, setCustomDomain] = useState('japurapneus.jotform.com'); // Domínio padrão enterprise
@@ -258,7 +260,7 @@ export const JotformMigration: React.FC = () => {
   const handleImport = async () => {
     // Proteção contra múltiplos cliques
     if (importing) {
-      toast.warning('Importação já em andamento. Aguarde...');
+      toast('Importação já em andamento. Aguarde...', { icon: '⚠️' });
       return;
     }
 
@@ -406,7 +408,7 @@ export const JotformMigration: React.FC = () => {
     <PageTransition>
       <div className="min-h-screen bg-gray-50">
         <div className="flex">
-          <Sidebar />
+          <Sidebar user={user} />
           <div className="flex-1 flex flex-col min-w-0">
             <main className="flex-1 overflow-y-auto">
               <div className="p-6 lg:p-8 xl:p-10">
@@ -536,7 +538,7 @@ export const JotformMigration: React.FC = () => {
                         />
                         {hasSavedApiKey && apiKey && localStorage.getItem(STORAGE_KEY_API_KEY) === apiKey && (
                           <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                            <CheckCircle2 className="w-5 h-5 text-green-500" title="Chave carregada do armazenamento" />
+                            <span title="Chave carregada do armazenamento"><CheckCircle2 className="w-5 h-5 text-green-500" /></span>
                           </div>
                         )}
                       </div>

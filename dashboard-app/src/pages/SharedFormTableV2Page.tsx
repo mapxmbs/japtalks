@@ -46,7 +46,7 @@ export const SharedFormTableV2Page: React.FC = () => {
 
   // Grid state
   const [searchText, setSearchText] = useState('')
-  const [sort, setSort] = useState<SortState | null>(null)
+  const [sorts, setSorts] = useState<SortState[]>([])
   const [filters, setFilters] = useState<ColumnFilter[]>([])
 
   const userRole = (resolveResult?.role || 'viewer') as TableRole
@@ -289,8 +289,8 @@ export const SharedFormTableV2Page: React.FC = () => {
           onCellChange={handleCellChange}
           searchText={searchText}
           filters={filters}
-          sort={sort}
-          onSortChange={setSort}
+          sorts={sorts}
+          onSortsChange={setSorts}
         />
       </div>
     </div>

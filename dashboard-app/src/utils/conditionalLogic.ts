@@ -48,7 +48,7 @@ export function evaluateRule(rule: ConditionalRule, fieldValue: any): boolean {
       return !value || value.trim() === '';
     
     case 'is_not_empty':
-      return value && value.trim() !== '';
+      return !!value && value.trim() !== '';
     
     case 'starts_with':
       return value.toLowerCase().startsWith(compareValue.toLowerCase());

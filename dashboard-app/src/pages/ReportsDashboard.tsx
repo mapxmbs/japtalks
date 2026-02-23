@@ -14,12 +14,16 @@ export const ReportsDashboard: React.FC = () => {
   const { user, isAuthenticated } = useAuth()
   const { hasPermission } = usePermissions()
   const { error: errorToast, showError, dismissError } = useErrorToast()
-  const [filters, setFilters] = useState({
+  const [filters, setFilters] = useState<{
+    dateRange: { start: string; end: string };
+    status?: 'pending' | 'approved' | 'rejected';
+    sector: string;
+  }>({
     dateRange: {
       start: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       end: new Date().toISOString().split('T')[0]
     },
-    status: '',
+    status: undefined,
     sector: ''
   })
 

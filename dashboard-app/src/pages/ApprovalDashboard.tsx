@@ -4,7 +4,7 @@ import { usePermissions } from '../contexts/PermissionContext'
 import { Sidebar } from '../components/dashboard/Sidebar'
 import { SubmissionCard } from '../components/approval/SubmissionCard'
 import { SubmissionFilters } from '../components/approval/SubmissionFilters'
-import { ErrorToast, useErrorToast } from '@japhub/shared'
+import { ErrorToast, useErrorToast, ApiError, ErrorType } from '@japhub/shared'
 import { PageTransition, ListSkeleton } from '../components/ui'
 import { FormSubmission } from '../types/form'
 import { approvalApi } from '../services/approvalApi'
@@ -74,10 +74,12 @@ export const ApprovalDashboard: React.FC = () => {
       // Mostrar erro específico se for problema de permissão
       if (error.message?.includes('permissão')) {
         const approverId = mapUserToApproverId(user);
-        showError({
+        showError(new ApiError({
           message: `Você não tem permissão. Seu ID de aprovador: ${approverId}`,
-          type: 'error'
-        })
+          userMessage: `Você não tem permissão. Seu ID de aprovador: ${approverId}`,
+          type: ErrorType.FORBIDDEN,
+          timestamp: new Date().toISOString()
+        }))
       } else {
         showError(error as any)
       }
