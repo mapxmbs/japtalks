@@ -1,0 +1,347 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { Truck, X, Paperclip, Upload, Download, Trash2, Eye } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { Modal } from '@/components/ui/Modal';
+import { vehicleApi } from '@/services/vehicleApi';
+import type { Maintenance } from '@/types/vehicle';
+
+type AttachmentItem = { id: string; originalName: string; mimeType: string; size: number; createdAt: string };
+
+const getTypeLabel = (type: Maintenance['type']) => {
+  switch (type) {
+    case 'preventive':
+      return 'Preventiva';
+    case 'corrective':
+      return 'Corretiva';
+    case 'inspection':
+      return 'Inspeção';
+    case 'other':
+      return 'Outra';
+    default:
+      return type;
+  }
+};
+
+const formatCurrency = (value: number) =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+
+interface MaintenanceDetailModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  maintenanceId: string | null;
+}
+
+export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
+  isOpen,
+  onClose,
+  maintenanceId,
+}) => {
+  const [maintenance, setMaintenance] = useState<Maintenance | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
+  const [attachmentsLoading, setAttachmentsLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [loadingViewId, setLoadingViewId] = useState<string | null>(null);
+  const [loadingDownloadId, setLoadingDownloadId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const loadAttachments = (id: string) => {
+    setAttachmentsLoading(true);
+    vehicleApi
+      .listMaintenanceFiles(id)
+      .then(setAttachments)
+      .catch(() => setAttachments([]))
+      .finally(() => setAttachmentsLoading(false));
+  };
+
+  useEffect(() => {
+    if (!isOpen || !maintenanceId) {
+      setMaintenance(null);
+      setError(null);
+      setAttachments([]);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    vehicleApi
+      .getMaintenance(maintenanceId)
+      .then((data) => {
+        if (!cancelled) {
+          setMaintenance(data);
+          loadAttachments(maintenanceId);
+        }
+      })
+      .catch((e: Error) => {
+        if (!cancelled) setError(e.message || 'Erro ao carregar detalhes');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, maintenanceId]);
+
+  // Prefetch das URLs de todos os anexos ao exibir a lista (visualizar/baixar fica instantâneo após ~1s)
+  useEffect(() => {
+    if (attachments.length > 0) {
+      attachments.forEach((a) => vehicleApi.prefetchSignedUrl(a.id));
+    }
+  }, [attachments]);
+
+  if (!isOpen) return null;
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title="Detalhes da Manutenção" size="xl">
+      <div className="max-h-[70vh] overflow-y-auto">
+        {loading && (
+          <div className="py-12 text-center text-gray-500">
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-gray-400 mx-auto" />
+            <p className="mt-2 text-sm">Carregando...</p>
+          </div>
+        )}
+        {error && (
+          <div className="py-8 text-center">
+            <p className="text-red-600 text-sm">{error}</p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="mt-4 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium"
+            >
+              Fechar
+            </button>
+          </div>
+        )}
+        {!loading && !error && maintenance && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Veículo</p>
+                <div className="flex items-center gap-2 mt-1">
+                  <Truck className="w-4 h-4 text-gray-400" />
+                  <span className="font-medium text-gray-900">
+                    {maintenance.vehicle?.plate ?? '—'} · {maintenance.vehicle ? `${maintenance.vehicle.brand} ${maintenance.vehicle.model}` : '—'}
+                  </span>
+                </div>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Data</p>
+                <p className="mt-1 text-gray-900">
+                  {maintenance.date ? format(new Date(maintenance.date), "dd 'de' MMMM 'de' yyyy", { locale: ptBR }) : '—'}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Quilometragem</p>
+                <p className="mt-1 text-gray-900">
+                  {maintenance.mileage != null && maintenance.mileage > 0
+                    ? `${maintenance.mileage.toLocaleString('pt-BR')} km`
+                    : '—'}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tipo</p>
+                <p className="mt-1 text-gray-900">{getTypeLabel(maintenance.type)}</p>
+              </div>
+            </div>
+
+            <div>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Fornecedor / Serviço</p>
+              <p className="mt-1 text-gray-900">{maintenance.serviceProvider || '—'}</p>
+            </div>
+
+            {maintenance.description && (
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Descrição</p>
+                <p className="mt-1 text-gray-700">{maintenance.description}</p>
+              </div>
+            )}
+
+            <div>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Valor</p>
+              <p className="mt-1 text-lg font-bold text-gray-900">{formatCurrency(maintenance.totalCost)}</p>
+            </div>
+
+            {(maintenance.warrantyMonths != null || maintenance.warrantyExpiry) && (
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Garantia</p>
+                <p className="mt-1 text-gray-700">
+                  {maintenance.warrantyMonths != null && `${maintenance.warrantyMonths} meses`}
+                  {maintenance.warrantyMonths != null && maintenance.warrantyExpiry && ' · '}
+                  {maintenance.warrantyExpiry &&
+                    `Vence em ${format(new Date(maintenance.warrantyExpiry), "dd/MM/yyyy", { locale: ptBR })}`}
+                </p>
+              </div>
+            )}
+
+            {maintenance.parts && maintenance.parts.length > 0 && (
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Peças substituídas</p>
+                <div className="border border-gray-200 rounded-lg overflow-hidden">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="bg-gray-50 border-b border-gray-200">
+                        <th className="py-2 px-3 text-left font-semibold text-gray-600">Nome</th>
+                        <th className="py-2 px-3 text-right font-semibold text-gray-600">Qtd</th>
+                        <th className="py-2 px-3 text-right font-semibold text-gray-600">Preço</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {maintenance.parts.map((part) => (
+                        <tr key={part.id} className="border-b border-gray-100 last:border-0">
+                          <td className="py-2 px-3 text-gray-900">{part.name}</td>
+                          <td className="py-2 px-3 text-right text-gray-600">{part.quantity}</td>
+                          <td className="py-2 px-3 text-right font-medium text-gray-900">
+                            {formatCurrency(part.unitPrice)} {part.quantity > 1 && ` (${formatCurrency(part.totalPrice)} total)`}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Documentos anexados (nota fiscal, garantia, etc.) */}
+            <div>
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <Paperclip className="w-3.5 h-3.5" />
+                Documentos anexados
+              </p>
+              {attachmentsLoading ? (
+                <p className="text-sm text-gray-500">Carregando...</p>
+              ) : (
+                <>
+                  <div className="space-y-2">
+                    {attachments.length === 0 ? (
+                      <p className="text-sm text-gray-500">Nenhum documento anexado.</p>
+                    ) : (
+                      attachments.map((f) => (
+                        <div
+                          key={f.id}
+                          className="flex items-center justify-between gap-2 py-2 px-3 bg-gray-50 rounded-lg border border-gray-100"
+                        >
+                          <span className="text-sm text-gray-900 truncate flex-1" title={f.originalName}>
+                            {f.originalName}
+                          </span>
+                          <span className="text-xs text-gray-500 flex-shrink-0">
+                            {(f.size / 1024).toFixed(1)} KB
+                          </span>
+                          <div className="flex items-center gap-1 flex-shrink-0">
+                            <button
+                              type="button"
+                              disabled={loadingViewId === f.id}
+                              onMouseEnter={() => vehicleApi.prefetchSignedUrl(f.id)}
+                              onClick={() => {
+                                setLoadingViewId(f.id);
+                                vehicleApi
+                                  .viewFile(f.id)
+                                  .catch((err: Error) => toast.error(err?.message || 'Erro ao abrir arquivo'))
+                                  .finally(() => setLoadingViewId(null));
+                              }}
+                              className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded transition disabled:opacity-50"
+                              title="Visualizar"
+                            >
+                              {loadingViewId === f.id ? (
+                                <span className="inline-block w-4 h-4 animate-spin rounded-full border-2 border-gray-300 border-t-blue-600" />
+                              ) : (
+                                <Eye className="w-4 h-4" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={loadingDownloadId === f.id}
+                              onMouseEnter={() => vehicleApi.prefetchSignedUrl(f.id)}
+                              onClick={() => {
+                                setLoadingDownloadId(f.id);
+                                vehicleApi
+                                  .downloadFile(f.id, f.originalName)
+                                  .catch((err: Error) => toast.error(err?.message || 'Erro ao baixar arquivo'))
+                                  .finally(() => setLoadingDownloadId(null));
+                              }}
+                              className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-200 rounded transition disabled:opacity-50"
+                              title="Baixar"
+                            >
+                              {loadingDownloadId === f.id ? (
+                                <span className="inline-block w-4 h-4 animate-spin rounded-full border-2 border-gray-300 border-t-gray-600" />
+                              ) : (
+                                <Download className="w-4 h-4" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!window.confirm('Excluir este anexo?')) return;
+                                vehicleApi
+                                  .deleteFile(f.id)
+                                  .then(() => {
+                                    setAttachments((prev) => prev.filter((a) => a.id !== f.id));
+                                    toast.success('Anexo excluído');
+                                  })
+                                  .catch(() => toast.error('Erro ao excluir'));
+                              }}
+                              className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition"
+                              title="Excluir"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                  <div className="mt-3">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.xls,.xlsx"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file || !maintenanceId) return;
+                        e.target.value = '';
+                        setUploading(true);
+                        try {
+                          await vehicleApi.uploadMaintenanceFile(maintenanceId, file);
+                          loadAttachments(maintenanceId);
+                          toast.success('Documento anexado');
+                        } catch (err: any) {
+                          toast.error(err?.message || 'Erro ao anexar');
+                        } finally {
+                          setUploading(false);
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={uploading}
+                      className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition disabled:opacity-50"
+                    >
+                      <Upload className="w-4 h-4" />
+                      {uploading ? 'Enviando...' : 'Anexar nota fiscal ou documento'}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="pt-4 border-t border-gray-200 flex justify-end">
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-gray-900 text-white rounded-lg text-sm font-medium hover:bg-gray-800 transition"
+              >
+                <X className="w-4 h-4" />
+                Fechar
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </Modal>
+  );
+};

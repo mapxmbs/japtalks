@@ -1,23 +1,32 @@
 import React, { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
-import { PreventivePlanFormData, Vehicle } from '@/types/vehicle'
+import { PreventivePlan, PreventivePlanFormData, PreventiveServiceCatalog, PreventiveRule, Vehicle } from '@/types/vehicle'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { Save, X } from 'lucide-react'
 import { vehicleApi } from '@/services/vehicleApi'
 
+const VALUE_OTHER = '__new__'
+
 interface PreventivePlanFormProps {
   isOpen: boolean
   onClose: () => void
   onSubmit: (data: PreventivePlanFormData) => void
+  initialData?: PreventivePlan
+  generalRules?: PreventiveRule[]
 }
 
 export const PreventivePlanForm: React.FC<PreventivePlanFormProps> = ({
   isOpen,
   onClose,
   onSubmit,
+  initialData,
+  generalRules = [],
 }) => {
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
+  const [services, setServices] = useState<PreventiveServiceCatalog[]>([])
+  const [serviceSelectValue, setServiceSelectValue] = useState<string>('')
+  const isEditing = !!initialData
 
   const {
     register,
@@ -25,9 +34,11 @@ export const PreventivePlanForm: React.FC<PreventivePlanFormProps> = ({
     formState: { errors, isSubmitting },
     reset,
     watch,
+    setValue,
   } = useForm<PreventivePlanFormData>({
     defaultValues: {
       vehicleId: '',
+      serviceId: null,
       description: '',
       intervalKm: undefined,
       intervalMonths: undefined,
@@ -42,12 +53,57 @@ export const PreventivePlanForm: React.FC<PreventivePlanFormProps> = ({
   const intervalMonths = watch('intervalMonths')
   const lastKm = watch('lastKm')
   const lastDate = watch('lastDate')
+  const description = watch('description')
 
   useEffect(() => {
     if (isOpen) {
       vehicleApi.listVehicles({ limit: 500 }).then(setVehicles).catch(() => setVehicles([]))
+      vehicleApi.listPreventiveServices().then(setServices).catch(() => setServices([]))
     }
   }, [isOpen])
+
+  useEffect(() => {
+    if (isOpen && initialData) {
+      const sid = initialData.serviceId ?? ''
+      setServiceSelectValue(sid || VALUE_OTHER)
+      reset({
+        vehicleId: initialData.vehicleId,
+        serviceId: initialData.serviceId ?? null,
+        description: initialData.description ?? '',
+        intervalKm: initialData.intervalKm,
+        intervalMonths: initialData.intervalMonths,
+        lastKm: initialData.lastKm,
+        lastDate: initialData.lastDate ?? '',
+        nextDueKm: initialData.nextDueKm,
+        nextDueDate: initialData.nextDueDate ?? '',
+      })
+    } else if (isOpen && !initialData) {
+      setServiceSelectValue('')
+      reset({
+        vehicleId: '',
+        serviceId: null,
+        description: '',
+        intervalKm: undefined,
+        intervalMonths: undefined,
+        lastKm: undefined,
+        lastDate: '',
+        nextDueKm: undefined,
+        nextDueDate: '',
+      })
+    }
+  }, [isOpen, initialData, reset])
+
+  const applyGeneralRule = (rule: PreventiveRule) => {
+    setValue('serviceId', rule.serviceId)
+    setValue('intervalKm', rule.intervalKm ?? undefined)
+    setValue('intervalMonths', rule.intervalMonths ?? undefined)
+    setServiceSelectValue(rule.serviceId)
+    const svc = rule.service
+    if (svc) {
+      const exists = services.find((s) => s.id === rule.serviceId)
+      if (!exists) setServices((prev) => [...prev, { id: svc.id, name: svc.name }])
+    }
+  }
 
   // Auto-calcular próxima revisão
   const computedNextDueKm = (intervalKm && lastKm) ? lastKm + intervalKm : undefined
@@ -60,9 +116,27 @@ export const PreventivePlanForm: React.FC<PreventivePlanFormProps> = ({
     return undefined
   })()
 
-  const handleFormSubmit = (data: PreventivePlanFormData) => {
-    const finalData = {
+  const handleFormSubmit = async (data: PreventivePlanFormData) => {
+    let serviceId = data.serviceId
+    let descriptionToSend = data.description?.trim() || ''
+
+    if (serviceSelectValue === VALUE_OTHER && descriptionToSend) {
+      try {
+        const newService = await vehicleApi.createPreventiveService(descriptionToSend)
+        serviceId = newService.id
+        descriptionToSend = newService.name
+      } catch {
+        return
+      }
+    } else if (serviceSelectValue && serviceSelectValue !== VALUE_OTHER) {
+      serviceId = serviceSelectValue
+      descriptionToSend = ''
+    }
+
+    const finalData: PreventivePlanFormData = {
       ...data,
+      serviceId: serviceId ?? null,
+      description: descriptionToSend || (services.find((s) => s.id === serviceId)?.name ?? ''),
       nextDueKm: data.nextDueKm ?? computedNextDueKm,
       nextDueDate: data.nextDueDate || computedNextDueDate,
     }
@@ -73,18 +147,28 @@ export const PreventivePlanForm: React.FC<PreventivePlanFormProps> = ({
 
   const handleClose = () => {
     reset()
+    setServiceSelectValue('')
     onClose()
   }
 
+  const isOtherSelected = serviceSelectValue === VALUE_OTHER
+  const canSubmitService = !isOtherSelected || (isOtherSelected && (description?.trim()?.length ?? 0) > 0)
+
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="Novo Plano Preventivo" size="lg">
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title={isEditing ? 'Editar Plano Preventivo' : 'Novo Plano Preventivo'}
+      size="lg"
+    >
       <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-5">
         {/* Veículo */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Veículo *</label>
           <select
             {...register('vehicleId', { required: 'Selecione um veículo' })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 bg-white"
+            disabled={isEditing}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 bg-white disabled:bg-gray-100 disabled:cursor-not-allowed"
           >
             <option value="">Selecione...</option>
             {vehicles.map((v) => (
@@ -96,15 +180,63 @@ export const PreventivePlanForm: React.FC<PreventivePlanFormProps> = ({
           {errors.vehicleId && <p className="text-xs text-red-500 mt-1">{errors.vehicleId.message}</p>}
         </div>
 
-        {/* Descrição */}
+        {/* Regra geral (só ao criar) */}
+        {!isEditing && generalRules.length > 0 && (
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Usar regra geral</label>
+            <select
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 bg-white"
+              value=""
+              onChange={(e) => {
+                const id = e.target.value
+                if (id) {
+                  const rule = generalRules.find((r) => r.id === id)
+                  if (rule) applyGeneralRule(rule)
+                }
+              }}
+            >
+              <option value="">Nenhuma</option>
+              {generalRules.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.service?.name ?? 'Serviço'} — {r.intervalKm != null ? `${Number(r.intervalKm).toLocaleString('pt-BR')} km` : ''} {r.intervalMonths ? ` / ${r.intervalMonths} meses` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {/* Serviço */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Descrição *</label>
-          <input
-            {...register('description', { required: 'Descrição é obrigatória' })}
-            placeholder="Ex: Troca de óleo, Revisão geral, Alinhamento..."
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
-          />
+          <label className="block text-sm font-medium text-gray-700 mb-1">Serviço *</label>
+          <select
+            value={serviceSelectValue}
+            onChange={(e) => {
+              const v = e.target.value
+              setServiceSelectValue(v)
+              setValue('serviceId', v === VALUE_OTHER || !v ? null : v)
+              if (v && v !== VALUE_OTHER) setValue('description', '')
+            }}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 bg-white"
+          >
+            <option value="">Selecione um serviço</option>
+            {services.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+            <option value={VALUE_OTHER}>Outro (cadastrar novo)</option>
+          </select>
+          {isOtherSelected && (
+            <input
+              {...register('description')}
+              placeholder="Nome do novo serviço"
+              className="mt-2 w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+            />
+          )}
           {errors.description && <p className="text-xs text-red-500 mt-1">{errors.description.message}</p>}
+          {!canSubmitService && isOtherSelected && (
+            <p className="text-xs text-amber-600 mt-1">Digite o nome do serviço para cadastrar.</p>
+          )}
         </div>
 
         {/* Intervalo km + meses */}
@@ -180,8 +312,8 @@ export const PreventivePlanForm: React.FC<PreventivePlanFormProps> = ({
           <Button type="button" variant="outline" icon={X} onClick={handleClose}>
             Cancelar
           </Button>
-          <Button type="submit" variant="success" icon={Save} disabled={isSubmitting}>
-            {isSubmitting ? 'Salvando...' : 'Criar Plano'}
+          <Button type="submit" variant="success" icon={Save} disabled={isSubmitting || !canSubmitService}>
+            {isSubmitting ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Criar Plano'}
           </Button>
         </div>
       </form>
