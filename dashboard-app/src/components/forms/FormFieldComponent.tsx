@@ -18,9 +18,10 @@ import {
   MapPin,
   CreditCard,
   Building2,
-  Check,
-  X,
-  Edit3
+  Clock,
+  CalendarClock,
+  Navigation,
+  Home
 } from 'lucide-react';
 
 interface FormFieldComponentProps {
@@ -37,11 +38,13 @@ interface FormFieldComponentProps {
   onChange?: (value: any) => void;
 }
 
-const fieldIcons = {
+const fieldIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   text: Type,
   email: Mail,
   number: Hash,
   date: Calendar,
+  time: Clock,
+  datetime: CalendarClock,
   textarea: FileText,
   select: List,
   checkbox: CheckSquare,
@@ -55,6 +58,8 @@ const fieldIcons = {
   cep: MapPin,
   cpf: CreditCard,
   cnpj: Building2,
+  geolocation: Navigation,
+  address: Home,
 };
 
 export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
@@ -72,29 +77,24 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
 }) => {
   const Icon = fieldIcons[field.type] || Type;
 
-  const renderField = () => {
-    const baseClasses = `w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-      isSelected ? 'border-blue-500' : 'border-gray-300'
-    }`;
+  const inputClasses = `w-full px-3 py-2 text-sm border border-gray-200 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white transition-all placeholder:text-gray-400 ${
+    !isPreview ? 'cursor-default' : ''
+  }`;
 
+  const renderField = () => {
     switch (field.type) {
       case 'text':
-        return (
-          <input
-            type="text"
-            placeholder={field.placeholder}
-            className={baseClasses}
-            disabled={!isPreview}
-            onChange={(e) => onChange?.(e.target.value)}
-          />
-        );
-
       case 'email':
+      case 'url':
+      case 'phone':
+      case 'cep':
+      case 'cpf':
+      case 'cnpj':
         return (
           <input
-            type="email"
+            type={field.type === 'email' ? 'email' : field.type === 'url' ? 'url' : 'text'}
             placeholder={field.placeholder}
-            className={baseClasses}
+            className={inputClasses}
             disabled={!isPreview}
             onChange={(e) => onChange?.(e.target.value)}
           />
@@ -102,31 +102,45 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
 
       case 'number':
         return (
-          <input
-            type="number"
-            placeholder={field.placeholder}
-            className={baseClasses}
-            disabled={!isPreview}
-            onChange={(e) => onChange?.(e.target.value)}
-          />
+          <div className="flex items-center gap-2">
+            {field.properties?.prefix && (
+              <span className="text-sm text-gray-500 font-medium flex-shrink-0">{field.properties.prefix}</span>
+            )}
+            <input
+              type="number"
+              placeholder={field.placeholder}
+              className={inputClasses}
+              disabled={!isPreview}
+              onChange={(e) => onChange?.(e.target.value)}
+            />
+            {field.properties?.suffix && (
+              <span className="text-sm text-gray-500 font-medium flex-shrink-0">{field.properties.suffix}</span>
+            )}
+          </div>
         );
 
       case 'date':
         return (
-          <input
-            type="date"
-            className={baseClasses}
-            disabled={!isPreview}
-            onChange={(e) => onChange?.(e.target.value)}
-          />
+          <input type="date" className={inputClasses} disabled={!isPreview} onChange={(e) => onChange?.(e.target.value)} />
+        );
+
+      case 'time':
+        return (
+          <input type="time" className={inputClasses} disabled={!isPreview} onChange={(e) => onChange?.(e.target.value)} />
+        );
+
+      case 'datetime':
+        return (
+          <input type="datetime-local" className={inputClasses} disabled={!isPreview} onChange={(e) => onChange?.(e.target.value)} />
         );
 
       case 'textarea':
+      case 'address':
         return (
           <textarea
-            placeholder={field.placeholder}
-            rows={field.properties?.rows || 3}
-            className={baseClasses}
+            placeholder={field.placeholder || (field.type === 'address' ? 'Endereço completo' : '')}
+            rows={field.properties?.rows || (field.type === 'address' ? 3 : 3)}
+            className={`${inputClasses} resize-none`}
             disabled={!isPreview}
             onChange={(e) => onChange?.(e.target.value)}
           />
@@ -134,16 +148,10 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
 
       case 'select':
         return (
-          <select
-            className={baseClasses}
-            disabled={!isPreview}
-            onChange={(e) => onChange?.(e.target.value)}
-          >
+          <select className={inputClasses} disabled={!isPreview} onChange={(e) => onChange?.(e.target.value)}>
             <option value="">Selecione uma opção</option>
             {field.options?.map((option, index) => (
-              <option key={index} value={option}>
-                {option}
-              </option>
+              <option key={index} value={option}>{option}</option>
             ))}
           </select>
         );
@@ -152,17 +160,20 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
         return (
           <div className="space-y-2">
             {field.options?.map((option, index) => (
-              <label key={index} className="flex items-center">
+              <label key={index} className="flex items-center gap-2 cursor-pointer group">
                 <input
                   type="checkbox"
                   value={option}
-                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                  className="h-4 w-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500/20"
                   disabled={!isPreview}
                   onChange={(e) => onChange?.(e.target.checked)}
                 />
-                <span className="ml-2 text-sm text-gray-700">{option}</span>
+                <span className="text-sm text-gray-700 group-hover:text-gray-900">{option}</span>
               </label>
             ))}
+            {(!field.options || field.options.length === 0) && (
+              <p className="text-xs text-gray-400 italic">Nenhuma opção definida</p>
+            )}
           </div>
         );
 
@@ -170,71 +181,69 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
         return (
           <div className="space-y-2">
             {field.options?.map((option, index) => (
-              <label key={index} className="flex items-center">
+              <label key={index} className="flex items-center gap-2 cursor-pointer group">
                 <input
                   type="radio"
                   name={field.id}
                   value={option}
-                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                  className="h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500/20"
                   disabled={!isPreview}
                   onChange={(e) => onChange?.(e.target.value)}
                 />
-                <span className="ml-2 text-sm text-gray-700">{option}</span>
+                <span className="text-sm text-gray-700 group-hover:text-gray-900">{option}</span>
               </label>
             ))}
+            {(!field.options || field.options.length === 0) && (
+              <p className="text-xs text-gray-400 italic">Nenhuma opção definida</p>
+            )}
           </div>
         );
 
       case 'file':
         return (
-          <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center">
-            <Upload className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-            <p className="text-sm text-gray-500">
-              {isPreview ? 'Clique para selecionar arquivo' : 'Upload de arquivo'}
+          <div className="border border-dashed border-gray-300 rounded-lg p-4 text-center bg-gray-50/50 hover:bg-gray-50 transition-colors">
+            <Upload className="h-6 w-6 text-gray-400 mx-auto mb-1.5" />
+            <p className="text-xs text-gray-500 font-medium">
+              {isPreview ? 'Clique para selecionar' : 'Upload de arquivo'}
             </p>
-            {isPreview && (
-              <input
-                type="file"
-                className="hidden"
-                accept={field.properties?.accept}
-                onChange={(e) => onChange?.(e.target.files)}
-              />
+            {field.properties?.accept && (
+              <p className="text-[10px] text-gray-400 mt-0.5">
+                Aceita: {field.properties.accept}
+              </p>
             )}
           </div>
         );
 
       case 'signature':
         return (
-          <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center">
-            <PenTool className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-            <p className="text-sm text-gray-500">
-              {isPreview ? 'Clique para assinar' : 'Campo de assinatura'}
-            </p>
+          <div className="border border-dashed border-gray-300 rounded-lg p-4 text-center bg-gray-50/50">
+            <PenTool className="h-6 w-6 text-gray-400 mx-auto mb-1.5" />
+            <p className="text-xs text-gray-500 font-medium">Campo de Assinatura</p>
           </div>
         );
 
       case 'table':
         return (
-          <div className="border border-gray-300 rounded-lg overflow-hidden">
+          <div className="border border-gray-200 rounded-lg overflow-hidden">
             <table className="min-w-full">
-              <thead className="bg-gray-50">
-                <tr>
-                  {Array.from({ length: field.properties?.columns || 2 }).map((_, index) => (
-                    <th key={index} className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">
-                      Coluna {index + 1}
+              <thead>
+                <tr className="bg-gray-50">
+                  {Array.from({ length: field.properties?.columns || 2 }).map((_, i) => (
+                    <th key={i} className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-200">
+                      Coluna {i + 1}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {Array.from({ length: field.properties?.rows || 2 }).map((_, rowIndex) => (
-                  <tr key={rowIndex} className="border-t border-gray-200">
-                    {Array.from({ length: field.properties?.columns || 2 }).map((_, colIndex) => (
-                      <td key={colIndex} className="px-3 py-2">
+                {Array.from({ length: field.properties?.rows || 2 }).map((_, ri) => (
+                  <tr key={ri} className="border-b border-gray-100 last:border-0">
+                    {Array.from({ length: field.properties?.columns || 2 }).map((_, ci) => (
+                      <td key={ci} className="px-3 py-2">
                         <input
                           type="text"
-                          className="w-full border-none outline-none text-sm"
-                          placeholder={`Linha ${rowIndex + 1}, Coluna ${colIndex + 1}`}
+                          className="w-full border-none outline-none text-sm bg-transparent placeholder:text-gray-300"
+                          placeholder={`${ri + 1},${ci + 1}`}
                           disabled={!isPreview}
                         />
                       </td>
@@ -248,12 +257,12 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
 
       case 'rating':
         return (
-          <div className="flex space-x-1">
+          <div className="flex gap-1">
             {[1, 2, 3, 4, 5].map((star) => (
               <button
                 key={star}
                 type="button"
-                className="text-2xl text-gray-300 hover:text-yellow-400 focus:text-yellow-400 focus:outline-none"
+                className="text-xl text-gray-300 hover:text-amber-400 focus:text-amber-400 focus:outline-none transition-colors"
                 disabled={!isPreview}
                 onClick={() => onChange?.(star)}
               >
@@ -263,98 +272,12 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
           </div>
         );
 
-      case 'url':
-        return (
-          <input
-            type="url"
-            placeholder={field.placeholder || "https://exemplo.com"}
-            className={baseClasses}
-            disabled={!isPreview}
-            onChange={(e) => onChange?.(e.target.value)}
-          />
-        );
-
-      case 'phone':
-        return (
-          <input
-            type="tel"
-            placeholder={field.placeholder || "(11) 99999-9999"}
-            className={baseClasses}
-            disabled={!isPreview}
-            onChange={(e) => onChange?.(e.target.value)}
-          />
-        );
-
-      case 'cep':
-        return (
-          <input
-            type="text"
-            placeholder={field.placeholder || "00000-000"}
-            className={baseClasses}
-            disabled={!isPreview}
-            onChange={(e) => onChange?.(e.target.value)}
-          />
-        );
-
-      case 'cpf':
-        return (
-          <input
-            type="text"
-            placeholder={field.placeholder || "000.000.000-00"}
-            className={baseClasses}
-            disabled={!isPreview}
-            onChange={(e) => onChange?.(e.target.value)}
-          />
-        );
-
-      case 'cnpj':
-        return (
-          <input
-            type="text"
-            placeholder={field.placeholder || "00.000.000/0000-00"}
-            className={baseClasses}
-            disabled={!isPreview}
-            onChange={(e) => onChange?.(e.target.value)}
-          />
-        );
-
-      case 'time':
-        return (
-          <input
-            type="time"
-            className={baseClasses}
-            disabled={!isPreview}
-            onChange={(e) => onChange?.(e.target.value)}
-          />
-        );
-
-      case 'datetime':
-        return (
-          <input
-            type="datetime-local"
-            className={baseClasses}
-            disabled={!isPreview}
-            onChange={(e) => onChange?.(e.target.value)}
-          />
-        );
-
       case 'geolocation':
         return (
-          <div className="bg-blue-50 border-2 border-dashed border-blue-300 rounded-lg p-4 text-center">
-            <div className="text-blue-600 font-medium mb-1">📍 Campo de Geolocalização</div>
-            <div className="text-sm text-blue-500">Captura automática de coordenadas GPS</div>
+          <div className="border border-dashed border-blue-200 rounded-lg p-4 text-center bg-blue-50/30">
+            <Navigation className="h-6 w-6 text-blue-400 mx-auto mb-1.5" />
+            <p className="text-xs text-blue-600 font-medium">Captura de Localização GPS</p>
           </div>
-        );
-
-      case 'address':
-        return (
-          <textarea
-            placeholder={field.placeholder || "Digite o endereço completo"}
-            className={baseClasses + " resize-none"}
-            rows={3}
-            disabled={!isPreview}
-            onChange={(e) => onChange?.(e.target.value)}
-          />
         );
 
       default:
@@ -362,7 +285,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
           <input
             type="text"
             placeholder={field.placeholder}
-            className={baseClasses}
+            className={inputClasses}
             disabled={!isPreview}
             onChange={(e) => onChange?.(e.target.value)}
           />
@@ -371,25 +294,23 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
   };
 
   return (
-    <div className="space-y-2">
-      {/* Field Label - Estilo JotForm (Clique único para editar) */}
+    <div className="space-y-1.5">
+      {/* Label */}
       {isEditingLabel ? (
-        <div className="relative mb-1">
-          <input
-            type="text"
-            value={editedLabel}
-            onChange={(e) => onLabelChange?.(e.target.value)}
-            onKeyDown={onKeyPress}
-            onBlur={onLabelSave}
-            className="w-full px-0 py-1 text-sm font-medium text-gray-900 bg-transparent border-b-2 border-blue-500 focus:outline-none transition-all duration-150"
-            autoFocus
-            placeholder="Nome do campo"
-          />
-        </div>
+        <input
+          type="text"
+          value={editedLabel}
+          onChange={(e) => onLabelChange?.(e.target.value)}
+          onKeyDown={onKeyPress}
+          onBlur={onLabelSave}
+          className="w-full px-0 py-0.5 text-sm font-medium text-gray-900 bg-transparent border-b-2 border-blue-500 focus:outline-none"
+          autoFocus
+          placeholder="Nome do campo"
+        />
       ) : (
         <label 
-          className={`block text-sm font-medium text-gray-700 cursor-pointer hover:text-blue-600 transition-colors duration-150 ${
-            !isPreview ? 'select-none' : ''
+          className={`flex items-center gap-1.5 text-sm font-medium text-gray-700 ${
+            !isPreview ? 'cursor-pointer hover:text-blue-600 transition-colors select-none' : ''
           }`}
           onClick={(e) => {
             if (!isPreview) {
@@ -398,18 +319,18 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
             }
           }}
         >
-          {field.label}
-          {field.required && <span className="text-red-500 ml-1">*</span>}
+          <Icon className="h-3.5 w-3.5 text-gray-400 flex-shrink-0" />
+          <span>{field.label}</span>
+          {field.required && <span className="text-red-400 text-xs">*</span>}
         </label>
       )}
 
-
-      {/* Field Input */}
+      {/* Input */}
       {renderField()}
 
-      {/* Field Help Text */}
+      {/* Help Text */}
       {field.properties?.helpText && (
-        <p className="text-xs text-gray-500">{field.properties.helpText}</p>
+        <p className="text-[11px] text-gray-400 leading-relaxed">{field.properties.helpText}</p>
       )}
     </div>
   );
