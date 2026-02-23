@@ -1,41 +1,462 @@
+import axios from 'axios';
+import { prisma } from '../../lib/prisma';
 import { logger } from '../../utils/logger';
+import { VeloeTokenManager } from './veloeTokenManager';
 
-/**
- * Stub de integração com Veloe.
- * Quando a API da Veloe estiver disponível, implementar os métodos abaixo
- * para sincronizar abastecimentos automaticamente.
- */
+// ─── Tipos de resposta da API Veloe ──────────────────────────────────────────
+
+interface VeloeSupplyRecord {
+  vehiclePlate:       string;
+  vehicleModel?:      string;
+  driverName?:        string;
+  registry?:          string; // CPF (sem formatação)
+  card?:              string; // número do cartão
+  fuelType?:          string;
+  amountLiters?:      number;
+  unitValue?:         number; // R$/L
+  stockedValue?:      number; // valor total
+  cardBalance?:       number;
+  transactionDate?:   string; // dd/MM/yyyy HH:mm:ss
+  authorization?:     string; // código único da transação
+  transactionStatus?: string; // Aprovada | Negada
+  supplyLocation?:    string; // nome do posto
+  ecContractee?:      string; // CNPJ do posto
+  gasStationAddress?: string;
+  network?:           string;
+  odometer?:          number;
+  kmTraveled?:        number;
+  standardAverage?:   number; // km/L esperado
+  valueCostKmTraveled?: number; // custo/km
+  ipa?:               number; // índice de preço ANP
+  branchName?:        string;
+  baseCode?:          string;
+  merchantState?:     string;
+}
+
+interface VeloeCardRecord {
+  cardNumber?:         string;
+  limit?:              number;
+  balance?:            number;
+  accountProfileName?: string;
+  licensePlate?:       string;
+  driverName?:         string;
+  driverDocumentNumber?: string;
+  expirationDate?:     string;
+  status?:             string;
+  branchName?:         string;
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function parseVeloeDate(raw: string | undefined): Date | null {
+  if (!raw) return null;
+  // dd/MM/yyyy HH:mm:ss
+  const m = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2}):(\d{2})$/);
+  if (m) {
+    const [, d, mo, y, h, mi, s] = m;
+    return new Date(`${y}-${mo}-${d}T${h}:${mi}:${s}`);
+  }
+  // Tenta ISO como fallback
+  const d = new Date(raw);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function toDecimalSafe(v: number | undefined | null): string | undefined {
+  if (v === undefined || v === null) return undefined;
+  return String(v);
+}
+
+// ─── Integração principal ─────────────────────────────────────────────────────
+
 export class VeloeIntegration {
   /**
-   * Sincroniza abastecimentos do cartão Veloe com o sistema.
-   * Stub — retorna indicando que a integração ainda não está configurada.
+   * Sincroniza abastecimentos da Veloe para o período especificado.
+   *
+   * Usa a rota supply-history-anp que inclui odômetro, motorista, posto, etc.
+   * Evita duplicatas via `veloeAuthorization` (unique no schema).
+   *
+   * @param options.fromDate  Data inicial (padrão: 30 dias atrás)
+   * @param options.toDate    Data final   (padrão: hoje)
+   * @param options.plates    Filtrar por placas (padrão: todos os veículos)
    */
-  static async syncFuelEntries(_veloeCardId: string): Promise<{
-    synced: number;
-    status: 'unavailable' | 'success' | 'error';
-    message: string;
-  }> {
-    logger.info('VeloeIntegration.syncFuelEntries chamado (stub)');
-    return {
-      synced: 0,
-      status: 'unavailable',
-      message: 'Integração Veloe ainda não configurada. Configure as credenciais da API Veloe para habilitar.',
+  static async syncFuelEntries(options: {
+    fromDate?: Date;
+    toDate?: Date;
+    plates?: string[];
+  } = {}): Promise<{ synced: number; denied: number; skipped: number; status: 'success' | 'error' | 'unavailable'; message: string }> {
+    if (!VeloeTokenManager.isConfigured()) {
+      return {
+        synced: 0, denied: 0, skipped: 0,
+        status: 'unavailable',
+        message: 'Integração Veloe não configurada. Defina VELOE_CLIENT_ID, VELOE_CLIENT_SECRET e VELOE_CONTRACT_ID no .env.',
+      };
+    }
+
+    const now    = new Date();
+    const from   = options.fromDate ?? new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const to     = options.toDate   ?? now;
+    const contract = VeloeTokenManager.contract;
+
+    const fmt = (d: Date) => {
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
     };
+
+    logger.info(`VeloeIntegration.syncFuelEntries: ${fmt(from)} → ${fmt(to)}`);
+
+    try {
+      const headers  = await VeloeTokenManager.getHeaders('fuel-supply-data');
+      const baseUrl  = VeloeTokenManager.baseUrl('fuel-supply-data');
+
+      // Busca em páginas de 100 registros
+      const PAGE_SIZE = 100;
+      let page        = 0;
+      let allRecords: VeloeSupplyRecord[] = [];
+
+      while (true) {
+        const body: Record<string, unknown> = {
+          startDate: fmt(from),
+          endDate:   fmt(to),
+          pageSize:  PAGE_SIZE,
+          pageNumber: page,
+        };
+
+        if (options.plates && options.plates.length > 0) {
+          body['vehiclePlates'] = options.plates;
+        }
+
+        const resp = await axios.post(
+          `${baseUrl}/v1/supply-history-anp/contract/${contract}`,
+          body,
+          { headers, timeout: 30_000 },
+        );
+
+        const records: VeloeSupplyRecord[] = resp.data?.body ?? [];
+        if (!Array.isArray(records) || records.length === 0) break;
+
+        allRecords = allRecords.concat(records);
+        if (records.length < PAGE_SIZE) break;
+        page++;
+      }
+
+      logger.info(`VeloeIntegration: ${allRecords.length} registros recebidos da Veloe`);
+
+      // Buscar veículos existentes (indexed by plate)
+      const vehicles = await prisma.vehicle.findMany({
+        where: { isActive: true },
+        select: { id: true, plate: true },
+      });
+      const vehicleByPlate = new Map(vehicles.map(v => [v.plate.toUpperCase(), v.id]));
+
+      let synced  = 0;
+      let denied  = 0;
+      let skipped = 0;
+
+      for (const rec of allRecords) {
+        const plate     = rec.vehiclePlate?.toUpperCase();
+        const vehicleId = plate ? vehicleByPlate.get(plate) : undefined;
+
+        if (!vehicleId) {
+          logger.warn(`VeloeIntegration: placa "${plate}" não encontrada no JapFleet — ignorando`);
+          skipped++;
+          continue;
+        }
+
+        const isApproved = rec.transactionStatus !== 'Negada';
+        if (!isApproved) denied++;
+
+        // Pular transações negadas? Não — registramos com veloeStatus para auditoria/alertas
+        // Mas só criamos FuelEntry se tiver authorization (código único)
+        if (!rec.authorization) {
+          skipped++;
+          continue;
+        }
+
+        const refuelDate = parseVeloeDate(rec.transactionDate) ?? new Date();
+
+        // supply-history-anp não retorna effectiveAverage — só standardAverage.
+        // consumptionDeviation não pode ser calculado sem o km/L real.
+        // Será populado futuramente quando disponível via outro endpoint.
+
+        try {
+          await prisma.fuelEntry.upsert({
+            where:  { veloeAuthorization: rec.authorization },
+            update: {}, // se já existe, não altera nada
+            create: {
+              vehicleId,
+              refuelDate,
+              liters:             rec.amountLiters !== undefined ? String(rec.amountLiters) : '0',
+              amount:             rec.stockedValue !== undefined ? String(rec.stockedValue) : '0',
+              source:             'veloe',
+              veloeAuthorization: rec.authorization,
+              veloeCardId:        rec.card             ?? null,
+              fuelType:           rec.fuelType          ?? null,
+              gasStationName:     rec.supplyLocation    ?? null,
+              gasStationAddress:  rec.gasStationAddress ?? null,
+              driverDocument:     rec.registry          ?? null,
+              driverName:         rec.driverName        ?? null,
+              pricePerLiter:      toDecimalSafe(rec.unitValue)              ?? null,
+              standardAverage:    toDecimalSafe(rec.standardAverage)        ?? null,
+              costPerKm:          toDecimalSafe(rec.valueCostKmTraveled)    ?? null,
+              veloeStatus:        isApproved ? 'APROVADA' : 'NEGADA',
+              odometerKm:         toDecimalSafe(rec.odometer)               ?? null,
+              kmTraveled:         toDecimalSafe(rec.kmTraveled)             ?? null,
+              stationName:        rec.supplyLocation                        ?? null,
+            },
+          });
+
+          // Atualiza odômetro do veículo se maior que o atual
+          if (rec.odometer) {
+            await prisma.vehicle.updateMany({
+              where: {
+                id: vehicleId,
+                OR: [
+                  { currentMileage: null },
+                  { currentMileage: { lt: rec.odometer } },
+                ],
+              },
+              data: { currentMileage: String(rec.odometer) },
+            });
+          }
+
+          if (isApproved) synced++;
+        } catch (upsertError: any) {
+          // Ignora violação de unique (duplicate) silenciosamente
+          if (upsertError?.code !== 'P2002') {
+            logger.error('VeloeIntegration: erro ao criar FuelEntry', { authorization: rec.authorization, error: upsertError?.message });
+          }
+          skipped++;
+        }
+      }
+
+      logger.info(`VeloeIntegration.syncFuelEntries concluído: ${synced} criados, ${denied} negados, ${skipped} ignorados`);
+
+      return {
+        synced,
+        denied,
+        skipped,
+        status:  'success',
+        message: `Sincronização concluída: ${synced} abastecimento(s) importado(s), ${denied} negado(s).`,
+      };
+    } catch (error: any) {
+      // Se for 401, invalida o cache de token
+      if (error?.response?.status === 401) {
+        VeloeTokenManager.invalidate('fuel-supply-data');
+      }
+      const msg = error?.response?.data?.message ?? error?.message ?? 'Erro desconhecido';
+      logger.error('VeloeIntegration.syncFuelEntries: erro', { error: msg });
+      return { synced: 0, denied: 0, skipped: 0, status: 'error', message: `Erro na sincronização Veloe: ${msg}` };
+    }
   }
 
   /**
-   * Consulta o status de um cartão Veloe.
-   * Stub — retorna placeholder.
+   * Consulta saldo e status dos cartões vinculados ao contrato.
+   * Opcionalmente filtra por uma placa específica.
    */
-  static async getCardStatus(_veloeCardId: string): Promise<{
-    status: 'unavailable' | 'active' | 'blocked' | 'cancelled';
-    balance?: number;
+  static async getCardStatus(plate?: string): Promise<{
+    status: 'unavailable' | 'success' | 'error';
+    message: string;
+    cards?: Array<{
+      cardNumber:  string;
+      balance:     number;
+      limit:       number;
+      status:      string;
+      licensePlate?: string;
+      driverName?:   string;
+    }>;
+  }> {
+    if (!VeloeTokenManager.isConfigured()) {
+      return {
+        status:  'unavailable',
+        message: 'Integração Veloe não configurada.',
+      };
+    }
+
+    try {
+      const headers = await VeloeTokenManager.getHeaders('account-transactions');
+      const baseUrl = VeloeTokenManager.baseUrl('account-transactions');
+
+      // Primeiro busca lista de cartões (com saldo, limite, placa)
+      const body: Record<string, unknown> = { pageSize: 200, pageNumber: 0 };
+      const resp = await axios.post(`${baseUrl}/v1/cards`, body, { headers, timeout: 15_000 });
+
+      let cards: VeloeCardRecord[] = resp.data?.body ?? [];
+
+      if (plate) {
+        cards = cards.filter(c => c.licensePlate?.toUpperCase() === plate.toUpperCase());
+      }
+
+      if (cards.length === 0) {
+        return { status: 'success', message: 'Nenhum cartão encontrado.', cards: [] };
+      }
+
+      // Busca saldo em tempo real para os cartões encontrados
+      const cardNumbers = cards.map(c => c.cardNumber).filter(Boolean) as string[];
+      let balances: Record<string, number> = {};
+
+      if (cardNumbers.length > 0) {
+        try {
+          const balResp = await axios.post(
+            `${baseUrl}/v1/account-balance`,
+            { cards: cardNumbers },
+            { headers, timeout: 15_000 },
+          );
+          const balData: Array<{ cardNumber: string; cardBalance: number }> = balResp.data?.body ?? [];
+          for (const b of balData) {
+            if (b.cardNumber) balances[b.cardNumber] = b.cardBalance ?? 0;
+          }
+        } catch (balErr: any) {
+          logger.warn('VeloeIntegration.getCardStatus: falha ao buscar saldo online, usando dados da listagem', { error: balErr?.message });
+        }
+      }
+
+      // Atualiza saldo/status no banco para os veículos vinculados
+      for (const card of cards) {
+        if (!card.cardNumber || !card.licensePlate) continue;
+        const balance = balances[card.cardNumber] ?? card.balance ?? 0;
+        await prisma.vehicle.updateMany({
+          where: { plate: { equals: card.licensePlate, mode: 'insensitive' } },
+          data: {
+            veloeCardNumber: card.cardNumber,
+            veloeCardBalance: String(balance),
+            veloeCardStatus:  card.status ?? null,
+            veloeLinkedAt:    new Date(),
+          },
+        });
+      }
+
+      return {
+        status:  'success',
+        message: `${cards.length} cartão(ões) encontrado(s).`,
+        cards: cards.map(c => {
+          const card: { cardNumber: string; balance: number; limit: number; status: string; licensePlate?: string; driverName?: string } = {
+            cardNumber: c.cardNumber ?? '',
+            balance:    balances[c.cardNumber ?? ''] ?? c.balance ?? 0,
+            limit:      c.limit    ?? 0,
+            status:     c.status   ?? 'DESCONHECIDO',
+          };
+          if (c.licensePlate) card.licensePlate = c.licensePlate;
+          if (c.driverName)   card.driverName   = c.driverName;
+          return card;
+        }),
+      };
+    } catch (error: any) {
+      if (error?.response?.status === 401) {
+        VeloeTokenManager.invalidate('account-transactions');
+      }
+      const msg = error?.response?.data?.message ?? error?.message ?? 'Erro desconhecido';
+      logger.error('VeloeIntegration.getCardStatus: erro', { error: msg });
+      return { status: 'error', message: `Erro ao consultar cartões Veloe: ${msg}` };
+    }
+  }
+
+  /**
+   * Bloqueia ou desbloqueia um cartão imediatamente.
+   */
+  static async lockUnlockCard(params: {
+    cardNumber: string;
+    branch:     string; // CNPJ da filial
+    base:       string; // código da base
+    operation:  'B' | 'D'; // B=bloqueio, D=desbloqueio
+  }): Promise<{ success: boolean; message: string }> {
+    if (!VeloeTokenManager.isConfigured()) {
+      return { success: false, message: 'Integração Veloe não configurada.' };
+    }
+
+    try {
+      const headers = await VeloeTokenManager.getHeaders('partner-card');
+      const baseUrl = VeloeTokenManager.baseUrl('partner-card');
+
+      await axios.post(
+        `${baseUrl}/v1/lock-unlock`,
+        {
+          base:          params.base,
+          branch:        params.branch,
+          cardNumber:    params.cardNumber,
+          operationType: params.operation,
+        },
+        { headers, timeout: 15_000 },
+      );
+
+      const action = params.operation === 'B' ? 'bloqueado' : 'desbloqueado';
+      logger.info(`VeloeIntegration.lockUnlockCard: cartão ${params.cardNumber} ${action}`);
+
+      return { success: true, message: `Cartão ${action} com sucesso.` };
+    } catch (error: any) {
+      if (error?.response?.status === 401) {
+        VeloeTokenManager.invalidate('partner-card');
+      }
+      const msg = error?.response?.data?.message ?? error?.message ?? 'Erro desconhecido';
+      logger.error('VeloeIntegration.lockUnlockCard: erro', { error: msg });
+      return { success: false, message: `Erro ao operar cartão: ${msg}` };
+    }
+  }
+
+  /**
+   * Lista veículos cadastrados na Veloe e faz match por placa com os veículos do JapFleet,
+   * vinculando automaticamente o número do cartão.
+   * Retorna estatísticas do import.
+   */
+  static async importVehiclesFromVeloe(): Promise<{
+    status: 'unavailable' | 'success' | 'error';
+    linked: number;
+    notFound: number;
     message: string;
   }> {
-    logger.info('VeloeIntegration.getCardStatus chamado (stub)');
-    return {
-      status: 'unavailable',
-      message: 'Integração Veloe ainda não configurada.',
-    };
+    if (!VeloeTokenManager.isConfigured()) {
+      return { status: 'unavailable', linked: 0, notFound: 0, message: 'Integração Veloe não configurada.' };
+    }
+
+    try {
+      const headers = await VeloeTokenManager.getHeaders('vehicle');
+      const baseUrl = VeloeTokenManager.baseUrl('vehicle');
+
+      const PAGE_SIZE = 200;
+      let page        = 0;
+      let allVehicles: Array<{ plate?: string; status?: string; associatedDriverName?: string }> = [];
+
+      while (true) {
+        const resp = await axios.get(`${baseUrl}/vehicle/vehicles`, {
+          headers,
+          params: { pageSize: PAGE_SIZE, pageNumber: page },
+          timeout: 15_000,
+        });
+
+        const records = resp.data?.body ?? [];
+        if (!Array.isArray(records) || records.length === 0) break;
+        allVehicles = allVehicles.concat(records);
+        if (records.length < PAGE_SIZE) break;
+        page++;
+      }
+
+      logger.info(`VeloeIntegration.importVehiclesFromVeloe: ${allVehicles.length} veículos na Veloe`);
+
+      let linked   = 0;
+      let notFound = 0;
+
+      for (const vv of allVehicles) {
+        if (!vv.plate) continue;
+        const updated = await prisma.vehicle.updateMany({
+          where: { plate: { equals: vv.plate, mode: 'insensitive' } },
+          data:  { veloeCardStatus: vv.status ?? null, veloeLinkedAt: new Date() },
+        });
+        if (updated.count > 0) linked++;
+        else notFound++;
+      }
+
+      return {
+        status:   'success',
+        linked,
+        notFound,
+        message:  `Importação concluída: ${linked} veículo(s) vinculado(s), ${notFound} não encontrado(s) no JapFleet.`,
+      };
+    } catch (error: any) {
+      if (error?.response?.status === 401) VeloeTokenManager.invalidate('vehicle');
+      const msg = error?.response?.data?.message ?? error?.message ?? 'Erro desconhecido';
+      logger.error('VeloeIntegration.importVehiclesFromVeloe: erro', { error: msg });
+      return { status: 'error', linked: 0, notFound: 0, message: `Erro ao importar da Veloe: ${msg}` };
+    }
   }
 }

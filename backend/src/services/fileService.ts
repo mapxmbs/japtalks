@@ -63,6 +63,8 @@ export class FileService {
       paymentRequestId?: string;
       paymentScheduleId?: string;
       formSubmissionId?: string;
+      maintenanceId?: string;
+      vehicleId?: string;
     }
   ): Promise<FileUploadResult> {
     try {
@@ -175,6 +177,8 @@ export class FileService {
           paymentRequestId: options?.paymentRequestId ?? null,
           paymentScheduleId: options?.paymentScheduleId ?? null,
           formSubmissionId: options?.formSubmissionId ?? null,
+          maintenanceId: options?.maintenanceId ?? null,
+          vehicleId: options?.vehicleId ?? null,
         },
       });
 
@@ -257,6 +261,24 @@ export class FileService {
     }
 
     return file;
+  }
+
+  /** Gera URL assinada (Supabase Storage). Retorna null se arquivo for local (legado). Se file for passado, evita segunda consulta ao DB. */
+  static async createSignedUrl(fileId: string, expiresInSeconds: number = 300, file?: { path: string }): Promise<string | null> {
+    const f = file ?? await this.getFile(fileId);
+    const isSupabaseStorage = !f.path.includes(path.sep) && !f.path.includes('/') && !f.path.includes('\\');
+    if (!isSupabaseStorage) return null;
+
+    const { data, error } = await supabase.storage
+      .from(FILES_BUCKET)
+      .createSignedUrl(f.path, expiresInSeconds);
+
+    if (error) {
+      logger.error('Erro ao gerar URL assinada', { fileId, path: f.path, error: error.message });
+      throw new Error(`Erro ao gerar URL: ${error.message}`);
+    }
+    if (!data?.signedUrl) return null;
+    return data.signedUrl;
   }
 
   static async getFileBuffer(fileId: string): Promise<Buffer> {
@@ -500,6 +522,38 @@ export class FileService {
   static async getFilesByPaymentSchedule(paymentScheduleId: string) {
     return prisma.file.findMany({
       where: { paymentScheduleId },
+      include: {
+        uploader: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  static async getFilesByMaintenance(maintenanceId: string) {
+    return prisma.file.findMany({
+      where: { maintenanceId },
+      include: {
+        uploader: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  static async getFilesByVehicle(vehicleId: string) {
+    return prisma.file.findMany({
+      where: { vehicleId },
       include: {
         uploader: {
           select: {

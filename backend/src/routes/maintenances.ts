@@ -16,6 +16,31 @@ router.use(authenticateToken);
 
 const getUserId = (req: AuthRequest) => (req.user?.id as string) || '';
 
+/** Converte manutenção para objeto serializável em JSON (BigInt/Decimal → number) */
+function serializeMaintenance(maintenance: any) {
+  if (!maintenance) return maintenance;
+  const out = { ...maintenance };
+  if (out.attachments && Array.isArray(out.attachments)) {
+    out.attachments = out.attachments.map((a: any) => ({
+      ...a,
+      size: typeof a.size === 'bigint' ? Number(a.size) : Number(a.size ?? 0),
+    }));
+  }
+  if (out.totalCost != null) out.totalCost = Number(out.totalCost);
+  if (out.laborCost != null) out.laborCost = Number(out.laborCost);
+  if (out.partsCost != null) out.partsCost = Number(out.partsCost);
+  if (out.mileageAtService != null) out.mileageAtService = Number(out.mileageAtService);
+  if (out.items && Array.isArray(out.items)) {
+    out.items = out.items.map((i: any) => ({
+      ...i,
+      quantity: Number(i.quantity),
+      unitPrice: Number(i.unitPrice),
+      totalPrice: Number(i.totalPrice),
+    }));
+  }
+  return out;
+}
+
 // GET /api/maintenances/stats/monthly-trend - Tendência mensal de custos (deve vir antes de /stats)
 router.get('/stats/monthly-trend', async (req: Request, res: Response) => {
   try {
@@ -88,7 +113,7 @@ router.get('/:id', async (req: Request, res: Response) => {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
     const maintenance = await MaintenanceService.getMaintenanceById(id);
-    return res.json({ success: true, data: maintenance });
+    return res.json({ success: true, data: serializeMaintenance(maintenance) });
   } catch (error: any) {
     if (error.message === 'Manutenção não encontrada') return res.status(404).json({ success: false, message: error.message });
     return res.status(500).json({ success: false, message: error.message || 'Erro ao buscar manutenção' });
@@ -104,7 +129,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     }
     const performedBy = getUserId(req);
     const maintenance = await MaintenanceService.createMaintenance(parsed.data, performedBy);
-    return res.status(201).json({ success: true, data: maintenance });
+    return res.status(201).json({ success: true, data: serializeMaintenance(maintenance) });
   } catch (error: any) {
     if (error.message === 'Veículo não encontrado') return res.status(404).json({ success: false, message: error.message });
     return res.status(500).json({ success: false, message: error.message || 'Erro ao criar manutenção' });
@@ -121,7 +146,7 @@ router.put('/:id', async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: 'Dados inválidos', errors: parsed.error.flatten() });
     }
     const maintenance = await MaintenanceService.updateMaintenance(id, parsed.data);
-    return res.json({ success: true, data: maintenance });
+    return res.json({ success: true, data: serializeMaintenance(maintenance) });
   } catch (error: any) {
     if (error.message === 'Manutenção não encontrada') return res.status(404).json({ success: false, message: error.message });
     return res.status(500).json({ success: false, message: error.message || 'Erro ao atualizar manutenção' });
@@ -134,7 +159,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
     const maintenance = await MaintenanceService.updateMaintenance(id, { status: 'CANCELLED' });
-    return res.json({ success: true, data: maintenance });
+    return res.json({ success: true, data: serializeMaintenance(maintenance) });
   } catch (error: any) {
     if (error.message === 'Manutenção não encontrada') return res.status(404).json({ success: false, message: error.message });
     return res.status(500).json({ success: false, message: error.message || 'Erro ao cancelar manutenção' });

@@ -60,6 +60,10 @@ const MAINTENANCE_LIST_INCLUDE = {
       name: true,
     },
   },
+  warranties: {
+    where: { isActive: true },
+    select: { warrantyType: true, endDate: true, warrantyDays: true },
+  },
 } satisfies Prisma.MaintenanceInclude;
 
 export class MaintenanceService {

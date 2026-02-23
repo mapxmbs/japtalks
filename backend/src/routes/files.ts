@@ -42,17 +42,21 @@ router.post('/upload', uploadLimiter, upload.single('file'), async (req: Authent
       });
     }
 
-    const { paymentRequestId, paymentScheduleId, formSubmissionId } = req.body;
+    const { paymentRequestId, paymentScheduleId, formSubmissionId, maintenanceId, vehicleId } = req.body;
 
     const uploadOptions: {
       paymentRequestId?: string;
       paymentScheduleId?: string;
       formSubmissionId?: string;
+      maintenanceId?: string;
+      vehicleId?: string;
     } = {};
     
     if (paymentRequestId) uploadOptions.paymentRequestId = String(paymentRequestId);
     if (paymentScheduleId) uploadOptions.paymentScheduleId = String(paymentScheduleId);
     if (formSubmissionId) uploadOptions.formSubmissionId = String(formSubmissionId);
+    if (maintenanceId) uploadOptions.maintenanceId = String(maintenanceId);
+    if (vehicleId) uploadOptions.vehicleId = String(vehicleId);
 
     const result = await FileService.uploadFile(req.file, req.user.id, uploadOptions);
 
@@ -132,6 +136,104 @@ router.get('/payment-schedule/:scheduleId', async (req: AuthenticatedRequest, re
     return res.status(500).json({
       success: false,
       message: 'Erro interno ao listar arquivos',
+    });
+  }
+});
+
+// GET /api/files/maintenance/:maintenanceId - anexos da manutenção (nota fiscal, documentos)
+router.get('/maintenance/:maintenanceId', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { maintenanceId } = req.params;
+    if (!maintenanceId) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da manutenção é obrigatório',
+      });
+    }
+    const files = await FileService.getFilesByMaintenance(maintenanceId);
+
+    return res.json({
+      success: true,
+      data: files.map((file) => ({
+        id: file.id,
+        filename: file.filename,
+        originalName: file.originalName,
+        mimeType: file.mimeType,
+        size: Number(file.size),
+        createdAt: file.createdAt,
+        uploader: file.uploader,
+      })),
+    });
+  } catch (error: any) {
+    logger.error('Erro ao listar anexos da manutenção:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Erro ao listar anexos',
+    });
+  }
+});
+
+// GET /api/files/vehicle/:vehicleId - documentos do veículo (CRLV, seguro, etc.)
+router.get('/vehicle/:vehicleId', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { vehicleId } = req.params;
+    if (!vehicleId) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID do veículo é obrigatório',
+      });
+    }
+    const files = await FileService.getFilesByVehicle(vehicleId);
+
+    return res.json({
+      success: true,
+      data: files.map((file) => ({
+        id: file.id,
+        filename: file.filename,
+        originalName: file.originalName,
+        mimeType: file.mimeType,
+        size: Number(file.size),
+        createdAt: file.createdAt,
+        uploader: file.uploader,
+      })),
+    });
+  } catch (error: any) {
+    logger.error('Erro ao listar documentos do veículo:', error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Erro ao listar documentos',
+    });
+  }
+});
+
+// GET /api/files/:id/signed-url (deve vir ANTES de /:id/download)
+router.get('/:id/signed-url', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID do arquivo é obrigatório',
+      });
+    }
+    const file = await FileService.getFile(id);
+    const expiresIn = 300; // 5 minutos
+    const url = await FileService.createSignedUrl(id, expiresIn, file);
+    if (url == null) {
+      return res.status(501).json({
+        success: false,
+        message: 'URL assinada não disponível para este arquivo (armazenamento local)',
+      });
+    }
+    return res.json({
+      success: true,
+      data: { url },
+    });
+  } catch (error: any) {
+    logger.error('Erro ao gerar URL assinada:', error);
+    return res.status(404).json({
+      success: false,
+      message: error.message || 'Arquivo não encontrado',
     });
   }
 });

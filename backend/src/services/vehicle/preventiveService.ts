@@ -4,7 +4,8 @@ import { logger } from '../../utils/logger';
 
 export interface CreatePreventivePlanInput {
   vehicleId: string;
-  description: string;
+  serviceId?: string | null | undefined;
+  description?: string | undefined;
   intervalKm?: number | undefined;
   intervalMonths?: number | undefined;
   lastKm?: number | undefined;
@@ -14,6 +15,7 @@ export interface CreatePreventivePlanInput {
 }
 
 export interface UpdatePreventivePlanInput {
+  serviceId?: string | null | undefined;
   description?: string | undefined;
   intervalKm?: number | null | undefined;
   intervalMonths?: number | null | undefined;
@@ -26,10 +28,18 @@ export interface UpdatePreventivePlanInput {
 
 export class PreventiveService {
   static async create(data: CreatePreventivePlanInput) {
+    let description = data.description?.trim() || '';
+    if (data.serviceId) {
+      const service = await prisma.preventiveServiceCatalog.findUnique({
+        where: { id: data.serviceId },
+      });
+      if (service) description = service.name;
+    }
     const plan = await prisma.preventivePlan.create({
       data: {
         vehicleId: data.vehicleId,
-        description: data.description,
+        serviceId: data.serviceId ?? null,
+        description,
         intervalKm: data.intervalKm ?? null,
         intervalMonths: data.intervalMonths ?? null,
         lastKm: data.lastKm ?? null,
@@ -37,14 +47,18 @@ export class PreventiveService {
         nextDueKm: data.nextDueKm ?? null,
         nextDueDate: data.nextDueDate ?? null,
       },
-      include: { vehicle: { select: { id: true, plate: true, brand: true, model: true } } },
+      include: {
+        vehicle: { select: { id: true, plate: true, brand: true, model: true } },
+        service: { select: { id: true, name: true } },
+      },
     });
     logger.info('Plano preventivo criado', { id: plan.id, vehicleId: data.vehicleId });
     return plan;
   }
 
   static async update(planId: string, data: UpdatePreventivePlanInput) {
-    const updateData: Prisma.PreventivePlanUpdateInput = {};
+    const updateData: Prisma.PreventivePlanUncheckedUpdateInput = {};
+    if (data.serviceId !== undefined) updateData.serviceId = data.serviceId;
     if (data.description !== undefined) updateData.description = data.description;
     if (data.intervalKm !== undefined) updateData.intervalKm = data.intervalKm;
     if (data.intervalMonths !== undefined) updateData.intervalMonths = data.intervalMonths;
@@ -56,7 +70,10 @@ export class PreventiveService {
     return prisma.preventivePlan.update({
       where: { id: planId },
       data: updateData,
-      include: { vehicle: { select: { id: true, plate: true, brand: true, model: true } } },
+      include: {
+        vehicle: { select: { id: true, plate: true, brand: true, model: true } },
+        service: { select: { id: true, name: true } },
+      },
     });
   }
 
@@ -65,7 +82,10 @@ export class PreventiveService {
     if (vehicleId) where.vehicleId = vehicleId;
     return prisma.preventivePlan.findMany({
       where,
-      include: { vehicle: { select: { id: true, plate: true, brand: true, model: true, currentMileage: true } } },
+      include: {
+        vehicle: { select: { id: true, plate: true, brand: true, model: true, currentMileage: true } },
+        service: { select: { id: true, name: true } },
+      },
       orderBy: { nextDueDate: 'asc' },
     });
   }
@@ -103,5 +123,56 @@ export class PreventiveService {
       data: { isActive: false },
     });
     return { success: true };
+  }
+
+  /**
+   * Cria um PreventivePlan por veículo a partir de uma regra geral.
+   * Se vehicleIds não for passado, usa todos os veículos ativos.
+   */
+  static async createPlansFromRule(ruleId: string, vehicleIds?: string[]) {
+    const rule = await prisma.preventiveRule.findUnique({
+      where: { id: ruleId },
+      include: { service: true },
+    });
+    if (!rule || !rule.isActive) throw new Error('Regra não encontrada ou inativa');
+    const serviceName = rule.service.name;
+
+    let ids = vehicleIds;
+    if (!ids || ids.length === 0) {
+      const vehicles = await prisma.vehicle.findMany({
+        where: { isActive: true },
+        select: { id: true },
+      });
+      ids = vehicles.map((v) => v.id);
+    }
+    if (ids.length === 0) return { created: 0, message: 'Nenhum veículo encontrado' };
+
+    const existing = await prisma.preventivePlan.findMany({
+      where: {
+        vehicleId: { in: ids },
+        serviceId: rule.serviceId,
+        isActive: true,
+      },
+      select: { vehicleId: true },
+    });
+    const existingVehicleIds = new Set(existing.map((p) => p.vehicleId));
+    const toCreate = ids.filter((id) => !existingVehicleIds.has(id));
+    if (toCreate.length === 0) return { created: 0, message: 'Todos os veículos já possuem esta regra' };
+
+    const created = await prisma.preventivePlan.createMany({
+      data: toCreate.map((vehicleId) => ({
+        vehicleId,
+        serviceId: rule.serviceId,
+        description: serviceName,
+        intervalKm: rule.intervalKm,
+        intervalMonths: rule.intervalMonths,
+        lastKm: null,
+        lastDate: null,
+        nextDueKm: null,
+        nextDueDate: null,
+      })),
+    });
+    logger.info('Planos criados a partir de regra geral', { ruleId, count: created.count });
+    return { created: created.count };
   }
 }

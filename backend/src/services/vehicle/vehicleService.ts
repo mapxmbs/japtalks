@@ -40,6 +40,18 @@ const VEHICLE_LIST_INCLUDE = {
   },
 } satisfies Prisma.VehicleInclude;
 
+/** Busca in_maintenance do banco (raw) para não depender do cliente Prisma da raiz. */
+async function getInMaintenanceMap(
+  vehicleIds: string[]
+): Promise<Map<string, boolean>> {
+  if (vehicleIds.length === 0) return new Map();
+  const rows = await prisma.$queryRawUnsafe<{ id: string; in_maintenance: boolean }[]>(
+    'SELECT id::text AS id, in_maintenance FROM vehicles WHERE id::text = ANY($1::text[])',
+    vehicleIds
+  );
+  return new Map(rows.map((r) => [r.id, r.in_maintenance]));
+}
+
 export class VehicleService {
   /**
    * Criar um novo veículo
@@ -49,7 +61,7 @@ export class VehicleService {
       // Normalizar placa para maiúsculas
       const normalizedPlate = data.plate.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-      const vehicleData: Prisma.VehicleCreateInput = {
+      const vehicleData = {
         plate: normalizedPlate,
         brand: data.brand,
         model: data.model,
@@ -61,7 +73,9 @@ export class VehicleService {
         currentMileage: data.currentMileage ?? null,
         ...(data.departmentId ? { department: { connect: { id: data.departmentId } } } : {}),
         notes: data.notes ?? null,
-      };
+        isActive: data.isActive !== false,
+        inMaintenance: data.inMaintenance === true,
+      } as Prisma.VehicleCreateInput;
 
       const vehicle = await prisma.vehicle.create({
         data: vehicleData,
@@ -92,10 +106,11 @@ export class VehicleService {
       if (data.brand !== undefined) updateData.brand = data.brand;
       if (data.model !== undefined) updateData.model = data.model;
       if (data.year !== undefined) updateData.year = data.year;
-      if (data.color !== undefined) updateData.color = data.color;
-      if (data.chassisNumber !== undefined) updateData.chassisNumber = data.chassisNumber;
-      if (data.renavam !== undefined) updateData.renavam = data.renavam;
-      if (data.fuelType !== undefined) updateData.fuelType = data.fuelType;
+      // Campos opcionais: string vazia vira null para evitar conflito de unique e formato inválido
+      if (data.color !== undefined) updateData.color = data.color === '' ? null : data.color;
+      if (data.chassisNumber !== undefined) updateData.chassisNumber = data.chassisNumber === '' ? null : data.chassisNumber;
+      if (data.renavam !== undefined) updateData.renavam = data.renavam === '' ? null : data.renavam;
+      if (data.fuelType !== undefined) updateData.fuelType = data.fuelType === '' ? null : data.fuelType;
       if (data.currentMileage !== undefined) updateData.currentMileage = data.currentMileage;
       if (data.departmentId !== undefined) {
         updateData.department = data.departmentId
@@ -103,13 +118,23 @@ export class VehicleService {
           : { disconnect: true };
       }
       if (data.isActive !== undefined) updateData.isActive = data.isActive;
-      if (data.notes !== undefined) updateData.notes = data.notes;
+      // in_maintenance: atualizado via raw SQL para não depender do cliente Prisma da raiz (workspaces)
+      if (data.notes !== undefined) updateData.notes = data.notes === '' ? null : data.notes;
 
       const vehicle = await prisma.vehicle.update({
         where: { id: vehicleId },
         data: updateData,
         include: VEHICLE_INCLUDE,
       });
+
+      if (data.inMaintenance !== undefined) {
+        await prisma.$executeRawUnsafe(
+          'UPDATE vehicles SET in_maintenance = $1 WHERE id::text = $2',
+          data.inMaintenance,
+          vehicleId
+        );
+        (vehicle as Record<string, unknown>)['inMaintenance'] = data.inMaintenance;
+      }
 
       logger.info('Veículo atualizado com sucesso', { vehicleId });
       return vehicle;
@@ -120,6 +145,12 @@ export class VehicleService {
       }
       if (error.code === 'P2002') {
         throw new Error('Placa, chassi ou RENAVAM já cadastrado');
+      }
+      const msg = error?.message ?? '';
+      if (msg.includes('in_maintenance') || msg.includes('inMaintenance') || msg.includes('Unknown arg') || msg.includes('column') && msg.includes('does not exist')) {
+        throw new Error(
+          'Banco desatualizado. No SQL Editor do Supabase execute: ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS in_maintenance BOOLEAN NOT NULL DEFAULT false;'
+        );
       }
       throw error;
     }
@@ -163,7 +194,11 @@ export class VehicleService {
         throw new Error('Veículo não encontrado');
       }
 
-      return vehicle;
+      const maintenanceMap = await getInMaintenanceMap([vehicle.id]);
+      return {
+        ...vehicle,
+        inMaintenance: maintenanceMap.get(vehicle.id) ?? false,
+      };
     } catch (error: any) {
       logger.error('Erro ao buscar veículo:', error);
       throw error;
@@ -181,7 +216,13 @@ export class VehicleService {
         include: VEHICLE_INCLUDE,
       });
 
-      return vehicle;
+      if (!vehicle) return null;
+
+      const maintenanceMap = await getInMaintenanceMap([vehicle.id]);
+      return {
+        ...vehicle,
+        inMaintenance: maintenanceMap.get(vehicle.id) ?? false,
+      };
     } catch (error: any) {
       logger.error('Erro ao buscar veículo por placa:', error);
       throw error;
@@ -238,8 +279,14 @@ export class VehicleService {
         prisma.vehicle.count({ where }),
       ]);
 
+      const maintenanceMap = await getInMaintenanceMap(vehicles.map((v) => v.id));
+      const data = vehicles.map((v) => ({
+        ...v,
+        inMaintenance: maintenanceMap.get(v.id) ?? false,
+      }));
+
       return {
-        data: vehicles,
+        data,
         pagination: {
           page,
           limit,

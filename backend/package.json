@@ -10,6 +10,7 @@
     "start": "node dist/index.js",
     "postinstall": "prisma generate",
     "test": "jest",
+    "test:japfleet": "jest --testPathPattern=\"vehicle|maintenance\" --testPathIgnorePattern=\"jotform|japfinance|integrations|conditionalLogic\"",
     "test:coverage": "jest --coverage",
     "test:watch": "jest --watch",
     "test:notifications": "ts-node scripts/test-notifications.ts",

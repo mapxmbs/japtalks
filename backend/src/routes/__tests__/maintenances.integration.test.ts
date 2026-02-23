@@ -5,7 +5,7 @@ import { MaintenanceService } from '../../services/vehicle/maintenanceService';
 // Mock do MaintenanceService
 jest.mock('../../services/vehicle/maintenanceService');
 jest.mock('../../middleware/auth', () => ({
-  authenticateToken: jest.fn((req, res, next) => {
+  authenticateToken: jest.fn((req, _res, next) => {
     (req as any).user = { id: 'test-user-id' };
     next();
   }),
@@ -18,9 +18,10 @@ describe('Maintenances Routes - Integration', () => {
 
   describe('POST /api/maintenances', () => {
     it('deve criar manutenção com dados válidos', async () => {
+      const validVehicleId = 'a1000001-0000-4000-8000-000000000001';
       const mockMaintenance = {
         id: 'maintenance-1',
-        vehicleId: 'vehicle-1',
+        vehicleId: validVehicleId,
         maintenanceType: 'PREVENTIVE',
         status: 'COMPLETED',
         totalCost: 1000,
@@ -30,11 +31,12 @@ describe('Maintenances Routes - Integration', () => {
 
       (MaintenanceService.createMaintenance as jest.Mock).mockResolvedValue(mockMaintenance);
 
+      const pastDate = new Date(Date.now() - 86400000); // 1 dia atrás
       const req = {
         body: {
-          vehicleId: 'vehicle-1',
+          vehicleId: validVehicleId,
           maintenanceType: 'PREVENTIVE',
-          completedDate: new Date().toISOString(),
+          completedDate: pastDate.toISOString(),
           status: 'COMPLETED',
           totalCost: 1000,
         },
@@ -51,13 +53,17 @@ describe('Maintenances Routes - Integration', () => {
         (layer: any) => layer.route?.path === '/' && layer.route?.methods.post
       );
 
-      if (handler) {
-        await handler.route.stack[0].handle(req, res);
-        expect(res.status).toHaveBeenCalledWith(201);
-        expect(res.json).toHaveBeenCalledWith({
-          success: true,
-          data: mockMaintenance,
-        });
+      if (handler && handler.route) {
+        const routeHandler = handler.route.stack[0]?.handle;
+        if (routeHandler) {
+          const next = jest.fn();
+          await routeHandler(req, res, next);
+          expect(res.status).toHaveBeenCalledWith(201);
+          expect(res.json).toHaveBeenCalledWith({
+            success: true,
+            data: mockMaintenance,
+          });
+        }
       }
     });
 
@@ -79,15 +85,19 @@ describe('Maintenances Routes - Integration', () => {
         (layer: any) => layer.route?.path === '/' && layer.route?.methods.post
       );
 
-      if (handler) {
-        await handler.route.stack[0].handle(req, res);
-        expect(res.status).toHaveBeenCalledWith(400);
-        expect(res.json).toHaveBeenCalledWith(
-          expect.objectContaining({
-            success: false,
-            message: 'Dados inválidos',
-          })
-        );
+      if (handler && handler.route) {
+        const routeHandler = handler.route.stack[0]?.handle;
+        if (routeHandler) {
+          const next = jest.fn();
+          await routeHandler(req, res, next);
+          expect(res.status).toHaveBeenCalledWith(400);
+          expect(res.json).toHaveBeenCalledWith(
+            expect.objectContaining({
+              success: false,
+              message: 'Dados inválidos',
+            })
+          );
+        }
       }
     });
   });
@@ -119,12 +129,16 @@ describe('Maintenances Routes - Integration', () => {
         (layer: any) => layer.route?.path === '/:id/warranties' && layer.route?.methods.get
       );
 
-      if (handler) {
-        await handler.route.stack[0].handle(req, res);
-        expect(res.json).toHaveBeenCalledWith({
-          success: true,
-          data: mockMaintenance.warranties,
-        });
+      if (handler && handler.route) {
+        const routeHandler = handler.route.stack[0]?.handle;
+        if (routeHandler) {
+          const next = jest.fn();
+          await routeHandler(req, res, next);
+          expect(res.json).toHaveBeenCalledWith({
+            success: true,
+            data: mockMaintenance.warranties,
+          });
+        }
       }
     });
   });

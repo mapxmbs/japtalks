@@ -47,6 +47,8 @@ export const CreateVehicleSchema = z.object({
     .optional(),
   departmentId: z.string().uuid('ID de departamento inválido').optional(),
   notes: z.string().max(1000, 'Observações devem ter no máximo 1000 caracteres').trim().optional(),
+  isActive: z.boolean().optional(),
+  inMaintenance: z.boolean().optional(),
 });
 
 // Schema para atualizar veículo
@@ -62,6 +64,7 @@ export const UpdateVehicleSchema = z.object({
   currentMileage: z.coerce.number().nonnegative().optional(),
   departmentId: z.string().uuid().optional().nullable(),
   isActive: z.boolean().optional(),
+  inMaintenance: z.boolean().optional(),
   notes: z.string().max(1000).optional(),
 });
 
@@ -306,19 +309,25 @@ export const ListFuelEntriesSchema = z.object({
 });
 
 // Schema para criar plano preventivo
-export const CreatePreventivePlanSchema = z.object({
-  vehicleId: z.string().uuid(),
-  description: z.string().min(1).max(500),
-  intervalKm: z.coerce.number().positive().optional(),
-  intervalMonths: z.coerce.number().int().positive().optional(),
-  lastKm: z.coerce.number().nonnegative().optional(),
-  lastDate: z.coerce.date().optional(),
-  nextDueKm: z.coerce.number().nonnegative().optional(),
-  nextDueDate: z.coerce.date().optional(),
-});
+export const CreatePreventivePlanSchema = z
+  .object({
+    vehicleId: z.string().uuid(),
+    serviceId: z.string().uuid().optional().nullable(),
+    description: z.string().max(500).optional(),
+    intervalKm: z.coerce.number().positive().optional(),
+    intervalMonths: z.coerce.number().int().positive().optional(),
+    lastKm: z.coerce.number().nonnegative().optional(),
+    lastDate: z.coerce.date().optional(),
+    nextDueKm: z.coerce.number().nonnegative().optional(),
+    nextDueDate: z.coerce.date().optional(),
+  })
+  .refine((d) => (d.description != null && d.description.trim().length > 0) || !!d.serviceId, {
+    message: 'Informe o serviço ou a descrição',
+  });
 
 // Schema para atualizar plano preventivo
 export const UpdatePreventivePlanSchema = z.object({
+  serviceId: z.string().uuid().optional().nullable(),
   description: z.string().min(1).max(500).optional(),
   intervalKm: z.coerce.number().positive().optional().nullable(),
   intervalMonths: z.coerce.number().int().positive().optional().nullable(),
@@ -327,6 +336,29 @@ export const UpdatePreventivePlanSchema = z.object({
   nextDueKm: z.coerce.number().nonnegative().optional().nullable(),
   nextDueDate: z.coerce.date().optional().nullable(),
   isActive: z.boolean().optional(),
+});
+
+// Catálogo de serviços preventivos
+export const CreatePreventiveServiceSchema = z.object({
+  name: z.string().min(1).max(200).transform((s) => s.trim()),
+});
+
+// Regras gerais preventivas
+export const CreatePreventiveRuleSchema = z.object({
+  serviceId: z.string().uuid(),
+  intervalKm: z.coerce.number().positive().optional().nullable(),
+  intervalMonths: z.coerce.number().int().positive().optional().nullable(),
+});
+
+export const UpdatePreventiveRuleSchema = z.object({
+  serviceId: z.string().uuid().optional(),
+  intervalKm: z.coerce.number().positive().optional().nullable(),
+  intervalMonths: z.coerce.number().int().positive().optional().nullable(),
+  isActive: z.boolean().optional(),
+});
+
+export const ApplyPreventiveRuleSchema = z.object({
+  vehicleIds: z.array(z.string().uuid()).optional(),
 });
 
 // Tipos TypeScript derivados dos schemas
@@ -345,4 +377,8 @@ export type CreateFuelEntryInput = z.infer<typeof CreateFuelEntrySchema>;
 export type ListFuelEntriesInput = z.infer<typeof ListFuelEntriesSchema>;
 export type CreatePreventivePlanInput = z.infer<typeof CreatePreventivePlanSchema>;
 export type UpdatePreventivePlanInput = z.infer<typeof UpdatePreventivePlanSchema>;
+export type CreatePreventiveServiceInput = z.infer<typeof CreatePreventiveServiceSchema>;
+export type CreatePreventiveRuleInput = z.infer<typeof CreatePreventiveRuleSchema>;
+export type UpdatePreventiveRuleInput = z.infer<typeof UpdatePreventiveRuleSchema>;
+export type ApplyPreventiveRuleInput = z.infer<typeof ApplyPreventiveRuleSchema>;
 

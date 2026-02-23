@@ -24,12 +24,11 @@ export class AlertService {
       });
 
       for (const plan of overduePlans) {
-        // Verificar se já existe alerta não resolvido para este plano
+        // Não criar alerta se já existir um para este plano (resolvido ou não)
         const existingAlert = await prisma.vehicleAlert.findFirst({
           where: {
             alertType: 'preventive_overdue',
             referenceId: plan.id,
-            isResolved: false,
           },
         });
 
@@ -61,7 +60,6 @@ export class AlertService {
           where: {
             alertType: 'maintenance_overdue',
             referenceId: m.id,
-            isResolved: false,
           },
         });
 
@@ -97,10 +95,6 @@ export class AlertService {
           where: {
             alertType: 'warranty_expiring',
             referenceId: w.id,
-            isResolved: false,
-            createdAt: {
-              gte: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000), // Últimos 7 dias
-            },
           },
         });
 
@@ -255,6 +249,94 @@ export class AlertService {
       if (error.code === 'P2025') {
         throw new Error('Alerta não encontrado');
       }
+      throw error;
+    }
+  }
+
+  /**
+   * Gera alertas de combustível:
+   *   - fuel_consumption_deviation: consumo real desviou > threshold do esperado
+   *   - fuel_transaction_denied:    abastecimento negado detectado via Veloe
+   *
+   * Deve ser chamado após cada sincronização Veloe.
+   */
+  static async generateFuelAlerts(deviationThresholdPercent = 20) {
+    try {
+      const alertsToCreate: Prisma.VehicleAlertCreateManyInput[] = [];
+
+      // Abastecimentos negados recentes (últimas 24h) ainda sem alerta
+      const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const deniedEntries = await prisma.fuelEntry.findMany({
+        where: {
+          veloeStatus: 'NEGADA',
+          createdAt:   { gte: oneDayAgo },
+        },
+        include: {
+          vehicle: { select: { id: true, plate: true, brand: true, model: true } },
+        },
+      });
+
+      for (const entry of deniedEntries) {
+        const existing = await prisma.vehicleAlert.findFirst({
+          where: {
+            alertType:   'fuel_transaction_denied',
+            referenceId: entry.id,
+          },
+        });
+        if (!existing) {
+          alertsToCreate.push({
+            alertType:   'fuel_transaction_denied',
+            vehicleId:   entry.vehicleId,
+            referenceId: entry.id,
+            severity:    'warning',
+            title:       `Abastecimento negado: ${entry.vehicle.plate}`,
+            description: `Transação Veloe recusada em ${entry.refuelDate.toLocaleDateString('pt-BR')} — ${entry.vehicle.brand} ${entry.vehicle.model}${entry.gasStationName ? ` no ${entry.gasStationName}` : ''}`,
+          });
+        }
+      }
+
+      // Abastecimentos com desvio de consumo acima do threshold
+      const highDeviationEntries = await prisma.fuelEntry.findMany({
+        where: {
+          consumptionDeviation: {
+            // desvio negativo significa consumo pior que o esperado
+            lte: -deviationThresholdPercent,
+          },
+          createdAt: { gte: oneDayAgo },
+        },
+        include: {
+          vehicle: { select: { id: true, plate: true, brand: true, model: true } },
+        },
+      });
+
+      for (const entry of highDeviationEntries) {
+        const existing = await prisma.vehicleAlert.findFirst({
+          where: {
+            alertType:   'fuel_consumption_deviation',
+            referenceId: entry.id,
+          },
+        });
+        if (!existing) {
+          const dev = entry.consumptionDeviation ? Math.abs(Number(entry.consumptionDeviation)).toFixed(1) : '?';
+          alertsToCreate.push({
+            alertType:   'fuel_consumption_deviation',
+            vehicleId:   entry.vehicleId,
+            referenceId: entry.id,
+            severity:    'warning',
+            title:       `Consumo acima do esperado: ${entry.vehicle.plate}`,
+            description: `Desvio de ${dev}% abaixo da média — ${entry.vehicle.brand} ${entry.vehicle.model}${entry.effectiveAverage && entry.standardAverage ? ` (${Number(entry.effectiveAverage).toFixed(1)} km/L real vs ${Number(entry.standardAverage).toFixed(1)} km/L esperado)` : ''}`,
+          });
+        }
+      }
+
+      if (alertsToCreate.length > 0) {
+        await prisma.vehicleAlert.createMany({ data: alertsToCreate });
+        logger.info(`Gerados ${alertsToCreate.length} alertas de combustível`);
+      }
+
+      return { generated: alertsToCreate.length };
+    } catch (error: any) {
+      logger.error('Erro ao gerar alertas de combustível:', error);
       throw error;
     }
   }

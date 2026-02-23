@@ -73,10 +73,14 @@ describe('VehicleService', () => {
     });
 
     it('deve lançar erro quando placa já existe', async () => {
-      (prisma.vehicle.findUnique as jest.Mock).mockResolvedValue({
-        id: 'existing-vehicle',
-        plate: 'ABC1234',
-      });
+      const prismaError = {
+        code: 'P2002',
+        meta: {
+          target: ['plate'],
+        },
+      };
+      
+      (prisma.vehicle.create as jest.Mock).mockRejectedValue(prismaError);
 
       await expect(
         VehicleService.createVehicle({

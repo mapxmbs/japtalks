@@ -2,19 +2,23 @@ import express, { Request, Response } from 'express';
 import { authenticateToken } from '../middleware/auth';
 import { FuelService } from '../services/vehicle/fuelService';
 import { VeloeIntegration } from '../services/vehicle/veloeIntegration';
+import { VeloeTokenManager } from '../services/vehicle/veloeTokenManager';
+import { AlertService } from '../services/vehicle/alertService';
 import { CreateFuelEntrySchema, ListFuelEntriesSchema } from '../validation/vehicleSchemas';
 
 const router = express.Router();
 
 router.use(authenticateToken);
 
+// ─── Abastecimentos CRUD ──────────────────────────────────────────────────────
+
 router.get('/', async (req: Request, res: Response) => {
   try {
     const parsed = ListFuelEntriesSchema.safeParse({
       vehicleId: req.query['vehicleId'],
-      from: req.query['from'],
-      to: req.query['to'],
-      limit: req.query['limit'],
+      from:      req.query['from'],
+      to:        req.query['to'],
+      limit:     req.query['limit'],
     });
     if (!parsed.success) {
       return res.status(400).json({ success: false, message: 'Parâmetros inválidos', errors: parsed.error.flatten() });
@@ -49,31 +53,135 @@ router.post('/', async (req: Request, res: Response) => {
   }
 });
 
-// POST /api/fuel-entries/veloe/sync - Sincronizar abastecimentos do Veloe (stub)
+// ─── Integração Veloe ─────────────────────────────────────────────────────────
+
+/**
+ * POST /api/fuel/veloe/sync
+ * Sincroniza abastecimentos da Veloe.
+ * Body (todos opcionais):
+ *   fromDate  string  "YYYY-MM-DD"  (padrão: 30 dias atrás)
+ *   toDate    string  "YYYY-MM-DD"  (padrão: hoje)
+ *   plates    string[]              (padrão: todos os veículos)
+ */
 router.post('/veloe/sync', async (req: Request, res: Response) => {
   try {
-    const veloeCardId = req.body?.veloeCardId;
-    if (!veloeCardId) {
-      return res.status(400).json({ success: false, message: 'veloeCardId é obrigatório' });
+    const body = req.body ?? {};
+
+    const fromDate = body.fromDate ? new Date(body.fromDate as string) : undefined;
+    const toDate   = body.toDate   ? new Date(body.toDate   as string) : undefined;
+    const plates   = Array.isArray(body.plates) ? (body.plates as string[]) : undefined;
+
+    if (fromDate && isNaN(fromDate.getTime())) {
+      return res.status(400).json({ success: false, message: 'fromDate inválida' });
     }
-    const result = await VeloeIntegration.syncFuelEntries(veloeCardId);
-    return res.json({ success: true, data: result });
+    if (toDate && isNaN(toDate.getTime())) {
+      return res.status(400).json({ success: false, message: 'toDate inválida' });
+    }
+
+    const syncOptions: { fromDate?: Date; toDate?: Date; plates?: string[] } = {};
+    if (fromDate) syncOptions.fromDate = fromDate;
+    if (toDate)   syncOptions.toDate   = toDate;
+    if (plates)   syncOptions.plates   = plates;
+
+    const result = await VeloeIntegration.syncFuelEntries(syncOptions);
+
+    // Se sincronizou com sucesso, gera alertas de combustível
+    if (result.status === 'success' && result.synced > 0) {
+      await AlertService.generateFuelAlerts().catch(err =>
+        // Não falha a sync por causa dos alertas
+        console.error('Erro ao gerar alertas pós-sync:', err),
+      );
+    }
+
+    return res.json({ success: result.status !== 'error', data: result });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message || 'Erro ao sincronizar Veloe' });
   }
 });
 
-// GET /api/fuel-entries/veloe/status - Status do cartão Veloe (stub)
+/**
+ * GET /api/fuel/veloe/status
+ * Retorna saldo e status dos cartões Veloe.
+ * Query param opcional: plate (filtra por placa do veículo)
+ */
 router.get('/veloe/status', async (req: Request, res: Response) => {
   try {
-    const veloeCardId = req.query['veloeCardId'] as string;
-    if (!veloeCardId) {
-      return res.status(400).json({ success: false, message: 'veloeCardId é obrigatório' });
-    }
-    const result = await VeloeIntegration.getCardStatus(veloeCardId);
-    return res.json({ success: true, data: result });
+    const plate = typeof req.query['plate'] === 'string' ? req.query['plate'] : undefined;
+    const result = await VeloeIntegration.getCardStatus(plate);
+    return res.json({ success: result.status !== 'error', data: result });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message || 'Erro ao consultar Veloe' });
+  }
+});
+
+/**
+ * GET /api/fuel/veloe/configured
+ * Verifica se as credenciais Veloe estão configuradas no ambiente.
+ */
+router.get('/veloe/configured', (_req: Request, res: Response) => {
+  return res.json({
+    success: true,
+    data: {
+      configured: VeloeTokenManager.isConfigured(),
+      hasClientId:     Boolean(process.env['VELOE_CLIENT_ID']),
+      hasClientSecret: Boolean(process.env['VELOE_CLIENT_SECRET']),
+      hasContract:     Boolean(process.env['VELOE_CONTRACT_ID']),
+    },
+  });
+});
+
+/**
+ * POST /api/fuel/veloe/cards/:cardNumber/lock
+ * Bloqueia um cartão imediatamente.
+ * Body: { branch: string (CNPJ), base: string }
+ */
+router.post('/veloe/cards/:cardNumber/lock', async (req: Request, res: Response) => {
+  try {
+    const cardNumber = req.params['cardNumber'] as string;
+    const { branch, base } = req.body ?? {};
+
+    if (!branch || !base) {
+      return res.status(400).json({ success: false, message: 'branch (CNPJ) e base são obrigatórios' });
+    }
+
+    const result = await VeloeIntegration.lockUnlockCard({ cardNumber, branch, base, operation: 'B' });
+    return res.json({ success: result.success, data: result });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao bloquear cartão' });
+  }
+});
+
+/**
+ * POST /api/fuel/veloe/cards/:cardNumber/unlock
+ * Desbloqueia um cartão imediatamente.
+ * Body: { branch: string (CNPJ), base: string }
+ */
+router.post('/veloe/cards/:cardNumber/unlock', async (req: Request, res: Response) => {
+  try {
+    const cardNumber = req.params['cardNumber'] as string;
+    const { branch, base } = req.body ?? {};
+
+    if (!branch || !base) {
+      return res.status(400).json({ success: false, message: 'branch (CNPJ) e base são obrigatórios' });
+    }
+
+    const result = await VeloeIntegration.lockUnlockCard({ cardNumber, branch, base, operation: 'D' });
+    return res.json({ success: result.success, data: result });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao desbloquear cartão' });
+  }
+});
+
+/**
+ * POST /api/fuel/veloe/import-vehicles
+ * Importa veículos da Veloe e vincula por placa aos veículos do JapFleet.
+ */
+router.post('/veloe/import-vehicles', async (_req: Request, res: Response) => {
+  try {
+    const result = await VeloeIntegration.importVehiclesFromVeloe();
+    return res.json({ success: result.status !== 'error', data: result });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao importar veículos da Veloe' });
   }
 });
 
