@@ -6,7 +6,7 @@ import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
 import { logger } from './utils/logger';
 import { errorHandler } from './middleware/errorHandler';
-import { getAllowedOrigins, securityConfig } from './config/security';
+import { isOriginAllowed, securityConfig } from './config/security';
 import { authRoutes } from './routes/auth';
 import { formRoutes } from './routes/forms';
 import { submissionRoutes } from './routes/submissions';
@@ -33,6 +33,8 @@ import { maintenanceRoutes } from './routes/maintenances';
 import { fuelRoutes } from './routes/fuel';
 import { locationRoutes } from './routes/locations';
 import { preventiveRoutes } from './routes/preventive';
+import { preventiveServicesRoutes } from './routes/preventiveServices';
+import { preventiveRulesRoutes } from './routes/preventiveRules';
 import { checkInRoutes } from './routes/checkIns';
 import { prisma } from './lib/prisma';
 
@@ -55,21 +57,15 @@ app.use(helmet({
 // Configuração de CORS dinâmica baseada no ambiente
 app.use(cors({
   origin: (origin, callback) => {
-    const allowedOrigins = getAllowedOrigins();
-    
-    // Permitir requisições sem origin (mobile apps, Postman, etc.)
     if (!origin) {
       callback(null, true);
       return;
     }
-    
-    // Permitir Google OAuth sempre
     if (origin.includes('accounts.google.com') || origin.includes('www.googleapis.com')) {
       callback(null, true);
       return;
     }
-    
-    if (allowedOrigins.includes(origin)) {
+    if (isOriginAllowed(origin)) {
       callback(null, true);
     } else {
       logger.warn(`⚠️ Origem bloqueada pelo CORS: ${origin}`);
@@ -209,6 +205,8 @@ app.use('/api/maintenances', maintenanceRoutes); // JapLog / JapFleet - Manuten�
 app.use('/api/fuel-entries', fuelRoutes); // JapFleet - Abastecimentos / Veloe
 app.use('/api/vehicle-locations', locationRoutes); // JapFleet - Mapa / localizações
 app.use('/api/preventive-plans', preventiveRoutes); // JapFleet - Planos preventivos
+  app.use('/api/preventive-services', preventiveServicesRoutes); // JapFleet - Catálogo de serviços
+  app.use('/api/preventive-rules', preventiveRulesRoutes); // JapFleet - Regras gerais
 app.use('/api/vehicle-check-ins', checkInRoutes); // JapFleet Mobile - Check-ins
 app.get('/api/health', (_req, res) => {
   res.json({ 

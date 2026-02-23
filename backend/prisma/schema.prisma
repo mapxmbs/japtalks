@@ -3,6 +3,7 @@
 
 generator client {
   provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
 }
 
 datasource db {
@@ -178,6 +179,7 @@ model File {
   paymentRequestId  String?  @map("payment_request_id")
   paymentScheduleId   String?  @map("payment_schedule_id")
   maintenanceId       String?  @map("maintenance_id")
+  vehicleId           String?  @map("vehicle_id")
   vehicleInspectionId String?  @map("vehicle_inspection_id")
   createdAt           DateTime @default(now()) @map("created_at")
 
@@ -187,6 +189,7 @@ model File {
   paymentRequest             PaymentRequest?   @relation("PaymentRequestFiles", fields: [paymentRequestId], references: [id], onDelete: Cascade)
   paymentSchedule            PaymentSchedule?  @relation("PaymentScheduleFiles", fields: [paymentScheduleId], references: [id], onDelete: Cascade)
   maintenance                Maintenance?      @relation("MaintenanceFiles", fields: [maintenanceId], references: [id], onDelete: Cascade)
+  vehicle                    Vehicle?          @relation("VehicleFiles", fields: [vehicleId], references: [id], onDelete: Cascade)
   vehicleInspection          VehicleInspection? @relation("InspectionFiles", fields: [vehicleInspectionId], references: [id], onDelete: Cascade)
   costCenterItemsSpreadsheet CostCenter?       @relation("CostCenterItemsSpreadsheet")
 
@@ -868,22 +871,28 @@ model GovernanceRequest {
 // ===== VEHICLE MAINTENANCE MODULE =====
 
 model Vehicle {
-  id                  String   @id @default(uuid())
-  plate               String   @unique // Placa do veículo
+  id                  String    @id @default(uuid())
+  plate               String    @unique // Placa do veículo
   brand               String // Marca
   model               String // Modelo
   year                Int // Ano
   color               String? // Cor
-  chassisNumber       String?  @unique @map("chassis_number") // Número do chassi
-  renavam             String?  @unique // RENAVAM
-  fuelType            String?  @map("fuel_type") // Tipo de combustível (gasolina, diesel, flex, elétrico)
-  currentMileage      Decimal? @map("current_mileage") @db.Decimal(10, 2) // Quilometragem atual
-  departmentId        String?  @map("department_id") // Departamento responsável
-  isActive            Boolean  @default(true) @map("is_active")
+  chassisNumber       String?   @unique @map("chassis_number") // Número do chassi
+  renavam             String?   @unique // RENAVAM
+  fuelType            String?   @map("fuel_type") // Tipo de combustível (gasolina, diesel, flex, elétrico)
+  currentMileage      Decimal?  @map("current_mileage") @db.Decimal(10, 2) // Quilometragem atual
+  departmentId        String?   @map("department_id") // Departamento responsável
+  isActive            Boolean   @default(true) @map("is_active")
+  inMaintenance       Boolean   @default(false) @map("in_maintenance") // Em manutenção (continua ativo, mas indisponível)
   notes               String? // Observações gerais
-  locationLinkToken   String?  @unique @map("location_link_token") // Token para link "Enviar localização" (motorista sem login)
-  createdAt           DateTime @default(now()) @map("created_at")
-  updatedAt           DateTime @updatedAt @map("updated_at")
+  locationLinkToken   String?   @unique @map("location_link_token") // Token para link "Enviar localização" (motorista sem login)
+  // Integração Veloe Go
+  veloeCardNumber     String?   @map("veloe_card_number") // Número do cartão Veloe vinculado
+  veloeCardBalance    Decimal?  @map("veloe_card_balance") @db.Decimal(14, 2) // Saldo atual (cache)
+  veloeCardStatus     String?   @map("veloe_card_status") // ATIVO | BLOQUEADO | CANCELADO
+  veloeLinkedAt       DateTime? @map("veloe_linked_at") // Data de vínculo com Veloe
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
 
   // Relacionamentos
   department        Department?       @relation("VehicleDepartment", fields: [departmentId], references: [id], onDelete: SetNull)
@@ -893,6 +902,7 @@ model Vehicle {
   preventivePlans   PreventivePlan[]
   checkIns          VehicleCheckIn[]
   inspections       VehicleInspection[]
+  vehicleFiles      File[]            @relation("VehicleFiles")
   alerts            VehicleAlert[]
 
   @@index([plate])
@@ -1000,22 +1010,39 @@ model MaintenanceWarranty {
   @@map("maintenance_warranties")
 }
 
-// JapFleet: Abastecimentos (gestão de combustível, integração Veloe Go futura)
+// JapFleet: Abastecimentos (gestão de combustível, integração Veloe Go)
 model FuelEntry {
-  id           String   @id @default(uuid())
-  vehicleId    String   @map("vehicle_id")
-  refuelDate   DateTime @map("refuel_date")
-  liters       Decimal  @db.Decimal(10, 2)
-  amount       Decimal  @db.Decimal(14, 2) // valor total
-  stationName  String?  @map("station_name")
-  veloeCardId  String?  @map("veloe_card_id") // cartão Veloe (integração futura)
-  odometerKm   Decimal? @map("odometer_km") @db.Decimal(10, 2)
-  createdAt    DateTime @default(now()) @map("created_at")
+  id                   String   @id @default(uuid())
+  vehicleId            String   @map("vehicle_id")
+  refuelDate           DateTime @map("refuel_date")
+  liters               Decimal  @db.Decimal(10, 2)
+  amount               Decimal  @db.Decimal(14, 2) // valor total
+  stationName          String?  @map("station_name")
+  veloeCardId          String?  @map("veloe_card_id") // número do cartão Veloe usado
+  odometerKm           Decimal? @map("odometer_km") @db.Decimal(10, 2)
+  source               String   @default("manual") // manual | veloe
+  // Campos enriquecidos pela integração Veloe Go
+  veloeAuthorization   String?  @unique @map("veloe_authorization") // código de autorização (evita duplicatas)
+  fuelType             String?  @map("fuel_type") // GASOLINA, DIESEL, ETANOL, GNV, GASOLINA_ADITIVADA
+  gasStationName       String?  @map("gas_station_name") // nome do posto
+  gasStationAddress    String?  @map("gas_station_address") // endereço completo do posto
+  driverDocument       String?  @map("driver_document") // CPF do motorista que abasteceu
+  driverName           String?  @map("driver_name") // nome do motorista
+  pricePerLiter        Decimal? @map("price_per_liter") @db.Decimal(10, 4) // valor unitário (R$/L)
+  effectiveAverage     Decimal? @map("effective_average") @db.Decimal(10, 2) // km/L real medido
+  standardAverage      Decimal? @map("standard_average") @db.Decimal(10, 2) // km/L esperado do veículo
+  costPerKm            Decimal? @map("cost_per_km") @db.Decimal(10, 4) // custo por km (R$/km)
+  consumptionDeviation Decimal? @map("consumption_deviation") @db.Decimal(10, 2) // desvio % do padrão
+  veloeStatus          String?  @map("veloe_status") // APROVADA | NEGADA
+  kmTraveled           Decimal? @map("km_traveled") @db.Decimal(10, 2) // km rodados desde último abastecimento
+  createdAt            DateTime @default(now()) @map("created_at")
 
   vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
 
   @@index([vehicleId])
   @@index([refuelDate])
+  @@index([source])
+  @@index([veloeStatus])
   @@map("fuel_entries")
 }
 
@@ -1036,11 +1063,41 @@ model VehicleLocation {
   @@map("vehicle_locations")
 }
 
+// JapFleet: Catálogo de serviços preventivos (nome do serviço)
+model PreventiveServiceCatalog {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+
+  preventivePlans PreventivePlan[]
+  preventiveRules PreventiveRule[]
+
+  @@map("preventive_services")
+}
+
+// JapFleet: Regra geral (template: serviço + intervalo, sem veículo)
+model PreventiveRule {
+  id             String   @id @default(uuid())
+  serviceId      String   @map("service_id")
+  intervalKm     Int?     @map("interval_km")
+  intervalMonths Int?     @map("interval_months")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  service PreventiveServiceCatalog @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@index([serviceId])
+  @@index([isActive])
+  @@map("preventive_rules")
+}
+
 // JapFleet: Plano preventivo por veículo (km ou tempo)
 model PreventivePlan {
   id              String    @id @default(uuid())
   vehicleId       String    @map("vehicle_id")
-  description     String    // ex: "Revisão geral"
+  serviceId       String?   @map("service_id")
+  description     String    // ex: "Revisão geral" (ou nome do serviço quando serviceId preenchido)
   intervalKm      Int?      @map("interval_km") // a cada X km
   intervalMonths  Int?      @map("interval_months") // a cada X meses
   lastKm          Decimal?  @map("last_km") @db.Decimal(10, 2)
@@ -1051,9 +1108,11 @@ model PreventivePlan {
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
-  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  vehicle Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  service PreventiveServiceCatalog? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
 
   @@index([vehicleId])
+  @@index([serviceId])
   @@map("preventive_plans")
 }
 
