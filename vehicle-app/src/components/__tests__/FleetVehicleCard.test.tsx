@@ -39,7 +39,7 @@ describe('FleetVehicleCard', () => {
     );
 
     expect(screen.getByText(/ver detalhes/i)).toBeInTheDocument();
-    expect(screen.getByText(/novo log/i)).toBeInTheDocument();
+    expect(screen.getByText(/registrar manutenção/i)).toBeInTheDocument();
   });
 });
 

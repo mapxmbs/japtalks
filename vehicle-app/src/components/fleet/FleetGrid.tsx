@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Vehicle, Maintenance } from '@/types/vehicle';
 import { FleetVehicleCard } from './FleetVehicleCard';
 import { Truck } from 'lucide-react';
@@ -11,6 +11,8 @@ interface FleetGridProps {
   onEditVehicle?: (vehicle: Vehicle) => void;
   onViewDetails?: (vehicle: Vehicle) => void;
   onNewLog?: (vehicle: Vehicle) => void;
+  onClearFilters?: () => void;
+  onOpenNewVehicle?: () => void;
 }
 
 const ITEMS_PER_PAGE = 6;
@@ -23,6 +25,8 @@ export const FleetGrid: React.FC<FleetGridProps> = ({
   onEditVehicle,
   onViewDetails,
   onNewLog,
+  onClearFilters,
+  onOpenNewVehicle,
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -46,8 +50,7 @@ export const FleetGrid: React.FC<FleetGridProps> = ({
     return filtered;
   }, [vehicles, searchTerm, statusFilter]);
 
-  // Reset page when filters change
-  useMemo(() => {
+  useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm, statusFilter]);
 
@@ -75,10 +78,38 @@ export const FleetGrid: React.FC<FleetGridProps> = ({
   };
 
   if (filteredVehicles.length === 0) {
+    const hasActiveFilters = !!searchTerm || statusFilter !== 'all';
     return (
       <div className="text-center py-16 text-gray-500">
         <Truck className="w-12 h-12 mx-auto mb-3 opacity-30" />
-        <p className="text-sm">Nenhum veículo encontrado.</p>
+        {vehicles.length === 0 ? (
+          <>
+            <p className="text-sm font-medium text-gray-700">Nenhum veículo cadastrado.</p>
+            <p className="text-sm mt-1">Clique em Novo Veículo para começar.</p>
+            {onOpenNewVehicle && (
+              <button
+                type="button"
+                onClick={onOpenNewVehicle}
+                className="mt-4 px-4 py-2 bg-green-500 text-white rounded-lg text-sm font-medium hover:bg-green-600 transition"
+              >
+                Novo Veículo
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <p className="text-sm">Nenhum veículo encontrado para os filtros aplicados.</p>
+            {onClearFilters && (
+              <button
+                type="button"
+                onClick={onClearFilters}
+                className="mt-4 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium text-gray-700 transition"
+              >
+                Limpar filtros
+              </button>
+            )}
+          </>
+        )}
       </div>
     );
   }

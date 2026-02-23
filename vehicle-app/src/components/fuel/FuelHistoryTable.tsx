@@ -11,7 +11,11 @@ interface FuelEntryRow {
   amount: number;
   odometerKm?: number;
   stationName?: string;
+  gasStationName?: string;
   vehicle?: { plate: string; brand: string; model: string };
+  source?: 'manual' | 'veloe';
+  fuelType?: string;
+  veloeStatus?: 'APROVADA' | 'NEGADA';
 }
 
 interface FuelHistoryTableProps {
@@ -32,7 +36,8 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
       (e) =>
         (e.vehicle?.plate ?? '').toLowerCase().includes(term) ||
         (e.vehicle?.model ?? '').toLowerCase().includes(term) ||
-        (e.stationName ?? '').toLowerCase().includes(term)
+        (e.stationName ?? '').toLowerCase().includes(term) ||
+        (e.gasStationName ?? '').toLowerCase().includes(term)
     );
   }, [entries, searchTerm]);
 
@@ -44,6 +49,9 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
 
   const formatCurrency = (value: number) =>
     value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+  const stationLabel = (entry: FuelEntryRow) =>
+    entry.gasStationName ?? entry.stationName ?? '-';
 
   if (loading) {
     return (
@@ -100,7 +108,7 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                 <th className="px-5 py-3.5 text-center">Litros</th>
                 <th className="px-5 py-3.5 text-center">Valor (R$)</th>
                 <th className="px-5 py-3.5 text-center">KM Atual</th>
-                <th className="px-5 py-3.5">Posto</th>
+                <th className="px-5 py-3.5">Posto / Fonte</th>
                 <th className="px-5 py-3.5 w-10"></th>
               </tr>
             </thead>
@@ -111,8 +119,21 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                     <div className="text-sm font-medium text-gray-900">
                       {format(new Date(entry.refuelDate), 'dd MMM, HH:mm')}
                     </div>
-                    <div className="text-xs text-gray-500">
-                      {entry.stationName ?? '-'}
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      {entry.source === 'veloe' ? (
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-100 text-indigo-700">
+                          Veloe
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-gray-100 text-gray-600">
+                          Manual
+                        </span>
+                      )}
+                      {entry.veloeStatus === 'NEGADA' && (
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-red-100 text-red-700">
+                          Negada
+                        </span>
+                      )}
                     </div>
                   </td>
                   <td className="px-5 py-4 whitespace-nowrap">
@@ -143,8 +164,13 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                       ? `${Number(entry.odometerKm).toLocaleString('pt-BR')} km`
                       : '-'}
                   </td>
-                  <td className="px-5 py-4 whitespace-nowrap text-sm text-gray-700">
-                    {entry.stationName ?? '-'}
+                  <td className="px-5 py-4 whitespace-nowrap">
+                    <div className="text-sm text-gray-700">{stationLabel(entry)}</div>
+                    {entry.fuelType && (
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-700 mt-0.5">
+                        {entry.fuelType}
+                      </span>
+                    )}
                   </td>
                   <td className="px-5 py-4 whitespace-nowrap text-right">
                     <button

@@ -6,6 +6,21 @@ import 'leaflet/dist/leaflet.css';
 import { Globe, Maximize2, RefreshCw } from 'lucide-react';
 import { getToken, apiUrl } from '@japhub/shared';
 
+// Estilo para prevenir sobreposição do mapa ao fazer scroll
+const mapContainerStyle = `
+  .fleet-map-container .leaflet-container {
+    position: relative !important;
+    z-index: 0 !important;
+  }
+  .fleet-map-container .leaflet-pane {
+    z-index: 1 !important;
+  }
+  .fleet-map-container .leaflet-top,
+  .fleet-map-container .leaflet-bottom {
+    z-index: 2 !important;
+  }
+`;
+
 /** Formato esperado após mapear a API (lat/lng/vehicle da API → latitude/longitude/plate) */
 interface VehicleLocation {
   vehicleId: string;
@@ -135,40 +150,42 @@ export const FleetMapPreview: React.FC = () => {
   }, [locations]);
 
   return (
-    <div className="bg-white rounded-xl shadow-card border border-gray-200 overflow-hidden">
-      {/* Header */}
-      <div className="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-white">
-        <div className="flex items-center gap-2">
-          <Globe className="w-5 h-5 text-gray-500" />
-          <h3 className="font-semibold text-gray-900">Visão Geral da Frota</h3>
+    <>
+      <style>{mapContainerStyle}</style>
+      <div className="bg-white rounded-xl shadow-card border border-gray-200 overflow-hidden fleet-map-container" style={{ isolation: 'isolate', position: 'relative', zIndex: 0 }}>
+        {/* Header */}
+        <div className="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-white relative z-10">
+          <div className="flex items-center gap-2">
+            <Globe className="w-5 h-5 text-gray-500" />
+            <h3 className="font-semibold text-gray-900">Visão Geral da Frota</h3>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => load()}
+              disabled={loading}
+              className="p-1.5 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+              title="Atualizar"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+            <Link
+              to="/japfleet/map"
+              className="inline-flex items-center gap-1.5 text-sm text-gray-700 font-medium hover:underline"
+            >
+              <Maximize2 className="w-4 h-4" />
+              Expandir Mapa
+            </Link>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => load()}
-            disabled={loading}
-            className="p-1.5 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
-            title="Atualizar"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          </button>
-          <Link
-            to="/japfleet/map"
-            className="inline-flex items-center gap-1.5 text-sm text-gray-700 font-medium hover:underline"
-          >
-            <Maximize2 className="w-4 h-4" />
-            Expandir Mapa
-          </Link>
-        </div>
-      </div>
 
-      {/* Map */}
-      <div className="h-64 w-full relative" style={{ minHeight: 256 }}>
+        {/* Map */}
+        <div className="h-64 w-full relative overflow-hidden" style={{ minHeight: 256, isolation: 'isolate', position: 'relative', zIndex: 0 }}>
         <MapContainer
           center={center}
           zoom={zoom}
           className="h-full w-full rounded-b-xl"
-          style={{ height: 256, minHeight: 256 }}
+          style={{ height: 256, minHeight: 256, position: 'relative', zIndex: 0 }}
           zoomControl={false}
           scrollWheelZoom={false}
         >
@@ -213,6 +230,7 @@ export const FleetMapPreview: React.FC = () => {
           {loading ? '...' : `${locations.length} veículos rastreados`}
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 };

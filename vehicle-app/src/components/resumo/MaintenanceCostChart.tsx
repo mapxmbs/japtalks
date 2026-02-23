@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import { vehicleApi } from '@/services/vehicleApi';
 import type { MonthlyTrend } from '@/types/vehicle';
+import toast from 'react-hot-toast';
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
@@ -18,17 +19,23 @@ export const MaintenanceCostChart: React.FC = () => {
   const [period, setPeriod] = useState<'6m' | '12m'>('6m');
   const [data, setData] = useState<MonthlyTrend[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
+      setError(false);
       try {
         const months = period === '6m' ? 6 : 12;
         const trend = await vehicleApi.getMaintenanceMonthlyTrend(months);
         if (!cancelled) setData(trend);
       } catch {
-        if (!cancelled) setData([]);
+        if (!cancelled) {
+          setData([]);
+          setError(true);
+          toast.error('Não foi possível carregar a tendência de gastos.');
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -64,8 +71,15 @@ export const MaintenanceCostChart: React.FC = () => {
             </div>
           </div>
         ) : data.length === 0 ? (
-          <div className="h-full w-full flex items-center justify-center text-gray-400 text-sm">
-            Sem dados de manutenção disponíveis
+          <div className="h-full w-full flex flex-col items-center justify-center text-gray-500 text-sm gap-1">
+            {error ? (
+              <>
+                <span className="text-amber-600 font-medium">Erro ao carregar.</span>
+                <span>Tente novamente.</span>
+              </>
+            ) : (
+              <span>Sem dados de manutenção disponíveis</span>
+            )}
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">

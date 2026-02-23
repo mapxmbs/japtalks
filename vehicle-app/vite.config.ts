@@ -25,6 +25,19 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: true,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('react-dom') || id.includes('scheduler')) return 'vendor-react';
+            if (id.includes('react/') || id.includes('react\\')) return 'vendor-react';
+            if (id.includes('react-router')) return 'vendor-router';
+            if (id.includes('date-fns') || id.includes('lucide-react') || id.includes('react-hot-toast')) return 'vendor-ui';
+            return 'vendor';
+          }
+        },
+      },
+    },
     commonjsOptions: {
       include: [/shared/, /node_modules/],
       transformMixedEsModules: true,

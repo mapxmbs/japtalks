@@ -10,20 +10,27 @@ import {
 } from 'recharts';
 import { vehicleApi } from '@/services/vehicleApi';
 import type { FuelStats } from '@/types/vehicle';
+import toast from 'react-hot-toast';
 
 export const FuelEfficiencyChart: React.FC = () => {
   const [fuelStats, setFuelStats] = useState<FuelStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
+      setError(false);
       try {
         const data = await vehicleApi.getFuelStats();
         if (!cancelled) setFuelStats(data);
       } catch {
-        if (!cancelled) setFuelStats(null);
+        if (!cancelled) {
+          setFuelStats(null);
+          setError(true);
+          toast.error('Não foi possível carregar a eficiência de combustível.');
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -59,8 +66,15 @@ export const FuelEfficiencyChart: React.FC = () => {
             </div>
           </div>
         ) : chartData.length === 0 ? (
-          <div className="h-full w-full flex items-center justify-center text-gray-400 text-sm">
-            Sem dados de eficiência disponíveis
+          <div className="h-full w-full flex flex-col items-center justify-center text-gray-500 text-sm gap-1">
+            {error ? (
+              <>
+                <span className="text-amber-600 font-medium">Erro ao carregar.</span>
+                <span>Tente novamente.</span>
+              </>
+            ) : (
+              <span>Sem dados de eficiência disponíveis</span>
+            )}
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">

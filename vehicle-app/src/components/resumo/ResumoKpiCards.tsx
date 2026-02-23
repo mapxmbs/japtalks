@@ -12,6 +12,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { vehicleApi } from '@/services/vehicleApi';
 import type { DashboardStats, FuelStats } from '@/types/vehicle';
+import toast from 'react-hot-toast';
 
 interface KpiCardProps {
   label: string;
@@ -79,6 +80,7 @@ export const ResumoKpiCards: React.FC = () => {
         if (!cancelled) {
           setStats({ totalVehicles: 0, inMaintenance: 0, criticalMaintenance: 0, monthlyMaintenanceExpense: 0, expenseVariationPercent: 0 });
           setFuelStats(null);
+          toast.error('Não foi possível carregar os indicadores do resumo.');
         }
       } finally {
         if (!cancelled) setLoading(false);

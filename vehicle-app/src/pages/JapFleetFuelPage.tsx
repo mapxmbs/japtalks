@@ -19,7 +19,11 @@ interface FuelEntryRow {
   amount: number;
   odometerKm?: number;
   stationName?: string;
+  gasStationName?: string;
   vehicle?: { plate: string; brand: string; model: string };
+  source?: 'manual' | 'veloe';
+  fuelType?: string;
+  veloeStatus?: 'APROVADA' | 'NEGADA';
 }
 
 export const JapFleetFuelPage: React.FC = () => {
@@ -83,7 +87,7 @@ export const JapFleetFuelPage: React.FC = () => {
       </div>
 
       {/* KPI Cards */}
-      <FuelKpiCards />
+      <FuelKpiCards onSynced={() => setRefreshKey((k) => k + 1)} />
 
       {/* Chart + Vehicle Consumption */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

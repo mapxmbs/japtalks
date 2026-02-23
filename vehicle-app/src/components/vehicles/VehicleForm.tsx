@@ -39,6 +39,7 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
           currentMileage: vehicle.currentMileage,
           departmentId: vehicle.departmentId ?? undefined,
           notes: vehicle.notes ?? '',
+          status: vehicle.status ?? 'active',
         }
       : {
           plate: '',
@@ -51,6 +52,7 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
           fuelType: 'diesel',
           currentMileage: 0,
           notes: '',
+          status: 'active',
         },
   })
 
@@ -183,6 +185,22 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
             placeholder="0"
             className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
           />
+        </div>
+
+        {/* Status do veículo (apenas ao editar; novo veículo inicia Ativo) */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Status do veículo</label>
+          <select
+            {...register('status')}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 bg-white"
+          >
+            <option value="active">Ativo</option>
+            <option value="maintenance">Em manutenção</option>
+            <option value="inactive">Inativo</option>
+          </select>
+          <p className="text-xs text-gray-500 mt-1">
+            Ativo = disponível; Em manutenção = indisponível temporariamente; Inativo = fora da frota.
+          </p>
         </div>
 
         {/* Observações */}

@@ -1,15 +1,20 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
-import { MaintenanceFormData, Vehicle, MaintenancePart } from '@/types/vehicle'
+import { MaintenanceFormData, Vehicle, MaintenancePart, Maintenance } from '@/types/vehicle'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
-import { Plus, X, DollarSign, Package, Calendar } from 'lucide-react'
+import { Plus, X, DollarSign, Package, Calendar, Paperclip, Upload } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { vehicleApi } from '@/services/vehicleApi'
+import type { PreventiveServiceCatalog } from '@/types/vehicle'
+
+const VALUE_OTHER = '__new__'
 
 interface MaintenanceFormProps {
   isOpen: boolean
   onClose: () => void
-  onSubmit: (data: MaintenanceFormData) => void | Promise<void>
+  /** Ao registrar, pode retornar a manutenção criada para anexar documentos. */
+  onSubmit: (data: MaintenanceFormData) => void | Promise<void | Maintenance>
   vehicles: Vehicle[]
   selectedVehicleId?: string
 }
@@ -43,6 +48,11 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
   })
 
   const [parts, setParts] = useState<Omit<MaintenancePart, 'id' | 'maintenanceId'>[]>([])
+  const [services, setServices] = useState<PreventiveServiceCatalog[]>([])
+  const [servicesLoading, setServicesLoading] = useState(false)
+  const [serviceSelectValue, setServiceSelectValue] = useState<string>('')
+  const [pendingFiles, setPendingFiles] = useState<File[]>([])
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const warrantyMonths = watch('warrantyMonths')
   const maintenanceDate = watch('date')
 
@@ -52,6 +62,23 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
     date.setMonth(date.getMonth() + months)
     return date.toISOString().split('T')[0]
   }
+
+  useEffect(() => {
+    if (isOpen) {
+      setServiceSelectValue('')
+      setServicesLoading(true)
+      vehicleApi
+        .listPreventiveServices()
+        .then((list) => {
+          setServices(list)
+        })
+        .catch((err) => {
+          setServices([])
+          toast.error('Não foi possível carregar a lista de serviços. Verifique se o backend está rodando e se a migração do catálogo foi aplicada.')
+        })
+        .finally(() => setServicesLoading(false))
+    }
+  }, [isOpen])
 
   const addPart = () => {
     setParts([
@@ -94,13 +121,26 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
     setParts(updatedParts)
   }
 
-  const calculateTotalCost = () => {
-    const partsTotal = parts.reduce((sum, part) => sum + part.totalPrice, 0)
-    const serviceCost = watch('totalCost') || 0
-    return partsTotal + serviceCost
+  const calculateTotalCost = (): number => {
+    const partsTotal = parts.reduce((sum, part) => sum + (Number(part.totalPrice) || 0), 0)
+    const raw = watch('totalCost')
+    const serviceCost = typeof raw === 'number' && !Number.isNaN(raw) ? raw : Number(raw) || 0
+    return Number(partsTotal) + serviceCost
   }
 
+  const totalGeralDisplay = (() => {
+    const n = calculateTotalCost()
+    return Number.isFinite(n)
+      ? n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+      : 'R$ 0,00'
+  })()
+
   const onFormSubmit = async (data: MaintenanceFormData) => {
+    const serviceError = getServiceProviderError()
+    if (serviceError) {
+      toast.error(serviceError)
+      return
+    }
     if (parts.length > 0) {
       // Calcular warrantyExpiry para cada peça se necessário
       const partsWithWarranty = parts.map((part) => ({
@@ -112,26 +152,73 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
       data.parts = partsWithWarranty
     }
 
+    // Se "Outro" com texto novo, salvar no catálogo para aparecer nas próximas vezes
+    if (serviceSelectValue === VALUE_OTHER && data.serviceProvider?.trim()) {
+      try {
+        const newService = await vehicleApi.createPreventiveService(data.serviceProvider.trim())
+        setServices((prev) =>
+          prev.some((s) => s.id === newService.id) ? prev : [...prev, newService]
+        )
+      } catch (e) {
+        toast.error('Serviço não foi salvo no catálogo. A manutenção será registrada mesmo assim.')
+      }
+    }
+
     // Calcular warrantyExpiry do serviço se necessário
     if (data.warrantyMonths && maintenanceDate) {
       data.warrantyExpiry = calculateWarrantyExpiry(data.warrantyMonths, maintenanceDate)
     }
 
     try {
-      await onSubmit(data)
+      const created = await onSubmit(data)
+      const maintenanceId = created && typeof created === 'object' && 'id' in created ? created.id : null
+      if (maintenanceId && pendingFiles.length > 0) {
+        let uploaded = 0
+        for (const file of pendingFiles) {
+          try {
+            await vehicleApi.uploadMaintenanceFile(maintenanceId, file)
+            uploaded += 1
+          } catch (e: any) {
+            toast.error(`Falha ao anexar "${file.name}": ${e?.message || 'Erro no envio'}`)
+          }
+        }
+        if (uploaded > 0) {
+          toast.success(`Manutenção registrada com sucesso! ${uploaded} documento(s) anexado(s).`)
+        }
+        if (uploaded < pendingFiles.length && uploaded > 0) {
+          toast('Alguns arquivos não foram anexados. Você pode anexá-los depois em Ver Detalhes.', { icon: 'ℹ️' })
+        }
+        if (uploaded === 0 && pendingFiles.length > 0) {
+          toast.success('Manutenção registrada. Nenhum documento foi anexado (erro no envio).')
+        }
+      } else {
+        toast.success('Manutenção registrada com sucesso!')
+      }
       reset()
       setParts([])
+      setPendingFiles([])
+      setServiceSelectValue('')
       onClose()
-      toast.success('Manutenção registrada com sucesso!')
-    } catch {
-      // Erro já tratado pelo parent (toast); não fechar modal para o usuário poder corrigir
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao registrar manutenção')
     }
   }
 
   const handleClose = () => {
     reset()
     setParts([])
+    setPendingFiles([])
+    setServiceSelectValue('')
     onClose()
+  }
+
+  const isOtherSelected = serviceSelectValue === VALUE_OTHER
+  const serviceProviderValue = watch('serviceProvider')
+
+  const getServiceProviderError = () => {
+    if (serviceSelectValue === '') return 'Selecione ou informe o fornecedor/serviço'
+    if (serviceSelectValue === VALUE_OTHER && !serviceProviderValue?.trim()) return 'Informe o fornecedor ou serviço'
+    return null
   }
 
   return (
@@ -215,19 +302,52 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
             )}
           </div>
 
-          {/* Fornecedor */}
+          {/* Fornecedor/Serviço */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Fornecedor/Serviço *
             </label>
-            <input
-              type="text"
-              {...register('serviceProvider', { required: 'Fornecedor é obrigatório' })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder="Nome do fornecedor ou oficina"
-            />
+            <select
+              value={serviceSelectValue}
+              onChange={(e) => {
+                const v = e.target.value
+                setServiceSelectValue(v)
+                if (v && v !== VALUE_OTHER) {
+                  const svc = services.find((s) => s.id === v)
+                  if (svc) setValue('serviceProvider', svc.name)
+                } else {
+                  setValue('serviceProvider', '')
+                }
+              }}
+              disabled={servicesLoading}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:opacity-60 disabled:bg-gray-50"
+            >
+              <option value="">
+                {servicesLoading ? 'Carregando...' : 'Selecione um serviço ou fornecedor'}
+              </option>
+              {services.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+              <option value={VALUE_OTHER}>Outro (digitar novo)</option>
+            </select>
+            {isOtherSelected && (
+              <input
+                type="text"
+                {...register('serviceProvider', { required: isOtherSelected ? 'Informe o fornecedor ou serviço' : false })}
+                className="mt-2 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Nome do fornecedor ou oficina"
+              />
+            )}
             {errors.serviceProvider && (
               <p className="mt-1 text-sm text-red-600">{errors.serviceProvider.message}</p>
+            )}
+            {isOtherSelected && !serviceProviderValue?.trim() && (
+              <p className="mt-1 text-xs text-amber-600">Digite o nome para cadastrar e usar nas próximas vezes.</p>
+            )}
+            {!servicesLoading && services.length === 0 && (
+              <p className="mt-1 text-xs text-gray-500">Nenhum serviço cadastrado ainda. Use &quot;Outro (digitar novo)&quot; para adicionar e ele aparecerá nas próximas vezes.</p>
             )}
           </div>
         </div>
@@ -260,6 +380,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
               step="0.01"
               {...register('totalCost', {
                 min: { value: 0, message: 'Valor deve ser positivo' },
+                setValueAs: (v) => (v === '' || v == null ? 0 : Number(v)),
               })}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               placeholder="0.00"
@@ -289,14 +410,59 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
           <div className="flex items-end">
             <div className="w-full p-3 bg-gray-50 rounded-lg">
               <p className="text-xs text-gray-600 mb-1">Total Geral</p>
-              <p className="text-lg font-bold text-gray-900">
-                {calculateTotalCost().toLocaleString('pt-BR', {
-                  style: 'currency',
-                  currency: 'BRL',
-                })}
+              <p className="text-lg font-bold text-gray-900" data-testid="maintenance-total-geral">
+                {totalGeralDisplay}
               </p>
             </div>
           </div>
+        </div>
+
+        {/* Anexar documentos (opcional) - nota fiscal, etc. */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            <Paperclip className="w-4 h-4 inline mr-1" />
+            Anexar documentos (opcional)
+          </label>
+          <p className="text-xs text-gray-500 mb-2">
+            Nota fiscal, comprovante de serviço ou documento de garantia. Podem ser adicionados também depois em Ver Detalhes.
+          </p>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.xls,.xlsx"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              const files = Array.from(e.target.files || [])
+              setPendingFiles((prev) => [...prev, ...files])
+              e.target.value = ''
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            icon={Upload}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Selecionar arquivos
+          </Button>
+          {pendingFiles.length > 0 && (
+            <ul className="mt-2 space-y-1">
+              {pendingFiles.map((file, idx) => (
+                <li key={idx} className="flex items-center justify-between text-sm text-gray-700 bg-gray-50 px-2 py-1.5 rounded">
+                  <span className="truncate">{file.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => setPendingFiles((p) => p.filter((_, i) => i !== idx))}
+                    className="text-red-600 hover:text-red-800 ml-2"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {/* Peças Substituídas */}
@@ -430,7 +596,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
           <Button type="button" variant="outline" onClick={handleClose}>
             Cancelar
           </Button>
-          <Button type="submit" variant="success" disabled={isSubmitting}>
+            <Button type="submit" variant="success" disabled={isSubmitting}>
             {isSubmitting ? 'Salvando...' : 'Registrar Manutenção'}
           </Button>
         </div>

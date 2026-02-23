@@ -13,6 +13,10 @@ const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
     title: 'Resumo JapFleet',
     subtitle: 'Visão geral da frota e indicadores.',
   },
+  '/japfleet/fleet': {
+    title: 'Frota de Veículos',
+    subtitle: 'Veículos, status e histórico de manutenção.',
+  },
   '/japfleet/maintenance': {
     title: 'Manutenção de Veículos',
     subtitle: 'Controle e histórico de manutenção da frota.',

@@ -12,6 +12,7 @@ interface JapFleetResumoPageProps {
 export const JapFleetResumoPage: React.FC<JapFleetResumoPageProps> = () => {
   return (
     <div className="space-y-6">
+      <h1 className="text-2xl font-bold text-gray-900">Resumo</h1>
       {/* Fleet Map Preview */}
       <FleetMapPreview />
 

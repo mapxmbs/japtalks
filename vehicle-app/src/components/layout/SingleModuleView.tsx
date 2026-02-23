@@ -4,20 +4,22 @@ import { CheckCircle2, FileText, Car, Package, Ship, Truck, Wrench, Fuel, MapPin
 import clsx from 'clsx';
 import type { Module } from '../../hooks/useModuleSidebar';
 
-const ROUTE_ICONS: Record<string, React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
-  '/japfleet': Car,
-  '/japfleet/fleet': Truck,
-  '/japfleet/maintenance': FileText,
-  '/japfleet/preventive': Wrench,
-  '/japfleet/fuel': Fuel,
-  '/japfleet/map': MapPin,
+type IconComponent = React.ComponentType<{ className?: string; strokeWidth?: number }>;
+
+const ROUTE_ICONS: Record<string, IconComponent> = {
+  '/japfleet': Car as IconComponent,
+  '/japfleet/fleet': Truck as IconComponent,
+  '/japfleet/maintenance': FileText as IconComponent,
+  '/japfleet/preventive': Wrench as IconComponent,
+  '/japfleet/fuel': Fuel as IconComponent,
+  '/japfleet/map': MapPin as IconComponent,
 };
 
-const MODULE_ICONS: Record<string, React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
-  japfleet: Car,
-  japdistribution: Package,
-  japdock: Ship,
-  japload: Truck,
+const MODULE_ICONS: Record<string, IconComponent> = {
+  japfleet: Car as IconComponent,
+  japdistribution: Package as IconComponent,
+  japdock: Ship as IconComponent,
+  japload: Truck as IconComponent,
 };
 
 interface SingleModuleViewProps {

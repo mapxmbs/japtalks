@@ -14,7 +14,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { format } from 'date-fns';
-import toast from 'react-hot-toast';
+import { MaintenanceDetailModal } from './MaintenanceDetailModal';
 
 interface MaintenanceTableProps {
   maintenances: Maintenance[];
@@ -66,6 +66,8 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [periodFilter, setPeriodFilter] = useState<'30d' | 'month' | 'year'>('30d');
   const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [detailModalOpen, setDetailModalOpen] = useState(false);
+  const [selectedMaintenanceId, setSelectedMaintenanceId] = useState<string | null>(null);
 
   const vehicleMap = useMemo(() => {
     const map = new Map<string, Vehicle>();
@@ -168,7 +170,25 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
           </select>
           <button
             onClick={() => {
-              toast.success('Funcionalidade de exportação em desenvolvimento');
+              const headers = ['Data', 'Veículo', 'Tipo', 'Fornecedor', 'Descrição', 'Custo', 'Garantia'];
+              const rows = filteredMaintenances.map((m) => {
+                const vehicle = vehicleMap.get(m.vehicleId);
+                const plate = vehicle?.plate ?? 'N/A';
+                const typeLabel = getTypeLabel(m.type);
+                const cost = m.totalCost.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                const garantia = m.warrantyExpiry && isWarrantyValid(m.warrantyExpiry) ? 'Sim' : 'Não';
+                const data = format(new Date(m.date), 'dd/MM/yyyy');
+                return [data, plate, typeLabel, m.serviceProvider, m.description, cost, garantia];
+              });
+              const escape = (v: string) => (v.includes(',') || v.includes('"') || v.includes('\n') ? `"${String(v).replace(/"/g, '""')}"` : v);
+              const csv = [headers.map(escape).join(','), ...rows.map((r) => r.map((c) => escape(String(c))).join(','))].join('\n');
+              const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `manutencoes-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+              a.click();
+              URL.revokeObjectURL(url);
             }}
             className="flex items-center gap-1 text-gray-600 hover:bg-gray-100 px-3 py-2 rounded-lg text-sm font-medium transition"
           >
@@ -292,7 +312,8 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                     <td className="py-4 px-6 text-right">
                       <button
                         onClick={() => {
-                          toast.success(`Visualizando detalhes da manutenção: ${maintenance.description}`);
+                          setSelectedMaintenanceId(maintenance.id);
+                          setDetailModalOpen(true);
                         }}
                         className="text-gray-400 hover:text-green-600 transition"
                         title="Ver Detalhes"
@@ -300,15 +321,14 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                         <Eye className="w-5 h-5" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => {
-                          if (isWarrantyValid(maintenance.warrantyExpiry)) {
-                            toast.success('Visualizando nota fiscal');
-                          } else {
-                            toast.success('Upload de nota fiscal em desenvolvimento');
-                          }
+                          setSelectedMaintenanceId(maintenance.id);
+                          setDetailModalOpen(true);
                         }}
-                        className="ml-2 text-gray-400 hover:text-blue-500 transition"
-                        title={isWarrantyValid(maintenance.warrantyExpiry) ? 'Nota Fiscal' : 'Upload Nota Fiscal'}
+                        className="ml-2 text-gray-400 hover:text-blue-600 transition"
+                        title="Anexos / Nota fiscal"
+                        aria-label="Anexos"
                       >
                         {isWarrantyValid(maintenance.warrantyExpiry) ? (
                           <Receipt className="w-5 h-5" />
@@ -371,6 +391,15 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
           </div>
         </div>
       )}
+
+      <MaintenanceDetailModal
+        isOpen={detailModalOpen}
+        onClose={() => {
+          setDetailModalOpen(false);
+          setSelectedMaintenanceId(null);
+        }}
+        maintenanceId={selectedMaintenanceId}
+      />
     </div>
   );
 };

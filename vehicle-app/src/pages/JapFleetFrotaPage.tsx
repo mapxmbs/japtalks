@@ -106,15 +106,9 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
   };
 
   const handleSubmitMaintenance = async (data: MaintenanceFormData) => {
-    try {
-      await vehicleApi.createMaintenance(data);
-      setMaintenanceFormVehicleId(null);
-      setIsMaintenanceFormOpen(false);
-      loadData();
-    } catch (err: any) {
-      toast.error(err?.message || 'Erro ao registrar manutenção');
-      throw err;
-    }
+    const newMaintenance = await vehicleApi.createMaintenance(data);
+    loadData();
+    return newMaintenance;
   };
 
   if (isLoading) {
@@ -132,9 +126,9 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
     <div className="max-w-7xl mx-auto space-y-8">
       {/* Header */}
       <div>
-        <h2 className="text-2xl font-bold text-gray-900">Frota de Veículos</h2>
+        <h1 className="text-2xl font-bold text-gray-900">Frota</h1>
         <p className="text-sm text-gray-500 mt-1">
-          Gerencie os caminhões, status e histórico da frota.
+          Veículos, status e histórico de manutenção.
         </p>
       </div>
 
@@ -184,6 +178,11 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
             setIsMaintenanceFormOpen(true);
           }
         }}
+        onClearFilters={() => {
+          setSearchTerm('');
+          setStatusFilter('all');
+        }}
+        onOpenNewVehicle={openNewForm}
       />
 
       {/* Vehicle Form Modal - key força remontagem e defaultValues corretos ao editar */}

@@ -9,16 +9,57 @@ import type {
   FuelEntryFormData,
   PreventivePlan,
   PreventivePlanFormData,
+  PreventiveServiceCatalog,
+  PreventiveRule,
   DashboardStats,
   FuelStats,
   Alert,
   MonthlyTrend,
 } from '../types/vehicle';
 
+// Garantir que filesApi sempre tenha todas as funções (apiUrl.files pode ser versão antiga sem signedUrl)
+type FilesApi = {
+  upload: () => string;
+  listByMaintenance: (maintenanceId: string) => string;
+  listByVehicle: (vehicleId: string) => string;
+  download: (id: string) => string;
+  signedUrl: (id: string) => string;
+  delete: (id: string) => string;
+};
+const filesApi: FilesApi = {
+  upload: (apiUrl.files as FilesApi | undefined)?.upload ?? (() => apiUrl.build('/files/upload')),
+  listByMaintenance: (apiUrl.files as FilesApi | undefined)?.listByMaintenance ?? ((maintenanceId: string) => apiUrl.build(`/files/maintenance/${maintenanceId}`)),
+  listByVehicle: (apiUrl.files as FilesApi | undefined)?.listByVehicle ?? ((vehicleId: string) => apiUrl.build(`/files/vehicle/${vehicleId}`)),
+  download: (apiUrl.files as FilesApi | undefined)?.download ?? ((id: string) => apiUrl.build(`/files/${id}/download`)),
+  signedUrl: (apiUrl.files as FilesApi | undefined)?.signedUrl ?? ((id: string) => apiUrl.build(`/files/${id}/signed-url`)),
+  delete: (apiUrl.files as FilesApi | undefined)?.delete ?? ((id: string) => apiUrl.build(`/files/${id}`)),
+};
+
+// Cache de URLs assinadas (4 min) para visualizar/baixar instantâneo após prefetch ou segundo clique
+const SIGNED_URL_CACHE_TTL_MS = 4 * 60 * 1000;
+const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
+function getCachedSignedUrl(fileId: string): string | null {
+  const entry = signedUrlCache.get(fileId);
+  if (!entry || Date.now() > entry.expiresAt) return null;
+  return entry.url;
+}
+function setCachedSignedUrl(fileId: string, url: string): void {
+  signedUrlCache.set(fileId, { url, expiresAt: Date.now() + SIGNED_URL_CACHE_TTL_MS });
+}
+
 const authHeader = () => {
   const token = getToken();
   return { Authorization: token ? `Bearer ${token}` : '', 'Content-Type': 'application/json' };
 };
+
+/** Converte erro de rede (Failed to fetch, etc.) em mensagem clara para o usuário */
+function normalizeFetchError(err: unknown, fallback: string): Error {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (msg === 'Failed to fetch' || msg.includes('NetworkError') || err instanceof TypeError) {
+    return new Error('Não foi possível conectar ao servidor. Verifique sua conexão e se o backend está no ar.');
+  }
+  return err instanceof Error ? err : new Error(fallback);
+}
 
 const toNum = (v: unknown): number => (v === null || v === undefined ? 0 : Number(v));
 
@@ -37,7 +78,7 @@ function mapApiVehicle(raw: any): Vehicle {
     departmentId: raw.departmentId ?? undefined,
     department: raw.department ?? undefined,
     notes: raw.notes ?? undefined,
-    status: raw.isActive === false ? 'inactive' : 'active',
+    status: raw.isActive === false ? 'inactive' : (raw.inMaintenance ? 'maintenance' : 'active'),
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
   };
@@ -79,18 +120,32 @@ function mapApiMaintenance(raw: any, vehicle?: Vehicle): Maintenance {
 
 function mapApiFuelEntry(raw: any): FuelEntry {
   return {
-    id: raw.id,
-    vehicleId: raw.vehicleId,
-    refuelDate: raw.refuelDate,
-    liters: toNum(raw.liters),
-    amount: toNum(raw.amount),
-    stationName: raw.stationName ?? undefined,
-    veloeCardId: raw.veloeCardId ?? undefined,
-    odometerKm: raw.odometerKm != null ? toNum(raw.odometerKm) : undefined,
-    vehicle: raw.vehicle
+    id:           raw.id,
+    vehicleId:    raw.vehicleId,
+    refuelDate:   raw.refuelDate,
+    liters:       toNum(raw.liters),
+    amount:       toNum(raw.amount),
+    stationName:  raw.stationName  ?? undefined,
+    veloeCardId:  raw.veloeCardId  ?? undefined,
+    odometerKm:   raw.odometerKm  != null ? toNum(raw.odometerKm)  : undefined,
+    vehicle:      raw.vehicle
       ? { id: raw.vehicle.id, plate: raw.vehicle.plate, brand: raw.vehicle.brand, model: raw.vehicle.model }
       : undefined,
     createdAt: raw.createdAt,
+    // Campos Veloe Go
+    source:              raw.source              ?? undefined,
+    fuelType:            raw.fuelType            ?? undefined,
+    gasStationName:      raw.gasStationName      ?? undefined,
+    gasStationAddress:   raw.gasStationAddress   ?? undefined,
+    driverName:          raw.driverName          ?? undefined,
+    driverDocument:      raw.driverDocument      ?? undefined,
+    pricePerLiter:       raw.pricePerLiter       != null ? toNum(raw.pricePerLiter)       : undefined,
+    effectiveAverage:    raw.effectiveAverage    != null ? toNum(raw.effectiveAverage)    : undefined,
+    standardAverage:     raw.standardAverage     != null ? toNum(raw.standardAverage)     : undefined,
+    costPerKm:           raw.costPerKm           != null ? toNum(raw.costPerKm)           : undefined,
+    consumptionDeviation:raw.consumptionDeviation!= null ? toNum(raw.consumptionDeviation): undefined,
+    kmTraveled:          raw.kmTraveled          != null ? toNum(raw.kmTraveled)          : undefined,
+    veloeStatus:         raw.veloeStatus         ?? undefined,
   };
 }
 
@@ -98,6 +153,7 @@ function mapApiPreventivePlan(raw: any): PreventivePlan {
   return {
     id: raw.id,
     vehicleId: raw.vehicleId,
+    serviceId: raw.serviceId ?? undefined,
     description: raw.description,
     intervalKm: raw.intervalKm != null ? toNum(raw.intervalKm) : undefined,
     intervalMonths: raw.intervalMonths != null ? toNum(raw.intervalMonths) : undefined,
@@ -115,6 +171,7 @@ function mapApiPreventivePlan(raw: any): PreventivePlan {
           currentMileage: raw.vehicle.currentMileage != null ? toNum(raw.vehicle.currentMileage) : undefined,
         }
       : undefined,
+    service: raw.service ? { id: raw.service.id, name: raw.service.name } : undefined,
     createdAt: raw.createdAt,
   };
 }
@@ -157,19 +214,27 @@ export const vehicleApi = {
     if (data.currentMileage !== undefined) body.currentMileage = data.currentMileage;
     if (data.departmentId !== undefined) body.departmentId = data.departmentId;
     if (data.notes !== undefined) body.notes = data.notes;
-
-    const res = await fetch(apiUrl.vehicles.create(), {
-      method: 'POST',
-      headers: authHeader(),
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || 'Erro ao criar veículo');
+    if (data.status !== undefined) {
+      body.isActive = data.status !== 'inactive';
+      body.inMaintenance = data.status === 'maintenance';
     }
-    const json = await res.json();
-    if (!json.success || !json.data) throw new Error('Resposta inválida');
-    return mapApiVehicle(json.data);
+
+    try {
+      const res = await fetch(apiUrl.vehicles.create(), {
+        method: 'POST',
+        headers: authHeader(),
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error((err as { message?: string; error?: string }).message ?? (err as { message?: string; error?: string }).error ?? 'Erro ao criar veículo');
+      }
+      const json = await res.json();
+      if (!json.success || !json.data) throw new Error('Resposta inválida');
+      return mapApiVehicle(json.data);
+    } catch (e) {
+      throw normalizeFetchError(e, 'Erro ao criar veículo');
+    }
   },
 
   async updateVehicle(id: string, data: Partial<VehicleFormData>): Promise<Vehicle> {
@@ -185,19 +250,27 @@ export const vehicleApi = {
     if (data.currentMileage !== undefined) body.currentMileage = data.currentMileage;
     if (data.departmentId !== undefined) body.departmentId = data.departmentId;
     if (data.notes !== undefined) body.notes = data.notes;
-
-    const res = await fetch(apiUrl.vehicles.update(id), {
-      method: 'PUT',
-      headers: authHeader(),
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || 'Erro ao atualizar veículo');
+    if (data.status !== undefined) {
+      body.isActive = data.status !== 'inactive';
+      body.inMaintenance = data.status === 'maintenance';
     }
-    const json = await res.json();
-    if (!json.success || !json.data) throw new Error('Resposta inválida');
-    return mapApiVehicle(json.data);
+
+    try {
+      const res = await fetch(apiUrl.vehicles.update(id), {
+        method: 'PUT',
+        headers: authHeader(),
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error((err as { message?: string; error?: string }).message ?? (err as { message?: string; error?: string }).error ?? 'Erro ao atualizar veículo');
+      }
+      const json = await res.json();
+      if (!json.success || !json.data) throw new Error('Resposta inválida');
+      return mapApiVehicle(json.data);
+    } catch (e) {
+      throw normalizeFetchError(e, 'Erro ao atualizar veículo');
+    }
   },
 
   async deleteVehicle(id: string): Promise<void> {
@@ -314,7 +387,33 @@ export const vehicleApi = {
     if (!res.ok) throw new Error('Erro ao listar manutenções');
     const json = await res.json();
     if (!json.success || !Array.isArray(json.data)) return [];
-    return json.data.map((m: any) => mapApiMaintenance(m, m.vehicle ? mapApiVehicle(m.vehicle) : undefined));
+    return json.data.map((m: any) => {
+      const maintenance = mapApiMaintenance(m, m.vehicle ? mapApiVehicle(m.vehicle) : undefined);
+      const serviceWarranty = Array.isArray(m.warranties) && m.warranties.find((w: any) => w.warrantyType === 'service');
+      if (serviceWarranty) {
+        maintenance.warrantyExpiry = serviceWarranty.endDate;
+        maintenance.warrantyMonths = serviceWarranty.warrantyDays != null ? Math.round(Number(serviceWarranty.warrantyDays) / 30) : undefined;
+      }
+      return maintenance;
+    });
+  },
+
+  async getMaintenance(id: string): Promise<Maintenance> {
+    const res = await fetch(apiUrl.maintenances.get(id), { headers: authHeader() });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Erro ao buscar manutenção');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Manutenção não encontrada');
+    const raw = json.data;
+    const maintenance = mapApiMaintenance(raw, raw.vehicle ? mapApiVehicle(raw.vehicle) : undefined);
+    const serviceWarranty = Array.isArray(raw.warranties) && raw.warranties.find((w: any) => w.warrantyType === 'service');
+    if (serviceWarranty) {
+      maintenance.warrantyExpiry = serviceWarranty.endDate;
+      maintenance.warrantyMonths = serviceWarranty.warrantyDays != null ? Math.round(Number(serviceWarranty.warrantyDays) / 30) : undefined;
+    }
+    return maintenance;
   },
 
   async createMaintenance(data: MaintenanceFormData): Promise<Maintenance> {
@@ -383,6 +482,196 @@ export const vehicleApi = {
       month: t.month,
       total: toNum(t.total),
     }));
+  },
+
+  // ─── Anexos (manutenção: nota fiscal, documentos) ──────────
+
+  async listMaintenanceFiles(maintenanceId: string): Promise<Array<{ id: string; originalName: string; mimeType: string; size: number; createdAt: string }>> {
+    const res = await fetch(filesApi.listByMaintenance(maintenanceId), { headers: authHeader() });
+    if (!res.ok) throw new Error('Erro ao listar anexos');
+    const json = await res.json();
+    if (!json.success || !Array.isArray(json.data)) return [];
+    return json.data.map((f: any) => ({
+      id: f.id,
+      originalName: f.originalName,
+      mimeType: f.mimeType,
+      size: Number(f.size),
+      createdAt: typeof f.createdAt === 'string' ? f.createdAt : (f.createdAt ? new Date(f.createdAt).toISOString() : ''),
+    }));
+  },
+
+  async listVehicleFiles(vehicleId: string): Promise<Array<{ id: string; originalName: string; mimeType: string; size: number; createdAt: string }>> {
+    const res = await fetch(filesApi.listByVehicle(vehicleId), { headers: authHeader() });
+    if (!res.ok) throw new Error('Erro ao listar documentos do veículo');
+    const json = await res.json();
+    if (!json.success || !Array.isArray(json.data)) return [];
+    return json.data.map((f: any) => ({
+      id: f.id,
+      originalName: f.originalName,
+      mimeType: f.mimeType,
+      size: Number(f.size),
+      createdAt: typeof f.createdAt === 'string' ? f.createdAt : (f.createdAt ? new Date(f.createdAt).toISOString() : ''),
+    }));
+  },
+
+  async uploadMaintenanceFile(maintenanceId: string, file: File): Promise<{ id: string; originalName: string; size: number }> {
+    const token = getToken();
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('maintenanceId', maintenanceId);
+    const res = await fetch(filesApi.upload(), {
+      method: 'POST',
+      headers: { Authorization: token ? `Bearer ${token}` : '' },
+      body: formData,
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      let message = 'Erro ao enviar arquivo';
+      try {
+        const err = JSON.parse(text);
+        if (err?.message) message = err.message;
+      } catch {
+        if (res.status === 413) message = 'Arquivo muito grande (máx. 10 MB)';
+        else if (res.status === 401) message = 'Faça login novamente';
+      }
+      throw new Error(message);
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return { id: json.data.id, originalName: json.data.originalName, size: json.data.size };
+  },
+
+  async uploadVehicleFile(vehicleId: string, file: File): Promise<{ id: string; originalName: string; size: number }> {
+    const token = getToken();
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('vehicleId', vehicleId);
+    const res = await fetch(filesApi.upload(), {
+      method: 'POST',
+      headers: { Authorization: token ? `Bearer ${token}` : '' },
+      body: formData,
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      let message = 'Erro ao enviar arquivo';
+      try {
+        const err = JSON.parse(text);
+        if (err?.message) message = err.message;
+      } catch {
+        if (res.status === 413) message = 'Arquivo muito grande (máx. 10 MB)';
+        else if (res.status === 401) message = 'Faça login novamente';
+      }
+      throw new Error(message);
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return { id: json.data.id, originalName: json.data.originalName, size: json.data.size };
+  },
+
+  async deleteFile(fileId: string): Promise<void> {
+    const res = await fetch(filesApi.delete(fileId), { method: 'DELETE', headers: authHeader() });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Erro ao excluir arquivo');
+    }
+  },
+
+  /** Obtém URL assinada para visualizar/baixar (null se arquivo local ou erro). Usa cache de 4 min. */
+  async getSignedUrl(fileId: string): Promise<string | null> {
+    const cached = getCachedSignedUrl(fileId);
+    if (cached) return cached;
+    try {
+      const res = await fetch(filesApi.signedUrl(fileId), { headers: authHeader() });
+      if (!res.ok) return null;
+      const json = await res.json().catch(() => null);
+      if (!json?.success || !json?.data?.url) return null;
+      const url = json.data.url as string;
+      setCachedSignedUrl(fileId, url);
+      return url;
+    } catch {
+      return null;
+    }
+  },
+
+  /** Prefetch da URL assinada no hover do botão (visualizar/baixar) para clique instantâneo. */
+  prefetchSignedUrl(fileId: string): void {
+    if (getCachedSignedUrl(fileId)) return;
+    fetch(filesApi.signedUrl(fileId), { headers: authHeader() })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (json?.success && json?.data?.url) setCachedSignedUrl(fileId, json.data.url);
+      })
+      .catch(() => {});
+  },
+
+  /** Baixa o arquivo (usa URL assinada quando disponível, senão fetch + blob). Para signed URL cross-origin o navegador ignora "download", então buscamos o blob e disparamos o download. */
+  async downloadFile(fileId: string, suggestedName?: string): Promise<void> {
+    const signedUrl = await this.getSignedUrl(fileId);
+    if (signedUrl) {
+      const name = suggestedName || 'arquivo';
+      const res = await fetch(signedUrl);
+      if (!res.ok) throw new Error('Erro ao baixar arquivo');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = decodeURIComponent(name);
+      a.rel = 'noopener noreferrer';
+      a.click();
+      URL.revokeObjectURL(url);
+      return;
+    }
+    const res = await fetch(filesApi.download(fileId), { headers: authHeader() });
+    if (!res.ok) {
+      const msg = await res.json().catch(() => ({})).then((j: { message?: string }) => j?.message);
+      throw new Error(msg || 'Erro ao baixar arquivo');
+    }
+    const blob = await res.blob();
+    const name = suggestedName || res.headers.get('Content-Disposition')?.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)?.[1] || 'arquivo';
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = decodeURIComponent(name);
+    a.click();
+    URL.revokeObjectURL(url);
+  },
+
+  /** Abre o documento em nova aba. Se a URL já estiver em cache, abre na hora; senão abre aba do viewer (feedback imediato) e o documento carrega lá. */
+  async viewFile(fileId: string): Promise<void> {
+    const cached = getCachedSignedUrl(fileId);
+    if (cached) {
+      window.open(cached, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    // Abre a aba na hora; a página do viewer busca a URL e redireciona (evita 1–2s de espera na tela atual)
+    window.open(this.getDocumentViewerUrl(fileId), '_blank', 'noopener,noreferrer');
+  },
+
+  /** URL da página que exibe o documento (usada para abertura imediata da aba). */
+  getDocumentViewerUrl(fileId: string): string {
+    const base = typeof window !== 'undefined' ? window.location.origin : '';
+    return `${base}/japfleet/document/${fileId}`;
+  },
+
+  /**
+   * Carrega o documento e redireciona a janela atual para ele (para uso na página do viewer em nova aba).
+   * Usa signed URL se disponível; senão faz fetch e redireciona para object URL.
+   */
+  async loadDocumentAndRedirect(fileId: string): Promise<void> {
+    const url = await this.getSignedUrl(fileId);
+    if (url) {
+      window.location.href = url;
+      return;
+    }
+    const res = await fetch(filesApi.download(fileId), { headers: authHeader() });
+    if (!res.ok) {
+      const msg = await res.json().catch(() => ({})).then((j: { message?: string }) => j?.message);
+      throw new Error(msg || 'Erro ao abrir arquivo');
+    }
+    const blob = await res.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    window.location.href = objectUrl;
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
   },
 
   // ─── Fuel Entries ──────────────────────────────────────────
@@ -461,6 +750,28 @@ export const vehicleApi = {
     };
   },
 
+  async getVeloeConfigured(): Promise<{ configured: boolean }> {
+    try {
+      const res = await fetch(apiUrl.fuelEntries.veloeConfigured(), { headers: authHeader() });
+      if (!res.ok) return { configured: false };
+      const json = await res.json();
+      return { configured: json.data?.configured === true };
+    } catch {
+      return { configured: false };
+    }
+  },
+
+  async syncVeloe(): Promise<{ synced: number; skipped: number; status: string }> {
+    const res = await fetch(apiUrl.fuelEntries.veloeSync(), {
+      method: 'POST',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.message || 'Erro ao sincronizar Veloe');
+    return json.data;
+  },
+
   // ─── Preventive Plans ─────────────────────────────────────
 
   async listPreventivePlans(vehicleId?: string): Promise<PreventivePlan[]> {
@@ -474,8 +785,9 @@ export const vehicleApi = {
   async createPreventivePlan(data: PreventivePlanFormData): Promise<PreventivePlan> {
     const body: Record<string, unknown> = {
       vehicleId: data.vehicleId,
-      description: data.description,
     };
+    if (data.serviceId !== undefined && data.serviceId !== null) body.serviceId = data.serviceId;
+    if (data.description !== undefined && data.description !== '') body.description = data.description;
     if (data.intervalKm !== undefined) body.intervalKm = data.intervalKm;
     if (data.intervalMonths !== undefined) body.intervalMonths = data.intervalMonths;
     if (data.lastKm !== undefined) body.lastKm = data.lastKm;
@@ -500,6 +812,7 @@ export const vehicleApi = {
   async updatePreventivePlan(id: string, data: Partial<PreventivePlanFormData>): Promise<PreventivePlan> {
     const body: Record<string, unknown> = {};
     if (data.vehicleId !== undefined) body.vehicleId = data.vehicleId;
+    if (data.serviceId !== undefined) body.serviceId = data.serviceId;
     if (data.description !== undefined) body.description = data.description;
     if (data.intervalKm !== undefined) body.intervalKm = data.intervalKm;
     if (data.intervalMonths !== undefined) body.intervalMonths = data.intervalMonths;
@@ -531,6 +844,144 @@ export const vehicleApi = {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.message || 'Erro ao excluir plano preventivo');
     }
+  },
+
+  // ─── Preventive Services (catálogo) ─────────────────────────
+
+  async listPreventiveServices(): Promise<PreventiveServiceCatalog[]> {
+    const res = await fetch(apiUrl.preventiveServices.list(), { headers: authHeader() });
+    if (!res.ok) return [];
+    const json = await res.json();
+    if (!json.success || !Array.isArray(json.data)) return [];
+    return json.data.map((raw: any) => ({ id: raw.id, name: raw.name, createdAt: raw.createdAt }));
+  },
+
+  async createPreventiveService(name: string): Promise<PreventiveServiceCatalog> {
+    const res = await fetch(apiUrl.preventiveServices.create(), {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify({ name: name.trim() }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Erro ao criar serviço');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return { id: json.data.id, name: json.data.name, createdAt: json.data.createdAt };
+  },
+
+  async deletePreventiveService(id: string): Promise<void> {
+    const res = await fetch(apiUrl.preventiveServices.delete(id), {
+      method: 'DELETE',
+      headers: authHeader(),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Erro ao excluir serviço');
+    }
+  },
+
+  // ─── Preventive Rules (regras gerais) ───────────────────────
+
+  async listPreventiveRules(activeOnly?: boolean): Promise<PreventiveRule[]> {
+    const res = await fetch(apiUrl.preventiveRules.list(activeOnly), { headers: authHeader() });
+    if (!res.ok) return [];
+    const json = await res.json();
+    if (!json.success || !Array.isArray(json.data)) return [];
+    return json.data.map((raw: any) => ({
+      id: raw.id,
+      serviceId: raw.serviceId,
+      service: raw.service ? { id: raw.service.id, name: raw.service.name } : undefined,
+      intervalKm: raw.intervalKm ?? undefined,
+      intervalMonths: raw.intervalMonths ?? undefined,
+      isActive: raw.isActive !== false,
+      createdAt: raw.createdAt,
+      updatedAt: raw.updatedAt,
+    }));
+  },
+
+  async createPreventiveRule(data: {
+    serviceId: string;
+    intervalKm?: number | null;
+    intervalMonths?: number | null;
+  }): Promise<PreventiveRule> {
+    const res = await fetch(apiUrl.preventiveRules.create(), {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Erro ao criar regra');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    const raw = json.data;
+    return {
+      id: raw.id,
+      serviceId: raw.serviceId,
+      service: raw.service ? { id: raw.service.id, name: raw.service.name } : undefined,
+      intervalKm: raw.intervalKm ?? undefined,
+      intervalMonths: raw.intervalMonths ?? undefined,
+      isActive: raw.isActive !== false,
+      createdAt: raw.createdAt,
+      updatedAt: raw.updatedAt,
+    };
+  },
+
+  async updatePreventiveRule(
+    id: string,
+    data: { serviceId?: string; intervalKm?: number | null; intervalMonths?: number | null; isActive?: boolean }
+  ): Promise<PreventiveRule> {
+    const res = await fetch(apiUrl.preventiveRules.update(id), {
+      method: 'PUT',
+      headers: authHeader(),
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Erro ao atualizar regra');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    const raw = json.data;
+    return {
+      id: raw.id,
+      serviceId: raw.serviceId,
+      service: raw.service ? { id: raw.service.id, name: raw.service.name } : undefined,
+      intervalKm: raw.intervalKm ?? undefined,
+      intervalMonths: raw.intervalMonths ?? undefined,
+      isActive: raw.isActive !== false,
+      createdAt: raw.createdAt,
+      updatedAt: raw.updatedAt,
+    };
+  },
+
+  async deletePreventiveRule(id: string): Promise<void> {
+    const res = await fetch(apiUrl.preventiveRules.delete(id), {
+      method: 'DELETE',
+      headers: authHeader(),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Erro ao excluir regra');
+    }
+  },
+
+  async applyPreventiveRule(ruleId: string, vehicleIds?: string[]): Promise<{ created: number; message?: string }> {
+    const res = await fetch(apiUrl.preventiveRules.apply(ruleId), {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify(vehicleIds != null ? { vehicleIds } : {}),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Erro ao aplicar regra');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return { created: json.data.created ?? 0, message: json.data.message };
   },
 
   async sendVehicleLocation(

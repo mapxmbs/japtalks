@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Truck, TrendingUp, TrendingDown, PieChart, BarChart3 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { vehicleApi } from '@/services/vehicleApi';
 import { DashboardStats } from '@/types/vehicle';
 
@@ -7,7 +9,13 @@ export const MaintenanceAnalytics: React.FC = () => {
   const [stats, setStats] = useState<DashboardStats | null>(null);
 
   useEffect(() => {
-    vehicleApi.getDashboardStats().then(setStats).catch(() => setStats(null));
+    vehicleApi
+      .getDashboardStats()
+      .then(setStats)
+      .catch(() => {
+        setStats(null);
+        toast.error('Não foi possível carregar o resumo de manutenções.');
+      });
   }, []);
 
   const criticalCount = stats?.criticalMaintenance ?? 0;
@@ -41,9 +49,12 @@ export const MaintenanceAnalytics: React.FC = () => {
         <div className="flex flex-col items-center justify-center py-6 text-center text-gray-500">
           <PieChart className="w-10 h-10 mb-2 text-gray-300" />
           <p className="text-sm">{fleetSummaryText}</p>
-          <button className="mt-4 text-green-600 text-sm font-medium hover:underline">
+          <Link
+            to="/japfleet/fleet"
+            className="mt-4 text-green-600 text-sm font-medium hover:underline"
+          >
             Ver relatório de frota
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -58,9 +69,12 @@ export const MaintenanceAnalytics: React.FC = () => {
         <div className="flex flex-col items-center justify-center py-6 text-center text-gray-500">
           <BarChart3 className="w-10 h-10 mb-2 text-gray-300" />
           <p className="text-sm">{monthlyCostText}</p>
-          <button className="mt-4 text-green-600 text-sm font-medium hover:underline">
+          <Link
+            to="/japfleet"
+            className="mt-4 text-green-600 text-sm font-medium hover:underline"
+          >
             Analisar gastos
-          </button>
+          </Link>
         </div>
       </div>
     </div>

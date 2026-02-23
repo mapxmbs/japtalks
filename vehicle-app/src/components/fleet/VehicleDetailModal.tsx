@@ -1,11 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Vehicle, Maintenance } from '@/types/vehicle';
 import { Modal } from '@/components/ui/Modal';
-import { Truck, Shield, AlertCircle } from 'lucide-react';
+import { Truck, Shield, AlertCircle, Paperclip, Upload, Download, Trash2, Eye } from 'lucide-react';
 import { format } from 'date-fns';
+import toast from 'react-hot-toast';
 import { calculateHealth, getHealthColor } from './FleetVehicleCard';
 import { vehicleApi } from '@/services/vehicleApi';
+
+type AttachmentItem = { id: string; originalName: string; mimeType: string; size: number; createdAt: string };
 
 const getStatusConfig = (status: Vehicle['status']) => {
   switch (status) {
@@ -41,6 +44,21 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
     warrantyDays: number;
   }>>([]);
   const [loadingWarranties, setLoadingWarranties] = useState(false);
+  const [vehicleFiles, setVehicleFiles] = useState<AttachmentItem[]>([]);
+  const [vehicleFilesLoading, setVehicleFilesLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [loadingViewId, setLoadingViewId] = useState<string | null>(null);
+  const [loadingDownloadId, setLoadingDownloadId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const loadVehicleFiles = (vehicleId: string) => {
+    setVehicleFilesLoading(true);
+    vehicleApi
+      .listVehicleFiles(vehicleId)
+      .then(setVehicleFiles)
+      .catch(() => setVehicleFiles([]))
+      .finally(() => setVehicleFilesLoading(false));
+  };
 
   useEffect(() => {
     if (isOpen && vehicle?.id) {
@@ -55,10 +73,19 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
         .finally(() => {
           setLoadingWarranties(false);
         });
+      loadVehicleFiles(vehicle.id);
     } else {
       setActiveWarranties([]);
+      setVehicleFiles([]);
     }
   }, [isOpen, vehicle?.id]);
+
+  // Prefetch das URLs de todos os documentos ao exibir a lista (visualizar/baixar fica instantâneo após ~1s)
+  useEffect(() => {
+    if (vehicleFiles.length > 0) {
+      vehicleFiles.forEach((f) => vehicleApi.prefetchSignedUrl(f.id));
+    }
+  }, [vehicleFiles]);
 
   if (!vehicle?.id) return null;
 
@@ -193,6 +220,125 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
             </div>
           )}
         </div>
+
+        {/* Documentos do veículo (CRLV, seguro, etc.) */}
+        {vehicle?.id && (
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <Paperclip className="w-4 h-4 text-gray-600" />
+              <div className="text-sm font-medium text-gray-700">Documentos do veículo</div>
+            </div>
+            <p className="text-xs text-gray-500 mb-2">
+              CRLV, apólice de seguro, contratos ou outros documentos. Formatos: PDF, imagens, Word, Excel.
+            </p>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.xls,.xlsx"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file || !vehicle?.id) return;
+                setUploading(true);
+                vehicleApi
+                  .uploadVehicleFile(vehicle.id, file)
+                  .then(() => {
+                    toast.success('Documento anexado.');
+                    loadVehicleFiles(vehicle.id);
+                  })
+                  .catch((err: Error) => toast.error(err?.message || 'Erro ao anexar'))
+                  .finally(() => {
+                    setUploading(false);
+                    e.target.value = '';
+                  });
+              }}
+            />
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg border border-gray-300 transition disabled:opacity-50"
+            >
+              <Upload className="w-4 h-4" />
+              {uploading ? 'Enviando...' : 'Anexar documento'}
+            </button>
+            {vehicleFilesLoading ? (
+              <div className="mt-2 text-sm text-gray-400">Carregando...</div>
+            ) : vehicleFiles.length > 0 ? (
+              <ul className="mt-3 space-y-2">
+                {vehicleFiles.map((f) => (
+                  <li
+                    key={f.id}
+                    className="flex items-center justify-between gap-2 py-2 px-3 bg-gray-50 rounded-lg border border-gray-100"
+                  >
+                    <span className="text-sm text-gray-800 truncate">{f.originalName}</span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        disabled={loadingViewId === f.id}
+                        onMouseEnter={() => vehicleApi.prefetchSignedUrl(f.id)}
+                        onClick={() => {
+                          setLoadingViewId(f.id);
+                          vehicleApi
+                            .viewFile(f.id)
+                            .catch((err: Error) => toast.error(err?.message || 'Erro ao abrir'))
+                            .finally(() => setLoadingViewId(null));
+                        }}
+                        className="p-1.5 text-gray-500 hover:text-blue-600 rounded disabled:opacity-50"
+                        title="Visualizar"
+                      >
+                        {loadingViewId === f.id ? (
+                          <span className="inline-block w-4 h-4 animate-spin rounded-full border-2 border-gray-300 border-t-blue-600" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={loadingDownloadId === f.id}
+                        onMouseEnter={() => vehicleApi.prefetchSignedUrl(f.id)}
+                        onClick={() => {
+                          setLoadingDownloadId(f.id);
+                          vehicleApi
+                            .downloadFile(f.id, f.originalName)
+                            .catch((err: Error) => toast.error(err?.message || 'Erro ao baixar'))
+                            .finally(() => setLoadingDownloadId(null));
+                        }}
+                        className="p-1.5 text-gray-500 hover:text-green-600 rounded disabled:opacity-50"
+                        title="Baixar"
+                      >
+                        {loadingDownloadId === f.id ? (
+                          <span className="inline-block w-4 h-4 animate-spin rounded-full border-2 border-gray-300 border-t-green-600" />
+                        ) : (
+                          <Download className="w-4 h-4" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!window.confirm('Excluir este documento?')) return;
+                          vehicleApi
+                            .deleteFile(f.id)
+                            .then(() => {
+                              toast.success('Documento removido.');
+                              loadVehicleFiles(vehicle.id!);
+                            })
+                            .catch((err: Error) => toast.error(err?.message || 'Erro ao excluir'));
+                        }}
+                        className="p-1.5 text-gray-500 hover:text-red-600 rounded"
+                        title="Excluir"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="mt-2 text-sm text-gray-400">Nenhum documento anexado</div>
+            )}
+          </div>
+        )}
 
         <div className="pt-2 border-t border-gray-100">
           <Link

@@ -12,6 +12,14 @@ vi.mock('react-hot-toast', () => ({
   },
 }));
 
+// Mock do vehicleApi para o catálogo de serviços
+vi.mock('@/services/vehicleApi', () => ({
+  vehicleApi: {
+    listPreventiveServices: vi.fn().mockResolvedValue([]),
+    createPreventiveService: vi.fn().mockResolvedValue({ id: '1', name: 'Test' }),
+  },
+}));
+
 describe('MaintenanceForm', () => {
   const mockVehicles: Vehicle[] = [
     {
@@ -44,7 +52,7 @@ describe('MaintenanceForm', () => {
       />
     );
 
-    expect(screen.getByText(/registrar manutenção/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /registrar manutenção/i })).toBeInTheDocument();
   });
 
   it('não deve renderizar quando fechado', () => {
@@ -72,11 +80,29 @@ describe('MaintenanceForm', () => {
       />
     );
 
-    const submitButton = screen.getByRole('button', { name: /registrar manutenção/i });
+    const submitButton = screen.getByRole('button', { name: /^Registrar Manutenção$/i });
     await user.click(submitButton);
 
     await waitFor(() => {
-      expect(screen.getByText(/selecione um veículo/i)).toBeInTheDocument();
-    });
+      const errorMessages = screen.getAllByText('Selecione um veículo');
+      expect(errorMessages.length).toBeGreaterThanOrEqual(1);
+      const errorP = errorMessages.find((el) => el.getAttribute('class')?.includes('text-red-600'));
+      expect(errorP).toBeDefined();
+    }, { timeout: 2000 });
+    expect(mockOnSubmit).not.toHaveBeenCalled();
+  });
+
+  it('deve exibir Total Geral formatado em moeda', () => {
+    render(
+      <MaintenanceForm
+        isOpen={true}
+        onClose={mockOnClose}
+        onSubmit={mockOnSubmit}
+        vehicles={mockVehicles}
+      />
+    );
+    const totalEl = screen.getByTestId('maintenance-total-geral');
+    expect(totalEl).toBeInTheDocument();
+    expect(totalEl.textContent).toMatch(/R\$\s*[\d.,]+/);
   });
 });

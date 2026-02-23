@@ -29,6 +29,8 @@ export interface VehicleFormData {
   currentMileage?: number
   departmentId?: string
   notes?: string
+  /** Status operacional: Ativo, Em manutenção ou Inativo */
+  status?: 'active' | 'inactive' | 'maintenance'
 }
 
 export interface Maintenance {
@@ -84,6 +86,20 @@ export interface FuelEntry {
   odometerKm?: number
   vehicle?: { id: string; plate: string; brand: string; model: string }
   createdAt: string
+  // Campos da integração Veloe Go
+  source?: 'manual' | 'veloe'
+  fuelType?: string
+  gasStationName?: string
+  gasStationAddress?: string
+  driverName?: string
+  driverDocument?: string
+  pricePerLiter?: number
+  effectiveAverage?: number
+  standardAverage?: number
+  costPerKm?: number
+  consumptionDeviation?: number
+  kmTraveled?: number
+  veloeStatus?: 'APROVADA' | 'NEGADA'
 }
 
 export interface FuelEntryFormData {
@@ -98,6 +114,7 @@ export interface FuelEntryFormData {
 export interface PreventivePlan {
   id: string
   vehicleId: string
+  serviceId?: string
   description: string
   intervalKm?: number
   intervalMonths?: number
@@ -107,18 +124,37 @@ export interface PreventivePlan {
   nextDueDate?: string
   isActive: boolean
   vehicle?: { id: string; plate: string; brand: string; model: string; currentMileage?: number }
+  service?: { id: string; name: string }
   createdAt: string
 }
 
 export interface PreventivePlanFormData {
   vehicleId: string
-  description: string
+  serviceId?: string | null
+  description?: string
   intervalKm?: number
   intervalMonths?: number
   lastKm?: number
   lastDate?: string
   nextDueKm?: number
   nextDueDate?: string
+}
+
+export interface PreventiveServiceCatalog {
+  id: string
+  name: string
+  createdAt?: string
+}
+
+export interface PreventiveRule {
+  id: string
+  serviceId: string
+  service?: { id: string; name: string }
+  intervalKm?: number | null
+  intervalMonths?: number | null
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
 }
 
 export interface DashboardStats {

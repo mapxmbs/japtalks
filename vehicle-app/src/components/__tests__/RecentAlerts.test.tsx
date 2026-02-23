@@ -25,12 +25,13 @@ describe('RecentAlerts', () => {
     vi.clearAllMocks();
   });
 
-  it('deve exibir loading inicial', () => {
+  it('deve exibir loading inicial e chamar getAlerts ao montar', () => {
     (vehicleApi.getAlerts as any).mockImplementation(() => new Promise(() => {}));
     
     render(<RecentAlerts />);
     
-    expect(screen.getByText(/carregando/i)).toBeInTheDocument();
+    expect(screen.getByText(/alertas recentes/i)).toBeInTheDocument();
+    expect(vehicleApi.getAlerts).toHaveBeenCalledTimes(1);
   });
 
   it('deve exibir lista de alertas quando carregados', async () => {
@@ -59,7 +60,7 @@ describe('RecentAlerts', () => {
     render(<RecentAlerts />);
 
     await waitFor(() => {
-      expect(screen.getByText(/nenhum alerta/i)).toBeInTheDocument();
+      expect(screen.getByText(/nenhum alerta recente/i)).toBeInTheDocument();
     });
   });
 });

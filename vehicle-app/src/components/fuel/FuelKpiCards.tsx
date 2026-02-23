@@ -1,12 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { DollarSign, Fuel, Zap, Droplets } from 'lucide-react';
+import { DollarSign, Fuel, Zap, Droplets, RefreshCw } from 'lucide-react';
 import { StatsCard } from '../ui/StatsCard';
 import { vehicleApi } from '../../services/vehicleApi';
 import type { FuelStats } from '../../types/vehicle';
+import toast from 'react-hot-toast';
 
-export const FuelKpiCards: React.FC = () => {
+interface FuelKpiCardsProps {
+  onSynced?: () => void;
+}
+
+export const FuelKpiCards: React.FC<FuelKpiCardsProps> = ({ onSynced }) => {
   const [stats, setStats] = useState<FuelStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [veloeConfigured, setVeloeConfigured] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     vehicleApi
@@ -14,7 +21,28 @@ export const FuelKpiCards: React.FC = () => {
       .then(setStats)
       .catch(() => setStats(null))
       .finally(() => setLoading(false));
+
+    vehicleApi
+      .getVeloeConfigured()
+      .then(({ configured }) => setVeloeConfigured(configured));
   }, []);
+
+  const handleSync = async () => {
+    setSyncing(true);
+    try {
+      const result = await vehicleApi.syncVeloe();
+      if (result.status === 'unavailable') {
+        toast.error('Credenciais Veloe não configuradas no servidor.');
+      } else {
+        toast.success(`Sync concluído: ${result.synced} novos, ${result.skipped} ignorados.`);
+        onSynced?.();
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao sincronizar com Veloe.');
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -69,23 +97,47 @@ export const FuelKpiCards: React.FC = () => {
         change={`R$ ${(stats?.totalAmount ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })} total geral`}
       />
 
-      {/* Card Veloe - Integração */}
+      {/* Card Veloe - Status real da integração */}
       <div className="bg-gradient-to-br from-indigo-50 to-white rounded-xl p-5 shadow-card border border-indigo-100 relative overflow-hidden group">
         <div className="absolute right-0 top-0 p-3 opacity-10 group-hover:opacity-20 transition">
           <Zap className="w-16 h-16 text-indigo-500" />
         </div>
         <div className="relative z-10">
-          <p className="text-sm font-bold text-indigo-600 flex items-center gap-1.5">
-            Integração Veloe
-          </p>
-          <p className="text-lg font-bold text-gray-900 mt-1">Em breve</p>
-          <p className="text-xs text-gray-500 mt-1 mb-3">Sincronização automática em desenvolvimento.</p>
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-gray-400" />
-            </span>
-            <span className="text-xs font-medium text-gray-500">Indisponível</span>
-          </div>
+          <p className="text-sm font-bold text-indigo-600">Integração Veloe</p>
+
+          {veloeConfigured ? (
+            <>
+              <p className="text-lg font-bold text-gray-900 mt-1">Configurada</p>
+              <div className="flex items-center gap-2 mt-1 mb-3">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500" />
+                </span>
+                <span className="text-xs font-medium text-green-600">Ativa</span>
+              </div>
+              <button
+                onClick={handleSync}
+                disabled={syncing}
+                className="flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800 disabled:opacity-50 disabled:cursor-not-allowed transition"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+                {syncing ? 'Sincronizando...' : 'Sincronizar agora'}
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-lg font-bold text-gray-900 mt-1">Não configurada</p>
+              <p className="text-xs text-gray-500 mt-1 mb-3">
+                Configure as variáveis VELOE_* no servidor.
+              </p>
+              <div className="flex items-center gap-2">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-gray-400" />
+                </span>
+                <span className="text-xs font-medium text-gray-500">Aguardando credenciais</span>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

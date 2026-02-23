@@ -48,21 +48,16 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
   }, []);
 
   const handleSubmitMaintenance = async (data: MaintenanceFormData) => {
-    try {
-      const newMaintenance = await vehicleApi.createMaintenance(data);
-      setMaintenances([newMaintenance, ...maintenances]);
-      setVehicles(
-        vehicles.map((v) =>
-          v.id === data.vehicleId
-            ? { ...v, currentMileage: data.mileage, updatedAt: new Date().toISOString() }
-            : v
-        )
-      );
-      toast.success('Manutenção registrada com sucesso!');
-      setIsFormOpen(false);
-    } catch (err: any) {
-      toast.error(err?.message || 'Erro ao registrar manutenção');
-    }
+    const newMaintenance = await vehicleApi.createMaintenance(data);
+    setMaintenances([newMaintenance, ...maintenances]);
+    setVehicles(
+      vehicles.map((v) =>
+        v.id === data.vehicleId
+          ? { ...v, currentMileage: data.mileage, updatedAt: new Date().toISOString() }
+          : v
+      )
+    );
+    return newMaintenance;
   };
 
   if (isLoading) {
@@ -81,7 +76,7 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Manutenção de Veículos</h2>
+          <h1 className="text-2xl font-bold text-gray-900">Manutenções</h1>
           <p className="text-sm text-gray-500 mt-1">
             Gerencie os registros de serviço e custos operacionais.
           </p>
@@ -91,7 +86,7 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
           icon={Plus}
           onClick={() => setIsFormOpen(true)}
         >
-          Nova Manutenção
+          Registrar Manutenção
         </Button>
       </div>
 

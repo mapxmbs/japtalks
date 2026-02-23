@@ -133,28 +133,32 @@ export const FleetVehicleCard: React.FC<FleetVehicleCardProps> = ({
       </div>
 
       {/* Footer */}
-      <div className="border-t border-gray-100 p-3 bg-gray-50 rounded-b-xl flex gap-2">
-        <button
-          type="button"
-          onClick={() => vehicle?.id && onViewDetails?.(vehicle)}
-          className="flex-1 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 py-2 rounded text-sm font-medium transition"
-        >
-          Ver Detalhes
-        </button>
-        <button
-          type="button"
-          onClick={() => vehicle?.id && onNewLog?.(vehicle)}
-          className="flex-1 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 py-2 rounded text-sm font-medium transition flex items-center justify-center gap-1"
-        >
-          <FileEdit className="w-3.5 h-3.5" /> Novo Log
-        </button>
+      <div className="border-t border-gray-100 p-3 rounded-b-xl flex items-center justify-between gap-3">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => vehicle?.id && onViewDetails?.(vehicle)}
+            className="text-sm font-medium text-gray-600 hover:text-gray-900 transition"
+          >
+            Ver Detalhes
+          </button>
+          <button
+            type="button"
+            onClick={() => vehicle?.id && onNewLog?.(vehicle)}
+            className="text-sm font-medium text-gray-600 hover:text-gray-900 transition flex items-center gap-1.5"
+          >
+            <FileEdit className="w-3.5 h-3.5 text-gray-400" aria-hidden />
+            Registrar Manutenção
+          </button>
+        </div>
         {onEdit && (
           <button
+            type="button"
             onClick={onEdit}
-            className="bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 py-2 px-3 rounded text-sm font-medium transition flex items-center justify-center"
+            className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded transition"
             title="Editar veículo"
           >
-            <Pencil className="w-3.5 h-3.5" />
+            <Pencil className="w-4 h-4" aria-hidden />
           </button>
         )}
       </div>
