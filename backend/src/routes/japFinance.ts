@@ -539,7 +539,7 @@ router.post('/requests/:id/schedule', requireModulePermission('jappay', 'canExec
       message: error?.message,
       code: error?.code,
       meta: error?.meta,
-      requestId: req.params.id,
+      requestId: req.params['id'],
       stack: error?.stack?.substring(0, 500),
     });
 
