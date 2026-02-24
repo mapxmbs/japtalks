@@ -76,7 +76,21 @@ export interface GoogleCalendarIntegrationConfig {
   eventTitle?: string;
   eventDescription?: string;
   events: Array<'submission' | 'approval' | 'rejection'>;
-  // OAuth tokens (opcionais - podem vir do FormIntegration)
+  // Modo de operação: 'admin' (OAuth do admin, legado) ou 'user_calendar' (Service Account, cria no calendário do respondente)
+  mode?: 'admin' | 'user_calendar';
+  // Mapeamento de campos do formulário para o evento (modo user_calendar)
+  fieldMapping?: {
+    startDateField: string;
+    endDateField?: string;
+    titleField?: string;
+    descriptionField?: string;
+    locationField?: string;
+  };
+  defaultDuration?: number; // minutos, padrão 60
+  eventTitleTemplate?: string;
+  eventDescriptionTemplate?: string;
+  timeZone?: string;
+  // OAuth tokens (modo admin legado)
   accessToken?: string;
   refreshToken?: string;
   tokenExpiry?: Date | string;
@@ -528,7 +542,24 @@ export class IntegrationService {
     event: 'submission' | 'approval' | 'rejection',
     data: any
   ): Promise<void> {
-    const { GoogleCalendarService } = await import('./googleCalendarService');
-    await GoogleCalendarService.createEvent(config, event, data);
+    if (config.mode === 'user_calendar') {
+      const { GoogleCalendarUserService } = await import('./googleCalendarUserService');
+      const userCalConfig: Record<string, any> = {
+        mode: 'user_calendar' as const,
+        fieldMapping: config.fieldMapping!,
+      };
+      if (config.defaultDuration != null) userCalConfig['defaultDuration'] = config.defaultDuration;
+      if (config.eventTitleTemplate) userCalConfig['eventTitleTemplate'] = config.eventTitleTemplate;
+      if (config.eventDescriptionTemplate) userCalConfig['eventDescriptionTemplate'] = config.eventDescriptionTemplate;
+      if (config.timeZone) userCalConfig['timeZone'] = config.timeZone;
+      await GoogleCalendarUserService.executeUserCalendarIntegration(
+        userCalConfig as any,
+        event,
+        data
+      );
+    } else {
+      const { GoogleCalendarService } = await import('./googleCalendarService');
+      await GoogleCalendarService.createEvent(config, event, data);
+    }
   }
 }

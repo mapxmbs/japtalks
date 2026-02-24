@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import { useVirtualizer } from '@tanstack/react-virtual'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { usePermissions } from '../contexts/PermissionContext'
@@ -57,6 +58,14 @@ export const InboxPage: React.FC = () => {
 
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false)
 
+  // Paginação
+  const PAGE_SIZE = 50
+  const [currentPage, setCurrentPage] = useState(1)
+  const [hasNextPage, setHasNextPage] = useState(false)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const listContainerRef = useRef<HTMLDivElement>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
+
   const [approvalModal, setApprovalModal] = useState<{
     mode: ApprovalModalMode
     submissionId?: string
@@ -66,6 +75,8 @@ export const InboxPage: React.FC = () => {
 
   const saveSelectionTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const sortDropdownRef = useRef<HTMLDivElement>(null)
+  // Ref para dar acesso à lista filtrada dentro de callbacks sem criar dependência circular
+  const filteredSubmissionsRef = useRef<FormSubmission[]>([])
 
   useEffect(() => {
     if (isAuthenticated && hasPermission('approve_submissions')) {
@@ -113,29 +124,30 @@ export const InboxPage: React.FC = () => {
         )
     )
 
+  // Carrega a primeira página (ou recarrega tudo do zero)
   const loadData = async (keepSelectedId?: string) => {
     try {
       setIsLoading(true)
-      const formsData = await dashboardApi.getForms()
+      setCurrentPage(1)
+
+      const [formsData, pageResult] = await Promise.all([
+        dashboardApi.getForms(),
+        dashboardApi.getSubmissionsPage({ formId, userId: user?.id, page: 1, pageSize: PAGE_SIZE }),
+      ])
+
       setForms(formsData)
 
-      let allSubmissions: FormSubmission[] = []
       if (formId) {
         const form = formsData.find((f) => f.id === formId)
         setSelectedForm(form || null)
-        if (form) {
-          const submissionsData = await dashboardApi.getFormResponses(formId, user?.id)
-          allSubmissions = filterSubmissions(submissionsData)
-        }
-      } else {
-        const allSubsData = await dashboardApi.getAllSubmissions(user?.id)
-        allSubmissions = filterSubmissions(allSubsData)
       }
 
-      setSubmissions(allSubmissions)
+      const filtered = filterSubmissions(pageResult.submissions)
+      setSubmissions(filtered)
+      setHasNextPage(pageResult.hasNextPage)
 
       if (keepSelectedId) {
-        const updated = allSubmissions.find((s) => s.id === keepSelectedId)
+        const updated = filtered.find((s) => s.id === keepSelectedId)
         if (updated) setSelectedSubmission(updated)
       }
     } catch (error) {
@@ -145,12 +157,52 @@ export const InboxPage: React.FC = () => {
     }
   }
 
+  // Carrega a próxima página e concatena ao estado atual
+  const loadNextPage = useCallback(async () => {
+    if (isLoadingMore || !hasNextPage) return
+    try {
+      setIsLoadingMore(true)
+      const nextPage = currentPage + 1
+      const pageResult = await dashboardApi.getSubmissionsPage({
+        formId,
+        userId: user?.id,
+        page: nextPage,
+        pageSize: PAGE_SIZE,
+      })
+      const filtered = filterSubmissions(pageResult.submissions)
+      setSubmissions((prev) => [...prev, ...filtered])
+      setHasNextPage(pageResult.hasNextPage)
+      setCurrentPage(nextPage)
+    } catch (error) {
+      showError(error as any)
+    } finally {
+      setIsLoadingMore(false)
+    }
+  }, [isLoadingMore, hasNextPage, currentPage, formId, user?.id])
+
+  // Scroll infinito: colocado após loadNextPage para evitar referência antes de declaração
+  useEffect(() => {
+    const sentinel = sentinelRef.current
+    if (!sentinel) return
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) loadNextPage() },
+      { threshold: 0.1 }
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [loadNextPage])
+
   const handleApprove = useCallback(async (id: string, comments?: string) => {
     try {
       await dashboardApi.approveSubmission(id, true, comments || undefined)
       toast.success('Submissão aprovada com sucesso!', { duration: 3000, position: 'top-right' })
-      await new Promise((r) => setTimeout(r, 300))
-      await loadData(id)
+      // Atualização otimista: muda status localmente sem recarregar tudo
+      setSubmissions((prev) =>
+        prev.map((s) => (s.id === id ? { ...s, status: 'approved' as const, isApproved: true } : s))
+      )
+      setSelectedSubmission((prev) =>
+        prev?.id === id ? { ...prev, status: 'approved' as const, isApproved: true } : prev
+      )
     } catch (error: any) {
       if (error.message?.includes('permissão') || error.message?.includes('aprovadores')) {
         showError({ message: error.message, type: 'error' })
@@ -158,14 +210,19 @@ export const InboxPage: React.FC = () => {
         showError(error as any)
       }
     }
-  }, [submissions])
+  }, [])
 
   const handleReject = useCallback(async (id: string, comments?: string) => {
     try {
       await dashboardApi.approveSubmission(id, false, comments || undefined)
       toast.success('Submissão rejeitada', { duration: 3000, position: 'top-right' })
-      await new Promise((r) => setTimeout(r, 300))
-      await loadData(id)
+      // Atualização otimista: muda status localmente sem recarregar tudo
+      setSubmissions((prev) =>
+        prev.map((s) => (s.id === id ? { ...s, status: 'rejected' as const, isApproved: false } : s))
+      )
+      setSelectedSubmission((prev) =>
+        prev?.id === id ? { ...prev, status: 'rejected' as const, isApproved: false } : prev
+      )
     } catch (error: any) {
       if (error.message?.includes('permissão') || error.message?.includes('aprovadores')) {
         showError({ message: error.message, type: 'error' })
@@ -236,8 +293,15 @@ export const InboxPage: React.FC = () => {
     else if (success === 0) toast.error(`Falha ao processar submissões`, { duration: 3000 })
     else toast.success(`${success} processada(s), ${fail} falha(s)`, { duration: 3000 })
 
+    // Atualização otimista para ação em massa
+    const newStatus = approve ? ('approved' as const) : ('rejected' as const)
+    const processedIds = new Set(toProcess.map((s) => s.id))
+    setSubmissions((prev) =>
+      prev.map((s) =>
+        processedIds.has(s.id) ? { ...s, status: newStatus, isApproved: approve } : s
+      )
+    )
     setSelectedIds(new Set())
-    await loadData()
   }, [submissions, selectedIds])
 
   const handleOpenApproval = useCallback((mode: ApprovalModalMode, submissionId?: string) => {
@@ -265,12 +329,11 @@ export const InboxPage: React.FC = () => {
   }, [approvalModal, handleApprove, handleReject, executeBulkAction])
 
   const handleSelectAll = useCallback(() => {
-    if (selectedIds.size === filteredAndSortedSubmissions.length) {
-      setSelectedIds(new Set())
-    } else {
-      setSelectedIds(new Set(filteredAndSortedSubmissions.map((s) => s.id)))
-    }
-  }, [selectedIds.size])
+    setSelectedIds((prev) => {
+      const allIds = filteredSubmissionsRef.current.map((s) => s.id)
+      return prev.size === allIds.length ? new Set() : new Set(allIds)
+    })
+  }, [])
 
   const filteredAndSortedSubmissions = useMemo(() => {
     let filtered = submissions
@@ -298,29 +361,50 @@ export const InboxPage: React.FC = () => {
       filtered = filtered.filter((s) => s.formId === filterFormId)
     }
 
-    return [...filtered].sort((a, b) => {
-      switch (sortBy) {
-        case 'oldest':
-          return new Date(a.submittedAt || a.createdAt).getTime() - new Date(b.submittedAt || b.createdAt).getTime()
-        case 'submitter':
-          return (a.submitter?.name || '').localeCompare(b.submitter?.name || '')
-        default:
-          return new Date(b.submittedAt || b.createdAt).getTime() - new Date(a.submittedAt || a.createdAt).getTime()
-      }
-    })
+    // Pré-computar timestamps para evitar construção de Date dentro do comparador
+    if (sortBy === 'recent' || sortBy === 'oldest') {
+      const withTs = filtered.map((s) => ({
+        s,
+        ts: new Date(s.submittedAt || s.createdAt).getTime(),
+      }))
+      withTs.sort((a, b) => (sortBy === 'oldest' ? a.ts - b.ts : b.ts - a.ts))
+      return withTs.map((x) => x.s)
+    }
+
+    return [...filtered].sort((a, b) =>
+      (a.submitter?.name || '').localeCompare(b.submitter?.name || '')
+    )
   }, [submissions, searchTerm, filterStatus, filterFormId, sortBy, starredIds])
 
   const stats = useMemo(() => {
-    const pending = submissions.filter((s) => s.status === 'pending' && requiresApproval(s.form)).length
-    const approved = submissions.filter((s) => s.status === 'approved' && requiresApproval(s.form)).length
-    const rejected = submissions.filter((s) => s.status === 'rejected' && requiresApproval(s.form)).length
-    const starred = submissions.filter((s) => starredIds.has(s.id)).length
-    const unread = submissions.filter((s) => s.isNew === true).length
-    const hasApprovalWorkflow = submissions.some((s) => requiresApproval(s.form))
+    // Única iteração sobre submissions para calcular todas as contagens
+    let pending = 0, approved = 0, rejected = 0, starred = 0, unread = 0, hasApprovalWorkflow = false
+    for (const s of submissions) {
+      const needsApproval = requiresApproval(s.form)
+      if (needsApproval) {
+        hasApprovalWorkflow = true
+        if (s.status === 'pending') pending++
+        else if (s.status === 'approved') approved++
+        else if (s.status === 'rejected') rejected++
+      }
+      if (starredIds.has(s.id)) starred++
+      if (s.isNew === true) unread++
+    }
     return { total: submissions.length, pending, approved, rejected, starred, unread, hasApprovalWorkflow }
   }, [submissions, starredIds])
 
+  // Mantém ref sincronizado para uso em callbacks sem dependência circular
+  filteredSubmissionsRef.current = filteredAndSortedSubmissions
+
   const sortLabel = sortBy === 'recent' ? 'Mais recentes' : sortBy === 'oldest' ? 'Mais antigos' : 'Por nome'
+
+  // Virtualização: renderiza apenas os itens visíveis na viewport
+  const virtualizer = useVirtualizer({
+    count: filteredAndSortedSubmissions.length,
+    getScrollElement: () => listContainerRef.current,
+    estimateSize: () => 72,
+    overscan: 8,
+  })
 
   if (isLoading) {
     return (
@@ -507,8 +591,8 @@ export const InboxPage: React.FC = () => {
             </div>
           )}
 
-          {/* Submissions List */}
-          <div className="flex-1 overflow-y-auto">
+          {/* Submissions List — virtualizada */}
+          <div ref={listContainerRef} className="flex-1 overflow-y-auto">
             {filteredAndSortedSubmissions.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 px-6">
                 <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mb-4">
@@ -520,19 +604,48 @@ export const InboxPage: React.FC = () => {
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-gray-100">
-                {filteredAndSortedSubmissions.map((submission) => (
-                  <InboxItem
-                    key={submission.id}
-                    submission={submission}
-                    isSelected={selectedIds.has(submission.id)}
-                    onSelect={handleToggleSelect}
-                    onToggleStar={handleToggleStar}
-                    isStarred={starredIds.has(submission.id)}
-                    isActive={selectedSubmission?.id === submission.id}
-                    onClick={() => handleViewSubmission(submission)}
-                  />
-                ))}
+              <div
+                style={{ height: virtualizer.getTotalSize(), position: 'relative' }}
+                className="divide-y divide-gray-100"
+              >
+                {virtualizer.getVirtualItems().map((virtualItem) => {
+                  const submission = filteredAndSortedSubmissions[virtualItem.index]
+                  return (
+                    <div
+                      key={virtualItem.key}
+                      data-index={virtualItem.index}
+                      ref={virtualizer.measureElement}
+                      style={{
+                        position: 'absolute',
+                        top: virtualItem.start,
+                        left: 0,
+                        width: '100%',
+                      }}
+                    >
+                      <InboxItem
+                        submission={submission}
+                        isSelected={selectedIds.has(submission.id)}
+                        onSelect={handleToggleSelect}
+                        onToggleStar={handleToggleStar}
+                        isStarred={starredIds.has(submission.id)}
+                        isActive={selectedSubmission?.id === submission.id}
+                        onClick={() => handleViewSubmission(submission)}
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
+            {/* Sentinel para scroll infinito */}
+            {hasNextPage && (
+              <div ref={sentinelRef} className="py-4 flex justify-center">
+                {isLoadingMore && (
+                  <div className="flex items-center gap-2 text-xs text-gray-400">
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    Carregando mais...
+                  </div>
+                )}
               </div>
             )}
           </div>

@@ -77,9 +77,24 @@ export interface GoogleSheetsIntegrationConfig {
 export interface GoogleCalendarIntegrationConfig {
   type: 'google_calendar';
   calendarId: string;
-  accessToken?: string; // Token OAuth (armazenado criptografado)
-  refreshToken?: string; // Refresh token OAuth
-  tokenExpiry?: number; // Timestamp de expiração
+  // Modo: 'admin' (OAuth do admin) ou 'user_calendar' (Service Account, cria no calendário do respondente)
+  mode?: 'admin' | 'user_calendar';
+  // Mapeamento de campos do formulário para o evento (modo user_calendar)
+  fieldMapping?: {
+    startDateField: string;
+    endDateField?: string;
+    titleField?: string;
+    descriptionField?: string;
+    locationField?: string;
+  };
+  defaultDuration?: number;
+  eventTitleTemplate?: string;
+  eventDescriptionTemplate?: string;
+  timeZone?: string;
+  // OAuth tokens (modo admin)
+  accessToken?: string;
+  refreshToken?: string;
+  tokenExpiry?: number;
   events: IntegrationEvent[];
 }
 
