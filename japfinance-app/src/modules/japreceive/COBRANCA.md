@@ -10,6 +10,7 @@ O **Cobrança** é a área do JAPReceive voltada à **gestão ativa de cobrança
 
 - **Foco atual:** telas de administrador e de cobrador (metas, fila, regras, avisos, revisita, metas, notas).
 - **Foco futuro:** integração com **GoTo** (ligação e chat), **Salesforce Marketing Cloud** (disparo automático de SMS, e-mail e mensagens) e **Sispro** (consulta de títulos no ERP).
+- **Especificação executável (backend):** régua em 17 etapas, integrações, modelo de dados, jobs e governança estão em **`docs/REGUA_COBRANCA.md`** (v2 alinhado para backend).
 
 ---
 

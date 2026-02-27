@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { JapReceiveSidebar } from '../components/JapReceiveSidebar';
 import { CobrancaChoiceView } from '../components/CobrancaChoiceView';
 import { EmDesenvolvimentoView } from '../components/EmDesenvolvimentoView';
+import { JAPRECEIVE_PAGE_BG } from '../theme';
 
 /**
  * Página inicial do JAPReceive: mesma sidebar para todos (9 itens).
@@ -16,7 +17,7 @@ export function JapReceiveLandingPage() {
   };
 
   return (
-    <div className="flex h-screen w-full bg-gray-50 overflow-hidden">
+    <div className={`flex h-screen w-full ${JAPRECEIVE_PAGE_BG} overflow-hidden`}>
       <JapReceiveSidebar
         activeSection={activeSection}
         setActiveSection={setActiveSection}

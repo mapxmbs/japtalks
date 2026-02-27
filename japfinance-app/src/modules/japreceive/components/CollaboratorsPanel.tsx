@@ -15,6 +15,8 @@ const mockCollaborators: CollaboratorDetailData[] = [
     totalCalls: 245,
     successRate: 68,
     pendingTitles: 12,
+    notes: 'Foco em clientes corporativos este mês. Revisitas agendadas para a próxima semana.',
+    metaCumprida: false,
   },
   {
     id: 2,
@@ -27,6 +29,8 @@ const mockCollaborators: CollaboratorDetailData[] = [
     totalCalls: 312,
     successRate: 78,
     pendingTitles: 8,
+    notes: 'Bom desempenho em ligações proativas. Manter ritmo nas revisitas.',
+    metaCumprida: false,
   },
   {
     id: 3,
@@ -39,6 +43,8 @@ const mockCollaborators: CollaboratorDetailData[] = [
     totalCalls: 198,
     successRate: 72,
     pendingTitles: 15,
+    notes: 'Priorizar acordos pendentes de confirmação.',
+    metaCumprida: false,
   },
   {
     id: 4,
@@ -51,6 +57,8 @@ const mockCollaborators: CollaboratorDetailData[] = [
     totalCalls: 276,
     successRate: 65,
     pendingTitles: 18,
+    notes: '',
+    metaCumprida: false,
   },
 ];
 

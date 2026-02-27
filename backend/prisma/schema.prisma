@@ -1030,6 +1030,7 @@ model MaintenanceWarranty {
   @@map("maintenance_warranties")
 }
 
+<<<<<<< Updated upstream
 // ===== GESTÃO DE ASSINATURAS =====
 
 enum SubscriptionStatus {
@@ -1171,4 +1172,133 @@ model FormTableShareLink {
   @@index([formId])
   @@index([tokenHash])
   @@map("form_table_share_links")
+=======
+// ========== JAPReceive — Régua de Cobrança (SISPRO, Marketing Cloud, GoTo) ==========
+
+model JapReceiveCliente {
+  id         String   @id @default(uuid())
+  nome       String
+  doc        String?  // CPF/CNPJ
+  externalId String?  @unique @map("external_id") // ID no SISPRO
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  contatos  JapReceiveContatoCliente[]
+  titulos   JapReceiveTitulo[]
+
+  @@map("jap_receive_clientes")
+}
+
+model JapReceiveContatoCliente {
+  id                String   @id @default(uuid())
+  clienteId         String   @map("cliente_id")
+  email             String?
+  whatsapp          String?
+  telefone          String?
+  consentWhatsapp   Boolean  @default(false) @map("consent_whatsapp")
+  consentEmail      Boolean  @default(false) @map("consent_email")
+  preferenciaCanal   String?  @map("preferencia_canal") // 'email' | 'whatsapp'
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  cliente JapReceiveCliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+
+  @@index([clienteId])
+  @@map("jap_receive_contato_cliente")
+}
+
+model JapReceiveTitulo {
+  id          String   @id @default(uuid())
+  clienteId   String   @map("cliente_id")
+  valor       Decimal  @db.Decimal(14, 2)
+  vencimento  DateTime
+  status      String   // ABERTO | PAGO | CANCELADO | RENEGOCIADO | PARCIAL
+  saldo       Decimal  @db.Decimal(14, 2)
+  diasAtraso  Int?     @map("dias_atraso") // calculado ou vindo do SISPRO
+  externalId  String?  @unique @map("external_id") // ID no SISPRO
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  cliente         JapReceiveCliente         @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  ciclos          JapReceiveCicloCobranca[]
+  execucoesEtapa  JapReceiveExecucaoEtapa[]
+  interacoes      JapReceiveInteracao[]
+  tarefasCobrador JapReceiveTarefaCobrador[]
+
+  @@index([clienteId])
+  @@index([vencimento])
+  @@index([status])
+  @@map("jap_receive_titulos")
+}
+
+model JapReceiveCicloCobranca {
+  id           String   @id @default(uuid())
+  tituloId     String   @map("titulo_id")
+  versaoRegua  String   @map("versao_regua") // ex: "2025-01"
+  status       String   // ATIVO | PAUSADO | ENCERRADO
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  titulo JapReceiveTitulo @relation(fields: [tituloId], references: [id], onDelete: Cascade)
+
+  @@unique([tituloId, versaoRegua])
+  @@index([tituloId])
+  @@index([status])
+  @@map("jap_receive_ciclos_cobranca")
+}
+
+model JapReceiveExecucaoEtapa {
+  id                String    @id @default(uuid())
+  tituloId          String    @map("titulo_id")
+  etapaCode         String    @map("etapa_code") // D-7, D-3, D0, D+1, ...
+  versaoRegua       String    @map("versao_regua")
+  dataPrevista      DateTime  @map("data_prevista")
+  status            String    // PENDENTE | DISPARADO | ENTREGUE | FALHOU | CANCELADO
+  idempotencyKey    String?   @unique @map("idempotency_key")
+  providerMessageId String?   @map("provider_message_id")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  titulo JapReceiveTitulo @relation(fields: [tituloId], references: [id], onDelete: Cascade)
+
+  @@unique([tituloId, etapaCode, versaoRegua])
+  @@index([tituloId])
+  @@index([status])
+  @@index([dataPrevista])
+  @@map("jap_receive_execucoes_etapa")
+}
+
+model JapReceiveInteracao {
+  id         String   @id @default(uuid())
+  tituloId   String   @map("titulo_id")
+  canal      String   // EMAIL | WHATSAPP | LIGACAO
+  origem     String   // AUTO | MANUAL
+  providerId String?  @map("provider_id")
+  status     String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  titulo JapReceiveTitulo @relation(fields: [tituloId], references: [id], onDelete: Cascade)
+
+  @@index([tituloId])
+  @@index([createdAt])
+  @@map("jap_receive_interacoes")
+}
+
+model JapReceiveTarefaCobrador {
+  id           String   @id @default(uuid())
+  tituloId     String   @map("titulo_id")
+  etapaCode    String   @map("etapa_code")
+  responsavelId String  @map("responsavel_id") // userId
+  status       String   // PENDENTE | FEITO | NAO_FEITO
+  observacao   String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  titulo JapReceiveTitulo @relation(fields: [tituloId], references: [id], onDelete: Cascade)
+
+  @@index([tituloId])
+  @@index([responsavelId])
+  @@index([status])
+  @@map("jap_receive_tarefas_cobrador")
+>>>>>>> Stashed changes
 }

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, ArrowLeft, Loader2 } from 'lucide-react';
 import { japreceiveApi } from '../../../services/japreceive';
+import { JAPRECEIVE_PAGE_BG } from '../theme';
 
 /**
  * Painel de seleção de cobrador: admin escolhe qual usuário (cobrador) ver.
@@ -36,7 +37,7 @@ export function JapReceiveUserSelectorPage() {
   }, []);
 
   return (
-    <div className="flex flex-col min-h-[60vh] p-8">
+    <div className={`flex flex-col min-h-screen ${JAPRECEIVE_PAGE_BG} p-8`}>
       <div className="mb-8 flex items-center gap-4">
         <button
           type="button"

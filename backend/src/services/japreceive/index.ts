@@ -1,17 +1,16 @@
 /**
  * Serviços do módulo JAPReceive (Cobrança).
- *
- * Estrutura preparada para futuras integrações:
- * - Metas, regras e desempenho (colaboradores)
- * - Integrações com APIs externas (gateways de pagamento, ERPs, etc.)
- * - Relatórios e exportações
- *
- * Ao adicionar novos serviços, criar arquivos neste diretório e exportar aqui.
- * Ex.: integraçõesExternasService.ts, metasService.ts, cobrancaService.ts
+ * Régua de cobrança, SISPRO, Marketing Cloud, GoTo.
+ * Ref.: docs/REGUA_COBRANCA.md
  */
 
-// Placeholder: quando houver lógica de negócio específica do JAPReceive, mover para cá
 export const japreceiveService = {
-  /** Versão do módulo (usado em health/config) */
   version: '1.0.0',
 };
+
+export * from './reguaConstants';
+export * from './sisproAdapter';
+export * from './reguaEngineService';
+export * from './marketingCloudDispatchService';
+export * from './gotoService';
+export * from './reguaJobs';

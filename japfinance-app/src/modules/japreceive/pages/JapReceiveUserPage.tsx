@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { UserCollectionPanel } from '../components/UserCollectionPanel';
 import { JapReceiveSidebar } from '../components/JapReceiveSidebar';
 import { EmDesenvolvimentoView } from '../components/EmDesenvolvimentoView';
+import { JAPRECEIVE_PAGE_BG } from '../theme';
 
 export function JapReceiveUserPage() {
   const [activeSection, setActiveSection] = useState<string>('collection');
@@ -15,7 +16,7 @@ export function JapReceiveUserPage() {
   };
 
   return (
-    <div className="flex h-screen w-full bg-gray-50 overflow-hidden">
+    <div className={`flex h-screen w-full ${JAPRECEIVE_PAGE_BG} overflow-hidden`}>
       <JapReceiveSidebar activeSection={activeSection} setActiveSection={setActiveSection} variant="user" />
       <main className="flex-1 overflow-y-auto min-w-0 scrollbar-aviso-card">
         {renderSection()}

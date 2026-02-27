@@ -1,465 +1,1069 @@
 import { useState } from 'react';
-import { ArrowLeft, Edit, Plus, Phone, FileText, TrendingUp, AlertCircle, CheckCircle } from 'lucide-react';
+import {
+  ArrowLeft,
+  FileText,
+  TrendingUp,
+  CheckCircle,
+  AlertCircle,
+  Bell,
+  Phone,
+  MessageSquare,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  User,
+  Building2,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import { OverlayModal } from '../../../components/ui/OverlayModal';
+import { Button } from '../../../components/ui/Button';
+import { JAPRECEIVE_PAGE_BG } from '../theme';
 
-interface Cobranca {
-  id: number;
-  estabelecimento: string;
-  usuario: string;
+// --- Tipos (design Cobrança Manual Interface) ---
+export interface CobrancaFila {
+  id: string;
   cliente: string;
-  pass: string;
-  tipoDocto: string;
-  nDocto: string;
-  situacao: string;
-  emissao: string;
-  vencto: string;
-  ano: string;
-  diasVenc: number;
-  dVenc: number;
-  vendedor: string;
-  saldo: number;
-  dddAtualizado?: string;
-  tipoCobranca?: string;
-  situacaoCobranca?: string;
-  valorRecuperado?: number;
-  dataCobranca?: string;
-  historico?: string;
-  dataPrevisaoCliente?: string;
+  empresa: string;
+  valor: number;
+  vencimento: string;
+  diasAtraso: number;
+  telefone?: string;
+  emissao?: string;
+  situacaoTitulo?: 'normal' | 'spc';
+  estabelecimento?: string;
+  cpfCnpj?: string;
 }
 
-interface CobrancaReativa {
-  id: number;
-  data: string;
+export interface LigacaoReativaFila {
+  id: string;
   cliente: string;
-  cnp: string;
+  cpfCnpj?: string;
+  dataLigacao: string;
   tipoSolicitacao: string;
+  status: 'pendente' | 'atendido' | 'resolvido' | 'fila-espera';
+  descricao: string;
 }
+
+// Paleta: fundo padrão JAPReceive (theme), borda #E5E5E5, texto #000000, muted #6B7280, botão primário #000000 hover #3F3F40
+const palette = {
+  bg: JAPRECEIVE_PAGE_BG,
+  card: 'bg-white border border-[#E5E5E5]',
+  text: 'text-[#000000]',
+  muted: 'text-[#6B7280]',
+  primary: 'bg-[#000000] hover:bg-[#3F3F40] text-white',
+  primaryOutline: 'border border-[#000000] text-[#000000] hover:bg-[#000000] hover:text-white',
+  inputBg: 'bg-[#D1D5DB]',
+  tabActive: 'bg-[#000000] text-white',
+  tabList: 'bg-white border border-[#E5E5E5]',
+};
+
+const mockCobrancas: CobrancaFila[] = [
+  {
+    id: '1',
+    cliente: 'Bemol',
+    empresa: 'Varejo',
+    valor: 45000,
+    vencimento: '2026-02-10',
+    diasAtraso: 16,
+    telefone: '(92) 3234-5678',
+    emissao: '2026-01-10',
+    situacaoTitulo: 'normal',
+    estabelecimento: 'Bemol Manaus Shopping',
+    cpfCnpj: '04.149.079/0001-34',
+  },
+  {
+    id: '2',
+    cliente: 'Riachuelo',
+    empresa: 'Moda',
+    valor: 32500,
+    vencimento: '2026-02-15',
+    diasAtraso: 11,
+    telefone: '(11) 3456-7890',
+    emissao: '2026-01-15',
+    situacaoTitulo: 'spc',
+    estabelecimento: 'Riachuelo Shopping Morumbi',
+    cpfCnpj: '44.842.651/0001-40',
+  },
+  {
+    id: '3',
+    cliente: 'Magazine Luiza',
+    empresa: 'Varejo',
+    valor: 78900,
+    vencimento: '2026-02-05',
+    diasAtraso: 21,
+    emissao: '2026-01-05',
+    situacaoTitulo: 'spc',
+    estabelecimento: 'Magalu Centro Distribuição',
+    cpfCnpj: '47.960.950/0001-21',
+  },
+  {
+    id: '4',
+    cliente: 'Casas Bahia',
+    empresa: 'Varejo',
+    valor: 52100,
+    vencimento: '2026-02-12',
+    diasAtraso: 14,
+    telefone: '(11) 2345-6789',
+    emissao: '2026-01-12',
+    situacaoTitulo: 'normal',
+    estabelecimento: 'Casas Bahia Matriz SP',
+    cpfCnpj: '59.291.534/0001-43',
+  },
+];
+
+const mockLigacoesReativas: LigacaoReativaFila[] = [
+  {
+    id: '1',
+    cliente: 'José Silva Comércio LTDA',
+    cpfCnpj: '12.345.678/0001-90',
+    dataLigacao: '2026-02-26T10:30:00',
+    tipoSolicitacao: 'boleto',
+    status: 'pendente',
+    descricao: 'Cliente solicitou segunda via de boleto vencido.',
+  },
+  {
+    id: '2',
+    cliente: 'Maria Santos',
+    cpfCnpj: '123.456.789-00',
+    dataLigacao: '2026-02-26T09:15:00',
+    tipoSolicitacao: 'spc-serasa',
+    status: 'fila-espera',
+    descricao: 'Cliente questionou sobre negativação no SPC e solicitou prazo para quitação.',
+  },
+  {
+    id: '3',
+    cliente: 'Supermercado Central',
+    cpfCnpj: '98.765.432/0001-10',
+    dataLigacao: '2026-02-25T16:45:00',
+    tipoSolicitacao: 'negociacao',
+    status: 'resolvido',
+    descricao: 'Negociação realizada com sucesso. Cliente irá pagar em 3 parcelas.',
+  },
+];
+
+const tipoSolicitacaoMap: Record<string, string> = {
+  'informacao-divida': 'Informação sobre Dívida',
+  boleto: 'Solicitação de Boleto',
+  'spc-serasa': 'SPC/SERASA',
+  negociacao: 'Negociação',
+  reclamacao: 'Reclamação',
+  comprovante: 'Comprovante',
+  outros: 'Outros',
+};
+
+const statusReativaMap: Record<string, { label: string; color: string }> = {
+  pendente: { label: 'Pendente', color: 'bg-yellow-100 text-yellow-800 border-yellow-200' },
+  atendido: { label: 'Atendido', color: 'bg-blue-100 text-blue-800 border-blue-200' },
+  resolvido: { label: 'Resolvido', color: 'bg-green-100 text-green-800 border-green-200' },
+  'fila-espera': { label: 'Fila de Espera', color: 'bg-orange-100 text-orange-800 border-orange-200' },
+};
 
 interface CollectorQueueProps {
   onBack: () => void;
 }
 
-const mockCobrancas: Cobranca[] = [
-  { id: 1, estabelecimento: '06', usuario: 'KEDSON', cliente: 'RAYMUNDO NOGUEIRA', pass: '098611050001800', tipoDocto: 'DUP-SEMREG', nDocto: '254/1', situacao: 'NORMAL', emissao: '10/01/2025', vencto: '13/01/2025', ano: '2025', diasVenc: 381, dVenc: 270, vendedor: 'MAGOYA', saldo: 1290.0 },
-  { id: 2, estabelecimento: '06', usuario: 'KEDSON', cliente: 'GLOBAL GHZ TRANSPORTES', pass: '206520077000037', tipoDocto: 'DUP-SEMREG', nDocto: '7/777/1', situacao: 'NORMAL', emissao: '20/01/2025', vencto: '24/01/2025', ano: '2025', diasVenc: 372, dVenc: 261, vendedor: 'NARCIDABES', saldo: 21600.0 },
-  { id: 3, estabelecimento: '06', usuario: 'MAYRA', cliente: 'PARVI ECO VEÍCULOS', pass: '063590030030', tipoDocto: 'DUP', nDocto: '3525/86/1', situacao: 'NORMAL', emissao: '22/01/2025', vencto: '22/01/2025', ano: '2025', diasVenc: 372, dVenc: 261, vendedor: 'NOGSA', saldo: 71.25 },
-  { id: 4, estabelecimento: '06', usuario: 'MAYRA', cliente: 'AGELIO E TIDA ME', pass: '048192305000152', tipoDocto: 'DUP-SEMREG', nDocto: '266/1', situacao: 'NORMAL', emissao: '18/01/2025', vencto: '27/01/2025', ano: '2025', diasVenc: 367, dVenc: 256, vendedor: 'MAGOYA', saldo: 142.5 },
-];
+function formatCurrency(value: number) {
+  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+}
 
-const mockCobrancasReativas: CobrancaReativa[] = [
-  { id: 1, data: '13/10/2025', cliente: 'RECHE GALDEANO CIA LTDA', cnp: '87134030000190', tipoSolicitacao: 'Envio de boleto prorrogado' },
-];
+function formatDate(date: string) {
+  return new Date(date).toLocaleDateString('pt-BR');
+}
+
+function formatDateTime(date: string) {
+  return new Date(date).toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 export function CollectorQueue({ onBack }: CollectorQueueProps) {
-  const [cobrancas, setCobrancas] = useState<Cobranca[]>(mockCobrancas);
-  const [cobrancasReativas, setCobrancasReativas] = useState<CobrancaReativa[]>(mockCobrancasReativas);
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [showReativaModal, setShowReativaModal] = useState(false);
-  const [selectedCobranca, setSelectedCobranca] = useState<Cobranca | null>(null);
-  const [editForm, setEditForm] = useState({
-    dddAtualizado: '',
+  const [cobrancas, setCobrancas] = useState<CobrancaFila[]>(mockCobrancas);
+  const [ligacoesReativas, setLigacoesReativas] = useState<LigacaoReativaFila[]>(mockLigacoesReativas);
+  const [activeTab, setActiveTab] = useState<'cobrancas' | 'ligacoes'>('cobrancas');
+  const [selectedCobranca, setSelectedCobranca] = useState<CobrancaFila | null>(null);
+  const [selectedLigacao, setSelectedLigacao] = useState<LigacaoReativaFila | null>(null);
+  const [resumoOpen, setResumoOpen] = useState(false);
+  const [resumoTipo, setResumoTipo] = useState<'semanais' | 'resgatar' | 'realizadas' | 'pendentes' | null>(null);
+  const [registrarReativaOpen, setRegistrarReativaOpen] = useState(false);
+  const [cobrancaModalTab, setCobrancaModalTab] = useState<'contato' | 'informacoes'>('contato');
+  const [exibirMaisDetalhes, setExibirMaisDetalhes] = useState(false);
+  const [telefoneManual, setTelefoneManual] = useState('');
+  const [formCobranca, setFormCobranca] = useState({
+    telefoneAtualizado: '',
     tipoCobranca: '',
-    situacaoCobranca: '',
+    situacao: '',
     valorRecuperado: '',
     dataCobranca: '',
     historico: '',
-    dataPrevisaoCliente: '',
+    dataPrevisao: '',
   });
-  const [reativaForm, setReativaForm] = useState({
-    data: '',
-    cliente: '',
-    cnp: '',
+  const [formReativa, setFormReativa] = useState({
+    dataLigacao: '',
+    nomeCliente: '',
+    cpfCnpj: '',
+    email: '',
     tipoSolicitacao: '',
+    descricao: '',
   });
 
-  const totalCobrancas = cobrancas.length;
-  const valorTotal = cobrancas.reduce((sum, c) => sum + c.saldo, 0);
-  const cobrancasRealizadas = cobrancas.filter((c) => c.valorRecuperado && c.valorRecuperado > 0).length;
-  const cobrancasPendentes = totalCobrancas - cobrancasRealizadas;
+  const valorAResgatar = cobrancas.reduce((s, c) => s + c.valor, 0);
+  const cobrancasRealizadas = 12;
+  const cobrancasPendentes = cobrancas.length;
+  const notificacoesReativas = ligacoesReativas.filter((l) => l.status === 'pendente').length;
 
-  const handleEditClick = (cobranca: Cobranca) => {
-    setSelectedCobranca(cobranca);
-    setEditForm({
-      dddAtualizado: cobranca.dddAtualizado ?? '',
-      tipoCobranca: cobranca.tipoCobranca ?? '',
-      situacaoCobranca: cobranca.situacaoCobranca ?? '',
-      valorRecuperado: cobranca.valorRecuperado?.toString() ?? '',
-      dataCobranca: cobranca.dataCobranca ?? '',
-      historico: cobranca.historico ?? '',
-      dataPrevisaoCliente: cobranca.dataPrevisaoCliente ?? '',
+  const handleOpenResumo = (tipo: 'semanais' | 'resgatar' | 'realizadas' | 'pendentes') => {
+    setResumoTipo(tipo);
+    setResumoOpen(true);
+  };
+
+  const handleSelectCobranca = (c: CobrancaFila) => {
+    setSelectedCobranca(c);
+    setFormCobranca({
+      telefoneAtualizado: c.telefone ?? '',
+      tipoCobranca: '',
+      situacao: '',
+      valorRecuperado: '',
+      dataCobranca: '',
+      historico: '',
+      dataPrevisao: '',
     });
-    setShowEditModal(true);
+    setCobrancaModalTab('contato');
+    setExibirMaisDetalhes(false);
+    setTelefoneManual('');
   };
 
-  const handleSaveEdit = () => {
-    if (!selectedCobranca) return;
-    setCobrancas(
-      cobrancas.map((c) =>
-        c.id === selectedCobranca.id
-          ? {
-              ...c,
-              dddAtualizado: editForm.dddAtualizado,
-              tipoCobranca: editForm.tipoCobranca,
-              situacaoCobranca: editForm.situacaoCobranca,
-              valorRecuperado: parseFloat(editForm.valorRecuperado) || 0,
-              dataCobranca: editForm.dataCobranca,
-              historico: editForm.historico,
-              dataPrevisaoCliente: editForm.dataPrevisaoCliente,
-            }
-          : c
-      )
-    );
-    setShowEditModal(false);
-  };
-
-  const handleAddReativa = () => {
-    if (reativaForm.data && reativaForm.cliente) {
-      const newReativa: CobrancaReativa = {
-        id: cobrancasReativas.length + 1,
-        ...reativaForm,
-      };
-      setCobrancasReativas([...cobrancasReativas, newReativa]);
-      setReativaForm({ data: '', cliente: '', cnp: '', tipoSolicitacao: '' });
-      setShowReativaModal(false);
+  const handleLigar = () => {
+    const tel = selectedCobranca?.telefone || telefoneManual;
+    if (!tel) {
+      toast.error('Número não encontrado. Digite o número manualmente.');
+      return;
     }
+    toast.success(`Conectando com ${selectedCobranca?.cliente}...`);
+  };
+
+  const handleWhatsApp = () => {
+    const tel = selectedCobranca?.telefone || telefoneManual;
+    if (!tel) {
+      toast.error('Número não encontrado. Digite o número manualmente.');
+      return;
+    }
+    toast.success(`Enviando mensagem para ${selectedCobranca?.cliente}...`);
+  };
+
+  const handleSalvarCobranca = () => {
+    toast.success('Informações salvas com sucesso.');
+    setSelectedCobranca(null);
+  };
+
+  const handleRegistrarReativa = () => {
+    if (!formReativa.nomeCliente || !formReativa.tipoSolicitacao) {
+      toast.error('Preencha nome do cliente e tipo de solicitação.');
+      return;
+    }
+    const nova: LigacaoReativaFila = {
+      id: String(Date.now()),
+      cliente: formReativa.nomeCliente,
+      cpfCnpj: formReativa.cpfCnpj || undefined,
+      dataLigacao: formReativa.dataLigacao ? new Date(formReativa.dataLigacao).toISOString() : new Date().toISOString(),
+      tipoSolicitacao: formReativa.tipoSolicitacao,
+      status: 'pendente',
+      descricao: formReativa.descricao || '',
+    };
+    setLigacoesReativas((prev) => [nova, ...prev]);
+    setFormReativa({ dataLigacao: '', nomeCliente: '', cpfCnpj: '', email: '', tipoSolicitacao: '', descricao: '' });
+    setRegistrarReativaOpen(false);
+    toast.success('Ligação reativa registrada.');
+  };
+
+  const handleColocarNaFila = (id: string) => {
+    setLigacoesReativas((prev) =>
+      prev.map((l) => (l.id === id ? { ...l, status: 'fila-espera' as const } : l))
+    );
+    toast.success('Ligação adicionada à fila.');
+    setSelectedLigacao(null);
+  };
+
+  const handleRetornarLigacao = (id: string) => {
+    setLigacoesReativas((prev) =>
+      prev.map((l) => (l.id === id ? { ...l, status: 'atendido' as const } : l))
+    );
+    toast.success('Retornando ligação...');
+    setSelectedLigacao(null);
+  };
+
+  const handleAtenderAgora = (ligacao: LigacaoReativaFila) => {
+    toast.success(`Conectando com ${ligacao.cliente}...`);
+    setLigacoesReativas((prev) =>
+      prev.map((l) => (l.id === ligacao.id ? { ...l, status: 'atendido' as const } : l))
+    );
+    setSelectedLigacao(null);
   };
 
   return (
-    <div className="p-8">
-      <div className="mb-8 flex items-center gap-4">
-        <button type="button" onClick={onBack} className="rounded-lg p-2 transition-colors hover:bg-gray-100">
-          <ArrowLeft className="h-6 w-6 text-gray-700" />
+    <div className={`min-h-screen ${palette.bg} p-4 sm:p-6 lg:p-8`}>
+      <div className="mb-6 flex items-center gap-4">
+        <button
+          type="button"
+          onClick={onBack}
+          className="rounded-lg p-2 transition-colors hover:bg-white/80"
+          aria-label="Voltar"
+        >
+          <ArrowLeft className="h-6 w-6 text-[#000000]" />
         </button>
         <div>
-          <h2 className="text-3xl font-semibold text-gray-900">Fila do Cobrador</h2>
-          <p className="mt-2 text-gray-600">Títulos D+10 atribuídos para cobrança manual</p>
+          <h2 className="text-2xl sm:text-3xl font-semibold text-[#000000]">Fila do Cobrador</h2>
+          <p className="mt-1 text-sm text-[#6B7280]">Títulos e ligações reativas para cobrança manual</p>
         </div>
       </div>
 
-      <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-4">
-        <div className="rounded-xl border-2 border-gray-200 bg-white p-6 shadow-lg">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-black">
-              <FileText className="h-6 w-6 text-white" />
-            </div>
-          </div>
-          <p className="mb-1 text-sm text-gray-600">Cobranças Semanais</p>
-          <p className="text-3xl font-bold text-gray-900">{totalCobrancas}</p>
-        </div>
-        <div className="rounded-xl border-2 border-gray-200 bg-white p-6 shadow-lg">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-black">
-              <TrendingUp className="h-6 w-6 text-white" />
-            </div>
-          </div>
-          <p className="mb-1 text-sm text-gray-600">Valor a Resgatar</p>
-          <p className="text-2xl font-bold text-gray-900">R$ {valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
-        </div>
-        <div className="rounded-xl border-2 border-gray-200 bg-white p-6 shadow-lg">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-black">
-              <CheckCircle className="h-6 w-6 text-white" />
-            </div>
-          </div>
-          <p className="mb-1 text-sm text-gray-600">Cobranças Realizadas</p>
-          <p className="text-3xl font-bold text-green-600">{cobrancasRealizadas}</p>
-        </div>
-        <div className="rounded-xl border-2 border-gray-200 bg-white p-6 shadow-lg">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-black">
-              <AlertCircle className="h-6 w-6 text-white" />
-            </div>
-          </div>
-          <p className="mb-1 text-sm text-gray-600">Cobranças Pendentes</p>
-          <p className="text-3xl font-bold text-red-600">{cobrancasPendentes}</p>
-        </div>
-      </div>
-
-      <div className="mb-8 rounded-xl border-2 border-gray-200 bg-white shadow-lg">
-        <div className="rounded-t-xl bg-black p-4 text-white">
-          <h3 className="text-xl font-semibold">COBRANÇA SEMANAL 2025</h3>
-        </div>
-        <div className="overflow-x-auto overflow-y-auto max-h-[50vh] scrollbar-aviso-card">
-          <table className="w-full">
-            <thead className="border-b-2 border-gray-200 bg-gray-50">
-              <tr>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700">Estab.</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700">Usuário</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700">Cliente</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700">Pass</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700">Tp. Docto</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700">Nº Docto</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700">Vencto</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700">Vendedor</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold text-gray-700">Saldo</th>
-                <th className="px-4 py-3 text-center text-xs font-semibold text-gray-700">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {cobrancas.map((cobranca) => (
-                <tr key={cobranca.id} className="transition-colors hover:bg-gray-50">
-                  <td className="px-4 py-3 text-sm text-gray-900">{cobranca.estabelecimento}</td>
-                  <td className="px-4 py-3 text-sm text-gray-900">{cobranca.usuario}</td>
-                  <td className="px-4 py-3 text-sm text-gray-900">{cobranca.cliente}</td>
-                  <td className="px-4 py-3 text-sm text-gray-700">{cobranca.pass}</td>
-                  <td className="px-4 py-3 text-sm text-gray-700">{cobranca.tipoDocto}</td>
-                  <td className="px-4 py-3 text-sm text-gray-700">{cobranca.nDocto}</td>
-                  <td className="px-4 py-3 text-sm">
-                    <span className="rounded bg-red-100 px-2 py-1 text-xs font-medium text-red-800">{cobranca.vencto}</span>
-                  </td>
-                  <td className="px-4 py-3 text-sm text-gray-700">{cobranca.vendedor}</td>
-                  <td className="px-4 py-3 text-right text-sm font-semibold text-gray-900">R$ {cobranca.saldo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
-                  <td className="px-4 py-3 text-center">
-                    <button
-                      type="button"
-                      onClick={() => handleEditClick(cobranca)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-black px-3 py-1.5 text-sm text-white transition-colors hover:bg-gray-800"
-                    >
-                      <Edit className="h-4 w-4" />
-                      Atualizar
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div className="rounded-xl border-2 border-gray-200 bg-white shadow-lg">
-        <div className="flex items-center justify-between rounded-t-xl bg-yellow-400 p-4 text-black">
-          <h3 className="text-xl font-semibold">LIGAÇÕES REATIVAS</h3>
-          <button
-            type="button"
-            onClick={() => setShowReativaModal(true)}
-            className="flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-white transition-colors hover:bg-gray-800"
-          >
-            <Plus className="h-5 w-5" />
-            Registrar Ligação
-          </button>
-        </div>
-        <div className="overflow-x-auto overflow-y-auto max-h-[40vh] scrollbar-aviso-card">
-          <table className="w-full">
-            <thead className="border-b-2 border-gray-200 bg-gray-50">
-              <tr>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700">Qnt</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700">Data</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700">Cliente</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700">Cnp</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700">Tipo solicitação</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {cobrancasReativas.map((reativa, index) => (
-                <tr key={reativa.id} className="transition-colors hover:bg-gray-50">
-                  <td className="px-4 py-3 text-sm text-gray-900">{index + 1}</td>
-                  <td className="px-4 py-3 text-sm text-gray-900">{reativa.data}</td>
-                  <td className="px-4 py-3 text-sm text-gray-900">{reativa.cliente}</td>
-                  <td className="px-4 py-3 text-sm text-gray-700">{reativa.cnp}</td>
-                  <td className="px-4 py-3 text-sm text-gray-700">{reativa.tipoSolicitacao}</td>
-                </tr>
-              ))}
-              <tr className="bg-yellow-100">
-                <td colSpan={5} className="px-4 py-3 text-sm font-semibold text-gray-900">
-                  Total de reativa: {cobrancasReativas.length}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {showEditModal && selectedCobranca && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4"
-          onClick={() => setShowEditModal(false)}
-          role="dialog"
-          aria-modal="true"
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-6 sm:mb-8">
+        <button
+          type="button"
+          onClick={() => handleOpenResumo('semanais')}
+          className={`${palette.card} shadow-sm hover:shadow-md transition-all cursor-pointer hover:scale-[1.02] text-left rounded-lg p-4 sm:p-6`}
         >
-          <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white shadow-2xl scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
-            <div className="sticky top-0 z-10 rounded-t-xl bg-gradient-to-r from-blue-600 to-blue-700 p-6 text-white">
-              <h2 className="text-2xl font-semibold">Atualizar Cobrança</h2>
-              <p className="mt-1 text-blue-100">Cliente: {selectedCobranca.cliente}</p>
+          <div className="flex items-start gap-3 sm:gap-4">
+            <div className="rounded-lg bg-[#000000] p-2 sm:p-3">
+              <FileText className="size-4 sm:size-5 text-white" />
             </div>
-            <div className="p-6">
-              <div className="mb-6 rounded-lg bg-gray-50 p-4">
-                <h3 className="mb-3 font-semibold text-gray-900">Informações do Título</h3>
-                <div className="grid grid-cols-2 gap-4 text-sm md:grid-cols-3">
-                  <div>
-                    <p className="text-gray-600">Nº Documento:</p>
-                    <p className="font-semibold text-gray-900">{selectedCobranca.nDocto}</p>
-                  </div>
-                  <div>
-                    <p className="text-gray-600">Vencimento:</p>
-                    <p className="font-semibold text-red-600">{selectedCobranca.vencto}</p>
-                  </div>
-                  <div>
-                    <p className="text-gray-600">Saldo:</p>
-                    <p className="font-semibold text-gray-900">R$ {selectedCobranca.saldo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
-                  </div>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">(DDD) Telefone Atualizado</label>
-                  <input
-                    type="text"
-                    value={editForm.dddAtualizado}
-                    onChange={(e) => setEditForm({ ...editForm, dddAtualizado: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-blue-500"
-                    placeholder="(11) 99999-9999"
-                  />
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Tipo da Cobrança</label>
-                  <select
-                    value={editForm.tipoCobranca}
-                    onChange={(e) => setEditForm({ ...editForm, tipoCobranca: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">Selecione...</option>
-                    <option value="Telefone">Telefone</option>
-                    <option value="WhatsApp">WhatsApp</option>
-                    <option value="E-mail">E-mail</option>
-                    <option value="Presencial">Presencial</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Situação da Cobrança</label>
-                  <select
-                    value={editForm.situacaoCobranca}
-                    onChange={(e) => setEditForm({ ...editForm, situacaoCobranca: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">Selecione...</option>
-                    <option value="Acordo realizado">Acordo realizado</option>
-                    <option value="Promessa de pagamento">Promessa de pagamento</option>
-                    <option value="Sem contato">Sem contato</option>
-                    <option value="Recusa de pagamento">Recusa de pagamento</option>
-                    <option value="Cliente aguardando boleto">Cliente aguardando boleto</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Valor Recuperado</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={editForm.valorRecuperado}
-                    onChange={(e) => setEditForm({ ...editForm, valorRecuperado: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-blue-500"
-                    placeholder="0.00"
-                  />
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Data Cobrança</label>
-                  <input
-                    type="date"
-                    value={editForm.dataCobranca}
-                    onChange={(e) => setEditForm({ ...editForm, dataCobranca: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Data Previsão Cliente</label>
-                  <input
-                    type="date"
-                    value={editForm.dataPrevisaoCliente}
-                    onChange={(e) => setEditForm({ ...editForm, dataPrevisaoCliente: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Histórico</label>
-                  <textarea
-                    value={editForm.historico}
-                    onChange={(e) => setEditForm({ ...editForm, historico: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-blue-500"
-                    rows={4}
-                    placeholder="Descreva o histórico da cobrança..."
-                  />
-                </div>
-              </div>
-              <div className="mt-6 flex justify-end gap-3">
-                <button type="button" onClick={() => setShowEditModal(false)} className="rounded-lg border border-gray-300 px-6 py-2 font-medium text-gray-700 transition-colors hover:bg-gray-50">
-                  Cancelar
-                </button>
-                <button type="button" onClick={handleSaveEdit} className="rounded-lg bg-blue-600 px-6 py-2 font-medium text-white transition-colors hover:bg-blue-700">
-                  Salvar Atualização
-                </button>
-              </div>
+            <div className="flex-1 min-w-0">
+              <p className={`text-xs sm:text-sm ${palette.muted}`}>Cobranças Semanais</p>
+              <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-[#000000] mt-1">{cobrancas.length}</p>
             </div>
+          </div>
+        </button>
+        <button
+          type="button"
+          onClick={() => handleOpenResumo('resgatar')}
+          className={`${palette.card} shadow-sm hover:shadow-md transition-all cursor-pointer hover:scale-[1.02] text-left rounded-lg p-4 sm:p-6`}
+        >
+          <div className="flex items-start gap-3 sm:gap-4">
+            <div className="rounded-lg bg-[#000000] p-2 sm:p-3">
+              <TrendingUp className="size-4 sm:size-5 text-white" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className={`text-xs sm:text-sm ${palette.muted}`}>Valor a Resgatar</p>
+              <p className="text-xl sm:text-2xl font-semibold text-[#000000] mt-1 truncate">{formatCurrency(valorAResgatar)}</p>
+            </div>
+          </div>
+        </button>
+        <button
+          type="button"
+          onClick={() => handleOpenResumo('realizadas')}
+          className={`${palette.card} shadow-sm hover:shadow-md transition-all cursor-pointer hover:scale-[1.02] text-left rounded-lg p-4 sm:p-6`}
+        >
+          <div className="flex items-start gap-3 sm:gap-4">
+            <div className="rounded-lg bg-[#000000] p-2 sm:p-3">
+              <CheckCircle className="size-4 sm:size-5 text-white" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className={`text-xs sm:text-sm ${palette.muted}`}>Cobranças Realizadas</p>
+              <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-green-600 mt-1">{cobrancasRealizadas}</p>
+            </div>
+          </div>
+        </button>
+        <button
+          type="button"
+          onClick={() => handleOpenResumo('pendentes')}
+          className={`${palette.card} shadow-sm hover:shadow-md transition-all cursor-pointer hover:scale-[1.02] text-left rounded-lg p-4 sm:p-6`}
+        >
+          <div className="flex items-start gap-3 sm:gap-4">
+            <div className="rounded-lg bg-[#000000] p-2 sm:p-3">
+              <AlertCircle className="size-4 sm:size-5 text-white" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className={`text-xs sm:text-sm ${palette.muted}`}>Cobranças Pendentes</p>
+              <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-red-600 mt-1">{cobrancasPendentes}</p>
+            </div>
+          </div>
+        </button>
+      </div>
+
+      {/* Tabs */}
+      <div className={`${palette.card} rounded-lg p-1 shadow-sm w-full grid grid-cols-2 mb-4`}>
+        <button
+          type="button"
+          onClick={() => setActiveTab('cobrancas')}
+          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-md text-xs sm:text-sm font-medium transition-colors ${
+            activeTab === 'cobrancas' ? palette.tabActive : 'text-[#6B7280] hover:bg-[#F3F4F6]'
+          }`}
+        >
+          <FileText className="size-3 sm:size-4" />
+          <span className="hidden sm:inline">Cobranças Semanais</span>
+          <span className="sm:hidden">Cobranças</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('ligacoes')}
+          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-md text-xs sm:text-sm font-medium transition-colors relative ${
+            activeTab === 'ligacoes' ? palette.tabActive : 'text-[#6B7280] hover:bg-[#F3F4F6]'
+          }`}
+        >
+          <Bell className="size-3 sm:size-4" />
+          <span className="hidden sm:inline">Ligações Reativas</span>
+          <span className="sm:hidden">Ligações</span>
+          {notificacoesReativas > 0 && (
+            <span className="ml-1 bg-red-600 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
+              {notificacoesReativas}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {/* Tab: Cobranças Semanais */}
+      {activeTab === 'cobrancas' && (
+        <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
+          <div className="mb-4 pb-3 border-b border-[#E5E5E5] bg-gradient-to-r from-[#F9FAFB] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+            <h2 className="text-lg sm:text-xl font-semibold text-[#000000]">Títulos para Cobrança</h2>
+            <p className="text-xs sm:text-sm text-[#6B7280] mt-1">Lista de clientes atribuídos para cobrança esta semana</p>
+          </div>
+          <div className="space-y-3">
+            {cobrancas.map((cobranca) => (
+              <div
+                key={cobranca.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => handleSelectCobranca(cobranca)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSelectCobranca(cobranca)}
+                className={`${palette.card} shadow-sm hover:shadow-md transition-shadow cursor-pointer rounded-lg p-3 sm:p-4`}
+              >
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 lg:gap-4">
+                  <div className="flex items-start sm:items-center gap-3 sm:gap-4 flex-1">
+                    <div className={`rounded-lg ${palette.inputBg} p-2 sm:p-3 flex-shrink-0`}>
+                      <FileText className="size-4 sm:size-5 text-[#000000]" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mb-1">
+                        <h3 className="font-semibold text-sm sm:text-base text-[#000000] truncate">{cobranca.cliente}</h3>
+                        <span className="text-xs border border-[#E5E5E5] rounded px-2 py-0.5 w-fit">{cobranca.empresa}</span>
+                      </div>
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs sm:text-sm text-[#6B7280]">
+                        <span>Vencimento: {formatDate(cobranca.vencimento)}</span>
+                        <span className="text-red-600">• {cobranca.diasAtraso} dias em atraso</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between lg:justify-end gap-3 lg:gap-4">
+                    <p className="text-base sm:text-lg lg:text-xl font-semibold text-[#000000]">{formatCurrency(cobranca.valor)}</p>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="!rounded-lg border-[#000000] text-[#000000] hover:!bg-[#000000] hover:!text-white p-2"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectCobranca(cobranca);
+                        }}
+                      >
+                        <Phone className="size-3 sm:size-4" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="!rounded-lg border-[#3F3F40] text-[#3F3F40] hover:!bg-[#3F3F40] hover:!text-white p-2"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectCobranca(cobranca);
+                        }}
+                      >
+                        <MessageSquare className="size-3 sm:size-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
 
-      {showReativaModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4"
-          onClick={() => setShowReativaModal(false)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-2xl rounded-xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="rounded-t-xl bg-yellow-400 p-6 text-black">
-              <h2 className="flex items-center gap-2 text-2xl font-semibold">
-                <Phone className="h-6 w-6" />
-                Registrar Ligação Reativa
-              </h2>
+      {/* Tab: Ligações Reativas */}
+      {activeTab === 'ligacoes' && (
+        <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 pb-3 border-b border-[#E5E5E5] bg-gradient-to-r from-[#F9FAFB] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+            <div>
+              <h2 className="text-lg sm:text-xl font-semibold text-[#000000]">Ligações Reativas</h2>
+              <p className="text-xs sm:text-sm text-[#6B7280] mt-1">Clientes que entraram em contato solicitando atendimento</p>
             </div>
-            <div className="p-6">
+            <Button variant="outline" size="sm" className="border-[#E5E5E5] text-[#6B7280] w-full sm:w-auto" onClick={() => setRegistrarReativaOpen(true)}>
+              <Bell className="size-4 mr-2" />
+              Registrar Ligação
+            </Button>
+          </div>
+          <div className="space-y-3">
+            {ligacoesReativas.map((ligacao) => (
+              <div
+                key={ligacao.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => setSelectedLigacao(ligacao)}
+                onKeyDown={(e) => e.key === 'Enter' && setSelectedLigacao(ligacao)}
+                className={`${palette.card} shadow-sm hover:shadow-md transition-shadow cursor-pointer rounded-lg p-3 sm:p-4`}
+              >
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                  <div className="flex items-start sm:items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                    <div className={`rounded-lg ${palette.inputBg} p-2 sm:p-3 flex-shrink-0`}>
+                      <Phone className="size-4 sm:size-5 text-[#000000]" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 mb-1">
+                        <h3 className="font-semibold text-sm sm:text-base text-[#000000] truncate">{ligacao.cliente}</h3>
+                        {ligacao.cpfCnpj && <span className="text-xs text-[#6B7280] truncate">• {ligacao.cpfCnpj}</span>}
+                      </div>
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs sm:text-sm text-[#6B7280]">
+                        <span className="flex items-center gap-1">
+                          <Clock className="size-3 flex-shrink-0" />
+                          {formatDateTime(ligacao.dataLigacao)}
+                        </span>
+                        <span>• {tipoSolicitacaoMap[ligacao.tipoSolicitacao] || ligacao.tipoSolicitacao}</span>
+                      </div>
+                      <p className="text-xs sm:text-sm text-[#6B7280] mt-2 line-clamp-2">{ligacao.descricao}</p>
+                    </div>
+                  </div>
+                  <div className="self-start lg:self-center">
+                    <span className={`inline-flex items-center rounded-md border px-2 py-1 text-xs font-medium ${statusReativaMap[ligacao.status]?.color || ''}`}>
+                      {statusReativaMap[ligacao.status]?.label || ligacao.status}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Cobrança (Contato + Informações) */}
+      <OverlayModal
+        isOpen={!!selectedCobranca}
+        onClose={() => setSelectedCobranca(null)}
+        title={selectedCobranca ? `Cobrança - ${selectedCobranca.cliente}` : ''}
+        description={selectedCobranca ? `Valor: ${formatCurrency(selectedCobranca.valor)} • ${selectedCobranca.empresa}` : ''}
+        size="xl"
+        footer={
+          selectedCobranca && cobrancaModalTab === 'informacoes' ? (
+            <Button className={palette.primary} onClick={handleSalvarCobranca}>
+              Salvar Informações
+            </Button>
+          ) : undefined
+        }
+      >
+        {selectedCobranca && (
+          <>
+            <div className="flex gap-2 mb-4 border-b border-[#E5E5E5] pb-2">
+              <button
+                type="button"
+                onClick={() => setCobrancaModalTab('contato')}
+                className={`px-4 py-2 rounded-lg text-sm font-medium ${cobrancaModalTab === 'contato' ? palette.tabActive : 'bg-[#F3F4F6] text-[#6B7280] hover:bg-[#E5E7EB]'}`}
+              >
+                Contato
+              </button>
+              <button
+                type="button"
+                onClick={() => setCobrancaModalTab('informacoes')}
+                className={`px-4 py-2 rounded-lg text-sm font-medium ${cobrancaModalTab === 'informacoes' ? palette.tabActive : 'bg-[#F3F4F6] text-[#6B7280] hover:bg-[#E5E7EB]'}`}
+              >
+                Informações
+              </button>
+            </div>
+            {cobrancaModalTab === 'contato' && (
+              <div className="space-y-4">
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <Button className={`flex-1 ${palette.primary}`} size="lg" onClick={handleLigar}>
+                    <Phone className="size-4 mr-2" />
+                    Ligar
+                  </Button>
+                  <Button className={`flex-1 bg-[#3F3F40] hover:bg-[#000000] text-white`} size="lg" onClick={handleWhatsApp}>
+                    <MessageSquare className="size-4 mr-2" />
+                    WhatsApp
+                  </Button>
+                </div>
+                {selectedCobranca.telefone ? (
+                  <div className={`p-3 sm:p-4 ${palette.inputBg} rounded-lg`}>
+                    <label className="text-xs sm:text-sm text-[#4B5563]">Telefone do Cliente</label>
+                    <p className="text-base sm:text-lg font-semibold text-[#000000] mt-1">{selectedCobranca.telefone}</p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <label className="text-xs sm:text-sm">Digite o Número Manualmente</label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        placeholder="(00) 00000-0000"
+                        value={telefoneManual}
+                        onChange={(e) => setTelefoneManual(e.target.value)}
+                        className="flex-1 rounded-lg border border-[#E5E5E5] px-4 py-2 focus:ring-2 focus:ring-[#000000] focus:border-transparent"
+                      />
+                      <Button className={`${palette.primary} w-full sm:w-auto`} onClick={handleLigar}>
+                        Discar
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                <div className={`p-3 sm:p-4 ${palette.inputBg} rounded-lg space-y-2`}>
+                  <h4 className="font-semibold text-sm sm:text-base text-[#000000]">Detalhes do Título</h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-xs sm:text-sm">
+                    <div>
+                      <span className="text-[#4B5563]">Cliente</span>
+                      <p className="text-[#000000] font-medium">{selectedCobranca.cliente}</p>
+                    </div>
+                    <div>
+                      <span className="text-[#4B5563]">Empresa</span>
+                      <p className="text-[#000000] font-medium">{selectedCobranca.empresa}</p>
+                    </div>
+                    <div>
+                      <span className="text-[#4B5563]">Valor</span>
+                      <p className="text-[#000000] font-medium">{formatCurrency(selectedCobranca.valor)}</p>
+                    </div>
+                    <div>
+                      <span className="text-[#4B5563]">Dias em Atraso</span>
+                      <p className="text-red-600 font-medium">{selectedCobranca.diasAtraso} dias</p>
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="w-full mt-2 text-[#000000] hover:bg-[#9CA3AF]"
+                    onClick={() => setExibirMaisDetalhes(!exibirMaisDetalhes)}
+                  >
+                    {exibirMaisDetalhes ? <><ChevronUp className="size-4 mr-2" /> Exibir menos</> : <><ChevronDown className="size-4 mr-2" /> Exibir mais</>}
+                  </Button>
+                  {exibirMaisDetalhes && (
+                    <div className="mt-3 pt-3 border-t border-[#9CA3AF] max-h-48 overflow-y-auto">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                        {selectedCobranca.emissao && (
+                          <div>
+                            <span className="text-[#4B5563]">Emissão</span>
+                            <p className="text-[#000000] font-medium">{formatDate(selectedCobranca.emissao)}</p>
+                          </div>
+                        )}
+                        <div>
+                          <span className="text-[#4B5563]">Vencimento</span>
+                          <p className="text-[#000000] font-medium">{formatDate(selectedCobranca.vencimento)}</p>
+                        </div>
+                        {selectedCobranca.situacaoTitulo && (
+                          <div>
+                            <span className="text-[#4B5563]">Situação</span>
+                            <p className={selectedCobranca.situacaoTitulo === 'spc' ? 'text-red-600 font-medium' : 'text-green-600 font-medium'}>
+                              {selectedCobranca.situacaoTitulo === 'spc' ? 'SPC' : 'Normal'}
+                            </p>
+                          </div>
+                        )}
+                        {selectedCobranca.estabelecimento && (
+                          <div>
+                            <span className="text-[#4B5563]">Estabelecimento</span>
+                            <p className="text-[#000000] font-medium">{selectedCobranca.estabelecimento}</p>
+                          </div>
+                        )}
+                        {selectedCobranca.cpfCnpj && (
+                          <div className="sm:col-span-2">
+                            <span className="text-[#4B5563]">CPF/CNPJ</span>
+                            <p className="text-[#000000] font-medium">{selectedCobranca.cpfCnpj}</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+            {cobrancaModalTab === 'informacoes' && (
               <div className="space-y-4">
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Data</label>
+                  <label className="block text-xs sm:text-sm mb-1">Telefone Atualizado</label>
                   <input
                     type="text"
-                    value={reativaForm.data}
-                    onChange={(e) => setReativaForm({ ...reativaForm, data: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-500"
-                    placeholder="DD/MM/AAAA"
+                    placeholder="(00) 00000-0000"
+                    value={formCobranca.telefoneAtualizado}
+                    onChange={(e) => setFormCobranca({ ...formCobranca, telefoneAtualizado: e.target.value })}
+                    className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs sm:text-sm mb-1">Tipo de Cobrança</label>
+                    <select
+                      value={formCobranca.tipoCobranca}
+                      onChange={(e) => setFormCobranca({ ...formCobranca, tipoCobranca: e.target.value })}
+                      className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+                    >
+                      <option value="">Selecione</option>
+                      <option value="ligacao">Ligação</option>
+                      <option value="mensagem">Mensagem</option>
+                      <option value="email">E-mail</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs sm:text-sm mb-1">Situação</label>
+                    <select
+                      value={formCobranca.situacao}
+                      onChange={(e) => setFormCobranca({ ...formCobranca, situacao: e.target.value })}
+                      className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+                    >
+                      <option value="">Selecione</option>
+                      <option value="com-exito">Com Êxito</option>
+                      <option value="sem-exito">Sem Êxito</option>
+                      <option value="em-negociacao">Em Negociação</option>
+                      <option value="promessa-pagamento">Promessa de Pagamento</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs sm:text-sm mb-1">Valor Recuperado (R$)</label>
+                    <input
+                      type="number"
+                      placeholder="0,00"
+                      value={formCobranca.valorRecuperado}
+                      onChange={(e) => setFormCobranca({ ...formCobranca, valorRecuperado: e.target.value })}
+                      className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs sm:text-sm mb-1">Data da Cobrança</label>
+                    <input
+                      type="date"
+                      value={formCobranca.dataCobranca}
+                      onChange={(e) => setFormCobranca({ ...formCobranca, dataCobranca: e.target.value })}
+                      className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs sm:text-sm mb-1">Data de Previsão do Cliente</label>
+                  <input
+                    type="date"
+                    value={formCobranca.dataPrevisao}
+                    onChange={(e) => setFormCobranca({ ...formCobranca, dataPrevisao: e.target.value })}
+                    className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Cliente</label>
-                  <input
-                    type="text"
-                    value={reativaForm.cliente}
-                    onChange={(e) => setReativaForm({ ...reativaForm, cliente: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-500"
-                    placeholder="Nome do cliente"
-                  />
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">CNP</label>
-                  <input
-                    type="text"
-                    value={reativaForm.cnp}
-                    onChange={(e) => setReativaForm({ ...reativaForm, cnp: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-500"
-                    placeholder="CNPJ/CPF"
-                  />
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Tipo de Solicitação</label>
+                  <label className="block text-xs sm:text-sm mb-1">Histórico</label>
                   <textarea
-                    value={reativaForm.tipoSolicitacao}
-                    onChange={(e) => setReativaForm({ ...reativaForm, tipoSolicitacao: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-yellow-500"
-                    rows={3}
-                    placeholder="Descreva a solicitação do cliente..."
+                    placeholder="Registre as informações da conversa com o cliente..."
+                    rows={5}
+                    value={formCobranca.historico}
+                    onChange={(e) => setFormCobranca({ ...formCobranca, historico: e.target.value })}
+                    className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
                   />
                 </div>
               </div>
-              <div className="mt-6 flex justify-end gap-3">
-                <button type="button" onClick={() => setShowReativaModal(false)} className="rounded-lg border border-gray-300 px-6 py-2 font-medium text-gray-700 transition-colors hover:bg-gray-50">
-                  Cancelar
-                </button>
-                <button type="button" onClick={handleAddReativa} className="rounded-lg bg-yellow-400 px-6 py-2 font-medium text-black transition-colors hover:bg-yellow-500">
-                  Registrar
-                </button>
+            )}
+          </>
+        )}
+      </OverlayModal>
+
+      {/* Modal: Ver Ligação Reativa */}
+      <OverlayModal
+        isOpen={!!selectedLigacao}
+        onClose={() => setSelectedLigacao(null)}
+        title="Detalhes da Ligação Reativa"
+        description="Cliente entrou em contato solicitando atendimento"
+        size="lg"
+      >
+        {selectedLigacao && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <span className={`inline-flex items-center rounded-md border px-2 py-1 text-sm font-medium ${statusReativaMap[selectedLigacao.status]?.color || ''}`}>
+                {statusReativaMap[selectedLigacao.status]?.label || selectedLigacao.status}
+              </span>
+              <p className="text-xs sm:text-sm text-[#6B7280]">{formatDateTime(selectedLigacao.dataLigacao)}</p>
+            </div>
+            <div>
+              <h3 className="font-semibold text-[#000000] mb-3 flex items-center gap-2">
+                <User className="size-4" />
+                Informações do Cliente
+              </h3>
+              <div className="bg-[#F3F4F6] border border-[#E5E5E5] rounded-lg p-4 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-xs text-[#6B7280] mb-1">Nome do Cliente</p>
+                    <p className="font-semibold text-[#000000]">{selectedLigacao.cliente}</p>
+                  </div>
+                  {selectedLigacao.cpfCnpj && (
+                    <div>
+                      <p className="text-xs text-[#6B7280] mb-1">CPF/CNPJ</p>
+                      <p className="font-semibold text-[#000000]">{selectedLigacao.cpfCnpj}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div>
+              <h3 className="font-semibold text-[#000000] mb-3 flex items-center gap-2">
+                <FileText className="size-4" />
+                Motivo do Contato
+              </h3>
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <p className="text-sm font-semibold text-blue-900 mb-2">
+                  {tipoSolicitacaoMap[selectedLigacao.tipoSolicitacao] || selectedLigacao.tipoSolicitacao}
+                </p>
+                <p className="text-sm text-blue-800">{selectedLigacao.descricao}</p>
+              </div>
+            </div>
+            <div className="space-y-3">
+              {selectedLigacao.status === 'fila-espera' ? (
+                <Button className={`w-full ${palette.primary}`} size="lg" onClick={() => handleRetornarLigacao(selectedLigacao.id)}>
+                  <Phone className="size-4 mr-2" />
+                  Retornar Ligação
+                </Button>
+              ) : selectedLigacao.status === 'pendente' ? (
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <Button className={`flex-1 ${palette.primary}`} size="lg" onClick={() => handleAtenderAgora(selectedLigacao)}>
+                    <Phone className="size-4 mr-2" />
+                    Atender Agora
+                  </Button>
+                  <Button variant="outline" className="flex-1 border-[#000000] text-[#000000] hover:bg-[#F3F4F6]" size="lg" onClick={() => handleColocarNaFila(selectedLigacao.id)}>
+                    <Clock className="size-4 mr-2" />
+                    Colocar na Fila
+                  </Button>
+                </div>
+              ) : (
+                <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-center">
+                  <p className="text-sm font-medium text-green-800">
+                    Esta ligação já foi {selectedLigacao.status === 'atendido' ? 'atendida' : 'resolvida'}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </OverlayModal>
+
+      {/* Modal: Registrar Ligação Reativa */}
+      <OverlayModal
+        isOpen={registrarReativaOpen}
+        onClose={() => setRegistrarReativaOpen(false)}
+        title="Registrar Ligação Reativa"
+        description="Cliente entrou em contato. Preencha os dados abaixo."
+        size="lg"
+        footer={
+          <>
+            <Button variant="outline" className="border-[#E5E5E5]" onClick={() => setRegistrarReativaOpen(false)}>
+              Cancelar
+            </Button>
+            <Button className={palette.primary} onClick={handleRegistrarReativa}>
+              Salvar Registro
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-xs sm:text-sm mb-1">Data da Ligação *</label>
+            <input
+              type="datetime-local"
+              value={formReativa.dataLigacao}
+              onChange={(e) => setFormReativa({ ...formReativa, dataLigacao: e.target.value })}
+              className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+            />
+          </div>
+          <div>
+            <label className="block text-xs sm:text-sm mb-1">Nome do Cliente *</label>
+            <input
+              type="text"
+              placeholder="Digite o nome completo do cliente"
+              value={formReativa.nomeCliente}
+              onChange={(e) => setFormReativa({ ...formReativa, nomeCliente: e.target.value })}
+              className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs sm:text-sm mb-1">CPF ou CNPJ</label>
+              <input
+                type="text"
+                placeholder="000.000.000-00"
+                value={formReativa.cpfCnpj}
+                onChange={(e) => setFormReativa({ ...formReativa, cpfCnpj: e.target.value })}
+                className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+              />
+            </div>
+            <div>
+              <label className="block text-xs sm:text-sm mb-1">E-mail</label>
+              <input
+                type="email"
+                placeholder="cliente@email.com"
+                value={formReativa.email}
+                onChange={(e) => setFormReativa({ ...formReativa, email: e.target.value })}
+                className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs sm:text-sm mb-1">Tipo de Solicitação *</label>
+            <select
+              value={formReativa.tipoSolicitacao}
+              onChange={(e) => setFormReativa({ ...formReativa, tipoSolicitacao: e.target.value })}
+              className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+            >
+              <option value="">Selecione o motivo da ligação</option>
+              <option value="informacao-divida">Informação sobre Dívida</option>
+              <option value="boleto">Solicitação de Boleto</option>
+              <option value="spc-serasa">Informações SPC/SERASA</option>
+              <option value="negociacao">Negociação</option>
+              <option value="reclamacao">Reclamação</option>
+              <option value="comprovante">Comprovante de Pagamento</option>
+              <option value="outros">Outros</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs sm:text-sm mb-1">Descrição / Motivo da Ligação *</label>
+            <textarea
+              placeholder="Descreva detalhadamente o motivo da ligação e as ações tomadas..."
+              rows={6}
+              value={formReativa.descricao}
+              onChange={(e) => setFormReativa({ ...formReativa, descricao: e.target.value })}
+              className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+            />
+          </div>
+        </div>
+      </OverlayModal>
+
+      {/* Modal: Resumo (por tipo) */}
+      <OverlayModal
+        isOpen={resumoOpen}
+        onClose={() => {
+          setResumoOpen(false);
+          setResumoTipo(null);
+        }}
+        title={
+          resumoTipo === 'semanais'
+            ? 'Resumo - Cobranças Semanais'
+            : resumoTipo === 'resgatar'
+              ? 'Resumo - Valor a Resgatar'
+              : resumoTipo === 'realizadas'
+                ? 'Resumo - Cobranças Realizadas'
+                : resumoTipo === 'pendentes'
+                  ? 'Resumo - Cobranças Pendentes'
+                  : ''
+        }
+        description={
+          resumoTipo === 'semanais'
+            ? 'Visão geral de todas as cobranças atribuídas para esta semana'
+            : resumoTipo === 'resgatar'
+              ? 'Detalhamento da meta de recuperação e progresso atual'
+              : resumoTipo === 'realizadas'
+                ? 'Histórico e estatísticas das cobranças concluídas com sucesso'
+                : resumoTipo === 'pendentes'
+                  ? 'Análise das cobranças que ainda precisam ser realizadas'
+                  : ''
+        }
+        size="xl"
+      >
+        {resumoTipo === 'semanais' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-lg p-4">
+                <p className="text-xs text-blue-600 font-medium mb-1">Total de Títulos</p>
+                <p className="text-2xl font-bold text-blue-900">{cobrancas.length}</p>
+              </div>
+              <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg p-4">
+                <p className="text-xs text-green-600 font-medium mb-1">Realizadas</p>
+                <p className="text-2xl font-bold text-green-900">{cobrancasRealizadas}</p>
+              </div>
+              <div className="bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 rounded-lg p-4">
+                <p className="text-xs text-orange-600 font-medium mb-1">Pendentes</p>
+                <p className="text-2xl font-bold text-orange-900">{cobrancasPendentes}</p>
+              </div>
+            </div>
+            <div>
+              <h3 className="font-semibold text-[#000000] mb-3 flex items-center gap-2">
+                <TrendingUp className="size-4" />
+                Progresso da Semana
+              </h3>
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm mb-1">
+                  <span className="text-[#6B7280]">Taxa de Conclusão</span>
+                  <span className="font-semibold text-[#000000]">
+                    {cobrancas.length > 0 ? Math.round((cobrancasRealizadas / cobrancas.length) * 100) : 0}%
+                  </span>
+                </div>
+                <div className="h-3 bg-[#E5E7EB] rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-green-500 rounded-full transition-all"
+                    style={{ width: `${cobrancas.length > 0 ? Math.min((cobrancasRealizadas / cobrancas.length) * 100, 100) : 0}%` }}
+                  />
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+        {resumoTipo === 'resgatar' && (
+          <div className="space-y-6">
+            <div className="bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-lg p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <p className="text-sm text-purple-600 font-medium mb-1">Meta Semanal</p>
+                  <p className="text-3xl font-bold text-purple-900">{formatCurrency(1500000)}</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs text-purple-600 font-medium mb-1">Valor a Resgatar</p>
+                  <p className="text-xl font-bold text-purple-900">{formatCurrency(valorAResgatar)}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+        {resumoTipo === 'realizadas' && (
+          <div className="space-y-6">
+            <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-green-600 font-medium mb-1">Total de Cobranças Realizadas</p>
+                  <p className="text-4xl font-bold text-green-900">{cobrancasRealizadas}</p>
+                </div>
+                <CheckCircle className="size-12 text-green-400" />
+              </div>
+            </div>
+          </div>
+        )}
+        {resumoTipo === 'pendentes' && (
+          <div className="space-y-6">
+            <div className="bg-gradient-to-br from-red-50 to-red-100 border border-red-200 rounded-lg p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-red-600 font-medium mb-1">Total de Cobranças Pendentes</p>
+                  <p className="text-4xl font-bold text-red-900">{cobrancasPendentes}</p>
+                </div>
+                <AlertCircle className="size-12 text-red-400" />
+              </div>
+            </div>
+            <div>
+              <h3 className="font-semibold text-[#000000] mb-3 flex items-center gap-2">
+                <Building2 className="size-4" />
+                Títulos Pendentes
+              </h3>
+              <div className="space-y-3">
+                {cobrancas.slice(0, 5).map((item) => (
+                  <div key={item.id} className="flex items-center justify-between p-3 bg-[#F3F4F6] rounded-lg">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <div className="min-w-0">
+                        <p className="font-medium text-[#000000] text-sm truncate">{item.cliente}</p>
+                        <p className="text-xs text-[#6B7280]">{item.empresa}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="text-right">
+                        <p className="font-semibold text-[#000000] text-sm">{formatCurrency(item.valor)}</p>
+                        <p className="text-xs text-red-600">{item.diasAtraso} dias</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </OverlayModal>
     </div>
   );
 }

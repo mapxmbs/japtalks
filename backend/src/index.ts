@@ -22,6 +22,7 @@ import permissionsRoutes from './routes/permissions';
 import modulePermissionsRoutes from './routes/modulePermissions';
 import japFinanceRoutes from './routes/japFinance';
 import japreceiveRoutes from './routes/japreceive';
+import japreceiveWebhooksRoutes from './routes/japreceiveWebhooks';
 import costCentersRoutes from './routes/costCenters';
 import filesRoutes from './routes/files';
 import governanceRoutes from './routes/governance';
@@ -32,6 +33,7 @@ import { integrationOAuthRoutes } from './routes/integrations-oauth';
 import jotformRoutes from './routes/jotform';
 import { tableV2Routes } from './routes/tableV2';
 import { prisma } from './lib/prisma';
+import { runReguaJobDiario, runReguaJobContinuo } from './services/japreceive/reguaJobs';
 
 // Carregar variáveis de ambiente
 dotenv.config();
@@ -192,6 +194,7 @@ app.use('/api/public', publicRoutes); // App de Submissão
 app.use('/api/dashboard', dashboardRoutes); // Dashboard Administrativo
 app.use('/api/japfinance', japFinanceRoutes); // JAPFinance
 app.use('/api/japreceive', japreceiveRoutes); // JAPReceive (Cobrança)
+app.use('/api/japreceive-webhooks', japreceiveWebhooksRoutes); // Webhooks MC/GoTo (sem auth)
 app.use('/api/cost-centers', costCentersRoutes); // Cost Centers
 app.use('/api/files', filesRoutes); // File Uploads
 app.use('/api/governance', governanceRoutes); // Governance & Audit
@@ -321,6 +324,11 @@ async function startServer() {
       logger.info(`🔐 Google Auth: ${API_URL}/api/auth/google/verify`);
       logger.info(`🗄️ Banco: Supabase PostgreSQL conectado`);
       logger.info(`🌍 Ambiente: ${process.env['NODE_ENV'] || 'development'}`);
+
+      // Régua de cobrança: job diário (após 1 min) e a cada 24h; job contínuo a cada 10 min
+      setTimeout(() => runReguaJobDiario().catch(() => {}), 60_000);
+      setInterval(() => runReguaJobContinuo().catch(() => {}), 10 * 60 * 1000);
+      setInterval(() => runReguaJobDiario().catch(() => {}), 24 * 60 * 60 * 1000);
     });
   } catch (error) {
     logger.error('❌ Erro ao iniciar servidor:', error);

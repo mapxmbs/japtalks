@@ -4,7 +4,6 @@ import {
   Bell,
   Users,
   User,
-  Eye,
   ChevronDown,
   ChevronUp,
   FileText,
@@ -326,8 +325,8 @@ export function AdminCollectionPanel() {
         </div>
       </div>
 
-      {/* Grid de cobradores - 4 cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+      {/* Grid de cobradores - 4 cards (items-start evita que o card colapsado estique quando o vizinho expande) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6 items-start">
         {collectors.map((collector) => {
           const percentage = (collector.collected / collector.meta) * 100;
           const isExpanded = expandedCards[collector.id];
@@ -345,24 +344,6 @@ export function AdminCollectionPanel() {
                     <h3 className="font-semibold text-lg text-gray-900">{collector.name}</h3>
                     <p className="text-sm text-gray-500">Última atualização: {collector.lastUpdate}</p>
                   </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => viewCollectorDetails(collector)}
-                    className="p-2 bg-black hover:bg-gray-800 rounded-lg transition-colors text-white"
-                    title="Visualizar detalhes das atividades"
-                  >
-                    <Eye className="w-5 h-5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openEPUForCollector(collector)}
-                    className="p-2 bg-gray-600 hover:bg-gray-700 rounded-lg transition-colors text-white"
-                    title="Editar regras deste cobrador"
-                  >
-                    <Pencil className="w-5 h-5" />
-                  </button>
                 </div>
               </div>
 
