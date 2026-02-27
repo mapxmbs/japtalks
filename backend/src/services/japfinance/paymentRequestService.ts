@@ -3169,18 +3169,37 @@ export class JAPFinanceService {
   }
 
   static async schedulePayment(requestId: string, input: SchedulePaymentInput, responsibleId: string) {
-    return prisma.$transaction(async (tx: any) => {
+    const txResult = await prisma.$transaction(async (tx: any) => {
       const request = await tx.paymentRequest.findUnique({
         where: { id: requestId },
         include: {
           installments: {
             orderBy: { installmentNumber: 'asc' }
+          },
+          schedules: {
+            where: { status: { in: ['SCHEDULED', 'PENDING'] } }
           }
         }
       });
 
       if (!request) {
         throw new Error('Solicitação não encontrada.');
+      }
+
+      // Verificar se já existem schedules ativos para evitar duplicação
+      if (request.schedules && request.schedules.length > 0) {
+        const activeScheduleCount = request.schedules.length;
+        logger.warn('⚠️ Solicitação já possui schedules ativos, cancelando anteriores', {
+          requestId,
+          activeScheduleCount,
+        });
+        await tx.paymentSchedule.updateMany({
+          where: {
+            requestId,
+            status: { in: ['SCHEDULED', 'PENDING'] }
+          },
+          data: { status: 'CANCELED' }
+        });
       }
 
       // Se a solicitação tem parcelas, criar um schedule para cada parcela pendente
@@ -3294,70 +3313,11 @@ export class JAPFinanceService {
             status: nextStatus
           });
 
-          // Notificar usuários de scheduling quando pagamento é agendado
-          if (nextStatus === PaymentRequestStatus.SCHEDULED) {
-            try {
-              const requester = await tx.user.findUnique({
-                where: { id: request.requesterId },
-                select: { name: true },
-              });
-              
-              // Notificar usuários de scheduling
-              const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
-              if (schedulingUserIds.length > 0) {
-                await NotificationService.createBulkNotifications(
-                  schedulingUserIds,
-                  'Nova solicitação agendada para pagamento',
-                  `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} foi agendada para pagamento. Valor: R$ ${Number(request.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
-                  'action',
-                  {
-                    resourceType: 'payment_request',
-                    resourceId: requestId,
-                    actionUrl: `/jappay/scheduling`,
-                  }
-                );
-              }
-
-              // Notificar usuários de accounts payable
-              const accountsPayableUserIds = await NotificationService.getAccountsPayableUsers('jappay');
-              if (accountsPayableUserIds.length > 0) {
-                await NotificationService.createBulkNotifications(
-                  accountsPayableUserIds,
-                  'Nova solicitação aguardando pagamento',
-                  `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} está aguardando pagamento. Valor: R$ ${Number(request.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
-                  'action',
-                  {
-                    resourceType: 'payment_request',
-                    resourceId: requestId,
-                    actionUrl: `/jappay/accounts-payable`,
-                  }
-                );
-              }
-
-              // Notificar requester
-              await NotificationService.createNotification({
-                userId: request.requesterId,
-                title: 'Solicitação agendada para pagamento',
-                message: `Sua solicitação #${requestId.substring(0, 8)} foi agendada para pagamento.`,
-                type: 'success',
-                data: {
-                  resourceType: 'payment_request',
-                  resourceId: requestId,
-                  actionUrl: `/jappay/requests`,
-                },
-              });
-            } catch (error: any) {
-              logger.error('Erro ao criar notificação de scheduling:', {
-                error: error?.message,
-                requestId,
-              });
-            }
-          }
-
           return {
-            schedule: schedules[0], // Retornar o primeiro schedule para compatibilidade
-            schedules: schedules, // Retornar todos os schedules
-            request: mapPaymentRequest(updatedRequest)
+            schedule: schedules[0],
+            schedules: schedules,
+            request: mapPaymentRequest(updatedRequest),
+            _notifMeta: { nextStatus, requesterId: request.requesterId, grossAmount: Number(request.grossAmount) }
           };
         } else {
           // Se não tem installments no input, criar schedules usando as datas de vencimento das parcelas
@@ -3435,53 +3395,11 @@ export class JAPFinanceService {
             status: nextStatus
           });
 
-          // Notificar usuários de scheduling quando pagamento é agendado
-          if (nextStatus === PaymentRequestStatus.SCHEDULED) {
-            try {
-              const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
-              const requester = await tx.user.findUnique({
-                where: { id: request.requesterId },
-                select: { name: true },
-              });
-              
-              if (schedulingUserIds.length > 0) {
-                await NotificationService.createBulkNotifications(
-                  schedulingUserIds,
-                  'Nova solicitação agendada para pagamento',
-                  `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} foi agendada para pagamento. Valor: R$ ${Number(request.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
-                  'action',
-                  {
-                    resourceType: 'payment_request',
-                    resourceId: requestId,
-                    actionUrl: `/jappay/scheduling`,
-                  }
-                );
-              }
-
-              // Notificar requester
-              await NotificationService.createNotification({
-                userId: request.requesterId,
-                title: 'Solicitação agendada para pagamento',
-                message: `Sua solicitação #${requestId.substring(0, 8)} foi agendada para pagamento.`,
-                type: 'success',
-                data: {
-                  resourceType: 'payment_request',
-                  resourceId: requestId,
-                  actionUrl: `/jappay/requests`,
-                },
-              });
-            } catch (error: any) {
-              logger.error('Erro ao criar notificação de scheduling:', {
-                error: error?.message,
-                requestId,
-              });
-            }
-          }
-
           return {
             schedule: schedules[0],
             schedules: schedules,
-            request: mapPaymentRequest(updatedRequest)
+            request: mapPaymentRequest(updatedRequest),
+            _notifMeta: { nextStatus, requesterId: request.requesterId, grossAmount: Number(request.grossAmount) }
           };
         }
       } else {
@@ -3547,75 +3465,68 @@ export class JAPFinanceService {
           status: schedule.status
         });
 
-        // Notificar usuários de scheduling quando pagamento é agendado
-        if (nextStatus === PaymentRequestStatus.SCHEDULED) {
-          try {
-            const requester = await tx.user.findUnique({
-              where: { id: request.requesterId },
-              select: { name: true },
-            });
-            
-            // Notificar usuários de scheduling
-            const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
-            if (schedulingUserIds.length > 0) {
-              await NotificationService.createBulkNotifications(
-                schedulingUserIds,
-                'Nova solicitação agendada para pagamento',
-                `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} foi agendada para pagamento. Valor: R$ ${Number(request.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
-                'action',
-                {
-                  resourceType: 'payment_request',
-                  resourceId: requestId,
-                  actionUrl: `/jappay/scheduling`,
-                }
-              );
-            }
-
-            // Notificar usuários de accounts payable
-            const accountsPayableUserIds = await NotificationService.getAccountsPayableUsers('jappay');
-            if (accountsPayableUserIds.length > 0) {
-              await NotificationService.createBulkNotifications(
-                accountsPayableUserIds,
-                'Nova solicitação aguardando pagamento',
-                `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} está aguardando pagamento. Valor: R$ ${Number(request.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
-                'action',
-                {
-                  resourceType: 'payment_request',
-                  resourceId: requestId,
-                  actionUrl: `/jappay/accounts-payable`,
-                }
-              );
-            }
-
-            // Notificar requester
-            await NotificationService.createNotification({
-              userId: request.requesterId,
-              title: 'Solicitação agendada para pagamento',
-              message: `Sua solicitação #${requestId.substring(0, 8)} foi agendada para pagamento.`,
-              type: 'success',
-              data: {
-                resourceType: 'payment_request',
-                resourceId: requestId,
-                actionUrl: `/jappay/requests`,
-              },
-            });
-          } catch (error: any) {
-            logger.error('Erro ao criar notificação de scheduling:', {
-              error: error?.message,
-              requestId,
-            });
-          }
-        }
-
         return {
           schedule,
-          request: mapPaymentRequest(updatedRequest)
+          request: mapPaymentRequest(updatedRequest),
+          _notifMeta: { nextStatus, requesterId: request.requesterId, grossAmount: Number(request.grossAmount) }
         };
       }
     }, {
-      maxWait: 10000, // 10 segundos para iniciar a transação
-      timeout: 30000, // 30 segundos para completar a transação (aumentado para suportar múltiplas parcelas)
+      maxWait: 10000,
+      timeout: 30000,
     });
+
+    // Notificações disparadas FORA da transação (fire-and-forget)
+    const notifMeta = (txResult as any)?._notifMeta;
+    if (notifMeta?.nextStatus === PaymentRequestStatus.SCHEDULED) {
+      (async () => {
+        try {
+          const requester = await prisma.user.findUnique({
+            where: { id: notifMeta.requesterId },
+            select: { name: true },
+          });
+
+          const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
+          if (schedulingUserIds.length > 0) {
+            await NotificationService.createBulkNotifications(
+              schedulingUserIds,
+              'Nova solicitação agendada para pagamento',
+              `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} foi agendada para pagamento. Valor: R$ ${notifMeta.grossAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+              'action',
+              { resourceType: 'payment_request', resourceId: requestId, actionUrl: `/jappay/scheduling` }
+            );
+          }
+
+          const accountsPayableUserIds = await NotificationService.getAccountsPayableUsers('jappay');
+          if (accountsPayableUserIds.length > 0) {
+            await NotificationService.createBulkNotifications(
+              accountsPayableUserIds,
+              'Nova solicitação aguardando pagamento',
+              `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} está aguardando pagamento. Valor: R$ ${notifMeta.grossAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+              'action',
+              { resourceType: 'payment_request', resourceId: requestId, actionUrl: `/jappay/accounts-payable` }
+            );
+          }
+
+          await NotificationService.createNotification({
+            userId: notifMeta.requesterId,
+            title: 'Solicitação agendada para pagamento',
+            message: `Sua solicitação #${requestId.substring(0, 8)} foi agendada para pagamento.`,
+            type: 'success',
+            data: { resourceType: 'payment_request', resourceId: requestId, actionUrl: `/jappay/requests` },
+          });
+        } catch (error: any) {
+          logger.error('Erro ao criar notificações de scheduling (pós-transação):', {
+            error: error?.message,
+            requestId,
+          });
+        }
+      })();
+    }
+
+    // Retornar resultado sem metadata interna
+    const { _notifMeta, ...result } = txResult as any;
+    return result;
   }
 
   static async executePayment(scheduleId: string, input: ExecutePaymentInput, userId: string) {

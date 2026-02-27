@@ -38,10 +38,11 @@ export interface N8NIntegrationConfig {
 
 export interface SlackIntegrationConfig {
   type: 'slack';
-  // OAuth (único método suportado)
+  authMethod?: 'oauth' | 'webhook';
+  webhookUrl?: string;
   botToken?: string;
-  channel?: string; // Canal único (retrocompatibilidade)
-  channels?: string[]; // Múltiplos canais/usuários
+  channel?: string;
+  channels?: string[];
   events: IntegrationEvent[];
   messageTemplate?: string;
   // Campos selecionados para incluir na mensagem

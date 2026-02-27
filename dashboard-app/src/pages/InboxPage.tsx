@@ -6,7 +6,7 @@ import { usePermissions } from '../contexts/PermissionContext'
 import { InboxItem } from '../components/inbox/InboxItem'
 import { SubmissionDetails } from '../components/inbox/SubmissionDetails'
 import { ApprovalModal, ApprovalModalMode } from '../components/inbox/ApprovalModal'
-import { LoadingSpinner, ErrorToast, useErrorToast } from '@japhub/shared'
+import { LoadingSpinner, ErrorToast, useErrorToast, ApiError, ErrorType } from '@japhub/shared'
 import { FormSubmission } from '../types/form'
 import { dashboardApi } from '../services/dashboardApi'
 import { requiresApproval } from '../utils/approvalHelpers'
@@ -205,7 +205,7 @@ export const InboxPage: React.FC = () => {
       )
     } catch (error: any) {
       if (error.message?.includes('permissão') || error.message?.includes('aprovadores')) {
-        showError({ message: error.message, type: 'error' } as any)
+        showError(new ApiError({ message: error.message, userMessage: error.message, type: ErrorType.FORBIDDEN, timestamp: new Date().toISOString() }))
       } else {
         showError(error as any)
       }
@@ -225,7 +225,7 @@ export const InboxPage: React.FC = () => {
       )
     } catch (error: any) {
       if (error.message?.includes('permissão') || error.message?.includes('aprovadores')) {
-        showError({ message: error.message, type: 'error' } as any)
+        showError(new ApiError({ message: error.message, userMessage: error.message, type: ErrorType.FORBIDDEN, timestamp: new Date().toISOString() }))
       } else {
         showError(error as any)
       }
@@ -279,7 +279,7 @@ export const InboxPage: React.FC = () => {
   const executeBulkAction = useCallback(async (approve: boolean, comment?: string) => {
     const toProcess = submissions.filter((s) => selectedIds.has(s.id) && requiresApproval(s.form))
     if (toProcess.length === 0) {
-      showError({ message: 'Nenhuma das submissões selecionadas requer aprovação', type: 'warning' } as any)
+      showError(new ApiError({ message: 'Nenhuma das submissões selecionadas requer aprovação', userMessage: 'Nenhuma das submissões selecionadas requer aprovação', type: ErrorType.VALIDATION_ERROR, timestamp: new Date().toISOString() }))
       return
     }
 

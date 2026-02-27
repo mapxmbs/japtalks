@@ -1,858 +1,905 @@
-# JapHub — Design System
+# JapHub Design System
 
-> Documento de referência para desenvolvimento de módulos no monorepo JapHub.
-> Baseado no **Manual de Identidade Visual Japurá Pneus 2025**.
-> Consulte este arquivo antes de criar qualquer tela, componente ou módulo novo.
+> Guia de referência visual e técnico para desenvolvimento de módulos na plataforma JapHub.
+> Baseado na identidade visual da **Japurá Pneus** — minimalista, profissional, grayscale.
 
 ---
 
-## Sumário
+## Índice
 
-1. [Identidade Visual](#1-identidade-visual)
-2. [Cores](#2-cores)
+1. [Visão Geral](#1-visão-geral)
+2. [Paleta de Cores](#2-paleta-de-cores)
 3. [Tipografia](#3-tipografia)
-4. [Espaçamento](#4-espaçamento)
-5. [Bordas e Sombras](#5-bordas-e-sombras)
-6. [Animações e Transições](#6-animações-e-transições)
-7. [Classes Utilitárias CSS](#7-classes-utilitárias-css)
-8. [Catálogo de Componentes](#8-catálogo-de-componentes)
+4. [Animações](#4-animações)
+5. [Box Shadows](#5-box-shadows)
+6. [Classes Utilitárias CSS](#6-classes-utilitárias-css)
+7. [Componentes UI Existentes](#7-componentes-ui-existentes)
+8. [Bibliotecas e Dependências](#8-bibliotecas-e-dependências)
 9. [Padrões de Layout](#9-padrões-de-layout)
 10. [Padrões de Formulário](#10-padrões-de-formulário)
-11. [Padrões de Tabela](#11-padrões-de-tabela)
-12. [Do's and Don'ts](#12-dos-and-donts)
+11. [Do's and Don'ts](#11-dos-and-donts)
+12. [Referência Rápida para Novos Módulos](#12-referência-rápida-para-novos-módulos)
 
 ---
 
-## 1. Identidade Visual
+## 1. Visão Geral
 
-A **Japurá Pneus** é uma rede automotiva com atuação em toda a Região Norte do Brasil, fundada em 1973. Sua identidade visual 2025 é construída sobre:
+O JapHub é a plataforma interna da Japurá Pneus. Toda a interface segue uma identidade **grayscale** — limpa, profissional e com foco em legibilidade.
 
-- **Minimalismo e solidez** — linhas suaves, sem ornamentos desnecessários
-- **Paleta monocromática como base** — 95% cinzas, transmitindo firmeza, estabilidade e confiança
-- **Acentos contextuais (5%)** — cor apenas para feedback funcional (sucesso, erro, informação)
-- **Tipografia com peso** — OldSansBlack para títulos (força e tradição); Inter para corpo (legibilidade e modernidade)
+### Princípios de Design
 
-> **Princípio fundamental:** A interface deve parecer **sólida e confiável**, não colorida ou divertida. Cada cor adicionada precisa de justificativa funcional.
+| Princípio | Descrição |
+|---|---|
+| **Grayscale first** | 95% da interface usa tons de cinza. Cor aparece apenas como feedback contextual. |
+| **Consistência** | Reutilizar componentes e tokens existentes. Não reinventar. |
+| **Clareza** | Hierarquia visual clara com tipografia e espaçamento bem definidos. |
+| **Performance** | Estados de loading (Skeleton), empty states e transições suaves. |
+| **Acessibilidade** | Contraste adequado, focus rings visíveis, touch targets de 44px mínimo. |
+
+### Distribuição de Cor
+
+```
+┌─────────────────────────────────────────────────┐
+│                                                 │
+│   ██████████████████████████████████████  95%   │  Grayscale (japhub-*)
+│   ███                                     5%   │  Acentos contextuais
+│                                                 │
+└─────────────────────────────────────────────────┘
+```
 
 ---
 
-## 2. Cores
+## 2. Paleta de Cores
 
-### 2.1 Paleta de Marca (Tailwind: `japhub.*`)
+### 2.1 Cores Base JapHub (95% do design)
 
-Estas são as únicas cores que devem compor a estrutura visual das telas.
+Estas são as cores que compõem a interface no dia-a-dia. Toda estrutura visual — textos, backgrounds, cards, botões, bordas — usa exclusivamente esses tokens.
 
-| Token Tailwind         | Hex       | Uso                                              |
-|------------------------|-----------|--------------------------------------------------|
-| `japhub-black`         | `#000000` | Títulos principais, texto de alto contraste      |
-| `japhub-gray-dark`     | `#3E3F40` | Botões primários, elementos ativos, ícones       |
-| `japhub-gray-medium`   | `#827F7F` | Texto secundário, labels, bordas, placeholders   |
-| `japhub-white`         | `#FFFFFF` | Background de cards, texto sobre fundo escuro    |
-| `japhub-gray-light`    | `#F0EFEE` | Background geral de páginas, hover de itens      |
+| Token Tailwind | Hex | Uso |
+|---|---|---|
+| `japhub-black` | `#000000` | Texto principal, títulos, headings |
+| `japhub-gray-dark` | `#3E3F40` | Elementos ativos, botões primários, ícones |
+| `japhub-gray-medium` | `#827F7F` | Texto secundário, bordas, placeholders |
+| `japhub-gray-light` | `#F0EFEE` | Background geral da aplicação, cards neutros |
+| `japhub-white` | `#FFFFFF` | Background de cards, modais, áreas de conteúdo |
 
-**Exemplo de uso:**
-```tsx
-<div className="bg-japhub-gray-light">
-  <h1 className="text-japhub-black">Título</h1>
-  <p className="text-japhub-gray-medium">Texto secundário</p>
-  <button className="bg-japhub-gray-dark text-white">Ação</button>
-</div>
+**Uso no Tailwind:**
+```html
+<h1 class="text-japhub-black">Título</h1>
+<button class="bg-japhub-gray-dark text-white">Ação</button>
+<p class="text-japhub-gray-medium">Texto secundário</p>
+<div class="bg-japhub-gray-light">Background</div>
+<div class="bg-japhub-white">Card</div>
 ```
 
-### 2.2 Acentos Contextuais (Tailwind: `accent.*`)
+### 2.2 Acentos Contextuais (5% do design)
 
-Usar **somente para feedback funcional**. Nunca como elemento decorativo.
+Cores de acento são usadas **exclusivamente** para feedback e estados. Nunca como cor principal de UI.
 
-| Token Tailwind   | Hex       | Uso exclusivo                           |
-|------------------|-----------|-----------------------------------------|
-| `accent-success` | `#059669` | Aprovado, pago, concluído, salvo        |
-| `accent-error`   | `#DC2626` | Erro, rejeitado, cancelado, excluído    |
-| `accent-info`    | `#2563EB` | Informação, link, pendente de atenção   |
+| Token Tailwind | Hex | Contexto |
+|---|---|---|
+| `accent-success` | `#059669` | Sucesso, aprovação, confirmação, valores positivos |
+| `accent-error` | `#DC2626` | Erro, exclusão, rejeição, valores negativos |
+| `accent-info` | `#2563EB` | Informação, links, destaques informativos |
 
-### 2.3 Escalas Semânticas
+### 2.3 Escalas Semânticas Completas
 
-Para uso em badges, alertas e estados onde é preciso variar intensidade:
+Cada cor semântica possui uma escala de 50 a 900 para uso em backgrounds suaves, bordas, textos e estados hover/active.
 
-| Escala         | Disponível em          | Referência principal          |
-|----------------|------------------------|-------------------------------|
-| `success-*`    | `50` → `900`           | `success-600` = `#059669`     |
-| `warning-*`    | `50` → `900`           | `warning-600` = `#D97706`     |
-| `danger-*`     | `50` → `900`           | `danger-600` = `#DC2626`      |
-| `primary-*`    | `50` → `900`           | `primary-800` = `#3E3F40`     |
-| `gray-*`       | `50` → `900`           | Escala neutra genérica        |
+#### Success (verde)
+| Shade | Hex | Uso típico |
+|---|---|---|
+| `success-50` | `#F0FDF4` | Background suave de alertas/badges |
+| `success-100` | `#DCFCE7` | Background hover |
+| `success-200` | `#BBF7D0` | Bordas suaves |
+| `success-300` | `#86EFAC` | Ícones leves |
+| `success-400` | `#4ADE80` | Indicadores |
+| `success-500` | `#22C55E` | Ícones, textos de destaque |
+| `success-600` | `#059669` | **Cor principal** (= `accent-success`) |
+| `success-700` | `#047857` | Hover de botões |
+| `success-800` | `#065F46` | Textos sobre bg claro |
+| `success-900` | `#064E3B` | Textos de alto contraste |
 
-### 2.4 Gradientes disponíveis (classes CSS)
+#### Error (vermelho)
+| Shade | Hex | Uso típico |
+|---|---|---|
+| `error-50` | `#FEF2F2` | Background suave de alertas/badges |
+| `error-100` | `#FEE2E2` | Background hover |
+| `error-200` | `#FECACA` | Bordas suaves |
+| `error-300` | `#FCA5A5` | Ícones leves |
+| `error-400` | `#F87171` | Indicadores |
+| `error-500` | `#EF4444` | Ícones, textos de destaque |
+| `error-600` | `#DC2626` | **Cor principal** (= `accent-error`) |
+| `error-700` | `#B91C1C` | Hover de botões |
+| `error-800` | `#991B1B` | Textos sobre bg claro |
+| `error-900` | `#7F1D1D` | Textos de alto contraste |
 
-```css
-.bg-gradient-primary   /* #3E3F40 → #000000 — fundo de destaque escuro */
-.bg-gradient-success   /* #059669 → #10b981 */
-.bg-gradient-danger    /* #DC2626 → #ef4444 */
-.bg-gradient-info      /* #2563EB → #3b82f6 */
-```
+#### Info (azul)
+| Shade | Hex | Uso típico |
+|---|---|---|
+| `info-50` | `#EFF6FF` | Background suave de alertas/badges |
+| `info-100` | `#DBEAFE` | Background hover |
+| `info-200` | `#BFDBFE` | Bordas suaves |
+| `info-300` | `#93C5FD` | Ícones leves |
+| `info-400` | `#60A5FA` | Indicadores |
+| `info-500` | `#3B82F6` | Ícones, textos de destaque |
+| `info-600` | `#2563EB` | **Cor principal** (= `accent-info`) |
+| `info-700` | `#1D4ED8` | Hover de botões |
+| `info-800` | `#1E40AF` | Textos sobre bg claro |
+| `info-900` | `#1E3A8A` | Textos de alto contraste |
+
+#### Warning (amarelo/âmbar)
+| Shade | Hex | Uso típico |
+|---|---|---|
+| `warning-50` | `#FFFBEB` | Background suave de alertas/badges |
+| `warning-100` | `#FEF3C7` | Background hover |
+| `warning-200` | `#FDE68A` | Bordas suaves |
+| `warning-300` | `#FCD34D` | Ícones leves |
+| `warning-400` | `#FBBF24` | Indicadores |
+| `warning-500` | `#F59E0B` | Ícones, textos de destaque |
+| `warning-600` | `#D97706` | **Cor principal** |
+| `warning-700` | `#B45309` | Hover de botões |
+| `warning-800` | `#92400E` | Textos sobre bg claro |
+| `warning-900` | `#78350F` | Textos de alto contraste |
+
+#### Neutral (cinza genérico)
+| Shade | Hex | Uso típico |
+|---|---|---|
+| `neutral-50` | `#F9FAFB` | Background alternativo |
+| `neutral-100` | `#F3F4F6` | Background hover |
+| `neutral-200` | `#E5E7EB` | Bordas, divisores |
+| `neutral-300` | `#D1D5DB` | Bordas hover |
+| `neutral-400` | `#9CA3AF` | Placeholders |
+| `neutral-500` | `#6B7280` | Texto terciário |
+| `neutral-600` | `#4B5563` | Texto secundário |
+| `neutral-700` | `#374151` | Texto primário alternativo |
+| `neutral-800` | `#1F2937` | Texto forte |
+| `neutral-900` | `#111827` | Texto máximo contraste |
 
 ---
 
 ## 3. Tipografia
 
-### 3.1 Famílias
+### Fonte Principal
 
-| Família         | Peso(s)         | Uso                                              | Status no projeto |
-|-----------------|-----------------|--------------------------------------------------|-------------------|
-| **OldSansBlack**| Black (único)   | Títulos de módulo, headings de destaque, hero    | ⚠️ A implementar  |
-| **Inter**       | 300–800         | Todo o restante: labels, corpo, UI geral         | ✅ Em uso          |
+| Propriedade | Valor |
+|---|---|
+| **Família** | Inter (Google Fonts) |
+| **Fallback** | `system-ui`, `sans-serif` |
+| **Tailwind config** | `fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }` |
+| **Weights disponíveis** | 300 (Light), 400 (Regular), 500 (Medium), 600 (SemiBold), 700 (Bold), 800 (ExtraBold) |
 
-> OldSansBlack está no manual de identidade mas ainda não foi adicionada ao projeto. Ao criar módulos que precisem de headings de destaque, reservar o espaço para ela. Enquanto isso, usar `font-bold` com Inter como fallback.
+### Fonte para Headings (futuro)
 
-### 3.2 Hierarquia recomendada
+| Propriedade | Valor |
+|---|---|
+| **Família** | OldSansBlack |
+| **Status** | A implementar. Usar **Inter Bold (700)** ou **ExtraBold (800)** por enquanto. |
 
-| Elemento    | Classes Tailwind                                    | Fonte alvo        |
-|-------------|-----------------------------------------------------|-------------------|
-| `h1` / Hero | `text-3xl font-bold text-japhub-black`              | OldSansBlack      |
-| `h2`        | `text-2xl font-bold text-japhub-black`              | OldSansBlack      |
-| `h3`        | `text-xl font-semibold text-japhub-black`           | Inter Semibold    |
-| `h4`        | `text-base font-semibold text-japhub-gray-dark`     | Inter Semibold    |
-| Corpo       | `text-sm text-japhub-black`                         | Inter Regular     |
-| Secundário  | `text-sm text-japhub-gray-medium`                   | Inter Regular     |
-| Label       | `text-xs font-medium text-japhub-gray-medium uppercase tracking-wide` | Inter Medium |
-| Caption     | `text-xs text-japhub-gray-medium`                   | Inter Regular     |
+### Escala Tipográfica
 
-### 3.3 Pesos de fonte Inter disponíveis
+| Elemento | Classe Tailwind | Peso | Cor |
+|---|---|---|---|
+| H1 (página) | `text-2xl` ou `text-3xl` | `font-bold` (700) | `text-japhub-black` |
+| H2 (seção) | `text-xl` ou `text-2xl` | `font-semibold` (600) | `text-japhub-black` |
+| H3 (sub-seção) | `text-lg` | `font-semibold` (600) | `text-japhub-black` |
+| Body | `text-sm` ou `text-base` | `font-normal` (400) | `text-japhub-black` |
+| Body secundário | `text-sm` | `font-normal` (400) | `text-japhub-gray-medium` |
+| Caption / Helper | `text-xs` | `font-medium` (500) | `text-japhub-gray-medium` |
+| Label de form | `text-sm` | `font-medium` (500) | `text-japhub-gray-dark` |
 
-`font-light` (300) · `font-normal` (400) · `font-medium` (500) · `font-semibold` (600) · `font-bold` (700) · `font-extrabold` (800)
+### Exemplo de uso
+
+```html
+<h1 class="text-2xl font-bold text-japhub-black">Dashboard</h1>
+<h2 class="text-xl font-semibold text-japhub-black">Resumo Financeiro</h2>
+<p class="text-sm text-japhub-gray-medium">Última atualização: hoje</p>
+<label class="text-sm font-medium text-japhub-gray-dark">Nome</label>
+```
 
 ---
 
-## 4. Espaçamento
+## 4. Animações
 
-O projeto usa a escala padrão do Tailwind (base 4px) com dois tokens extras:
+Todas as animações são configuradas no `tailwind.config.js` e podem ser usadas diretamente como classes.
 
-| Token        | Valor   | Uso                  |
-|--------------|---------|----------------------|
-| `spacing-18` | `4.5rem` (72px) | Sidebar, headers largos |
-| `spacing-88` | `22rem` (352px) | Largura de sidebars  |
+### Animações Disponíveis
 
-### Padrão de padding de cards e seções
+| Classe Tailwind | Keyframe | Duração | Easing | Uso |
+|---|---|---|---|---|
+| `animate-fade-in` | `fadeIn` | 0.4–0.5s | ease-in-out | Entrada suave de elementos, modais |
+| `animate-slide-up` | `slideUp` | 0.3s | ease-out | Cards aparecendo de baixo para cima |
+| `animate-slide-in` | `slideIn` | 0.3s | ease-out | Elementos entrando horizontalmente (sidebar, drawers) |
+| `animate-bounce-in` | `bounceIn` | 0.6s | ease-out | Notificações, toasts, elementos de destaque |
+| `animate-scale-in` | `scaleIn` | 0.25s | ease-out | Dropdowns, tooltips, menus |
+| `animate-pulse-slow` | `pulse` | 3s | infinite | Indicadores de status, loading sutil |
+| `shimmer` | `shimmer` | 2s | infinite linear | Skeleton loaders, loading de conteúdo |
 
-| Contexto           | Classes                |
-|--------------------|------------------------|
-| Card interno       | `p-4` ou `p-6`         |
-| Seção de página    | `px-6 py-4`            |
-| Modal              | `p-6`                  |
-| Item de lista      | `px-4 py-3`            |
-| Espaço entre cards | `gap-4` ou `gap-6`     |
+### Framer Motion
+
+Para animações mais complexas (transições de página, gestos, layout animations), usar **Framer Motion**.
+
+```tsx
+import { motion } from 'framer-motion';
+
+<motion.div
+  initial={{ opacity: 0, y: 20 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ duration: 0.3 }}
+>
+  Conteúdo
+</motion.div>
+```
+
+**Padrões comuns com Framer Motion:**
+
+| Padrão | Configuração |
+|---|---|
+| Fade in | `initial={{ opacity: 0 }}` → `animate={{ opacity: 1 }}` |
+| Slide up | `initial={{ opacity: 0, y: 20 }}` → `animate={{ opacity: 1, y: 0 }}` |
+| Scale in | `initial={{ scale: 0.95, opacity: 0 }}` → `animate={{ scale: 1, opacity: 1 }}` |
+| Stagger children | `transition={{ staggerChildren: 0.05 }}` no container |
+| Página | Usar componente `PageTransition` (dashboard-app) |
 
 ---
 
-## 5. Bordas e Sombras
+## 5. Box Shadows
 
-### Bordas
+### Shadows Customizadas
 
-```tsx
-border border-gray-200          // borda padrão de card
-border-2 border-japhub-gray-medium  // borda de input
-rounded-lg                      // cantos padrão (8px)
-rounded-xl                      // cards e modais (12px)
-rounded-2xl                     // cards maiores no japfinance (24px)
-rounded-full                    // badges e avatares
+| Classe Tailwind | Valor | Uso |
+|---|---|---|
+| `shadow-soft-lg` | `0 15px 40px rgba(0,0,0,0.08)` | Modais, dropdowns elevados, elementos flutuantes |
+| `shadow-card` | `0 8px 30px rgba(130,127,127,0.18)` | Cards com destaque, cards hover, cards interativos |
+
+### Shadows Padrão do Tailwind (também usadas)
+
+| Classe | Uso |
+|---|---|
+| `shadow-sm` | Cards padrão em repouso |
+| `shadow-md` | Cards com leve elevação |
+| `shadow-lg` | Dropdowns, popovers |
+| `shadow-xl` | Modais |
+
+### Exemplo de progressão de elevação
+
+```html
+<!-- Card em repouso -->
+<div class="shadow-sm">...</div>
+
+<!-- Card hover -->
+<div class="shadow-sm hover:shadow-card transition-shadow">...</div>
+
+<!-- Modal -->
+<div class="shadow-soft-lg">...</div>
 ```
-
-### Sombras
-
-| Token / Classe Tailwind   | Uso                                       |
-|---------------------------|-------------------------------------------|
-| `shadow-sm`               | Cards padrão, inputs                      |
-| `shadow-md`               | Cards elevados, dropdowns                 |
-| `shadow-lg`               | Hover de cards interativos                |
-| `shadow-soft-lg`          | `0 15px 40px rgba(0,0,0,0.08)` — japfinance |
-| `shadow-card`             | `0 8px 30px rgba(130,127,127,0.18)` — japfinance |
 
 ---
 
-## 6. Animações e Transições
+## 6. Classes Utilitárias CSS
 
-### 6.1 Animações disponíveis (classes Tailwind)
+Definidas em `globals.css` de cada app. Usar estas classes garante consistência visual sem precisar repetir Tailwind verboso.
 
-| Classe Tailwind          | Efeito                              | Duração |
-|--------------------------|-------------------------------------|---------|
-| `animate-fade-in`        | Opacidade 0 → 1                     | 400ms   |
-| `animate-slide-up`       | Sobe 10–20px enquanto aparece       | 300ms   |
-| `animate-slide-in`       | Desliza da esquerda                 | 300ms   |
-| `animate-bounce-in`      | Escala com bounce                   | 600ms   |
-| `animate-pulse-slow`     | Pulsa suavemente (skeleton/loading) | 3s loop |
-| `animate-scale-in`       | Escala 0.96 → 1 (japfinance)        | 250ms   |
-| `animate-shimmer`        | Efeito shimmer para skeletons       | 2s loop |
+### 6.1 Botões
 
-### 6.2 Classes utilitárias de hover
+| Classe | Descrição | Aparência |
+|---|---|---|
+| `.btn` | Base de todos os botões | Padding, border-radius, transições |
+| `.btn-primary` | Botão de ação principal | `bg-japhub-gray-dark text-white` |
+| `.btn-secondary` | Botão de ação secundária | `bg-japhub-gray-light` |
+| `.btn-success` | Ação de sucesso/confirmação | Background verde accent-success |
+| `.btn-danger` | Ação destrutiva/exclusão | Background vermelho accent-error |
+| `.btn-info` | Ação informativa | Background azul accent-info |
+| `.btn-warning` | Ação de alerta | Background amarelo warning |
+| `.btn-outline` | Botão com borda | Borda + texto, sem background |
+| `.btn-outline-primary` | Outline com cor primária | Borda japhub-gray-dark |
+| `.btn-ghost` | Botão sem fundo | Transparente, hover com bg sutil |
+| `.btn-gradient` | Botão com gradiente | Gradiente escuro premium |
 
-```css
-.hover-lift      /* translateY(-4px) + sombra ao hover */
-.hover-scale     /* scale(1.02) ao hover, scale(0.98) ao active */
+**Tamanhos:**
+
+| Classe | Descrição |
+|---|---|
+| `.btn-sm` | Botão pequeno (texto menor, padding reduzido) |
+| `.btn-lg` | Botão grande (texto maior, padding aumentado) |
+| `.btn-xl` | Botão extra grande |
+
+```html
+<button class="btn btn-primary">Salvar</button>
+<button class="btn btn-danger btn-sm">Excluir</button>
+<button class="btn btn-ghost">Cancelar</button>
 ```
 
-### 6.3 Transição padrão
+### 6.2 Inputs
 
-Para elementos interativos, usar sempre:
-```tsx
-className="transition-all duration-200"
-// ou para cores apenas:
-className="transition-colors duration-150"
+| Classe | Descrição |
+|---|---|
+| `.input` | Input base — `h-11 rounded-lg border-2`, transições de foco |
+| `.input-success` | Borda verde (campo válido) |
+| `.input-error` | Borda vermelha (campo com erro) |
+| `.input-warning` | Borda amarela (atenção) |
+
+```html
+<input class="input" placeholder="Nome completo" />
+<input class="input input-error" placeholder="Campo obrigatório" />
 ```
 
-### 6.4 Framer Motion (quando usar)
+### 6.3 Cards
 
-Use `motion.*` do Framer Motion apenas para:
-- Componentes do catálogo UI (Button, Modal, Card) — já encapsulado nos componentes
-- Animações de entrada de lista com `staggerChildren`
-- Transições de página com `PageTransition`
+| Classe | Descrição |
+|---|---|
+| `.card` | Card base — `rounded-xl border bg-white shadow-sm` |
+| `.card-elevated` | Card com sombra mais forte |
+| `.card-hover` | Card com efeito hover (lift + shadow) |
+| `.card-interactive` | Card clicável com cursor pointer + hover |
+| `.card-gradient` | Card com borda gradiente |
 
-Não use Framer Motion diretamente em componentes de negócio — prefira as classes CSS acima.
-
----
-
-## 7. Classes Utilitárias CSS
-
-Definidas em `dashboard-app/src/styles/globals.css`. Use estas classes antes de criar estilos inline.
-
-### Botões (`.btn-*`)
-
-```tsx
-// Estrutura de qualquer botão via classes CSS:
-<button className="btn btn-primary btn-sm">Ação</button>
-
-// Variantes disponíveis:
-.btn-primary       // cinza escuro (#3E3F40) — ação principal
-.btn-secondary     // cinza claro — ação secundária
-.btn-success       // verde — confirmar, aprovar
-.btn-danger        // vermelho — excluir, rejeitar
-.btn-info          // azul — informacional
-.btn-warning       // amarelo/âmbar — alerta
-.btn-outline       // borda cinza, fundo transparente
-.btn-outline-primary // borda escura, fundo transparente
-.btn-ghost         // sem borda, sem fundo — ação terciária
-.btn-gradient      // gradiente escuro — destaques especiais
-
-// Tamanhos:
-.btn-sm            // px-3 py-1.5 text-xs
-(padrão)           // px-4 py-2.5 text-sm
-.btn-lg            // px-6 py-3 text-base
-.btn-xl            // px-8 py-4 text-lg
+```html
+<div class="card p-6">Conteúdo do card</div>
+<div class="card card-hover p-6">Card com hover</div>
 ```
 
-**Preferência:** Use o componente `<Button>` de `dashboard-app/src/components/ui/Button.tsx` em vez das classes diretas — ele já inclui estados de loading e animações.
+### 6.4 Formulários
 
-### Inputs (`.input-*`)
+| Classe | Descrição |
+|---|---|
+| `.form-field` | Container de campo (margin-bottom para espaçamento) |
+| `.form-label` | Label do campo — `text-sm font-medium` |
+| `.form-error` | Mensagem de erro — texto vermelho, `text-xs` |
+| `.form-help` | Texto auxiliar — cinza claro, `text-xs` |
+| `.form-required` | Indicador de obrigatório (asterisco vermelho) |
 
-```tsx
-<input className="input" />             // padrão
-<input className="input-success" />     // borda verde (campo válido)
-<input className="input-error" />       // borda vermelha (campo inválido)
-<input className="input-warning" />     // borda âmbar
-```
-
-### Cards (`.card-*`)
-
-```tsx
-<div className="card p-6">...</div>           // card padrão
-<div className="card-elevated p-6">...</div>  // com sombra maior
-<div className="card-hover p-6">...</div>     // com hover lift (clicável)
-<div className="card-interactive p-6">...</div> // hover sutil
-<div className="card-gradient p-6">...</div>  // fundo gradiente escuro
-```
-
-### Formulários (`.form-*`)
-
-```tsx
-<div className="form-field">
-  <label className="form-label">
-    Nome <span className="form-required">*</span>
+```html
+<div class="form-field">
+  <label class="form-label">
+    Email <span class="form-required">*</span>
   </label>
-  <input className="input" />
-  <p className="form-error">Campo obrigatório</p>
-  <p className="form-help">Texto de ajuda</p>
+  <input class="input" type="email" />
+  <span class="form-error">Email inválido</span>
 </div>
 ```
 
-### Sidebar (`.sidebar-*`)
+### 6.5 Tabelas
 
-```tsx
-<nav className="sidebar">
-  <a className="sidebar-item-active">Ativo</a>
-  <a className="sidebar-item-inactive">Inativo</a>
-</nav>
+| Classe | Descrição |
+|---|---|
+| `.table` | Container da tabela |
+| `.table-header` | Cabeçalho da tabela |
+| `.table-header-cell` | Célula do cabeçalho — `font-medium text-sm` |
+| `.table-body` | Corpo da tabela |
+| `.table-row` | Linha da tabela (com hover) |
+| `.table-cell` | Célula de dados |
+
+### 6.6 Badges
+
+| Classe | Descrição |
+|---|---|
+| `.badge` | Badge base — `rounded-full text-xs` inline |
+| `.badge-primary` | Badge com cor principal (cinza escuro) |
+| `.badge-success` | Badge verde |
+| `.badge-warning` | Badge amarelo |
+| `.badge-danger` | Badge vermelho |
+| `.badge-gray` | Badge cinza neutro |
+| `.badge-neutral` | Badge neutro mínimo |
+
+```html
+<span class="badge badge-success">Ativo</span>
+<span class="badge badge-danger">Vencido</span>
 ```
 
-### Badges (`.badge-*`)
+### 6.7 Alertas
 
-```tsx
-<span className="badge badge-success">Aprovado</span>
-<span className="badge badge-danger">Rejeitado</span>
-<span className="badge badge-warning">Pendente</span>
-<span className="badge badge-gray">Rascunho</span>
-<span className="badge badge-primary">Destaque</span>
+| Classe | Descrição |
+|---|---|
+| `.alert` | Alert base — `rounded-lg p-4 border-l-4` |
+| `.alert-success` | Alerta verde (borda esquerda verde, bg verde-50) |
+| `.alert-warning` | Alerta amarelo |
+| `.alert-danger` | Alerta vermelho |
+| `.alert-info` | Alerta azul |
+
+```html
+<div class="alert alert-success">Operação realizada com sucesso!</div>
+<div class="alert alert-danger">Erro ao processar a requisição.</div>
 ```
 
-### Alertas (`.alert-*`)
+### 6.8 Sidebar
 
-```tsx
-<div className="alert alert-success">Operação realizada com sucesso.</div>
-<div className="alert alert-danger">Erro ao processar requisição.</div>
-<div className="alert alert-warning">Atenção: prazo se aproximando.</div>
-<div className="alert alert-info">Informação importante.</div>
-```
+| Classe | Descrição |
+|---|---|
+| `.sidebar` | Container da sidebar — `bg-white border-r` |
+| `.sidebar-item` | Item de menu base |
+| `.sidebar-item-active` | Item selecionado (destaque visual) |
+| `.sidebar-item-inactive` | Item não selecionado |
 
-### Tabela (`.table-*`)
+### 6.9 Stats Cards
 
-```tsx
-<table className="table">
-  <thead className="table-header">
-    <tr><th className="table-header-cell">Coluna</th></tr>
-  </thead>
-  <tbody className="table-body">
-    <tr className="table-row">
-      <td className="table-cell">Valor</td>
-    </tr>
-  </tbody>
-</table>
-```
+| Classe | Descrição |
+|---|---|
+| `.stats-card` | Card de métrica/estatística |
+| `.stats-card-value` | Valor numérico grande |
+| `.stats-card-label` | Label descritivo |
+| `.stats-card-change-positive` | Variação positiva (verde, seta para cima) |
+| `.stats-card-change-negative` | Variação negativa (vermelho, seta para baixo) |
+| `.stats-card-change-neutral` | Variação neutra (cinza) |
 
-### Glassmorphism
+### 6.10 Loading e Empty States
 
-```tsx
-<div className="glass">...</div>        // branco translúcido
-<div className="glass-dark">...</div>   // cinza escuro translúcido
-```
+| Classe | Descrição |
+|---|---|
+| `.loading-spinner` | Spinner de carregamento animado |
+| `.empty-state` | Container de estado vazio centralizado |
+| `.empty-state-icon` | Ícone do empty state (cinza, grande) |
+| `.empty-state-title` | Título do empty state |
+| `.empty-state-description` | Descrição do empty state |
 
-### Estados de foco
+### 6.11 Utilitários Gerais
 
-```tsx
-<button className="focus-ring">...</button>        // ring externo
-<button className="focus-ring-inset">...</button>  // ring interno
-```
+| Classe | Descrição |
+|---|---|
+| `.glass` | Glassmorphism claro — `backdrop-blur bg-white/70` |
+| `.glass-dark` | Glassmorphism escuro — `backdrop-blur bg-black/50` |
+| `.hover-lift` | Hover com elevação (translateY + shadow) |
+| `.hover-scale` | Hover com escala sutil |
+| `.focus-ring` | Focus ring acessível (outline azul) |
+| `.focus-ring-inset` | Focus ring interna |
+| `.scrollbar-hide` | Esconde scrollbar (cross-browser) |
+| `.touch-target` | Área de toque mínima de 44px para mobile |
+| `.safe-area-top` | Padding para safe area superior (notch) |
+| `.safe-area-bottom` | Padding para safe area inferior |
 
-### Utilitários de scrollbar
+**Gradientes:**
 
-```tsx
-<div className="scrollbar-hide">...</div>   // sem scrollbar visível
-<div className="scrollbar-thin">...</div>   // scrollbar fina (japfinance)
-```
+| Classe | Descrição |
+|---|---|
+| `.bg-gradient-primary` | Gradiente escuro (japhub-gray-dark → black) |
+| `.bg-gradient-success` | Gradiente verde |
+| `.bg-gradient-danger` | Gradiente vermelho |
+| `.bg-gradient-info` | Gradiente azul |
 
 ---
 
-## 8. Catálogo de Componentes
+## 7. Componentes UI Existentes
 
-Todos os componentes abaixo existem no projeto e **devem ser reutilizados**. Não crie variantes paralelas.
+Antes de criar um componente novo, **verifique se já existe** em uma das apps. Componentes podem ser reutilizados entre módulos.
 
-### 8.1 Button
+### 7.1 Dashboard-app (`src/components/ui/`)
 
-**Arquivo:** `dashboard-app/src/components/ui/Button.tsx`
+| Componente | Descrição |
+|---|---|
+| `Button` | Botão com variantes, tamanhos e estado de loading |
+| `Badge` | Badge com cores semânticas |
+| `Card` | Card base com variantes |
+| `Modal` | Modal com overlay, título, ações |
+| `SearchBar` | Barra de busca com ícone e debounce |
+| `FilterTabs` | Tabs para filtrar listas |
+| `StatsCard` | Card de métrica com ícone, valor e variação |
+| `EmptyState` | Estado vazio com ícone, título e descrição |
+| `Dropdown` | Menu dropdown posicionado |
+| `SkeletonLoader` | Loader de conteúdo (shimmer) |
+| `Loading` | Spinner de loading simples |
+| `LoadingState` | Estado de loading com mensagem |
+| `EnhancedLoadingSpinner` | Loading spinner avançado com animação |
+| `EnhancedToast` | Toast notification estilizado |
+| `PageTransition` | Wrapper de transição entre páginas (Framer Motion) |
+| `AdvancedSearch` | Busca avançada com filtros múltiplos |
+
+### 7.2 Japfinance-app (`src/components/ui/`)
+
+| Componente | Descrição |
+|---|---|
+| `Button` | Botão com variantes |
+| `Card` | Card base |
+| `SearchBar` | Barra de busca |
+| `FilterTabs` | Tabs de filtro |
+| `StatusBadge` | Badge de status contextual |
+| `Skeleton` | Loader de conteúdo |
+| `LoadingSpinner` | Spinner de loading |
+| `LoadingView` | View completa de loading |
+| `MetricCard` | Card de métrica financeira |
+| `MetricCardSkeleton` | Skeleton do MetricCard |
+| `ChartSkeleton` | Skeleton de gráfico |
+| `EmptyState` | Estado vazio |
+| `Drawer` | Painel lateral deslizante |
+| `OverlayModal` | Modal com overlay e animação |
+| `DateRangePicker` | Seletor de período |
+| `DueDatePill` | Pill de data de vencimento com cor contextual |
+| `FileUpload` | Componente de upload de arquivo |
+| `SearchHelp` | Dicas de busca |
+| `Autocomplete` | Input com sugestões autocomplete |
+| `Tooltip` | Tooltip posicionado |
+| `TypeBadge` | Badge de tipo (receita/despesa) |
+| `AccessDenied` | Tela de acesso negado |
+| `LazyImage` | Imagem com lazy loading e fallback |
+| `CardPagination` | Paginação para listas de cards |
+| `CurrencyInput` | Input formatado para moeda (R$) |
+
+### Equivalência entre Apps
+
+| Funcionalidade | Dashboard-app | Japfinance-app |
+|---|---|---|
+| Modal | `Modal` | `OverlayModal` |
+| Loading | `Loading` / `LoadingState` | `LoadingSpinner` / `LoadingView` |
+| Skeleton | `SkeletonLoader` | `Skeleton` |
+| Badge | `Badge` | `StatusBadge` / `TypeBadge` |
+| Métricas | `StatsCard` | `MetricCard` |
+
+---
+
+## 8. Bibliotecas e Dependências
+
+### Core
+
+| Biblioteca | Versão | Uso |
+|---|---|---|
+| **React** | 18.x | Framework de UI |
+| **Tailwind CSS** | 3.x | Estilização utility-first |
+| **TypeScript** | — | Tipagem estática |
+
+### UI e Animação
+
+| Biblioteca | Uso |
+|---|---|
+| **Framer Motion** | Animações complexas, transições de página, gestos |
+| **Lucide React** | Biblioteca de ícones (SVG, consistente) |
+| **clsx** | Concatenação condicional de classes |
+| **tailwind-merge** | Merge inteligente de classes Tailwind (resolve conflitos) |
+
+### Formulários e Validação
+
+| Biblioteca | Uso |
+|---|---|
+| **React Hook Form** | Gerenciamento de formulários (performático, uncontrolled) |
+
+### Feedback
+
+| Biblioteca | Uso |
+|---|---|
+| **React Hot Toast** | Notificações toast |
+
+### Gráficos e Dados
+
+| Biblioteca | Uso |
+|---|---|
+| **Recharts** | Gráficos (bar, line, pie, area) |
+| **TanStack React Virtual** | Virtualização de listas longas |
+
+### Utilitário Comum: `cn()`
+
+Combina `clsx` + `tailwind-merge` para composição segura de classes:
 
 ```tsx
-import { Button } from '../components/ui'
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
 
-<Button variant="primary" size="md">Salvar</Button>
-<Button variant="success" icon={Check} loading={isSaving}>Aprovar</Button>
-<Button variant="error" icon={Trash2}>Excluir</Button>
-<Button variant="outline" icon={Filter} iconPosition="right">Filtros</Button>
-<Button variant="ghost">Cancelar</Button>
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
 ```
 
-| Prop           | Tipo                                              | Padrão      |
-|----------------|---------------------------------------------------|-------------|
-| `variant`      | `primary` `success` `error` `info` `outline` `ghost` | `primary` |
-| `size`         | `sm` `md` `lg`                                    | `md`        |
-| `loading`      | `boolean`                                         | `false`     |
-| `disabled`     | `boolean`                                         | `false`     |
-| `icon`         | `LucideIcon`                                      | —           |
-| `iconPosition` | `left` `right`                                    | `left`      |
-
-### 8.2 Badge
-
-**Arquivo:** `dashboard-app/src/components/ui/Badge.tsx`
-
+**Uso:**
 ```tsx
-import { Badge } from '../components/ui'
-
-<Badge variant="success">Aprovado</Badge>
-<Badge variant="error" size="sm">Cancelado</Badge>
-<Badge variant="warning" icon={Clock}>Pendente</Badge>
-```
-
-| Prop      | Tipo                                           | Padrão    |
-|-----------|------------------------------------------------|-----------|
-| `variant` | `neutral` `success` `error` `info` `warning`   | `neutral` |
-| `size`    | `sm` `md` `lg`                                 | `md`      |
-| `icon`    | `LucideIcon`                                   | —         |
-
-### 8.3 Card
-
-**Arquivo:** `dashboard-app/src/components/ui/Card.tsx`
-
-```tsx
-import { Card } from '../components/ui'
-
-<Card title="Relatório" icon={BarChart2} variant="neutral" clickable onClick={...}>
-  Conteúdo do card
-</Card>
-```
-
-| Prop       | Tipo                                  | Padrão    |
-|------------|---------------------------------------|-----------|
-| `title`    | `string`                              | —         |
-| `icon`     | `LucideIcon`                          | —         |
-| `variant`  | `neutral` `success` `error` `info`    | `neutral` |
-| `clickable`| `boolean`                             | `false`   |
-
-### 8.4 Modal
-
-**Arquivo:** `dashboard-app/src/components/ui/Modal.tsx`
-
-```tsx
-import { Modal, ConfirmModal } from '../components/ui'
-
-// Modal genérico
-<Modal isOpen={open} onClose={() => setOpen(false)} title="Editar item" size="md">
-  <p>Conteúdo</p>
-</Modal>
-
-// Modal de confirmação
-<ConfirmModal
-  isOpen={open}
-  onClose={() => setOpen(false)}
-  onConfirm={handleDelete}
-  title="Excluir item"
-  message="Esta ação não pode ser desfeita."
-  type="danger"
-/>
-```
-
-| Prop (Modal)  | Tipo                              | Padrão  |
-|---------------|-----------------------------------|---------|
-| `size`        | `sm` `md` `lg` `xl` `full`        | `md`    |
-| `showCloseButton` | `boolean`                     | `true`  |
-
-| Prop (ConfirmModal) | Tipo                          |
-|---------------------|-------------------------------|
-| `type`              | `danger` `warning` `info`     |
-| `onConfirm`         | `() => void`                  |
-
-### 8.5 SearchBar
-
-**Arquivo:** `dashboard-app/src/components/ui/SearchBar.tsx`
-
-```tsx
-import { SearchBar } from '../components/ui'
-
-<SearchBar
-  value={search}
-  onChange={setSearch}
-  placeholder="Buscar formulários..."
-  onClear={() => setSearch('')}
-/>
-```
-
-### 8.6 FilterTabs
-
-**Arquivo:** `dashboard-app/src/components/ui/FilterTabs.tsx`
-
-```tsx
-import { FilterTabs } from '../components/ui'
-
-<FilterTabs
-  tabs={[
-    { id: 'all', label: 'Todos', count: 42 },
-    { id: 'pending', label: 'Pendentes', count: 8, variant: 'warning' },
-    { id: 'approved', label: 'Aprovados', count: 34, variant: 'success' },
-  ]}
-  activeTab={activeTab}
-  onChange={setActiveTab}
-/>
-```
-
-### 8.7 StatsCard
-
-**Arquivo:** `dashboard-app/src/components/ui/StatsCard.tsx`
-
-```tsx
-import { StatsCard } from '../components/ui'
-
-<StatsCard
-  icon={FileText}
-  label="Total de formulários"
-  value={142}
-  variant="neutral"
-  trend="up"
-  trendValue="12%"
-  index={0}
-/>
-```
-
-| Prop        | Tipo                              | Notas                         |
-|-------------|-----------------------------------|-------------------------------|
-| `variant`   | `neutral` `success` `error` `info` | Define a cor do ícone         |
-| `trend`     | `up` `down`                       | Exibe indicador de tendência  |
-| `index`     | `number`                          | Delay de animação de entrada  |
-
-### 8.8 EmptyState
-
-**Arquivo:** `dashboard-app/src/components/ui/EmptyState.tsx`
-
-```tsx
-import { EmptyState } from '../components/ui'
-
-<EmptyState
-  icon={Inbox}
-  title="Nenhum resultado"
-  description="Tente ajustar os filtros ou criar um novo item."
-  action={{ label: 'Criar novo', onClick: handleCreate, icon: Plus }}
-/>
-```
-
-### 8.9 Dropdown / DropdownButton
-
-**Arquivo:** `dashboard-app/src/components/ui/Dropdown.tsx`
-
-```tsx
-import { Dropdown, DropdownButton } from '../components/ui'
-
-// Controlado manualmente
-<Dropdown
-  isOpen={open}
-  onClose={() => setOpen(false)}
-  options={[
-    { value: 'edit', label: 'Editar', icon: Pencil },
-    { value: 'delete', label: 'Excluir', icon: Trash2 },
-  ]}
-  value={selected}
-  onChange={setSelected}
-  trigger={<button>Opções</button>}
-  align="right"
-/>
-
-// Com botão integrado
-<DropdownButton
-  options={options}
-  value={value}
-  onChange={setValue}
-  align="left"
-/>
-```
-
-### 8.10 Skeletons
-
-**Arquivo:** `dashboard-app/src/components/ui/SkeletonLoader.tsx`
-
-```tsx
-import {
-  Skeleton,
-  FormCardSkeleton,
-  FormCardSkeletonGrid,
-  StatsCardSkeleton,
-  StatsCardSkeletonGrid,
-  TableSkeleton,
-  ListSkeleton,
-  ChartSkeleton,
-} from '../components/ui'
-
-// Durante carregamento de lista de formulários:
-{isLoading ? <FormCardSkeletonGrid /> : <FormList />}
-
-// Durante carregamento de tabela:
-{isLoading ? <TableSkeleton rows={10} columns={5} /> : <DataTable />}
-```
-
-### 8.11 Toast / Notificações
-
-**Arquivo compartilhado:** `shared/components/ui/Toast.tsx`
-**Arquivo dashboard:** `dashboard-app/src/components/ui/EnhancedToast.tsx`
-
-```tsx
-// Via hook (preferencial em qualquer app):
-import { useToast } from '@japhub/shared'
-
-const { showToast } = useToast()
-
-showToast({ type: 'success', title: 'Salvo!', message: 'Formulário salvo com sucesso.' })
-showToast({ type: 'error', title: 'Erro', message: 'Não foi possível salvar.' })
-showToast({ type: 'info', title: 'Atenção', message: 'Sua sessão expira em 5 minutos.' })
-```
-
-Tipos disponíveis: `success` · `error` · `warning` · `info`
-
-### 8.12 Drawer (japfinance-app)
-
-**Arquivo:** `japfinance-app/src/components/ui/Drawer.tsx`
-
-```tsx
-import { Drawer } from '../components/ui'
-
-<Drawer
-  isOpen={open}
-  onClose={() => setOpen(false)}
-  title="Detalhes da solicitação"
-  side="right"
-  size="lg"
-  footer={<Button onClick={handleSave}>Salvar</Button>}
->
-  Conteúdo
-</Drawer>
-```
-
-| Prop    | Tipo                    | Padrão  |
-|---------|-------------------------|---------|
-| `side`  | `left` `right`          | `right` |
-| `size`  | `sm` `md` `lg` `xl`     | `md`    |
-
-### 8.13 Tooltip (japfinance-app)
-
-**Arquivo:** `japfinance-app/src/components/ui/Tooltip.tsx`
-
-```tsx
-import { Tooltip } from '../components/ui'
-
-<Tooltip content="Clique para ver detalhes" position="top">
-  <button>Info</button>
-</Tooltip>
-```
-
-Posições: `top` · `bottom` · `left` · `right`
-
-### 8.14 DueDatePill (japfinance-app)
-
-**Arquivo:** `japfinance-app/src/components/ui/DueDatePill.tsx`
-
-Exibe data de vencimento com cores automáticas:
-- Vermelho: atrasado
-- Âmbar: vence em breve
-- Verde: prazo confortável
-
-```tsx
-<DueDatePill date={dueDate} paymentMethod={PaymentMethod.BOLETO} />
-```
-
-### 8.15 DateRangePicker (japfinance-app)
-
-**Arquivo:** `japfinance-app/src/components/ui/DateRangePicker.tsx`
-
-```tsx
-<DateRangePicker
-  dueDateRange={dueDateRange}
-  createdDateRange={createdDateRange}
-  onDueDateRangeChange={setDueDateRange}
-  onCreatedDateRangeChange={setCreatedDateRange}
-/>
+<div className={cn(
+  'card p-6',
+  isActive && 'border-accent-success',
+  className
+)}>
 ```
 
 ---
 
 ## 9. Padrões de Layout
 
-### 9.1 Estrutura de página (dashboard-app)
+### 9.1 Estrutura de Página
 
 ```
-┌─────────────────────────────────────────┐
-│  Sidebar (w-64)  │  Conteúdo principal  │
-│  bg-white        │  bg-japhub-gray-light│
-│  border-r        │  flex-1              │
-│                  │  overflow-y-auto     │
-└─────────────────────────────────────────┘
+┌──────────────────────────────────────────────────┐
+│  Sidebar (bg-white, border-r)  │  Conteúdo       │
+│  ┌──────────────────────────┐  │  ┌────────────┐ │
+│  │  Logo                    │  │  │  Header    │ │
+│  │  Nav Items               │  │  │  (título)  │ │
+│  │  ...                     │  │  ├────────────┤ │
+│  │                          │  │  │            │ │
+│  │                          │  │  │  Body      │ │
+│  │                          │  │  │  (content) │ │
+│  │                          │  │  │            │ │
+│  └──────────────────────────┘  │  └────────────┘ │
+└──────────────────────────────────────────────────┘
+         bg-japhub-gray-light (body inteiro)
 ```
 
-```tsx
-// Estrutura típica de página
-<div className="flex h-screen bg-japhub-gray-light">
-  <Sidebar />
-  <main className="flex-1 overflow-y-auto">
-    <div className="p-6 space-y-6">
-      {/* Header da página */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-japhub-black">Título</h1>
-          <p className="text-sm text-japhub-gray-medium mt-1">Subtítulo ou breadcrumb</p>
-        </div>
-        <Button variant="primary" icon={Plus}>Nova ação</Button>
-      </div>
+### 9.2 Tokens de Layout
 
-      {/* Stats (quando aplicável) */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <StatsCard ... />
-      </div>
+| Elemento | Classes |
+|---|---|
+| **Body** | `bg-japhub-gray-light min-h-screen` |
+| **Sidebar** | `bg-white border-r border-gray-200` |
+| **Card** | `bg-white rounded-xl border border-gray-200 shadow-sm` |
+| **Modal overlay** | `bg-black/50 backdrop-blur-sm` |
+| **Modal container** | `bg-white rounded-xl shadow-soft-lg` |
 
-      {/* Filtros */}
-      <div className="flex items-center gap-3">
-        <SearchBar ... />
-        <FilterTabs ... />
-      </div>
+### 9.3 Espaçamento de Página
 
-      {/* Conteúdo principal */}
-      <div className="card">
-        ...
-      </div>
-    </div>
-  </main>
+| Padrão | Uso |
+|---|---|
+| `space-y-6` | Espaçamento padrão entre seções de uma página |
+| `space-y-8` | Espaçamento maior para páginas com menos seções |
+| `p-6` | Padding interno de cards e containers |
+| `gap-4` | Gap em grids de cards |
+| `gap-6` | Gap em grids com mais respiro |
+
+### 9.4 Grid de Cards
+
+```html
+<!-- Grid responsivo padrão -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+  <div class="card p-6">Card 1</div>
+  <div class="card p-6">Card 2</div>
+  <div class="card p-6">Card 3</div>
+</div>
+
+<!-- Grid de métricas (4 colunas em tela grande) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+  <StatsCard />
+  <StatsCard />
+  <StatsCard />
+  <StatsCard />
 </div>
 ```
 
-### 9.2 Estrutura de página (japfinance-app)
+### 9.5 Modais
 
+| App | Componente | Uso |
+|---|---|---|
+| Dashboard | `Modal` | Modais simples com título e ações |
+| Japfinance | `OverlayModal` | Modais com overlay animado, mais flexível |
+
+**Estrutura do modal:**
 ```tsx
-// Usa FinanceLayout + TablePageLayout
-import { FinanceLayout, TablePageLayout } from '../components/layout'
-
-<FinanceLayout>
-  <TablePageLayout title="Contas a Pagar" actions={<Button>Nova</Button>}>
-    ...
-  </TablePageLayout>
-</FinanceLayout>
-```
-
-### 9.3 Grid de cards
-
-```tsx
-// Grid responsivo padrão:
-<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-  {items.map(item => <Card key={item.id} ... />)}
-</div>
-```
-
-### 9.4 Loading de página
-
-Sempre mostrar skeleton ao carregar, nunca spinner de página inteira (a menos que seja transição de rota):
-
-```tsx
-if (isLoading) return <FormCardSkeletonGrid />
-if (isError) return <EmptyState icon={AlertCircle} title="Erro ao carregar" ... />
-if (!data?.length) return <EmptyState icon={Inbox} title="Nenhum item" ... />
-return <ConteudoReal />
+<Modal isOpen={open} onClose={close} title="Título">
+  <div class="space-y-4">
+    {/* conteúdo */}
+  </div>
+  <div class="flex justify-end gap-3 mt-6">
+    <button class="btn btn-ghost" onClick={close}>Cancelar</button>
+    <button class="btn btn-primary">Confirmar</button>
+  </div>
+</Modal>
 ```
 
 ---
 
 ## 10. Padrões de Formulário
 
-### 10.1 Estrutura padrão
+### 10.1 Estrutura com React Hook Form
 
 ```tsx
-<form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-  <div className="form-field">
-    <label className="form-label">
-      Nome <span className="form-required">*</span>
-    </label>
-    <input
-      {...register('name', { required: 'Campo obrigatório' })}
-      className={errors.name ? 'input-error' : 'input'}
-      placeholder="Digite o nome..."
-    />
-    {errors.name && (
-      <p className="form-error">
-        <AlertCircle className="w-3.5 h-3.5" />
-        {errors.name.message}
-      </p>
-    )}
-  </div>
+import { useForm } from 'react-hook-form';
+import { AlertCircle } from 'lucide-react';
 
-  <div className="flex items-center gap-3 pt-2">
-    <Button type="button" variant="ghost" onClick={onCancel}>Cancelar</Button>
-    <Button type="submit" variant="primary" loading={isSubmitting}>Salvar</Button>
-  </div>
-</form>
+interface FormData {
+  nome: string;
+  email: string;
+}
+
+function MeuFormulario() {
+  const { register, handleSubmit, formState: { errors } } = useForm<FormData>();
+
+  const onSubmit = (data: FormData) => {
+    // processar dados
+  };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <div className="form-field">
+        <label className="form-label">
+          Nome <span className="form-required">*</span>
+        </label>
+        <input
+          className={cn('input', errors.nome && 'input-error')}
+          {...register('nome', { required: 'Nome é obrigatório' })}
+        />
+        {errors.nome && (
+          <span className="form-error flex items-center gap-1">
+            <AlertCircle className="w-3 h-3" />
+            {errors.nome.message}
+          </span>
+        )}
+      </div>
+
+      <div className="form-field">
+        <label className="form-label">Email</label>
+        <input
+          className="input"
+          type="email"
+          {...register('email')}
+        />
+        <span className="form-help">Opcional</span>
+      </div>
+
+      <div className="flex justify-end gap-3">
+        <button type="button" className="btn btn-ghost">Cancelar</button>
+        <button type="submit" className="btn btn-primary">Salvar</button>
+      </div>
+    </form>
+  );
+}
 ```
 
-### 10.2 Regras
+### 10.2 Regras de Formulário
 
-- Use sempre **React Hook Form** — já é dependência de todos os apps
-- Validação inline com `form-error`, nunca alert/toast isolado para erros de campo
-- Botão de submit com `loading={isSubmitting}` — não desabilitar manualmente
-- Ações do formulário: cancelar (ghost) à esquerda, confirmar (primary) à direita
+| Regra | Implementação |
+|---|---|
+| Gerenciamento de estado | Sempre usar `React Hook Form` com `useForm` |
+| Validação | Inline via `register` com mensagens em português |
+| Feedback visual | Classes `input-error`, `input-success` no input |
+| Mensagem de erro | `.form-error` com ícone `AlertCircle` do Lucide |
+| Labels | `.form-label` — sempre visível, nunca apenas placeholder |
+| Campos obrigatórios | `.form-required` (asterisco vermelho) junto ao label |
+| Texto auxiliar | `.form-help` abaixo do input quando necessário |
+| Botões de ação | Alinhados à direita (`flex justify-end gap-3`) |
+| Ordem dos botões | Cancelar (ghost) → Ação principal (primary) |
 
 ---
 
-## 11. Padrões de Tabela
+## 11. Do's and Don'ts
 
-### 11.1 Tabela simples (HTML)
+### DO (Faça)
 
-```tsx
-<div className="card overflow-hidden">
-  <table className="table">
-    <thead className="table-header">
-      <tr>
-        <th className="table-header-cell">Nome</th>
-        <th className="table-header-cell">Status</th>
-        <th className="table-header-cell">Data</th>
-      </tr>
-    </thead>
-    <tbody className="table-body">
-      {items.map(item => (
-        <tr key={item.id} className="table-row">
-          <td className="table-cell">{item.name}</td>
-          <td className="table-cell">
-            <Badge variant={item.status === 'active' ? 'success' : 'neutral'}>
-              {item.statusLabel}
-            </Badge>
-          </td>
-          <td className="table-cell text-japhub-gray-medium">{item.date}</td>
-        </tr>
-      ))}
-    </tbody>
-  </table>
-</div>
-```
+| Prática | Motivo |
+|---|---|
+| Usar tokens `japhub-*` para cores base (95% do design) | Mantém a identidade grayscale da Japurá Pneus |
+| Usar acentos contextuais **apenas** para feedback (5%) | Cores de acento indicam estados, não decoram a UI |
+| Usar componentes existentes antes de criar novos | Evita duplicação, mantém consistência |
+| Manter a identidade grayscale | Identidade da marca |
+| Usar **Lucide React** para ícones | Biblioteca padrão, SVG otimizado, consistente |
+| Usar **Framer Motion** para animações complexas | Animações performáticas e declarativas |
+| Usar **React Hook Form** para formulários | Performático (uncontrolled), API simples |
+| Manter `rounded-xl` para cards | Padrão visual do JapHub |
+| Manter `rounded-lg` para inputs e botões | Padrão visual do JapHub |
+| Implementar estados de loading (Skeleton) | UX profissional, evita layout shift |
+| Implementar empty states | Orienta o usuário quando não há dados |
+| Usar `cn()` (clsx + tailwind-merge) para classes | Composição segura sem conflitos |
+| Usar **React Hot Toast** para notificações | Feedback visual não intrusivo |
+| Usar tokens de espaçamento Tailwind (`p-4`, `gap-6`, etc.) | Consistência e responsividade |
 
-### 11.2 DataGrid avançado
+### DON'T (Não faça)
 
-Para tabelas com edição inline, virtualização, ordenação e filtros avançados, use o componente `DataGridV2`:
-
-```tsx
-import { DataGridV2 } from '../components/table-v2'
-```
-
-Disponível apenas no `dashboard-app`. Consulte `dashboard-app/src/components/table-v2/` para documentação detalhada.
+| Prática | Motivo |
+|---|---|
+| Usar cores de acento como cores principais de UI | Quebra a identidade grayscale |
+| Criar novos componentes se já existe equivalente | Fragmenta o design system |
+| Usar cores fora da paleta definida | Inconsistência visual |
+| Usar outras bibliotecas de ícones | Múltiplas libs = inconsistência + bundle maior |
+| Usar `px` fixo para espaçamento | Usar tokens Tailwind para responsividade |
+| Esquecer estados de loading (Skeleton) | UX pobre, layout shift |
+| Esquecer empty states | Usuário fica perdido sem dados |
+| Usar `alert()` ou `confirm()` nativos | Quebra a experiência; usar Modal + Toast |
+| Criar CSS customizado sem necessidade | Tailwind + classes utilitárias cobrem 99% dos casos |
+| Hardcodar cores em hex no JSX | Usar sempre os tokens definidos |
+| Ignorar responsividade | Grid system e breakpoints Tailwind são obrigatórios |
+| Criar animações com CSS puro complexo | Usar Framer Motion ou as classes `animate-*` |
 
 ---
 
-## 12. Do's and Don'ts
+## 12. Referência Rápida para Novos Módulos
 
-### Cores
+### Checklist de Criação de Módulo
 
-| ✅ Fazer | ❌ Não fazer |
-|----------|-------------|
-| Usar tokens `japhub-*` e `accent-*` | Usar hex hardcoded: `#3E3F40` |
-| Usar `accent-success` apenas para aprovação/sucesso | Usar verde como cor decorativa |
-| Manter 95% da interface em cinzas | Adicionar cores de marca novas sem aprovação |
-| Usar gradientes apenas em elementos de destaque | Abusar de gradientes em cards comuns |
+```
+□ Usar bg-japhub-gray-light como background da página
+□ Cards com bg-white rounded-xl border border-gray-200 shadow-sm
+□ Tipografia com Inter (font-sans)
+□ Ícones com Lucide React
+□ Formulários com React Hook Form
+□ Notificações com React Hot Toast
+□ Animações com classes animate-* ou Framer Motion
+□ Estado de loading com Skeleton/Loading
+□ Empty states com EmptyState
+□ Responsividade testada (mobile → desktop)
+□ Classes utilitárias do globals.css (btn, input, card, badge, etc.)
+□ Cores: 95% grayscale (japhub-*), 5% acentos para feedback
+```
 
-### Tipografia
+### Template de Página
 
-| ✅ Fazer | ❌ Não fazer |
-|----------|-------------|
-| Usar Inter para todo o texto de UI | Importar outras fontes sem necessidade |
-| Seguir a hierarquia h1→h4 definida | Usar `text-2xl font-medium` em título principal |
-| Reservar headings para OldSansBlack (futura) | Usar `font-black` do Inter como substituto permanente |
+```tsx
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Plus, Search } from 'lucide-react';
+import toast from 'react-hot-toast';
 
-### Componentes
+export default function MinhaPage() {
+  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState([]);
 
-| ✅ Fazer | ❌ Não fazer |
-|----------|-------------|
-| Reutilizar `Button`, `Badge`, `Modal` do catálogo | Criar `MyButton.tsx` com estilos similares |
-| Usar `EmptyState` para listas vazias | Escrever `<p>Nenhum resultado</p>` inline |
-| Usar `SkeletonLoader` durante carregamento | Usar `loading && <div>Carregando...</div>` |
-| Mostrar `ConfirmModal` para ações destrutivas | Usar `window.confirm()` |
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <SkeletonLoader />
+      </div>
+    );
+  }
 
-### Layout
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        icon={Search}
+        title="Nenhum item encontrado"
+        description="Comece adicionando um novo item."
+      />
+    );
+  }
 
-| ✅ Fazer | ❌ Não fazer |
-|----------|-------------|
-| Seguir a estrutura de página com `space-y-6` | Misturar `margin` e `padding` arbitrários |
-| Usar `gap-4` em grids de cards | Usar `mr-4` em todos os filhos |
-| Envolver páginas com `overflow-y-auto` no main | Deixar scroll no `body` |
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="space-y-6"
+    >
+      {/* Header da página */}
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-japhub-black">
+          Minha Página
+        </h1>
+        <button className="btn btn-primary flex items-center gap-2">
+          <Plus className="w-4 h-4" />
+          Novo Item
+        </button>
+      </div>
 
-### Interação
+      {/* Grid de cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {items.map(item => (
+          <div key={item.id} className="card card-hover p-6">
+            {/* conteúdo do card */}
+          </div>
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+```
 
-| ✅ Fazer | ❌ Não fazer |
-|----------|-------------|
-| Usar `transition-all duration-200` em hover | Sem transição em elementos clicáveis |
-| Usar `active:scale-95` em botões interativos | Animações de bounce em tabelas |
-| Toast para feedback de ação do usuário | Alert/confirm nativo do browser |
+### Mapa de Decisão de Componentes
+
+```
+Preciso de um botão?
+  → Usar classe .btn + variante (.btn-primary, .btn-ghost, etc.)
+  → Ou componente <Button> se disponível
+
+Preciso mostrar status?
+  → Badge (.badge-success, .badge-danger, etc.)
+  → Ou componente <StatusBadge> / <Badge>
+
+Preciso de um modal?
+  → Dashboard: <Modal>
+  → Japfinance: <OverlayModal>
+
+Preciso exibir métricas?
+  → Dashboard: <StatsCard>
+  → Japfinance: <MetricCard>
+
+Preciso de loading?
+  → Conteúdo: <SkeletonLoader> / <Skeleton>
+  → Página inteira: <LoadingState> / <LoadingView>
+  → Spinner: <Loading> / <LoadingSpinner>
+
+Preciso notificar o usuário?
+  → Sucesso/erro pontuais: toast.success() / toast.error()
+  → Alerta persistente na tela: .alert + variante
+
+Preciso de um formulário?
+  → React Hook Form + classes .input, .form-field, .form-label, .form-error
+
+Preciso de um ícone?
+  → import { NomeDoIcone } from 'lucide-react'
+
+Preciso de uma animação?
+  → Simples: classes animate-* (fade-in, slide-up, etc.)
+  → Complexa: Framer Motion (<motion.div>)
+```
 
 ---
 
-*Última atualização: Fev 2026 — Manual de Identidade Visual Japurá Pneus 2025*
+> **Mantenha este documento atualizado** conforme novos componentes e padrões forem criados.
+> Qualquer dúvida, consulte os arquivos `globals.css` e `tailwind.config.js` de cada app.

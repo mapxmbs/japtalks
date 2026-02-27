@@ -1486,12 +1486,7 @@ export const PaymentRequestsPage = () => {
   });
 
   const handleFilesUploaded = (files: UploadedFile[]) => {
-    // Mesclar novos arquivos com os existentes, evitando duplicatas
-    setUploadedFiles((prevFiles) => {
-      const existingIds = new Set(prevFiles.map(f => f.id));
-      const newFiles = files.filter(f => !existingIds.has(f.id));
-      return [...prevFiles, ...newFiles];
-    });
+    setUploadedFiles(files);
   };
 
   const emptyDescription = useMemo(() => {

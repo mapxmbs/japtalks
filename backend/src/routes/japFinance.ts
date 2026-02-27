@@ -535,9 +535,28 @@ router.post('/requests/:id/schedule', requireModulePermission('jappay', 'canExec
       schedule: serializeBigInt(result.schedule)
     });
   } catch (error: any) {
-    logger.error('Erro ao programar pagamento:', error);
-    const message = error?.message ?? 'Erro interno ao programar pagamento';
-    return res.status(message.includes('não encontrada') ? 404 : 500).json({
+    logger.error('Erro ao programar pagamento:', {
+      message: error?.message,
+      code: error?.code,
+      meta: error?.meta,
+      requestId: req.params['id'],
+      stack: error?.stack?.substring(0, 500),
+    });
+
+    let message = error?.message ?? 'Erro interno ao programar pagamento';
+    let statusCode = 500;
+
+    if (message.includes('não encontrada')) {
+      statusCode = 404;
+    } else if (message.includes('já foram pagas') || message.includes('Faltam dados')) {
+      statusCode = 400;
+    } else if (error?.code === 'P2028' || message.includes('Transaction')) {
+      message = 'Erro de timeout ao programar pagamento. Por favor, tente novamente.';
+    } else if (error?.code?.startsWith('P')) {
+      message = `Erro ao salvar dados do pagamento (${error.code}). Por favor, tente novamente.`;
+    }
+
+    return res.status(statusCode).json({
       success: false,
       message
     });

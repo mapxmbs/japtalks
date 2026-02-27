@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
-import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers, Printer, Edit, Save, Clipboard } from 'lucide-react';
+import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers, Printer, Edit, Save, Clipboard, Trash2 } from 'lucide-react';
 import { PaymentRequest, FileAttachment } from '../../services/types';
 import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
@@ -9,6 +9,7 @@ import { formatCurrencyBRL, formatCNPJ, formatCPF, getDueDateLabel, formatDateLo
 import { filesApi, japFinanceApi } from '../../services/japFinanceApi';
 import toast from 'react-hot-toast';
 import { getBudgetStatusStyle, getComplianceStatusStyle, getDisplayStatus } from '../../utils/status';
+import { getUser } from '@japhub/shared';
 
 interface PaymentRequestDetailsModalProps {
   request: PaymentRequest | null;
@@ -145,6 +146,14 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
   const [imageThumbnails, setImageThumbnails] = useState<Record<string, string>>({});
   const [previewingImage, setPreviewingImage] = useState<string | null>(null);
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
+  const [deletingFileId, setDeletingFileId] = useState<string | null>(null);
+  const [confirmDeleteFileId, setConfirmDeleteFileId] = useState<string | null>(null);
+  
+  const currentUser = useMemo(() => getUser(), []);
+  const isRequester = currentUser?.id && request?.requesterId && currentUser.id === request.requesterId;
+  
+  const STATUSES_BLOCK_DELETE = ['COMPLIANCE_APPROVED', 'AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
+  const canDeleteAttachments = isRequester && request?.status && !STATUSES_BLOCK_DELETE.includes(request.status);
   
   // Estados para edição de vencimentos
   const [isEditingDueDates, setIsEditingDueDates] = useState(false);
@@ -557,6 +566,23 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     } catch (error: any) {
       console.error('Erro ao carregar preview:', error);
       toast.error('Não foi possível visualizar a imagem');
+    }
+  };
+
+  const handleDeleteAttachment = async (fileId: string) => {
+    try {
+      setDeletingFileId(fileId);
+      await filesApi.deleteFile(fileId);
+      setAttachments((prev) => prev.filter((f) => f.id !== fileId));
+      setConfirmDeleteFileId(null);
+      toast.success('Anexo excluído com sucesso');
+      loadAttachments();
+    } catch (error: any) {
+      console.error('Erro ao excluir anexo:', error);
+      const msg = error?.response?.data?.message || error?.message || 'Erro ao excluir anexo';
+      toast.error(msg);
+    } finally {
+      setDeletingFileId(null);
     }
   };
 
@@ -2217,42 +2243,84 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       </div>
                       
                       {/* Botões de Ação */}
-                      <div className="flex items-center gap-2">
-                        {isImage && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handlePreviewImage(file.id)}
-                            className="flex-1 border-info-200 text-info-700 hover:bg-info-50 hover:border-info-300"
-                          >
-                            <Eye className="h-4 w-4 mr-1.5" />
-                            Visualizar
-                          </Button>
-                        )}
-                        <Button
-                          variant={isImage ? "outline" : "primary"}
-                          size="sm"
-                          onClick={() => handleDownload(file.id, fileName)}
-                          disabled={isDownloading}
-                          className={`${isImage ? 'flex-1' : 'w-full'} ${
-                            isImage 
-                              ? 'border-info-200 text-info-700 hover:bg-info-50 hover:border-info-300' 
-                              : 'bg-info-600 hover:bg-info-700'
-                          }`}
-                        >
-                          {isDownloading ? (
-                            <>
-                              <div className="mr-1.5 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                              Baixando...
-                            </>
-                          ) : (
-                            <>
-                              <Download className="h-4 w-4 mr-1.5" />
-                              Baixar
-                            </>
+                      {confirmDeleteFileId === file.id ? (
+                        <div className="space-y-2">
+                          <p className="text-xs text-red-600 font-medium text-center">Excluir este anexo?</p>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setConfirmDeleteFileId(null)}
+                              disabled={deletingFileId === file.id}
+                              className="flex-1"
+                            >
+                              Cancelar
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleDeleteAttachment(file.id)}
+                              disabled={deletingFileId === file.id}
+                              className="flex-1 border-red-300 text-red-600 hover:bg-red-50 hover:border-red-400"
+                            >
+                              {deletingFileId === file.id ? (
+                                <div className="mr-1.5 h-4 w-4 animate-spin rounded-full border-2 border-red-400 border-t-transparent" />
+                              ) : (
+                                <Trash2 className="h-4 w-4 mr-1" />
+                              )}
+                              Excluir
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          {isImage && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handlePreviewImage(file.id)}
+                              className="flex-1 border-info-200 text-info-700 hover:bg-info-50 hover:border-info-300"
+                            >
+                              <Eye className="h-4 w-4 mr-1.5" />
+                              Visualizar
+                            </Button>
                           )}
-                        </Button>
-                      </div>
+                          <Button
+                            variant={isImage ? "outline" : "primary"}
+                            size="sm"
+                            onClick={() => handleDownload(file.id, fileName)}
+                            disabled={isDownloading}
+                            className={`${isImage ? 'flex-1' : 'flex-1'} ${
+                              isImage 
+                                ? 'border-info-200 text-info-700 hover:bg-info-50 hover:border-info-300' 
+                                : 'bg-info-600 hover:bg-info-700'
+                            }`}
+                          >
+                            {isDownloading ? (
+                              <>
+                                <div className="mr-1.5 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                                Baixando...
+                              </>
+                            ) : (
+                              <>
+                                <Download className="h-4 w-4 mr-1.5" />
+                                Baixar
+                              </>
+                            )}
+                          </Button>
+                          {canDeleteAttachments && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setConfirmDeleteFileId(file.id)}
+                              className="flex-shrink-0 border-red-200 text-red-500 hover:bg-red-50 hover:border-red-300 px-2.5"
+                              title="Excluir anexo"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      )}
                     </div>
                     
                     {/* Efeito de Hover */}
