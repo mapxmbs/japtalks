@@ -205,7 +205,7 @@ export const InboxPage: React.FC = () => {
       )
     } catch (error: any) {
       if (error.message?.includes('permissão') || error.message?.includes('aprovadores')) {
-        showError({ message: error.message, type: 'error' })
+        showError({ message: error.message, type: 'error' } as any)
       } else {
         showError(error as any)
       }
@@ -225,7 +225,7 @@ export const InboxPage: React.FC = () => {
       )
     } catch (error: any) {
       if (error.message?.includes('permissão') || error.message?.includes('aprovadores')) {
-        showError({ message: error.message, type: 'error' })
+        showError({ message: error.message, type: 'error' } as any)
       } else {
         showError(error as any)
       }
@@ -279,7 +279,7 @@ export const InboxPage: React.FC = () => {
   const executeBulkAction = useCallback(async (approve: boolean, comment?: string) => {
     const toProcess = submissions.filter((s) => selectedIds.has(s.id) && requiresApproval(s.form))
     if (toProcess.length === 0) {
-      showError({ message: 'Nenhuma das submissões selecionadas requer aprovação', type: 'warning' })
+      showError({ message: 'Nenhuma das submissões selecionadas requer aprovação', type: 'warning' } as any)
       return
     }
 

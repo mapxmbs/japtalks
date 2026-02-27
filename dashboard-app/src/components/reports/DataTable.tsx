@@ -211,7 +211,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                 </td>
                 <td className="table-cell">
                   <div className="text-sm text-gray-900">
-                    {formatDate(submission.submittedAt)}
+                    {formatDate(submission.submittedAt || '')}
                   </div>
                 </td>
                 <td className="table-cell">

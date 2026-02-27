@@ -52,7 +52,7 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({ formId, formFi
       // Verificar se há integração Slack OAuth sem token
       const hasSlackOAuthWithoutToken = data.some(integration => {
         if (integration.type === 'slack') {
-          const config = integration.config as SlackIntegrationConfig;
+          const config = integration.config as any;
           return config.authMethod === 'oauth' && !config.botToken;
         }
         return false;
@@ -148,7 +148,7 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({ formId, formFi
           // Verificar se há integração Slack OAuth sem token
           const hasSlackOAuthWithoutToken = integrations.some(integration => {
             if (integration.type === 'slack') {
-              const config = integration.config as SlackIntegrationConfig;
+              const config = integration.config as any;
               return config.authMethod === 'oauth' && !config.botToken;
             }
             return false;
@@ -368,19 +368,19 @@ const IntegrationCard: React.FC<IntegrationCardProps> = ({
             
             {integration.type === 'slack' && (
               <div className="text-sm text-gray-600 space-y-1">
-                <p><strong>Método:</strong> {(config as SlackIntegrationConfig).authMethod === 'oauth' ? 'OAuth Bot Token' : 'Webhook'}</p>
-                {(config as SlackIntegrationConfig).authMethod === 'oauth' ? (
+                <p><strong>Método:</strong> {(config as any).authMethod === 'oauth' ? 'OAuth Bot Token' : 'Webhook'}</p>
+                {(config as any).authMethod === 'oauth' ? (
                   <>
-                    <p><strong>Workspace:</strong> {(config as SlackIntegrationConfig).teamName || 'Não configurado'}</p>
-                    <p><strong>Bot Token:</strong> {(config as SlackIntegrationConfig).botToken ? 'Configurado' : 'Não configurado'}</p>
+                    <p><strong>Workspace:</strong> {(config as any).teamName || 'Não configurado'}</p>
+                    <p><strong>Bot Token:</strong> {(config as any).botToken ? 'Configurado' : 'Não configurado'}</p>
                   </>
                 ) : (
-                  <p><strong>Webhook URL:</strong> {(config as SlackIntegrationConfig).webhookUrl ? 'Configurado' : 'Não configurado'}</p>
+                  <p><strong>Webhook URL:</strong> {(config as any).webhookUrl ? 'Configurado' : 'Não configurado'}</p>
                 )}
-                {(config as SlackIntegrationConfig).channel && (
-                  <p><strong>Canal:</strong> {(config as SlackIntegrationConfig).channel}</p>
+                {(config as any).channel && (
+                  <p><strong>Canal:</strong> {(config as any).channel}</p>
                 )}
-                <p><strong>Eventos:</strong> {(config as SlackIntegrationConfig).events?.join(', ') || 'Nenhum'}</p>
+                <p><strong>Eventos:</strong> {(config as any).events?.join(', ') || 'Nenhum'}</p>
               </div>
             )}
             

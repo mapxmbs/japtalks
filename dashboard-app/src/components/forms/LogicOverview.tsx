@@ -83,7 +83,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
               a.type === newAction.type && a.targetField === newAction.targetField && a.value === newAction.value
             );
             if (!exists) {
-              existing.actions.push(newAction);
+              existing.actions.push(newAction as any);
               if (!existing.targetFields.includes(newAction.targetField)) {
                 existing.targetFields.push(newAction.targetField);
               }
@@ -92,7 +92,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
         } else {
           conditionsMap.set(conditionKey, {
             id: `condition_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-            rules, logic, actions: [...actions],
+            rules, logic, actions: [...actions] as any,
             targetFields: actions.map(a => a.targetField)
           });
         }
@@ -189,7 +189,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
       const target = fields.find(f => f.id === targetId) || fields.find(f => f.name === targetId);
       if (target) {
         onUpdateField(target.id, {
-          conditional: { rules: condition.rules, logic: condition.logic, actions }
+          conditional: { rules: condition.rules as any, logic: condition.logic, actions: actions as any }
         });
       }
     });
@@ -443,7 +443,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
         isOpen={showAddModal}
         onClose={() => { setShowAddModal(false); setEditingCondition(null); }}
         fields={fields}
-        onAddCondition={handleAddCondition}
+        onAddCondition={handleAddCondition as any}
         editingCondition={editingCondition}
       />
     </div>

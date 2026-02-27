@@ -289,8 +289,8 @@ export const SharedFormTableV2Page: React.FC = () => {
           onCellChange={handleCellChange}
           searchText={searchText}
           filters={filters}
-          sort={sort}
-          onSortChange={setSort}
+          sorts={sort ? [sort] : []}
+          onSortsChange={(sorts) => setSort(sorts[0] ?? null)}
         />
       </div>
     </div>
