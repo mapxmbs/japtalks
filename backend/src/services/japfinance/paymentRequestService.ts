@@ -519,7 +519,7 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
   if ('status' in filters && filters.status) {
     const statuses = buildStatusArray(filters.status as any);
     if (statuses) {
-      where.status = { in: statuses };
+      where.status = { in: statuses as any };
     }
   }
 
@@ -1044,7 +1044,7 @@ export class JAPFinanceService {
           orderBy = { costCenter: direction };
           break;
         case 'lastPaidAt':
-          orderBy = { lastPaidAt: direction };
+          orderBy = { lastPaidAt: direction } as Prisma.PaymentRequestOrderByWithRelationInput;
           break;
         default:
           // Manter default
@@ -1427,10 +1427,15 @@ export class JAPFinanceService {
       const isFiscalJapura = departmentName ? normalizeDepartmentName(departmentName).includes('FISCAL') && normalizeDepartmentName(departmentName).includes('JAPURA') : false;
       const isFiscalMSM = departmentName ? normalizeDepartmentName(departmentName).includes('FISCAL') && normalizeDepartmentName(departmentName).includes('MSM') : false;
       
-      // Para SUPPLIER nos departamentos Fiscal Japurá ou Fiscal MSM, fornecedor e CNPJ são opcionais
+      // Verificar se é departamento DP Japurá ou DP MSM (fornecedor, CNPJ e número do documento são opcionais)
+      const departmentNormalizedForDP = departmentName ? normalizeDepartmentName(departmentName) : '';
+      const isDPJapuraGlobal = departmentNormalizedForDP.includes('DP') && departmentNormalizedForDP.includes('JAPURA');
+      const isDPMSMGlobal = departmentNormalizedForDP.includes('DP') && departmentNormalizedForDP.includes('MSM');
+      
+      // Para SUPPLIER nos departamentos Fiscal Japurá/MSM ou DP Japurá/MSM, fornecedor, CNPJ e número do documento são opcionais
       // Verificar outros casos onde fornecedor e CNPJ são obrigatórios
       // Rascunhos não precisam de validação de fornecedor/CNPJ
-      if (!isDraft && data.requestType === 'SUPPLIER' && !isFiscalJapura && !isFiscalMSM) {
+      if (!isDraft && data.requestType === 'SUPPLIER' && !isFiscalJapura && !isFiscalMSM && !isDPJapuraGlobal && !isDPMSMGlobal) {
         // Verificar se é EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, RPA, ISS, ou IMPOSTOS FEDERAIS/FGTS nos departamentos DP permitidos
         const itemNormalized = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
         const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
@@ -1459,8 +1464,8 @@ export class JAPFinanceService {
       
       // Validação adicional: Para IMPOSTOS FEDERAIS e FGTS, verificar se está nos departamentos permitidos (DP Japurá ou DP MSM)
       // Se não estiver, CNPJ e fornecedor são obrigatórios
-      // NOTA: Para departamentos Fiscal Japurá e Fiscal MSM, fornecedor e CNPJ são sempre opcionais
-      if (!isDraft && data.item && !isFiscalJapura && !isFiscalMSM) {
+      // NOTA: Para departamentos Fiscal Japurá/MSM e DP Japurá/MSM, fornecedor, CNPJ e número do documento são sempre opcionais
+      if (!isDraft && data.item && !isFiscalJapura && !isFiscalMSM && !isDPJapuraGlobal && !isDPMSMGlobal) {
         const itemNormalized = data.item.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
         const isFGTS = itemNormalized.includes('FGTS');
@@ -1481,6 +1486,19 @@ export class JAPFinanceService {
               throw new Error(`CNPJ é obrigatório para ${itemName} fora dos departamentos DP Japurá e DP MSM.`);
             }
           }
+        }
+      }
+      
+      // Validação do número do documento: obrigatório quando há fornecedor preenchido,
+      // exceto para despesa não contabilizada, RPA, ISS, ou departamentos DP Japurá/MSM e Fiscal Japurá/MSM
+      if (!isDraft && !isDPJapuraGlobal && !isDPMSMGlobal && !isFiscalJapura && !isFiscalMSM) {
+        const itemNormalizedForDoc = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+        const isRPAForDoc = itemNormalizedForDoc.includes('RPA');
+        const isISSForDoc = (itemNormalizedForDoc.includes('ISS') && itemNormalizedForDoc.includes('PROPRIO')) || (itemNormalizedForDoc.includes('ISS') && itemNormalizedForDoc.includes('RETIDO'));
+        const hasSupplierForDoc = data.supplierName && typeof data.supplierName === 'string' && data.supplierName.trim().length > 0;
+        
+        if (hasSupplierForDoc && (!data.documentNumber || (typeof data.documentNumber === 'string' && !data.documentNumber.trim())) && !data.isUnaccountedExpense && !isRPAForDoc && !isISSForDoc) {
+          throw new Error('Número do documento é obrigatório quando há fornecedor.');
         }
       }
 
@@ -1970,7 +1988,7 @@ export class JAPFinanceService {
           data: {
             status: PaymentRequestStatus.PAID,
             lastPaidAt: executedDate
-          }
+          } as Prisma.PaymentRequestUpdateInput
         });
         created.status = PaymentRequestStatus.PAID;
 
@@ -2445,11 +2463,11 @@ export class JAPFinanceService {
       updateData.documentNumber = (data.documentNumber && typeof data.documentNumber === 'string' && data.documentNumber.trim() !== '') ? data.documentNumber : null;
     }
     if ((data as any).physicalPersonName !== undefined) {
-      (updateData as any).physicalPersonName = ((data as any).physicalPersonName && typeof (data as any).physicalPersonName === 'string' && (data as any).physicalPersonName.trim() !== '') ? (data as any).physicalPersonName : null;
+      (updateData as Record<string, unknown>)['physicalPersonName'] = ((data as any).physicalPersonName && typeof (data as any).physicalPersonName === 'string' && (data as any).physicalPersonName.trim() !== '') ? (data as any).physicalPersonName : null;
     }
     if ((data as any).cpf !== undefined) {
       const normalizedCpf = (data as any).cpf ? sanitizeCnpj((data as any).cpf) : undefined;
-      (updateData as any).cpf = (normalizedCpf && typeof normalizedCpf === 'string' && normalizedCpf.trim() !== '') ? normalizedCpf : null;
+      (updateData as Record<string, unknown>)['cpf'] = (normalizedCpf && typeof normalizedCpf === 'string' && normalizedCpf.trim() !== '') ? normalizedCpf : null;
     }
       if ((data as any).amount !== undefined) {
         updateData.grossAmount = new Prisma.Decimal((data as any).amount.toFixed(2));
@@ -2457,7 +2475,7 @@ export class JAPFinanceService {
     }
     if (data.dueDate !== undefined) updateData.dueDate = data.dueDate;
     if (data.description !== undefined) updateData.description = data.description ?? null;
-    if (data.status !== undefined) updateData.status = data.status;
+    if (data.status !== undefined) updateData.status = data.status as any;
     // Sempre garantir que budgetRequired seja true
     updateData.budgetRequired = data.budgetRequired ?? true;
     
@@ -3151,18 +3169,37 @@ export class JAPFinanceService {
   }
 
   static async schedulePayment(requestId: string, input: SchedulePaymentInput, responsibleId: string) {
-    return prisma.$transaction(async (tx: any) => {
+    const txResult = await prisma.$transaction(async (tx: any) => {
       const request = await tx.paymentRequest.findUnique({
         where: { id: requestId },
         include: {
           installments: {
             orderBy: { installmentNumber: 'asc' }
+          },
+          schedules: {
+            where: { status: { in: ['SCHEDULED', 'PENDING'] } }
           }
         }
       });
 
       if (!request) {
         throw new Error('Solicitação não encontrada.');
+      }
+
+      // Verificar se já existem schedules ativos para evitar duplicação
+      if (request.schedules && request.schedules.length > 0) {
+        const activeScheduleCount = request.schedules.length;
+        logger.warn('⚠️ Solicitação já possui schedules ativos, cancelando anteriores', {
+          requestId,
+          activeScheduleCount,
+        });
+        await tx.paymentSchedule.updateMany({
+          where: {
+            requestId,
+            status: { in: ['SCHEDULED', 'PENDING'] }
+          },
+          data: { status: 'CANCELED' }
+        });
       }
 
       // Se a solicitação tem parcelas, criar um schedule para cada parcela pendente
@@ -3276,70 +3313,11 @@ export class JAPFinanceService {
             status: nextStatus
           });
 
-          // Notificar usuários de scheduling quando pagamento é agendado
-          if (nextStatus === PaymentRequestStatus.SCHEDULED) {
-            try {
-              const requester = await tx.user.findUnique({
-                where: { id: request.requesterId },
-                select: { name: true },
-              });
-              
-              // Notificar usuários de scheduling
-              const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
-              if (schedulingUserIds.length > 0) {
-                await NotificationService.createBulkNotifications(
-                  schedulingUserIds,
-                  'Nova solicitação agendada para pagamento',
-                  `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} foi agendada para pagamento. Valor: R$ ${Number(request.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
-                  'action',
-                  {
-                    resourceType: 'payment_request',
-                    resourceId: requestId,
-                    actionUrl: `/jappay/scheduling`,
-                  }
-                );
-              }
-
-              // Notificar usuários de accounts payable
-              const accountsPayableUserIds = await NotificationService.getAccountsPayableUsers('jappay');
-              if (accountsPayableUserIds.length > 0) {
-                await NotificationService.createBulkNotifications(
-                  accountsPayableUserIds,
-                  'Nova solicitação aguardando pagamento',
-                  `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} está aguardando pagamento. Valor: R$ ${Number(request.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
-                  'action',
-                  {
-                    resourceType: 'payment_request',
-                    resourceId: requestId,
-                    actionUrl: `/jappay/accounts-payable`,
-                  }
-                );
-              }
-
-              // Notificar requester
-              await NotificationService.createNotification({
-                userId: request.requesterId,
-                title: 'Solicitação agendada para pagamento',
-                message: `Sua solicitação #${requestId.substring(0, 8)} foi agendada para pagamento.`,
-                type: 'success',
-                data: {
-                  resourceType: 'payment_request',
-                  resourceId: requestId,
-                  actionUrl: `/jappay/requests`,
-                },
-              });
-            } catch (error: any) {
-              logger.error('Erro ao criar notificação de scheduling:', {
-                error: error?.message,
-                requestId,
-              });
-            }
-          }
-
           return {
-            schedule: schedules[0], // Retornar o primeiro schedule para compatibilidade
-            schedules: schedules, // Retornar todos os schedules
-            request: mapPaymentRequest(updatedRequest)
+            schedule: schedules[0],
+            schedules: schedules,
+            request: mapPaymentRequest(updatedRequest),
+            _notifMeta: { nextStatus, requesterId: request.requesterId, grossAmount: Number(request.grossAmount) }
           };
         } else {
           // Se não tem installments no input, criar schedules usando as datas de vencimento das parcelas
@@ -3417,53 +3395,11 @@ export class JAPFinanceService {
             status: nextStatus
           });
 
-          // Notificar usuários de scheduling quando pagamento é agendado
-          if (nextStatus === PaymentRequestStatus.SCHEDULED) {
-            try {
-              const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
-              const requester = await tx.user.findUnique({
-                where: { id: request.requesterId },
-                select: { name: true },
-              });
-              
-              if (schedulingUserIds.length > 0) {
-                await NotificationService.createBulkNotifications(
-                  schedulingUserIds,
-                  'Nova solicitação agendada para pagamento',
-                  `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} foi agendada para pagamento. Valor: R$ ${Number(request.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
-                  'action',
-                  {
-                    resourceType: 'payment_request',
-                    resourceId: requestId,
-                    actionUrl: `/jappay/scheduling`,
-                  }
-                );
-              }
-
-              // Notificar requester
-              await NotificationService.createNotification({
-                userId: request.requesterId,
-                title: 'Solicitação agendada para pagamento',
-                message: `Sua solicitação #${requestId.substring(0, 8)} foi agendada para pagamento.`,
-                type: 'success',
-                data: {
-                  resourceType: 'payment_request',
-                  resourceId: requestId,
-                  actionUrl: `/jappay/requests`,
-                },
-              });
-            } catch (error: any) {
-              logger.error('Erro ao criar notificação de scheduling:', {
-                error: error?.message,
-                requestId,
-              });
-            }
-          }
-
           return {
             schedule: schedules[0],
             schedules: schedules,
-            request: mapPaymentRequest(updatedRequest)
+            request: mapPaymentRequest(updatedRequest),
+            _notifMeta: { nextStatus, requesterId: request.requesterId, grossAmount: Number(request.grossAmount) }
           };
         }
       } else {
@@ -3529,75 +3465,68 @@ export class JAPFinanceService {
           status: schedule.status
         });
 
-        // Notificar usuários de scheduling quando pagamento é agendado
-        if (nextStatus === PaymentRequestStatus.SCHEDULED) {
-          try {
-            const requester = await tx.user.findUnique({
-              where: { id: request.requesterId },
-              select: { name: true },
-            });
-            
-            // Notificar usuários de scheduling
-            const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
-            if (schedulingUserIds.length > 0) {
-              await NotificationService.createBulkNotifications(
-                schedulingUserIds,
-                'Nova solicitação agendada para pagamento',
-                `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} foi agendada para pagamento. Valor: R$ ${Number(request.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
-                'action',
-                {
-                  resourceType: 'payment_request',
-                  resourceId: requestId,
-                  actionUrl: `/jappay/scheduling`,
-                }
-              );
-            }
-
-            // Notificar usuários de accounts payable
-            const accountsPayableUserIds = await NotificationService.getAccountsPayableUsers('jappay');
-            if (accountsPayableUserIds.length > 0) {
-              await NotificationService.createBulkNotifications(
-                accountsPayableUserIds,
-                'Nova solicitação aguardando pagamento',
-                `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} está aguardando pagamento. Valor: R$ ${Number(request.grossAmount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
-                'action',
-                {
-                  resourceType: 'payment_request',
-                  resourceId: requestId,
-                  actionUrl: `/jappay/accounts-payable`,
-                }
-              );
-            }
-
-            // Notificar requester
-            await NotificationService.createNotification({
-              userId: request.requesterId,
-              title: 'Solicitação agendada para pagamento',
-              message: `Sua solicitação #${requestId.substring(0, 8)} foi agendada para pagamento.`,
-              type: 'success',
-              data: {
-                resourceType: 'payment_request',
-                resourceId: requestId,
-                actionUrl: `/jappay/requests`,
-              },
-            });
-          } catch (error: any) {
-            logger.error('Erro ao criar notificação de scheduling:', {
-              error: error?.message,
-              requestId,
-            });
-          }
-        }
-
         return {
           schedule,
-          request: mapPaymentRequest(updatedRequest)
+          request: mapPaymentRequest(updatedRequest),
+          _notifMeta: { nextStatus, requesterId: request.requesterId, grossAmount: Number(request.grossAmount) }
         };
       }
     }, {
-      maxWait: 10000, // 10 segundos para iniciar a transação
-      timeout: 30000, // 30 segundos para completar a transação (aumentado para suportar múltiplas parcelas)
+      maxWait: 10000,
+      timeout: 30000,
     });
+
+    // Notificações disparadas FORA da transação (fire-and-forget)
+    const notifMeta = (txResult as any)?._notifMeta;
+    if (notifMeta?.nextStatus === PaymentRequestStatus.SCHEDULED) {
+      (async () => {
+        try {
+          const requester = await prisma.user.findUnique({
+            where: { id: notifMeta.requesterId },
+            select: { name: true },
+          });
+
+          const schedulingUserIds = await NotificationService.getSchedulingUsers('jappay');
+          if (schedulingUserIds.length > 0) {
+            await NotificationService.createBulkNotifications(
+              schedulingUserIds,
+              'Nova solicitação agendada para pagamento',
+              `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} foi agendada para pagamento. Valor: R$ ${notifMeta.grossAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+              'action',
+              { resourceType: 'payment_request', resourceId: requestId, actionUrl: `/jappay/scheduling` }
+            );
+          }
+
+          const accountsPayableUserIds = await NotificationService.getAccountsPayableUsers('jappay');
+          if (accountsPayableUserIds.length > 0) {
+            await NotificationService.createBulkNotifications(
+              accountsPayableUserIds,
+              'Nova solicitação aguardando pagamento',
+              `Solicitação #${requestId.substring(0, 8)} de ${requester?.name || 'Usuário'} está aguardando pagamento. Valor: R$ ${notifMeta.grossAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+              'action',
+              { resourceType: 'payment_request', resourceId: requestId, actionUrl: `/jappay/accounts-payable` }
+            );
+          }
+
+          await NotificationService.createNotification({
+            userId: notifMeta.requesterId,
+            title: 'Solicitação agendada para pagamento',
+            message: `Sua solicitação #${requestId.substring(0, 8)} foi agendada para pagamento.`,
+            type: 'success',
+            data: { resourceType: 'payment_request', resourceId: requestId, actionUrl: `/jappay/requests` },
+          });
+        } catch (error: any) {
+          logger.error('Erro ao criar notificações de scheduling (pós-transação):', {
+            error: error?.message,
+            requestId,
+          });
+        }
+      })();
+    }
+
+    // Retornar resultado sem metadata interna
+    const { _notifMeta, ...result } = txResult as any;
+    return result;
   }
 
   static async executePayment(scheduleId: string, input: ExecutePaymentInput, userId: string) {
@@ -4029,7 +3958,7 @@ export class JAPFinanceService {
         if (newLastPaidAt) {
           await tx.paymentRequest.update({
             where: { id: schedule.requestId },
-            data: { lastPaidAt: newLastPaidAt }
+            data: { lastPaidAt: newLastPaidAt } as Prisma.PaymentRequestUpdateInput
           });
         }
       }
@@ -4195,7 +4124,7 @@ export class JAPFinanceService {
         if (newLastPaidAt) {
           await tx.paymentRequest.update({
             where: { id: installment.paymentRequestId },
-            data: { lastPaidAt: newLastPaidAt }
+            data: { lastPaidAt: newLastPaidAt } as Prisma.PaymentRequestUpdateInput
           });
         }
       }
@@ -4362,7 +4291,7 @@ export class JAPFinanceService {
         data: {
           requestId,
           fromStatus: request.status,
-          toStatus: input.status,
+          toStatus: input.status as any,
           changedBy: userId,
           notes: input.notes ?? null
         }
@@ -4944,7 +4873,7 @@ export class JAPFinanceService {
                 status: allPaid ? PaymentRequestStatus.PAID : expense.status,
                 cardInvoiceStatus: allPaid ? CardInvoiceStatus.PAID : expense.cardInvoiceStatus,
                 lastPaidAt: actualPaymentDate
-              },
+              } as Prisma.PaymentRequestUpdateInput,
               include: PAYMENT_REQUEST_INCLUDE
             });
           } else {
@@ -4969,7 +4898,7 @@ export class JAPFinanceService {
                 status: PaymentRequestStatus.PAID,
                 cardInvoiceStatus: CardInvoiceStatus.PAID,
                 lastPaidAt: actualPaymentDate
-              },
+              } as Prisma.PaymentRequestUpdateInput,
               include: PAYMENT_REQUEST_INCLUDE
             });
           }
@@ -5614,25 +5543,25 @@ export class JAPFinanceService {
           paidAmount: 0,
         };
       }
-
+      const entry = pipelineByMonth[month]!;
       const amount = Number(request.grossAmount);
 
       // Contar por status
       if (['SUBMITTED', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'BUDGET_REJECTED', 'COMPLIANCE_PENDING'].includes(request.status)) {
-        pipelineByMonth[month].submitted++;
-        pipelineByMonth[month].submittedAmount += amount;
+        entry.submitted++;
+        entry.submittedAmount += amount;
       }
       if (['COMPLIANCE_APPROVED', 'AWAITING_SCHEDULING'].includes(request.status)) {
-        pipelineByMonth[month].approved++;
-        pipelineByMonth[month].approvedAmount += amount;
+        entry.approved++;
+        entry.approvedAmount += amount;
       }
       if (request.status === 'SCHEDULED') {
-        pipelineByMonth[month].scheduled++;
-        pipelineByMonth[month].scheduledAmount += amount;
+        entry.scheduled++;
+        entry.scheduledAmount += amount;
       }
       if (['PAID', 'CLOSED'].includes(request.status)) {
-        pipelineByMonth[month].paid++;
-        pipelineByMonth[month].paidAmount += amount;
+        entry.paid++;
+        entry.paidAmount += amount;
       }
     });
 
@@ -5713,8 +5642,9 @@ export class JAPFinanceService {
           count: 0,
         };
       }
-      consumptionByMonth[month].amount += Number(request.grossAmount);
-      consumptionByMonth[month].count++;
+      const entry = consumptionByMonth[month]!;
+      entry.amount += Number(request.grossAmount);
+      entry.count++;
     });
 
     // Converter para array e ordenar
@@ -5883,6 +5813,7 @@ export class JAPFinanceService {
 
       // Processar dados da solicitação
       const dayData = timelineByDay[dateKey];
+      if (!dayData) return;
       const amount = Number(request.grossAmount);
       
       dayData.count++;

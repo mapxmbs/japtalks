@@ -22,6 +22,11 @@ module.exports = {
   webpack: {
     configure: (webpackConfig) => {
       webpackConfig.resolve = webpackConfig.resolve || {};
+
+      // Permitir symlinks (para funcionar bem com workspaces)
+      webpackConfig.resolve.symlinks = true;
+
+      // Forçar uma única instância do React (evita Invalid hook call)
       webpackConfig.resolve.alias = {
         ...webpackConfig.resolve.alias,
         react: path.resolve(nodeModules, 'react'),
@@ -29,6 +34,7 @@ module.exports = {
         'react/jsx-runtime': path.resolve(nodeModules, 'react/jsx-runtime.js'),
         'react/jsx-dev-runtime': path.resolve(nodeModules, 'react/jsx-dev-runtime.js'),
       };
+
       return webpackConfig;
     },
   },

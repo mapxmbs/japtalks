@@ -16,16 +16,16 @@ import { ExpenseUnits } from './pages/ExpenseUnits';
 import { Login } from './pages/Login';
 import LoginGoogle from './pages/LoginGoogle';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
-import { ErrorBoundary, ErrorToast, useErrorToast } from '@japhub/shared';
+import { ErrorBoundary } from '@japhub/shared';
+import { Toaster } from 'react-hot-toast';
 import { ModernLoading } from './components/ui/ModernLoading';
 import { useSidebar } from './contexts/SidebarContext';
 
-// Componente interno que usa o contexto
+// Componente interno que usa o contexto (evita useErrorToast do shared = uma única cópia de React)
 const AppContent: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const { sidebarCollapsed } = useSidebar();
-  const { error, dismissError } = useErrorToast();
 
   useEffect(() => {
     // Simular carregamento inicial
@@ -82,7 +82,7 @@ const AppContent: React.FC = () => {
             />
           </Routes>
         </div>
-        <ErrorToast error={error} onDismiss={dismissError} />
+        <Toaster position="top-right" toastOptions={{ duration: 5000 }} />
       </AuthProvider>
     </ThemeProvider>
   );

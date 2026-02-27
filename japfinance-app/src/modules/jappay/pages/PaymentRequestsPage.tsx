@@ -188,6 +188,8 @@ export const PaymentRequestsPage = () => {
   const [installmentPattern, setInstallmentPattern] = useState<InstallmentPattern | ''>('');
   // Overrides de vencimento: mapa de installmentNumber → dueDate (YYYY-MM-DD)
   const [installmentDueDateOverrides, setInstallmentDueDateOverrides] = useState<Map<number, string>>(new Map());
+  // Overrides de valor: mapa de installmentNumber → amount (number)
+  const [installmentAmountOverrides, setInstallmentAmountOverrides] = useState<Map<number, number>>(new Map());
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [selectedRequestForHistory, setSelectedRequestForHistory] = useState<PaymentRequest | null>(null);
   const [selectedRequestForCancel, setSelectedRequestForCancel] = useState<PaymentRequest | null>(null);
@@ -252,19 +254,21 @@ export const PaymentRequestsPage = () => {
   }, [selectedDepartmentName]);
 
   // Verificar se o item selecionado é ISS (para mostrar seção de guias)
+  // Usa \bISS\b para evitar falso positivo com palavras como "COMISSAO"
   const selectedItem = watch('item');
   const issItemInfo = useMemo(() => {
     if (!selectedItem) return null;
     const normalized = selectedItem.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const hasISS = /\bISS\b/.test(normalized);
     
-    if (normalized.includes('ISS') && normalized.includes('PROPRIO')) {
+    if (hasISS && normalized.includes('PROPRIO')) {
       return { type: 'ISS_PROPRIO' as ISSType, label: 'ISS Próprio (a recolher)', isGeneric: false };
     }
-    if (normalized.includes('ISS') && normalized.includes('RETIDO')) {
+    if (hasISS && normalized.includes('RETIDO')) {
       return { type: 'ISS_RETIDO' as ISSType, label: 'ISS Retido', isGeneric: false };
     }
     // ISS genérico (sem especificar tipo) - usuário escolhe
-    if (normalized.includes('ISS') && !normalized.includes('PROPRIO') && !normalized.includes('RETIDO')) {
+    if (hasISS && !normalized.includes('PROPRIO') && !normalized.includes('RETIDO')) {
       const resolvedType = selectedISSType || 'ISS_PROPRIO';
       const resolvedLabel = selectedISSType === 'ISS_RETIDO' ? 'ISS Retido' : 'ISS Próprio (a recolher)';
       return { type: resolvedType as ISSType, label: resolvedLabel, isGeneric: true };
@@ -517,6 +521,7 @@ export const PaymentRequestsPage = () => {
     setDownPaymentAmount(0);
     setInstallmentPattern('');
     setInstallmentDueDateOverrides(new Map()); // Limpar overrides de vencimento
+    setInstallmentAmountOverrides(new Map()); // Limpar overrides de valor
     setCnpjError('');
     setCpfError('');
     setInstallmentsError('');
@@ -735,9 +740,10 @@ export const PaymentRequestsPage = () => {
       for (let i = 0; i < installmentsCount; i++) {
         const dueDate = addMonths(startDate, i); // Usar função segura para adicionar meses
         const instNumber = i + 1;
+        const calculatedAmount = i === installmentsCount - 1 ? amount - (installmentAmount * (installmentsCount - 1)) : installmentAmount;
         installments.push({
           installmentNumber: instNumber,
-          amount: i === installmentsCount - 1 ? amount - (installmentAmount * (installmentsCount - 1)) : installmentAmount, // Ajustar última parcela para garantir soma exata
+          amount: installmentAmountOverrides.get(instNumber) ?? calculatedAmount, // Aplicar override de valor se existir
           dueDate: installmentDueDateOverrides.get(instNumber) || formatLocalDate(dueDate), // Aplicar override se existir
           isDownPayment: false,
         });
@@ -768,7 +774,7 @@ export const PaymentRequestsPage = () => {
       // Adicionar entrada (installmentNumber: 1, mas marcada como isDownPayment: true)
       installments.push({
         installmentNumber: 1,
-        amount: downPaymentAmount,
+        amount: installmentAmountOverrides.get(1) ?? downPaymentAmount, // Aplicar override de valor se existir
         dueDate: installmentDueDateOverrides.get(1) || formatLocalDate(entryDate), // Aplicar override se existir
         isDownPayment: true,
       });
@@ -783,14 +789,14 @@ export const PaymentRequestsPage = () => {
         
         // Ajustar última parcela para garantir soma exata
         const isLastParcel = index === pattern.days.length - 1;
-        const finalAmount = isLastParcel 
+        const calculatedAmount = isLastParcel 
           ? remainingAmount - (parcelAmount * (pattern.days.length - 1))
           : parcelAmount;
 
         const instNumber = index + 2; // Começar em 2 (1 é a entrada)
         installments.push({
           installmentNumber: instNumber,
-          amount: finalAmount,
+          amount: installmentAmountOverrides.get(instNumber) ?? calculatedAmount, // Aplicar override de valor se existir
           dueDate: installmentDueDateOverrides.get(instNumber) || formatLocalDate(dueDate), // Aplicar override se existir
           isDownPayment: false,
         });
@@ -823,14 +829,14 @@ export const PaymentRequestsPage = () => {
         
         // Ajustar última parcela para garantir soma exata
         const isLastParcel = index === pattern.days.length - 1;
-        const finalAmount = isLastParcel 
+        const calculatedAmount = isLastParcel 
           ? amount - (parcelAmount * (pattern.days.length - 1))
           : parcelAmount;
 
         const instNumber = index + 1; // Começar em 1 (sem entrada)
         installments.push({
           installmentNumber: instNumber,
-          amount: finalAmount,
+          amount: installmentAmountOverrides.get(instNumber) ?? calculatedAmount, // Aplicar override de valor se existir
           dueDate: installmentDueDateOverrides.get(instNumber) || formatLocalDate(dueDate), // Aplicar override se existir
           isDownPayment: false,
         });
@@ -839,7 +845,7 @@ export const PaymentRequestsPage = () => {
       setInstallments(installments);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [installmentType, totalAmount, installmentsCount, firstInstallmentDate, downPaymentAmount, installmentPattern, installmentDueDateOverrides]);
+  }, [installmentType, totalAmount, installmentsCount, firstInstallmentDate, downPaymentAmount, installmentPattern, installmentDueDateOverrides, installmentAmountOverrides]);
 
   // Gerar parcelas quando parâmetros mudarem
   useEffect(() => {
@@ -855,27 +861,47 @@ export const PaymentRequestsPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [installmentType, installmentsCount, firstInstallmentDate, totalAmount, downPaymentAmount, installmentPattern]); // generateInstallments removido das dependências para evitar loop
 
+  // Regenerar parcelas quando os overrides de valor forem limpos (botão "Recalcular valores")
+  useEffect(() => {
+    if (installmentAmountOverrides.size === 0 && installments.length > 0 && installmentType !== 'single') {
+      generateInstallments();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [installmentAmountOverrides]);
+
   // Limpar overrides quando mudar o tipo de parcela ou quando quantidade de parcelas diminuir
   useEffect(() => {
     if (installmentType === 'single') {
       // Limpar todos os overrides ao voltar para pagamento à vista
       setInstallmentDueDateOverrides(new Map());
+      setInstallmentAmountOverrides(new Map());
     } else {
       // Remover overrides de parcelas que não existem mais
-      const newOverrides = new Map(installmentDueDateOverrides);
+      const newDateOverrides = new Map(installmentDueDateOverrides);
+      const newAmountOverrides = new Map(installmentAmountOverrides);
       let hasChanges = false;
       
-      // Remover overrides de parcelas que não existem mais
-      for (const instNumber of newOverrides.keys()) {
+      // Remover overrides de data de parcelas que não existem mais
+      for (const instNumber of newDateOverrides.keys()) {
         const existsInCurrent = installments.some(inst => inst.installmentNumber === instNumber);
         if (!existsInCurrent) {
-          newOverrides.delete(instNumber);
+          newDateOverrides.delete(instNumber);
+          hasChanges = true;
+        }
+      }
+      
+      // Remover overrides de valor de parcelas que não existem mais
+      for (const instNumber of newAmountOverrides.keys()) {
+        const existsInCurrent = installments.some(inst => inst.installmentNumber === instNumber);
+        if (!existsInCurrent) {
+          newAmountOverrides.delete(instNumber);
           hasChanges = true;
         }
       }
       
       if (hasChanges) {
-        setInstallmentDueDateOverrides(newOverrides);
+        setInstallmentDueDateOverrides(newDateOverrides);
+        setInstallmentAmountOverrides(newAmountOverrides);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -895,6 +921,20 @@ export const PaymentRequestsPage = () => {
     ));
   };
 
+  // Função para atualizar o valor de uma parcela
+  const handleInstallmentAmountChange = (installmentNumber: number, newAmount: number) => {
+    const newOverrides = new Map(installmentAmountOverrides);
+    newOverrides.set(installmentNumber, newAmount);
+    setInstallmentAmountOverrides(newOverrides);
+    
+    // Atualizar imediatamente a parcela no estado
+    setInstallments(prev => prev.map(inst => 
+      inst.installmentNumber === installmentNumber 
+        ? { ...inst, amount: newAmount }
+        : inst
+    ));
+  };
+
   // Estado de salvamento de rascunho
   const [isSavingDraft, setIsSavingDraft] = useState(false);
 
@@ -905,8 +945,9 @@ export const PaymentRequestsPage = () => {
       const payload = getValues();
       
       // Validação mínima para rascunho: item deve ser ISS
+      // Usa \bISS\b para evitar falso positivo com palavras como "COMISSAO"
       const itemNorm = payload.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-      const isISS = itemNorm.includes('ISS');
+      const isISS = /\bISS\b/.test(itemNorm);
       if (!isISS) {
         toast.error('Rascunho só está disponível para ISS');
         setIsSavingDraft(false);
@@ -916,9 +957,9 @@ export const PaymentRequestsPage = () => {
       // Preparar descrição com guias se houver
       let descricaoFinal = payload.description || '';
       let anexosIds = uploadedFiles.map((f) => f.id);
-      const isISSProprioDraft = (itemNorm.includes('ISS') && itemNorm.includes('PROPRIO'))
-        || (itemNorm.includes('ISS') && selectedISSType === 'ISS_PROPRIO')
-        || (itemNorm.includes('ISS') && !selectedISSType); // Default é próprio
+      const isISSProprioDraft = (/\bISS\b/.test(itemNorm) && itemNorm.includes('PROPRIO'))
+        || (/\bISS\b/.test(itemNorm) && selectedISSType === 'ISS_PROPRIO')
+        || (/\bISS\b/.test(itemNorm) && !selectedISSType); // Default é próprio
       
       if (issGuias.length > 0) {
         const tipoISS = isISSProprioDraft ? 'ISS Próprio' : 'ISS Retido';
@@ -1064,8 +1105,9 @@ export const PaymentRequestsPage = () => {
         
         // Para ISS, unidade de despesa não é obrigatória no formulário principal (é selecionada na aba de guias)
         const itemNormalizedForExpUnit = payload.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-        const isISSForExpUnit = (itemNormalizedForExpUnit.includes('ISS') && itemNormalizedForExpUnit.includes('PROPRIO')) ||
-                                (itemNormalizedForExpUnit.includes('ISS') && itemNormalizedForExpUnit.includes('RETIDO'));
+        const hasISSForExpUnit = /\bISS\b/.test(itemNormalizedForExpUnit);
+        const isISSForExpUnit = (hasISSForExpUnit && itemNormalizedForExpUnit.includes('PROPRIO')) ||
+                                (hasISSForExpUnit && itemNormalizedForExpUnit.includes('RETIDO'));
         
         if (!shouldHideExpenseUnit && !isISSForExpUnit && !payload.expenseUnitId) {
           toast.error('Unidade da despesa é obrigatória');
@@ -1094,10 +1136,11 @@ export const PaymentRequestsPage = () => {
 
       // Validar guias de ISS se item for ISS (próprio, retido ou genérico com tipo selecionado)
       const itemNormalizedForISS = payload.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-      const isISSProprio = (itemNormalizedForISS.includes('ISS') && itemNormalizedForISS.includes('PROPRIO'))
-        || (itemNormalizedForISS.includes('ISS') && selectedISSType === 'ISS_PROPRIO');
-      const isISSRetido = (itemNormalizedForISS.includes('ISS') && itemNormalizedForISS.includes('RETIDO'))
-        || (itemNormalizedForISS.includes('ISS') && selectedISSType === 'ISS_RETIDO');
+      const hasISSForISS = /\bISS\b/.test(itemNormalizedForISS);
+      const isISSProprio = (hasISSForISS && itemNormalizedForISS.includes('PROPRIO'))
+        || (hasISSForISS && selectedISSType === 'ISS_PROPRIO');
+      const isISSRetido = (hasISSForISS && itemNormalizedForISS.includes('RETIDO'))
+        || (hasISSForISS && selectedISSType === 'ISS_RETIDO');
 
       if (isISSItem) {
         if (issGuias.length === 0) {
@@ -1146,9 +1189,9 @@ export const PaymentRequestsPage = () => {
       // Verificar se é departamento Fiscal Japurá ou Fiscal MSM
       const isFiscalJapura = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('JAPURA');
       const isFiscalMSM = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('MSM');
-      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isRPA || isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isCardPayment || isFiscalJapura || isFiscalMSM || isISSItem;
+      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isRPA || isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isCardPayment || isFiscalJapura || isFiscalMSM || isISSItem || isDPJapura || isDPMSM;
 
-      // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, IMPOSTOS FEDERAIS/FGTS no DP Japurá/MSM, Fiscal Japurá/MSM ou pagamento com cartão de crédito)
+      // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, IMPOSTOS FEDERAIS/FGTS no DP Japurá/MSM, Fiscal Japurá/MSM, DP Japurá/MSM ou pagamento com cartão de crédito)
       if (!shouldSkipSupplierValidation) {
         // Se CNPJ foi preenchido, validar mesmo que seja opcional
         if (payload.supplierCnpj && payload.supplierCnpj.trim()) {
@@ -1443,12 +1486,7 @@ export const PaymentRequestsPage = () => {
   });
 
   const handleFilesUploaded = (files: UploadedFile[]) => {
-    // Mesclar novos arquivos com os existentes, evitando duplicatas
-    setUploadedFiles((prevFiles) => {
-      const existingIds = new Set(prevFiles.map(f => f.id));
-      const newFiles = files.filter(f => !existingIds.has(f.id));
-      return [...prevFiles, ...newFiles];
-    });
+    setUploadedFiles(files);
   };
 
   const emptyDescription = useMemo(() => {
@@ -2220,9 +2258,10 @@ export const PaymentRequestsPage = () => {
             const isFiscalJapura = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('JAPURA');
             const isFiscalMSM = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('MSM');
             // Verificar se é item de ISS (inclui ISS genérico, ISS Próprio e ISS Retido)
-            const isISSItemLocal = itemNormalized.includes('ISS');
+            // Usa \bISS\b para evitar falso positivo com palavras como "COMISSAO"
+            const isISSItemLocal = /\bISS\b/.test(itemNormalized);
             const shouldHideSupplierFields = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura);
-            const shouldMakeSupplierOptional = isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isFiscalJapura || isFiscalMSM;
+            const shouldMakeSupplierOptional = isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isFiscalJapura || isFiscalMSM || isDPJapura || isDPMSM;
             const isUnaccountedExpense = watch('isUnaccountedExpense') || false;
             
             // Para ISS, ocultar completamente a seção de fornecedor
@@ -2311,13 +2350,20 @@ export const PaymentRequestsPage = () => {
               );
             }
             
+            const isDocumentOptionalForDept = isDPJapura || isDPMSM;
+            
             if (shouldHideSupplierFields) {
               // Para EMPRÉSTIMO COLABORADORES ou LIQUIDO RESCISÕES no DP Japurá: mostrar apenas número do documento
               return (
                 <div className="space-y-4 pb-4 border-b border-neutral-200">
                   <label className="flex flex-col gap-1 text-sm">
                     <span className="flex items-center gap-2">
-                      Número do documento {!isUnaccountedExpense && '*'}
+                      Número do documento {!isUnaccountedExpense && !isDocumentOptionalForDept && '*'}
+                      {isDocumentOptionalForDept && (
+                        <span className="px-2 py-0.5 text-xs font-medium bg-neutral-100 text-neutral-600 rounded">
+                          Opcional
+                        </span>
+                      )}
                       <Tooltip content="Número da nota fiscal, contrato ou recibo" />
                     </span>
                     <input
@@ -2325,7 +2371,7 @@ export const PaymentRequestsPage = () => {
                       className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                       placeholder="NF, contrato, recibo..."
                       {...register('documentNumber', { 
-                        required: !isUnaccountedExpense
+                        required: !isUnaccountedExpense && !isDocumentOptionalForDept
                       })}
                       disabled={isUnaccountedExpense}
                     />
@@ -2366,7 +2412,11 @@ export const PaymentRequestsPage = () => {
                   <div className="p-3 bg-info-50 rounded-lg border border-info-200 flex items-start gap-2">
                     <AlertCircle className="h-4 w-4 text-info-600 mt-0.5 flex-shrink-0" />
                     <p className="text-xs text-info-700">
-                      {isFiscalJapura || isFiscalMSM ? (
+                      {isDPJapura || isDPMSM ? (
+                        <>
+                          <strong>Para os departamentos DP Japurá e DP MSM</strong>, os campos Fornecedor, CNPJ e Número do Documento são <strong>opcionais</strong>. Você pode preenchê-los se necessário ou deixá-los em branco.
+                        </>
+                      ) : isFiscalJapura || isFiscalMSM ? (
                         <>
                           <strong>Para os departamentos Fiscal Japurá e Fiscal MSM</strong>, os campos Fornecedor e CNPJ são <strong>opcionais</strong>. Você pode preenchê-los se necessário ou deixá-los em branco.
                         </>
@@ -2446,16 +2496,23 @@ export const PaymentRequestsPage = () => {
                     )}
                     {shouldMakeSupplierOptional && !cnpjError && (
                       <p className="text-xs text-neutral-500 mt-1">
-                        {isFiscalJapura || isFiscalMSM 
-                          ? 'Este campo é opcional para os departamentos Fiscal Japurá e Fiscal MSM'
-                          : 'Este campo é opcional para IMPOSTOS FEDERAIS e FGTS'}
+                        {isDPJapura || isDPMSM
+                          ? 'Este campo é opcional para os departamentos DP Japurá e DP MSM'
+                          : isFiscalJapura || isFiscalMSM 
+                            ? 'Este campo é opcional para os departamentos Fiscal Japurá e Fiscal MSM'
+                            : 'Este campo é opcional para IMPOSTOS FEDERAIS e FGTS'}
                       </p>
                     )}
                   </label>
 
                   <label className="flex flex-col gap-1 text-sm">
                     <span className="flex items-center gap-2">
-                      Número do documento {!isUnaccountedExpenseOther && '*'}
+                      Número do documento {!isUnaccountedExpenseOther && !isDocumentOptionalForDept && '*'}
+                      {isDocumentOptionalForDept && (
+                        <span className="px-2 py-0.5 text-xs font-medium bg-neutral-100 text-neutral-600 rounded">
+                          Opcional
+                        </span>
+                      )}
                       <Tooltip content="Número da nota fiscal, contrato ou recibo" />
                     </span>
                     <input
@@ -2463,12 +2520,15 @@ export const PaymentRequestsPage = () => {
                       className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                       placeholder="NF, contrato, recibo..."
                       {...register('documentNumber', { 
-                        required: !isUnaccountedExpenseOther
+                        required: !isUnaccountedExpenseOther && !isDocumentOptionalForDept
                       })}
                       disabled={isUnaccountedExpenseOther}
                     />
                     {isUnaccountedExpenseOther && (
                       <p className="text-xs text-gray-500 mt-1">Não obrigatório para despesa não contabilizada</p>
+                    )}
+                    {isDocumentOptionalForDept && !isUnaccountedExpenseOther && (
+                      <p className="text-xs text-neutral-500 mt-1">Este campo é opcional para os departamentos DP Japurá e DP MSM</p>
                     )}
                   </label>
                 </div>
@@ -3166,7 +3226,20 @@ export const PaymentRequestsPage = () => {
                 {/* Tabela de parcelas */}
                 {installments.length > 0 && (
                   <div className="mt-4">
-                    <h4 className="text-sm font-medium text-gray-900 mb-2">Resumo das Parcelas</h4>
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="text-sm font-medium text-gray-900">Resumo das Parcelas</h4>
+                      {installmentAmountOverrides.size > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setInstallmentAmountOverrides(new Map());
+                          }}
+                          className="text-xs text-info-600 hover:text-info-800 underline"
+                        >
+                          Recalcular valores
+                        </button>
+                      )}
+                    </div>
                     <div className="overflow-x-auto border border-gray-200 rounded-lg">
                       <table className="min-w-full divide-y divide-gray-200">
                         <thead className="bg-gray-50">
@@ -3197,10 +3270,22 @@ export const PaymentRequestsPage = () => {
                                   {inst.isDownPayment ? 'Entrada' : `${inst.installmentNumber}ª`}
                                 </td>
                                 <td className="px-4 py-2 text-sm text-gray-900">
-                                  {new Intl.NumberFormat('pt-BR', {
-                                    style: 'currency',
-                                    currency: 'BRL',
-                                  }).format(inst.amount)}
+                                  <div className="flex items-center gap-1">
+                                    <span className="text-gray-500 text-xs">R$</span>
+                                    <input
+                                      type="number"
+                                      step="0.01"
+                                      min="0"
+                                      value={inst.amount}
+                                      onChange={(e) => {
+                                        const val = parseFloat(e.target.value);
+                                        if (!isNaN(val) && val >= 0) {
+                                          handleInstallmentAmountChange(inst.installmentNumber, val);
+                                        }
+                                      }}
+                                      className="w-28 rounded-lg border border-neutral-200 px-2 py-1 text-sm text-gray-900 focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                                    />
+                                  </div>
                                 </td>
                                 <td className="px-4 py-2 text-sm">
                                   <div className="flex items-center gap-2">

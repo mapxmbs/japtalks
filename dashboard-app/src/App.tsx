@@ -5,17 +5,15 @@ import { AuthProvider } from './contexts/AuthContext'
 import { PermissionProvider } from './contexts/PermissionContext'
 import { DashboardProvider } from './contexts/DashboardContext'
 import { MainDashboard } from './pages/MainDashboard'
-import { ResponsesTable } from './pages/ResponsesTable'
-import { FormResponsesList } from './pages/FormResponsesList'
-import { FormSubmissionsTable } from './pages/FormSubmissionsTable'
 import { FormsPage } from './pages/FormsPage'
-import { FormTablePage } from './pages/FormTablePage'
 import { InboxPage } from './pages/InboxPage'
 import { Sectors } from './pages/forms/Sectors'
 import { FormBuilder } from './pages/forms/FormBuilder'
 import { ManageForms } from './pages/forms/ManageForms'
 import { JotformMigration } from './pages/forms/JotformMigration'
 import { FormApprovals } from './pages/FormApprovals'
+import { FormTableV2Page } from './pages/FormTableV2Page'
+import { SharedFormTableV2Page } from './pages/SharedFormTableV2Page'
 import { Login } from './pages/Login'
 import { Loading } from './components/ui/Loading'
 import { ErrorBoundary } from '@japhub/shared'
@@ -346,16 +344,12 @@ function AnimatedRoutes() {
           <Route path="/forms/builder/new" element={<FormBuilder />} />
           <Route path="/forms/builder/:id" element={<FormBuilder />} />
           <Route path="/forms/migration" element={<JotformMigration />} />
-          <Route path="/forms/:formId/table" element={<FormTablePage />} />
+          <Route path="/forms/:formId/table" element={<FormTableV2Page />} />
+          <Route path="/t/:shareToken" element={<SharedFormTableV2Page />} />
           <Route path="/forms/:formId/inbox" element={<InboxPage />} />
           <Route path="/forms/:formId/dashboard" element={<MainDashboard />} />
           <Route path="/inbox" element={<InboxPage />} />
           <Route path="/approvals" element={<FormApprovals />} />
-          
-          {/* Rotas antigas mantidas para compatibilidade */}
-          <Route path="/responses-old" element={<ResponsesTable />} />
-          <Route path="/responses" element={<FormResponsesList />} />
-          <Route path="/responses/:formId" element={<FormSubmissionsTable />} />
           
           <Route path="/loading" element={<Loading />} />
         </Routes>

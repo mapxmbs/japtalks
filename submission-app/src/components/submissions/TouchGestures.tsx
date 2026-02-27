@@ -5,7 +5,7 @@
  * Touch feedback
  */
 
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useRef, useState } from 'react'
 
 interface TouchGesturesProps {
   children: React.ReactNode

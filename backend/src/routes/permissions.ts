@@ -84,8 +84,8 @@ router.get('/user/:userId/apps', authenticateToken, async (req: Request, res: Re
   }
 });
 
-// GET /api/permissions/user/:userId/forms - Listar formulários acessíveis
-router.get('/user/:userId/forms', authenticateToken, async (req: Request, res: Response) => {
+// GET /api/permissions/user/:userId/forms - Listar formulários acessíveis (apenas admin)
+router.get('/user/:userId/forms', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
   try {
     const { userId } = req.params;
     
@@ -144,8 +144,8 @@ router.get('/user/:userId/forms', authenticateToken, async (req: Request, res: R
   }
 });
 
-// GET /api/permissions/user/:userId/details - Detalhes de todas as permissões
-router.get('/user/:userId/details', authenticateToken, async (req: Request, res: Response) => {
+// GET /api/permissions/user/:userId/details - Detalhes de todas as permissões (apenas admin)
+router.get('/user/:userId/details', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
   try {
     const { userId } = req.params;
     

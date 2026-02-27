@@ -3,6 +3,8 @@ import { DashboardStats, RecentActivity } from '../types/dashboard'
 import { dashboardApi } from '../services/dashboardApi'
 import { useDiagnostics } from '../hooks/useDiagnostics'
 
+const isDev = import.meta.env.DEV
+
 interface QuickAction {
   id: string
   title: string
@@ -49,14 +51,13 @@ export const DashboardProvider: React.FC<DashboardProviderProps> = ({ children }
   const refreshData = async () => {
     // Prevenir múltiplas chamadas simultâneas
     if (isRefreshingRef.current) {
-      console.log('⏸️ [DashboardContext] Refresh já em andamento, ignorando...');
+      if (isDev) console.log('[DashboardContext] Refresh já em andamento, ignorando...');
       return;
     }
     
-    // Verificar cache primeiro
     const cached = dataCacheRef.current;
     if (cached && Date.now() - cached.timestamp < DASHBOARD_CACHE_DURATION) {
-      console.log('📊 [DashboardContext] Usando dados do cache');
+      if (isDev) console.log('[DashboardContext] Usando dados do cache');
       setStats(cached.stats);
       setRecentActivity(cached.activity);
       return;
@@ -65,7 +66,7 @@ export const DashboardProvider: React.FC<DashboardProviderProps> = ({ children }
     isRefreshingRef.current = true;
     
     try {
-      console.log('🔄 [DashboardContext] Iniciando refresh de dados...');
+      if (isDev) console.log('[DashboardContext] Iniciando refresh...');
       setIsLoading(true)
       setError(null)
 
@@ -127,12 +128,12 @@ export const DashboardProvider: React.FC<DashboardProviderProps> = ({ children }
         }
       ])
     } catch (error) {
-      console.error('❌ [DashboardContext] Erro ao atualizar dados do dashboard:', error)
+      if (isDev) console.error('[DashboardContext] Erro ao atualizar dados:', error)
       setError('Erro ao carregar dados do dashboard')
     } finally {
       setIsLoading(false)
       isRefreshingRef.current = false;
-      console.log('✅ [DashboardContext] Refresh concluído');
+      if (isDev) console.log('[DashboardContext] Refresh concluído');
     }
   }
 

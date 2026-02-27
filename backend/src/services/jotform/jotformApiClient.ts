@@ -8,25 +8,36 @@ import { JotFormFormProperties, JotFormPropertiesResponse } from './types';
  */
 class GlobalRateLimiter {
   private static instances: Map<string, GlobalRateLimiter> = new Map();
+  private static readonly INSTANCE_TTL_MS = 10 * 60 * 1000; // 10 minutos
   private lastRequestTime: number = 0;
-  private minRequestInterval: number = 500; // 500ms entre requisições (balanceado: rápido mas seguro)
+  private lastActivityTime: number = Date.now();
+  private minRequestInterval: number = 500;
   private requestQueue: Array<{ resolve: () => void; timestamp: number }> = [];
   private isProcessingQueue: boolean = false;
 
-  private constructor() {
-    // Construtor privado para singleton
-  }
+  private constructor() {}
 
   static getInstance(apiKey: string, baseURL: string): GlobalRateLimiter {
-    // Criar chave única baseada em API key + baseURL para compartilhar rate limit
     const key = `${apiKey.substring(0, 8)}_${baseURL}`;
-    
+
+    this.cleanupStaleInstances();
+
     if (!this.instances.has(key)) {
       this.instances.set(key, new GlobalRateLimiter());
-      logger.debug('Novo gerenciador de rate limiting criado', { key: key.substring(0, 20) + '...' });
     }
-    
-    return this.instances.get(key)!;
+
+    const instance = this.instances.get(key)!;
+    instance.lastActivityTime = Date.now();
+    return instance;
+  }
+
+  private static cleanupStaleInstances(): void {
+    const now = Date.now();
+    for (const [key, instance] of this.instances.entries()) {
+      if (now - instance.lastActivityTime > this.INSTANCE_TTL_MS && !instance.isProcessingQueue) {
+        this.instances.delete(key);
+      }
+    }
   }
 
   async waitForQueue(): Promise<void> {
@@ -398,54 +409,6 @@ export class JotFormApiClient {
       const questions = response.data.content || {};
       
       // Verificar se há condições dentro das questões
-      Object.entries(questions).forEach(([qid, question]: [string, any]) => {
-        const hasConditional = !!(question.showWhen || 
-                                  question.conditional || 
-                                  question.visibility ||
-                                  question.dependents ||
-                                  (question.properties && question.properties.showWhen));
-        
-        if (hasConditional) {
-          logger.info('Questão com condição encontrada', {
-            formId,
-            qid,
-            label: question.text || question.name,
-            showWhen: question.showWhen,
-            conditional: question.conditional,
-            visibility: question.visibility,
-            dependents: question.dependents,
-            properties: question.properties
-          });
-        }
-      });
-      
-      // Log detalhado para campos select/radio/checkbox (apenas em desenvolvimento)
-      if (process.env['NODE_ENV'] === 'development') {
-        Object.entries(questions).forEach(([qid, question]: [string, any]) => {
-          const isSelectType = question.type && (
-            question.type.includes('dropdown') || 
-            question.type.includes('radio') || 
-            question.type.includes('checkbox') ||
-            question.type.includes('listbox')
-          );
-          
-          if (isSelectType) {
-            logger.debug('Questão com opções detectada', {
-              questionId: qid,
-              type: question.type,
-              label: question.text || question.name,
-              hasOptions: !!question.options,
-              hasListItems: !!question.listItems,
-              hasAnswerChoices: !!question.answerChoices,
-              hasChoices: !!question.choices,
-              optionsType: typeof question.options,
-              optionsValue: question.options,
-              allKeys: Object.keys(question)
-            });
-          }
-        });
-      }
-
       return questions;
     } catch (error: any) {
       logger.error('Erro ao obter questões do JotForm:', {
@@ -464,47 +427,14 @@ export class JotFormApiClient {
     try {
       const response = await this.client.get(`form/${formId}/conditions`);
 
-      logger.debug('Resposta de condições do JotForm', {
-        formId,
-        responseCode: response.data?.responseCode,
-        hasContent: !!response.data?.content,
-        contentType: typeof response.data?.content,
-        contentIsArray: Array.isArray(response.data?.content),
-        contentKeys: response.data?.content && typeof response.data.content === 'object' 
-          ? Object.keys(response.data.content) 
-          : null,
-        contentSample: response.data?.content && typeof response.data.content === 'object'
-          ? JSON.stringify(Object.entries(response.data.content).slice(0, 2))
-          : null
-      });
-
       if (response.data.responseCode !== 200) {
-        // Lógica condicional pode não existir, retornar objeto vazio
-        logger.debug('Lógica condicional não encontrada ou erro na resposta', {
-          formId,
-          responseCode: response.data?.responseCode,
-          message: response.data?.message
-        });
         return {};
       }
 
       const content = response.data.content || {};
-      
-      // Log detalhado da estrutura
+
       if (Object.keys(content).length > 0) {
-        logger.info('Lógica condicional encontrada no JotForm', {
-          formId,
-          conditionsCount: Object.keys(content).length,
-          conditionKeys: Object.keys(content),
-          firstCondition: (() => {
-            const entries = Object.entries(content);
-            const firstEntry = entries[0];
-            return firstEntry ? {
-              key: firstEntry[0],
-              value: firstEntry[1]
-            } : null;
-          })()
-        });
+        logger.debug('Lógica condicional encontrada', { formId, count: Object.keys(content).length });
       }
 
       return content;
@@ -526,52 +456,14 @@ export class JotFormApiClient {
     try {
       const response = await this.client.get(`form/${formId}/webhooks`);
 
-      logger.debug('Resposta de webhooks do JotForm', {
-        formId,
-        responseCode: response.data.responseCode,
-        hasContent: !!response.data.content,
-        contentType: typeof response.data.content,
-        contentIsArray: Array.isArray(response.data.content),
-        content: response.data.content
-      });
-
       if (response.data.responseCode !== 200) {
-        // Webhooks podem não existir, retornar array vazio
-        logger.debug('Webhooks não encontrados ou erro na resposta', {
-          formId,
-          responseCode: response.data.responseCode,
-          message: response.data.message
-        });
         return [];
       }
 
       const content = response.data.content;
-      
-      // Garantir que sempre retornamos um array
-      if (Array.isArray(content)) {
-        logger.info('Webhooks encontrados (array)', {
-          formId,
-          count: content.length
-        });
-        return content;
-      }
-      
-      // Se for um objeto, converter para array
-      if (content && typeof content === 'object') {
-        const webhooksArray = Object.values(content);
-        logger.info('Webhooks encontrados (objeto convertido)', {
-          formId,
-          count: webhooksArray.length
-        });
-        return webhooksArray;
-      }
-      
-      // Se for null/undefined, retornar array vazio
-      logger.debug('Webhooks vazio ou formato desconhecido', {
-        formId,
-        contentType: typeof content,
-        content
-      });
+
+      if (Array.isArray(content)) return content;
+      if (content && typeof content === 'object') return Object.values(content);
       return [];
     } catch (error: any) {
       logger.warn('Erro ao obter webhooks do JotForm (pode não existir):', {
@@ -592,62 +484,21 @@ export class JotFormApiClient {
     try {
       const response = await this.client.get(`form/${formId}/emails`);
 
-      logger.debug('Resposta de email settings do JotForm', {
-        formId,
-        responseCode: response.data?.responseCode,
-        hasContent: !!response.data?.content,
-        contentType: typeof response.data?.content,
-        contentIsArray: Array.isArray(response.data?.content),
-        content: response.data?.content
-      });
-
       if (response.data.responseCode !== 200) {
-        // Email settings podem não existir
-        logger.debug('Email settings não encontrados ou erro na resposta', {
-          formId,
-          responseCode: response.data?.responseCode,
-          message: response.data?.message
-        });
         return null;
       }
 
       const content = response.data.content;
-      
-      // Se content for um array, pode ter múltiplas configurações de email
+
       if (Array.isArray(content) && content.length > 0) {
-        logger.info('Múltiplas configurações de email encontradas', {
-          formId,
-          count: content.length,
-          enabledCount: content.filter((email: any) => email.enabled).length,
-          emails: content.map((email: any) => ({
-            id: email.id,
-            enabled: email.enabled,
-            to: email.to,
-            subject: email.subject
-          }))
-        });
-        // Retornar todas as configurações habilitadas (ou todas se nenhuma estiver habilitada)
         const enabledEmails = content.filter((email: any) => email.enabled);
         return enabledEmails.length > 0 ? enabledEmails : content;
       }
 
-      // Se for um objeto único
       if (content && typeof content === 'object' && !Array.isArray(content)) {
-        logger.info('Configuração única de email encontrada', {
-          formId,
-          enabled: content.enabled,
-          hasTo: !!content.to,
-          to: content.to,
-          subject: content.subject
-        });
         return content;
       }
 
-      logger.debug('Formato de email desconhecido ou vazio', {
-        formId,
-        contentType: typeof content,
-        content
-      });
       return null;
     } catch (error: any) {
       logger.warn('Erro ao obter configurações de email do JotForm (pode não existir):', {
@@ -669,39 +520,18 @@ export class JotFormApiClient {
       // Verificar documentação para o endpoint correto
       const response = await this.client.get(`form/${formId}/integrations`);
 
-      logger.debug('Resposta de integrações do JotForm', {
-        formId,
-        responseCode: response.data.responseCode,
-        hasContent: !!response.data.content,
-        contentType: typeof response.data.content,
-        contentIsArray: Array.isArray(response.data.content),
-        content: response.data.content
-      });
-
       if (response.data.responseCode !== 200) {
-        logger.debug('Integrações não encontradas ou erro na resposta', {
-          formId,
-          responseCode: response.data.responseCode,
-          message: response.data.message
-        });
         return null;
       }
 
       const content = response.data.content;
       let integrations: any[] = [];
 
-      // Garantir que temos um array
       if (Array.isArray(content)) {
         integrations = content;
       } else if (content && typeof content === 'object') {
         integrations = Object.values(content);
       }
-
-      logger.info('Integrações encontradas', {
-        formId,
-        totalCount: integrations.length,
-        integrationTypes: integrations.map((i: any) => i.type || i.name || 'unknown')
-      });
 
       // Procurar Google Sheets
       const googleSheets = integrations.find((integration: any) => 
@@ -711,14 +541,6 @@ export class JotFormApiClient {
         integration.name?.toLowerCase().includes('google sheets') ||
         integration.name?.toLowerCase().includes('googlesheets')
       );
-
-      if (googleSheets) {
-        logger.info('Integração Google Sheets encontrada', {
-          formId,
-          integrationId: googleSheets.id,
-          integrationName: googleSheets.name
-        });
-      }
 
       return googleSheets || null;
     } catch (error: any) {
@@ -768,81 +590,14 @@ export class JotFormApiClient {
     try {
       const response = await this.client.get<JotFormPropertiesResponse>(`form/${formId}/properties`);
 
-      logger.debug('Resposta de properties do JotForm', {
-        formId,
-        responseCode: response.data?.responseCode,
-        hasContent: !!response.data?.content,
-        contentType: typeof response.data?.content,
-        contentIsArray: Array.isArray(response.data?.content),
-        contentKeys: response.data?.content && typeof response.data.content === 'object' 
-          ? Object.keys(response.data.content) 
-          : null,
-        hasConditions: !!(response.data?.content?.conditions || 
-                          response.data?.content?.conditionalLogic ||
-                          response.data?.content?.showWhen),
-        conditionsCount: Array.isArray(response.data?.content?.conditions) 
-          ? response.data.content.conditions.length 
-          : null,
-        hasEmails: !!response.data?.content?.emails,
-        emailsCount: Array.isArray(response.data?.content?.emails) 
-          ? response.data.content.emails.length 
-          : null,
-        hasIntegrations: !!response.data?.content?.integrations,
-        contentSample: response.data?.content && typeof response.data.content === 'object'
-          ? JSON.stringify(Object.entries(response.data.content).slice(0, 10))
-          : null
-      });
-
       if (response.data.responseCode !== 200) {
         return {};
       }
 
       const content: JotFormFormProperties = response.data.content || {};
-      
-      // Log COMPLETO das condições para entender o formato exato
-      if (content.conditions) {
-        logger.info('🔍 FORMATO DAS CONDIÇÕES DETECTADO', {
-          formId,
-          conditionsType: typeof content.conditions,
-          isArray: Array.isArray(content.conditions),
-          isObject: typeof content.conditions === 'object' && !Array.isArray(content.conditions),
-          conditionsLength: Array.isArray(content.conditions) ? content.conditions.length : null,
-          conditionsKeys: typeof content.conditions === 'object' && !Array.isArray(content.conditions) 
-            ? Object.keys(content.conditions) 
-            : null,
-          // Log do JSON COMPLETO (limitado a 5000 caracteres para não sobrecarregar)
-          conditionsFullJSON: JSON.stringify(content.conditions).substring(0, 5000),
-          // Primeira condição completa (se for array)
-          firstCondition: Array.isArray(content.conditions) && content.conditions.length > 0
-            ? JSON.stringify(content.conditions[0])
-            : null,
-          // Primeira entrada (se for objeto)
-          firstEntry: (() => {
-            if (typeof content.conditions === 'object' && !Array.isArray(content.conditions)) {
-              const entries = Object.entries(content.conditions);
-              const firstEntry = entries[0];
-              if (firstEntry) {
-                return { 
-                  key: firstEntry[0], 
-                  value: JSON.stringify(firstEntry[1]).substring(0, 500) 
-                };
-              }
-            }
-            return null;
-          })()
-        });
-      }
-      
-      // Verificar se há condições nas propriedades
-      if (content.conditions || content.conditionalLogic || content.showWhen) {
-        logger.info('Condições encontradas nas propriedades do formulário', {
-          formId,
-          hasConditions: !!content.conditions,
-          hasConditionalLogic: !!content.conditionalLogic,
-          hasShowWhen: !!content.showWhen,
-          conditionsKeys: content.conditions ? Object.keys(content.conditions) : null,
-          conditionsType: content.conditions ? typeof content.conditions : null
-        });
+
+      if (content.conditions || content.conditionalLogic) {
+        logger.debug('Condições encontradas nas propriedades', { formId });
       }
 
       return content;

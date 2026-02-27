@@ -1,5 +1,5 @@
 import { FormSubmission } from '../types/form'
-import { ApiClient, ErrorHandler } from '@japhub/shared'
+import { ApiClient, ErrorHandler, ensureValidToken } from '@japhub/shared'
 
 // Função auxiliar para garantir que o baseURL sempre termine com /api
 const getApiBaseURL = (): string => {
@@ -50,6 +50,46 @@ class ApprovalApiService {
       console.error('Erro ao buscar submissões pendentes:', apiError)
       throw apiError
     }
+  }
+
+  /**
+   * Versão paginada — retorna submissions + metadados de paginação.
+   * Usa fetch direto pois ApiClient.get descarta o campo `pagination` da resposta.
+   */
+  async getPendingSubmissionsPaged(params: {
+    status?: string
+    sector?: string
+    dateRange?: { start: string; end: string }
+    page: number
+    pageSize: number
+  }): Promise<{ submissions: FormSubmission[]; hasNextPage: boolean; total: number }> {
+    const qp = new URLSearchParams({ page: String(params.page), limit: String(params.pageSize) })
+    if (params.status) qp.append('status', params.status)
+    if (params.sector) qp.append('sector', params.sector)
+    if (params.dateRange?.start) qp.append('startDate', params.dateRange.start)
+    if (params.dateRange?.end) qp.append('endDate', params.dateRange.end)
+
+    const token = await ensureValidToken().catch(() => null)
+    const response = await fetch(`${API_BASE_URL}/dashboard/submissions?${qp.toString()}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    })
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}))
+      throw new Error(err.message || `HTTP ${response.status}`)
+    }
+
+    const result = await response.json()
+    const submissions: FormSubmission[] = result.data ?? []
+    const pagination = result.pagination ?? {}
+    const total: number = pagination.total ?? submissions.length
+    const pages: number = pagination.pages ?? 1
+    const hasNextPage = params.page < pages
+
+    return { submissions, hasNextPage, total }
   }
 
   async approveSubmission(submissionId: string, approved: boolean, comments?: string): Promise<void> {

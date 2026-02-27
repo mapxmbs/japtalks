@@ -12,7 +12,6 @@ interface UseAnimationOptions {
 export const useAnimation = ({ 
   type, 
   delay = 0, 
-  duration = 300, 
   trigger = true 
 }: UseAnimationOptions) => {
   const [isVisible, setIsVisible] = useState(false)

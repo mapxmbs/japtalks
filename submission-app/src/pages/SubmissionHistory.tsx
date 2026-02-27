@@ -12,16 +12,11 @@ import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useSubmissionHistory } from '../hooks/useSubmissionHistory'
-import { LoadingSpinner } from '@japhub/shared'
-import { Card } from '../components/ui/Card'
-import { Button } from '../components/ui/Button'
-import { AnimatedWrapper } from '../components/ui/AnimatedWrapper'
-
 // Componentes da Fase 2
 import { SubmissionList } from '../components/submissions/SubmissionList'
 import { SubmissionFilters } from '../components/submissions/SubmissionFilters'
 import { SubmissionDetails } from '../components/submissions/SubmissionDetails'
-import { SearchBar, useSearchHistory } from '../components/submissions/SearchBar'
+import { useSearchHistory } from '../components/submissions/SearchBar'
 import { SortOptions, useSortOptions } from '../components/submissions/SortOptions'
 import { Pagination } from '../components/submissions/Pagination'
 import { MobileNavigation } from '../components/submissions/MobileNavigation'
@@ -35,12 +30,10 @@ import {
   Search, 
   Filter, 
   RefreshCw,
-  Home,
   FileText,
   Sparkles,
   AlertCircle,
   ChevronLeft,
-  ArrowUpDown,
   TrendingUp
 } from 'lucide-react'
 
@@ -125,7 +118,7 @@ export const SubmissionHistory: React.FC = () => {
   const [showDetails, setShowDetails] = useState(false)
 
   // Hook de busca
-  const { recentSearches, addSearch } = useSearchHistory()
+  const { addSearch } = useSearchHistory()
   
   // Hook de ordenação
   const { handleSortChange: handleSortChangeFromHook } = useSortOptions()

@@ -105,43 +105,70 @@ describe('ConditionalLogicConverter', () => {
         { id: 'field3', name: 'campo3', type: 'text', label: 'Campo 3', required: false }
       ];
 
-      const jotformConditions = [
-        {
+      const jotformConditions: Record<string, any> = {
+        '2': {
           name: '1',
           operator: 'is',
           value: 'sim',
           action: 'show',
           dependents: ['2']
         }
-      ];
+      };
 
-      const result = ConditionalLogicConverter.applyConditionalLogicToFields(
+      ConditionalLogicConverter.applyConditionalLogicToFields(
         fields,
         jotformConditions,
         fieldNameMap
       );
 
-      expect(result).toHaveLength(3);
-      
-      // Campo2 deve ter lógica condicional aplicada
-      const campo2 = result.find(f => f.name === 'campo2');
+      expect(fields).toHaveLength(3);
+
+      const campo2 = fields.find(f => f.name === 'campo2') as any;
       expect(campo2?.conditional).toBeDefined();
       expect(campo2?.conditional?.rules).toHaveLength(1);
       expect(campo2?.conditional?.rules?.[0].field).toBe('campo1');
     });
 
-    it('deve retornar campos sem modificação se não houver condições', () => {
+    it('deve não modificar campos se não houver condições', () => {
       const fields = [
         { id: 'field1', name: 'campo1', type: 'text', label: 'Campo 1', required: false }
       ];
 
-      const result = ConditionalLogicConverter.applyConditionalLogicToFields(
+      ConditionalLogicConverter.applyConditionalLogicToFields(
         fields,
-        [],
+        {},
         fieldNameMap
       );
 
-      expect(result).toEqual(fields);
+      expect(fields).toHaveLength(1);
+      expect((fields[0] as any).conditional).toBeUndefined();
+    });
+
+    it('deve aplicar formato JAPFORM diretamente quando já convertido', () => {
+      const fields = [
+        { id: 'field1', name: 'campo1', type: 'text', label: 'Campo 1', required: false },
+        { id: 'field2', name: 'campo2', type: 'text', label: 'Campo 2', required: false }
+      ];
+
+      const jotformConditions: Record<string, any> = {
+        '2': {
+          rules: [{ id: 'rule_1', field: 'campo1', operator: 'equals', value: 'teste' }],
+          logic: 'AND',
+          actions: [{ type: 'show', targetField: 'campo2' }]
+        }
+      };
+
+      ConditionalLogicConverter.applyConditionalLogicToFields(
+        fields,
+        jotformConditions,
+        fieldNameMap
+      );
+
+      const campo2 = fields.find(f => f.name === 'campo2') as any;
+      expect(campo2?.conditional).toBeDefined();
+      expect(campo2?.conditional?.rules).toHaveLength(1);
+      expect(campo2?.conditional?.logic).toBe('AND');
+      expect(campo2?.conditional?.actions).toHaveLength(1);
     });
   });
 });

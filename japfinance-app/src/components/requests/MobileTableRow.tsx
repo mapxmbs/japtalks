@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, memo, useCallback } from 'react';
 import { MoreVertical, Eye, Edit, X, ChevronDown, ChevronUp } from 'lucide-react';
 import { PaymentRequest } from '../../services/types';
 import { formatCurrencyBRL, getDueDateLabel } from '../../utils/transformers';
+import { getDisplayStatus } from '../../utils/status';
 import { TableStatusBadge } from './TableStatusBadge';
 import { TableTypeBadge } from './TableTypeBadge';
 import { Tooltip } from '../ui/Tooltip';
@@ -75,7 +76,7 @@ const MobileTableRowComponent = ({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <span className="font-mono text-sm font-semibold text-japhub-black">#{shortId}</span>
-            <TableStatusBadge status={request.status} />
+            <TableStatusBadge status={getDisplayStatus(request)} />
           </div>
           <div className="text-lg font-semibold text-japhub-black">
             {formatCurrencyBRL(request.amount ?? request.grossAmount)}

@@ -63,6 +63,8 @@ export class FileService {
       paymentRequestId?: string;
       paymentScheduleId?: string;
       formSubmissionId?: string;
+      subscriptionRenewalId?: string;
+      subscriptionId?: string; // Comprovante de criação da assinatura (1:1)
     }
   ): Promise<FileUploadResult> {
     try {
@@ -175,6 +177,8 @@ export class FileService {
           paymentRequestId: options?.paymentRequestId ?? null,
           paymentScheduleId: options?.paymentScheduleId ?? null,
           formSubmissionId: options?.formSubmissionId ?? null,
+          subscriptionRenewalId: options?.subscriptionRenewalId ?? null,
+          subscriptionId: options?.subscriptionId ?? null,
         },
       });
 
@@ -397,6 +401,26 @@ export class FileService {
   static async deleteFile(fileId: string, deletedBy?: string): Promise<void> {
     const file = await this.getFile(fileId);
 
+    // Verificar autorização: só o criador da solicitação pode excluir anexos vinculados
+    // e apenas enquanto o compliance não tiver sido aprovado
+    if (file.paymentRequestId && deletedBy) {
+      const request = await prisma.paymentRequest.findUnique({
+        where: { id: file.paymentRequestId },
+        select: { requesterId: true, status: true }
+      });
+
+      if (request) {
+        if (request.requesterId !== deletedBy) {
+          throw new Error('Apenas o criador da solicitação pode excluir anexos');
+        }
+
+        const blockedStatuses = ['COMPLIANCE_APPROVED', 'AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
+        if (blockedStatuses.includes(request.status)) {
+          throw new Error('Não é possível excluir anexos após a aprovação do compliance');
+        }
+      }
+    }
+
     // Salvar informações necessárias antes de deletar
     const paymentRequestId = file.paymentRequestId;
     const fileName = file.originalName;
@@ -500,6 +524,23 @@ export class FileService {
   static async getFilesByPaymentSchedule(paymentScheduleId: string) {
     return prisma.file.findMany({
       where: { paymentScheduleId },
+      include: {
+        uploader: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  /** Comprovantes de pagamento de uma renovação de assinatura (Gestão de Assinaturas) */
+  static async getFilesBySubscriptionRenewal(subscriptionRenewalId: string) {
+    return prisma.file.findMany({
+      where: { subscriptionRenewalId },
       include: {
         uploader: {
           select: {

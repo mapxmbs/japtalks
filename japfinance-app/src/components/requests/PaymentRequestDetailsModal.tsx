@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
-import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers, Printer, Edit, Save, Clipboard } from 'lucide-react';
+import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers, Printer, Edit, Save, Clipboard, Trash2 } from 'lucide-react';
 import { PaymentRequest, FileAttachment } from '../../services/types';
 import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
@@ -8,7 +8,8 @@ import { LazyImage } from '../ui/LazyImage';
 import { formatCurrencyBRL, formatCNPJ, formatCPF, getDueDateLabel, formatDateLocal } from '../../utils/transformers';
 import { filesApi, japFinanceApi } from '../../services/japFinanceApi';
 import toast from 'react-hot-toast';
-import { getBudgetStatusStyle, getComplianceStatusStyle } from '../../utils/status';
+import { getBudgetStatusStyle, getComplianceStatusStyle, getDisplayStatus } from '../../utils/status';
+import { getUser } from '@japhub/shared';
 
 interface PaymentRequestDetailsModalProps {
   request: PaymentRequest | null;
@@ -145,6 +146,14 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
   const [imageThumbnails, setImageThumbnails] = useState<Record<string, string>>({});
   const [previewingImage, setPreviewingImage] = useState<string | null>(null);
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
+  const [deletingFileId, setDeletingFileId] = useState<string | null>(null);
+  const [confirmDeleteFileId, setConfirmDeleteFileId] = useState<string | null>(null);
+  
+  const currentUser = useMemo(() => getUser(), []);
+  const isRequester = currentUser?.id && request?.requesterId && currentUser.id === request.requesterId;
+  
+  const STATUSES_BLOCK_DELETE = ['COMPLIANCE_APPROVED', 'AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
+  const canDeleteAttachments = isRequester && request?.status && !STATUSES_BLOCK_DELETE.includes(request.status);
   
   // Estados para edição de vencimentos
   const [isEditingDueDates, setIsEditingDueDates] = useState(false);
@@ -271,71 +280,95 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
       setAttachments([]);
       return;
     }
+
+    const mapFileToAttachment = (file: any): FileAttachment => ({
+      id: file.id,
+      filename: file.filename || file.id,
+      originalName: file.originalName || file.filename || 'Arquivo sem nome',
+      path: file.path || '',
+      mimeType: file.mimeType || 'application/octet-stream',
+      size: file.size != null
+        ? (typeof file.size === 'bigint' || typeof file.size === 'number'
+            ? Number(file.size)
+            : parseInt(String(file.size), 10) || 0)
+        : 0,
+      createdAt: file.createdAt
+        ? (typeof file.createdAt === 'string'
+            ? file.createdAt
+            : new Date(file.createdAt).toISOString())
+        : new Date().toISOString(),
+    });
     
     try {
       setLoadingAttachments(true);
       
-      // OTIMIZAÇÃO: Usar anexos que já vieram no request (modo modal já inclui attachments)
-      // Só buscar da API se não tiver ou se usuário clicar em "Atualizar"
-      let requestAttachments: FileAttachment[] = [];
-      if (currentRequest.attachments && Array.isArray(currentRequest.attachments) && currentRequest.attachments.length > 0) {
-        requestAttachments = currentRequest.attachments.map((att: any) => ({
-          id: att.id,
-          filename: att.filename || att.id,
-          originalName: att.originalName || att.filename || 'Arquivo sem nome',
-          path: att.path || '',
-          mimeType: att.mimeType || 'application/octet-stream',
-          size: typeof att.size === 'number' ? att.size : Number(att.size) || 0,
-          createdAt: typeof att.createdAt === 'string' ? att.createdAt : new Date(att.createdAt).toISOString(),
-        }));
-        
-        // Se já tem anexos do request, usar eles e não fazer chamada extra
-        setAttachments(requestAttachments);
-        if (requestAttachments.length > 0) {
-          console.log(`✅ ${requestAttachments.length} anexo(s) carregado(s) do cache para ${currentRequest.id}`);
-        }
+      const uniqueMap = new Map<string, FileAttachment>();
+
+      // 1) Anexos que já vieram no objeto request (relação direta paymentRequestId)
+      if (currentRequest.attachments && Array.isArray(currentRequest.attachments)) {
+        currentRequest.attachments.forEach((att: any) => {
+          if (att.id) uniqueMap.set(att.id, mapFileToAttachment(att));
+        });
+      }
+
+      // 2) Anexos dos schedules que já vieram no objeto request (relação paymentScheduleId)
+      if (currentRequest.schedules && Array.isArray(currentRequest.schedules)) {
+        currentRequest.schedules.forEach((schedule: any) => {
+          if (schedule.attachments && Array.isArray(schedule.attachments)) {
+            schedule.attachments.forEach((att: any) => {
+              if (att.id && !uniqueMap.has(att.id)) {
+                uniqueMap.set(att.id, mapFileToAttachment(att));
+              }
+            });
+          }
+        });
+      }
+
+      // Se já temos anexos do cache, usar eles
+      if (uniqueMap.size > 0) {
+        const cached = Array.from(uniqueMap.values());
+        setAttachments(cached);
+        console.log(`✅ ${cached.length} anexo(s) carregado(s) do cache para ${currentRequest.id}`);
       } else {
-        // Só buscar da API se não tiver anexos no request
+        // Buscar da API: arquivos do request + arquivos dos schedules
         try {
-          const apiFiles = await filesApi.getFilesByPaymentRequest(currentRequest.id);
+          const fetchPromises: Promise<any[]>[] = [
+            filesApi.getFilesByPaymentRequest(currentRequest.id).catch(() => []),
+          ];
+
+          // Buscar comprovantes de cada schedule
+          if (currentRequest.schedules && Array.isArray(currentRequest.schedules)) {
+            currentRequest.schedules.forEach((schedule: any) => {
+              if (schedule.id) {
+                fetchPromises.push(
+                  filesApi.getFilesByPaymentSchedule(schedule.id).catch(() => [])
+                );
+              }
+            });
+          }
+
+          const results = await Promise.all(fetchPromises);
           
-          const apiAttachments: FileAttachment[] = (apiFiles || []).map((file: any) => ({
-            id: file.id,
-            filename: file.filename || file.id,
-            originalName: file.originalName || file.filename || 'Arquivo sem nome',
-            path: file.path || '',
-            mimeType: file.mimeType || 'application/octet-stream',
-            size: file.size != null 
-              ? (typeof file.size === 'bigint' || typeof file.size === 'number' 
-                  ? Number(file.size) 
-                  : parseInt(String(file.size), 10) || 0)
-              : 0,
-            createdAt: file.createdAt 
-              ? (typeof file.createdAt === 'string' 
-                  ? file.createdAt 
-                  : new Date(file.createdAt).toISOString())
-              : new Date().toISOString(),
-          }));
+          results.forEach((files) => {
+            (files || []).forEach((file: any) => {
+              if (file.id && !uniqueMap.has(file.id)) {
+                uniqueMap.set(file.id, mapFileToAttachment(file));
+              }
+            });
+          });
+
+          const allFiles = Array.from(uniqueMap.values());
+          setAttachments(allFiles);
           
-          setAttachments(apiAttachments);
-          
-          if (apiAttachments.length > 0) {
-            console.log(`✅ ${apiAttachments.length} anexo(s) buscado(s) da API para ${currentRequest.id}`);
+          if (allFiles.length > 0) {
+            console.log(`✅ ${allFiles.length} anexo(s) buscado(s) da API para ${currentRequest.id}`);
           } else {
             console.log(`ℹ️ Nenhum anexo encontrado para ${currentRequest.id}`);
           }
         } catch (apiError: any) {
           console.error('Erro ao buscar anexos da API:', apiError);
+          setAttachments([]);
           
-          // Se a API falhar, usar anexos do request se disponíveis
-          if (requestAttachments.length > 0) {
-            setAttachments(requestAttachments);
-            console.log(`⚠️ Usando ${requestAttachments.length} anexo(s) do request (API falhou)`);
-          } else {
-            setAttachments([]);
-          }
-          
-          // Só mostrar erro se não for 404 (arquivo não encontrado é ok)
           if (apiError?.response?.status && apiError.response.status !== 404) {
             const errorMessage = apiError?.response?.data?.message || apiError?.message || 'Erro desconhecido';
             toast.error(`Não foi possível carregar os anexos: ${errorMessage}`);
@@ -533,6 +566,23 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     } catch (error: any) {
       console.error('Erro ao carregar preview:', error);
       toast.error('Não foi possível visualizar a imagem');
+    }
+  };
+
+  const handleDeleteAttachment = async (fileId: string) => {
+    try {
+      setDeletingFileId(fileId);
+      await filesApi.deleteFile(fileId);
+      setAttachments((prev) => prev.filter((f) => f.id !== fileId));
+      setConfirmDeleteFileId(null);
+      toast.success('Anexo excluído com sucesso');
+      loadAttachments();
+    } catch (error: any) {
+      console.error('Erro ao excluir anexo:', error);
+      const msg = error?.response?.data?.message || error?.message || 'Erro ao excluir anexo';
+      toast.error(msg);
+    } finally {
+      setDeletingFileId(null);
     }
   };
 
@@ -1034,7 +1084,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     };
   };
 
-  // Combinar anexos do request e da API (evitar duplicatas)
+  // Combinar anexos do request, dos schedules e da API (evitar duplicatas)
   // IMPORTANTE: Todos os hooks devem vir ANTES de qualquer return condicional
   const allAttachments = useMemo(() => {
     const currentRequest = displayRequest || request;
@@ -1043,12 +1093,32 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     const requestAttachments: FileAttachment[] = currentRequest.attachments || [];
     const apiAttachments: FileAttachment[] = attachments || [];
     
-    // Criar um mapa para evitar duplicatas baseado no ID
     const uniqueAttachments = new Map<string, FileAttachment>();
     
     requestAttachments.forEach((att) => {
       uniqueAttachments.set(att.id, att);
     });
+    
+    // Incluir anexos dos schedules (comprovantes vinculados ao paymentScheduleId)
+    if (currentRequest.schedules && Array.isArray(currentRequest.schedules)) {
+      currentRequest.schedules.forEach((schedule: any) => {
+        if (schedule.attachments && Array.isArray(schedule.attachments)) {
+          schedule.attachments.forEach((att: any) => {
+            if (att.id && !uniqueAttachments.has(att.id)) {
+              uniqueAttachments.set(att.id, {
+                id: att.id,
+                filename: att.filename || att.id,
+                originalName: att.originalName || att.filename || 'Arquivo sem nome',
+                path: att.path || '',
+                mimeType: att.mimeType || 'application/octet-stream',
+                size: typeof att.size === 'number' ? att.size : Number(att.size) || 0,
+                createdAt: typeof att.createdAt === 'string' ? att.createdAt : new Date(att.createdAt).toISOString(),
+              });
+            }
+          });
+        }
+      });
+    }
     
     apiAttachments.forEach((att) => {
       if (!uniqueAttachments.has(att.id)) {
@@ -1057,7 +1127,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     });
     
     return Array.from(uniqueAttachments.values());
-  }, [displayRequest, displayRequest?.attachments, request, request?.attachments, attachments]);
+  }, [displayRequest, displayRequest?.attachments, displayRequest?.schedules, request, request?.attachments, request?.schedules, attachments]);
 
   // Não usar request prop enquanto está carregando para evitar mostrar dados antigos
   // Se displayRequest for null e estiver carregando, mostrar loading
@@ -1141,7 +1211,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               <Printer className="h-4 w-4" />
               <span className="ml-2 hidden sm:inline">Imprimir</span>
             </Button>
-            <StatusBadge value={currentRequest.status} />
+            <StatusBadge value={getDisplayStatus(currentRequest)} />
           </div>
         </div>
 
@@ -2173,42 +2243,84 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       </div>
                       
                       {/* Botões de Ação */}
-                      <div className="flex items-center gap-2">
-                        {isImage && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handlePreviewImage(file.id)}
-                            className="flex-1 border-info-200 text-info-700 hover:bg-info-50 hover:border-info-300"
-                          >
-                            <Eye className="h-4 w-4 mr-1.5" />
-                            Visualizar
-                          </Button>
-                        )}
-                        <Button
-                          variant={isImage ? "outline" : "primary"}
-                          size="sm"
-                          onClick={() => handleDownload(file.id, fileName)}
-                          disabled={isDownloading}
-                          className={`${isImage ? 'flex-1' : 'w-full'} ${
-                            isImage 
-                              ? 'border-info-200 text-info-700 hover:bg-info-50 hover:border-info-300' 
-                              : 'bg-info-600 hover:bg-info-700'
-                          }`}
-                        >
-                          {isDownloading ? (
-                            <>
-                              <div className="mr-1.5 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                              Baixando...
-                            </>
-                          ) : (
-                            <>
-                              <Download className="h-4 w-4 mr-1.5" />
-                              Baixar
-                            </>
+                      {confirmDeleteFileId === file.id ? (
+                        <div className="space-y-2">
+                          <p className="text-xs text-red-600 font-medium text-center">Excluir este anexo?</p>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setConfirmDeleteFileId(null)}
+                              disabled={deletingFileId === file.id}
+                              className="flex-1"
+                            >
+                              Cancelar
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleDeleteAttachment(file.id)}
+                              disabled={deletingFileId === file.id}
+                              className="flex-1 border-red-300 text-red-600 hover:bg-red-50 hover:border-red-400"
+                            >
+                              {deletingFileId === file.id ? (
+                                <div className="mr-1.5 h-4 w-4 animate-spin rounded-full border-2 border-red-400 border-t-transparent" />
+                              ) : (
+                                <Trash2 className="h-4 w-4 mr-1" />
+                              )}
+                              Excluir
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          {isImage && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handlePreviewImage(file.id)}
+                              className="flex-1 border-info-200 text-info-700 hover:bg-info-50 hover:border-info-300"
+                            >
+                              <Eye className="h-4 w-4 mr-1.5" />
+                              Visualizar
+                            </Button>
                           )}
-                        </Button>
-                      </div>
+                          <Button
+                            variant={isImage ? "outline" : "primary"}
+                            size="sm"
+                            onClick={() => handleDownload(file.id, fileName)}
+                            disabled={isDownloading}
+                            className={`${isImage ? 'flex-1' : 'flex-1'} ${
+                              isImage 
+                                ? 'border-info-200 text-info-700 hover:bg-info-50 hover:border-info-300' 
+                                : 'bg-info-600 hover:bg-info-700'
+                            }`}
+                          >
+                            {isDownloading ? (
+                              <>
+                                <div className="mr-1.5 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                                Baixando...
+                              </>
+                            ) : (
+                              <>
+                                <Download className="h-4 w-4 mr-1.5" />
+                                Baixar
+                              </>
+                            )}
+                          </Button>
+                          {canDeleteAttachments && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setConfirmDeleteFileId(file.id)}
+                              className="flex-shrink-0 border-red-200 text-red-500 hover:bg-red-50 hover:border-red-300 px-2.5"
+                              title="Excluir anexo"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      )}
                     </div>
                     
                     {/* Efeito de Hover */}

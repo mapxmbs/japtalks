@@ -20,7 +20,7 @@ interface SubmissionCardProps {
   onApproval: (submissionId: string, approved: boolean, comments?: string) => void
 }
 
-export const SubmissionCard: React.FC<SubmissionCardProps> = ({ 
+const SubmissionCardComponent: React.FC<SubmissionCardProps> = ({ 
   submission, 
   onApproval 
 }) => {
@@ -257,3 +257,5 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
     </div>
   )
 }
+
+export const SubmissionCard = React.memo(SubmissionCardComponent)

@@ -116,9 +116,9 @@ export const FileUpload = ({
           });
 
           const uploaded = await Promise.all(uploadPromises);
-          setUploadedFiles((prev) => [...prev, ...uploaded]);
-          // Notificar apenas os novos arquivos enviados - o componente pai fará o merge
-          onFilesUploaded(uploaded);
+          const allFiles = [...uploadedFiles, ...uploaded];
+          setUploadedFiles(allFiles);
+          onFilesUploaded(allFiles);
           // Remover apenas os arquivos que foram enviados com sucesso
           setFiles((prev) => prev.filter((file) => !validFiles.includes(file)));
           toast.success(`${uploaded.length} arquivo(s) enviado(s) com sucesso`);
@@ -190,10 +190,14 @@ export const FileUpload = ({
     setFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const removeUploadedFile = (fileId: string) => {
+  const removeUploadedFile = async (fileId: string) => {
+    try {
+      await filesApi.deleteFile(fileId);
+    } catch (error) {
+      console.error('Erro ao deletar arquivo do servidor:', error);
+    }
     setUploadedFiles((prev) => {
       const updated = prev.filter((f) => f.id !== fileId);
-      // Notificar o componente pai sobre a remoção
       onFilesUploaded(updated);
       return updated;
     });

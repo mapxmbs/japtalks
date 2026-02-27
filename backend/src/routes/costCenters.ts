@@ -1620,6 +1620,34 @@ router.delete('/expense-units/:id', requireRole(['admin']), async (req: Authenti
   }
 });
 
+// GET /api/cost-centers/cost-centers/:costCenterId/budget-vs-actual
+// Retorna orçado x realizado por item e por mês para um centro de custo
+router.get('/cost-centers/:costCenterId/budget-vs-actual', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { costCenterId } = req.params;
+    const userId = req.user?.id;
+
+    if (!costCenterId) {
+      return res.status(400).json({ success: false, message: 'ID do centro de custo é obrigatório' });
+    }
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'Usuário não autenticado' });
+    }
+
+    const year = req.query['year'] ? Number(req.query['year']) : new Date().getFullYear();
+
+    const { CostCenterAnalyticsService } = await import('../services/japfinance/costCenterAnalyticsService');
+    const result = await CostCenterAnalyticsService.getBudgetVsActual(costCenterId, year, userId);
+
+    return res.json({ success: true, data: result });
+  } catch (error: any) {
+    logger.error('Erro ao buscar orçado x realizado:', error);
+    const message = error?.message ?? 'Erro interno ao buscar orçado x realizado';
+    const statusCode = message.includes('permissão') ? 403 : message.includes('não encontrado') ? 404 : 500;
+    return res.status(statusCode).json({ success: false, message });
+  }
+});
+
 // GET /api/cost-centers/cost-centers/:costCenterId/requests
 // Lista e agrega solicitações por centro de custo (com filtros e estatísticas)
 router.get('/cost-centers/:costCenterId/requests', async (req: AuthenticatedRequest, res: Response) => {

@@ -69,7 +69,8 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
     onFiltersChange({
       ...filters,
       dateRange: {
-        ...filters.dateRange,
+        start: filters.dateRange?.start || '',
+        end: filters.dateRange?.end || '',
         [field]: value
       }
     })

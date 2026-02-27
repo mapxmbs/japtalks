@@ -695,6 +695,76 @@ export class NotificationService {
   }
 
   /**
+   * Notificar aprovadores quando uma nova submissao e criada em um form com aprovacao.
+   */
+  static async notifyApproversOfNewSubmission(
+    approverIds: string[],
+    submitterName: string,
+    formTitle: string,
+    submissionId: string
+  ) {
+    if (approverIds.length === 0) return;
+    try {
+      await this.createBulkNotifications(
+        approverIds,
+        'Nova submissao aguardando aprovacao',
+        `${submitterName} enviou uma resposta no formulario "${formTitle}".`,
+        'action',
+        { resourceType: 'submission', resourceId: submissionId, actionUrl: `/inbox` }
+      );
+    } catch (error: any) {
+      logger.error('Erro ao notificar aprovadores de nova submissao:', { error: error?.message });
+    }
+  }
+
+  /**
+   * Notificar o submitter sobre o resultado da aprovacao/rejeicao.
+   */
+  static async notifySubmitterOfDecision(
+    submitterId: string,
+    reviewerName: string,
+    formTitle: string,
+    submissionId: string,
+    approved: boolean
+  ) {
+    try {
+      const action = approved ? 'aprovada' : 'rejeitada';
+      await this.createNotification({
+        userId: submitterId,
+        title: `Submissao ${action}`,
+        message: `Sua resposta no formulario "${formTitle}" foi ${action} por ${reviewerName}.`,
+        type: approved ? 'success' : 'warning',
+        data: { resourceType: 'submission', resourceId: submissionId },
+      });
+    } catch (error: any) {
+      logger.error('Erro ao notificar submitter sobre decisao:', { error: error?.message });
+    }
+  }
+
+  /**
+   * Notificar o proximo aprovador em uma sequencia.
+   */
+  static async notifyNextSequentialApprover(
+    nextApproverId: string,
+    formTitle: string,
+    submissionId: string,
+    stepNumber: number,
+    totalSteps: number
+  ) {
+    try {
+      await this.createNotification({
+        userId: nextApproverId,
+        title: 'E sua vez de aprovar',
+        message: `Etapa ${stepNumber} de ${totalSteps} no formulario "${formTitle}" aguarda sua aprovacao.`,
+        type: 'action',
+        data: { resourceType: 'submission', resourceId: submissionId, actionUrl: `/inbox` },
+      });
+    } catch (error: any) {
+      logger.error('Erro ao notificar proximo aprovador sequencial:', { error: error?.message });
+    }
+  }
+
+  /**
    * Invalidar cache de usuários de compliance
    */
   static invalidateComplianceUsersCache() {

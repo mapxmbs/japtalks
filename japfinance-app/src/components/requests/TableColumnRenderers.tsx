@@ -1,5 +1,6 @@
 import { PaymentRequest } from '../../services/types';
 import { formatCurrencyBRL } from '../../utils/transformers';
+import { getDisplayStatus } from '../../utils/status';
 import { TableStatusBadge } from './TableStatusBadge';
 import { TableTypeBadge } from './TableTypeBadge';
 import { TableDueDatePill } from './TableDueDatePill';
@@ -196,7 +197,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       const borderStatusClass = getBorderClasses(isStickyStatus);
       return (
         <td key={column.id} className={`px-3 py-1 ${stickyStatusClasses} ${borderStatusClass}`} style={stickyStatusStyle}>
-          <TableStatusBadge status={req.status} />
+          <TableStatusBadge status={getDisplayStatus(req)} />
         </td>
       );
 

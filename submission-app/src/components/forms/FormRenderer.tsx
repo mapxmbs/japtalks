@@ -1,5 +1,4 @@
-import React from 'react'
-import { useForm } from 'react-hook-form'
+import React, { useState } from 'react'
 import { Form } from '../../types/form'
 import { FormField } from './FormField'
 import { Loader2 } from 'lucide-react'
@@ -15,26 +14,21 @@ export const FormRenderer: React.FC<FormRendererProps> = ({
   onSubmit, 
   isSubmitting 
 }) => {
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    watch
-  } = useForm()
+  const [formData, setFormData] = useState<Record<string, any>>({})
 
-  const handleFormSubmit = (data: Record<string, any>) => {
-    onSubmit(data)
+  const handleFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    onSubmit(formData)
   }
 
   return (
-    <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
+    <form onSubmit={handleFormSubmit} className="space-y-6">
       {form.formSchema.fields.map((field) => (
         <FormField
           key={field.id}
           field={field}
-          register={register}
-          errors={errors}
-          watch={watch}
+          value={formData[field.id]}
+          onChange={(value) => setFormData(prev => ({ ...prev, [field.id]: value }))}
         />
       ))}
 

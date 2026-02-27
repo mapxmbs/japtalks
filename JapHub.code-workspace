@@ -4,5 +4,16 @@
 			"path": "."
 		}
 	],
-	"settings": {}
+	"settings": {
+		"prisma.prismaFmtBinPath": "",
+		"prisma.validate": true,
+		"files.associations": {
+			"*.prisma": "prisma"
+		},
+		"[prisma]": {
+			"editor.defaultFormatter": "Prisma.prisma",
+			"editor.formatOnSave": true
+		},
+		"prisma.diagnostics.enable": true
+	}
 }

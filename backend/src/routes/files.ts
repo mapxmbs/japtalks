@@ -42,17 +42,19 @@ router.post('/upload', uploadLimiter, upload.single('file'), async (req: Authent
       });
     }
 
-    const { paymentRequestId, paymentScheduleId, formSubmissionId } = req.body;
+    const { paymentRequestId, paymentScheduleId, formSubmissionId, subscriptionRenewalId } = req.body;
 
     const uploadOptions: {
       paymentRequestId?: string;
       paymentScheduleId?: string;
       formSubmissionId?: string;
+      subscriptionRenewalId?: string;
     } = {};
     
     if (paymentRequestId) uploadOptions.paymentRequestId = String(paymentRequestId);
     if (paymentScheduleId) uploadOptions.paymentScheduleId = String(paymentScheduleId);
     if (formSubmissionId) uploadOptions.formSubmissionId = String(formSubmissionId);
+    if (subscriptionRenewalId) uploadOptions.subscriptionRenewalId = String(subscriptionRenewalId);
 
     const result = await FileService.uploadFile(req.file, req.user.id, uploadOptions);
 
@@ -242,7 +244,9 @@ router.delete('/:id', async (req: AuthenticatedRequest, res: Response) => {
     });
   } catch (error: any) {
     logger.error('Erro ao deletar arquivo:', error);
-    return res.status(500).json({
+    const isAuthError = error.message?.includes('Apenas o criador') || error.message?.includes('Não é possível excluir');
+    const status = isAuthError ? 403 : 500;
+    return res.status(status).json({
       success: false,
       message: error.message || 'Erro interno ao deletar arquivo',
     });

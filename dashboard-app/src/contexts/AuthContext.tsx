@@ -386,3 +386,11 @@ export const useAuth = (): AuthContextType => {
   }
   return context
 }
+
+/**
+ * Versão segura do useAuth que retorna null se estiver fora do AuthProvider.
+ * Útil para providers que são siblings/children do AuthProvider durante HMR.
+ */
+export const useAuthSafe = (): AuthContextType | null => {
+  return useContext(AuthContext) ?? null
+}

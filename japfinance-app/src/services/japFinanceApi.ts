@@ -487,6 +487,17 @@ export const costCentersApi = {
     return data.data;
   },
 
+  async getBudgetVsActual(costCenterId: string, year?: number) {
+    const params: Record<string, unknown> = {};
+    if (year) params.year = year;
+
+    const { data } = await api.get<{ success: boolean; data: any }>(
+      `/api/cost-centers/cost-centers/${costCenterId}/budget-vs-actual`,
+      { params },
+    );
+    return data.data;
+  },
+
   async listCostCenterRequests(filters: {
     costCenterId: string;
     year?: number;
