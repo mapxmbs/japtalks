@@ -478,6 +478,192 @@ export class CostCenterAnalyticsService {
   }
 
   /**
+   * Orçado x Realizado: cruza orçamento mensal por item (metadata) com gastos reais (PaymentRequests)
+   */
+  static async getBudgetVsActual(
+    costCenterId: string,
+    year: number,
+    userId: string
+  ): Promise<{
+    items: Array<{
+      itemId: string | null;
+      itemName: string;
+      itemCode: string;
+      months: Array<{ month: number; budgeted: number; actual: number; available: number }>;
+      totalBudgeted: number;
+      totalActual: number;
+      totalAvailable: number;
+    }>;
+    monthlyTotals: Array<{ month: number; budgeted: number; actual: number; available: number }>;
+    grandTotal: { budgeted: number; actual: number; available: number };
+  }> {
+    await this.validateAccess(costCenterId, userId);
+
+    const costCenter = await prisma.costCenter.findUnique({
+      where: { id: costCenterId },
+      select: { id: true, metadata: true, budgetYear: true },
+    });
+
+    if (!costCenter) {
+      throw new Error('Centro de custo não encontrado.');
+    }
+
+    const metadata = (costCenter.metadata as any) || {};
+    const budgetItems: Array<{ item: string; code: string; monthlyValues: number[]; totalAnual: number }> =
+      Array.isArray(metadata.items) ? metadata.items : [];
+
+    const startDate = new Date(`${year}-01-01T00:00:00.000Z`);
+    const endDate = new Date(`${year}-12-31T23:59:59.999Z`);
+
+    const actualByItemMonth = await prisma.$queryRaw<
+      Array<{ item_name: string; item_code: string; month_num: number; total_amount: any }>
+    >`
+      WITH actual_amounts AS (
+        SELECT
+          COALESCE(ei.item, pr.item, 'Sem item') AS item_name,
+          COALESCE(ei.code, pr.item_code, '') AS item_code,
+          EXTRACT(MONTH FROM pr.due_date)::int AS month_num,
+          pr.gross_amount AS amount
+        FROM payment_requests pr
+        LEFT JOIN expense_items ei ON ei.id = pr.item_id
+        WHERE pr.cost_center_id = ${costCenterId}
+          AND pr.due_date >= ${startDate}
+          AND pr.due_date <= ${endDate}
+          AND pr.status NOT IN ('DRAFT', 'CANCELED')
+          AND (pr.is_batch_request = false OR pr.is_batch_request IS NULL)
+
+        UNION ALL
+
+        SELECT
+          COALESCE(ei.item, pri.item, 'Sem item') AS item_name,
+          COALESCE(ei.code, '', '') AS item_code,
+          EXTRACT(MONTH FROM pr.due_date)::int AS month_num,
+          pri.amount
+        FROM payment_request_items pri
+        INNER JOIN payment_requests pr ON pr.id = pri.payment_request_id
+        LEFT JOIN expense_items ei ON ei.id = pri.item_id
+        WHERE pr.cost_center_id = ${costCenterId}
+          AND pr.due_date >= ${startDate}
+          AND pr.due_date <= ${endDate}
+          AND pr.status NOT IN ('DRAFT', 'CANCELED')
+          AND pr.is_batch_request = true
+      )
+      SELECT
+        item_name,
+        item_code,
+        month_num,
+        SUM(amount) AS total_amount
+      FROM actual_amounts
+      GROUP BY item_name, item_code, month_num
+      ORDER BY item_name, month_num;
+    `;
+
+    const actualMap = new Map<string, number[]>();
+    for (const row of actualByItemMonth) {
+      const key = row.item_name.toLowerCase().trim();
+      if (!actualMap.has(key)) {
+        actualMap.set(key, Array(12).fill(0));
+      }
+      const monthIdx = Number(row.month_num) - 1;
+      const arr = actualMap.get(key);
+      if (arr && monthIdx >= 0 && monthIdx < 12) {
+        arr[monthIdx] = (arr[monthIdx] ?? 0) + (Number(row.total_amount) || 0);
+      }
+    }
+
+    const monthlyTotals = Array.from({ length: 12 }, (_, i) => ({
+      month: i,
+      budgeted: 0,
+      actual: 0,
+      available: 0,
+    }));
+    let grandBudgeted = 0;
+    let grandActual = 0;
+
+    const processedKeys = new Set<string>();
+
+    const items = budgetItems.map((bi) => {
+      const key = bi.item.toLowerCase().trim();
+      processedKeys.add(key);
+      const monthlyActual = actualMap.get(key) || Array(12).fill(0);
+      const mv = Array.isArray(bi.monthlyValues) ? bi.monthlyValues : Array(12).fill(0);
+
+      let totalBudgeted = 0;
+      let totalActual = 0;
+
+      const months = Array.from({ length: 12 }, (_, i) => {
+        const budgeted = Number(mv[i]) || 0;
+        const actual = monthlyActual[i] || 0;
+        totalBudgeted += budgeted;
+        totalActual += actual;
+        const mt = monthlyTotals[i];
+        if (mt) {
+          mt.budgeted += budgeted;
+          mt.actual += actual;
+        }
+        return { month: i, budgeted, actual, available: budgeted - actual };
+      });
+
+      grandBudgeted += totalBudgeted;
+      grandActual += totalActual;
+
+      return {
+        itemId: null as string | null,
+        itemName: bi.item,
+        itemCode: bi.code || '',
+        months,
+        totalBudgeted,
+        totalActual,
+        totalAvailable: totalBudgeted - totalActual,
+      };
+    });
+
+    for (const [key, monthlyActual] of actualMap.entries()) {
+      if (processedKeys.has(key)) continue;
+      const originalRow = actualByItemMonth.find((r) => r.item_name.toLowerCase().trim() === key);
+      const itemName = originalRow?.item_name || key;
+      const itemCode = originalRow?.item_code || '';
+
+      let totalActual = 0;
+      const months = Array.from({ length: 12 }, (_, i) => {
+        const actual = monthlyActual[i] || 0;
+        totalActual += actual;
+        const mt = monthlyTotals[i];
+        if (mt) {
+          mt.actual += actual;
+        }
+        return { month: i, budgeted: 0, actual, available: -actual };
+      });
+
+      grandActual += totalActual;
+
+      items.push({
+        itemId: null,
+        itemName,
+        itemCode,
+        months,
+        totalBudgeted: 0,
+        totalActual,
+        totalAvailable: -totalActual,
+      });
+    }
+
+    for (const mt of monthlyTotals) {
+      mt.available = mt.budgeted - mt.actual;
+    }
+
+    return {
+      items,
+      monthlyTotals,
+      grandTotal: {
+        budgeted: grandBudgeted,
+        actual: grandActual,
+        available: grandBudgeted - grandActual,
+      },
+    };
+  }
+
+  /**
    * Top fornecedores por valor
    * Usa gross_amount (nível solicitação)
    */
