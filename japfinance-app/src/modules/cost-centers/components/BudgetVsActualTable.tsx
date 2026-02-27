@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import {
   BarChart3,
   Search,
@@ -7,6 +7,9 @@ import {
   TrendingUp,
   TrendingDown,
   Minus,
+  X,
+  ExternalLink,
+  Loader2,
 } from 'lucide-react';
 import { costCentersApi } from '../../../services/japFinanceApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
@@ -40,7 +43,28 @@ interface BudgetVsActualData {
   grandTotal: { budgeted: number; actual: number; available: number };
 }
 
+interface DrillDownSelection {
+  month: number;
+  itemName?: string;
+}
+
 const MONTH_LABELS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const MONTH_FULL = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+const STATUS_LABELS: Record<string, string> = {
+  SUBMITTED: 'Submetido',
+  BUDGET_APPROVED: 'Orç. Aprovado',
+  BUDGET_WARNING: 'Orç. Alerta',
+  BUDGET_REJECTED: 'Orç. Rejeitado',
+  COMPLIANCE_PENDING: 'Compliance Pend.',
+  COMPLIANCE_APPROVED: 'Compliance Aprov.',
+  COMPLIANCE_REJECTED: 'Compliance Rejeit.',
+  AWAITING_SCHEDULING: 'Aguard. Prog.',
+  SCHEDULED: 'Programado',
+  PAID: 'Pago',
+  CLOSED: 'Fechado',
+  CANCELED: 'Cancelado',
+};
 
 function getAvailabilityColor(budgeted: number, available: number): string {
   if (budgeted === 0 && available === 0) return 'text-japhub-gray-medium';
@@ -81,6 +105,7 @@ export const BudgetVsActualTable = ({ costCenterId, year }: BudgetVsActualTableP
   const [activeTab, setActiveTab] = useState<'costCenter' | 'item'>('costCenter');
   const [searchTerm, setSearchTerm] = useState('');
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
+  const [drillDown, setDrillDown] = useState<DrillDownSelection | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -116,6 +141,10 @@ export const BudgetVsActualTable = ({ costCenterId, year }: BudgetVsActualTableP
       return next;
     });
   };
+
+  const openDrillDown = useCallback((month: number, itemName?: string) => {
+    setDrillDown({ month, itemName });
+  }, []);
 
   if (isLoading) {
     return (
@@ -214,7 +243,7 @@ export const BudgetVsActualTable = ({ costCenterId, year }: BudgetVsActualTableP
         {/* Tab Content */}
         <div className="p-4 sm:p-6">
           {activeTab === 'costCenter' ? (
-            <CostCenterView monthlyTotals={monthlyTotals} grandTotal={grandTotal} />
+            <CostCenterView monthlyTotals={monthlyTotals} grandTotal={grandTotal} onClickMonth={openDrillDown} />
           ) : (
             <ItemView
               items={filteredItems}
@@ -224,10 +253,22 @@ export const BudgetVsActualTable = ({ costCenterId, year }: BudgetVsActualTableP
               onSearchChange={setSearchTerm}
               expandedItems={expandedItems}
               onToggleExpand={toggleExpand}
+              onClickMonth={openDrillDown}
             />
           )}
         </div>
       </div>
+
+      {/* Drill-down Modal */}
+      {drillDown && (
+        <DrillDownModal
+          costCenterId={costCenterId}
+          year={year}
+          month={drillDown.month}
+          itemName={drillDown.itemName}
+          onClose={() => setDrillDown(null)}
+        />
+      )}
     </section>
   );
 };
@@ -235,9 +276,11 @@ export const BudgetVsActualTable = ({ costCenterId, year }: BudgetVsActualTableP
 function CostCenterView({
   monthlyTotals,
   grandTotal,
+  onClickMonth,
 }: {
   monthlyTotals: MonthData[];
   grandTotal: { budgeted: number; actual: number; available: number };
+  onClickMonth: (month: number, itemName?: string) => void;
 }) {
   return (
     <div className="overflow-x-auto -mx-4 sm:-mx-6">
@@ -259,7 +302,19 @@ function CostCenterView({
               <tr key={mt.month} className="border-b border-neutral-100 hover:bg-japhub-gray-light/30 transition-colors">
                 <td className="px-4 py-3 font-medium text-japhub-black">{MONTH_LABELS[mt.month]}</td>
                 <td className="px-4 py-3 text-right text-japhub-black tabular-nums">{formatCurrencyBRL(mt.budgeted)}</td>
-                <td className="px-4 py-3 text-right text-japhub-black tabular-nums">{formatCurrencyBRL(mt.actual)}</td>
+                <td className="px-4 py-3 text-right tabular-nums">
+                  {mt.actual > 0 ? (
+                    <button
+                      onClick={() => onClickMonth(mt.month)}
+                      className="text-info-600 hover:text-info-800 underline decoration-dotted underline-offset-2 font-medium transition-colors"
+                      title="Clique para ver as solicitações"
+                    >
+                      {formatCurrencyBRL(mt.actual)}
+                    </button>
+                  ) : (
+                    <span className="text-japhub-black">{formatCurrencyBRL(mt.actual)}</span>
+                  )}
+                </td>
                 <td className={`px-4 py-3 text-right font-medium tabular-nums ${getAvailabilityColor(mt.budgeted, mt.available)}`}>
                   {formatCurrencyBRL(mt.available)}
                 </td>
@@ -324,6 +379,7 @@ function ItemView({
   onSearchChange,
   expandedItems,
   onToggleExpand,
+  onClickMonth,
 }: {
   items: BudgetItem[];
   monthlyTotals: MonthData[];
@@ -332,6 +388,7 @@ function ItemView({
   onSearchChange: (v: string) => void;
   expandedItems: Set<string>;
   onToggleExpand: (name: string) => void;
+  onClickMonth: (month: number, itemName?: string) => void;
 }) {
   return (
     <div className="space-y-4">
@@ -378,6 +435,7 @@ function ItemView({
                     item={item}
                     isExpanded={isExpanded}
                     onToggle={() => onToggleExpand(item.itemName)}
+                    onClickMonth={onClickMonth}
                   />
                 );
               })}
@@ -444,10 +502,12 @@ function ItemRow({
   item,
   isExpanded,
   onToggle,
+  onClickMonth,
 }: {
   item: BudgetItem;
   isExpanded: boolean;
   onToggle: () => void;
+  onClickMonth: (month: number, itemName?: string) => void;
 }) {
   const pct = item.totalBudgeted > 0 ? (item.totalActual / item.totalBudgeted) * 100 : 0;
 
@@ -482,7 +542,17 @@ function ItemRow({
             ) : (
               <div className="space-y-0.5">
                 <div className="text-xs text-japhub-gray-medium">{formatCompact(m.budgeted)}</div>
-                <div className="text-xs font-semibold text-japhub-black">{formatCompact(m.actual)}</div>
+                {m.actual > 0 ? (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); onClickMonth(m.month, item.itemName); }}
+                    className="text-xs font-semibold text-info-600 hover:text-info-800 underline decoration-dotted underline-offset-2 transition-colors"
+                    title="Ver solicitações"
+                  >
+                    {formatCompact(m.actual)}
+                  </button>
+                ) : (
+                  <div className="text-xs font-semibold text-japhub-black">{formatCompact(m.actual)}</div>
+                )}
               </div>
             )}
           </td>
@@ -553,5 +623,161 @@ function ItemRow({
         </tr>
       )}
     </>
+  );
+}
+
+function DrillDownModal({
+  costCenterId,
+  year,
+  month,
+  itemName,
+  onClose,
+}: {
+  costCenterId: string;
+  year: number;
+  month: number;
+  itemName?: string;
+  onClose: () => void;
+}) {
+  const [requests, setRequests] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [total, setTotal] = useState(0);
+
+  useEffect(() => {
+    const fetchRequests = async () => {
+      try {
+        setIsLoading(true);
+        const monthNum = month + 1;
+        const dueStart = `${year}-${String(monthNum).padStart(2, '0')}-01`;
+        const lastDay = new Date(year, monthNum, 0).getDate();
+        const dueEnd = `${year}-${String(monthNum).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+
+        const result = await costCentersApi.listCostCenterRequests({
+          costCenterId,
+          dueStart,
+          dueEnd,
+          limit: 100,
+        });
+        const allRequests: any[] = result?.data || [];
+
+        let filtered = allRequests;
+        if (itemName) {
+          const term = itemName.toLowerCase().trim();
+          filtered = allRequests.filter((r: any) => {
+            const rItem = (r.expenseItem?.item || r.item || '').toLowerCase().trim();
+            if (rItem === term) return true;
+            if (r.isBatchRequest && r.items?.length) {
+              return r.items.some((bi: any) => {
+                const biItem = (bi.expenseItem?.item || bi.item || '').toLowerCase().trim();
+                return biItem === term;
+              });
+            }
+            return false;
+          });
+        }
+
+        filtered = filtered.filter((r: any) => r.status !== 'DRAFT' && r.status !== 'CANCELED');
+
+        setRequests(filtered);
+        setTotal(filtered.reduce((sum: number, r: any) => sum + (Number(r.grossAmount) || 0), 0));
+      } catch (error: any) {
+        console.error('Erro ao carregar solicitações:', error);
+        toast.error('Erro ao carregar solicitações do mês');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchRequests();
+  }, [costCenterId, year, month, itemName]);
+
+  const title = itemName
+    ? `${itemName} — ${MONTH_FULL[month]} ${year}`
+    : `${MONTH_FULL[month]} ${year}`;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative w-full max-w-3xl max-h-[80vh] flex flex-col bg-white rounded-xl shadow-2xl overflow-hidden">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
+          <div>
+            <h3 className="text-lg font-semibold text-japhub-black">Solicitações — Realizado</h3>
+            <p className="text-sm text-japhub-gray-medium mt-0.5">{title}</p>
+          </div>
+          <button
+            onClick={onClose}
+            className="rounded-lg p-2 text-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-black transition-colors"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto p-6">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-6 w-6 text-info-500 animate-spin" />
+              <span className="ml-2 text-sm text-japhub-gray-medium">Carregando...</span>
+            </div>
+          ) : requests.length === 0 ? (
+            <div className="py-12 text-center text-sm text-japhub-gray-medium">
+              Nenhuma solicitação encontrada para este período.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-japhub-gray-medium">
+                  {requests.length} solicitação{requests.length !== 1 ? 'ões' : ''}
+                </span>
+                <span className="text-sm font-semibold text-japhub-black">
+                  Total: {formatCurrencyBRL(total)}
+                </span>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-neutral-200">
+                      <th className="px-4 py-2.5 text-left font-semibold text-japhub-gray-medium">Status</th>
+                      <th className="px-4 py-2.5 text-left font-semibold text-japhub-gray-medium">Fornecedor</th>
+                      <th className="px-4 py-2.5 text-left font-semibold text-japhub-gray-medium">Item</th>
+                      <th className="px-4 py-2.5 text-left font-semibold text-japhub-gray-medium">Vencimento</th>
+                      <th className="px-4 py-2.5 text-right font-semibold text-japhub-gray-medium">Valor</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {requests.map((r: any) => (
+                      <tr key={r.id} className="border-b border-neutral-100 hover:bg-japhub-gray-light/30 transition-colors">
+                        <td className="px-4 py-2.5">
+                          <span className="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold bg-info-100 text-info-700">
+                            {STATUS_LABELS[r.status] || r.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 text-japhub-black max-w-[200px]">
+                          <div className="truncate" title={r.supplierName || 'Sem fornecedor'}>
+                            {r.supplierName || 'Sem fornecedor'}
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5 text-japhub-black max-w-[200px]">
+                          <div className="truncate" title={r.expenseItem?.item || r.item || '—'}>
+                            {r.expenseItem?.item || r.item || '—'}
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5 text-japhub-gray-medium tabular-nums whitespace-nowrap">
+                          {r.dueDate ? new Date(r.dueDate).toLocaleDateString('pt-BR') : '—'}
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-medium text-japhub-black tabular-nums whitespace-nowrap">
+                          {formatCurrencyBRL(Number(r.grossAmount))}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
