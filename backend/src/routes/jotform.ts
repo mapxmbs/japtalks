@@ -106,9 +106,10 @@ router.post('/connect', authenticateToken, async (req: Request, res: Response) =
  */
 router.get('/forms', authenticateToken, async (req: Request, res: Response) => {
   try {
-    const { apiKey, customDomain } = req.query;
+    const apiKey = (req.headers['x-jotform-apikey'] as string) || (req.query['apiKey'] as string);
+    const customDomain = (req.headers['x-jotform-domain'] as string) || (req.query['customDomain'] as string) || undefined;
 
-    if (!apiKey || typeof apiKey !== 'string') {
+    if (!apiKey) {
       return res.status(400).json({
         success: false,
         error: {
@@ -120,7 +121,7 @@ router.get('/forms', authenticateToken, async (req: Request, res: Response) => {
       });
     }
 
-    const importer = new JotFormImporter(apiKey, customDomain as string | undefined);
+    const importer = new JotFormImporter(apiKey, customDomain);
     const forms = await importer.listForms();
 
     return res.json({
@@ -156,7 +157,8 @@ router.get('/forms', authenticateToken, async (req: Request, res: Response) => {
 router.get('/forms/:id', authenticateToken, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { apiKey, customDomain } = req.query;
+    const apiKey = (req.headers['x-jotform-apikey'] as string) || (req.query['apiKey'] as string);
+    const customDomain = (req.headers['x-jotform-domain'] as string) || (req.query['customDomain'] as string) || undefined;
 
     if (!id) {
       return res.status(400).json({
@@ -170,7 +172,7 @@ router.get('/forms/:id', authenticateToken, async (req: Request, res: Response) 
       });
     }
 
-    if (!apiKey || typeof apiKey !== 'string') {
+    if (!apiKey) {
       return res.status(400).json({
         success: false,
         error: {
@@ -182,7 +184,7 @@ router.get('/forms/:id', authenticateToken, async (req: Request, res: Response) 
       });
     }
 
-    const importer = new JotFormImporter(apiKey, customDomain as string | undefined);
+    const importer = new JotFormImporter(apiKey, customDomain);
     const details = await importer.getFormDetails(id);
 
     return res.json({
@@ -210,7 +212,7 @@ router.get('/forms/:id', authenticateToken, async (req: Request, res: Response) 
 router.post('/import/:formId', authenticateToken, async (req: Request, res: Response) => {
   try {
     const { formId } = req.params;
-    const { apiKey, customDomain } = req.body;
+    const { apiKey, customDomain, options } = req.body;
     const userId = (req as any).user?.id;
 
     if (!formId) {
@@ -250,7 +252,7 @@ router.post('/import/:formId', authenticateToken, async (req: Request, res: Resp
     }
 
     const importer = new JotFormImporter(apiKey, customDomain);
-    const result = await importer.importForm(formId, userId);
+    const result = await importer.importForm(formId, userId, options);
 
     return res.status(201).json({
       success: true,

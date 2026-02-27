@@ -1,10 +1,29 @@
 import { logger } from '../../utils/logger';
 
+const GENERIC_NAME_PREFIXES = [
+  // Português
+  'insira', 'digite', 'selecione', 'escolha', 'preencha', 'informe',
+  'clique', 'marque', 'indique', 'escreva', 'coloque',
+  // Inglês
+  'enter', 'typea', 'typeyo', 'typehe', 'select', 'choose', 'input',
+  'write', 'click', 'pick', 'fill', 'please',
+];
+
 /**
  * Mapeamento de campos do JotForm para campos do JAPFORM
  * Inclui preservação de nomes únicos
  */
 export class FieldMapper {
+  /**
+   * Verifica se o nome do campo parece ser um placeholder auto-gerado pelo JotForm
+   */
+  private static isGenericName(name: string): boolean {
+    const lower = name.toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    return GENERIC_NAME_PREFIXES.some(prefix => lower.startsWith(prefix));
+  }
+
   /**
    * Mapear tipos de campos do JotForm para tipos do JAPFORM
    */
@@ -59,10 +78,7 @@ export class FieldMapper {
       'control_star': 'rating', // Star rating como rating
       'control_yesno': 'radio', // Yes/No como radio
       'control_terms': 'checkbox', // Termos como checkbox
-      'control_button': 'text', // Button não é campo de entrada, ignorar ou tratar como text
-      'control_pagebreak': 'text', // Page break não é campo, ignorar
-      'control_captcha': 'text', // CAPTCHA não suportado, tratar como text
-      'control_hidden': 'text', // Hidden field como text
+      'control_hidden': 'hidden',
       'control_shipping': 'text', // Shipping não suportado, tratar como text
       'control_payment': 'text', // Payment não suportado, tratar como text
       
@@ -124,13 +140,14 @@ export class FieldMapper {
   static convertJotFormField(
     jotformQuestion: any,
     questionId: string,
-    existingNames: Set<string> = new Set()
+    existingNames: Set<string> = new Set(),
+    warnings: string[] = []
   ): any {
     try {
       // Ignorar campos que não são de entrada de dados
       const ignoredTypes = ['control_pagebreak', 'control_button', 'control_captcha'];
       if (ignoredTypes.includes(jotformQuestion.type)) {
-        logger.warn('Campo ignorado (não é campo de entrada)', {
+        logger.debug('Campo ignorado (não é campo de entrada)', {
           questionId,
           type: jotformQuestion.type
         });
@@ -142,15 +159,29 @@ export class FieldMapper {
 
       // 1. Tentar usar o nome único do JotForm (se existir e for válido)
       let uniqueName: string | undefined;
+      const hasRealLabel = !!(jotformQuestion.text || jotformQuestion.label);
 
       if (jotformQuestion.name) {
-        // Sanitizar o nome do JotForm para o formato do JAPFORM
-        const sanitized = this.sanitizeFieldName(jotformQuestion.name);
+        const isGeneric = this.isGenericName(jotformQuestion.name);
 
-        // Verificar se é único
-        if (sanitized && !existingNames.has(sanitized)) {
-          uniqueName = sanitized;
-          existingNames.add(sanitized);
+        if (isGeneric && hasRealLabel) {
+          const labelBasedName = this.generateUniqueNameFromLabel(label, existingNames);
+          uniqueName = labelBasedName;
+          warnings.push(
+            `Campo "${label}" teve o nome interno alterado de "${jotformQuestion.name}" para "${labelBasedName}" (nome genérico detectado)`
+          );
+          logger.info('Nome genérico detectado, usando label', {
+            questionId,
+            originalName: jotformQuestion.name,
+            newName: labelBasedName,
+            label
+          });
+        } else {
+          const sanitized = this.sanitizeFieldName(jotformQuestion.name);
+          if (sanitized && !existingNames.has(sanitized)) {
+            uniqueName = sanitized;
+            existingNames.add(sanitized);
+          }
         }
       }
 
@@ -585,13 +616,14 @@ export class FieldMapper {
     fields: any[]; 
     fieldNameMap: Map<string, string>;
     fieldMappingDetailed: Map<string, { uniqueName: string; jotformOriginalName: string; type: string }>;
+    warnings: string[];
   } {
     const fields: any[] = [];
-    const fieldNameMap = new Map<string, string>(); // qid → uniqueName (compatibilidade)
+    const fieldNameMap = new Map<string, string>();
     const fieldMappingDetailed = new Map<string, { uniqueName: string; jotformOriginalName: string; type: string }>();
     const existingNames = new Set<string>();
+    const warnings: string[] = [];
 
-    // Ordenar questões por order (se disponível)
     const sortedQuestions = Object.entries(jotformQuestions).sort((a, b) => {
       const orderA = a[1].order ? Number(a[1].order) : 999;
       const orderB = b[1].order ? Number(b[1].order) : 999;
@@ -600,7 +632,7 @@ export class FieldMapper {
 
     for (const [questionId, question] of sortedQuestions) {
       try {
-        const field = this.convertJotFormField(question, questionId, existingNames);
+        const field = this.convertJotFormField(question, questionId, existingNames, warnings);
         
         // Ignorar campos nulos (campos que não devem ser importados)
         if (field === null) {
@@ -637,9 +669,9 @@ export class FieldMapper {
       totalQuestions: Object.keys(jotformQuestions).length,
       convertedFields: fields.length,
       fieldNameMapSize: fieldNameMap.size,
-      fieldMappingDetailedSample: Array.from(fieldMappingDetailed.entries()).slice(0, 5)
+      genericNamesDetected: warnings.length
     });
 
-    return { fields, fieldNameMap, fieldMappingDetailed };
+    return { fields, fieldNameMap, fieldMappingDetailed, warnings };
   }
 }
