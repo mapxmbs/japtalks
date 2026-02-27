@@ -19,7 +19,7 @@ export const useFormSubmission = ({ formId, userId }: UseFormSubmissionProps) =>
       setError(null)
       setIsSuccess(false)
 
-      const result = await formApi.submitForm(formId, formData, userId)
+      const result = await formApi.submitForm({ formId, submittedBy: userId, submissionData: formData })
       
       setSubmission(result)
       setIsSuccess(true)

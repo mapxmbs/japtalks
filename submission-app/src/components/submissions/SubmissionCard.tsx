@@ -11,7 +11,7 @@
 import React from 'react'
 import { Calendar, User, FileText, Eye, RotateCcw, Download, Clock, CheckCircle, XCircle, ChevronRight } from 'lucide-react'
 import { FormSubmission } from '../../types/form'
-import { SubmissionStatus, SubmissionStatusWithInfo } from './SubmissionStatus'
+import { SubmissionStatusWithInfo } from './SubmissionStatus'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { AnimatedWrapper } from '../ui/AnimatedWrapper'

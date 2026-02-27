@@ -8,8 +8,7 @@
 
 import React, { useState } from 'react'
 import { FormSubmission } from '../../types/form'
-import { SubmissionCard, SubmissionCardList } from './SubmissionCard'
-import { LoadingSpinner } from '@japhub/shared'
+import { SubmissionCardList } from './SubmissionCard'
 import { Card } from '../ui/Card'
 import { Button } from '../ui/Button'
 import { AnimatedWrapper } from '../ui/AnimatedWrapper'
