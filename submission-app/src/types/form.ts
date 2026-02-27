@@ -19,12 +19,14 @@ export type FormFieldType =
   | 'cpf' 
   | 'cnpj'
   | 'geolocation'
-  | 'address';
+  | 'address'
+  | 'hidden';
 
 export interface FormField {
   id: string;
   type: FormFieldType;
   label: string;
+  name?: string;
   placeholder?: string;
   required: boolean;
   helpText?: string;

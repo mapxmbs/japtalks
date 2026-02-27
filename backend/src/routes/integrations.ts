@@ -647,27 +647,98 @@ router.post('/:id/test', authenticateToken, async (req: Request, res: Response) 
 
       case 'google_drive':
       case 'google_sheets':
-      case 'google_calendar':
-        // Testar conexão Google Apps (verificar se tokens OAuth estão configurados)
-        const googleConfig = config as any;
-        if (!googleConfig.accessToken || !googleConfig.refreshToken) {
-          return sendResponse(400, {
-            success: false,
-            error: {
-              type: 'AUTH_ERROR',
-              message: 'Tokens OAuth do Google não configurados. É necessário autorizar a integração primeiro.',
-              userMessage: 'Tokens OAuth do Google não configurados. É necessário autorizar a integração primeiro.',
-              statusCode: 400
+        {
+          const googleConfig = config as any;
+          if (!googleConfig.accessToken || !googleConfig.refreshToken) {
+            return sendResponse(400, {
+              success: false,
+              error: {
+                type: 'AUTH_ERROR',
+                message: 'Tokens OAuth do Google não configurados. É necessário autorizar a integração primeiro.',
+                userMessage: 'Tokens OAuth do Google não configurados. É necessário autorizar a integração primeiro.',
+                statusCode: 400
+              }
+            });
+          }
+          return sendResponse(200, {
+            success: true,
+            data: {
+              message: 'Integração Google Apps configurada. Teste completo será feito na primeira execução.',
+              tested: true
             }
           });
         }
-        return sendResponse(200, {
-          success: true,
-          data: {
-            message: 'Integração Google Apps configurada. Teste completo será feito na primeira execução.',
-            tested: true
+
+      case 'google_calendar':
+        {
+          const calConfig = config as any;
+          if (calConfig.mode === 'user_calendar') {
+            try {
+              const { GoogleCalendarUserService } = await import('../services/integrations/googleCalendarUserService');
+              const userEmail = (req as any).user?.email;
+              if (!userEmail) {
+                return sendResponse(400, {
+                  success: false,
+                  error: {
+                    type: 'AUTH_ERROR',
+                    message: 'Email do usuário não disponível para teste.',
+                    userMessage: 'Email do usuário não disponível para teste.',
+                    statusCode: 400
+                  }
+                });
+              }
+              const testResult = await GoogleCalendarUserService.testConnection(userEmail);
+              if (!testResult.success) {
+                return sendResponse(400, {
+                  success: false,
+                  error: {
+                    type: 'CONNECTION_ERROR',
+                    message: `Falha no teste: ${testResult.error}`,
+                    userMessage: `Falha no teste de conexão com Google Calendar: ${testResult.error}`,
+                    statusCode: 400
+                  }
+                });
+              }
+              return sendResponse(200, {
+                success: true,
+                data: {
+                  message: 'Integração Google Calendar (calendário do respondente) testada com sucesso! Evento de teste criado e removido.',
+                  tested: true
+                }
+              });
+            } catch (calError: any) {
+              logger.error('Erro ao testar Google Calendar (user_calendar):', calError);
+              return sendResponse(400, {
+                success: false,
+                error: {
+                  type: 'TEST_ERROR',
+                  message: `Erro ao testar: ${calError.message || 'Erro desconhecido'}`,
+                  userMessage: `Erro ao testar Google Calendar: ${calError.message || 'Erro desconhecido'}`,
+                  statusCode: 400
+                }
+              });
+            }
+          } else {
+            if (!calConfig.accessToken || !calConfig.refreshToken) {
+              return sendResponse(400, {
+                success: false,
+                error: {
+                  type: 'AUTH_ERROR',
+                  message: 'Tokens OAuth do Google não configurados. É necessário autorizar a integração primeiro.',
+                  userMessage: 'Tokens OAuth do Google não configurados. É necessário autorizar a integração primeiro.',
+                  statusCode: 400
+                }
+              });
+            }
+            return sendResponse(200, {
+              success: true,
+              data: {
+                message: 'Integração Google Calendar (admin) configurada. Teste completo será feito na primeira execução.',
+                tested: true
+              }
+            });
           }
-        });
+        }
 
       default:
         return sendResponse(400, {

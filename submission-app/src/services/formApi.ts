@@ -1,5 +1,5 @@
 import { Form, FormSubmission } from '../types/form'
-import { ApiClient, ErrorHandler, ApiResponse } from '@japhub/shared'
+import { ApiClient, ErrorHandler } from '@japhub/shared'
 
 // Função auxiliar para garantir que o baseURL sempre termine com /api
 const getApiBaseURL = (): string => {
@@ -147,7 +147,7 @@ class FormApiService {
     } catch (error) {
       const apiError = this.errorHandler.handle(error, `/submissions/draft/${formId}`)
       // Se não encontrar rascunho, não é erro - retornar null
-      if (apiError.status === 404) {
+      if ((apiError as any).status === 404 || (apiError as any).statusCode === 404) {
         return null
       }
       console.error('Erro ao carregar rascunho:', apiError)

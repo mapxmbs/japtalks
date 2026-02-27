@@ -220,6 +220,49 @@ class DashboardApiService {
   }
 
   /**
+   * Busca submissões com suporte a paginação real.
+   * Retorna os dados junto com metadados de paginação (hasNextPage, total).
+   */
+  async getSubmissionsPage(params: {
+    formId?: string
+    userId?: string
+    page: number
+    pageSize: number
+  }): Promise<{ submissions: FormSubmission[]; hasNextPage: boolean; total: number }> {
+    const resolvedUserId = params.userId ?? getUser()?.id
+    const qp = new URLSearchParams({
+      page: String(params.page),
+      limit: String(params.pageSize),
+    })
+    if (params.formId) qp.append('formId', params.formId)
+    if (resolvedUserId) qp.append('userId', resolvedUserId)
+
+    const controller = this.createAbortController()
+    const headers = await this.getHeaders()
+
+    const response = await fetch(`${this.baseURL}/submissions?${qp.toString()}`, {
+      signal: controller.signal,
+      headers,
+    })
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}))
+      const error = new Error(err.message || `HTTP ${response.status}`)
+      ;(error as any).status = response.status
+      throw error
+    }
+
+    const result = await response.json()
+    const submissions: FormSubmission[] = result.data ?? []
+    const pagination = result.pagination ?? {}
+    const total: number = pagination.total ?? submissions.length
+    const totalPages: number = pagination.totalPages ?? 1
+    const hasNextPage = params.page < totalPages
+
+    return { submissions, hasNextPage, total }
+  }
+
+  /**
    * Salva seleções do usuário no inbox
    */
   async saveSelection(selectedIds: string[], starredIds: string[]): Promise<void> {

@@ -194,11 +194,7 @@ export const useConditionalLogic = (fields: FormField[]): ConditionalLogicHook =
             (conditional.rules && conditional.rules.some((rule: any) => rule.field === fieldId));
           
           if (referencesField) {
-            const conditionMet = evaluateConditional(conditional, updatedValues, fields);
-
-            // Se a condição for atendida e houver ações, aplicá-las
-            // Por enquanto, apenas atualizamos os valores visíveis
-            // Ações mais complexas (set_value, clear_value) serão implementadas depois
+            evaluateConditional(conditional, updatedValues, fields);
           }
         }
       });

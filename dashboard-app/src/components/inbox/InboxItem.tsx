@@ -58,7 +58,7 @@ function formatRelativeDate(dateString: string | undefined | null) {
   }
 }
 
-export const InboxItem: React.FC<InboxItemProps> = ({
+const InboxItemComponent: React.FC<InboxItemProps> = ({
   submission,
   isSelected = false,
   onSelect,
@@ -192,3 +192,5 @@ export const InboxItem: React.FC<InboxItemProps> = ({
     </div>
   )
 }
+
+export const InboxItem = React.memo(InboxItemComponent)

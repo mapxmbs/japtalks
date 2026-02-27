@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { FormField as FormFieldInterface } from '../../types/form'
-import { formatCPF, formatCNPJ, formatPhone, formatCEP, validateCPF } from '../../utils/validation'
+import { formatCPF, formatCNPJ, formatPhone, formatCEP } from '../../utils/validation'
 import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation } from 'lucide-react'
 import { fileUploadService, UploadedFile } from '../../services/fileUploadService'
 import toast from 'react-hot-toast'
@@ -18,7 +18,7 @@ const GeolocationField: React.FC<{
   field: FormFieldInterface
   value: any
   onChange: (value: any) => void
-}> = ({ field, value, onChange }) => {
+}> = ({ value, onChange }) => {
   const [isCapturing, setIsCapturing] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -175,7 +175,6 @@ export const FormField: React.FC<FormFieldProps> = ({
     switch (field.type) {
       case 'text':
       case 'email':
-      case 'tel':
         return (
           <input
             type={field.type}
@@ -185,7 +184,7 @@ export const FormField: React.FC<FormFieldProps> = ({
             placeholder={field.placeholder || 'Digite sua resposta...'}
             required={field.required}
             className={inputBaseClass}
-            autoComplete={field.type === 'email' ? 'email' : field.type === 'tel' ? 'tel' : 'off'}
+            autoComplete={field.type === 'email' ? 'email' : 'off'}
             style={{ fontSize: '16px' }}
           />
         )

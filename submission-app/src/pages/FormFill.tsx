@@ -1,20 +1,15 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { Header } from '../components/layout/Header'
-import { Loading } from '../components/layout/Loading'
 import { FormField } from '../components/forms/FormField'
-import { ProgressBar } from '../components/forms/ProgressBar'
-import { NavigationButtons } from '../components/forms/NavigationButtons'
 import { FormSummary } from '../components/forms/FormSummary'
 import { Form } from '../types/form'
 import { formApi } from '../services/formApi'
 import { useFormValidation } from '../hooks/useFormValidation'
 import { useConditionalLogic } from '../hooks/useConditionalLogic'
-import { LoadingButton, LoadingOverlay } from '../components/ui/EnhancedLoading'
+import { LoadingOverlay } from '../components/ui/EnhancedLoading'
 import { toast } from 'react-hot-toast'
 import { 
-  Save, 
   CheckCircle, 
   ChevronLeft, 
   ChevronRight,

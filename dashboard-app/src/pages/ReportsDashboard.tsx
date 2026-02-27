@@ -8,22 +8,17 @@ import { ExportButton } from '../components/reports/ExportButton'
 import { ErrorToast, useErrorToast } from '@japhub/shared'
 import { PageTransition, ChartSkeleton, TableSkeleton } from '../components/ui'
 import { FormSubmission } from '../types/form'
-import { reportsApi } from '../services/reportsApi'
+import { reportsApi, ReportFilters } from '../services/reportsApi'
 
 export const ReportsDashboard: React.FC = () => {
   const { user, isAuthenticated } = useAuth()
   const { hasPermission } = usePermissions()
   const { error: errorToast, showError, dismissError } = useErrorToast()
-  const [filters, setFilters] = useState<{
-    dateRange: { start: string; end: string };
-    status?: 'pending' | 'approved' | 'rejected';
-    sector: string;
-  }>({
+  const [filters, setFilters] = useState<ReportFilters>({
     dateRange: {
       start: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       end: new Date().toISOString().split('T')[0]
     },
-    status: undefined,
     sector: ''
   })
 

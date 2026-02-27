@@ -8,7 +8,6 @@
 
 import React, { useState } from 'react'
 import { 
-  X, 
   Calendar, 
   User, 
   FileText, 
@@ -20,7 +19,7 @@ import {
   MessageSquare,
   ArrowLeft
 } from 'lucide-react'
-import { FormSubmission } from '../../types/form'
+import { FormSubmission, FormFieldType } from '../../types/form'
 import { SubmissionStatusWithInfo } from './SubmissionStatus'
 import { SubmissionResponses } from './SubmissionResponses'
 import { Button } from '../ui/Button'
@@ -37,7 +36,7 @@ interface SubmissionDetailsProps {
   onDownload?: (submission: FormSubmission) => void
   formFields?: Array<{
     id: string
-    type: string
+    type: FormFieldType
     label: string
     required: boolean
     helpText?: string
@@ -401,7 +400,6 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       size="xl"
-      className="max-h-[90vh] overflow-y-auto"
     >
       <AnimatedWrapper type="fadeIn">
         {renderContent()}

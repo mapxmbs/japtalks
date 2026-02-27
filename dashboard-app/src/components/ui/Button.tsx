@@ -126,7 +126,7 @@ export const Button: React.FC<ButtonProps> = ({
     color: colors.text,
     boxShadow: colors.shadow,
     ...(variant === 'outline' && { 
-      borderColor: (colors as any).border, 
+      borderColor: (colors as any).border || '', 
       borderWidth: '2px',
       background: colors.bg 
     }),

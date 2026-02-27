@@ -52,7 +52,7 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({ formId, formFi
       // Verificar se há integração Slack OAuth sem token
       const hasSlackOAuthWithoutToken = data.some(integration => {
         if (integration.type === 'slack') {
-          const config = integration.config as SlackIntegrationConfig;
+          const config = integration.config as any;
           return config.authMethod === 'oauth' && !config.botToken;
         }
         return false;
@@ -148,7 +148,7 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({ formId, formFi
           // Verificar se há integração Slack OAuth sem token
           const hasSlackOAuthWithoutToken = integrations.some(integration => {
             if (integration.type === 'slack') {
-              const config = integration.config as SlackIntegrationConfig;
+              const config = integration.config as any;
               return config.authMethod === 'oauth' && !config.botToken;
             }
             return false;
@@ -368,27 +368,47 @@ const IntegrationCard: React.FC<IntegrationCardProps> = ({
             
             {integration.type === 'slack' && (
               <div className="text-sm text-gray-600 space-y-1">
-                <p><strong>Método:</strong> {(config as SlackIntegrationConfig).authMethod === 'oauth' ? 'OAuth Bot Token' : 'Webhook'}</p>
-                {(config as SlackIntegrationConfig).authMethod === 'oauth' ? (
+                <p><strong>Método:</strong> {(config as any).authMethod === 'oauth' ? 'OAuth Bot Token' : 'Webhook'}</p>
+                {(config as any).authMethod === 'oauth' ? (
                   <>
-                    <p><strong>Workspace:</strong> {(config as SlackIntegrationConfig).teamName || 'Não configurado'}</p>
-                    <p><strong>Bot Token:</strong> {(config as SlackIntegrationConfig).botToken ? 'Configurado' : 'Não configurado'}</p>
+                    <p><strong>Workspace:</strong> {(config as any).teamName || 'Não configurado'}</p>
+                    <p><strong>Bot Token:</strong> {(config as any).botToken ? 'Configurado' : 'Não configurado'}</p>
                   </>
                 ) : (
-                  <p><strong>Webhook URL:</strong> {(config as SlackIntegrationConfig).webhookUrl ? 'Configurado' : 'Não configurado'}</p>
+                  <p><strong>Webhook URL:</strong> {(config as any).webhookUrl ? 'Configurado' : 'Não configurado'}</p>
                 )}
-                {(config as SlackIntegrationConfig).channel && (
-                  <p><strong>Canal:</strong> {(config as SlackIntegrationConfig).channel}</p>
+                {(config as any).channel && (
+                  <p><strong>Canal:</strong> {(config as any).channel}</p>
                 )}
-                <p><strong>Eventos:</strong> {(config as SlackIntegrationConfig).events?.join(', ') || 'Nenhum'}</p>
+                <p><strong>Eventos:</strong> {(config as any).events?.join(', ') || 'Nenhum'}</p>
+              </div>
+            )}
+            
+            {integration.type === 'google_calendar' && (
+              <div className="text-sm text-gray-600 space-y-1">
+                <p><strong>Modo:</strong> {config.mode === 'user_calendar' ? 'Calendário do Respondente' : 'Calendário do Admin'}</p>
+                {config.mode === 'user_calendar' ? (
+                  <>
+                    <p><strong>Campo de data:</strong> {config.fieldMapping?.startDateField || 'Não configurado'}</p>
+                    {config.fieldMapping?.endDateField && (
+                      <p><strong>Campo de fim:</strong> {config.fieldMapping.endDateField}</p>
+                    )}
+                    {!config.fieldMapping?.endDateField && (
+                      <p><strong>Duração:</strong> {config.defaultDuration || 60} minutos</p>
+                    )}
+                  </>
+                ) : (
+                  <p><strong>Calendário:</strong> {config.calendarId || 'Não configurado'}</p>
+                )}
+                <p><strong>Eventos:</strong> {config.events?.join(', ') || 'Nenhum'}</p>
               </div>
             )}
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Botão de autorizar Google OAuth */}
-          {(integration.type === 'google_drive' || integration.type === 'google_sheets' || integration.type === 'google_calendar') && 
+          {/* Botão de autorizar Google OAuth (não mostrar para google_calendar modo user_calendar) */}
+          {(integration.type === 'google_drive' || integration.type === 'google_sheets' || (integration.type === 'google_calendar' && (integration.config as any).mode !== 'user_calendar')) && 
            !(integration.config as any).accessToken && (
             <button
               onClick={async () => {
@@ -591,20 +611,18 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
         ...(type === 'slack' ? { selectedFields: [] } : {}),
         ...(type === 'google_drive' ? { folderId: '' } : {}),
         ...(type === 'google_sheets' ? { spreadsheetId: '', sheetName: 'Sheet1' } : {}),
-        ...(type === 'google_calendar' ? { calendarId: 'primary' } : {})
+        ...(type === 'google_calendar' ? { calendarId: 'primary', mode: 'user_calendar', fieldMapping: { startDateField: '' }, defaultDuration: 60 } : {})
       };
   
   const [config, setConfig] = useState<any>(initialConfig);
 
-  // Carregar campos do formulário quando for integração Slack
+  // Carregar campos do formulário quando for integração Slack ou Google Calendar (user_calendar)
   useEffect(() => {
-    if (type === 'slack') {
+    if (type === 'slack' || type === 'google_calendar') {
       if (propFormFields && propFormFields.length > 0) {
-        // Se os campos foram passados como prop (FormBuilder), usar diretamente
         setFormFields(propFormFields);
         setLoadingFields(false);
       } else if (formId) {
-        // Caso contrário, carregar do backend
         loadFormFields();
       }
     }
@@ -879,7 +897,7 @@ U9876543210"
             </>
           )}
           
-          {(type === 'google_drive' || type === 'google_sheets' || type === 'google_calendar') && (
+          {(type === 'google_drive' || type === 'google_sheets') && (
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <p className="text-sm text-blue-800 mb-3">
                 <strong>Autenticação OAuth necessária:</strong> Esta integração requer autorização do Google.
@@ -937,22 +955,244 @@ U9876543210"
                   </div>
                 </>
               )}
-              {type === 'google_calendar' && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    ID do Calendário
-                  </label>
-                  <input
-                    type="text"
-                    value={config.calendarId || ''}
-                    onChange={(e) => setConfig({ ...config, calendarId: e.target.value })}
-                    placeholder="primary ou email do calendário"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    required
-                  />
-                  <p className="mt-1 text-xs text-gray-500">
-                    Use "primary" para o calendário principal ou o email do calendário compartilhado.
+            </div>
+          )}
+
+          {type === 'google_calendar' && (
+            <div className="space-y-4">
+              {/* Seleção de modo */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Modo de operação
+                </label>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setConfig({ ...config, mode: 'user_calendar', fieldMapping: config.fieldMapping || { startDateField: '' }, defaultDuration: config.defaultDuration || 60 })}
+                    className={`p-4 border-2 rounded-lg text-left transition-all ${
+                      config.mode === 'user_calendar'
+                        ? 'border-blue-500 bg-blue-50'
+                        : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                  >
+                    <h4 className="font-semibold text-gray-900 text-sm">Calendário do Respondente</h4>
+                    <p className="text-xs text-gray-600 mt-1">
+                      Cria evento no Google Calendar de quem preencheu o formulário, usando os campos de data do formulário.
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfig({ ...config, mode: 'admin', calendarId: config.calendarId || 'primary' })}
+                    className={`p-4 border-2 rounded-lg text-left transition-all ${
+                      config.mode === 'admin'
+                        ? 'border-blue-500 bg-blue-50'
+                        : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                  >
+                    <h4 className="font-semibold text-gray-900 text-sm">Calendário do Admin</h4>
+                    <p className="text-xs text-gray-600 mt-1">
+                      Notificação no seu calendário quando alguém submeter o formulário. Requer OAuth.
+                    </p>
+                  </button>
+                </div>
+              </div>
+
+              {/* Modo: Calendário do Respondente */}
+              {config.mode === 'user_calendar' && (
+                <div className="bg-green-50 border border-green-200 rounded-lg p-4 space-y-4">
+                  <p className="text-sm text-green-800">
+                    <strong>Calendário do Respondente:</strong> Quando alguém submeter este formulário, um evento será criado automaticamente no Google Calendar do respondente usando os campos de data mapeados abaixo.
                   </p>
+
+                  {loadingFields ? (
+                    <div className="flex items-center justify-center py-4">
+                      <Loader2 className="animate-spin h-5 w-5 text-blue-500" />
+                      <span className="ml-2 text-sm text-gray-600">Carregando campos...</span>
+                    </div>
+                  ) : formFields.length === 0 ? (
+                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                      <p className="text-sm text-yellow-800">
+                        Nenhum campo encontrado no formulário. Adicione campos de data ao formulário primeiro.
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Campo de Data Início (obrigatório) */}
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Campo de Data/Hora de Início <span className="text-red-500">*</span>
+                        </label>
+                        <select
+                          value={config.fieldMapping?.startDateField || ''}
+                          onChange={(e) => setConfig({
+                            ...config,
+                            fieldMapping: { ...config.fieldMapping, startDateField: e.target.value }
+                          })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                          required
+                        >
+                          <option value="">Selecione o campo de data início</option>
+                          {formFields.map((field) => (
+                            <option key={field.id} value={field.name || field.id}>
+                              {field.label || field.name || `Campo ${field.type}`}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      {/* Campo de Data Fim (opcional) */}
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Campo de Data/Hora de Fim (opcional)
+                        </label>
+                        <select
+                          value={config.fieldMapping?.endDateField || ''}
+                          onChange={(e) => setConfig({
+                            ...config,
+                            fieldMapping: { ...config.fieldMapping, endDateField: e.target.value || undefined }
+                          })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        >
+                          <option value="">Sem campo de fim (usar duração padrão)</option>
+                          {formFields.map((field) => (
+                            <option key={field.id} value={field.name || field.id}>
+                              {field.label || field.name || `Campo ${field.type}`}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      {/* Duração padrão (quando não há campo de fim) */}
+                      {!config.fieldMapping?.endDateField && (
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Duração padrão (minutos)
+                          </label>
+                          <input
+                            type="number"
+                            min={5}
+                            max={480}
+                            value={config.defaultDuration || 60}
+                            onChange={(e) => setConfig({ ...config, defaultDuration: parseInt(e.target.value) || 60 })}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                          />
+                        </div>
+                      )}
+
+                      {/* Campo de Título (opcional) */}
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Campo para Título do Evento (opcional)
+                        </label>
+                        <select
+                          value={config.fieldMapping?.titleField || ''}
+                          onChange={(e) => setConfig({
+                            ...config,
+                            fieldMapping: { ...config.fieldMapping, titleField: e.target.value || undefined }
+                          })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        >
+                          <option value="">Usar título automático (nome do formulário)</option>
+                          {formFields.map((field) => (
+                            <option key={field.id} value={field.name || field.id}>
+                              {field.label || field.name || `Campo ${field.type}`}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      {/* Campo de Descrição (opcional) */}
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Campo para Descrição do Evento (opcional)
+                        </label>
+                        <select
+                          value={config.fieldMapping?.descriptionField || ''}
+                          onChange={(e) => setConfig({
+                            ...config,
+                            fieldMapping: { ...config.fieldMapping, descriptionField: e.target.value || undefined }
+                          })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        >
+                          <option value="">Usar descrição automática</option>
+                          {formFields.map((field) => (
+                            <option key={field.id} value={field.name || field.id}>
+                              {field.label || field.name || `Campo ${field.type}`}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      {/* Campo de Localização (opcional) */}
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Campo para Localização (opcional)
+                        </label>
+                        <select
+                          value={config.fieldMapping?.locationField || ''}
+                          onChange={(e) => setConfig({
+                            ...config,
+                            fieldMapping: { ...config.fieldMapping, locationField: e.target.value || undefined }
+                          })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        >
+                          <option value="">Sem localização</option>
+                          {formFields.map((field) => (
+                            <option key={field.id} value={field.name || field.id}>
+                              {field.label || field.name || `Campo ${field.type}`}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      {/* Fuso horário */}
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Fuso Horário
+                        </label>
+                        <select
+                          value={config.timeZone || 'America/Sao_Paulo'}
+                          onChange={(e) => setConfig({ ...config, timeZone: e.target.value })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        >
+                          <option value="America/Sao_Paulo">Brasília (GMT-3)</option>
+                          <option value="America/Manaus">Manaus (GMT-4)</option>
+                          <option value="America/Belem">Belém (GMT-3)</option>
+                          <option value="America/Fortaleza">Fortaleza (GMT-3)</option>
+                          <option value="America/Recife">Recife (GMT-3)</option>
+                          <option value="America/Cuiaba">Cuiabá (GMT-4)</option>
+                          <option value="America/Porto_Velho">Porto Velho (GMT-4)</option>
+                          <option value="America/Rio_Branco">Rio Branco (GMT-5)</option>
+                          <option value="America/Noronha">Fernando de Noronha (GMT-2)</option>
+                        </select>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* Modo: Calendário do Admin (legado) */}
+              {config.mode === 'admin' && (
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-4">
+                  <p className="text-sm text-blue-800">
+                    <strong>Calendário do Admin:</strong> Uma notificação será criada no seu calendário quando houver uma nova submissão. Requer autorização OAuth.
+                  </p>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      ID do Calendário
+                    </label>
+                    <input
+                      type="text"
+                      value={config.calendarId || ''}
+                      onChange={(e) => setConfig({ ...config, calendarId: e.target.value })}
+                      placeholder="primary ou email do calendário"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      required
+                    />
+                    <p className="mt-1 text-xs text-gray-500">
+                      Use "primary" para o calendário principal ou o email do calendário compartilhado.
+                    </p>
+                  </div>
                 </div>
               )}
             </div>

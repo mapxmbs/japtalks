@@ -6,7 +6,7 @@
  */
 
 import React from 'react'
-import { CheckCircle, XCircle, AlertCircle, FileText, Calendar, User, Mail, Phone, MapPin } from 'lucide-react'
+import { CheckCircle, XCircle, AlertCircle, FileText, Calendar, Mail, Phone } from 'lucide-react'
 import { FormField } from '../../types/form'
 
 interface SubmissionResponsesProps {

@@ -511,12 +511,9 @@ export class ConditionalLogicConverter {
     jotformConditionalLogic: Record<string, any>,
     fieldNameMap: Map<string, string>
   ): void {
-    logger.info('Aplicando lógica condicional aos campos', {
+    logger.debug('Aplicando lógica condicional aos campos', {
       fieldsCount: fields.length,
-      conditionsCount: Object.keys(jotformConditionalLogic).length,
-      conditionKeys: Object.keys(jotformConditionalLogic),
-      fieldNameMapSize: fieldNameMap.size,
-      fieldNameMapSample: Array.from(fieldNameMap.entries()).slice(0, 5)
+      conditionsCount: Object.keys(jotformConditionalLogic).length
     });
 
     // Criar mapeamento reverso: nome único → campo
@@ -547,20 +544,9 @@ export class ConditionalLogicConverter {
       const targetField = fieldByQid.get(qid);
       
       if (!targetField) {
-        logger.warn('Campo não encontrado para aplicar lógica condicional', {
-          qid,
-          availableQids: Array.from(fieldByQid.keys()),
-          conditionalData: jotformConditional
-        });
+        logger.warn('Campo não encontrado para aplicar lógica condicional', { qid });
         return;
       }
-
-      logger.debug('Processando lógica condicional para campo', {
-        qid,
-        fieldId: targetField.id,
-        fieldName: targetField.name,
-        conditionalData: jotformConditional
-      });
 
       // Verificar se já está no formato JAPFORM (vindo de convertConditionsArray)
       // Formato JAPFORM: { rules: [...], logic: "AND"|"OR", actions: [...] }
@@ -574,12 +560,7 @@ export class ConditionalLogicConverter {
           logic: jotformConditional.logic,
           actions: jotformConditional.actions || []
         };
-        logger.debug('Lógica condicional já está no formato JAPFORM, usando diretamente', {
-          qid,
-          rulesCount: conditional.rules.length,
-          actionsCount: conditional.actions.length,
-          logic: conditional.logic
-        });
+        logger.debug('Lógica condicional já no formato JAPFORM', { qid });
       } else {
         // Formato JotForm, precisa converter
         conditional = this.convertJotFormConditional(
@@ -591,29 +572,15 @@ export class ConditionalLogicConverter {
 
       if (conditional) {
         targetField.conditional = conditional;
-        logger.info('Lógica condicional aplicada ao campo', {
-          fieldId: targetField.id,
-          fieldName: targetField.name,
-          qid,
-          rulesCount: conditional.rules?.length || 0,
-          actionsCount: conditional.actions?.length || 0,
-          logic: conditional.logic,
-          conditional: JSON.stringify(conditional).substring(0, 200)
-        });
       } else {
-        logger.warn('Falha ao converter lógica condicional', {
-          qid,
-          fieldName: targetField.name,
-          conditionalData: jotformConditional
-        });
+        logger.warn('Falha ao converter lógica condicional', { qid });
       }
     });
 
-    const fieldsWithConditional = fields.filter(f => f.conditional);
-    logger.info('Resumo da aplicação de lógica condicional', {
+    const fieldsWithConditional = fields.filter(f => f.conditional).length;
+    logger.info('Lógica condicional aplicada', {
       totalFields: fields.length,
-      fieldsWithConditional: fieldsWithConditional.length,
-      fieldsWithConditionalNames: fieldsWithConditional.map(f => f.name)
+      fieldsWithConditional
     });
   }
 }

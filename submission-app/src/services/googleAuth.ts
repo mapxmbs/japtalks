@@ -26,38 +26,7 @@ class GoogleAuthService {
   }
 
   async login(): Promise<GoogleAuthResponse> {
-    // Integrar com o Google Auth real do backend
-    try {
-      // TODO: Integrar com Google Identity Services para obter token real
-      // Por enquanto, redirecionar para o endpoint de autenticação do backend
-      // ou usar o componente GoogleAuth do shared
-      throw new Error('Login com Google deve ser feito através do componente GoogleAuth. Use o método signIn() do googleAuthService do dashboard-app como referência.')
-
-      if (!response.ok) {
-        throw new Error('Erro ao fazer login com Google')
-      }
-
-      const result = await response.json()
-      
-      if (!result.success) {
-        throw new Error(result.message || 'Erro ao fazer login')
-      }
-
-      const { user, token, refreshToken } = result.data
-
-      // Salvar dados do usuário no localStorage para persistência
-      localStorage.setItem('japhub_user', JSON.stringify(user))
-      localStorage.setItem('japhub_token', token)
-
-      return {
-        user,
-        token,
-        refreshToken
-      }
-    } catch (error) {
-      console.error('Erro no login Google:', error)
-      throw error
-    }
+    throw new Error('Login com Google deve ser feito através do componente GoogleAuth. Use o método signIn() do googleAuthService do dashboard-app como referência.')
   }
 
   async logout(): Promise<void> {
