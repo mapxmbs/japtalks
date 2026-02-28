@@ -17,18 +17,10 @@ interface UpdateHistoryEntry {
   dateTime: string;
 }
 
-const mockNotices: Notice[] = [
-  { id: 1, title: 'Atualização do Sistema', content: 'O sistema terá manutenção programada no próximo sábado das 8h às 12h.', author: 'Admin', date: '2026-01-27', pinned: true },
-  { id: 2, title: 'Meta Mensal', content: 'Estamos a 85% da meta mensal. Vamos com tudo para alcançar 100%!', author: 'Jame', date: '2026-01-26', pinned: true },
-  { id: 3, title: 'Reunião Semanal', content: 'Reunião de equipe toda segunda-feira às 9h para alinhamento.', author: 'Admin', date: '2026-01-25', pinned: false },
-];
+/** Dados vindos da API; inicial vazio até integração. */
+const EMPTY_NOTICES: Notice[] = [];
 
-const mockUpdateHistory: UpdateHistoryEntry[] = [
-  { id: '1', description: 'Admin atualizou regras gerais de cobrança', author: 'Admin', dateTime: '2026-01-25 14:30' },
-  { id: '2', description: 'Admin atualizou suas regras de cobrança', author: 'Admin', dateTime: '2026-01-24 10:15' },
-  { id: '3', description: 'Admin atualizou sua meta mensal', author: 'Admin', dateTime: '2026-01-23 16:45' },
-  { id: '4', description: 'Admin criou novas diretrizes de cobrança', author: 'Admin', dateTime: '2026-01-22 09:20' },
-];
+const EMPTY_UPDATE_HISTORY: UpdateHistoryEntry[] = [];
 
 const LAST_UPDATE_DAYS_AGO = 2;
 
@@ -40,7 +32,7 @@ interface NoticeBoardProps {
 }
 
 export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
-  const [notices, setNotices] = useState(mockNotices);
+  const [notices, setNotices] = useState(EMPTY_NOTICES);
   const [isAddingNotice, setIsAddingNotice] = useState(false);
   const [newNotice, setNewNotice] = useState({ title: '', content: '' });
 
@@ -121,7 +113,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
         <div className="px-6 pb-6">
           <h3 className="text-lg font-semibold text-gray-900 mt-8 mb-4">Histórico de Atualizações</h3>
           <div className="space-y-4">
-            {mockUpdateHistory.map((entry) => (
+            {EMPTY_UPDATE_HISTORY.map((entry) => (
               <div
                 key={entry.id}
                 className="bg-white rounded-lg border border-gray-200 p-5 shadow-sm"

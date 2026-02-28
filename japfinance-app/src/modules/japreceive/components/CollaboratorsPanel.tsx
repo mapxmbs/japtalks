@@ -1,73 +1,24 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ArrowLeft, TrendingUp, TrendingDown, Users, Target } from 'lucide-react';
 import { CollaboratorDetail } from './CollaboratorDetail';
 import type { CollaboratorDetailData } from './CollaboratorDetail';
-
-const mockCollaborators: CollaboratorDetailData[] = [
-  {
-    id: 1,
-    name: 'João Silva',
-    avatar: 'J',
-    meta: 50000,
-    collected: 38500,
-    performance: 77,
-    performanceLevel: 'Bom',
-    totalCalls: 245,
-    successRate: 68,
-    pendingTitles: 12,
-    notes: 'Foco em clientes corporativos este mês. Revisitas agendadas para a próxima semana.',
-    metaCumprida: false,
-  },
-  {
-    id: 2,
-    name: 'Maria Santos',
-    avatar: 'M',
-    meta: 35000,
-    collected: 29800,
-    performance: 85,
-    performanceLevel: 'Ótimo',
-    totalCalls: 312,
-    successRate: 78,
-    pendingTitles: 8,
-    notes: 'Bom desempenho em ligações proativas. Manter ritmo nas revisitas.',
-    metaCumprida: false,
-  },
-  {
-    id: 3,
-    name: 'Pedro Costa',
-    avatar: 'P',
-    meta: 25000,
-    collected: 21300,
-    performance: 85,
-    performanceLevel: 'Ótimo',
-    totalCalls: 198,
-    successRate: 72,
-    pendingTitles: 15,
-    notes: 'Priorizar acordos pendentes de confirmação.',
-    metaCumprida: false,
-  },
-  {
-    id: 4,
-    name: 'Ana Oliveira',
-    avatar: 'A',
-    meta: 45000,
-    collected: 35600,
-    performance: 79,
-    performanceLevel: 'Bom',
-    totalCalls: 276,
-    successRate: 65,
-    pendingTitles: 18,
-    notes: '',
-    metaCumprida: false,
-  },
-];
+import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 
 interface CollaboratorsPanelProps {
   onBack?: () => void;
 }
 
 export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
+  const [collaborators, setCollaborators] = useState<CollaboratorDetailData[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedCollaborator, setSelectedCollaborator] = useState<CollaboratorDetailData | null>(null);
+
+  useEffect(() => {
+    japreceiveApi.getCobradoresResumo()
+      .then((data) => setCollaborators(data))
+      .catch(() => setCollaborators([]))
+      .finally(() => setLoading(false));
+  }, []);
 
   if (selectedCollaborator) {
     return (
@@ -122,14 +73,18 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
             <Users className="w-6 h-6 text-gray-600" />
             <div>
               <p className="text-sm text-gray-600">Total de Colaboradores</p>
-              <p className="text-2xl font-bold text-gray-900">{mockCollaborators.length}</p>
+              <p className="text-2xl font-bold text-gray-900">{loading ? '—' : collaborators.length}</p>
             </div>
           </div>
         </div>
       </div>
 
+      {loading && (
+        <div className="text-center py-12 text-gray-500">Carregando colaboradores...</div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {mockCollaborators.map((collaborator) => (
+        {!loading && collaborators.map((collaborator) => (
           <button
             type="button"
             key={collaborator.id}
@@ -174,7 +129,7 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
               <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
                 <div
                   className={`h-full ${getProgressBarColor(collaborator.performance)} transition-all duration-500`}
-                  style={{ width: `${Math.min((collaborator.collected / collaborator.meta) * 100, 100)}%` }}
+                  style={{ width: `${collaborator.meta > 0 ? Math.min((collaborator.collected / collaborator.meta) * 100, 100) : 0}%` }}
                 />
               </div>
               <div className="flex justify-between mt-2">

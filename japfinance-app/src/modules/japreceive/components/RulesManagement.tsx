@@ -8,15 +8,11 @@ interface Rule {
   category: string;
 }
 
-const mockRules: Rule[] = [
-  { id: 1, title: 'Meta de Cobranças', description: 'Cada colaborador deve realizar no mínimo 25 cobranças por mês.', category: 'Metas' },
-  { id: 2, title: 'Prazo de Resposta', description: 'O prazo máximo de resposta ao cliente é de 24 horas.', category: 'Atendimento' },
-  { id: 3, title: 'Documentação', description: 'Todas as cobranças devem ter notas atualizadas diariamente.', category: 'Processos' },
-  { id: 4, title: 'Pontuação Mínima', description: 'A pontuação mínima aceitável é 60. Abaixo disso, o colaborador entra em plano de melhoria.', category: 'Desempenho' },
-];
+/** Dados vindos da API; inicial vazio até integração. */
+const EMPTY_RULES: Rule[] = [];
 
 export function RulesManagement() {
-  const [rules, setRules] = useState(mockRules);
+  const [rules, setRules] = useState(EMPTY_RULES);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editForm, setEditForm] = useState({ title: '', description: '', category: '' });
 

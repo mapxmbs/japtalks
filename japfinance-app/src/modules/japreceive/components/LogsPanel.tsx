@@ -10,16 +10,8 @@ interface LogEntry {
   type: 'create' | 'update' | 'delete' | 'view';
 }
 
-const mockLogs: LogEntry[] = [
-  { id: 1, timestamp: '2026-01-27 14:35:22', user: 'Admin', action: 'Atualizou regra', target: 'Meta de Cobranças', type: 'update' },
-  { id: 2, timestamp: '2026-01-27 14:20:15', user: 'Jame', action: 'Criou aviso', target: 'Meta Mensal', type: 'create' },
-  { id: 3, timestamp: '2026-01-27 13:45:08', user: 'João Silva', action: 'Concluiu cobrança', target: '#1234', type: 'update' },
-  { id: 4, timestamp: '2026-01-27 13:30:42', user: 'Maria Santos', action: 'Visualizou relatório', target: 'Relatório Semanal', type: 'view' },
-  { id: 5, timestamp: '2026-01-27 12:15:33', user: 'Admin', action: 'Criou usuário', target: 'Ana Oliveira', type: 'create' },
-  { id: 6, timestamp: '2026-01-27 11:50:19', user: 'Pedro Costa', action: 'Atualizou nota', target: '#1236', type: 'update' },
-  { id: 7, timestamp: '2026-01-27 11:20:05', user: 'Jame', action: 'Deletou aviso', target: 'Antigo comunicado', type: 'delete' },
-  { id: 8, timestamp: '2026-01-27 10:45:51', user: 'João Silva', action: 'Iniciou cobrança', target: '#1238', type: 'create' },
-];
+/** Dados vindos da API; inicial vazio até integração. */
+const EMPTY_LOGS: LogEntry[] = [];
 
 const typeConfig = {
   create: { label: 'Criação', color: 'bg-green-100 text-green-700' },
@@ -32,7 +24,7 @@ export function LogsPanel() {
   const [filterType, setFilterType] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
 
-  const filteredLogs = mockLogs.filter(log => {
+  const filteredLogs = EMPTY_LOGS.filter(log => {
     const matchesType = filterType === 'all' || log.type === filterType;
     const matchesSearch = log.user.toLowerCase().includes(searchTerm.toLowerCase()) ||
       log.action.toLowerCase().includes(searchTerm.toLowerCase()) ||

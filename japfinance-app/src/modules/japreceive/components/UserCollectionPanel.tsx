@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Eye, Users, FileText, Target, AlertTriangle, Calendar, TrendingUp, Clock, ArrowLeft, RotateCcw, StickyNote, LayoutDashboard } from 'lucide-react';
+import { Bell, Eye, Users, FileText, Target, AlertTriangle, Clock, ArrowLeft, RotateCcw, StickyNote, LayoutDashboard } from 'lucide-react';
+import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
+import type { CobradorDetalhe } from '../../../services/japreceive/types';
 import { CollectorQueue } from './CollectorQueue';
 import { UserDashboard } from './UserDashboard';
 import { RelatorioPanel } from './RelatorioPanel';
@@ -9,32 +11,6 @@ import { MetasPanel } from './MetasPanel';
 import { NotasPanel } from './NotasPanel';
 import { NoticeBoard } from './NoticeBoard';
 
-const currentUserData = {
-  name: 'João Silva',
-  avatar: 'J',
-  focoDoDia: {
-    tipoCobranca: 'Proativa / Reativas / SPC',
-    metaLigacoes: '20 clientes',
-    revisitasPendentes: 3,
-    acordosConfirmar: 2,
-  },
-  agendaDoDia: [
-    { time: '08h00-08h15', activity: 'Reunião rápida de alinhamento' },
-    { time: '08h15-10h30', activity: 'Ligações Proativas' },
-    { time: '10h30-11h30', activity: 'Revisitas' },
-    { time: '11h30-12h00', activity: 'Atendimento WhatsApp' },
-    { time: '13h00-14h30', activity: 'Ligações fora do foco' },
-    { time: '14h30-15h30', activity: 'Seleção para SPC / Régua' },
-    { time: '15h30-16h30', activity: 'Acompanhamento de acordos' },
-    { time: '16h30-17h00', activity: 'Fechamento diário' },
-  ],
-  pontosAtencao: 'Descreva situações encontradas',
-  acoesAmanha: 'Planejar foco do próximo dia',
-  meta: 35000,
-  collected: 28500,
-  lastUpdate: '2 dias atrás',
-};
-
 interface UserCollectionPanelProps {
   /** Quando preenchido, indica que o admin está visualizando a tela deste cobrador (view as). */
   viewingUserId?: string;
@@ -42,6 +18,9 @@ interface UserCollectionPanelProps {
 
 export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps) {
   const navigate = useNavigate();
+  const [cobradorDetalhe, setCobradorDetalhe] = useState<CobradorDetalhe | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [showRulesModal, setShowRulesModal] = useState(false);
   const [showCollectorQueue, setShowCollectorQueue] = useState(false);
   const [showRelatorioPanel, setShowRelatorioPanel] = useState(false);
@@ -51,7 +30,33 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
   const [showNoticeBoard, setShowNoticeBoard] = useState(false);
   const [showDashboard, setShowDashboard] = useState(false);
 
-  const percentage = (currentUserData.collected / currentUserData.meta) * 100;
+  useEffect(() => {
+    let cancelled = false;
+    const fetchDetalhe = viewingUserId
+      ? japreceiveApi.getCobradorDetalhe(viewingUserId)
+      : japreceiveApi.getCobradorMeDetalhe();
+    fetchDetalhe
+      .then((data) => {
+        if (!cancelled) {
+          setCobradorDetalhe(data ?? null);
+          setError(data ? null : 'Cobrador não encontrado');
+        }
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setError(e?.response?.data?.message || e?.message || 'Erro ao carregar dados do cobrador');
+          setCobradorDetalhe(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [viewingUserId]);
+
+  const percentage = cobradorDetalhe && cobradorDetalhe.meta > 0
+    ? (cobradorDetalhe.collected / cobradorDetalhe.meta) * 100
+    : 0;
 
   if (showCollectorQueue) return <CollectorQueue onBack={() => setShowCollectorQueue(false)} />;
   if (showRelatorioPanel) return <RelatorioPanel onBack={() => setShowRelatorioPanel(false)} variant="user" />;
@@ -70,6 +75,39 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
           Voltar
         </button>
         <UserDashboard />
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="p-8">
+        <div className="mb-8 flex items-start gap-4">
+          <h2 className="text-3xl font-semibold text-gray-900">
+            {viewingUserId ? 'Regras de Cobrança do Cobrador' : 'Minhas Regras de Cobrança'}
+          </h2>
+        </div>
+        <div className="py-12 text-center text-gray-500">Carregando...</div>
+      </div>
+    );
+  }
+
+  if (error || !cobradorDetalhe) {
+    return (
+      <div className="p-8">
+        <div className="mb-8 flex items-start gap-4">
+          <button
+            type="button"
+            onClick={() => navigate(viewingUserId ? '/japreceive/user' : '/japreceive')}
+            className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-gray-200 hover:border-gray-400 hover:bg-gray-50 text-gray-600 hover:text-gray-900 transition-colors shrink-0"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <h2 className="text-3xl font-semibold text-gray-900">
+            {viewingUserId ? 'Regras de Cobrança do Cobrador' : 'Minhas Regras de Cobrança'}
+          </h2>
+        </div>
+        <div className="py-4 px-4 rounded-lg bg-red-50 text-red-700">{error ?? 'Cobrador não encontrado'}</div>
       </div>
     );
   }
@@ -123,11 +161,11 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
             <div className="flex items-start justify-between mb-6">
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 rounded-full bg-black flex items-center justify-center text-white font-semibold text-2xl shadow-md">
-                  {currentUserData.avatar}
+                  {cobradorDetalhe.avatar}
                 </div>
                 <div>
-                  <h3 className="font-semibold text-2xl text-gray-900">{currentUserData.name}</h3>
-                  <p className="text-sm text-gray-600 mt-1">Última atualização: {currentUserData.lastUpdate}</p>
+                  <h3 className="font-semibold text-2xl text-gray-900">{cobradorDetalhe.name}</h3>
+                  <p className="text-sm text-gray-600 mt-1">Meta do mês: R$ {cobradorDetalhe.meta.toLocaleString('pt-BR')} · Arrecadado: R$ {cobradorDetalhe.collected.toLocaleString('pt-BR')}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -154,8 +192,8 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
                 />
               </div>
               <div className="flex justify-between mt-2">
-                <span className="text-sm font-medium text-gray-600">Arrecadado: R$ {currentUserData.collected.toLocaleString('pt-BR')}</span>
-                <span className="text-sm font-medium text-gray-600">Meta: R$ {currentUserData.meta.toLocaleString('pt-BR')}</span>
+                <span className="text-sm font-medium text-gray-600">Arrecadado: R$ {cobradorDetalhe.collected.toLocaleString('pt-BR')}</span>
+                <span className="text-sm font-medium text-gray-600">Meta: R$ {cobradorDetalhe.meta.toLocaleString('pt-BR')}</span>
               </div>
             </div>
 
@@ -165,7 +203,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
                 Pontos de Atenção / Gargalos
               </h4>
               <div className="bg-white rounded-lg p-5 shadow-sm">
-                <p className="text-base text-gray-700 leading-relaxed">{currentUserData.pontosAtencao}</p>
+                <p className="text-base text-gray-700 leading-relaxed">{cobradorDetalhe.notes || '—'}</p>
               </div>
             </div>
           </div>
@@ -237,11 +275,11 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
             <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-8 rounded-t-xl sticky top-0 z-10">
               <div className="flex items-center gap-4 mb-3">
                 <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center text-white font-semibold text-2xl">
-                  {currentUserData.avatar}
+                  {cobradorDetalhe.avatar}
                 </div>
                 <div>
-                  <h2 className="text-3xl font-semibold">{currentUserData.name}</h2>
-                  <p className="text-blue-100 mt-1">Planejamento e Metas Completas</p>
+                  <h2 className="text-3xl font-semibold">{cobradorDetalhe.name}</h2>
+                  <p className="text-blue-100 mt-1">Meta: R$ {cobradorDetalhe.meta.toLocaleString('pt-BR')} · Arrecadado: R$ {cobradorDetalhe.collected.toLocaleString('pt-BR')} ({cobradorDetalhe.performance}%)</p>
                 </div>
               </div>
             </div>
@@ -249,60 +287,35 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
               <div className="bg-gradient-to-br from-green-50 to-white rounded-xl border-2 border-green-200 p-6 shadow-md">
                 <h3 className="font-semibold text-xl text-gray-900 mb-4 flex items-center gap-2">
                   <Target className="w-6 h-6 text-green-600" />
-                  Foco do Dia
+                  Desempenho do mês
                 </h3>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div className="bg-white rounded-lg p-4 border border-green-200">
-                    <p className="text-xs text-gray-600 mb-1">Tipo de Cobrança</p>
-                    <p className="font-semibold text-gray-900">{currentUserData.focoDoDia.tipoCobranca}</p>
+                    <p className="text-xs text-gray-600 mb-1">Meta</p>
+                    <p className="font-semibold text-gray-900">R$ {cobradorDetalhe.meta.toLocaleString('pt-BR')}</p>
                   </div>
                   <div className="bg-white rounded-lg p-4 border border-green-200">
-                    <p className="text-xs text-gray-600 mb-1">Meta de Ligações</p>
-                    <p className="font-semibold text-gray-900">{currentUserData.focoDoDia.metaLigacoes}</p>
+                    <p className="text-xs text-gray-600 mb-1">Arrecadado</p>
+                    <p className="font-semibold text-gray-900">R$ {cobradorDetalhe.collected.toLocaleString('pt-BR')}</p>
                   </div>
                   <div className="bg-white rounded-lg p-4 border border-green-200">
-                    <p className="text-xs text-gray-600 mb-1">Revisitas Pendentes</p>
-                    <p className="font-semibold text-gray-900">{currentUserData.focoDoDia.revisitasPendentes}</p>
+                    <p className="text-xs text-gray-600 mb-1">Performance</p>
+                    <p className="font-semibold text-gray-900">{cobradorDetalhe.performance}%</p>
                   </div>
                   <div className="bg-white rounded-lg p-4 border border-green-200">
-                    <p className="text-xs text-gray-600 mb-1">Acordos a Confirmar</p>
-                    <p className="font-semibold text-gray-900">{currentUserData.focoDoDia.acordosConfirmar}</p>
+                    <p className="text-xs text-gray-600 mb-1">Títulos pendentes</p>
+                    <p className="font-semibold text-gray-900">{cobradorDetalhe.pendingTitles}</p>
                   </div>
-                </div>
-              </div>
-
-              <div className="bg-gradient-to-br from-purple-50 to-white rounded-xl border-2 border-purple-200 p-6 shadow-md">
-                <h3 className="font-semibold text-xl text-gray-900 mb-4 flex items-center gap-2">
-                  <Calendar className="w-6 h-6 text-purple-600" />
-                  Agenda do Dia
-                </h3>
-                <div className="space-y-2">
-                  {currentUserData.agendaDoDia.map((item, index) => (
-                    <div key={index} className="flex items-start gap-3 bg-white rounded-lg p-3 border border-purple-100 hover:border-purple-300 transition-colors">
-                      <div className="bg-purple-100 rounded px-3 py-1 text-sm font-semibold text-purple-700 whitespace-nowrap">{item.time}</div>
-                      <div className="text-gray-700 leading-relaxed">{item.activity}</div>
-                    </div>
-                  ))}
                 </div>
               </div>
 
               <div className="bg-gradient-to-br from-orange-50 to-white rounded-xl border-2 border-orange-200 p-6 shadow-md">
                 <h3 className="font-semibold text-xl text-gray-900 mb-4 flex items-center gap-2">
                   <AlertTriangle className="w-6 h-6 text-orange-600" />
-                  Pontos de Atenção / Gargalos
+                  Pontos de Atenção / Notas
                 </h3>
                 <div className="bg-white rounded-lg p-4 border border-orange-200">
-                  <p className="text-gray-700 leading-relaxed">{currentUserData.pontosAtencao}</p>
-                </div>
-              </div>
-
-              <div className="bg-gradient-to-br from-blue-50 to-white rounded-xl border-2 border-blue-200 p-6 shadow-md">
-                <h3 className="font-semibold text-xl text-gray-900 mb-4 flex items-center gap-2">
-                  <TrendingUp className="w-6 h-6 text-blue-600" />
-                  Ações para Amanhã
-                </h3>
-                <div className="bg-white rounded-lg p-4 border border-blue-200">
-                  <p className="text-gray-700 leading-relaxed">{currentUserData.acoesAmanha}</p>
+                  <p className="text-gray-700 leading-relaxed">{cobradorDetalhe.notes || '—'}</p>
                 </div>
               </div>
 
@@ -310,7 +323,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-gray-600">
                     <Clock className="w-4 h-4 inline mr-2" />
-                    Última atualização: {currentUserData.lastUpdate}
+                    Nível: {cobradorDetalhe.performanceLevel} · Taxa sucesso: {cobradorDetalhe.successRate}%
                   </span>
                   <button type="button" onClick={() => setShowRulesModal(false)} className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold transition-colors">
                     Fechar

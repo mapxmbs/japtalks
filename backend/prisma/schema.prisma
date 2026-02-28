@@ -1027,10 +1027,9 @@ model MaintenanceWarranty {
   @@index([itemId])
   @@index([isActive])
   @@index([endDate])
-  @@map("maintenance_warranties")
+@@map("maintenance_warranties")
 }
 
-<<<<<<< Updated upstream
 // ===== GESTÃO DE ASSINATURAS =====
 
 enum SubscriptionStatus {
@@ -1172,7 +1171,8 @@ model FormTableShareLink {
   @@index([formId])
   @@index([tokenHash])
   @@map("form_table_share_links")
-=======
+}
+
 // ========== JAPReceive — Régua de Cobrança (SISPRO, Marketing Cloud, GoTo) ==========
 
 model JapReceiveCliente {
@@ -1183,8 +1183,9 @@ model JapReceiveCliente {
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 
-  contatos  JapReceiveContatoCliente[]
-  titulos   JapReceiveTitulo[]
+  contatos         JapReceiveContatoCliente[]
+  titulos          JapReceiveTitulo[]
+  ligacoesReativas JapReceiveLigacaoReativa[]
 
   @@map("jap_receive_clientes")
 }
@@ -1219,11 +1220,14 @@ model JapReceiveTitulo {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  cliente         JapReceiveCliente         @relation(fields: [clienteId], references: [id], onDelete: Cascade)
-  ciclos          JapReceiveCicloCobranca[]
-  execucoesEtapa  JapReceiveExecucaoEtapa[]
-  interacoes      JapReceiveInteracao[]
-  tarefasCobrador JapReceiveTarefaCobrador[]
+  cliente          JapReceiveCliente          @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  ciclos           JapReceiveCicloCobranca[]
+  execucoesEtapa   JapReceiveExecucaoEtapa[]
+  interacoes       JapReceiveInteracao[]
+  tarefasCobrador  JapReceiveTarefaCobrador[]
+  reguaEstado      JapReceiveTituloReguaEstado?
+  atribuicoes      JapReceiveTituloAtribuicao[]
+  ligacoesReativas JapReceiveLigacaoReativa[]
 
   @@index([clienteId])
   @@index([vencimento])
@@ -1300,5 +1304,96 @@ model JapReceiveTarefaCobrador {
   @@index([responsavelId])
   @@index([status])
   @@map("jap_receive_tarefas_cobrador")
->>>>>>> Stashed changes
+}
+
+/// Configuração das etapas da régua de cobrança (17 etapas + administrativas)
+model JapReceiveReguaConfig {
+  id            String   @id @default(uuid())
+  codigo        String   @unique
+  dayOffset     Int      @map("day_offset")
+  tipo          String   // AUTOMATICA | MANUAL | ADMINISTRATIVA
+  canal         String?  // EMAIL | WHATSAPP | TELEFONE | SERASA | JURIDICO
+  valorMin      Decimal? @db.Decimal(14, 2) @map("valor_min")
+  valorMax      Decimal? @db.Decimal(14, 2) @map("valor_max")
+  templateIdMc  String?  @map("template_id_mc")
+  ativo         Boolean  @default(true) @map("ativo")
+  ordemExecucao Int      @default(0) @map("ordem_execucao")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("jap_receive_regua_config")
+}
+
+/// Estado atual da régua para um título específico
+model JapReceiveTituloReguaEstado {
+  tituloId           String   @id @map("titulo_id")
+  etapaAtualCodigo   String?  @map("etapa_atual_codigo")
+  dataUltimaExecucao DateTime? @map("data_ultima_execucao")
+  proximaExecucaoEm  DateTime? @map("proxima_execucao_em")
+  statusRegua        String   @default("EM_ANDAMENTO") @map("status_regua")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  titulo JapReceiveTitulo @relation(fields: [tituloId], references: [id], onDelete: Cascade)
+
+  @@index([statusRegua])
+  @@map("jap_receive_titulo_regua_estado")
+}
+
+/// Atribuições de títulos para fila do cobrador
+model JapReceiveTituloAtribuicao {
+  id             String   @id @default(uuid())
+  tituloId       String   @map("titulo_id")
+  cobradorId     String   @map("cobrador_id")
+  origem         String   // REGUA | ADMIN_MANUAL | REVISITA
+  prioridade     Int      @default(0)
+  statusFila     String   @map("status_fila") // PENDENTE | EM_ATENDIMENTO | CONCLUIDA | MOVIDO_REVISITA
+  dataAtribuicao DateTime @default(now()) @map("data_atribuicao")
+  dataConclusao  DateTime? @map("data_conclusao")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  titulo JapReceiveTitulo @relation(fields: [tituloId], references: [id], onDelete: Cascade)
+
+  @@index([tituloId])
+  @@index([cobradorId])
+  @@index([statusFila])
+  @@map("jap_receive_titulo_atribuicoes")
+}
+
+/// Ligações reativas (cliente liga para a cobrança)
+model JapReceiveLigacaoReativa {
+  id              String   @id @default(uuid())
+  clienteId       String?  @map("cliente_id")
+  tituloId        String?  @map("titulo_id")
+  telefoneOrigem  String   @map("telefone_origem")
+  status          String   // PENDENTE | EM_ATENDIMENTO | CONCLUIDA | PERDIDA
+  atribuidoParaId String?  @map("atribuido_para_id")
+  dataInicio      DateTime @map("data_inicio")
+  dataFim         DateTime? @map("data_fim")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  cliente JapReceiveCliente? @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  titulo  JapReceiveTitulo?  @relation(fields: [tituloId], references: [id], onDelete: SetNull)
+
+  @@index([clienteId])
+  @@index([tituloId])
+  @@index([status])
+  @@map("jap_receive_ligacoes_reativas")
+}
+
+/// Meta e notas do cobrador por período (admin)
+model JapReceiveCobradorMeta {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  periodo    String   @map("periodo") // YYYY-MM
+  metaValor  Decimal  @db.Decimal(14, 2) @map("meta_valor")
+  notas      String?  @map("notas")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, periodo])
+  @@index([userId])
+  @@map("jap_receive_cobrador_meta")
 }

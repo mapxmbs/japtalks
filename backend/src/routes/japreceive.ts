@@ -6,6 +6,9 @@ import { ModulePermissionService } from '../services/modulePermissionService';
 import { getGoToService } from '../services/japreceive/gotoService';
 import { INTERACAO_CANAL, INTERACAO_ORIGEM, REGUA_ETAPAS } from '../services/japreceive/reguaConstants';
 import { listTitulosForN8n } from '../services/japreceive/teste/titulosForN8n';
+import { SisproIngestionService } from '../services/japreceive/sisproIngestionService';
+import { getResumoCobradores, getDetalheCobrador, upsertCobradorMeta } from '../services/japreceive/cobradorResumoService';
+import { z } from 'zod';
 
 /**
  * Rotas do módulo JAPReceive (Cobrança).
@@ -48,6 +51,136 @@ router.get('/config', (_req: Request, res: Response) => {
       },
     },
   });
+});
+
+// ========================
+// Integração SISPRO via n8n
+// ========================
+
+const sisproTituloSchema = z.object({
+  externalId: z.string(),
+  numeroTitulo: z.string(),
+  parcela: z.string().optional(),
+  filial: z.string().optional(),
+  estabelecimento: z.string().optional(),
+  valor: z.number(),
+  saldo: z.number().optional(),
+  dataVencimento: z.string(),
+  statusFinanceiro: z.string(),
+  diasAtraso: z.number().optional(),
+  cliente: z.object({
+    externalId: z.string().optional(),
+    nome: z.string(),
+    cpfCnpj: z.string().optional(),
+    contatos: z
+      .array(
+        z.object({
+          email: z.string().optional(),
+          telefone: z.string().optional(),
+          whatsapp: z.string().optional(),
+          consentWhatsapp: z.boolean().optional(),
+          consentEmail: z.boolean().optional(),
+          preferenciaCanal: z.enum(['email', 'whatsapp']).optional(),
+        })
+      )
+      .optional(),
+  }),
+});
+
+const sisproBaixaSchema = z.object({
+  externalId: z.string(),
+  dataBaixa: z.string(),
+  statusFinanceiro: z.string(),
+  valorPago: z.number().optional(),
+});
+
+// POST /api/japreceive/integrations/sispro/titulos/batch
+router.post('/integrations/sispro/titulos/batch', async (req: Request, res: Response) => {
+  try {
+    const bodySchema = z.object({
+      origem: z.string().optional(),
+      titulos: z.array(sisproTituloSchema),
+    });
+    const parsed = bodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        success: false,
+        message: 'Payload inválido para importação de títulos',
+        errors: parsed.error.flatten(),
+      });
+      return;
+    }
+
+    const { processed } = await SisproIngestionService.importTitulos(parsed.data.titulos as any);
+    res.json({ success: true, processed });
+  } catch (e: any) {
+    res.status(500).json({
+      success: false,
+      message: e?.message ?? 'Erro ao importar títulos do SISPRO',
+    });
+  }
+});
+
+// POST /api/japreceive/integrations/sispro/titulos/baixas
+router.post('/integrations/sispro/titulos/baixas', async (req: Request, res: Response) => {
+  try {
+    const bodySchema = z.object({
+      baixas: z.array(sisproBaixaSchema),
+    });
+    const parsed = bodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        success: false,
+        message: 'Payload inválido para importação de baixas',
+        errors: parsed.error.flatten(),
+      });
+      return;
+    }
+
+    const { processed } = await SisproIngestionService.importBaixas(parsed.data.baixas as any);
+    res.json({ success: true, processed });
+  } catch (e: any) {
+    res.status(500).json({
+      success: false,
+      message: e?.message ?? 'Erro ao importar baixas do SISPRO',
+    });
+  }
+});
+
+// GET /api/japreceive/dashboard/stats — estatísticas para o dashboard admin (dados reais)
+router.get('/dashboard/stats', async (_req: Request, res: Response) => {
+  try {
+    const [titulosAbertos, titulosPagosTotal, somaSaldoAberto, tarefasPendentes, ligacoesReativasPendentes, atribuicoesPendentes] = await Promise.all([
+      prisma.japReceiveTitulo.count({ where: { status: 'ABERTO' } }),
+      prisma.japReceiveTitulo.count({ where: { status: 'PAGO' } }),
+      prisma.japReceiveTitulo.aggregate({
+        where: { status: 'ABERTO' },
+        _sum: { saldo: true },
+      }).then((r) => Number(r._sum.saldo ?? 0)),
+      prisma.japReceiveTarefaCobrador.count({ where: { status: 'PENDENTE' } }),
+      prisma.japReceiveLigacaoReativa.count({ where: { status: 'PENDENTE' } }),
+      prisma.japReceiveTituloAtribuicao.count({
+        where: { statusFila: { in: ['PENDENTE', 'EM_ATENDIMENTO'] } },
+      }),
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        previsaoEntrada: somaSaldoAberto,
+        totalTitulosAbertos: titulosAbertos,
+        totalCobrancas: titulosAbertos + titulosPagosTotal,
+        cobrancasPendentes: atribuicoesPendentes,
+        tarefasPendentes,
+        totalNegativados: 0,
+        totalJuridico: 0,
+        totalTitulosPagos: titulosPagosTotal,
+        ligacoesReativasPendentes,
+      },
+    });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao buscar estatísticas' });
+  }
 });
 
 // GET /api/japreceive/regua/etapas — configuração das 17 etapas (para frontend)
@@ -107,6 +240,37 @@ router.get('/regua/tarefas', async (req: Request, res: Response) => {
     });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao listar tarefas' });
+  }
+});
+
+// GET /api/japreceive/ligacoes-reativas — ligações reativas (pendentes/atribuídas ao cobrador)
+router.get('/ligacoes-reativas', async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string } };
+    const userId = authReq.user?.id;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Não autenticado' });
+      return;
+    }
+    const list = await prisma.japReceiveLigacaoReativa.findMany({
+      where: { OR: [{ atribuidoParaId: userId }, { status: 'PENDENTE', atribuidoParaId: null }] },
+      orderBy: { dataInicio: 'desc' },
+      take: 100,
+      include: { cliente: true, titulo: true },
+    });
+    res.json({
+      success: true,
+      data: list.map((l) => ({
+        id: l.id,
+        cliente: l.cliente?.nome ?? '—',
+        tituloId: l.tituloId,
+        telefoneOrigem: l.telefoneOrigem,
+        status: l.status,
+        dataInicio: l.dataInicio,
+      })),
+    });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao listar ligações reativas' });
   }
 });
 
@@ -174,6 +338,115 @@ router.get('/cobradores', async (req: Request, res: Response) => {
   }
 });
 
+async function requireJapReceiveAdmin(req: Request, res: Response): Promise<{ userId: string } | null> {
+  const authReq = req as { user?: { id: string; role: string } };
+  const userId = authReq.user?.id;
+  const isAdmin = authReq.user?.role === 'admin';
+  if (!userId) {
+    res.status(401).json({ success: false, message: 'Não autenticado' });
+    return null;
+  }
+  const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+  const canAccessAdmin = isAdmin || (permission?.canAccessJapReceiveAdmin === true);
+  if (!canAccessAdmin) {
+    res.status(403).json({ success: false, message: 'Sem permissão para painel de colaboradores' });
+    return null;
+  }
+  return { userId };
+}
+
+// GET /api/japreceive/cobradores/resumo — resumo de todos os cobradores (meta, arrecadado, pendentes, notas)
+router.get('/cobradores/resumo', async (req: Request, res: Response) => {
+  try {
+    const auth = await requireJapReceiveAdmin(req, res);
+    if (!auth) return;
+    const data = await getResumoCobradores(prisma);
+    res.json({ success: true, data });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao buscar resumo de cobradores' });
+  }
+});
+
+// GET /api/japreceive/cobradores/me/detalhe — detalhe do cobrador logado (sem precisar de admin)
+router.get('/cobradores/me/detalhe', async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string } };
+    const userId = authReq.user?.id;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Não autenticado' });
+      return;
+    }
+    const data = await getDetalheCobrador(prisma, userId);
+    if (!data) {
+      res.status(404).json({ success: false, message: 'Cobrador não encontrado' });
+      return;
+    }
+    res.json({ success: true, data });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao buscar detalhe do cobrador' });
+  }
+});
+
+// GET /api/japreceive/cobradores/:id/detalhe — detalhe de um cobrador (mensal + semanal). Se id === 'me', retorna o logado (sem exigir admin).
+router.get('/cobradores/:id/detalhe', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    if (!id) {
+      res.status(400).json({ success: false, message: 'id do cobrador obrigatório' });
+      return;
+    }
+    const authReq = req as { user?: { id: string } };
+    const effectiveId = id === 'me' ? authReq.user?.id : id;
+    if (id === 'me') {
+      if (!effectiveId) {
+        res.status(401).json({ success: false, message: 'Não autenticado' });
+        return;
+      }
+    } else {
+      const auth = await requireJapReceiveAdmin(req, res);
+      if (!auth) return;
+    }
+    const data = await getDetalheCobrador(prisma, effectiveId!);
+    if (!data) {
+      res.status(404).json({ success: false, message: 'Cobrador não encontrado' });
+      return;
+    }
+    res.json({ success: true, data });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao buscar detalhe do cobrador' });
+  }
+});
+
+// PATCH /api/japreceive/cobradores/:id/meta — atualizar meta e/ou notas do cobrador no período atual
+router.patch('/cobradores/:id/meta', async (req: Request, res: Response) => {
+  try {
+    const auth = await requireJapReceiveAdmin(req, res);
+    if (!auth) return;
+    const { id } = req.params;
+    if (!id) {
+      res.status(400).json({ success: false, message: 'id do cobrador obrigatório' });
+      return;
+    }
+    const periodo = req.body?.periodo as string | undefined;
+    const now = new Date();
+    const periodoAtual = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const p = periodo && /^\d{4}-\d{2}$/.test(periodo) ? periodo : periodoAtual;
+    const metaValor = req.body?.metaValor != null ? Number(req.body.metaValor) : undefined;
+    const notas = req.body?.notas !== undefined ? String(req.body.notas) : undefined;
+    if (metaValor === undefined && notas === undefined) {
+      res.status(400).json({ success: false, message: 'Envie metaValor e/ou notas' });
+      return;
+    }
+    const data: { metaValor?: number; notas?: string } = {};
+    if (metaValor !== undefined) data.metaValor = metaValor;
+    if (notas !== undefined) data.notas = notas;
+    await upsertCobradorMeta(prisma, id, p, data);
+    res.json({ success: true });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao atualizar meta/notas' });
+  }
+});
+
 // POST /api/japreceive/actions/call — click-to-call (GoTo)
 router.post('/actions/call', async (req: Request, res: Response) => {
   try {
@@ -218,7 +491,13 @@ router.post('/actions/call', async (req: Request, res: Response) => {
       res.status(502).json({ success: false, message: result.error ?? 'Falha ao iniciar chamada' });
       return;
     }
-    res.json({ success: true, data: { callId: result.callId } });
+    res.json({
+      success: true,
+      data: {
+        callId: result.callId,
+        ...(result.dialNumber ? { dialNumber: result.dialNumber } : {}),
+      },
+    });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao iniciar chamada' });
   }

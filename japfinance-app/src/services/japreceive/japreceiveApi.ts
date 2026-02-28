@@ -73,10 +73,44 @@ export const japreceiveApi = {
     return data.success ? data.data : [];
   },
 
-  /**
-   * Futuros métodos (descomentar e implementar quando os endpoints existirem):
-   * - getMetas(query): Promise<MetasResponse>
-   * - getCobrancaResumo(query): Promise<CobrancaResumoResponse>
-   * - postIntegracaoSync(integrationId): Promise<SyncResponse>
-   */
+  /** Resumo de todos os cobradores (meta, arrecadado, pendentes, notas) para o painel admin. */
+  async getCobradoresResumo(signal?: AbortSignal): Promise<import('./types').CobradorResumoItem[]> {
+    const { data } = await api.get<{ success: boolean; data: import('./types').CobradorResumoItem[] }>(`${PREFIX}/cobradores/resumo`, { signal });
+    return data.success ? data.data : [];
+  },
+
+  /** Detalhe de um cobrador (resumo + desempenho mensal + metas por semana por mês). Requer admin para ver outro cobrador. */
+  async getCobradorDetalhe(cobradorId: string, signal?: AbortSignal): Promise<import('./types').CobradorDetalhe | null> {
+    const { data } = await api.get<{ success: boolean; data: import('./types').CobradorDetalhe }>(`${PREFIX}/cobradores/${encodeURIComponent(cobradorId)}/detalhe`, { signal });
+    return data.success ? data.data : null;
+  },
+
+  /** Detalhe do cobrador logado (mesmo formato que getCobradorDetalhe). Qualquer usuário com acesso JAPReceive pode chamar. */
+  async getCobradorMeDetalhe(signal?: AbortSignal): Promise<import('./types').CobradorDetalhe | null> {
+    const { data } = await api.get<{ success: boolean; data: import('./types').CobradorDetalhe }>(`${PREFIX}/cobradores/me/detalhe`, { signal });
+    return data.success ? data.data : null;
+  },
+
+  /** Atualizar meta e/ou notas do cobrador no período. */
+  async patchCobradorMeta(cobradorId: string, payload: { periodo?: string; metaValor?: number; notas?: string }, signal?: AbortSignal): Promise<void> {
+    await api.patch(`${PREFIX}/cobradores/${encodeURIComponent(cobradorId)}/meta`, payload, { signal });
+  },
+
+  /** Estatísticas do dashboard admin. */
+  async getDashboardStats(signal?: AbortSignal): Promise<import('./types').JapReceiveDashboardStats | null> {
+    const { data } = await api.get<{ success: boolean; data: import('./types').JapReceiveDashboardStats }>(`${PREFIX}/dashboard/stats`, { signal });
+    return data.success ? data.data : null;
+  },
+
+  /** Tarefas da régua do cobrador logado (fila de cobrança). */
+  async getTarefas(signal?: AbortSignal): Promise<import('./types').JapReceiveTarefaItem[]> {
+    const { data } = await api.get<{ success: boolean; data: import('./types').JapReceiveTarefaItem[] }>(`${PREFIX}/regua/tarefas`, { signal });
+    return data.success ? data.data : [];
+  },
+
+  /** Ligações reativas (cliente ligou) para o cobrador. */
+  async getLigacoesReativas(signal?: AbortSignal): Promise<import('./types').JapReceiveLigacaoReativaItem[]> {
+    const { data } = await api.get<{ success: boolean; data: import('./types').JapReceiveLigacaoReativaItem[] }>(`${PREFIX}/ligacoes-reativas`, { signal });
+    return data.success ? data.data : [];
+  },
 };

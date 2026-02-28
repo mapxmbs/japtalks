@@ -27,19 +27,11 @@ interface RevisitaPanelProps {
   onBack: () => void;
 }
 
-const mockRevisitas: Revisita[] = [
-  { id: 1, estabelecimento: '06', usuario: 'JAYNE', cliente: 'LORENZ', pass: '420925910/AP', tipoDocto: '002170', situacao: 'NORMAL', emissao: '08/05/2025', vencto: '08/08/2025', vendedor: 'MAYRA', saldo: 563.55, status: 'pendente' },
-  { id: 2, estabelecimento: '06', usuario: 'JAYNE', cliente: 'LORENZ', pass: '420925910/AP', tipoDocto: '002171', situacao: 'NORMAL', emissao: '08/05/2025', vencto: '08/09/2025', vendedor: 'MAYRA', saldo: 563.55, status: 'pendente' },
-  { id: 3, estabelecimento: '06', usuario: 'JAYNE', cliente: 'LORENZ', pass: '420925910/AP', tipoDocto: '002169', situacao: 'NORMAL', emissao: '08/05/2025', vencto: '08/07/2025', vendedor: 'MAYRA', saldo: 300.00, status: 'pendente' },
-  { id: 4, estabelecimento: '06', usuario: 'JAYNE', cliente: 'LUCAS A', pass: '489322501/AP', tipoDocto: '78900/1', situacao: 'NORMAL', emissao: '08/05/2025', vencto: '08/05/2025', vendedor: 'MAYRA', saldo: 497.00, status: 'em_andamento', tipoCobranca: 'Telefone', historico: 'Cliente prometeu pagamento' },
-  { id: 5, estabelecimento: '06', usuario: 'JAYNE', cliente: 'LUCAS A', pass: '489322501/AP', tipoDocto: '78900/2', situacao: 'NORMAL', emissao: '08/05/2025', vencto: '08/06/2025', vendedor: 'MAYRA', saldo: 497.00, status: 'pendente' },
-  { id: 6, estabelecimento: '06', usuario: 'JAYNE', cliente: 'REBECA H E REBECA', pass: '117000104/AP', tipoDocto: '054592', situacao: 'NORMAL', emissao: '29/03/2025', vencto: '29/06/2025', vendedor: 'MICHAEL', saldo: 2300.00, status: 'concluido', valorRecuperado: 2300.00, tipoCobranca: 'WhatsApp', historico: 'Pagamento realizado via PIX' },
-  { id: 7, estabelecimento: '06', usuario: 'JAYNE', cliente: 'BEATRIZ', pass: '600033181/AP', tipoDocto: '15390', situacao: 'NORMAL', emissao: '23/01/2025', vencto: '23/04/2025', vendedor: 'MAYRA', saldo: 499.00, status: 'em_andamento', tipoCobranca: 'Telefone', historico: 'Aguardando retorno' },
-  { id: 8, estabelecimento: '06', usuario: 'JAYNE', cliente: 'BEATRIZ', pass: '600033181/AP', tipoDocto: '15388', situacao: 'NORMAL', emissao: '23/01/2025', vencto: '23/02/2025', vendedor: 'MAYRA', saldo: 190.00, status: 'pendente' },
-];
+/** Dados vindos da API; inicial vazio até integração. */
+const EMPTY_REVISITAS: Revisita[] = [];
 
 export function RevisitaPanel({ onBack }: RevisitaPanelProps) {
-  const [revisitas, setRevisitas] = useState<Revisita[]>(mockRevisitas);
+  const [revisitas, setRevisitas] = useState<Revisita[]>(EMPTY_REVISITAS);
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedRevisita, setSelectedRevisita] = useState<Revisita | null>(null);
   const [editForm, setEditForm] = useState({

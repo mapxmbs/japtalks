@@ -347,18 +347,13 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
       }
     });
 
-<<<<<<< HEAD
-    // userRole: usado pelo frontend (ex.: JAPReceive) para decidir tela admin vs usuário
-=======
-    // Obter setores permitidos
+    // Obter setores permitidos para relatórios/assinaturas
     const allowedSectors = await ModulePermissionService.getAllowedSectors(
       userId,
       moduleName as 'japfinance' | 'jappay',
       permission,
       req.user?.role
     );
-
->>>>>>> origin/main
     const responseData = {
       canAccess,
       canAccessJapReceive: moduleName === 'japfinance' ? canAccessJapReceive : undefined,
@@ -384,11 +379,8 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
       canAccessCardExpenses,
       canAccessSubscriptions,
       departmentIds,
-<<<<<<< HEAD
       userRole: req.user?.role ?? 'user',
-=======
       allowedSectors,
->>>>>>> origin/main
     };
 
     logger.info('Permissões retornadas', { userId, moduleName, ...responseData });

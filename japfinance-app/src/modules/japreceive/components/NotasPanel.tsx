@@ -15,36 +15,11 @@ interface NotasPanelProps {
   onBack: () => void;
 }
 
-const mockNotas: Nota[] = [
-  {
-    id: 1,
-    data: '13/10/2025',
-    horario: '',
-    descricao: 'Editando planilha conforme o cliente solicitou referente ao cd',
-    status: 'concluido',
-    usuario: 'João Silva',
-  },
-  {
-    id: 2,
-    data: '14/10/2025',
-    horario: '10:30',
-    descricao: 'Organizando base de dados de clientes inadimplentes',
-    status: 'em_andamento',
-    usuario: 'João Silva',
-  },
-  {
-    id: 3,
-    data: '15/10/2025',
-    horario: '14:00',
-    descricao: 'Formatando relatório mensal de cobrança para apresentação',
-    status: 'enviado',
-    usuario: 'João Silva',
-    dataEnvio: '15/10/2025 15:30',
-  },
-];
+/** Dados vindos da API; inicial vazio até integração. */
+const EMPTY_NOTAS: Nota[] = [];
 
 export function NotasPanel({ onBack }: NotasPanelProps) {
-  const [notas, setNotas] = useState<Nota[]>(mockNotas);
+  const [notas, setNotas] = useState<Nota[]>(EMPTY_NOTAS);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newNota, setNewNota] = useState<{
     data: string;

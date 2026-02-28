@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   ArrowLeft,
   FileText,
@@ -18,6 +18,8 @@ import toast from 'react-hot-toast';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
 import { JAPRECEIVE_PAGE_BG } from '../theme';
+import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
+import type { JapReceiveTarefaItem, JapReceiveLigacaoReativaItem } from '../../../services/japreceive/types';
 
 // --- Tipos (design Cobrança Manual Interface) ---
 export interface CobrancaFila {
@@ -57,89 +59,37 @@ const palette = {
   tabList: 'bg-white border border-[#E5E5E5]',
 };
 
-const mockCobrancas: CobrancaFila[] = [
-  {
-    id: '1',
-    cliente: 'Bemol',
-    empresa: 'Varejo',
-    valor: 45000,
-    vencimento: '2026-02-10',
-    diasAtraso: 16,
-    telefone: '(92) 3234-5678',
-    emissao: '2026-01-10',
+function tarefaToCobranca(t: JapReceiveTarefaItem): CobrancaFila {
+  const venc = t.titulo?.vencimento ? new Date(t.titulo.vencimento) : new Date();
+  const diasAtraso = Math.max(0, Math.floor((Date.now() - venc.getTime()) / (24 * 60 * 60 * 1000)));
+  return {
+    id: t.tituloId ?? t.id,
+    cliente: t.titulo?.cliente?.nome ?? '—',
+    empresa: '—',
+    valor: t.titulo?.valor ?? 0,
+    vencimento: t.titulo?.vencimento ? new Date(t.titulo.vencimento).toISOString().slice(0, 10) : '',
+    diasAtraso,
+    telefone: t.titulo?.cliente?.contato?.telefone,
     situacaoTitulo: 'normal',
-    estabelecimento: 'Bemol Manaus Shopping',
-    cpfCnpj: '04.149.079/0001-34',
-  },
-  {
-    id: '2',
-    cliente: 'Riachuelo',
-    empresa: 'Moda',
-    valor: 32500,
-    vencimento: '2026-02-15',
-    diasAtraso: 11,
-    telefone: '(11) 3456-7890',
-    emissao: '2026-01-15',
-    situacaoTitulo: 'spc',
-    estabelecimento: 'Riachuelo Shopping Morumbi',
-    cpfCnpj: '44.842.651/0001-40',
-  },
-  {
-    id: '3',
-    cliente: 'Magazine Luiza',
-    empresa: 'Varejo',
-    valor: 78900,
-    vencimento: '2026-02-05',
-    diasAtraso: 21,
-    emissao: '2026-01-05',
-    situacaoTitulo: 'spc',
-    estabelecimento: 'Magalu Centro Distribuição',
-    cpfCnpj: '47.960.950/0001-21',
-  },
-  {
-    id: '4',
-    cliente: 'Casas Bahia',
-    empresa: 'Varejo',
-    valor: 52100,
-    vencimento: '2026-02-12',
-    diasAtraso: 14,
-    telefone: '(11) 2345-6789',
-    emissao: '2026-01-12',
-    situacaoTitulo: 'normal',
-    estabelecimento: 'Casas Bahia Matriz SP',
-    cpfCnpj: '59.291.534/0001-43',
-  },
-];
+  };
+}
 
-const mockLigacoesReativas: LigacaoReativaFila[] = [
-  {
-    id: '1',
-    cliente: 'José Silva Comércio LTDA',
-    cpfCnpj: '12.345.678/0001-90',
-    dataLigacao: '2026-02-26T10:30:00',
-    tipoSolicitacao: 'boleto',
-    status: 'pendente',
-    descricao: 'Cliente solicitou segunda via de boleto vencido.',
-  },
-  {
-    id: '2',
-    cliente: 'Maria Santos',
-    cpfCnpj: '123.456.789-00',
-    dataLigacao: '2026-02-26T09:15:00',
-    tipoSolicitacao: 'spc-serasa',
-    status: 'fila-espera',
-    descricao: 'Cliente questionou sobre negativação no SPC e solicitou prazo para quitação.',
-  },
-  {
-    id: '3',
-    cliente: 'Supermercado Central',
-    cpfCnpj: '98.765.432/0001-10',
-    dataLigacao: '2026-02-25T16:45:00',
-    tipoSolicitacao: 'negociacao',
-    status: 'resolvido',
-    descricao: 'Negociação realizada com sucesso. Cliente irá pagar em 3 parcelas.',
-  },
-];
+function reativaToFila(l: JapReceiveLigacaoReativaItem): LigacaoReativaFila {
+  const statusMap: Record<string, 'pendente' | 'atendido' | 'resolvido' | 'fila-espera'> = {
+    PENDENTE: 'pendente',
+    EM_ATENDIMENTO: 'atendido',
+    CONCLUIDA: 'resolvido',
+    PERDIDA: 'fila-espera',
+  };
+  return {
+    id: l.id,
+    cliente: l.cliente,
+    dataLigacao: l.dataInicio,
+    tipoSolicitacao: 'outros',
+    status: statusMap[l.status] ?? 'pendente',
+    descricao: l.telefoneOrigem ? `Origem: ${l.telefoneOrigem}` : '',
+  };
+}
 
 const tipoSolicitacaoMap: Record<string, string> = {
   'informacao-divida': 'Informação sobre Dívida',
@@ -181,9 +131,25 @@ function formatDateTime(date: string) {
 }
 
 export function CollectorQueue({ onBack }: CollectorQueueProps) {
-  const [cobrancas, setCobrancas] = useState<CobrancaFila[]>(mockCobrancas);
-  const [ligacoesReativas, setLigacoesReativas] = useState<LigacaoReativaFila[]>(mockLigacoesReativas);
+  const [cobrancas, setCobrancas] = useState<CobrancaFila[]>([]);
+  const [ligacoesReativas, setLigacoesReativas] = useState<LigacaoReativaFila[]>([]);
+  const [loadingCobrancas, setLoadingCobrancas] = useState(true);
+  const [loadingReativas, setLoadingReativas] = useState(true);
   const [activeTab, setActiveTab] = useState<'cobrancas' | 'ligacoes'>('cobrancas');
+
+  useEffect(() => {
+    japreceiveApi.getTarefas()
+      .then((tarefas) => setCobrancas(tarefas.map(tarefaToCobranca)))
+      .catch(() => setCobrancas([]))
+      .finally(() => setLoadingCobrancas(false));
+  }, []);
+
+  useEffect(() => {
+    japreceiveApi.getLigacoesReativas()
+      .then((list) => setLigacoesReativas(list.map(reativaToFila)))
+      .catch(() => setLigacoesReativas([]))
+      .finally(() => setLoadingReativas(false));
+  }, []);
   const [selectedCobranca, setSelectedCobranca] = useState<CobrancaFila | null>(null);
   const [selectedLigacao, setSelectedLigacao] = useState<LigacaoReativaFila | null>(null);
   const [resumoOpen, setResumoOpen] = useState(false);
@@ -423,7 +389,11 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
             <p className="text-xs sm:text-sm text-[#6B7280] mt-1">Lista de clientes atribuídos para cobrança esta semana</p>
           </div>
           <div className="space-y-3">
-            {cobrancas.map((cobranca) => (
+            {loadingCobrancas && <p className="text-sm text-[#6B7280] py-4">Carregando títulos...</p>}
+            {!loadingCobrancas && cobrancas.length === 0 && (
+              <p className="text-sm text-[#6B7280] py-4">Nenhum título na sua fila de cobrança no momento.</p>
+            )}
+            {!loadingCobrancas && cobrancas.map((cobranca) => (
               <div
                 key={cobranca.id}
                 role="button"
@@ -496,7 +466,11 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
             </Button>
           </div>
           <div className="space-y-3">
-            {ligacoesReativas.map((ligacao) => (
+            {loadingReativas && <p className="text-sm text-[#6B7280] py-4">Carregando ligações reativas...</p>}
+            {!loadingReativas && ligacoesReativas.length === 0 && (
+              <p className="text-sm text-[#6B7280] py-4">Nenhuma ligação reativa no momento.</p>
+            )}
+            {!loadingReativas && ligacoesReativas.map((ligacao) => (
               <div
                 key={ligacao.id}
                 role="button"

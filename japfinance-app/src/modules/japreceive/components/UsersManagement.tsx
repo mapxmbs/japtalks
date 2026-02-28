@@ -9,12 +9,8 @@ interface UserAccount {
   status: 'active' | 'inactive';
 }
 
-const mockUsers: UserAccount[] = [
-  { id: 1, name: 'Admin Principal', email: 'admin@sistema.com', role: 'admin', status: 'active' },
-  { id: 2, name: 'Jame', email: 'jame@sistema.com', role: 'manager', status: 'active' },
-  { id: 3, name: 'João Silva', email: 'joao@sistema.com', role: 'user', status: 'active' },
-  { id: 4, name: 'Maria Santos', email: 'maria@sistema.com', role: 'user', status: 'active' },
-];
+/** Dados vindos da API (ex.: GET /cobradores ou módulo de usuários); inicial vazio. */
+const EMPTY_USERS: UserAccount[] = [];
 
 const roleConfig = {
   admin: { label: 'Administrador', color: 'bg-red-100 text-red-700 border-red-200', icon: Shield },
@@ -23,7 +19,7 @@ const roleConfig = {
 };
 
 export function UsersManagement() {
-  const [users] = useState(mockUsers);
+  const [users] = useState(EMPTY_USERS);
   const [isAddingUser, setIsAddingUser] = useState(false);
 
   return (

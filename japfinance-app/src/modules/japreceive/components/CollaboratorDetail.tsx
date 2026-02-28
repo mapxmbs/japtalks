@@ -1,28 +1,29 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
-  Download,
+  ChevronRight,
+  CheckCircle,
+  CheckCircle2,
+  Calendar,
+  Clock,
+  DollarSign,
   Edit,
-  Save,
-  X,
-  TrendingUp,
   Phone,
   PhoneIncoming,
-  CheckCircle,
-  AlertTriangle,
-  Calendar,
-  DollarSign,
-  Target,
+  Save,
   StickyNote,
-  CheckCircle2,
+  Target,
+  TrendingUp,
+  X,
   XCircle,
-  Users,
-  Clock,
-  ChevronRight,
 } from 'lucide-react';
+import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
+import type { MonthlyPerformanceItem, SemanaMetaItem } from '../../../services/japreceive/types';
 
+/** Compatível com CobradorResumoItem e CobradorDetalhe da API */
 export interface CollaboratorDetailData {
-  id: number;
+  id: string;
   name: string;
   avatar: string;
   meta: number;
@@ -32,9 +33,7 @@ export interface CollaboratorDetailData {
   totalCalls: number;
   successRate: number;
   pendingTitles: number;
-  /** Notas do cobrador visíveis para o admin */
   notes?: string;
-  /** Se a meta do período foi cumprida (arrecadado >= meta) */
   metaCumprida?: boolean;
 }
 
@@ -56,41 +55,6 @@ export interface SemanaMetaData {
   notas: string;
 }
 
-const monthlyPerformanceData = [
-  { month: 'Janeiro', collected: 42000, meta: 50000, percentage: 84 },
-  { month: 'Fevereiro', collected: 38500, meta: 50000, percentage: 77 },
-  { month: 'Março', collected: 45200, meta: 50000, percentage: 90 },
-  { month: 'Abril', collected: 39800, meta: 50000, percentage: 80 },
-];
-
-/** Mock: metas por semana por mês. Em produção viria da API. */
-const metasPorSemanaPorMes: Record<string, SemanaMetaData[]> = {
-  Janeiro: [
-    { semanaLabel: 'Semana 1', periodo: '01 a 07 Jan', clientesCobrados: 18, clientesPendentes: 5, ligacoesReativas: 3, metaValor: 12500, valorArrecadado: 11200, metaCumprida: false, notas: 'Foco em clientes corporativos. Uma ligação reativa de urgência.' },
-    { semanaLabel: 'Semana 2', periodo: '08 a 14 Jan', clientesCobrados: 22, clientesPendentes: 4, ligacoesReativas: 1, metaValor: 12500, valorArrecadado: 12800, metaCumprida: true, notas: 'Boa aderência às revisitas.' },
-    { semanaLabel: 'Semana 3', periodo: '15 a 21 Jan', clientesCobrados: 20, clientesPendentes: 6, ligacoesReativas: 2, metaValor: 12500, valorArrecadado: 10200, metaCumprida: false, notas: 'Feriado dia 20 impactou ligações.' },
-    { semanaLabel: 'Semana 4', periodo: '22 a 31 Jan', clientesCobrados: 25, clientesPendentes: 3, ligacoesReativas: 4, metaValor: 12500, valorArrecadado: 7800, metaCumprida: false, notas: 'Fechamento do mês em andamento.' },
-  ],
-  Fevereiro: [
-    { semanaLabel: 'Semana 1', periodo: '01 a 07 Fev', clientesCobrados: 20, clientesPendentes: 4, ligacoesReativas: 2, metaValor: 12500, valorArrecadado: 13100, metaCumprida: true, notas: '' },
-    { semanaLabel: 'Semana 2', periodo: '08 a 14 Fev', clientesCobrados: 19, clientesPendentes: 5, ligacoesReativas: 1, metaValor: 12500, valorArrecadado: 9800, metaCumprida: false, notas: 'Carnaval na semana seguinte.' },
-    { semanaLabel: 'Semana 3', periodo: '15 a 21 Fev', clientesCobrados: 15, clientesPendentes: 8, ligacoesReativas: 3, metaValor: 12500, valorArrecadado: 8200, metaCumprida: false, notas: 'Pós-carnaval, muitos pendentes.' },
-    { semanaLabel: 'Semana 4', periodo: '22 a 28 Fev', clientesCobrados: 24, clientesPendentes: 2, ligacoesReativas: 2, metaValor: 12500, valorArrecadado: 7400, metaCumprida: false, notas: '' },
-  ],
-  Março: [
-    { semanaLabel: 'Semana 1', periodo: '01 a 07 Mar', clientesCobrados: 28, clientesPendentes: 2, ligacoesReativas: 0, metaValor: 12500, valorArrecadado: 14200, metaCumprida: true, notas: 'Excelente semana.' },
-    { semanaLabel: 'Semana 2', periodo: '08 a 14 Mar', clientesCobrados: 26, clientesPendentes: 3, ligacoesReativas: 1, metaValor: 12500, valorArrecadado: 11800, metaCumprida: true, notas: '' },
-    { semanaLabel: 'Semana 3', periodo: '15 a 21 Mar', clientesCobrados: 24, clientesPendentes: 4, ligacoesReativas: 2, metaValor: 12500, valorArrecadado: 10200, metaCumprida: false, notas: '' },
-    { semanaLabel: 'Semana 4', periodo: '22 a 31 Mar', clientesCobrados: 22, clientesPendentes: 5, ligacoesReativas: 1, metaValor: 12500, valorArrecadado: 9000, metaCumprida: false, notas: '' },
-  ],
-  Abril: [
-    { semanaLabel: 'Semana 1', periodo: '01 a 07 Abr', clientesCobrados: 21, clientesPendentes: 4, ligacoesReativas: 2, metaValor: 12500, valorArrecadado: 11500, metaCumprida: true, notas: '' },
-    { semanaLabel: 'Semana 2', periodo: '08 a 14 Abr', clientesCobrados: 19, clientesPendentes: 6, ligacoesReativas: 3, metaValor: 12500, valorArrecadado: 9900, metaCumprida: false, notas: '' },
-    { semanaLabel: 'Semana 3', periodo: '15 a 21 Abr', clientesCobrados: 23, clientesPendentes: 3, ligacoesReativas: 1, metaValor: 12500, valorArrecadado: 10400, metaCumprida: false, notas: '' },
-    { semanaLabel: 'Semana 4', periodo: '22 a 30 Abr', clientesCobrados: 20, clientesPendentes: 5, ligacoesReativas: 2, metaValor: 12500, valorArrecadado: 8000, metaCumprida: false, notas: '' },
-  ],
-};
-
 const recentActivitiesData = [
   { date: '28/01/2026', action: 'Ligação realizada', client: 'Transportadora XYZ', result: 'Acordo fechado - R$ 5.420' },
   { date: '28/01/2026', action: 'WhatsApp enviado', client: 'Frota Rápida Ltda', result: 'Aguardando resposta' },
@@ -104,6 +68,19 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
   const [isEditingRules, setIsEditingRules] = useState(false);
   const [performanceRules, setPerformanceRules] = useState(DEFAULT_PERFORMANCE_RULES);
   const [selectedMonthWeeks, setSelectedMonthWeeks] = useState<string | null>(null);
+  const [monthlyPerformance, setMonthlyPerformance] = useState<MonthlyPerformanceItem[]>([]);
+  const [semanalPorMes, setSemanalPorMes] = useState<Record<string, SemanaMetaItem[]>>({});
+  const [loadingDetalhe, setLoadingDetalhe] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    japreceiveApi.getCobradorDetalhe(collaborator.id).then((detalhe) => {
+      if (cancelled || !detalhe) return;
+      setMonthlyPerformance(detalhe.monthlyPerformance ?? []);
+      setSemanalPorMes(detalhe.semanalPorMes ?? {});
+    }).catch(() => {}).finally(() => { if (!cancelled) setLoadingDetalhe(false); });
+    return () => { cancelled = true; };
+  }, [collaborator.id]);
 
   const getPerformanceLevel = (percentage: number): string => {
     if (percentage >= performanceRules.excelente) return 'Excelente';
@@ -420,7 +397,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
           </h2>
           <p className="text-sm text-gray-600 mb-4">Clique em um mês para ver metas e cobranças por semana.</p>
           <div className="space-y-4">
-            {monthlyPerformanceData.map((month, index) => {
+            {monthlyPerformance.map((month, index) => {
               const level = getPerformanceLevel(month.percentage);
               return (
                 <button
@@ -474,7 +451,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
       </div>
 
       {/* Modal: Metas por Semana (ao clicar em um mês) */}
-      {selectedMonthWeeks && metasPorSemanaPorMes[selectedMonthWeeks] && (
+      {selectedMonthWeeks && semanalPorMes[selectedMonthWeeks] && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="bg-white rounded-xl shadow-xl border-2 border-gray-200 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
@@ -495,7 +472,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
               <p className="text-sm text-gray-600">
                 Cobranças são semanais; cada semana tem clientes e metas diferentes. Abaixo: clientes cobrados, pendentes, ligações reativas (cliente ligou precisando de apoio), meta e notas.
               </p>
-              {metasPorSemanaPorMes[selectedMonthWeeks].map((semana, idx) => (
+              {semanalPorMes[selectedMonthWeeks].map((semana, idx) => (
                 <div
                   key={idx}
                   className="border-2 border-gray-200 rounded-xl p-5 bg-gray-50/50 hover:bg-gray-50 transition-colors"

@@ -1,4 +1,4 @@
-import type { ModulePermission, Prisma } from '@prisma/client';
+import type { ModulePermission } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { logger } from '../utils/logger';
 

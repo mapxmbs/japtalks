@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -20,6 +20,7 @@ import {
   Zap,
   LayoutDashboard,
 } from 'lucide-react';
+import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import { AdminDashboard } from './AdminDashboard';
 import { CollaboratorsPanel } from './CollaboratorsPanel';
 import { RelatorioPanel } from './RelatorioPanel';
@@ -27,7 +28,7 @@ import { NoticeBoard } from './NoticeBoard';
 import { CollectionRulerPanel } from './CollectionRulerPanel';
 
 interface CollectorData {
-  id: number;
+  id: string;
   name: string;
   avatar: string;
   meta: number;
@@ -44,80 +45,33 @@ interface CollectorData {
   acoesAmanha: string;
 }
 
-const initialCollectors: CollectorData[] = [
-  {
-    id: 1,
-    name: 'João Silva',
-    avatar: 'J',
-    meta: 50000,
-    collected: 38500,
-    lastUpdate: '2 dias atrás',
-    focoDia: { tipoCobranca: 'Proativa', metaLigacoes: 20, revisitasPendentes: 8, acordosConfirmar: 3 },
-    agendaDia: [
-      { horario: '08h00-08h15', atividade: 'Reunião rápida de alinhamento' },
-      { horario: '08h15-10h30', atividade: 'Ligações Proativas' },
-      { horario: '10h30-11h30', atividade: 'Revisitas' },
-      { horario: '13h00-14h30', atividade: 'Ligações fora do foco' },
-    ],
-    pontosAtencao: 'Cliente XYZ atrasado há 60 dias. Necessita atenção especial.',
-    acoesAmanha: 'Focar em acordos pendentes e clientes corporativos',
-  },
-  {
-    id: 2,
-    name: 'Maria Santos',
-    avatar: 'M',
-    meta: 35000,
-    collected: 29800,
-    lastUpdate: '1 dia atrás',
-    focoDia: { tipoCobranca: 'Revisitas/SPC', metaLigacoes: 25, revisitasPendentes: 12, acordosConfirmar: 5 },
-    agendaDia: [
-      { horario: '08h00-08h15', atividade: 'Reunião rápida de alinhamento' },
-      { horario: '08h15-10h30', atividade: 'Ligações Proativas' },
-      { horario: '11h30-12h00', atividade: 'Atendimento WhatsApp' },
-      { horario: '14h30-15h30', atividade: 'Seleção para SPC / Régua' },
-    ],
-    pontosAtencao: 'Alta taxa de promessas não cumpridas este mês',
-    acoesAmanha: 'Priorizar confirmação de acordos e revisitas',
-  },
-  {
-    id: 3,
-    name: 'Pedro Costa',
-    avatar: 'P',
-    meta: 25000,
-    collected: 21300,
-    lastUpdate: '3 horas atrás',
-    focoDia: { tipoCobranca: 'Proativa', metaLigacoes: 18, revisitasPendentes: 5, acordosConfirmar: 2 },
-    agendaDia: [
-      { horario: '08h00-08h15', atividade: 'Reunião rápida de alinhamento' },
-      { horario: '08h15-10h30', atividade: 'Ligações Proativas' },
-      { horario: '10h30-11h30', atividade: 'Revisitas' },
-      { horario: '15h30-16h30', atividade: 'Acompanhamento de acordos' },
-    ],
-    pontosAtencao: 'Descreva situações encontradas',
-    acoesAmanha: 'Planejar foco do próximo dia',
-  },
-  {
-    id: 4,
-    name: 'Ana Oliveira',
-    avatar: 'A',
-    meta: 45000,
-    collected: 35600,
-    lastUpdate: '5 horas atrás',
-    focoDia: { tipoCobranca: 'Jurídico', metaLigacoes: 15, revisitasPendentes: 6, acordosConfirmar: 4 },
-    agendaDia: [
-      { horario: '08h00-08h15', atividade: 'Reunião rápida de alinhamento' },
-      { horario: '08h15-10h30', atividade: 'Ligações Proativas' },
-      { horario: '13h00-14h30', atividade: 'Ligações fora do foco' },
-      { horario: '16h30-17h00', atividade: 'Fechamento diário' },
-    ],
-    pontosAtencao: 'Processos judiciais aguardando documentação',
-    acoesAmanha: 'Concentrar em títulos negativados de alto valor',
-  },
-];
+const defaultFocoDia = {
+  tipoCobranca: '—',
+  metaLigacoes: 0,
+  revisitasPendentes: 0,
+  acordosConfirmar: 0,
+};
+
+function resumoToCollectorData(r: import('../../../services/japreceive/types').CobradorResumoItem): CollectorData {
+  return {
+    id: r.id,
+    name: r.name,
+    avatar: r.avatar,
+    meta: r.meta,
+    collected: r.collected,
+    lastUpdate: '—',
+    focoDia: { ...defaultFocoDia },
+    agendaDia: [],
+    pontosAtencao: r.notes || '—',
+    acoesAmanha: '—',
+  };
+}
 
 export function AdminCollectionPanel() {
   const navigate = useNavigate();
-  const [collectors, setCollectors] = useState<CollectorData[]>(initialCollectors);
+  const [collectors, setCollectors] = useState<CollectorData[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [showViewModal, setShowViewModal] = useState(false);
   const [viewedCollector, setViewedCollector] = useState<CollectorData | null>(null);
   const [showEPTModal, setShowEPTModal] = useState(false);
@@ -127,7 +81,28 @@ export function AdminCollectionPanel() {
   const [showCollectionRuler, setShowCollectionRuler] = useState(false);
   const [showNoticeBoard, setShowNoticeBoard] = useState(false);
   const [showDashboard, setShowDashboard] = useState(false);
-  const [expandedCards, setExpandedCards] = useState<Record<number, boolean>>({});
+  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    japreceiveApi.getCobradoresResumo()
+      .then((data) => {
+        if (!cancelled) {
+          setCollectors(data.map(resumoToCollectorData));
+          setError(null);
+        }
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setError(e?.response?.data?.message || e?.message || 'Erro ao carregar cobradores');
+          setCollectors([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   // EPT - formulário "Para Todos"
   const [eptTipoCobranca, setEptTipoCobranca] = useState('');
@@ -217,7 +192,7 @@ export function AdminCollectionPanel() {
     setViewedCollector(null);
   };
 
-  const toggleCardExpansion = (id: number) => {
+  const toggleCardExpansion = (id: string) => {
     setExpandedCards((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
@@ -326,9 +301,15 @@ export function AdminCollectionPanel() {
       </div>
 
       {/* Grid de cobradores - 4 cards (items-start evita que o card colapsado estique quando o vizinho expande) */}
+      {loading && (
+        <div className="py-12 text-center text-gray-500">Carregando cobradores...</div>
+      )}
+      {error && (
+        <div className="py-4 px-4 rounded-lg bg-red-50 text-red-700 mb-6">{error}</div>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6 items-start">
-        {collectors.map((collector) => {
-          const percentage = (collector.collected / collector.meta) * 100;
+        {!loading && collectors.map((collector) => {
+          const percentage = collector.meta > 0 ? (collector.collected / collector.meta) * 100 : 0;
           const isExpanded = expandedCards[collector.id];
           return (
             <div

@@ -2,37 +2,43 @@ import { useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
 import { TrendingUp, Target, DollarSign, Award } from 'lucide-react';
 
-const monthlyData = [
-  { month: 'Jan', cobrado: 28000, meta: 35000 },
-  { month: 'Fev', cobrado: 32000, meta: 35000 },
-  { month: 'Mar', cobrado: 29500, meta: 35000 },
-  { month: 'Abr', cobrado: 35000, meta: 35000 },
-  { month: 'Mai', cobrado: 38000, meta: 35000 },
-  { month: 'Jun', cobrado: 28500, meta: 35000 },
+const defaultMonthlyData = [
+  { month: 'Jan', cobrado: 0, meta: 0 },
+  { month: 'Fev', cobrado: 0, meta: 0 },
+  { month: 'Mar', cobrado: 0, meta: 0 },
+  { month: 'Abr', cobrado: 0, meta: 0 },
 ];
 
 const weeklyData = [
-  { week: 'Sem 1', cobrado: 7200 },
-  { week: 'Sem 2', cobrado: 6800 },
-  { week: 'Sem 3', cobrado: 8100 },
-  { week: 'Sem 4', cobrado: 6400 },
+  { week: 'Sem 1', cobrado: 0 },
+  { week: 'Sem 2', cobrado: 0 },
+  { week: 'Sem 3', cobrado: 0 },
+  { week: 'Sem 4', cobrado: 0 },
 ];
 
 const categoryData = [
-  { name: 'Cobranças Realizadas', value: 55, color: '#10b981' },
-  { name: 'Negociações', value: 12, color: '#f59e0b' },
-  { name: 'Sem Retorno', value: 8, color: '#ef4444' },
+  { name: 'Cobranças Realizadas', value: 0, color: '#10b981' },
+  { name: 'Negociações', value: 0, color: '#f59e0b' },
+  { name: 'Sem Retorno', value: 0, color: '#ef4444' },
 ];
 
-const detailedStats = [
-  { label: 'Taxa de Conversão', value: '82%', icon: Target, color: 'green' },
-  { label: 'Ticket Médio', value: 'R$ 4.250', icon: DollarSign, color: 'blue' },
-  { label: 'Melhor Semana', value: 'Semana 3', icon: Award, color: 'purple' },
-  { label: 'Crescimento', value: '+15%', icon: TrendingUp, color: 'green' },
-];
+export interface UserPerformanceChartProps {
+  monthlyData?: { month: string; cobrado: number; meta: number }[];
+  metaAtual?: number;
+  alcancado?: number;
+  percentual?: number;
+}
 
-export function UserPerformanceChart() {
+export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual = 0, alcancado = 0, percentual = 0 }: UserPerformanceChartProps = {}) {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const monthlyData = (propMonthlyData && propMonthlyData.length > 0) ? propMonthlyData : defaultMonthlyData;
+
+  const detailedStats = [
+    { label: 'Taxa de Conversão', value: `${percentual}%`, icon: Target, color: 'green' as const },
+    { label: 'Meta do mês', value: `R$ ${metaAtual.toLocaleString('pt-BR')}`, icon: DollarSign, color: 'blue' as const },
+    { label: 'Alcançado', value: `R$ ${alcancado.toLocaleString('pt-BR')}`, icon: Award, color: 'purple' as const },
+    { label: 'Desempenho', value: `${percentual}%`, icon: TrendingUp, color: 'green' as const },
+  ];
 
   return (
     <>
@@ -49,7 +55,7 @@ export function UserPerformanceChart() {
             <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
             <XAxis dataKey="month" tick={{ fontSize: 12 }} />
             <YAxis tick={{ fontSize: 12 }} />
-            <Tooltip formatter={(value: number) => `R$ ${value.toLocaleString('pt-BR')}`} contentStyle={{ borderRadius: '8px', border: '1px solid #e5e7eb' }} />
+            <Tooltip formatter={(value: number) => `R$ ${Number(value).toLocaleString('pt-BR')}`} contentStyle={{ borderRadius: '8px', border: '1px solid #e5e7eb' }} />
             <Legend />
             <Bar dataKey="cobrado" fill="#3b82f6" name="Cobrado" radius={[8, 8, 0, 0]} />
             <Bar dataKey="meta" fill="#e5e7eb" name="Meta" radius={[8, 8, 0, 0]} />
@@ -58,11 +64,11 @@ export function UserPerformanceChart() {
         <div className="mt-4 pt-4 border-t border-gray-200">
           <div className="flex items-center justify-between text-sm">
             <span className="text-gray-600">Meta do Mês</span>
-            <span className="font-semibold text-gray-900">R$ 35.000</span>
+            <span className="font-semibold text-gray-900">R$ {metaAtual.toLocaleString('pt-BR')}</span>
           </div>
           <div className="flex items-center justify-between text-sm mt-2">
             <span className="text-gray-600">Alcançado</span>
-            <span className="font-semibold text-green-600">R$ 28.500 (81%)</span>
+            <span className="font-semibold text-green-600">R$ {alcancado.toLocaleString('pt-BR')} ({percentual}%)</span>
           </div>
         </div>
       </div>
@@ -78,10 +84,12 @@ export function UserPerformanceChart() {
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
                 {detailedStats.map((stat, index) => {
                   const Icon = stat.icon;
+                  const bg = stat.color === 'green' ? 'bg-green-100' : stat.color === 'blue' ? 'bg-blue-100' : 'bg-purple-100';
+                  const text = stat.color === 'green' ? 'text-green-600' : stat.color === 'blue' ? 'text-blue-600' : 'text-purple-600';
                   return (
                     <div key={index} className="bg-gradient-to-br from-gray-50 to-white border border-gray-200 rounded-lg p-4">
-                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-3 ${stat.color === 'green' ? 'bg-green-100' : stat.color === 'blue' ? 'bg-blue-100' : 'bg-purple-100'}`}>
-                        <Icon className={`w-5 h-5 ${stat.color === 'green' ? 'text-green-600' : stat.color === 'blue' ? 'text-blue-600' : 'text-purple-600'}`} />
+                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-3 ${bg}`}>
+                        <Icon className={`w-5 h-5 ${text}`} />
                       </div>
                       <p className="text-sm text-gray-600">{stat.label}</p>
                       <p className="text-2xl font-semibold text-gray-900 mt-1">{stat.value}</p>

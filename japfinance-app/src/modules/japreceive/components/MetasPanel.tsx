@@ -1,13 +1,7 @@
-import { ArrowLeft, Target, TrendingUp, DollarSign, Calendar, Award, AlertCircle, CheckCircle, BarChart3, Phone, Users, Clock } from 'lucide-react';
-
-interface MetaDetalhada {
-  tipo: string;
-  metaValor: number;
-  realizadoValor: number;
-  metaQuantidade: number;
-  realizadoQuantidade: number;
-  cor: 'blue' | 'green' | 'purple' | 'orange';
-}
+import { useState, useEffect } from 'react';
+import { ArrowLeft, Target, TrendingUp, DollarSign, Calendar, Award, AlertCircle, CheckCircle, BarChart3, Phone, Users } from 'lucide-react';
+import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
+import type { CobradorDetalhe, SemanaMetaItem } from '../../../services/japreceive/types';
 
 interface HistoricoSemanal {
   semana: string;
@@ -19,46 +13,85 @@ interface MetasPanelProps {
   onBack: () => void;
 }
 
-const cardCorClasses: Record<MetaDetalhada['cor'], { bg: string; text: string; border: string; progress: string }> = {
-  blue: { bg: 'from-blue-50 to-white', text: 'text-blue-600', border: 'border-blue-200', progress: 'bg-blue-500' },
-  green: { bg: 'from-green-50 to-white', text: 'text-green-600', border: 'border-green-200', progress: 'bg-green-500' },
-  purple: { bg: 'from-purple-50 to-white', text: 'text-purple-600', border: 'border-purple-200', progress: 'bg-purple-500' },
-  orange: { bg: 'from-orange-50 to-white', text: 'text-orange-600', border: 'border-orange-200', progress: 'bg-orange-500' },
+const MESES: Record<string, string> = {
+  '01': 'Janeiro', '02': 'Fevereiro', '03': 'Março', '04': 'Abril',
+  '05': 'Maio', '06': 'Junho', '07': 'Julho', '08': 'Agosto',
+  '09': 'Setembro', '10': 'Outubro', '11': 'Novembro', '12': 'Dezembro',
 };
 
+function getMesAnoAtual(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  return `${MESES[m] ?? m} ${y}`;
+}
+
+const calcularPercentual = (realizado: number, meta: number) => (meta > 0 ? (realizado / meta) * 100 : 0);
+
 export function MetasPanel({ onBack }: MetasPanelProps) {
-  const usuario = { nome: 'João Silva', avatar: 'J', cargo: 'Cobrador', supervisor: 'Admin' };
-  const metaMensal = 35000;
-  const realizadoMensal = 28500;
-  const percentualMensal = (realizadoMensal / metaMensal) * 100;
-  const faltante = metaMensal - realizadoMensal;
+  const [detalhe, setDetalhe] = useState<CobradorDetalhe | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const metasDetalhadas: MetaDetalhada[] = [
-    { tipo: 'Cobrança Proativa', metaValor: 15000, realizadoValor: 12500, metaQuantidade: 80, realizadoQuantidade: 65, cor: 'blue' },
-    { tipo: 'Cobrança Reativa', metaValor: 10000, realizadoValor: 9000, metaQuantidade: 50, realizadoQuantidade: 45, cor: 'green' },
-    { tipo: 'SPC / Régua', metaValor: 7000, realizadoValor: 5000, metaQuantidade: 30, realizadoQuantidade: 20, cor: 'purple' },
-    { tipo: 'Acordos', metaValor: 3000, realizadoValor: 2000, metaQuantidade: 15, realizadoQuantidade: 12, cor: 'orange' },
-  ];
+  useEffect(() => {
+    let cancelled = false;
+    japreceiveApi.getCobradorMeDetalhe()
+      .then((data) => {
+        if (!cancelled) {
+          setDetalhe(data ?? null);
+          setError(data ? null : 'Dados não encontrados');
+        }
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setError(e?.response?.data?.message || e?.message || 'Erro ao carregar metas');
+          setDetalhe(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
 
-  const historicoSemanal: HistoricoSemanal[] = [
-    { semana: 'Semana 1', realizado: 6500, meta: 8750 },
-    { semana: 'Semana 2', realizado: 7200, meta: 8750 },
-    { semana: 'Semana 3', realizado: 8100, meta: 8750 },
-    { semana: 'Semana 4', realizado: 6700, meta: 8750 },
-  ];
+  if (loading) {
+    return (
+      <div className="p-8">
+        <button type="button" onClick={onBack} className="rounded-lg p-2 transition-colors hover:bg-gray-100">
+          <ArrowLeft className="h-6 w-6 text-gray-700" />
+        </button>
+        <div className="py-12 text-center text-gray-500">Carregando metas...</div>
+      </div>
+    );
+  }
 
-  const atividadesRealizadas = {
-    ligacoesRealizadas: 245,
-    metaLigacoes: 320,
-    clientesContatados: 180,
-    metaClientes: 200,
-    acordosFechados: 42,
-    metaAcordos: 50,
-    revisitasFeitas: 15,
-    metaRevisitas: 20,
-  };
+  if (error || !detalhe) {
+    return (
+      <div className="p-8">
+        <button type="button" onClick={onBack} className="rounded-lg p-2 transition-colors hover:bg-gray-100">
+          <ArrowLeft className="h-6 w-6 text-gray-700" />
+        </button>
+        <div className="py-4 px-4 rounded-lg bg-red-50 text-red-700">{error ?? 'Dados não encontrados'}</div>
+      </div>
+    );
+  }
 
-  const calcularPercentual = (realizado: number, meta: number) => (meta > 0 ? (realizado / meta) * 100 : 0);
+  const metaMensal = detalhe.meta;
+  const realizadoMensal = detalhe.collected;
+  const percentualMensal = detalhe.performance;
+  const faltante = Math.max(0, metaMensal - realizadoMensal);
+  const mesAnoLabel = getMesAnoAtual();
+
+  const historicoSemanal: HistoricoSemanal[] = (() => {
+    const primeiroMes = detalhe.monthlyPerformance[0];
+    if (!primeiroMes) return [];
+    const semanas: SemanaMetaItem[] = detalhe.semanalPorMes[primeiroMes.month] ?? [];
+    return semanas.map((s) => ({
+      semana: s.semanaLabel,
+      realizado: s.valorArrecadado,
+      meta: s.metaValor,
+    }));
+  })();
 
   const progressBarGeralClass =
     percentualMensal >= 100
@@ -75,13 +108,13 @@ export function MetasPanel({ onBack }: MetasPanelProps) {
         </button>
         <div className="flex-1">
           <h2 className="text-3xl font-semibold text-gray-900">MINHAS METAS</h2>
-          <p className="mt-2 text-gray-600">Acompanhe seu desempenho e metas atribuídas • Janeiro 2026</p>
+          <p className="mt-2 text-gray-600">Acompanhe seu desempenho e metas atribuídas • {mesAnoLabel}</p>
         </div>
         <div className="flex items-center gap-3 rounded-xl border-2 border-gray-200 bg-white p-4 shadow-md">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black text-lg font-semibold text-white">{usuario.avatar}</div>
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black text-lg font-semibold text-white">{detalhe.avatar}</div>
           <div>
-            <p className="font-semibold text-gray-900">{usuario.nome}</p>
-            <p className="text-sm text-gray-600">{usuario.cargo}</p>
+            <p className="font-semibold text-gray-900">{detalhe.name}</p>
+            <p className="text-sm text-gray-600">Cobrador</p>
           </div>
         </div>
       </div>
@@ -143,47 +176,23 @@ export function MetasPanel({ onBack }: MetasPanelProps) {
         <div className="rounded-t-xl bg-black p-6 text-white">
           <h3 className="flex items-center gap-2 text-xl font-semibold">
             <BarChart3 className="h-6 w-6" />
-            Metas Detalhadas por Tipo de Cobrança
+            Meta de Cobrança (valor)
           </h3>
         </div>
         <div className="p-6">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            {metasDetalhadas.map((meta, index) => {
-              const classes = cardCorClasses[meta.cor];
-              const percentualValor = calcularPercentual(meta.realizadoValor, meta.metaValor);
-              const percentualQuantidade = calcularPercentual(meta.realizadoQuantidade, meta.metaQuantidade);
-              return (
-                <div key={index} className={`rounded-xl border-2 ${classes.border} bg-gradient-to-br ${classes.bg} p-6 shadow-md`}>
-                  <h4 className={`mb-4 text-lg font-semibold ${classes.text}`}>{meta.tipo}</h4>
-                  <div className="mb-4">
-                    <div className="mb-2 flex items-center justify-between">
-                      <span className="text-sm text-gray-600">Meta de Valor</span>
-                      <span className="text-sm font-bold text-gray-900">{percentualValor.toFixed(1)}%</span>
-                    </div>
-                    <div className="h-3 overflow-hidden rounded-full bg-gray-200">
-                      <div className={`h-full transition-all duration-500 ${classes.progress}`} style={{ width: `${Math.min(percentualValor, 100)}%` }} />
-                    </div>
-                    <div className="mt-1 flex justify-between text-xs text-gray-600">
-                      <span>R$ {meta.realizadoValor.toLocaleString('pt-BR')}</span>
-                      <span>R$ {meta.metaValor.toLocaleString('pt-BR')}</span>
-                    </div>
-                  </div>
-                  <div>
-                    <div className="mb-2 flex items-center justify-between">
-                      <span className="text-sm text-gray-600">Meta de Quantidade</span>
-                      <span className="text-sm font-bold text-gray-900">{percentualQuantidade.toFixed(1)}%</span>
-                    </div>
-                    <div className="h-3 overflow-hidden rounded-full bg-gray-200">
-                      <div className={`h-full transition-all duration-500 ${classes.progress}`} style={{ width: `${Math.min(percentualQuantidade, 100)}%` }} />
-                    </div>
-                    <div className="mt-1 flex justify-between text-xs text-gray-600">
-                      <span>{meta.realizadoQuantidade} operações</span>
-                      <span>{meta.metaQuantidade} operações</span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="rounded-xl border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-white p-6 shadow-md">
+            <h4 className="mb-4 text-lg font-semibold text-blue-600">Meta mensal</h4>
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-sm text-gray-600">Progresso</span>
+              <span className="text-sm font-bold text-gray-900">{percentualMensal.toFixed(1)}%</span>
+            </div>
+            <div className="h-3 overflow-hidden rounded-full bg-gray-200">
+              <div className="h-full transition-all duration-500 bg-blue-500" style={{ width: `${Math.min(percentualMensal, 100)}%` }} />
+            </div>
+            <div className="mt-1 flex justify-between text-xs text-gray-600">
+              <span>R$ {realizadoMensal.toLocaleString('pt-BR')}</span>
+              <span>R$ {metaMensal.toLocaleString('pt-BR')}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -192,10 +201,13 @@ export function MetasPanel({ onBack }: MetasPanelProps) {
         <div className="rounded-t-xl bg-black p-6 text-white">
           <h3 className="flex items-center gap-2 text-xl font-semibold">
             <Calendar className="h-6 w-6" />
-            Histórico Semanal - Janeiro 2026
+            Histórico Semanal – {mesAnoLabel}
           </h3>
         </div>
         <div className="p-6">
+          {historicoSemanal.length === 0 ? (
+            <p className="text-gray-500">Nenhum dado semanal disponível para este mês.</p>
+          ) : (
           <div className="space-y-4">
             {historicoSemanal.map((semana, index) => {
               const percentual = calcularPercentual(semana.realizado, semana.meta);
@@ -232,6 +244,7 @@ export function MetasPanel({ onBack }: MetasPanelProps) {
               );
             })}
           </div>
+          )}
         </div>
       </div>
 
@@ -243,144 +256,46 @@ export function MetasPanel({ onBack }: MetasPanelProps) {
           </h3>
         </div>
         <div className="p-6">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
             <div className="rounded-lg border-2 border-blue-200 bg-blue-50 p-5">
               <div className="mb-3 flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black">
                   <Phone className="h-5 w-5 text-white" />
                 </div>
-                <h4 className="font-semibold text-gray-900">Ligações Realizadas</h4>
+                <h4 className="font-semibold text-gray-900">Cobranças concluídas (mês)</h4>
               </div>
-              <div className="mb-2">
-                <div className="mb-1 flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Progresso</span>
-                  <span className="text-sm font-bold text-gray-900">
-                    {calcularPercentual(atividadesRealizadas.ligacoesRealizadas, atividadesRealizadas.metaLigacoes).toFixed(1)}%
-                  </span>
-                </div>
-                <div className="h-3 overflow-hidden rounded-full bg-gray-200">
-                  <div
-                    className="h-full bg-blue-500 transition-all duration-500"
-                    style={{
-                      width: `${Math.min(calcularPercentual(atividadesRealizadas.ligacoesRealizadas, atividadesRealizadas.metaLigacoes), 100)}%`,
-                    }}
-                  />
-                </div>
-              </div>
-              <div className="mt-2 flex justify-between text-sm">
-                <span className="text-gray-600">
-                  Realizado: <span className="font-semibold text-gray-900">{atividadesRealizadas.ligacoesRealizadas}</span>
-                </span>
-                <span className="text-gray-600">
-                  Meta: <span className="font-semibold text-gray-900">{atividadesRealizadas.metaLigacoes}</span>
-                </span>
-              </div>
+              <p className="text-2xl font-bold text-gray-900">{detalhe.totalCalls}</p>
+              <p className="text-sm text-gray-600 mt-1">Atendimentos finalizados no período</p>
             </div>
             <div className="rounded-lg border-2 border-green-200 bg-green-50 p-5">
               <div className="mb-3 flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black">
-                  <Users className="h-5 w-5 text-white" />
-                </div>
-                <h4 className="font-semibold text-gray-900">Clientes Contatados</h4>
-              </div>
-              <div className="mb-2">
-                <div className="mb-1 flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Progresso</span>
-                  <span className="text-sm font-bold text-gray-900">
-                    {calcularPercentual(atividadesRealizadas.clientesContatados, atividadesRealizadas.metaClientes).toFixed(1)}%
-                  </span>
-                </div>
-                <div className="h-3 overflow-hidden rounded-full bg-gray-200">
-                  <div
-                    className="h-full bg-green-500 transition-all duration-500"
-                    style={{
-                      width: `${Math.min(calcularPercentual(atividadesRealizadas.clientesContatados, atividadesRealizadas.metaClientes), 100)}%`,
-                    }}
-                  />
-                </div>
-              </div>
-              <div className="mt-2 flex justify-between text-sm">
-                <span className="text-gray-600">
-                  Realizado: <span className="font-semibold text-gray-900">{atividadesRealizadas.clientesContatados}</span>
-                </span>
-                <span className="text-gray-600">
-                  Meta: <span className="font-semibold text-gray-900">{atividadesRealizadas.metaClientes}</span>
-                </span>
-              </div>
-            </div>
-            <div className="rounded-lg border-2 border-purple-200 bg-purple-50 p-5">
-              <div className="mb-3 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black">
                   <CheckCircle className="h-5 w-5 text-white" />
                 </div>
-                <h4 className="font-semibold text-gray-900">Acordos Fechados</h4>
+                <h4 className="font-semibold text-gray-900">Taxa de sucesso</h4>
               </div>
-              <div className="mb-2">
-                <div className="mb-1 flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Progresso</span>
-                  <span className="text-sm font-bold text-gray-900">
-                    {calcularPercentual(atividadesRealizadas.acordosFechados, atividadesRealizadas.metaAcordos).toFixed(1)}%
-                  </span>
-                </div>
-                <div className="h-3 overflow-hidden rounded-full bg-gray-200">
-                  <div
-                    className="h-full bg-purple-500 transition-all duration-500"
-                    style={{
-                      width: `${Math.min(calcularPercentual(atividadesRealizadas.acordosFechados, atividadesRealizadas.metaAcordos), 100)}%`,
-                    }}
-                  />
-                </div>
-              </div>
-              <div className="mt-2 flex justify-between text-sm">
-                <span className="text-gray-600">
-                  Realizado: <span className="font-semibold text-gray-900">{atividadesRealizadas.acordosFechados}</span>
-                </span>
-                <span className="text-gray-600">
-                  Meta: <span className="font-semibold text-gray-900">{atividadesRealizadas.metaAcordos}</span>
-                </span>
-              </div>
+              <p className="text-2xl font-bold text-gray-900">{detalhe.successRate}%</p>
+              <p className="text-sm text-gray-600 mt-1">Títulos pagos / concluídos</p>
             </div>
             <div className="rounded-lg border-2 border-orange-200 bg-orange-50 p-5">
               <div className="mb-3 flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black">
-                  <Clock className="h-5 w-5 text-white" />
+                  <Users className="h-5 w-5 text-white" />
                 </div>
-                <h4 className="font-semibold text-gray-900">Revisitas Realizadas</h4>
+                <h4 className="font-semibold text-gray-900">Títulos pendentes</h4>
               </div>
-              <div className="mb-2">
-                <div className="mb-1 flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Progresso</span>
-                  <span className="text-sm font-bold text-gray-900">
-                    {calcularPercentual(atividadesRealizadas.revisitasFeitas, atividadesRealizadas.metaRevisitas).toFixed(1)}%
-                  </span>
-                </div>
-                <div className="h-3 overflow-hidden rounded-full bg-gray-200">
-                  <div
-                    className="h-full bg-orange-500 transition-all duration-500"
-                    style={{
-                      width: `${Math.min(calcularPercentual(atividadesRealizadas.revisitasFeitas, atividadesRealizadas.metaRevisitas), 100)}%`,
-                    }}
-                  />
-                </div>
-              </div>
-              <div className="mt-2 flex justify-between text-sm">
-                <span className="text-gray-600">
-                  Realizado: <span className="font-semibold text-gray-900">{atividadesRealizadas.revisitasFeitas}</span>
-                </span>
-                <span className="text-gray-600">
-                  Meta: <span className="font-semibold text-gray-900">{atividadesRealizadas.metaRevisitas}</span>
-                </span>
-              </div>
+              <p className="text-2xl font-bold text-gray-900">{detalhe.pendingTitles}</p>
+              <p className="text-sm text-gray-600 mt-1">Em fila (pendente ou em atendimento)</p>
             </div>
           </div>
         </div>
         <div className="border-t-2 border-gray-200 bg-gray-50 p-4">
           <div className="flex items-center justify-between text-sm text-gray-600">
             <span>
-              <span className="font-medium">Supervisor Responsável:</span> {usuario.supervisor}
+              <span className="font-medium">Nível:</span> {detalhe.performanceLevel}
             </span>
             <span>
-              <span className="font-medium">Período:</span> Janeiro 2026
+              <span className="font-medium">Período:</span> {mesAnoLabel}
             </span>
           </div>
         </div>

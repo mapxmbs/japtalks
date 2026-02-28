@@ -94,3 +94,78 @@ CREATE TABLE IF NOT EXISTS jap_receive_tarefas_cobrador (
 CREATE INDEX IF NOT EXISTS idx_jap_receive_tarefas_titulo ON jap_receive_tarefas_cobrador(titulo_id);
 CREATE INDEX IF NOT EXISTS idx_jap_receive_tarefas_responsavel ON jap_receive_tarefas_cobrador(responsavel_id);
 CREATE INDEX IF NOT EXISTS idx_jap_receive_tarefas_status ON jap_receive_tarefas_cobrador(status);
+
+-- Configuração das etapas da régua de cobrança
+CREATE TABLE IF NOT EXISTS jap_receive_regua_config (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  codigo TEXT NOT NULL UNIQUE,
+  day_offset INT NOT NULL,
+  tipo TEXT NOT NULL,
+  canal TEXT,
+  valor_min DECIMAL(14,2),
+  valor_max DECIMAL(14,2),
+  template_id_mc TEXT,
+  ativo BOOLEAN NOT NULL DEFAULT TRUE,
+  ordem_execucao INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Estado atual da régua para cada título
+CREATE TABLE IF NOT EXISTS jap_receive_titulo_regua_estado (
+  titulo_id UUID PRIMARY KEY REFERENCES jap_receive_titulos(id) ON DELETE CASCADE,
+  etapa_atual_codigo TEXT,
+  data_ultima_execucao TIMESTAMPTZ,
+  proxima_execucao_em TIMESTAMPTZ,
+  status_regua TEXT NOT NULL DEFAULT 'EM_ANDAMENTO',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_jap_receive_titulo_regua_status ON jap_receive_titulo_regua_estado(status_regua);
+
+-- Atribuições de títulos para fila do cobrador
+CREATE TABLE IF NOT EXISTS jap_receive_titulo_atribuicoes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  titulo_id UUID NOT NULL REFERENCES jap_receive_titulos(id) ON DELETE CASCADE,
+  cobrador_id UUID NOT NULL,
+  origem TEXT NOT NULL,
+  prioridade INT NOT NULL DEFAULT 0,
+  status_fila TEXT NOT NULL,
+  data_atribuicao TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  data_conclusao TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_jap_receive_titulo_atribuicoes_titulo ON jap_receive_titulo_atribuicoes(titulo_id);
+CREATE INDEX IF NOT EXISTS idx_jap_receive_titulo_atribuicoes_cobrador ON jap_receive_titulo_atribuicoes(cobrador_id);
+CREATE INDEX IF NOT EXISTS idx_jap_receive_titulo_atribuicoes_status ON jap_receive_titulo_atribuicoes(status_fila);
+
+-- Ligações reativas (clientes que ligam para a cobrança)
+CREATE TABLE IF NOT EXISTS jap_receive_ligacoes_reativas (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  cliente_id UUID REFERENCES jap_receive_clientes(id) ON DELETE SET NULL,
+  titulo_id UUID REFERENCES jap_receive_titulos(id) ON DELETE SET NULL,
+  telefone_origem TEXT NOT NULL,
+  status TEXT NOT NULL,
+  atribuido_para_id UUID,
+  data_inicio TIMESTAMPTZ NOT NULL,
+  data_fim TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_jap_receive_ligacoes_reativas_cliente ON jap_receive_ligacoes_reativas(cliente_id);
+CREATE INDEX IF NOT EXISTS idx_jap_receive_ligacoes_reativas_titulo ON jap_receive_ligacoes_reativas(titulo_id);
+CREATE INDEX IF NOT EXISTS idx_jap_receive_ligacoes_reativas_status ON jap_receive_ligacoes_reativas(status);
+
+-- Meta e notas do cobrador por período (admin)
+CREATE TABLE IF NOT EXISTS jap_receive_cobrador_meta (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id TEXT NOT NULL,
+  periodo TEXT NOT NULL,
+  meta_valor DECIMAL(14,2) NOT NULL,
+  notas TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(user_id, periodo)
+);
+CREATE INDEX IF NOT EXISTS idx_jap_receive_cobrador_meta_user ON jap_receive_cobrador_meta(user_id);

@@ -78,101 +78,17 @@ interface ReportRow {
   saldo: number;
 }
 
-const mockReportData: ReportRow[] = [
-  {
-    id: 1,
-    estab: 'Filial 01',
-    usuario: 'Carlos Silva',
-    cliente: 'Transportadora XYZ',
-    pessoa: 'João Santos',
-    tpDocumento: 'Duplicata',
-    nDocumento: '001234',
-    situacao: 'Pendente',
-    emissao: '15/01/2025',
-    vencimento: '15/02/2025',
-    diasVencidos: 13,
-    vendedor: 'Maria Costa',
-    saldo: 5420.5,
-  },
-  {
-    id: 2,
-    estab: 'Filial 02',
-    usuario: 'Ana Paula',
-    cliente: 'Frota Rápida Ltda',
-    pessoa: 'Pedro Oliveira',
-    tpDocumento: 'NF',
-    nDocumento: '002456',
-    situacao: 'Vencido',
-    emissao: '10/01/2025',
-    vencimento: '10/02/2025',
-    diasVencidos: 18,
-    vendedor: 'João Alves',
-    saldo: 8750.0,
-  },
-  {
-    id: 3,
-    estab: 'Filial 01',
-    usuario: 'Carlos Silva',
-    cliente: 'Auto Peças Brasil',
-    pessoa: 'Lucas Ferreira',
-    tpDocumento: 'Boleto',
-    nDocumento: '003789',
-    situacao: 'Pago',
-    emissao: '05/01/2025',
-    vencimento: '05/02/2025',
-    diasVencidos: 0,
-    vendedor: 'Maria Costa',
-    saldo: 0,
-  },
-  {
-    id: 4,
-    estab: 'Filial 03',
-    usuario: 'Roberto Mendes',
-    cliente: 'Logistics Express',
-    pessoa: 'Ana Silva',
-    tpDocumento: 'Duplicata',
-    nDocumento: '004012',
-    situacao: 'Pendente',
-    emissao: '20/01/2025',
-    vencimento: '20/02/2025',
-    diasVencidos: 8,
-    vendedor: 'Paulo Santos',
-    saldo: 3200.0,
-  },
-  {
-    id: 5,
-    estab: 'Filial 02',
-    usuario: 'Ana Paula',
-    cliente: 'Comércio de Pneus ABC',
-    pessoa: 'Carlos Mendes',
-    tpDocumento: 'NF',
-    nDocumento: '005234',
-    situacao: 'Vencido',
-    emissao: '01/01/2025',
-    vencimento: '01/02/2025',
-    diasVencidos: 27,
-    vendedor: 'João Alves',
-    saldo: 12500.0,
-  },
-];
+/** Dados vindos da API; inicial vazio até integração. */
+const EMPTY_REPORT_DATA: ReportRow[] = [];
 
-const chartData = [
-  { name: 'Carlos Silva', saldo: 5420.5 },
-  { name: 'Ana Paula', saldo: 21250.0 },
-  { name: 'Roberto Mendes', saldo: 3200.0 },
-];
+const EMPTY_CHART_DATA: { name: string; saldo: number }[] = [];
 
 function formatSaldo(value: number): string {
   if (value === 0) return '-';
   return `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-const HISTORICO_INICIAL_USER: RelatorioUser[] = [
-  { id: 1, titulo: 'Relatório de Revisitas - Janeiro 2026', modulo: 'revisita', periodo: 'Janeiro 2026', dataGeracao: '25/01/2026 14:30', formato: 'PDF', tamanho: '2.4 MB', cor: 'purple' },
-  { id: 2, titulo: 'Relatório de Metas - Janeiro 2026', modulo: 'metas', periodo: 'Janeiro 2026', dataGeracao: '24/01/2026 10:15', formato: 'Excel', tamanho: '1.8 MB', cor: 'blue' },
-  { id: 3, titulo: 'Relatório de Fila do Cobrador - Semana 3', modulo: 'fila', periodo: '15/01/2026 - 21/01/2026', dataGeracao: '22/01/2026 16:45', formato: 'PDF', tamanho: '3.1 MB', cor: 'green' },
-  { id: 4, titulo: 'Relatório de Desempenho Geral - Janeiro 2026', modulo: 'desempenho', periodo: 'Janeiro 2026', dataGeracao: '20/01/2026 09:20', formato: 'Excel', tamanho: '4.2 MB', cor: 'orange' },
-];
+const EMPTY_HISTORICO_USER: RelatorioUser[] = [];
 
 export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProps) {
   const [viewMode, setViewMode] = useState<'table' | 'chart'>('table');
@@ -193,13 +109,14 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
   const [dataEspecificaUser, setDataEspecificaUser] = useState('');
   const [showPreviewUser, setShowPreviewUser] = useState(false);
   const [relatorioPreviewUser, setRelatorioPreviewUser] = useState<RelatorioUser | null>(null);
-  const [historicoUser, setHistoricoUser] = useState<RelatorioUser[]>(HISTORICO_INICIAL_USER);
+  const [historicoUser, setHistoricoUser] = useState<RelatorioUser[]>(EMPTY_HISTORICO_USER);
+  const [reportData] = useState<ReportRow[]>(EMPTY_REPORT_DATA);
 
-  const pendentes = mockReportData.filter((r) => r.situacao === 'Pendente').length;
-  const vencidos = mockReportData.filter((r) => r.situacao === 'Vencido').length;
-  const pagos = mockReportData.filter((r) => r.situacao === 'Pago').length;
-  const saldoTotal = mockReportData.reduce((acc, r) => acc + r.saldo, 0);
-  const maxChartValue = Math.max(...chartData.map((d) => d.saldo), 1);
+  const pendentes = reportData.filter((r) => r.situacao === 'Pendente').length;
+  const vencidos = reportData.filter((r) => r.situacao === 'Vencido').length;
+  const pagos = reportData.filter((r) => r.situacao === 'Pago').length;
+  const saldoTotal = reportData.reduce((acc, r) => acc + r.saldo, 0);
+  const maxChartValue = Math.max(...EMPTY_CHART_DATA.map((d) => d.saldo), 1);
 
   const handleExport = () => {
     // Em produção: chamar API para exportar (CSV/Excel)
@@ -784,7 +701,7 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {mockReportData.map((row) => (
+                {reportData.map((row) => (
                   <tr key={row.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 text-sm text-gray-900">{row.estab}</td>
                     <td className="px-6 py-4 text-sm text-gray-900">{row.usuario}</td>
@@ -828,7 +745,7 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
         <div className="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-8">
           <h3 className="text-lg font-semibold text-gray-900 mb-6">Desempenho por Cobrador - Saldo</h3>
           <div className="space-y-6">
-            {chartData.map((item, index) => {
+            {EMPTY_CHART_DATA.map((item, index) => {
               const pct = (item.saldo / maxChartValue) * 100;
               return (
                 <div key={index}>

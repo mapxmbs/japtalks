@@ -5,6 +5,7 @@
 export * from './types/ApiError';
 export * from './types/ApiResponse';
 export * from './types/tableV2';
+export * from './types/JapReceive';
 export { ApiClient } from './services/ApiClient';
 export { ErrorHandler } from './services/ErrorHandler';
 export { ErrorBoundary, useErrorHandler } from './components/ErrorBoundary';

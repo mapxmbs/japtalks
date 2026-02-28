@@ -63,16 +63,8 @@ const palette = {
   tabActive: 'bg-[#000000] text-white',
 };
 
-const mockTitulosRegua: ReguaTitulo[] = [
-  { id: '1', cliente: 'Ambev', cpfCnpj: '07.526.557/0001-00', valor: 45800, vencimento: '2026-03-05', empresa: 'Bebidas', estabelecimento: 'Ambev Centro de Distribuição SP', regraAtual: 'D-7', canalEnvio: 'WhatsApp', statusEnvio: 'Enviado', dataUltimoEnvio: '2026-02-26T09:00:00', situacaoTitulo: 'normal' },
-  { id: '2', cliente: 'Carrefour', cpfCnpj: '45.543.915/0001-81', valor: 18500, vencimento: '2026-03-01', empresa: 'Varejo', estabelecimento: 'Carrefour Shopping Iguatemi', regraAtual: 'D-3', canalEnvio: 'Email', statusEnvio: 'Enviado', dataUltimoEnvio: '2026-02-26T10:30:00', situacaoTitulo: 'normal' },
-  { id: '3', cliente: 'Natura', cpfCnpj: '71.673.990/0001-77', valor: 32400, vencimento: '2026-02-26', empresa: 'Cosméticos', estabelecimento: 'Natura Centro Administrativo', regraAtual: 'D-0', canalEnvio: 'WhatsApp', statusEnvio: 'Enviado', dataUltimoEnvio: '2026-02-26T08:00:00', situacaoTitulo: 'normal' },
-  { id: '4', cliente: 'Pão de Açúcar', cpfCnpj: '47.508.411/0001-56', valor: 15200, vencimento: '2026-02-25', empresa: 'Varejo', estabelecimento: 'Pão de Açúcar Morumbi', regraAtual: 'D+1', canalEnvio: 'Email', statusEnvio: 'Enviado', dataUltimoEnvio: '2026-02-26T07:00:00', situacaoTitulo: 'normal' },
-  { id: '5', cliente: 'Extra Hipermercados', cpfCnpj: '75.315.333/0001-09', valor: 28700, vencimento: '2026-02-21', empresa: 'Varejo', estabelecimento: 'Extra Hiper Tatuapé', regraAtual: 'D+5', canalEnvio: 'WhatsApp', statusEnvio: 'Enviado', dataUltimoEnvio: '2026-02-26T11:00:00', situacaoTitulo: 'normal' },
-  { id: '6', cliente: 'Lojas Americanas', cpfCnpj: '33.014.556/0001-96', valor: 9850, vencimento: '2026-02-16', empresa: 'Varejo', estabelecimento: 'Lojas Americanas Praça da República', regraAtual: 'D+10', canalEnvio: 'Email', statusEnvio: 'Enviado', dataUltimoEnvio: '2026-02-26T14:00:00', situacaoTitulo: 'normal' },
-  { id: '7', cliente: 'Renner', cpfCnpj: '92.754.738/0001-62', valor: 21900, vencimento: '2026-03-02', empresa: 'Moda', estabelecimento: 'Renner Shopping Ibirapuera', regraAtual: 'D-3', canalEnvio: 'WhatsApp', statusEnvio: 'Pendente', dataUltimoEnvio: '2026-02-26T09:30:00', situacaoTitulo: 'spc' },
-  { id: '8', cliente: 'C&A', cpfCnpj: '45.242.914/0001-05', valor: 16300, vencimento: '2026-02-17', empresa: 'Moda', estabelecimento: 'C&A Center Norte', regraAtual: 'D+10', canalEnvio: 'Email', statusEnvio: 'Erro', dataUltimoEnvio: '2026-02-26T13:00:00', situacaoTitulo: 'spc' },
-];
+/** Dados vindos da API; inicial vazio até integração. */
+const EMPTY_TITULOS_REGUA: ReguaTitulo[] = [];
 
 const regrasInfo: Record<RegraAtual, { nome: string; descricao: string }> = {
   'D-7': { nome: 'D-7 - Lembrete Antecipado', descricao: 'Lembrete automático 7 dias antes do vencimento' },
@@ -97,12 +89,7 @@ interface CobrancaSemanal {
   estabelecimento?: string;
   cpfCnpj?: string;
 }
-const mockCobrancasSemanais: CobrancaSemanal[] = [
-  { id: 'c1', cliente: 'Bemol', empresa: 'Varejo', valor: 45000, vencimento: '2026-02-09', diasAtraso: 16, telefone: '(92) 3234-5678', estabelecimento: 'Bemol Manaus Shopping', cpfCnpj: '04.149.079/0001-34' },
-  { id: 'c2', cliente: 'Riachuelo', empresa: 'Moda', valor: 32500, vencimento: '2026-02-14', diasAtraso: 11, telefone: '(11) 3456-7890', situacaoTitulo: 'normal' },
-  { id: 'c3', cliente: 'Magazine Luiza', empresa: 'Varejo', valor: 78900, vencimento: '2026-02-04', diasAtraso: 21, estabelecimento: 'Magalu Centro', cpfCnpj: '47.960.950/0001-21' },
-  { id: 'c4', cliente: 'Casas Bahia', empresa: 'Varejo', valor: 52100, vencimento: '2026-02-11', diasAtraso: 14, telefone: '(11) 2345-6789', situacaoTitulo: 'spc' },
-];
+const EMPTY_COBRANCAS_SEMANAIS: CobrancaSemanal[] = [];
 
 // Mock Ligações Reativas (designer LigacoesReativasList)
 type StatusReativa = 'pendente' | 'atendido' | 'resolvido' | 'fila-espera';
@@ -154,24 +141,8 @@ interface TituloAtribuir {
   atribuido: boolean;
   cobradorId?: string;
 }
-const mockCobradores: CobradorCard[] = [
-  { id: '1', nome: 'João Silva', nivel: 'Senior', cobrancasAtivas: 8, taxaSucesso: 78, valorRecuperado: 125400 },
-  { id: '2', nome: 'Maria Santos', nivel: 'Pleno', cobrancasAtivas: 6, taxaSucesso: 82, valorRecuperado: 98200 },
-  { id: '3', nome: 'Pedro Costa', nivel: 'Junior', cobrancasAtivas: 5, taxaSucesso: 65, valorRecuperado: 67800 },
-  { id: '4', nome: 'Ana Oliveira', nivel: 'Pleno', cobrancasAtivas: 7, taxaSucesso: 75, valorRecuperado: 89500 },
-];
-const mockTitulosDisponiveis: TituloAtribuir[] = [
-  { id: 'T1', cliente: 'Samsung Eletrônica', cpfCnpj: '00.280.273/0001-37', valor: 52100, vencimento: '2026-02-12', diasAtraso: 14, empresa: 'Eletrônicos', estabelecimento: 'Samsung Centro SP', situacaoTitulo: 'normal', regraCobranca: 'D+15', atribuido: false },
-  { id: 'T2', cliente: 'LG Electronics', cpfCnpj: '01.166.372/0001-51', valor: 35800, vencimento: '2026-02-10', diasAtraso: 16, empresa: 'Eletrônicos', estabelecimento: 'LG Matriz Brasil', situacaoTitulo: 'spc', regraCobranca: 'D+20', atribuido: false },
-  { id: 'T3', cliente: 'Tok&Stok', cpfCnpj: '72.506.554/0001-52', valor: 28300, vencimento: '2026-02-08', diasAtraso: 18, empresa: 'Móveis', estabelecimento: 'Tok&Stok JK', situacaoTitulo: 'spc', regraCobranca: 'D+20', atribuido: false },
-  { id: 'T4', cliente: 'Panasonic do Brasil', cpfCnpj: '44.026.140/0001-85', valor: 41900, vencimento: '2026-02-15', diasAtraso: 11, empresa: 'Eletrônicos', estabelecimento: 'Panasonic Industrial', situacaoTitulo: 'normal', regraCobranca: 'D+15', atribuido: false },
-  { id: 'T5', cliente: 'Leroy Merlin', cpfCnpj: '01.438.784/0001-75', valor: 67200, vencimento: '2026-02-05', diasAtraso: 21, empresa: 'Construção', estabelecimento: 'Leroy Merlin Marginal', situacaoTitulo: 'spc', regraCobranca: 'D+27', atribuido: false },
-  { id: 'T6', cliente: 'Telhanorte', cpfCnpj: '60.501.448/0001-06', valor: 19800, vencimento: '2026-02-18', diasAtraso: 8, empresa: 'Construção', estabelecimento: 'Telhanorte Centro', situacaoTitulo: 'normal', regraCobranca: 'D+15', atribuido: false },
-  { id: 'T7', cliente: 'Philips', cpfCnpj: '59.748.988/0001-52', valor: 38500, vencimento: '2026-02-07', diasAtraso: 19, empresa: 'Eletrônicos', estabelecimento: 'Philips Brasil', situacaoTitulo: 'normal', regraCobranca: 'D+20', atribuido: false },
-  { id: 'T8', cliente: 'Etna', cpfCnpj: '61.100.840/0001-50', valor: 12400, vencimento: '2026-02-20', diasAtraso: 6, empresa: 'Móveis', estabelecimento: 'Etna Loja Centro', situacaoTitulo: 'normal', regraCobranca: 'D+15', atribuido: false },
-  { id: 'T9', cliente: 'Dicico', cpfCnpj: '43.283.811/0001-04', valor: 54700, vencimento: '2026-02-03', diasAtraso: 23, empresa: 'Construção', estabelecimento: 'Dicico Vila Olímpia', situacaoTitulo: 'spc', regraCobranca: 'D+27', atribuido: false },
-  { id: 'T10', cliente: 'Sony Brasil', cpfCnpj: '04.970.955/0001-04', valor: 73200, vencimento: '2026-02-01', diasAtraso: 25, empresa: 'Eletrônicos', estabelecimento: 'Sony Centro de Distribuição', situacaoTitulo: 'spc', regraCobranca: 'D+27', atribuido: false },
-];
+const EMPTY_COBRADORES: CobradorCard[] = [];
+const EMPTY_TITULOS_DISPONIVEIS: TituloAtribuir[] = [];
 
 // Mock Históricos – regras de negócio e interface do HistoricosInterface (designer)
 type StatusCobrancaHist = 'Em Andamento' | 'Pago' | 'Negativado' | 'Juridico' | 'Aguardando';
@@ -194,24 +165,8 @@ interface HistoricoTitulo {
   tentativasContato: number;
   canalUltimoContato: string;
 }
-const mockHistoricos: HistoricoTitulo[] = [
-  { id: 'H1', cliente: 'Bemol', cpfCnpj: '04.149.079/0001-34', valor: 45000, vencimento: '2026-02-10', diasAtraso: 16, empresa: 'Varejo', estabelecimento: 'Bemol Manaus Shopping', situacaoTitulo: 'normal', statusCobranca: 'Em Andamento', cobrador: 'João Silva', cobradorId: '1', ultimaAcao: 'Ligação realizada - Cliente prometeu pagamento', dataUltimaAcao: '2026-02-26T14:30:00', reguaAtual: 'D+15', tentativasContato: 3, canalUltimoContato: 'Telefone' },
-  { id: 'H2', cliente: 'Riachuelo', cpfCnpj: '44.842.651/0001-40', valor: 32500, vencimento: '2026-02-15', diasAtraso: 11, empresa: 'Moda', estabelecimento: 'Riachuelo Shopping Morumbi', situacaoTitulo: 'spc', statusCobranca: 'Negativado', cobrador: 'Maria Santos', cobradorId: '2', ultimaAcao: 'Título negativado no SPC/Serasa', dataUltimaAcao: '2026-02-25T16:00:00', reguaAtual: 'D+48', tentativasContato: 8, canalUltimoContato: 'WhatsApp' },
-  { id: 'H3', cliente: 'Magazine Luiza', cpfCnpj: '47.960.950/0001-21', valor: 78900, vencimento: '2026-02-05', diasAtraso: 21, empresa: 'Varejo', estabelecimento: 'Magalu Centro Distribuição', situacaoTitulo: 'spc', statusCobranca: 'Pago', cobrador: 'Pedro Costa', cobradorId: '3', ultimaAcao: 'Pagamento confirmado', dataUltimaAcao: '2026-02-24T10:15:00', reguaAtual: 'Finalizado', tentativasContato: 5, canalUltimoContato: 'Telefone' },
-  { id: 'H4', cliente: 'Casas Bahia', cpfCnpj: '59.291.534/0001-43', valor: 52100, vencimento: '2026-02-12', diasAtraso: 14, empresa: 'Varejo', estabelecimento: 'Casas Bahia Matriz SP', situacaoTitulo: 'normal', statusCobranca: 'Em Andamento', cobrador: 'Ana Oliveira', cobradorId: '4', ultimaAcao: 'WhatsApp enviado - Aguardando retorno', dataUltimaAcao: '2026-02-26T11:00:00', reguaAtual: 'D+15', tentativasContato: 2, canalUltimoContato: 'WhatsApp' },
-  { id: 'H5', cliente: 'Samsung Eletrônica', cpfCnpj: '00.280.273/0001-37', valor: 52100, vencimento: '2025-12-15', diasAtraso: 73, empresa: 'Eletrônicos', estabelecimento: 'Samsung Centro SP', situacaoTitulo: 'spc', statusCobranca: 'Juridico', cobrador: 'João Silva', cobradorId: '1', ultimaAcao: 'Encaminhado para departamento jurídico', dataUltimaAcao: '2026-02-20T09:00:00', reguaAtual: 'D+90', tentativasContato: 12, canalUltimoContato: 'E-mail' },
-  { id: 'H6', cliente: 'LG Electronics', cpfCnpj: '01.166.372/0001-51', valor: 35800, vencimento: '2026-02-10', diasAtraso: 16, empresa: 'Eletrônicos', estabelecimento: 'LG Matriz Brasil', situacaoTitulo: 'spc', statusCobranca: 'Em Andamento', cobrador: 'Maria Santos', cobradorId: '2', ultimaAcao: 'Negociação em andamento - 3 parcelas', dataUltimaAcao: '2026-02-26T15:45:00', reguaAtual: 'D+20', tentativasContato: 4, canalUltimoContato: 'Telefone' },
-  { id: 'H7', cliente: 'Tok&Stok', cpfCnpj: '72.506.554/0001-52', valor: 28300, vencimento: '2026-02-08', diasAtraso: 18, empresa: 'Móveis', estabelecimento: 'Tok&Stok JK', situacaoTitulo: 'spc', statusCobranca: 'Aguardando', cobrador: 'Pedro Costa', cobradorId: '3', ultimaAcao: 'Cliente solicitou 48h para retorno', dataUltimaAcao: '2026-02-25T13:20:00', reguaAtual: 'D+20', tentativasContato: 3, canalUltimoContato: 'WhatsApp' },
-  { id: 'H8', cliente: 'Panasonic do Brasil', cpfCnpj: '44.026.140/0001-85', valor: 41900, vencimento: '2026-01-20', diasAtraso: 37, empresa: 'Eletrônicos', estabelecimento: 'Panasonic Industrial', situacaoTitulo: 'spc', statusCobranca: 'Negativado', cobrador: 'Ana Oliveira', cobradorId: '4', ultimaAcao: 'Período de hibernação ativo', dataUltimaAcao: '2026-02-26T08:30:00', reguaAtual: 'D+33', tentativasContato: 7, canalUltimoContato: 'WhatsApp' },
-  { id: 'H9', cliente: 'Leroy Merlin', cpfCnpj: '01.438.784/0001-75', valor: 67200, vencimento: '2026-02-05', diasAtraso: 21, empresa: 'Construção', estabelecimento: 'Leroy Merlin Marginal', situacaoTitulo: 'spc', statusCobranca: 'Em Andamento', cobrador: 'João Silva', cobradorId: '1', ultimaAcao: 'Aviso pré-Serasa enviado', dataUltimaAcao: '2026-02-26T16:00:00', reguaAtual: 'D+27', tentativasContato: 6, canalUltimoContato: 'Telefone' },
-  { id: 'H10', cliente: 'Sony Brasil', cpfCnpj: '04.970.955/0001-04', valor: 73200, vencimento: '2026-01-05', diasAtraso: 52, empresa: 'Eletrônicos', estabelecimento: 'Sony Centro de Distribuição', situacaoTitulo: 'spc', statusCobranca: 'Negativado', cobrador: 'Maria Santos', cobradorId: '2', ultimaAcao: 'Acompanhamento pós-negativação', dataUltimaAcao: '2026-02-26T10:00:00', reguaAtual: 'D+60', tentativasContato: 10, canalUltimoContato: 'E-mail' },
-];
-
-const mockLigacoesReativasInicial: LigacaoReativa[] = [
-  { id: 'L1', cliente: 'José Silva Comércio LTDA', cpfCnpj: '12.345.678/0001-90', dataLigacao: '2026-02-26T10:30:00', tipoSolicitacao: 'boleto', status: 'pendente', descricao: 'Cliente solicitou segunda via de boleto vencido.' },
-  { id: 'L2', cliente: 'Maria Santos', cpfCnpj: '123.456.789-00', dataLigacao: '2026-02-26T09:15:00', tipoSolicitacao: 'spc-serasa', status: 'fila-espera', descricao: 'Cliente questionou sobre negativação no SPC e solicitou prazo para quitação.' },
-  { id: 'L3', cliente: 'Supermercado Central', cpfCnpj: '98.765.432/0001-10', dataLigacao: '2026-02-25T16:45:00', tipoSolicitacao: 'negociacao', status: 'resolvido', descricao: 'Negociação realizada com sucesso. Cliente irá pagar em 3 parcelas.' },
-];
+const EMPTY_HISTORICOS: HistoricoTitulo[] = [];
+const EMPTY_LIGACOES_REATIVAS: LigacaoReativa[] = [];
 
 function formatCurrency(value: number) {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 }).format(value);
@@ -228,7 +183,7 @@ function formatDateTimeBR(iso: string) {
 type TabValue = 'cobrancas-semanais' | 'ligacoes-reativas' | 'regua-automatica' | 'atribuir-titulos' | 'historicos';
 
 export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
-  const [titulos] = useState<ReguaTitulo[]>(mockTitulosRegua);
+  const [titulos] = useState<ReguaTitulo[]>(EMPTY_TITULOS_REGUA);
   const [activeTab, setActiveTab] = useState<TabValue>('regua-automatica');
   const [filtroRegra, setFiltroRegra] = useState<string>('todos');
   const [filtroCanal, setFiltroCanal] = useState<string>('todos');
@@ -247,7 +202,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
     return matchBusca && matchRegra && matchCanal && matchStatus && matchSituacaoTitulo;
   });
 
-  const [ligacoesReativas, setLigacoesReativas] = useState<LigacaoReativa[]>(mockLigacoesReativasInicial);
+  const [ligacoesReativas, setLigacoesReativas] = useState<LigacaoReativa[]>(EMPTY_LIGACOES_REATIVAS);
   const [ligacaoSelecionada, setLigacaoSelecionada] = useState<LigacaoReativa | null>(null);
   const [modalLigacaoViewOpen, setModalLigacaoViewOpen] = useState(false);
   const [modalNovaLigacaoOpen, setModalNovaLigacaoOpen] = useState(false);
@@ -262,7 +217,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
   const [resumoModalOpen, setResumoModalOpen] = useState(false);
   const [tipoResumo, setTipoResumo] = useState<'semanais' | 'resgatar' | 'realizadas' | 'pendentes' | null>(null);
 
-  const cobrancasSemanais = mockCobrancasSemanais.length;
+  const cobrancasSemanais = 0;
   const valorAResgatar = titulos.reduce((s, t) => s + t.valor, 0);
   const cobrancasRealizadas = 12;
   const cobrancasPendentes = titulos.filter((t) => t.statusEnvio === 'Pendente' || t.statusEnvio === 'Erro').length;
@@ -309,7 +264,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
   };
 
   // Históricos – filtros e regras de negócio (HistoricosInterface)
-  const [historicos] = useState<HistoricoTitulo[]>(mockHistoricos);
+  const [historicos] = useState<HistoricoTitulo[]>(EMPTY_HISTORICOS);
   const [buscaHist, setBuscaHist] = useState('');
   const [filtroStatusHist, setFiltroStatusHist] = useState<string>('todos');
   const [filtroCobradorHist, setFiltroCobradorHist] = useState<string>('todos');
@@ -371,7 +326,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
 
   // Atribuir Títulos – segunda tela (cobrador selecionado + títulos em lote)
   const [cobradorSelecionado, setCobradorSelecionado] = useState<CobradorCard | null>(null);
-  const [titulosAtribuir, setTitulosAtribuir] = useState<TituloAtribuir[]>(mockTitulosDisponiveis);
+  const [titulosAtribuir, setTitulosAtribuir] = useState<TituloAtribuir[]>(EMPTY_TITULOS_DISPONIVEIS);
   const [titulosSelecionados, setTitulosSelecionados] = useState<string[]>([]);
   const [buscaAtrib, setBuscaAtrib] = useState('');
   const [filtroValorAtrib, setFiltroValorAtrib] = useState<string>('todos');
@@ -581,7 +536,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             <p className="text-xs sm:text-sm text-[#6B7280] mt-1">Lista de clientes atribuídos para cobrança esta semana</p>
           </div>
           <div className="space-y-3">
-            {mockCobrancasSemanais.map((c) => (
+            {EMPTY_COBRANCAS_SEMANAIS.map((c) => (
               <div
                 key={c.id}
                 role="button"
@@ -827,7 +782,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                 <p className="text-xs sm:text-sm text-[#6B7280] mt-1">Selecione um cobrador para atribuir títulos em lote</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {mockCobradores.map((cob) => (
+                {EMPTY_COBRADORES.map((cob) => (
                   <div
                     key={cob.id}
                     role="button"
@@ -1354,7 +1309,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                 <div className="border-t border-[#E5E5E5] pt-4">
                   <h3 className="font-semibold text-[#000000] mb-3">Distribuição por Empresa</h3>
                   <div className="space-y-3">
-                    {mockCobrancasSemanais.map((c) => (
+                    {EMPTY_COBRANCAS_SEMANAIS.map((c) => (
                       <div key={c.id} className="flex items-center justify-between p-3 bg-[#F3F4F6] rounded-lg">
                         <div className="flex items-center gap-3">
                           <Building2 className="size-4 text-[#6B7280]" />
@@ -1527,7 +1482,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                 <div className="border-t border-[#E5E5E5] pt-4">
                   <h3 className="font-semibold text-[#000000] mb-3">Títulos Pendentes</h3>
                   <div className="space-y-3">
-                    {mockCobrancasSemanais.map((c) => (
+                    {EMPTY_COBRANCAS_SEMANAIS.map((c) => (
                       <div key={c.id} className="flex items-center justify-between p-3 bg-[#F3F4F6] rounded-lg">
                         <div className="flex items-center gap-3 flex-1 min-w-0">
                           <Building2 className="size-4 text-[#6B7280] flex-shrink-0" />
