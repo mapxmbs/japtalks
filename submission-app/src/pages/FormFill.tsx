@@ -284,7 +284,11 @@ export const FormFill: React.FC = () => {
       navigate('/success', { 
         state: { 
           formTitle: form.title,
-          submissionId: result.id // Usar ID real retornado pela API
+          submissionId: result.id,
+          successPageTitle: form.formSchema.settings.successPageTitle,
+          successMessage: form.formSchema.settings.successMessage,
+          successPageDescription: form.formSchema.settings.successPageDescription,
+          redirectUrl: form.formSchema.settings.redirectUrl,
         }
       })
     } catch (err) {

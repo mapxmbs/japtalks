@@ -78,6 +78,9 @@ export interface Form {
       requireAuthentication: boolean;
       submitButtonText: string;
       successMessage: string;
+      successPageTitle?: string;
+      successPageDescription?: string;
+      showProgressBar?: boolean;
       redirectUrl?: string;
     };
   };
