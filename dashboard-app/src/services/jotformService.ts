@@ -1,5 +1,11 @@
 import { sharedApiClient } from './sharedApiClient';
 
+export interface JotFormLabel {
+  id: string;
+  name: string;
+  color?: string;
+}
+
 export interface JotFormForm {
   id: string;
   title: string;
@@ -8,6 +14,7 @@ export interface JotFormForm {
   updatedAt: string;
   url: string;
   count?: number;
+  labels?: JotFormLabel[];
 }
 
 export interface JotFormFormDetails {
@@ -40,6 +47,8 @@ export interface ImportOptions {
   importIntegrations?: boolean;
   importConditionalLogic?: boolean;
   importAsPublished?: boolean;
+  labelName?: string;
+  labelColor?: string;
 }
 
 class JotFormService {

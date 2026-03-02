@@ -21,9 +21,10 @@ import {
   ChevronUp,
   XCircle,
   Settings2,
-  Eye
+  Eye,
+  Tag
 } from 'lucide-react';
-import { jotformService, JotFormForm, JotFormFormDetails, ImportResult } from '../../services/jotformService';
+import { jotformService, JotFormForm, JotFormFormDetails, ImportResult, JotFormLabel } from '../../services/jotformService';
 import { Sidebar } from '../../components/dashboard/Sidebar';
 import { PageTransition } from '../../components/ui';
 import { useAuth } from '../../contexts/AuthContext';
@@ -74,6 +75,8 @@ export interface ImportOptions {
   importIntegrations: boolean;
   importConditionalLogic: boolean;
   importAsPublished: boolean;
+  labelName?: string;
+  labelColor?: string;
 }
 
 export const JotformMigration: React.FC = () => {
@@ -102,6 +105,7 @@ export const JotformMigration: React.FC = () => {
   // Step 2: busca, filtro, ordenação
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'ENABLED' | 'DISABLED'>('all');
+  const [labelFilter, setLabelFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'title' | 'date' | 'count'>('title');
   const [detailsLoadingProgress, setDetailsLoadingProgress] = useState<{ loaded: number; total: number } | null>(null);
 
@@ -153,6 +157,21 @@ export const JotformMigration: React.FC = () => {
     }
   }, []);
 
+  // Lista de labels únicas disponíveis
+  const availableLabels = useMemo(() => {
+    const labelsMap = new Map<string, JotFormLabel>();
+    for (const form of forms) {
+      if (form.labels) {
+        for (const label of form.labels) {
+          if (!labelsMap.has(label.id)) {
+            labelsMap.set(label.id, label);
+          }
+        }
+      }
+    }
+    return Array.from(labelsMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }, [forms]);
+
   // Formulários filtrados e ordenados
   const filteredForms = useMemo(() => {
     let result = [...forms];
@@ -166,6 +185,14 @@ export const JotformMigration: React.FC = () => {
       result = result.filter(f => f.status === statusFilter);
     }
 
+    if (labelFilter !== 'all') {
+      if (labelFilter === '_none') {
+        result = result.filter(f => !f.labels || f.labels.length === 0);
+      } else {
+        result = result.filter(f => f.labels?.some(l => l.id === labelFilter));
+      }
+    }
+
     result.sort((a, b) => {
       if (sortBy === 'title') return a.title.localeCompare(b.title);
       if (sortBy === 'date') return new Date(b.updatedAt || '').getTime() - new Date(a.updatedAt || '').getTime();
@@ -174,7 +201,7 @@ export const JotformMigration: React.FC = () => {
     });
 
     return result;
-  }, [forms, searchQuery, statusFilter, sortBy]);
+  }, [forms, searchQuery, statusFilter, labelFilter, sortBy]);
 
   const togglePreview = (formId: string) => {
     setExpandedPreviews(prev => {
@@ -406,7 +433,15 @@ export const JotformMigration: React.FC = () => {
         }
 
         try {
-          const result = await jotformService.importForm(formId, apiKey, customDomain, signal, importOptions);
+          // Incluir label do JotForm para mapeamento automático de setor
+          const formImportOptions = { ...importOptions };
+          const primaryLabel = form?.labels?.[0];
+          if (primaryLabel) {
+            formImportOptions.labelName = primaryLabel.name;
+            formImportOptions.labelColor = primaryLabel.color;
+          }
+
+          const result = await jotformService.importForm(formId, apiKey, customDomain, signal, formImportOptions);
           results.push({
             ...result,
             jotformFormId: formId
@@ -756,6 +791,19 @@ export const JotformMigration: React.FC = () => {
                       <option value="ENABLED">Ativos</option>
                       <option value="DISABLED">Inativos</option>
                     </select>
+                    {availableLabels.length > 0 && (
+                      <select
+                        value={labelFilter}
+                        onChange={(e) => setLabelFilter(e.target.value)}
+                        className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      >
+                        <option value="all">Todas as etiquetas</option>
+                        <option value="_none">Sem etiqueta</option>
+                        {availableLabels.map(label => (
+                          <option key={label.id} value={label.id}>{label.name}</option>
+                        ))}
+                      </select>
+                    )}
                     <select
                       value={sortBy}
                       onChange={(e) => setSortBy(e.target.value as 'title' | 'date' | 'count')}
@@ -812,7 +860,7 @@ export const JotformMigration: React.FC = () => {
                       <Search className="w-8 h-8 mx-auto mb-2 text-gray-300" />
                       <p>Nenhum formulário encontrado com os filtros aplicados</p>
                       <button
-                        onClick={() => { setSearchQuery(''); setStatusFilter('all'); }}
+                        onClick={() => { setSearchQuery(''); setStatusFilter('all'); setLabelFilter('all'); }}
                         className="text-sm text-blue-600 hover:text-blue-700 mt-2"
                       >
                         Limpar filtros
@@ -857,6 +905,19 @@ export const JotformMigration: React.FC = () => {
                                       {form.count} submissões
                                     </span>
                                   )}
+                                  {form.labels && form.labels.length > 0 && form.labels.map(label => (
+                                    <span
+                                      key={label.id}
+                                      className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
+                                      style={{
+                                        backgroundColor: label.color ? `${label.color}20` : '#F3F4F6',
+                                        color: label.color || '#4B5563'
+                                      }}
+                                    >
+                                      <Tag className="w-3 h-3 mr-1" />
+                                      {label.name}
+                                    </span>
+                                  ))}
                                 </div>
                                 {details && (
                                   <div className="mt-2 ml-7 text-sm text-gray-600 space-y-0.5">
@@ -970,23 +1031,38 @@ export const JotformMigration: React.FC = () => {
                           <div className="p-4 flex items-center justify-between">
                             <div className="flex-1 min-w-0">
                               <h3 className="font-semibold text-gray-900 truncate">{form?.title}</h3>
-                              {details && (
-                                <div className="flex flex-wrap items-center gap-3 mt-1.5 text-sm text-gray-500">
-                                  <span className="flex items-center">
-                                    <FileText className="w-3.5 h-3.5 mr-1" />
-                                    {details.fieldsCount} campos
-                                  </span>
-                                  {details.integrationsCount > 0 && (
+                              <div className="flex flex-wrap items-center gap-3 mt-1.5 text-sm text-gray-500">
+                                {details && (
+                                  <>
                                     <span className="flex items-center">
-                                      <Settings2 className="w-3.5 h-3.5 mr-1" />
-                                      {details.integrationsCount} integração(ões)
+                                      <FileText className="w-3.5 h-3.5 mr-1" />
+                                      {details.fieldsCount} campos
                                     </span>
-                                  )}
-                                  {Object.keys(details.conditionalLogic || {}).length > 0 && (
-                                    <span className="text-blue-600 text-xs font-medium">Com lógica condicional</span>
-                                  )}
-                                </div>
-                              )}
+                                    {details.integrationsCount > 0 && (
+                                      <span className="flex items-center">
+                                        <Settings2 className="w-3.5 h-3.5 mr-1" />
+                                        {details.integrationsCount} integração(ões)
+                                      </span>
+                                    )}
+                                    {Object.keys(details.conditionalLogic || {}).length > 0 && (
+                                      <span className="text-blue-600 text-xs font-medium">Com lógica condicional</span>
+                                    )}
+                                  </>
+                                )}
+                                {form?.labels && form.labels.length > 0 && form.labels.map(label => (
+                                  <span
+                                    key={label.id}
+                                    className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
+                                    style={{
+                                      backgroundColor: label.color ? `${label.color}20` : '#F3F4F6',
+                                      color: label.color || '#4B5563'
+                                    }}
+                                  >
+                                    <Tag className="w-3 h-3 mr-1" />
+                                    {label.name}
+                                  </span>
+                                ))}
+                              </div>
                             </div>
                             {details && questionEntries.length > 0 && (
                               <button
@@ -1052,6 +1128,9 @@ export const JotformMigration: React.FC = () => {
                         <p className="font-medium mb-1">O que será importado:</p>
                         <ul className="list-disc list-inside space-y-1">
                           <li>Nomes únicos dos campos serão preservados</li>
+                          {availableLabels.length > 0 && (
+                            <li>Etiquetas do JotForm serão convertidas em <strong>setores</strong> automaticamente</li>
+                          )}
                           {importOptions.importIntegrations && (
                             <>
                               <li>Integrações N8N (webhooks) serão migradas automaticamente</li>

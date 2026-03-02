@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { authenticateToken } from '../middleware/auth';
 import { logger } from '../utils/logger';
+import { prisma } from '../lib/prisma';
 import { JotFormImporter } from '../services/jotform/jotformImporter';
 
 const router = Router();
@@ -122,7 +123,12 @@ router.get('/forms', authenticateToken, async (req: Request, res: Response) => {
     }
 
     const importer = new JotFormImporter(apiKey, customDomain);
-    const forms = await importer.listForms();
+
+    // Buscar formulários e labels em paralelo
+    const [forms, labelsMap] = await Promise.all([
+      importer.listForms(),
+      importer.getLabels().catch(() => new Map())
+    ]);
 
     return res.json({
       success: true,
@@ -133,7 +139,8 @@ router.get('/forms', authenticateToken, async (req: Request, res: Response) => {
         createdAt: form.created_at,
         updatedAt: form.updated_at,
         url: form.url,
-        count: form.count || 0
+        count: form.count || 0,
+        labels: labelsMap.get(String(form.id)) || []
       }))
     });
   } catch (error: any) {
@@ -252,7 +259,37 @@ router.post('/import/:formId', authenticateToken, async (req: Request, res: Resp
     }
 
     const importer = new JotFormImporter(apiKey, customDomain);
-    const result = await importer.importForm(formId, userId, options);
+
+    // Se receber labelName, buscar ou criar setor correspondente
+    const importOptions = { ...options };
+    if (options?.labelName && !options?.sectorId) {
+      try {
+        let sector = await prisma.sector.findFirst({
+          where: { name: { equals: options.labelName, mode: 'insensitive' } }
+        });
+        if (!sector) {
+          sector = await prisma.sector.create({
+            data: {
+              name: options.labelName,
+              color: options.labelColor || '#3B82F6',
+              isActive: true
+            }
+          });
+          logger.info('Setor criado automaticamente a partir da label do JotForm', {
+            sectorId: sector.id,
+            name: sector.name
+          });
+        }
+        importOptions.sectorId = sector.id;
+      } catch (err: any) {
+        logger.warn('Erro ao criar/buscar setor para label, importando sem setor', {
+          labelName: options.labelName,
+          error: err.message
+        });
+      }
+    }
+
+    const result = await importer.importForm(formId, userId, importOptions);
 
     return res.status(201).json({
       success: true,

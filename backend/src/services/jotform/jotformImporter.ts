@@ -9,6 +9,7 @@ export interface ImportOptions {
   importIntegrations?: boolean;
   importConditionalLogic?: boolean;
   importAsPublished?: boolean;
+  sectorId?: string;
 }
 
 export interface ImportResult {
@@ -47,6 +48,13 @@ export class JotFormImporter {
    */
   async listForms(): Promise<any[]> {
     return await this.apiClient.getForms();
+  }
+
+  /**
+   * Buscar labels (etiquetas) do JotForm com mapeamento formId → labels
+   */
+  async getLabels(): Promise<Map<string, Array<{ id: string; name: string; color?: string }>>> {
+    return await this.apiClient.getLabelsWithResources();
   }
 
   /**
@@ -285,6 +293,7 @@ export class JotFormImporter {
               }
             },
             createdBy: targetUserId,
+            sectorId: options?.sectorId || null,
             isPublished: options?.importAsPublished === false ? false : jotformForm.status === 'ENABLED',
             isActive: true
           }

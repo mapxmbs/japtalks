@@ -583,6 +583,76 @@ export class JotFormApiClient {
   }
 
   /**
+   * Listar labels (etiquetas) do usuário com os formulários associados
+   * Endpoint: GET /user/labels?addResources=1
+   * Retorna um mapa de formId → array de labels { id, name, color }
+   */
+  async getLabelsWithResources(): Promise<Map<string, Array<{ id: string; name: string; color?: string }>>> {
+    const formLabelsMap = new Map<string, Array<{ id: string; name: string; color?: string }>>();
+
+    try {
+      const response = await this.client.get('user/labels', {
+        params: { addResources: 1 }
+      });
+
+      if (response.data.responseCode !== 200) {
+        logger.warn('Endpoint /user/labels retornou código inesperado', {
+          responseCode: response.data.responseCode
+        });
+        return formLabelsMap;
+      }
+
+      const labels = response.data.content;
+      if (!labels || typeof labels !== 'object') {
+        return formLabelsMap;
+      }
+
+      const labelsArray = Array.isArray(labels) ? labels : Object.values(labels);
+
+      for (const label of labelsArray) {
+        if (!label || !label.id) continue;
+
+        const labelInfo = {
+          id: String(label.id),
+          name: label.name || label.title || 'Sem nome',
+          color: label.color || undefined
+        };
+
+        const resources = label.resources || label.forms || [];
+        const resourcesArray = Array.isArray(resources) ? resources : Object.values(resources);
+
+        for (const resource of resourcesArray) {
+          const formId = typeof resource === 'string' ? resource : (resource?.id || resource?.formId);
+          if (!formId) continue;
+
+          const key = String(formId);
+          if (!formLabelsMap.has(key)) {
+            formLabelsMap.set(key, []);
+          }
+          formLabelsMap.get(key)!.push(labelInfo);
+        }
+      }
+
+      logger.info('Labels carregadas com sucesso', {
+        totalLabels: labelsArray.length,
+        formsWithLabels: formLabelsMap.size
+      });
+
+      return formLabelsMap;
+    } catch (error: any) {
+      if (error.response?.status === 404) {
+        logger.debug('Endpoint /user/labels não disponível (conta pode não suportar labels)');
+      } else {
+        logger.warn('Erro ao buscar labels do JotForm (não crítico):', {
+          error: error.message,
+          status: error.response?.status
+        });
+      }
+      return formLabelsMap;
+    }
+  }
+
+  /**
    * Obter propriedades de um formulário (tema, cores, etc.)
    * As condições podem estar dentro das propriedades
    */
