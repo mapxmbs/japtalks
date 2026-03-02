@@ -121,25 +121,40 @@ export class JotFormImporter {
         });
       }
 
-      // 1. Buscar dados do formulário do JotForm
-      // Otimizado: fazer todas as requisições em paralelo
-      // O rate limiter global serializa automaticamente, então não precisamos de delays manuais
+      // 1. Buscar dados críticos primeiro (form + questions), depois opcionais
+      const [jotformForm, jotformQuestions] = await Promise.all([
+        this.apiClient.getForm(jotformFormId),
+        this.apiClient.getQuestions(jotformFormId),
+      ]);
+
+      // Endpoints opcionais: falha individual não impede importação
       const [
-        jotformForm,
-        jotformQuestions,
         jotformConditionalLogic,
         jotformWebhooks,
         jotformEmailSettings,
         jotformGoogleSheets,
         jotformProperties,
       ] = await Promise.all([
-        this.apiClient.getForm(jotformFormId),
-        this.apiClient.getQuestions(jotformFormId),
-        this.apiClient.getConditionalLogic(jotformFormId),
-        this.apiClient.getWebhooks(jotformFormId),
-        this.apiClient.getEmailSettings(jotformFormId),
-        this.apiClient.getGoogleSheetsIntegration(jotformFormId),
-        this.apiClient.getFormProperties(jotformFormId),
+        this.apiClient.getConditionalLogic(jotformFormId).catch((e: any) => {
+          warnings.push(`Lógica condicional não pôde ser importada: ${e.message}`);
+          return {} as Record<string, any>;
+        }),
+        this.apiClient.getWebhooks(jotformFormId).catch((e: any) => {
+          warnings.push(`Webhooks não puderam ser importados: ${e.message}`);
+          return [] as any[];
+        }),
+        this.apiClient.getEmailSettings(jotformFormId).catch((e: any) => {
+          warnings.push(`Configurações de email não puderam ser importadas: ${e.message}`);
+          return null;
+        }),
+        this.apiClient.getGoogleSheetsIntegration(jotformFormId).catch((e: any) => {
+          logger.debug('Google Sheets integration não disponível', { formId: jotformFormId });
+          return null;
+        }),
+        this.apiClient.getFormProperties(jotformFormId).catch((e: any) => {
+          warnings.push(`Propriedades do formulário não puderam ser importadas: ${e.message}`);
+          return {} as any;
+        }),
       ]);
 
       logger.debug('Integrações encontradas no JotForm', {

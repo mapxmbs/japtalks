@@ -289,27 +289,66 @@ router.post('/import/:formId', authenticateToken, async (req: Request, res: Resp
       }
     }
 
-    const result = await importer.importForm(formId, userId, importOptions);
+    // Retry com backoff para lidar com erros intermitentes da API do JotForm
+    const maxRetries = 2;
+    let lastError: any;
 
-    return res.status(201).json({
-      success: true,
-      data: {
-        form: result.form,
-        integrations: result.integrations,
-        warnings: result.warnings,
-        errors: result.errors,
-        message: 'Formulário importado com sucesso'
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        if (attempt > 0) {
+          const delay = attempt * 3000;
+          logger.info(`Retry ${attempt}/${maxRetries} para formulário ${formId}, aguardando ${delay}ms`);
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
+
+        const result = await importer.importForm(formId, userId, importOptions);
+
+        return res.status(201).json({
+          success: true,
+          data: {
+            form: result.form,
+            integrations: result.integrations,
+            warnings: result.warnings,
+            errors: result.errors,
+            message: 'Formulário importado com sucesso'
+          }
+        });
+      } catch (err: any) {
+        lastError = err;
+        const status = err.response?.status;
+
+        // Não fazer retry para erros que não vão mudar (404, 401, 403)
+        if (status && [401, 403, 404].includes(status)) break;
+
+        if (attempt < maxRetries) {
+          logger.warn(`Tentativa ${attempt + 1} falhou para formulário ${formId}`, {
+            error: err.message,
+            status
+          });
+        }
       }
+    }
+
+    logger.error('Erro ao importar formulário do JotForm (todas as tentativas falharam):', {
+      formId,
+      error: lastError?.message,
+      status: lastError?.response?.status,
+      stack: lastError?.stack?.substring(0, 500)
     });
-  } catch (error: any) {
-    logger.error('Erro ao importar formulário do JotForm:', error);
-    return res.status(500).json({
+
+    const jotformStatus = lastError?.response?.status;
+    const isJotformError = jotformStatus && jotformStatus >= 400;
+
+    return res.status(isJotformError ? 502 : 500).json({
       success: false,
       error: {
-        type: 'INTERNAL_ERROR',
-        message: error.message || 'Erro interno do servidor',
-        userMessage: 'Erro ao importar formulário. Tente novamente mais tarde.',
-        statusCode: 500
+        type: isJotformError ? 'JOTFORM_API_ERROR' : 'INTERNAL_ERROR',
+        message: lastError?.message || 'Erro interno do servidor',
+        userMessage: isJotformError
+          ? `A API do JotForm retornou erro ${jotformStatus} para este formulário. Ele pode estar corrompido ou indisponível.`
+          : 'Erro ao importar formulário. Tente novamente mais tarde.',
+        statusCode: isJotformError ? 502 : 500,
+        formId
       }
     });
   }
