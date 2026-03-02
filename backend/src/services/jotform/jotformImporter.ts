@@ -147,7 +147,7 @@ export class JotFormImporter {
           warnings.push(`Configurações de email não puderam ser importadas: ${e.message}`);
           return null;
         }),
-        this.apiClient.getGoogleSheetsIntegration(jotformFormId).catch((e: any) => {
+        this.apiClient.getGoogleSheetsIntegration(jotformFormId).catch(() => {
           logger.debug('Google Sheets integration não disponível', { formId: jotformFormId });
           return null;
         }),
