@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { CheckCircle, ArrowLeft, Home, ExternalLink } from 'lucide-react'
+import { CheckCircle, Home, ExternalLink } from 'lucide-react'
 import { Header } from '../components/layout/Header'
 import { useAuth } from '../contexts/AuthContext'
 
