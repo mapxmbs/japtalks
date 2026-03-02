@@ -351,6 +351,17 @@ router.post('/import/:formId', authenticateToken, async (req: Request, res: Resp
         formId
       }
     });
+  } catch (error: any) {
+    logger.error('Erro inesperado na rota de importação:', error);
+    return res.status(500).json({
+      success: false,
+      error: {
+        type: 'INTERNAL_ERROR',
+        message: error.message || 'Erro interno do servidor',
+        userMessage: 'Erro inesperado ao importar formulário. Tente novamente mais tarde.',
+        statusCode: 500
+      }
+    });
   }
 });
 
