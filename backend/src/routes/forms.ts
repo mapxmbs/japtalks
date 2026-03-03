@@ -196,7 +196,7 @@ router.get('/:id', authenticateToken, async (req: Request, res: Response) => {
 // POST /api/forms
 router.post('/', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
   try {
-    const { title, description, formSchema, isPublished = false } = req.body;
+    const { title, description, formSchema, isPublished = false, sectorId } = req.body;
     const userId = (req as any).user?.id;
 
     if (!userId) {
@@ -242,7 +242,8 @@ router.post('/', authenticateToken, requireRole(['admin']), async (req: Request,
         formSchema,
         isPublished,
         isActive: true,
-        createdBy: userId
+        createdBy: userId,
+        sectorId: sectorId || null
       },
       include: {
         creator: {

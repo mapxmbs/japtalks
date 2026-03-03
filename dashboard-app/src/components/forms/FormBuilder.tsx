@@ -59,6 +59,7 @@ interface FormSettings {
   redirectUrl: string;
   successPageTitle: string;
   successPageDescription: string;
+  sectorId: string;
 }
 
 interface FormBuilderProps {
@@ -102,7 +103,8 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
     showProgressBar: initialForm?.formSchema?.settings?.showProgressBar !== undefined ? initialForm.formSchema.settings.showProgressBar : true,
     redirectUrl: initialForm?.formSchema?.settings?.redirectUrl || '',
     successPageTitle: initialForm?.formSchema?.settings?.successPageTitle || 'Formulário Enviado',
-    successPageDescription: initialForm?.formSchema?.settings?.successPageDescription || 'Obrigado por enviar o formulário.'
+    successPageDescription: initialForm?.formSchema?.settings?.successPageDescription || 'Obrigado por enviar o formulário.',
+    sectorId: (initialForm as any)?.sectorId || ''
   };
   
   const [settings, setSettings] = useState<FormSettings>(initialSettings);
@@ -369,7 +371,8 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
             successPageDescription: settings.successPageDescription
           }
         },
-        isPublished: settings.status === 'PUBLISHED'
+        isPublished: settings.status === 'PUBLISHED',
+        sectorId: settings.sectorId || null
       };
 
       let savedForm: Form;

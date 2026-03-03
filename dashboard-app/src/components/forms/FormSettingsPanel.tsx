@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Settings,
   FileText,
@@ -22,8 +22,10 @@ import {
   BarChart3,
   Lock,
   Repeat,
+  FolderOpen,
 } from 'lucide-react';
 import { Form } from '../../types/form';
+import { sectorService, Sector } from '../../services/sectorService';
 
 // Interface para as configurações do formulário
 interface FormSettings {
@@ -38,6 +40,7 @@ interface FormSettings {
   redirectUrl: string;
   successPageTitle: string;
   successPageDescription: string;
+  sectorId: string;
 }
 
 interface FormSettingsPanelProps {
@@ -173,6 +176,11 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
     initialForm?.id ? 'publication' : 'basic'
   );
   const [showSuccessPreview, setShowSuccessPreview] = useState(false);
+  const [sectors, setSectors] = useState<Sector[]>([]);
+
+  useEffect(() => {
+    sectorService.getSectors().then(setSectors).catch(() => {});
+  }, []);
 
   const scrollToSection = (sectionId: SettingsSection) => {
     setActiveSection(sectionId);
@@ -342,6 +350,27 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
                 rows={3}
                 maxLength={500}
               />
+              <div className="space-y-1.5">
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <FolderOpen className="h-3 w-3" />
+                  Setor
+                </label>
+                <select
+                  value={settings.sectorId}
+                  onChange={(e) => updateSetting('sectorId', e.target.value)}
+                  className="w-full px-3 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 focus:bg-white transition-all"
+                >
+                  <option value="">Sem setor (Geral)</option>
+                  {sectors.map((sector) => (
+                    <option key={sector.id} value={sector.id}>
+                      {sector.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-gray-400">
+                  Agrupar este formulário em um setor específico
+                </p>
+              </div>
             </div>
           </section>
 
