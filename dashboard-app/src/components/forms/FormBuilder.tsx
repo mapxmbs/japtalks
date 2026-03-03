@@ -66,6 +66,7 @@ interface FormBuilderProps {
   initialForm?: Form;
   onSave?: (form: Form) => void;
   onBack?: () => void;
+  initialTab?: ActiveTab;
 }
 
 type ActiveTab = 'build' | 'preview' | 'logic' | 'integrations' | 'workflow' | 'settings';
@@ -77,8 +78,8 @@ interface TabConfig {
   badge?: number | string;
 }
 
-export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, onBack }) => {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('build');
+export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, onBack, initialTab }) => {
+  const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab || 'build');
   const [fields, setFields] = useState<FormField[]>(initialForm?.formSchema?.fields || []);
   const [selectedField, setSelectedField] = useState<FormField | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -108,6 +109,12 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
   };
   
   const [settings, setSettings] = useState<FormSettings>(initialSettings);
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
 
   // Configuração de sensores otimizada
   const sensors = useSensors(

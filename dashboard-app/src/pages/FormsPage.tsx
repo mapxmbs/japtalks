@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { usePermissions } from '../contexts/PermissionContext'
 import { Sidebar } from '../components/dashboard/Sidebar'
@@ -18,6 +18,7 @@ import {
   FileText,
   TrendingUp
 } from 'lucide-react'
+import toast from 'react-hot-toast'
 
 interface Form {
   id: string
@@ -44,6 +45,7 @@ type FilterStatus = 'all' | 'approval' | 'no-approval'
 
 export const FormsPage: React.FC = () => {
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { user, isAuthenticated } = useAuth()
   const { hasPermission } = usePermissions()
   const { error: errorToast, showError, dismissError } = useErrorToast()
@@ -54,6 +56,21 @@ export const FormsPage: React.FC = () => {
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('all')
   const [sortBy, setSortBy] = useState<SortBy>('recent')
   const [showFilters, setShowFilters] = useState(false)
+
+  useEffect(() => {
+    const authorized = searchParams.get('integration_authorized')
+    const integrationError = searchParams.get('integration_error')
+
+    if (authorized) {
+      toast.success(`Integração ${authorized === 'slack' ? 'Slack' : authorized} autorizada com sucesso!`)
+      searchParams.delete('integration_authorized')
+      setSearchParams(searchParams, { replace: true })
+    } else if (integrationError) {
+      toast.error(`Erro na autorização: ${integrationError}`)
+      searchParams.delete('integration_error')
+      setSearchParams(searchParams, { replace: true })
+    }
+  }, [])
 
   useEffect(() => {
     if (isAuthenticated && hasPermission('view_responses')) {

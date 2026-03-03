@@ -143,20 +143,8 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({ formId, formFi
           </button>
         </div>
 
-        {/* Banner de Autorização Slack */}
-        {(() => {
-          // Verificar se há integração Slack OAuth sem token
-          const hasSlackOAuthWithoutToken = integrations.some(integration => {
-            if (integration.type === 'slack') {
-              const config = integration.config as any;
-              return config.authMethod === 'oauth' && !config.botToken;
-            }
-            return false;
-          });
-          
-          // Mostrar banner se: status é false OU há integração sem token
-          return (slackAuthorized === false || (hasSlackOAuthWithoutToken && slackAuthorized !== true));
-        })() && (
+        {/* Banner de Autorização Slack - mostra apenas quando não está autorizado */}
+        {slackAuthorized === false && (
           <div className="bg-purple-50 border-2 border-purple-200 rounded-lg p-4 mb-6">
             <div className="flex items-start justify-between">
               <div className="flex-1">
@@ -176,8 +164,9 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({ formId, formFi
                 <button
                   onClick={async () => {
                     try {
+                      const returnUrl = encodeURIComponent(window.location.href);
                       const data = await sharedApiClient.get<{ authUrl: string }>(
-                        '/integrations/oauth/slack/authorize'
+                        `/integrations/oauth/slack/authorize?returnUrl=${returnUrl}`
                       );
                       if (data && data.authUrl) {
                         window.location.href = data.authUrl;
