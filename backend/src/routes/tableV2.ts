@@ -27,6 +27,8 @@ function mapFieldType(fieldType: string): string {
     text: 'text',
     number: 'number',
     date: 'date',
+    datetime: 'datetime',
+    time: 'time',
     select: 'select',
     email: 'email',
     textarea: 'textarea',
@@ -41,6 +43,9 @@ function mapFieldType(fieldType: string): string {
     signature: 'signature',
     table: 'table',
     rating: 'rating',
+    geolocation: 'geolocation',
+    address: 'address',
+    hidden: 'hidden',
   };
   return MAP[fieldType] || 'text';
 }

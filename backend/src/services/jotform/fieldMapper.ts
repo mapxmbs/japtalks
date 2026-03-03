@@ -82,6 +82,9 @@ export class FieldMapper {
       'control_shipping': 'text', // Shipping não suportado, tratar como text
       'control_payment': 'text', // Payment não suportado, tratar como text
       
+      // Agendamento (Enterprise)
+      'control_appointment': 'datetime',
+      
       // Campos especiais brasileiros
       'control_cpf': 'cpf',
       'control_cnpj': 'cnpj',
@@ -89,6 +92,44 @@ export class FieldMapper {
     };
 
     return typeMap[jotformType] || 'text'; // Fallback para text
+  }
+
+  /**
+   * Detecta o tipo real de um campo control_widget baseado em frameSrc, cfname, etc.
+   * No JotForm Enterprise, campos como geolocalização são widgets embutidos.
+   */
+  private static resolveWidgetType(question: any): string {
+    const frameSrc = (question.frameSrc || question.finalSrc || '').toLowerCase();
+    const cfname = (question.cfname || '').toLowerCase();
+    const selectedField = (question.selectedField || '').toLowerCase();
+
+    if (frameSrc.includes('geolocation') || cfname.includes('geoloca')) {
+      return 'geolocation';
+    }
+
+    if (frameSrc.includes('signature') || cfname.includes('assinatura') || cfname.includes('signature')) {
+      return 'signature';
+    }
+
+    if (frameSrc.includes('rating') || cfname.includes('avalia')) {
+      return 'rating';
+    }
+
+    if (frameSrc.includes('date') || frameSrc.includes('calendar') || cfname.includes('data') || cfname.includes('date')) {
+      return 'datetime';
+    }
+
+    if (frameSrc.includes('image') || frameSrc.includes('photo') || cfname.includes('foto') || cfname.includes('image')) {
+      return 'file';
+    }
+
+    logger.info('Widget não reconhecido, mapeado como text', {
+      frameSrc: question.frameSrc,
+      cfname: question.cfname,
+      text: question.text
+    });
+
+    return 'text';
   }
 
   /**
@@ -155,7 +196,9 @@ export class FieldMapper {
       }
 
       const label = jotformQuestion.text || jotformQuestion.name || jotformQuestion.label || `Campo ${questionId}`;
-      const type = this.mapFieldType(jotformQuestion.type);
+      const type = jotformQuestion.type === 'control_widget'
+        ? this.resolveWidgetType(jotformQuestion)
+        : this.mapFieldType(jotformQuestion.type);
 
       // 1. Tentar usar o nome único do JotForm (se existir e for válido)
       let uniqueName: string | undefined;

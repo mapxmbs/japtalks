@@ -50,6 +50,8 @@ export type TableColumnType =
   | 'text'
   | 'number'
   | 'date'
+  | 'datetime'
+  | 'time'
   | 'select'
   | 'email'
   | 'textarea'
@@ -66,6 +68,9 @@ export type TableColumnType =
   | 'rating'
   | 'status'
   | 'image'
+  | 'geolocation'
+  | 'address'
+  | 'hidden'
 
 export interface TableColumn {
   id: string

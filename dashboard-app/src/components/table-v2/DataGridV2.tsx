@@ -29,7 +29,62 @@ import {
   Table2,
   Expand,
   Lock,
+  FileText,
+  Image as ImageIcon,
+  File as FileIcon,
+  Download,
+  Trash2,
+  Type,
+  Hash,
+  Calendar,
+  ChevronDownCircle,
+  Mail,
+  AlignLeft,
+  Phone,
+  CreditCard,
+  MapPin,
+  Link,
+  CheckSquare,
+  CircleDot,
+  Pen,
+  Star,
+  Activity,
 } from 'lucide-react'
+import { filesApi } from '../../services/filesApi'
+import { extractFileIds } from '../../utils/fieldMapping'
+
+function formatFileSize(bytes?: number) {
+  if (!bytes) return ''
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+const COLUMN_TYPE_ICON: Record<string, React.FC<{ className?: string }>> = {
+  text: Type,
+  number: Hash,
+  date: Calendar,
+  datetime: Calendar,
+  time: Activity,
+  select: ChevronDownCircle,
+  email: Mail,
+  textarea: AlignLeft,
+  phone: Phone,
+  cpf: CreditCard,
+  cnpj: CreditCard,
+  cep: MapPin,
+  url: Link,
+  checkbox: CheckSquare,
+  radio: CircleDot,
+  file: FileIcon,
+  signature: Pen,
+  table: Table2,
+  rating: Star,
+  geolocation: MapPin,
+  address: MapPin,
+  status: Activity,
+  image: ImageIcon,
+}
 
 // ============================================================================
 // Constants
@@ -103,6 +158,257 @@ export interface DataGridV2Handle {
 }
 
 // ============================================================================
+// FileCellDisplay — thumbnails assíncronos + popover para download/delete
+// ============================================================================
+
+interface FileThumbnailItem {
+  id: string
+  url?: string
+  mimeType?: string
+  originalName?: string
+  size?: number
+  loading: boolean
+  error?: boolean
+}
+
+interface FileCellDisplayProps {
+  value: any
+  rowId?: string
+  columnKey?: string
+  onCellChange?: (rowId: string, key: string, value: any) => void
+  canEdit?: boolean
+}
+
+const FilePopover = React.memo<{
+  files: FileThumbnailItem[]
+  anchorRect: { top: number; left: number; bottom: number; width: number }
+  onClose: () => void
+  onDownload: (fileId: string) => void
+  onDelete?: (fileId: string) => void
+}>(({ files, anchorRect, onClose, onDownload, onDelete }) => {
+  useEffect(() => {
+    let active = false
+    const raf = requestAnimationFrame(() => { active = true })
+    const handleDown = (e: MouseEvent) => {
+      if (!active) return
+      if (!(e.target as Element).closest?.('[data-file-popover]')) onClose()
+    }
+    const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('mousedown', handleDown)
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      cancelAnimationFrame(raf)
+      document.removeEventListener('mousedown', handleDown)
+      document.removeEventListener('keydown', handleKey)
+    }
+  }, [onClose])
+
+  const spaceBelow = window.innerHeight - anchorRect.bottom
+  const openAbove = spaceBelow < 240 && anchorRect.top > 240
+  const top = openAbove ? undefined : anchorRect.bottom + 4
+  const bottom = openAbove ? window.innerHeight - anchorRect.top + 4 : undefined
+
+  return createPortal(
+    <div
+      data-file-popover
+      className="fixed bg-white border border-gray-200 rounded-xl shadow-xl shadow-gray-300/30 z-[9999] w-80"
+      style={{ top, bottom, left: anchorRect.left }}
+    >
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-100">
+        <span className="text-sm font-semibold text-gray-700">
+          Anexos ({files.length})
+        </span>
+      </div>
+
+      <div className="max-h-60 overflow-y-auto p-1.5">
+        {files.map((f) => (
+          <div
+            key={f.id}
+            className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-gray-50 transition-colors group"
+          >
+            <div className="w-10 h-10 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 bg-gray-100 border border-gray-200">
+              {f.loading ? (
+                <div className="w-4 h-4 rounded-full border-2 border-gray-300 border-t-transparent animate-spin" />
+              ) : f.url ? (
+                <img src={f.url} alt="" className="w-full h-full object-cover" />
+              ) : f.mimeType === 'application/pdf' ? (
+                <FileText className="w-5 h-5 text-red-400" />
+              ) : f.mimeType?.startsWith('image/') ? (
+                <ImageIcon className="w-5 h-5 text-blue-400" />
+              ) : (
+                <FileIcon className="w-5 h-5 text-gray-400" />
+              )}
+            </div>
+
+            <div className="flex-1 min-w-0">
+              <p className="text-sm text-gray-700 font-medium truncate">
+                {f.originalName || f.id.slice(0, 16) + '...'}
+              </p>
+              {f.size != null && f.size > 0 && (
+                <p className="text-[11px] text-gray-400">{formatFileSize(f.size)}</p>
+              )}
+            </div>
+
+            <button
+              onClick={(e) => { e.stopPropagation(); onDownload(f.id) }}
+              className="p-1.5 rounded-md bg-green-50 text-green-600 hover:bg-green-100 transition-colors flex-shrink-0"
+              title="Baixar"
+            >
+              <Download className="w-4 h-4" />
+            </button>
+            {onDelete && (
+              <button
+                onClick={(e) => { e.stopPropagation(); onDelete(f.id) }}
+                className="p-1.5 rounded-md bg-gray-50 text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors flex-shrink-0"
+                title="Excluir"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>,
+    document.body,
+  )
+})
+FilePopover.displayName = 'FilePopover'
+
+const FileCellDisplay = React.memo<FileCellDisplayProps>(({ value, rowId, columnKey, onCellChange, canEdit }) => {
+  const [thumbnails, setThumbnails] = useState<FileThumbnailItem[]>([])
+  const [showPopover, setShowPopover] = useState(false)
+  const anchorRef = useRef<HTMLDivElement>(null)
+  const fileIds = useMemo(() => extractFileIds(value), [value])
+
+  useEffect(() => {
+    if (fileIds.length === 0) {
+      setThumbnails([])
+      return
+    }
+
+    let cancelled = false
+    setThumbnails(fileIds.map(id => ({ id, loading: true })))
+
+    const load = async () => {
+      const results = await Promise.allSettled(
+        fileIds.map(async (id) => {
+          const meta = await filesApi.getFileMetadata(id)
+          let url: string | undefined
+          if (meta.mimeType?.startsWith('image/')) {
+            try { url = await filesApi.getFileThumbnailUrl(id) } catch { /* ignore */ }
+          }
+          return { id, url, mimeType: meta.mimeType, originalName: meta.originalName, size: meta.size }
+        })
+      )
+
+      if (cancelled) return
+
+      setThumbnails(results.map((r, i) =>
+        r.status === 'fulfilled'
+          ? { ...r.value, loading: false }
+          : { id: fileIds[i], loading: false, error: true }
+      ))
+    }
+
+    load()
+    return () => { cancelled = true }
+  }, [fileIds])
+
+  const handleClick = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (fileIds.length > 0) setShowPopover(prev => !prev)
+  }, [fileIds.length])
+
+  const handleClose = useCallback(() => setShowPopover(false), [])
+
+  const handleDownload = useCallback(async (fileId: string) => {
+    try {
+      const meta = await filesApi.getFileMetadata(fileId)
+      const blob = await filesApi.downloadFileBlob(fileId)
+      filesApi.triggerDownload(blob, meta.originalName || meta.filename)
+    } catch { /* ignore */ }
+  }, [])
+
+  const handleDelete = useCallback((fileId: string) => {
+    if (!rowId || !columnKey || !onCellChange) return
+    if (!window.confirm('Remover este anexo?')) return
+
+    const ids = extractFileIds(value)
+    const remaining = ids.filter(id => id !== fileId)
+
+    if (Array.isArray(value)) {
+      const filtered = value.filter((v: any) => {
+        if (typeof v === 'string') return v !== fileId
+        if (v && typeof v === 'object' && v.id) return v.id !== fileId
+        return true
+      })
+      onCellChange(rowId, columnKey, filtered.length === 0 ? '' : filtered.length === 1 ? filtered[0] : filtered)
+    } else {
+      onCellChange(rowId, columnKey, '')
+    }
+
+    setThumbnails(prev => prev.filter(t => t.id !== fileId))
+    if (remaining.length === 0) setShowPopover(false)
+  }, [value, rowId, columnKey, onCellChange])
+
+  const anchorRect = useMemo(() => {
+    if (!showPopover || !anchorRef.current) return null
+    const r = anchorRef.current.getBoundingClientRect()
+    return { top: r.top, left: r.left, bottom: r.bottom, width: r.width }
+  }, [showPopover])
+
+  if (fileIds.length === 0) {
+    return <span className="text-gray-300 text-[13px] select-none">—</span>
+  }
+
+  return (
+    <>
+      <div
+        ref={anchorRef}
+        className="flex items-center gap-1 cursor-pointer"
+        onClick={handleClick}
+      >
+        {thumbnails.slice(0, 4).map((t) => (
+          <div
+            key={t.id}
+            className="w-7 h-7 rounded-md overflow-hidden flex items-center justify-center flex-shrink-0 bg-gray-100 border border-gray-200 hover:border-blue-300 transition-colors"
+            title={t.originalName}
+          >
+            {t.loading ? (
+              <div className="w-3 h-3 rounded-full border-2 border-gray-300 border-t-transparent animate-spin" />
+            ) : t.error ? (
+              <FileIcon className="w-3.5 h-3.5 text-gray-300" />
+            ) : t.url ? (
+              <img src={t.url} alt="" className="w-full h-full object-cover" />
+            ) : t.mimeType === 'application/pdf' ? (
+              <FileText className="w-3.5 h-3.5 text-red-400" />
+            ) : t.mimeType?.startsWith('image/') ? (
+              <ImageIcon className="w-3.5 h-3.5 text-blue-400" />
+            ) : (
+              <FileIcon className="w-3.5 h-3.5 text-gray-400" />
+            )}
+          </div>
+        ))}
+        {thumbnails.length > 4 && (
+          <span className="text-[10px] text-gray-400 font-medium">+{thumbnails.length - 4}</span>
+        )}
+      </div>
+
+      {showPopover && anchorRect && (
+        <FilePopover
+          files={thumbnails}
+          anchorRect={anchorRect}
+          onClose={handleClose}
+          onDownload={handleDownload}
+          onDelete={canEdit && rowId && columnKey && onCellChange ? handleDelete : undefined}
+        />
+      )}
+    </>
+  )
+})
+FileCellDisplay.displayName = 'FileCellDisplay'
+
+// ============================================================================
 // CellDisplay — memoizado: não re-renderiza quando editValue muda em outra célula
 // ============================================================================
 
@@ -156,6 +462,28 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
     const d = new Date(String(value))
     if (isNaN(d.getTime())) return <span className="text-[13px] text-gray-700">{String(value)}</span>
     return <span className="text-[13px] text-gray-700 tabular-nums">{d.toLocaleDateString('pt-BR')}</span>
+  }
+
+  if (col.type === 'datetime') {
+    const d = new Date(String(value))
+    if (isNaN(d.getTime())) return <span className="text-[13px] text-gray-700">{String(value)}</span>
+    return <span className="text-[13px] text-gray-700 tabular-nums">{d.toLocaleString('pt-BR')}</span>
+  }
+
+  if (col.type === 'time') {
+    return <span className="text-[13px] text-gray-700 tabular-nums">{String(value)}</span>
+  }
+
+  if (col.type === 'geolocation') {
+    if (typeof value === 'object' && value !== null && (value.lat != null || value.lng != null)) {
+      return (
+        <span className="text-[13px] text-gray-700 tabular-nums flex items-center gap-1">
+          <MapPin className="w-3 h-3 text-gray-400 flex-shrink-0" />
+          {Number(value.lat).toFixed(5)}, {Number(value.lng).toFixed(5)}
+        </span>
+      )
+    }
+    return <span className="text-[13px] text-gray-700">{String(value)}</span>
   }
 
   if (col.type === 'checkbox') {
@@ -443,10 +771,16 @@ const CellEditor = React.memo<CellEditorProps>(({
     )
   }
 
+  const inputType = col.type === 'number' ? 'number'
+    : col.type === 'date' ? 'date'
+    : col.type === 'datetime' ? 'datetime-local'
+    : col.type === 'time' ? 'time'
+    : 'text'
+
   return (
     <input
       autoFocus
-      type={col.type === 'number' ? 'number' : col.type === 'date' ? 'date' : 'text'}
+      type={inputType}
       className="w-full h-full px-2 border-0 outline-none bg-white text-[13px] text-gray-800 rounded"
       value={editValue}
       onChange={(e) => setEditValue(e.target.value)}
@@ -616,6 +950,7 @@ const VirtualRow = React.memo<VirtualRowProps>(({
         const isTextExpandable = isOnlyOneFocused
           && !(editingCell?.rowId === row.id && editingCell?.columnId === col.id)
           && col.type !== 'checkbox' && col.type !== 'status'
+          && col.type !== 'file' && col.type !== 'image'
           && row[col.key] != null && row[col.key] !== ''
 
         return (
@@ -691,6 +1026,14 @@ const VirtualRow = React.memo<VirtualRowProps>(({
                   onCommit={commitEdit}
                   onCancel={cancelEdit}
                   onDirectChange={onCellChange}
+                />
+              ) : (col.type === 'file' || col.type === 'image') ? (
+                <FileCellDisplay
+                  value={row[col.key]}
+                  rowId={row.id}
+                  columnKey={col.key}
+                  onCellChange={onCellChange}
+                  canEdit={canEdit}
                 />
               ) : (
                 <>
@@ -947,6 +1290,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
       if (!canEdit) return
       const col = sortedVisibleColumns[colIndexMap.get(pos.columnId) ?? -1]
       if (!col || col.editable === false) return
+      if (col.type === 'file' || col.type === 'image') return
       const row = processedRows[rowIndexMap.get(pos.rowId) ?? -1]
       setEditingCell(pos)
       setEditValue(row ? String(row[col.key] ?? '') : '')
@@ -1245,13 +1589,17 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
                 >
                   {/* Clickable header area */}
                   <div
-                    className="flex-1 flex items-center gap-1 px-3 h-full cursor-pointer min-w-0"
+                    className="flex-1 flex items-center gap-1.5 px-3 h-full cursor-pointer min-w-0"
                     onClick={() => { if (col.sortable) toggleSort(col.id) }}
                     onContextMenu={(e) => {
                       e.preventDefault()
                       onContextMenu?.(e, { type: 'column', columnId: col.id })
                     }}
                   >
+                    {(() => {
+                      const Icon = COLUMN_TYPE_ICON[col.type]
+                      return Icon ? <Icon className="flex-shrink-0 w-3.5 h-3.5 text-gray-400" /> : null
+                    })()}
                     <span className="text-[11px] font-semibold text-gray-600 truncate uppercase tracking-wider">
                       {col.label}
                     </span>

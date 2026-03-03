@@ -84,6 +84,13 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
   const formatValue = (value: any, col: TableColumn) => {
     if (value == null || value === '') return <span className="text-gray-300">—</span>
     if (col.type === 'date') return formatDate(value)
+    if (col.type === 'datetime') return formatDate(value)
+    if (col.type === 'time') return String(value)
+    if (col.type === 'geolocation') {
+      if (typeof value === 'object' && value !== null && (value.lat != null || value.lng != null)) {
+        return `${Number(value.lat).toFixed(5)}, ${Number(value.lng).toFixed(5)}`
+      }
+    }
     if (col.type === 'checkbox') return value === true || value === 'true' ? 'Sim' : 'Não'
     if (typeof value === 'object') return JSON.stringify(value)
     return String(value)

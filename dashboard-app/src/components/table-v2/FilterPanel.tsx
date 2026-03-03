@@ -100,7 +100,11 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
           const needsValue = operator?.needsValue ?? true
 
           const isBetween = filter.operator === 'between'
-          const inputType = col?.type === 'number' ? 'number' : col?.type === 'date' ? 'date' : 'text'
+          const inputType = col?.type === 'number' ? 'number'
+            : col?.type === 'date' ? 'date'
+            : col?.type === 'datetime' ? 'datetime-local'
+            : col?.type === 'time' ? 'time'
+            : 'text'
           const inputCls = 'px-2.5 py-1.5 text-[13px] border border-gray-200 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 focus:bg-white transition-all placeholder:text-gray-400'
 
           return (
