@@ -101,7 +101,6 @@ export class FieldMapper {
   private static resolveWidgetType(question: any): string {
     const frameSrc = (question.frameSrc || question.finalSrc || '').toLowerCase();
     const cfname = (question.cfname || '').toLowerCase();
-    const selectedField = (question.selectedField || '').toLowerCase();
 
     if (frameSrc.includes('geolocation') || cfname.includes('geoloca')) {
       return 'geolocation';
