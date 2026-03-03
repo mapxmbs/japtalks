@@ -18,9 +18,19 @@ const GeolocationField: React.FC<{
   field: FormFieldInterface
   value: any
   onChange: (value: any) => void
-}> = ({ value, onChange }) => {
+}> = ({ field, value, onChange }) => {
   const [isCapturing, setIsCapturing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [autoCaptured, setAutoCaptured] = useState(false)
+
+  // Auto-captura quando o campo tem autoCapture habilitado (ex: widget hidden do JotForm)
+  React.useEffect(() => {
+    if (field.properties?.autoCapture && !value && !autoCaptured) {
+      setAutoCaptured(true)
+      captureLocation()
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const captureLocation = () => {
     if (!navigator.geolocation) {

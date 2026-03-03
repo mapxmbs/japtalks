@@ -564,12 +564,31 @@ export class FieldMapper {
     if (type === 'file') {
       if (jotformQuestion.accept) {
         field.properties.accept = jotformQuestion.accept;
+      } else if (jotformQuestion.extensions) {
+        field.properties.accept = String(jotformQuestion.extensions)
+          .split(',')
+          .map((ext: string) => `.${ext.trim()}`)
+          .join(', ');
       }
       if (jotformQuestion.maxFileSize) {
-        field.properties.maxSize = Number(jotformQuestion.maxFileSize);
+        const sizeKB = Number(jotformQuestion.maxFileSize);
+        field.properties.maxSize = sizeKB > 1024 ? Math.round(sizeKB / 1024) : sizeKB;
       }
-      if (jotformQuestion.multiple === 'Yes' || jotformQuestion.multiple === true) {
+      if (jotformQuestion.allowMultiple === 'Yes' || jotformQuestion.allowMultiple === true
+        || jotformQuestion.multiple === 'Yes' || jotformQuestion.multiple === true) {
         field.properties.multiple = true;
+      }
+    }
+
+    if (type === 'datetime' && jotformQuestion.type === 'control_appointment') {
+      if (jotformQuestion.timeFormat) {
+        field.properties.timeFormat = jotformQuestion.timeFormat === '24 Hour' ? '24' : '12';
+      }
+    }
+
+    if (type === 'geolocation') {
+      if (jotformQuestion.hidden === 'Yes' || jotformQuestion.hidden === true) {
+        field.properties.autoCapture = true;
       }
     }
 
