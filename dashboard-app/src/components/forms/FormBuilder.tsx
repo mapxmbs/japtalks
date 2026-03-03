@@ -372,7 +372,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
           }
         },
         isPublished: settings.status === 'PUBLISHED',
-        sectorId: settings.sectorId || null
+        sectorId: settings.sectorId || undefined
       };
 
       let savedForm: Form;
