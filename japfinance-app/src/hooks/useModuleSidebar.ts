@@ -74,7 +74,7 @@ const MODULES: Module[] = [
   },
   {
     id: 'cost-centers',
-    label: 'Centro de Custo',
+    label: 'JAPBudget',
     routes: [
       {
         to: '/cost-centers',

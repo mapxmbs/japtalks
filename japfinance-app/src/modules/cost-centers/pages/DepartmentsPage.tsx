@@ -101,7 +101,7 @@ export const DepartmentsPage = () => {
       <section className="glass-card p-6">
         <div className="flex items-center justify-between">
           <div className="flex-1 min-w-0">
-            <h2 className="font-sans text-2xl font-semibold text-japhub-black">Centros de Custo</h2>
+            <h2 className="font-sans text-2xl font-semibold text-japhub-black">JAPBudget</h2>
             <p className="mt-1 text-sm text-japhub-gray-medium">
               Visão gerencial por departamento: saldos, orçamentos e acompanhamento de gastos.
             </p>

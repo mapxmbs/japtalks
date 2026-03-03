@@ -766,7 +766,7 @@ export const Permissions: React.FC = () => {
                               : 'border-gray-200 bg-white'
                           }`}>
                             <div className="flex items-center justify-between mb-2">
-                              <p className="text-xs font-medium text-slate-700">Centros de Custo</p>
+                              <p className="text-xs font-medium text-slate-700">JAPBudget</p>
                               {summary.japfinanceActive ? (
                                 <Check className="h-3.5 w-3.5 text-green-600" />
                               ) : (
@@ -936,7 +936,7 @@ export const Permissions: React.FC = () => {
                           >
                             <Building2 className="h-5 w-5" />
                             <div className="text-left">
-                              <p className="font-medium">Centros de Custo</p>
+                              <p className="font-medium">JAPBudget</p>
                               <p className="text-xs opacity-75">Gestão de orçamento</p>
                             </div>
                           </button>
@@ -957,7 +957,7 @@ export const Permissions: React.FC = () => {
                           </button>
                         </div>
                         <p className="text-xs text-slate-500 italic">
-                          💡 Centros de Custo e JAPPay são módulos independentes dentro do JAPFinance.
+                          💡 JAPBudget e JAPPay são módulos independentes dentro do JAPFinance.
                         </p>
                       </div>
 

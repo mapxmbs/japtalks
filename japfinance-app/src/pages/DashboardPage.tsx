@@ -1139,10 +1139,10 @@ export const DashboardPage = () => {
             </Tooltip>
           </div>
 
-          {/* Top Centros de Custo por Utilização */}
+          {/* Top Departamentos por Utilização */}
           {budgetMetrics?.topCostCenters && budgetMetrics.topCostCenters.length > 0 && (
             <div className="glass-card p-6">
-              <h3 className="mb-4 text-lg font-semibold text-japhub-black">Top Centros de Custo por Utilização</h3>
+              <h3 className="mb-4 text-lg font-semibold text-japhub-black">Top Departamentos por Utilização</h3>
               <div className="space-y-3">
                 {budgetMetrics.topCostCenters.slice(0, 10).map((cc, index) => (
                   <div

@@ -38,8 +38,8 @@ const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
     subtitle: 'Visualize pagamentos concluídos e insira comprovantes.',
   },
   '/cost-centers': {
-    title: 'Centro de Custo por Gestor',
-    subtitle: 'Visão do gestor por departamento, saldos e orçamentos.',
+    title: 'JAPBudget',
+    subtitle: 'Gestão de orçamento por departamento, saldos e acompanhamento.',
   },
 };
 

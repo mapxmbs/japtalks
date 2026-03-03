@@ -116,7 +116,7 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
               )}
             </div>
             <p className="text-xs text-japhub-gray-medium truncate">
-              {module.id === 'jappay' ? 'Módulo de pagamentos' : 'Área de centro de custo por gestor'}
+              {module.id === 'jappay' ? 'Módulo de pagamentos' : 'Gestão de orçamento por departamento'}
             </p>
           </div>
         </div>
