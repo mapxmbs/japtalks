@@ -193,11 +193,13 @@ export class ChecklistService {
       const reviewerUserId = updatedWithAssignment.assignment?.createdById;
       if (reviewerUserId) {
         const { ChecklistNotificationService } = await import('./checklistNotificationService');
+        const plate = updatedWithAssignment.vehicle?.plate;
+        const name = updatedWithAssignment.user?.name;
         await ChecklistNotificationService.notifyInspectionPendingReview({
           inspectionId: id,
           reviewerUserId,
-          vehiclePlate: updatedWithAssignment.vehicle?.plate,
-          performedByName: updatedWithAssignment.user?.name,
+          ...(plate !== undefined ? { vehiclePlate: plate } : {}),
+          ...(name !== undefined ? { performedByName: name } : {}),
         });
       }
     } catch (_err) {

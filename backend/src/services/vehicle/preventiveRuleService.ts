@@ -45,7 +45,7 @@ export class PreventiveRuleService {
     return PreventiveService.createPlansFromRule(ruleId);
   }
 
-  /** Atualiza intervalos em todos os planos que vieram desta regra. */
+  /** Atualiza intervalos em planos vinculados ao mesmo serviço desta regra. */
   static async syncRuleToPlans(ruleId: string) {
     const rule = await prisma.preventiveRule.findUnique({
       where: { id: ruleId },
@@ -53,9 +53,8 @@ export class PreventiveRuleService {
     });
     if (!rule) return;
     await prisma.preventivePlan.updateMany({
-      where: { ruleId },
+      where: { serviceId: rule.serviceId },
       data: {
-        serviceId: rule.serviceId,
         description: rule.service.name,
         intervalKm: rule.intervalKm,
         intervalMonths: rule.intervalMonths,

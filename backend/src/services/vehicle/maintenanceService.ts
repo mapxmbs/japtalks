@@ -103,8 +103,6 @@ export class MaintenanceService {
           partsCost: data.partsCost ?? null,
           description: data.description ?? null,
           notes: data.notes ?? null,
-          ...(data.inspectionId ? { inspection: { connect: { id: data.inspectionId } } } : {}),
-          ...(data.approvalStatus ? { approvalStatus: data.approvalStatus } : {}),
           ...(performedBy ? { performedByUser: { connect: { id: performedBy } } } : {}),
         };
 
@@ -325,7 +323,6 @@ export class MaintenanceService {
         endDate,
         sortBy,
         sortOrder,
-        sourceType,
       } = params;
       const skip = (page - 1) * limit;
 
@@ -336,21 +333,6 @@ export class MaintenanceService {
       if (vehicleId) {
         conditions.push({ vehicleId });
       }
-      // registered = manuais (approvalStatus null) OU OS aprovadas (APPROVED)
-      // requested = apenas aguardando aprovação (PENDING_APPROVAL)
-      // Filtramos por approvalStatus diretamente para evitar edge-case do onDelete: SetNull
-      // (inspectionId pode virar null mas approvalStatus continua PENDING_APPROVAL)
-      if (sourceType === 'registered') {
-        conditions.push({
-          OR: [
-            { approvalStatus: null },
-            { approvalStatus: 'APPROVED' },
-          ],
-        });
-      } else if (sourceType === 'requested') {
-        conditions.push({ approvalStatus: 'PENDING_APPROVAL' });
-      }
-
       if (maintenanceType) {
         conditions.push({ maintenanceType });
       }
@@ -445,31 +427,27 @@ export class MaintenanceService {
   }
 
   /**
-   * Aprovar manutenção solicitada (ordem de serviço do checklist).
+   * Aprovar manutenção (muda status para IN_PROGRESS).
    */
   static async approveMaintenance(id: string) {
     const maintenance = await prisma.maintenance.findUnique({ where: { id } });
     if (!maintenance) throw new Error('Manutenção não encontrada');
-    if (!maintenance.inspectionId) throw new Error('Apenas manutenções solicitadas (ordem de serviço) podem ser aprovadas');
-    if (maintenance.approvalStatus !== 'PENDING_APPROVAL') throw new Error('Manutenção já foi aprovada ou rejeitada');
     return prisma.maintenance.update({
       where: { id },
-      data: { approvalStatus: 'APPROVED' },
+      data: { status: 'IN_PROGRESS' },
       include: MAINTENANCE_LIST_INCLUDE,
     });
   }
 
   /**
-   * Rejeitar manutenção solicitada (ordem de serviço do checklist).
+   * Rejeitar manutenção (muda status para CANCELLED).
    */
   static async rejectMaintenance(id: string) {
     const maintenance = await prisma.maintenance.findUnique({ where: { id } });
     if (!maintenance) throw new Error('Manutenção não encontrada');
-    if (!maintenance.inspectionId) throw new Error('Apenas manutenções solicitadas (ordem de serviço) podem ser rejeitadas');
-    if (maintenance.approvalStatus !== 'PENDING_APPROVAL') throw new Error('Manutenção já foi aprovada ou rejeitada');
     return prisma.maintenance.update({
       where: { id },
-      data: { approvalStatus: 'REJECTED', status: 'CANCELLED' },
+      data: { status: 'CANCELLED' },
       include: MAINTENANCE_LIST_INCLUDE,
     });
   }
