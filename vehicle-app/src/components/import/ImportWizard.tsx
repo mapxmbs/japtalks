@@ -71,7 +71,7 @@ async function callImportApi(
   if (!res.ok || !json.success) {
     throw new Error(json.message || 'Erro ao processar planilha');
   }
-  if (type === 'fleet') {
+  if (type === 'fleet' || json.detectedFormat === 'fleet') {
     const fleet = json.data as FleetApiResult;
     return {
       imported: fleet.maintenancesImported,

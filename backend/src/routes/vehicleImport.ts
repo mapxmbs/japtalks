@@ -7,6 +7,7 @@ import {
   importFuelEntries,
   importMaintenances,
   importFleet,
+  isFleetFormat,
 } from '../services/vehicle/importService';
 import { extractMaintenanceFromInvoice } from '../services/vehicle/invoiceExtractionService';
 
@@ -44,12 +45,18 @@ const invoiceUpload = multer({
 router.use(authenticateToken);
 
 // POST /api/vehicle-import/vehicles?dryRun=true
+// Auto-detecta formato: se for planilha FROTA (multi-sheet / cabeçalho com PLACA:), usa importFleet
 router.post('/vehicles', upload.single('file'), async (req, res: Response) => {
   try {
     if (!req.file?.buffer) {
       return res.status(400).json({ success: false, message: 'Arquivo não enviado' });
     }
     const dryRun = req.query['dryRun'] === 'true';
+    const fleet = await isFleetFormat(req.file.buffer);
+    if (fleet) {
+      const result = await importFleet(req.file.buffer, dryRun);
+      return res.json({ success: true, data: result, dryRun, detectedFormat: 'fleet' });
+    }
     const result = await importVehicles(req.file.buffer, dryRun);
     return res.json({ success: true, data: result, dryRun });
   } catch (err) {

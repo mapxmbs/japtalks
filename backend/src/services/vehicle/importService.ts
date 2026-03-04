@@ -127,6 +127,23 @@ function getCell(row: ExcelJS.Row, colNum: number | undefined): ExcelJS.Cell {
   return colNum !== undefined ? row.getCell(colNum) : { value: null } as unknown as ExcelJS.Cell;
 }
 
+// ─────────────── Format Detection ───────────────────────────────────────────
+
+/** Retorna true se o buffer parecer uma planilha FROTA (multi-sheet com "PLACA:" no cabeçalho) */
+export async function isFleetFormat(buffer: Buffer): Promise<boolean> {
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
+  if (workbook.worksheets.length > 1) return true;
+  const ws = workbook.worksheets[0];
+  if (!ws) return false;
+  // Check for "PLACA:" label in col 1 of rows 2-6
+  for (let r = 2; r <= 6; r++) {
+    const cellVal = norm(cellStr(ws.getRow(r).getCell(1)));
+    if (cellVal === 'placa' || cellVal === 'placa:') return true;
+  }
+  return false;
+}
+
 // ─────────────── Vehicle Import ────────────────────────────────────────────
 
 export interface ParsedVehicle {

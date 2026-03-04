@@ -34,7 +34,6 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
   const [isMaintenanceFormOpen, setIsMaintenanceFormOpen] = useState(false);
   const [maintenanceFormVehicleId, setMaintenanceFormVehicleId] = useState<string | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
-  const [isFleetImportOpen, setIsFleetImportOpen] = useState(false);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -185,9 +184,6 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
           <Button variant="outline" icon={FileSpreadsheet} onClick={() => setIsImportOpen(true)}>
             Importar planilha
           </Button>
-          <Button variant="outline" icon={FileSpreadsheet} onClick={() => setIsFleetImportOpen(true)}>
-            Importar FROTA
-          </Button>
           <Button variant="success" icon={Plus} onClick={openNewForm}>
             Novo Veículo
           </Button>
@@ -252,12 +248,6 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
         type="vehicles"
         isOpen={isImportOpen}
         onClose={() => setIsImportOpen(false)}
-        onSuccess={loadData}
-      />
-      <ImportWizard
-        type="fleet"
-        isOpen={isFleetImportOpen}
-        onClose={() => setIsFleetImportOpen(false)}
         onSuccess={loadData}
       />
 
