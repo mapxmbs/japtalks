@@ -40,6 +40,12 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
 });
 
+/** Limites da América do Sul: impede zoom out e pan fora da região (Brasil/continente) */
+const SOUTH_AMERICA_BOUNDS: [[number, number], [number, number]] = [
+  [-55, -82], // SW
+  [12, -35],  // NE
+];
+
 const MARKER_COLORS = ['#22c55e', '#3b82f6', '#eab308'] as const;
 
 function createPreviewMarkerIcon(hexColor: string) {
@@ -184,6 +190,9 @@ export const FleetMapPreview: React.FC = () => {
         <MapContainer
           center={center}
           zoom={zoom}
+          minZoom={3}
+          maxBounds={SOUTH_AMERICA_BOUNDS}
+          maxBoundsViscosity={1}
           className="h-full w-full rounded-b-xl"
           style={{ height: 256, minHeight: 256, position: 'relative', zIndex: 0 }}
           zoomControl={false}

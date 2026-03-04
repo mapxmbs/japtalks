@@ -1,12 +1,18 @@
 import { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import clsx from 'clsx';
 import { useModuleSidebar } from '../../hooks/useModuleSidebar';
 import { ModuleSidebarContent } from './ModuleSidebarContent';
 
-export const ModuleSidebar = () => {
+interface ModuleSidebarProps {
+  user: { id: string; name?: string; email?: string; picture?: string } | null;
+}
+
+export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const sidebarData = useModuleSidebar();
   const location = useLocation();
 
@@ -26,37 +32,81 @@ export const ModuleSidebar = () => {
   }, [isMobileOpen]);
 
   useEffect(() => {
-    if (isMobileOpen && window.innerWidth < 1024) setIsMobileOpen(false);
-  }, [location.pathname, isMobileOpen]);
+    if (window.innerWidth < 1280) setIsMobileOpen(false);
+  }, [location.pathname]);
 
   const handleCloseSidebar = useCallback(() => {
-    if (window.innerWidth < 1024) setIsMobileOpen(false);
+    if (window.innerWidth < 1280) setIsMobileOpen(false);
   }, []);
+
+  const handleToggleCollapse = useCallback(() => {
+    setIsCollapsed((prev) => !prev);
+  }, []);
+
+  const mobileMenuLayer =
+    typeof document !== 'undefined' && document.body
+      ? createPortal(
+          <>
+            <button
+              type="button"
+              onClick={() => setIsMobileOpen(!isMobileOpen)}
+              className="xl:hidden fixed z-[100] min-h-[44px] min-w-[44px] p-2.5 rounded-lg bg-white border border-neutral-200 shadow-lg hover:shadow-xl active:scale-95 transition-transform touch-manipulation cursor-pointer"
+              style={{
+                top: 'max(1rem, env(safe-area-inset-top, 1rem))',
+                right: 'max(1rem, env(safe-area-inset-right, 1rem))',
+              }}
+              aria-label={isMobileOpen ? 'Fechar menu' : 'Abrir menu'}
+              aria-expanded={isMobileOpen}
+            >
+              {isMobileOpen ? <X className="h-5 w-5 text-japhub-black" /> : <Menu className="h-5 w-5 text-japhub-black" />}
+            </button>
+            {isMobileOpen && (
+              <div
+                className="xl:hidden fixed inset-0 bg-black/50 z-[90]"
+                onClick={() => setIsMobileOpen(false)}
+                aria-hidden="true"
+              />
+            )}
+            {isMobileOpen && (
+              <aside
+                className={clsx(
+                  'xl:hidden fixed inset-y-0 left-0 z-[95] w-64 sm:w-72 max-w-[85vw]',
+                  'bg-white border-r border-neutral-200 shadow-xl',
+                  'transform transition-transform duration-300 ease-in-out translate-x-0',
+                )}
+                aria-label="Navegação principal"
+              >
+                <ModuleSidebarContent
+                  activeModule={sidebarData.activeModule}
+                  currentModule={sidebarData.currentModule}
+                  filteredModules={sidebarData.filteredModules}
+                  filteredRoutes={sidebarData.filteredRoutes}
+                  getFirstAvailableRoute={sidebarData.getFirstAvailableRoute}
+                  getModuleRoutes={sidebarData.getModuleRoutes}
+                  onNavigate={handleCloseSidebar}
+                  isCollapsed={false}
+                  onToggleCollapse={handleToggleCollapse}
+                  user={user}
+                />
+              </aside>
+            )}
+          </>,
+          document.body,
+        )
+      : null;
 
   return (
     <>
-      <button
-        onClick={() => setIsMobileOpen(!isMobileOpen)}
-        className="lg:hidden fixed top-4 left-4 z-50 p-2.5 rounded-lg bg-white border border-neutral-200 shadow-md hover:shadow-lg"
-        aria-label={isMobileOpen ? 'Fechar menu' : 'Abrir menu'}
-        aria-expanded={isMobileOpen}
-      >
-        {isMobileOpen ? <X className="h-5 w-5 text-japhub-black" /> : <Menu className="h-5 w-5 text-japhub-black" />}
-      </button>
-      {isMobileOpen && (
-        <div
-          className="lg:hidden fixed inset-0 bg-black/50 z-40"
-          onClick={() => setIsMobileOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+      {mobileMenuLayer}
+      {/* Desktop: sidebar sempre visível no layout */}
       <aside
         className={clsx(
-          'w-64 sm:w-72 lg:w-80 shrink-0 border-r border-neutral-200 bg-gradient-to-b from-white via-white to-japhub-gray-light/40',
-          'fixed lg:static inset-y-0 left-0 z-40',
-          'transform transition-transform duration-300 ease-in-out',
-          'shadow-lg lg:shadow-none',
-          isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+          'relative z-20 shrink-0 border-r border-neutral-200 bg-white hidden xl:block',
+          'inset-y-0 left-0',
+          'transition-[width] duration-300 ease-in-out',
+          'shadow-none',
+          'w-64 sm:w-72',
+          isCollapsed ? 'xl:w-14' : 'xl:w-56',
         )}
         aria-label="Navegação principal"
       >
@@ -68,6 +118,9 @@ export const ModuleSidebar = () => {
           getFirstAvailableRoute={sidebarData.getFirstAvailableRoute}
           getModuleRoutes={sidebarData.getModuleRoutes}
           onNavigate={handleCloseSidebar}
+          isCollapsed={isCollapsed}
+          onToggleCollapse={handleToggleCollapse}
+          user={user}
         />
       </aside>
     </>

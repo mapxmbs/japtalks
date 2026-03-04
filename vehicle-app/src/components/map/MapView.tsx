@@ -1,10 +1,10 @@
-import React, { useMemo, useEffect, useRef } from 'react';
+import React, { useMemo, useEffect, useRef, useState, useCallback } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Vehicle } from '@/types/vehicle';
 import { LocationItem } from './MapVehicleCard';
-import { Truck } from 'lucide-react';
+import { Truck, Maximize2, Minimize2 } from 'lucide-react';
 
 // Fix default marker icons (common bundler issue with Leaflet)
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -13,6 +13,12 @@ L.Icon.Default.mergeOptions({
   iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
   shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
 });
+
+/** Limites da América do Sul: impede zoom out e pan fora da região (Brasil/continente) */
+const SOUTH_AMERICA_BOUNDS: [[number, number], [number, number]] = [
+  [-55, -82], // SW
+  [12, -35],  // NE
+];
 
 interface MapViewProps {
   vehicles: Vehicle[];
@@ -77,12 +83,43 @@ const FlyToSelected: React.FC<{
   return null;
 };
 
+/** Revalidates map size when fullscreen changes (Leaflet needs this to redraw) */
+const MapFullscreenResize: React.FC = () => {
+  const map = useMap();
+  useEffect(() => {
+    const handler = () => {
+      map.invalidateSize();
+    };
+    document.addEventListener('fullscreenchange', handler);
+    return () => document.removeEventListener('fullscreenchange', handler);
+  }, [map]);
+  return null;
+};
+
 export const MapView: React.FC<MapViewProps> = ({
   vehicles,
   locations,
   selectedVehicleId,
   onSelectVehicle,
 }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const toggleFullscreen = useCallback(() => {
+    if (!containerRef.current) return;
+    if (!document.fullscreenElement) {
+      containerRef.current.requestFullscreen?.().then(() => setIsFullscreen(true)).catch(() => {});
+    } else {
+      document.exitFullscreen?.().then(() => setIsFullscreen(false)).catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    const handler = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', handler);
+    return () => document.removeEventListener('fullscreenchange', handler);
+  }, []);
+
   const vehiclesWithLocation = useMemo(
     () => vehicles.filter((v) => locations.has(v.id)),
     [vehicles, locations]
@@ -105,7 +142,7 @@ export const MapView: React.FC<MapViewProps> = ({
   }, [vehiclesWithLocation, locations]);
 
   return (
-    <div className="flex-1 relative overflow-hidden">
+    <div ref={containerRef} className="flex-1 relative overflow-hidden">
       {vehiclesWithLocation.length === 0 ? (
         /* Empty state */
         <div className="absolute inset-0 flex items-center justify-center bg-gray-200">
@@ -121,6 +158,9 @@ export const MapView: React.FC<MapViewProps> = ({
         <MapContainer
           center={center}
           zoom={vehiclesWithLocation.length > 1 ? 5 : 12}
+          minZoom={3}
+          maxBounds={SOUTH_AMERICA_BOUNDS}
+          maxBoundsViscosity={1}
           className="w-full h-full"
           style={{ minHeight: '100%' }}
           zoomControl={true}
@@ -131,6 +171,7 @@ export const MapView: React.FC<MapViewProps> = ({
           />
 
           <FlyToSelected selectedVehicleId={selectedVehicleId} locations={locations} />
+          <MapFullscreenResize />
 
           {vehiclesWithLocation.map((vehicle) => {
             const loc = locations.get(vehicle.id)!;
@@ -193,6 +234,19 @@ export const MapView: React.FC<MapViewProps> = ({
           })}
         </MapContainer>
       )}
+
+      {/* Fullscreen toggle - acima da atribuição Leaflet, com folga para não sobrepor */}
+      <div className="absolute bottom-14 right-4 z-[1000] flex shrink-0">
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          className="flex items-center justify-center w-11 h-11 min-w-[2.75rem] min-h-[2.75rem] p-2.5 rounded-lg bg-white shadow-lg border border-gray-200 text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors overflow-visible"
+          title={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+          aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+        >
+          {isFullscreen ? <Minimize2 className="w-5 h-5 shrink-0" /> : <Maximize2 className="w-5 h-5 shrink-0" />}
+        </button>
+      </div>
 
       {/* Status Legend (top-right overlay) */}
       <div className="absolute top-4 right-4 z-[1000] bg-white p-3 rounded-lg shadow-lg border border-gray-200 w-48 opacity-90 hover:opacity-100 transition-opacity">

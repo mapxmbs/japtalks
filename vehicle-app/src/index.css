@@ -2,24 +2,38 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* Scrollbar fina na área de conteúdo principal */
+.main-content-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #d4d4d4 transparent;
 }
 
-::-webkit-scrollbar-track {
-  background: #f1f1f1;
-  border-radius: 4px;
+.main-content-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
 
-::-webkit-scrollbar-thumb {
-  background: #c1c1c1;
-  border-radius: 4px;
+.main-content-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 3px;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #a1a1a1;
+.main-content-scroll::-webkit-scrollbar-thumb {
+  background: #d4d4d4;
+  border-radius: 3px;
+}
+
+.main-content-scroll::-webkit-scrollbar-thumb:hover {
+  background: #a3a3a3;
+}
+
+/* Esconder scrollbar em áreas de scroll horizontal (ex.: filtros mobile) */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 /* Focus styles */
@@ -33,4 +47,52 @@
   transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 150ms;
+}
+
+/*
+ * Mobile/tablet: largura 100% (evita overflow de 100vw + scrollbar).
+ * Garante que o main fique abaixo do menu (z-index) e não cause overflow horizontal.
+ */
+@media (max-width: 1279px) {
+  html {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box;
+  }
+  body {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box;
+  }
+  #root {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+  }
+  .japfleet-layout-root {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100vh !important;
+    height: 100dvh !important; /* mobile: evita altura errada com address bar */
+    max-height: 100vh !important;
+    max-height: 100dvh !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+  }
+  .japfleet-layout-main {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex: 1 1 0 !important; /* ocupa espaço restante e permite encolher */
+    min-height: 0 !important; /* essencial para overflow-y-auto funcionar */
+    box-sizing: border-box;
+    position: relative;
+    z-index: 0;
+  }
 }

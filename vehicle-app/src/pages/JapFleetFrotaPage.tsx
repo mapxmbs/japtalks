@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { FleetKpiCards } from '@/components/fleet/FleetKpiCards';
 import { FleetGrid } from '@/components/fleet/FleetGrid';
 import { VehicleDetailModal } from '@/components/fleet/VehicleDetailModal';
@@ -22,6 +22,8 @@ interface JapFleetFrotaPageProps {
 export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) => {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [maintenances, setMaintenances] = useState<Maintenance[]>([]);
+  const [monthlyFuelCost, setMonthlyFuelCost] = useState<number>(0);
+  const [fuelByVehicleMap, setFuelByVehicleMap] = useState<Map<string, number>>(new Map());
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -31,27 +33,35 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
   const [isMaintenanceFormOpen, setIsMaintenanceFormOpen] = useState(false);
   const [maintenanceFormVehicleId, setMaintenanceFormVehicleId] = useState<string | null>(null);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [vehiclesList, maintenancesList] = await Promise.all([
-        vehicleApi.listVehicles({ limit: 500 }),
-        vehicleApi.listMaintenances({ limit: 500 }),
+      const [vehiclesList, maintenancesList, fuelStats, monthlyByVehicle] = await Promise.all([
+        vehicleApi.listVehicles({ limit: 200 }),
+        vehicleApi.listMaintenances({ limit: 200 }),
+        vehicleApi.getFuelStats(),
+        vehicleApi.getMonthlyFuelByVehicle(),
       ]);
       setVehicles(vehiclesList);
       setMaintenances(maintenancesList);
+      setMonthlyFuelCost(fuelStats.totalSpentMonth ?? 0);
+      setFuelByVehicleMap(
+        new Map(monthlyByVehicle.map((x) => [x.vehicleId, x.amount]))
+      );
     } catch (err: any) {
       toast.error(err?.message || 'Erro ao carregar dados');
       setVehicles([]);
       setMaintenances([]);
+      setMonthlyFuelCost(0);
+      setFuelByVehicleMap(new Map());
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   const maintenanceMap = useMemo(() => {
     const map = new Map<string, Maintenance>();
@@ -66,9 +76,16 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
     return map;
   }, [maintenances]);
 
-  const handleCreateVehicle = async (data: VehicleFormData) => {
+  const handleCreateVehicle = async (data: VehicleFormData, profilePhotoFile?: File) => {
     try {
-      await vehicleApi.createVehicle(data);
+      const created = await vehicleApi.createVehicle(data);
+      if (profilePhotoFile) {
+        try {
+          await vehicleApi.uploadVehicleProfilePhoto(created.id, profilePhotoFile);
+        } catch (photoErr: any) {
+          toast.error(photoErr?.message || 'Veículo criado, mas a foto não foi enviada.');
+        }
+      }
       toast.success('Veículo cadastrado com sucesso!');
       loadData();
     } catch (err: any) {
@@ -77,10 +94,17 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
     }
   };
 
-  const handleEditVehicle = async (data: VehicleFormData) => {
+  const handleEditVehicle = async (data: VehicleFormData, profilePhotoFile?: File) => {
     if (!editingVehicle) return;
     try {
       await vehicleApi.updateVehicle(editingVehicle.id, data);
+      if (profilePhotoFile) {
+        try {
+          await vehicleApi.uploadVehicleProfilePhoto(editingVehicle.id, profilePhotoFile);
+        } catch (photoErr: any) {
+          toast.error(photoErr?.message || 'Veículo atualizado, mas a foto não foi enviada.');
+        }
+      }
       toast.success('Veículo atualizado com sucesso!');
       setEditingVehicle(undefined);
       loadData();
@@ -162,12 +186,17 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
       </div>
 
       {/* KPI Cards */}
-      <FleetKpiCards vehicles={vehicles} maintenances={maintenances} />
+      <FleetKpiCards
+        vehicles={vehicles}
+        maintenances={maintenances}
+        monthlyFuelCost={monthlyFuelCost}
+      />
 
       {/* Fleet Grid */}
       <FleetGrid
         vehicles={vehicles}
         maintenanceMap={maintenanceMap}
+        fuelByVehicleMap={fuelByVehicleMap}
         searchTerm={searchTerm}
         statusFilter={statusFilter}
         onEditVehicle={openEditForm}
@@ -192,6 +221,10 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
         onClose={closeForm}
         onSubmit={editingVehicle ? handleEditVehicle : handleCreateVehicle}
         vehicle={editingVehicle}
+        onVehicleDeleted={() => {
+          closeForm()
+          loadData()
+        }}
       />
 
       {/* Modal de detalhes do veículo */}
@@ -200,6 +233,10 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
         lastMaintenance={detailVehicle ? maintenanceMap.get(detailVehicle.id) : undefined}
         isOpen={!!detailVehicle}
         onClose={() => setDetailVehicle(null)}
+        onVehicleUpdated={(v) => {
+          setVehicles((prev) => prev.map((u) => (u.id === v.id ? v : u)));
+          setDetailVehicle((prev) => (prev?.id === v.id ? v : prev));
+        }}
       />
 
       {/* Novo Log (registro de manutenção) - key força veículo selecionado ao abrir do card */}

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Vehicle } from '@/types/vehicle';
 import { MapVehicleCard, LocationItem } from './MapVehicleCard';
-import { Search, Truck, MapPin, RefreshCw, Link2, Copy } from 'lucide-react';
+import { Search, Truck, MapPin, RefreshCw } from 'lucide-react';
 import { vehicleApi } from '@/services/vehicleApi';
 import toast from 'react-hot-toast';
 
@@ -30,9 +30,6 @@ export const MapSidebar: React.FC<MapSidebarProps> = ({
 }) => {
   const [testVehicleId, setTestVehicleId] = useState<string>('');
   const [isSendingLocation, setIsSendingLocation] = useState(false);
-  const [driverLinkVehicleId, setDriverLinkVehicleId] = useState<string>('');
-  const [driverLinkUrl, setDriverLinkUrl] = useState<string>('');
-  const [isLoadingLink, setIsLoadingLink] = useState(false);
 
   const vehiclesForTest = useMemo(() => {
     const list = [...vehicles];
@@ -43,33 +40,6 @@ export const MapSidebar: React.FC<MapSidebarProps> = ({
     }
     return list;
   }, [vehicles]);
-
-  const handleGetDriverLink = async () => {
-    if (!driverLinkVehicleId) {
-      toast.error('Selecione um veículo');
-      return;
-    }
-    setIsLoadingLink(true);
-    setDriverLinkUrl('');
-    try {
-      const { url } = await vehicleApi.getLocationLink(driverLinkVehicleId);
-      setDriverLinkUrl(url);
-      toast.success('Link copiado para a área de transferência');
-      if (url && navigator.clipboard?.writeText) navigator.clipboard.writeText(url);
-    } catch (err: any) {
-      toast.error(err?.message || 'Erro ao obter link');
-    } finally {
-      setIsLoadingLink(false);
-    }
-  };
-
-  const handleCopyDriverLink = () => {
-    if (!driverLinkUrl) return;
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(driverLinkUrl);
-      toast.success('Link copiado');
-    }
-  };
 
   const handleSendMyLocation = async () => {
     if (!testVehicleId) {
@@ -149,6 +119,12 @@ export const MapSidebar: React.FC<MapSidebarProps> = ({
 
   return (
     <div className="w-80 bg-white border-r border-gray-200 flex flex-col z-10 shadow-lg flex-shrink-0">
+      {/* Title */}
+      <div className="px-4 pt-4 pb-3 border-b border-gray-200">
+        <h1 className="text-lg font-semibold text-gray-900">Mapa da Frota</h1>
+        <p className="text-xs text-gray-500 mt-0.5">Localização dos veículos em tempo real.</p>
+      </div>
+
       {/* Search & Filters */}
       <div className="p-4 border-b border-gray-200">
         <div className="relative">
@@ -230,57 +206,8 @@ export const MapSidebar: React.FC<MapSidebarProps> = ({
         )}
       </div>
 
-      {/* Link para motorista */}
-      <div className="p-4 border-b border-gray-200 bg-blue-50/50">
-        <h3 className="text-sm font-semibold text-gray-800 flex items-center gap-2 mb-2">
-          <Link2 className="w-4 h-4 text-blue-600" />
-          Link para motorista
-        </h3>
-        <p className="text-xs text-gray-600 mb-3">
-          Gere um link único para o motorista enviar a localização sem precisar acessar o sistema.
-        </p>
-        <select
-          value={driverLinkVehicleId}
-          onChange={(e) => { setDriverLinkVehicleId(e.target.value); setDriverLinkUrl(''); }}
-          className="w-full mb-2 px-3 py-2 border border-gray-200 rounded-md text-sm bg-white text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-        >
-          <option value="">Selecione o veículo</option>
-          {vehicles.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.plate} – {v.brand} {v.model}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          onClick={handleGetDriverLink}
-          disabled={isLoadingLink || !driverLinkVehicleId}
-          className="w-full py-2 px-3 rounded-md text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {isLoadingLink ? 'Gerando...' : 'Obter link e copiar'}
-        </button>
-        {driverLinkUrl && (
-          <div className="mt-3 flex gap-2">
-            <input
-              type="text"
-              readOnly
-              value={driverLinkUrl}
-              className="flex-1 min-w-0 px-2 py-1.5 text-xs border border-gray-200 rounded bg-white text-gray-700"
-            />
-            <button
-              type="button"
-              onClick={handleCopyDriverLink}
-              className="p-1.5 rounded border border-gray-200 bg-white hover:bg-gray-50 text-gray-600"
-              title="Copiar"
-            >
-              <Copy className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Vehicle List */}
-      <div className="flex-1 overflow-y-auto p-2 space-y-2">
+      {/* Vehicle List - pr-4 reserva espaço para a scrollbar não sobrepor o conteúdo */}
+      <div className="flex-1 overflow-y-auto p-2 pr-4 space-y-2">
         {filteredVehicles.length === 0 ? (
           <div className="text-center py-12 text-gray-400">
             <Truck className="w-10 h-10 mx-auto mb-2 opacity-30" />

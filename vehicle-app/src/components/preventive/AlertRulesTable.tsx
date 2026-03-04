@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { PreventivePlan } from '@/types/vehicle';
 import { Pencil, Trash2, Wrench } from 'lucide-react';
 import { differenceInDays } from 'date-fns';
+
+type RuleTypeFilter = 'all' | 'km' | 'time' | 'both';
 
 interface AlertRulesTableProps {
   plans: PreventivePlan[];
@@ -76,6 +78,8 @@ export const AlertRulesTable: React.FC<AlertRulesTableProps> = ({
   onEdit,
   onDelete,
 }) => {
+  const [typeFilter, setTypeFilter] = useState<RuleTypeFilter>('all');
+
   if (plans.length === 0) {
     return (
       <div className="bg-white rounded-xl border border-gray-200 p-10 text-center">
@@ -88,10 +92,41 @@ export const AlertRulesTable: React.FC<AlertRulesTableProps> = ({
     );
   }
 
+  const filteredPlans =
+    typeFilter === 'all'
+      ? plans
+      : typeFilter === 'km'
+        ? plans.filter((p) => p.intervalKm != null && p.intervalMonths == null)
+        : typeFilter === 'time'
+          ? plans.filter((p) => p.intervalMonths != null && p.intervalKm == null)
+          : plans.filter((p) => p.intervalKm != null && p.intervalMonths != null);
+
   return (
     <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-      <div className="px-5 py-3 border-b border-gray-100 bg-gray-50">
+      <div className="px-5 py-3 border-b border-gray-100 bg-gray-50 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-gray-700">Regras de Manutenção</h2>
+        <div className="flex gap-1">
+          {(['all', 'km', 'time', 'both'] as RuleTypeFilter[]).map((key) => {
+            const label =
+              key === 'all' ? 'Todas' :
+              key === 'km' ? 'Por KM' :
+              key === 'time' ? 'Por tempo' : 'KM e Tempo';
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTypeFilter(key)}
+                className={`text-[11px] font-medium px-2 py-1 rounded transition-colors ${
+                  typeFilter === key
+                    ? 'bg-gray-900 text-white'
+                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full">
@@ -105,7 +140,14 @@ export const AlertRulesTable: React.FC<AlertRulesTableProps> = ({
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {plans.map((plan) => {
+            {filteredPlans.length === 0 && (
+              <tr>
+                <td colSpan={5} className="py-8 text-center text-sm text-gray-400">
+                  Nenhuma regra encontrada para este filtro.
+                </td>
+              </tr>
+            )}
+            {filteredPlans.map((plan) => {
               const pct = calcProgress(plan);
               const barColor = progressColor(pct);
               return (

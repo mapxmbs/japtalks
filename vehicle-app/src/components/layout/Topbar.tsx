@@ -1,7 +1,9 @@
 import { LogOut } from 'lucide-react';
 import { redirectTo } from '@japhub/shared';
 import toast from 'react-hot-toast';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '../ui/Button';
+import { NotificationPanel } from './NotificationPanel';
 
 interface TopbarProps {
   user?: {
@@ -15,6 +17,7 @@ interface TopbarProps {
 }
 
 export const Topbar = ({ user, title, subtitle }: TopbarProps) => {
+  const navigate = useNavigate();
   const handleLogout = async () => {
     await (async () => {
       localStorage.removeItem('japhub_token');
@@ -35,7 +38,7 @@ export const Topbar = ({ user, title, subtitle }: TopbarProps) => {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 backdrop-blur-md shadow-sm">
+    <header className="sticky top-0 z-[1100] border-b border-neutral-200 bg-white/95 backdrop-blur-md shadow-sm">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 px-4 sm:px-6 md:px-8 lg:px-10 py-3 sm:py-4">
         <div className="space-y-1 min-w-0 flex-1">
           <h2 className="font-sans text-xl sm:text-2xl md:text-3xl font-semibold text-japhub-black truncate">
@@ -48,6 +51,7 @@ export const Topbar = ({ user, title, subtitle }: TopbarProps) => {
           )}
         </div>
         <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+          <NotificationPanel onNavigate={(path) => navigate(path)} />
           <div className="flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3 py-1.5 shadow-sm">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-japhub-gray-dark font-semibold uppercase text-white text-xs flex-shrink-0">
               {user?.picture ? (

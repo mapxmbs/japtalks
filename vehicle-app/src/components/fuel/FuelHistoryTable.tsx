@@ -1,33 +1,26 @@
 import React, { useState, useMemo } from 'react';
-import { Search, Fuel, Truck, ChevronLeft, ChevronRight, MoreVertical } from 'lucide-react';
+import { Search, Fuel, Truck, ChevronLeft, ChevronRight, Paperclip, User, Trash2 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
-
-interface FuelEntryRow {
-  id: string;
-  refuelDate: string;
-  liters: number;
-  amount: number;
-  odometerKm?: number;
-  stationName?: string;
-  gasStationName?: string;
-  vehicle?: { plate: string; brand: string; model: string };
-  source?: 'manual' | 'veloe';
-  fuelType?: string;
-  veloeStatus?: 'APROVADA' | 'NEGADA';
-}
+import { FuelEntryAttachmentsModal } from './FuelEntryAttachmentsModal';
+import { vehicleApi } from '@/services/vehicleApi';
+import type { FuelEntry } from '@/types/vehicle';
 
 interface FuelHistoryTableProps {
-  entries: FuelEntryRow[];
+  entries: FuelEntry[];
   loading: boolean;
+  /** Chamado após excluir um registro (para o parent atualizar a lista) */
+  onEntryDeleted?: () => void;
 }
 
 const ITEMS_PER_PAGE = 10;
 
-export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loading }) => {
+export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loading, onEntryDeleted }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [attachmentsEntry, setAttachmentsEntry] = useState<FuelEntry | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     if (!searchTerm.trim()) return entries;
@@ -50,7 +43,7 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
   const formatCurrency = (value: number) =>
     value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-  const stationLabel = (entry: FuelEntryRow) =>
+  const stationLabel = (entry: FuelEntry) =>
     entry.gasStationName ?? entry.stationName ?? '-';
 
   if (loading) {
@@ -109,7 +102,9 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                 <th className="px-5 py-3.5 text-center">Valor (R$)</th>
                 <th className="px-5 py-3.5 text-center">KM Atual</th>
                 <th className="px-5 py-3.5">Posto / Fonte</th>
-                <th className="px-5 py-3.5 w-10"></th>
+                <th className="px-5 py-3.5">Cadastrado por</th>
+                <th className="px-5 py-3.5 text-center w-24">Anexos</th>
+                <th className="px-3 py-3.5 text-center w-12">Excluir</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -117,9 +112,12 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                 <tr key={entry.id} className="hover:bg-gray-50 transition">
                   <td className="px-5 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900">
-                      {format(new Date(entry.refuelDate), 'dd MMM, HH:mm')}
+                      {format(new Date(entry.refuelDate), 'dd MMM')}
+                      {entry.createdAt
+                        ? `, ${format(new Date(entry.createdAt), 'HH:mm')}`
+                        : `, ${format(new Date(entry.refuelDate), 'HH:mm')}`}
                     </div>
-                    <div className="flex items-center gap-1.5 mt-0.5">
+                    <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                       {entry.source === 'veloe' ? (
                         <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-100 text-indigo-700">
                           Veloe
@@ -172,15 +170,51 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                       </span>
                     )}
                   </td>
-                  <td className="px-5 py-4 whitespace-nowrap text-right">
+                  <td className="px-5 py-4 whitespace-nowrap">
+                    {entry.createdByUser?.name ? (
+                      <span className="inline-flex items-center gap-1.5 text-sm text-gray-700">
+                        <User className="w-4 h-4 text-gray-400" />
+                        {entry.createdByUser.name}
+                      </span>
+                    ) : (
+                      <span className="text-sm text-gray-400">—</span>
+                    )}
+                  </td>
+                  <td className="px-5 py-4 whitespace-nowrap text-center">
                     <button
-                      onClick={() => {
-                        toast.success(`Ações para abastecimento de ${entry.vehicle?.plate ?? 'veículo'}`);
-                      }}
-                      className="text-gray-400 hover:text-green-600 transition p-1 rounded"
-                      title="Mais opções"
+                      type="button"
+                      onClick={() => setAttachmentsEntry(entry)}
+                      className="inline-flex items-center gap-1.5 px-2 py-1.5 text-sm font-medium text-gray-600 hover:text-green-600 hover:bg-gray-50 rounded-lg transition"
+                      title="Ver e anexar documentos"
                     >
-                      <MoreVertical className="w-4 h-4" />
+                      <Paperclip className="w-4 h-4" />
+                      Anexos
+                    </button>
+                  </td>
+                  <td className="px-3 py-4 whitespace-nowrap text-center">
+                    <button
+                      type="button"
+                      disabled={deletingId === entry.id}
+                      onClick={() => {
+                        if (!window.confirm('Excluir este abastecimento? Os anexos também serão removidos. Esta ação não pode ser desfeita.')) return;
+                        setDeletingId(entry.id);
+                        vehicleApi
+                          .deleteFuelEntry(entry.id)
+                          .then(() => {
+                            toast.success('Abastecimento excluído.');
+                            onEntryDeleted?.();
+                          })
+                          .catch((e: Error) => toast.error(e?.message || 'Erro ao excluir'))
+                          .finally(() => setDeletingId(null));
+                      }}
+                      className="inline-flex items-center justify-center p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition disabled:opacity-50"
+                      title="Excluir abastecimento"
+                    >
+                      {deletingId === entry.id ? (
+                        <span className="inline-block w-3.5 h-3.5 animate-spin rounded-full border-2 border-gray-300 border-t-red-500" />
+                      ) : (
+                        <Trash2 className="w-3.5 h-3.5" />
+                      )}
                     </button>
                   </td>
                 </tr>
@@ -215,6 +249,13 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
           </div>
         </div>
       )}
+
+      <FuelEntryAttachmentsModal
+        isOpen={!!attachmentsEntry}
+        onClose={() => setAttachmentsEntry(null)}
+        fuelEntryId={attachmentsEntry?.id ?? null}
+        entryLabel={attachmentsEntry ? `${format(new Date(attachmentsEntry.refuelDate), 'dd/MM')} · ${attachmentsEntry.vehicle?.plate ?? '-'}` : undefined}
+      />
     </div>
   );
 };

@@ -2,10 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Vehicle, Maintenance } from '@/types/vehicle';
 import { Modal } from '@/components/ui/Modal';
-import { Truck, Shield, AlertCircle, Paperclip, Upload, Download, Trash2, Eye } from 'lucide-react';
+import { Truck, Shield, AlertCircle, Paperclip, Upload, Download, Trash2, Eye, Camera } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
-import { calculateHealth, getHealthColor } from './FleetVehicleCard';
 import { vehicleApi } from '@/services/vehicleApi';
 
 type AttachmentItem = { id: string; originalName: string; mimeType: string; size: number; createdAt: string };
@@ -28,6 +27,8 @@ interface VehicleDetailModalProps {
   lastMaintenance?: Maintenance | null;
   isOpen: boolean;
   onClose: () => void;
+  /** Chamado quando a foto de perfil é alterada (para atualizar a lista no parent) */
+  onVehicleUpdated?: (vehicle: Vehicle) => void;
 }
 
 export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
@@ -35,7 +36,29 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
   lastMaintenance,
   isOpen,
   onClose,
+  onVehicleUpdated,
 }) => {
+  const [displayVehicle, setDisplayVehicle] = useState<Vehicle | null>(vehicle);
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState<string | null>(null);
+  const [uploadingProfilePhoto, setUploadingProfilePhoto] = useState(false);
+  const profilePhotoInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setDisplayVehicle(vehicle);
+  }, [vehicle]);
+
+  useEffect(() => {
+    if (!displayVehicle?.profilePhotoId) {
+      setProfilePhotoUrl(null);
+      return;
+    }
+    let cancelled = false;
+    vehicleApi.getSignedUrl(displayVehicle.profilePhotoId).then((url) => {
+      if (!cancelled && url) setProfilePhotoUrl(url);
+    }).catch(() => { if (!cancelled) setProfilePhotoUrl(null); });
+    return () => { cancelled = true; };
+  }, [displayVehicle?.profilePhotoId]);
+
   const [activeWarranties, setActiveWarranties] = useState<Array<{
     id: string;
     warrantyType: 'service' | 'part';
@@ -89,9 +112,7 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
 
   if (!vehicle?.id) return null;
 
-  const statusConfig = getStatusConfig(vehicle.status);
-  const health = calculateHealth(vehicle, lastMaintenance ?? undefined);
-  const healthColor = health !== null ? getHealthColor(health) : 'bg-gray-300';
+  const statusConfig = getStatusConfig(displayVehicle?.status ?? vehicle.status);
   const lastRevisionText = lastMaintenance?.date
     ? format(new Date(lastMaintenance.date), 'dd/MM/yyyy')
     : 'N/A';
@@ -114,8 +135,50 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} title="Detalhes do veículo" size="lg">
       <div className="space-y-6">
         <div className="flex items-start gap-4">
-          <div className="w-14 h-14 bg-gray-100 rounded-lg flex items-center justify-center text-gray-600 shrink-0">
-            <Truck className="w-7 h-7" />
+          <div className="relative shrink-0">
+            <div className="w-20 h-20 min-w-[5rem] min-h-[5rem] bg-gray-100 rounded-lg flex items-center justify-center text-gray-500 overflow-hidden border border-gray-200 relative shrink-0">
+              {profilePhotoUrl ? (
+                <img
+                  src={profilePhotoUrl}
+                  alt=""
+                  className="absolute inset-0 w-full h-full object-cover object-center"
+                />
+              ) : (
+                <Camera className="w-9 h-9 shrink-0" aria-hidden />
+              )}
+            </div>
+            <input
+              ref={profilePhotoInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file || !vehicle?.id) return;
+                setUploadingProfilePhoto(true);
+                vehicleApi
+                  .uploadVehicleProfilePhoto(vehicle.id, file)
+                  .then((updated) => {
+                    setDisplayVehicle(updated);
+                    onVehicleUpdated?.(updated);
+                    toast.success('Foto atualizada.');
+                  })
+                  .catch((err: Error) => toast.error(err?.message || 'Erro ao enviar foto'))
+                  .finally(() => {
+                    setUploadingProfilePhoto(false);
+                    e.target.value = '';
+                  });
+              }}
+            />
+            <button
+              type="button"
+              disabled={uploadingProfilePhoto}
+              onClick={() => profilePhotoInputRef.current?.click()}
+              className="absolute -bottom-1 -right-1 p-1.5 bg-green-600 text-white rounded-full shadow hover:bg-green-700 transition disabled:opacity-50"
+              title={displayVehicle?.profilePhotoId ? 'Trocar foto' : 'Enviar foto'}
+            >
+              <Upload className="w-4 h-4" />
+            </button>
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="text-xl font-bold text-gray-900">{vehicle.plate}</h3>
@@ -127,6 +190,9 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
             >
               {statusConfig.label}
             </span>
+            <p className="text-xs text-gray-500 mt-2">
+              {displayVehicle?.profilePhotoId ? 'Clique no ícone verde para trocar a foto.' : 'Clique no ícone verde para enviar uma foto do veículo.'}
+            </p>
           </div>
         </div>
 
@@ -153,23 +219,12 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
               <div className="font-semibold text-gray-900">{vehicle.department.name}</div>
             </div>
           ) : null}
-        </div>
-
-        <div>
-          <div className="text-sm font-medium text-gray-700 mb-2">Saúde do veículo</div>
-          {health !== null ? (
-            <>
-              <div className="w-full bg-gray-200 rounded-full h-2 mb-1">
-                <div
-                  className={`${healthColor} h-2 rounded-full transition-all`}
-                  style={{ width: `${health}%` }}
-                />
-              </div>
-              <div className="text-sm text-gray-500">{health}%</div>
-            </>
-          ) : (
-            <div className="text-sm text-gray-400">N/A</div>
-          )}
+          {vehicle.createdByUser?.name ? (
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <div className="text-xs text-gray-500 mb-1">Cadastrado por</div>
+              <div className="font-semibold text-gray-900">{vehicle.createdByUser.name}</div>
+            </div>
+          ) : null}
         </div>
 
         {vehicle.notes ? (

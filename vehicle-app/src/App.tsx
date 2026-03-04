@@ -15,6 +15,9 @@ const VehicleMaintenance = lazy(() => import('./pages/VehicleMaintenance').then(
 const JapFleetPreventivePage = lazy(() => import('./pages/JapFleetPreventivePage').then((m) => ({ default: m.JapFleetPreventivePage })));
 const JapFleetFuelPage = lazy(() => import('./pages/JapFleetFuelPage').then((m) => ({ default: m.JapFleetFuelPage })));
 const JapFleetMapPage = lazy(() => import('./pages/JapFleetMapPage').then((m) => ({ default: m.JapFleetMapPage })));
+const JapFleetChecklistPage = lazy(() => import('./pages/JapFleetChecklistPage').then((m) => ({ default: m.JapFleetChecklistPage })));
+const JapFleetChecklistDetailPage = lazy(() => import('./pages/JapFleetChecklistDetailPage').then((m) => ({ default: m.JapFleetChecklistDetailPage })));
+const JapFleetReportsPage = lazy(() => import('./pages/JapFleetReportsPage').then((m) => ({ default: m.JapFleetReportsPage })));
 
 const ScrollToTop = () => {
   const { pathname } = useLocation();
@@ -68,6 +71,9 @@ const App = () => {
                 <Route path="/japfleet/preventive" element={<JapFleetPreventivePage />} />
                 <Route path="/japfleet/fuel" element={<JapFleetFuelPage />} />
                 <Route path="/japfleet/map" element={<JapFleetMapPage />} />
+                <Route path="/japfleet/checklist" element={<JapFleetChecklistPage />} />
+                <Route path="/japfleet/checklist/:id" element={<JapFleetChecklistDetailPage />} />
+                <Route path="/japfleet/reports" element={<JapFleetReportsPage />} />
                 <Route path="/japdistribution" element={<ComingSoonPage />} />
                 <Route path="/japdock" element={<ComingSoonPage />} />
                 <Route path="/japload" element={<ComingSoonPage />} />

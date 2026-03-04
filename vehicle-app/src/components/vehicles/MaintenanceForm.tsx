@@ -13,10 +13,12 @@ const VALUE_OTHER = '__new__'
 interface MaintenanceFormProps {
   isOpen: boolean
   onClose: () => void
-  /** Ao registrar, pode retornar a manutenção criada para anexar documentos. */
-  onSubmit: (data: MaintenanceFormData) => void | Promise<void | Maintenance>
+  /** Ao registrar retorna a manutenção; ao editar recebe (data, existingId). */
+  onSubmit: (data: MaintenanceFormData, existingId?: string) => void | Promise<void | Maintenance>
   vehicles: Vehicle[]
   selectedVehicleId?: string
+  /** Quando preenchido, abre em modo edição (título "Editar Manutenção" e submit chama update). */
+  initialMaintenance?: Maintenance | null
 }
 
 export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
@@ -25,6 +27,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
   onSubmit,
   vehicles,
   selectedVehicleId,
+  initialMaintenance,
 }) => {
   const {
     register,
@@ -79,6 +82,32 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
         .finally(() => setServicesLoading(false))
     }
   }, [isOpen])
+
+  useEffect(() => {
+    if (isOpen && initialMaintenance) {
+      const d = initialMaintenance.date ? new Date(initialMaintenance.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]
+      reset({
+        vehicleId: initialMaintenance.vehicleId,
+        date: d,
+        mileage: initialMaintenance.mileage ?? 0,
+        type: initialMaintenance.type,
+        description: initialMaintenance.description ?? '',
+        serviceProvider: initialMaintenance.serviceProvider ?? '',
+        totalCost: initialMaintenance.totalCost ?? 0,
+        warrantyMonths: 0,
+        parts: [],
+      })
+      setParts(initialMaintenance.parts?.map((p) => ({
+        name: p.name,
+        partNumber: p.partNumber ?? '',
+        quantity: p.quantity,
+        unitPrice: p.unitPrice,
+        totalPrice: p.totalPrice,
+        warrantyMonths: p.warrantyMonths ?? 0,
+      })) ?? [])
+      if (initialMaintenance.serviceProvider) setServiceSelectValue(initialMaintenance.serviceProvider)
+    }
+  }, [isOpen, initialMaintenance, reset])
 
   const addPart = () => {
     setParts([
@@ -170,9 +199,10 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
     }
 
     try {
-      const created = await onSubmit(data)
-      const maintenanceId = created && typeof created === 'object' && 'id' in created ? created.id : null
-      if (maintenanceId && pendingFiles.length > 0) {
+      const existingId = initialMaintenance?.id
+      const result = await onSubmit(data, existingId)
+      const maintenanceId = result && typeof result === 'object' && 'id' in result ? result.id : initialMaintenance?.id ?? null
+      if (maintenanceId && pendingFiles.length > 0 && !existingId) {
         let uploaded = 0
         for (const file of pendingFiles) {
           try {
@@ -191,6 +221,8 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
         if (uploaded === 0 && pendingFiles.length > 0) {
           toast.success('Manutenção registrada. Nenhum documento foi anexado (erro no envio).')
         }
+      } else if (existingId) {
+        toast.success('Manutenção atualizada com sucesso!')
       } else {
         toast.success('Manutenção registrada com sucesso!')
       }
@@ -222,7 +254,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="Registrar Manutenção" size="xl">
+    <Modal isOpen={isOpen} onClose={handleClose} title={initialMaintenance ? 'Editar Manutenção' : 'Registrar Manutenção'} size="xl">
       <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-6">
         {/* Veículo */}
         <div>

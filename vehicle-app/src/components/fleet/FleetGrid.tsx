@@ -6,6 +6,8 @@ import { Truck } from 'lucide-react';
 interface FleetGridProps {
   vehicles: Vehicle[];
   maintenanceMap: Map<string, Maintenance>;
+  /** Mapa vehicleId -> custo de combustível no mês */
+  fuelByVehicleMap?: Map<string, number>;
   searchTerm: string;
   statusFilter: string;
   onEditVehicle?: (vehicle: Vehicle) => void;
@@ -20,6 +22,7 @@ const ITEMS_PER_PAGE = 6;
 export const FleetGrid: React.FC<FleetGridProps> = ({
   vehicles,
   maintenanceMap,
+  fuelByVehicleMap,
   searchTerm,
   statusFilter,
   onEditVehicle,
@@ -123,6 +126,7 @@ export const FleetGrid: React.FC<FleetGridProps> = ({
             key={vehicle.id}
             vehicle={vehicle}
             lastMaintenance={maintenanceMap.get(vehicle.id)}
+            monthlyFuelCost={fuelByVehicleMap?.get(vehicle.id)}
             onEdit={onEditVehicle ? () => onEditVehicle(vehicle) : undefined}
             onViewDetails={onViewDetails ? () => onViewDetails(vehicle) : undefined}
             onNewLog={onNewLog ? () => onNewLog(vehicle) : undefined}

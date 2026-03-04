@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import { MaintenanceKpiCards } from '@/components/maintenance/MaintenanceKpiCards';
 import { MaintenanceTable } from '@/components/maintenance/MaintenanceTable';
 import { MaintenanceAnalytics } from '@/components/maintenance/MaintenanceAnalytics';
 import { MaintenanceForm } from '@/components/vehicles/MaintenanceForm';
+import { FilterBar } from '@/components/ui/FilterBar';
 import { Button } from '@/components/ui/Button';
 import { Plus, Search } from 'lucide-react';
 import { Vehicle, Maintenance, MaintenanceFormData } from '@/types/vehicle';
@@ -18,19 +20,50 @@ interface VehicleMaintenanceProps {
   };
 }
 
+type SourceTab = 'registered' | 'requested';
+type MaintenanceTypeFilter = 'all' | 'preventive' | 'corrective' | 'inspection' | 'other';
+
 export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) => {
+  const location = useLocation();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [maintenances, setMaintenances] = useState<Maintenance[]>([]);
+  const [sourceTab, setSourceTab] = useState<SourceTab>(() =>
+    (location.state as { openTab?: SourceTab } | null)?.openTab === 'requested' ? 'requested' : 'registered'
+  );
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingMaintenance, setEditingMaintenance] = useState<Maintenance | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
-  const loadData = async () => {
+  // Filter state — inicializa já com "Este mês" para evitar flash de "Personalizado"
+  const [filterVehicleId, setFilterVehicleId] = useState('');
+  const [filterFrom, setFilterFrom] = useState(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10);
+  });
+  const [filterTo, setFilterTo] = useState(() => new Date().toISOString().slice(0, 10));
+  const [filterType, setFilterType] = useState<MaintenanceTypeFilter>('all');
+
+  useEffect(() => {
+    const openTab = (location.state as { openTab?: SourceTab } | null)?.openTab;
+    if (openTab === 'requested') setSourceTab('requested');
+  }, [location.state]);
+
+  const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
+      const maintenanceParams: Parameters<typeof vehicleApi.listMaintenances>[0] = {
+        limit: 100,
+        sourceType: sourceTab,
+      };
+      if (filterVehicleId) maintenanceParams.vehicleId = filterVehicleId;
+      if (filterType !== 'all') maintenanceParams.maintenanceType = filterType;
+      if (filterFrom) maintenanceParams.startDate = filterFrom;
+      if (filterTo) maintenanceParams.endDate = filterTo;
+
       const [vehiclesList, maintenancesList] = await Promise.all([
         vehicleApi.listVehicles({ limit: 500 }),
-        vehicleApi.listMaintenances({ limit: 500 }),
+        vehicleApi.listMaintenances(maintenanceParams),
       ]);
       setVehicles(vehiclesList);
       setMaintenances(maintenancesList);
@@ -41,15 +74,41 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [sourceTab, filterVehicleId, filterFrom, filterTo, filterType]);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
-  const handleSubmitMaintenance = async (data: MaintenanceFormData) => {
-    const newMaintenance = await vehicleApi.createMaintenance(data);
-    setMaintenances([newMaintenance, ...maintenances]);
+  const hasActiveFilters =
+    filterVehicleId !== '' ||
+    filterFrom !== '' ||
+    filterTo !== '' ||
+    filterType !== 'all';
+
+  const handleClearFilters = () => {
+    setFilterVehicleId('');
+    setFilterType('all');
+    const d = new Date();
+    setFilterFrom(new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10));
+    setFilterTo(d.toISOString().slice(0, 10));
+  };
+
+  const handleSubmitMaintenance = async (data: MaintenanceFormData, existingId?: string) => {
+    const maintenance = existingId
+      ? await vehicleApi.updateMaintenance(existingId, {
+          description: data.description,
+          serviceProvider: data.serviceProvider,
+          totalCost: data.totalCost,
+          mileageAtService: data.mileage,
+          completedDate: data.date,
+        })
+      : await vehicleApi.createMaintenance(data);
+    setMaintenances((prev) => {
+      const exists = prev.some((m) => m.id === maintenance.id);
+      if (exists) return prev.map((m) => (m.id === maintenance.id ? maintenance : m));
+      return [maintenance, ...prev];
+    });
     setVehicles(
       vehicles.map((v) =>
         v.id === data.vehicleId
@@ -57,19 +116,12 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
           : v
       )
     );
-    return newMaintenance;
+    setEditingMaintenance(null);
+    return maintenance;
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-japhub-gray-dark mx-auto"></div>
-          <p className="mt-4 text-japhub-gray-medium">Carregando...</p>
-        </div>
-      </div>
-    );
-  }
+  const selectClass =
+    'border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer';
 
   return (
     <div className="max-w-7xl mx-auto space-y-8">
@@ -89,6 +141,70 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
           Registrar Manutenção
         </Button>
       </div>
+
+      {/* Tabs: Registradas | Solicitadas */}
+      <div className="border-b border-gray-200">
+        <nav className="flex gap-1">
+          <button
+            type="button"
+            onClick={() => setSourceTab('registered')}
+            className={`px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 transition-colors ${
+              sourceTab === 'registered'
+                ? 'border-green-500 text-green-600 bg-white'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            Registradas
+          </button>
+          <button
+            type="button"
+            onClick={() => setSourceTab('requested')}
+            className={`px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 transition-colors ${
+              sourceTab === 'requested'
+                ? 'border-green-500 text-green-600 bg-white'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            Solicitadas
+          </button>
+        </nav>
+      </div>
+
+      {/* Filter Bar: padrão "Este mês" em ambas as abas */}
+      <FilterBar
+        period={{ from: filterFrom, to: filterTo }}
+        onPeriodChange={(from, to) => { setFilterFrom(from); setFilterTo(to); }}
+        defaultPreset="month"
+        hasActiveFilters={hasActiveFilters}
+        onClearFilters={handleClearFilters}
+        extraFilters={
+          <>
+            <select
+              value={filterVehicleId}
+              onChange={(e) => setFilterVehicleId(e.target.value)}
+              className={selectClass}
+            >
+              <option value="">Todos os veículos</option>
+              {vehicles.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.plate} — {v.brand} {v.model}
+                </option>
+              ))}
+            </select>
+            <select
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value as MaintenanceTypeFilter)}
+              className={selectClass}
+            >
+              <option value="all">Todos os tipos</option>
+              <option value="preventive">Preventiva</option>
+              <option value="corrective">Corretiva</option>
+              <option value="inspection">Inspeção</option>
+              <option value="other">Outra</option>
+            </select>
+          </>
+        }
+      />
 
       {/* Search */}
       <div className="relative">
@@ -110,6 +226,32 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
         maintenances={maintenances}
         vehicles={vehicles}
         searchTerm={searchTerm}
+        loading={isLoading}
+        showRequestedActions={sourceTab === 'requested'}
+        allowEdit={sourceTab === 'registered'}
+        onEdit={(m) => {
+          setEditingMaintenance(m);
+          setIsFormOpen(true);
+        }}
+        onApprove={async (id) => {
+          try {
+            await vehicleApi.approveMaintenance(id);
+            toast.success('Manutenção aprovada. Agora está em Registradas e pode ser editada.');
+            setSourceTab('registered');
+          } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Erro ao aprovar manutenção');
+          }
+        }}
+        onReject={async (id) => {
+          try {
+            await vehicleApi.rejectMaintenance(id);
+            toast.success('Manutenção rejeitada.');
+            loadData();
+          } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Erro ao rejeitar manutenção');
+          }
+        }}
+        onMaintenanceDeleted={loadData}
       />
 
       {/* Analytics Cards */}
@@ -118,9 +260,10 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
       {/* Maintenance Form Modal */}
       <MaintenanceForm
         isOpen={isFormOpen}
-        onClose={() => setIsFormOpen(false)}
+        onClose={() => { setIsFormOpen(false); setEditingMaintenance(null); }}
         onSubmit={handleSubmitMaintenance}
         vehicles={vehicles}
+        initialMaintenance={editingMaintenance}
       />
     </div>
   );

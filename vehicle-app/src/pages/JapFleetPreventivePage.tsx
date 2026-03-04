@@ -12,7 +12,7 @@ import { GeneralRuleForm } from '../components/preventive/GeneralRuleForm';
 import { ManageServicesModal } from '../components/preventive/ManageServicesModal';
 import { vehicleApi } from '../services/vehicleApi';
 import { PreventivePlan, PreventivePlanFormData, PreventiveRule } from '../types/vehicle';
-import { differenceInDays } from 'date-fns';
+import type { Alert } from '../types/vehicle';
 
 interface NextDueItem {
   plan: {
@@ -30,21 +30,12 @@ interface NextDueItem {
   vehicleMileage?: number;
 }
 
-function isPendingAlert(item: NextDueItem): boolean {
-  if (item.dueBy === 'date' && item.nextDueDate) {
-    return differenceInDays(new Date(item.nextDueDate), new Date()) <= 30;
-  }
-  if (item.dueBy === 'km' && item.nextDueKm != null && item.vehicleMileage != null) {
-    return (item.nextDueKm - item.vehicleMileage) <= 2000;
-  }
-  return false;
-}
-
 export const JapFleetPreventivePage: React.FC = () => {
   const [plans, setPlans] = useState<PreventivePlan[]>([]);
   const [generalRules, setGeneralRules] = useState<PreventiveRule[]>([]);
   const [nextDue, setNextDue] = useState<NextDueItem[]>([]);
   const [nextDueError, setNextDueError] = useState(false);
+  const [unresolvedAlerts, setUnresolvedAlerts] = useState<Alert[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<PreventivePlan | null>(null);
@@ -52,19 +43,20 @@ export const JapFleetPreventivePage: React.FC = () => {
   const [isGeneralRuleFormOpen, setIsGeneralRuleFormOpen] = useState(false);
   const [editingGeneralRule, setEditingGeneralRule] = useState<PreventiveRule | null>(null);
   const [isManageServicesOpen, setIsManageServicesOpen] = useState(false);
-  const [applyingRuleId, setApplyingRuleId] = useState<string | null>(null);
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
     try {
       const token = getToken();
-      const [plansData, rulesData, nextDueRes] = await Promise.all([
+      const [plansData, rulesData, nextDueRes, alertsData] = await Promise.all([
         vehicleApi.listPreventivePlans(),
         vehicleApi.listPreventiveRules(),
         fetch(apiUrl.preventivePlans.nextDue(), { headers: { Authorization: `Bearer ${token}` } }),
+        vehicleApi.getAlerts(),
       ]);
       setPlans(plansData);
       setGeneralRules(rulesData);
+      setUnresolvedAlerts(Array.isArray(alertsData) ? alertsData : []);
       setNextDueError(false);
       if (nextDueRes.ok) {
         try {
@@ -105,7 +97,8 @@ export const JapFleetPreventivePage: React.FC = () => {
   }, [plans, searchTerm]);
 
   const activeCount = plans.filter((p) => p.isActive).length;
-  const pendingCount = nextDue.filter(isPendingAlert).length;
+  // Mesma fonte do resumo geral: alertas não resolvidos (VehicleAlert)
+  const pendingCount = unresolvedAlerts.length;
 
   const handleCreate = async (data: PreventivePlanFormData) => {
     try {
@@ -176,36 +169,17 @@ export const JapFleetPreventivePage: React.FC = () => {
     vehicleApi.listPreventiveRules().then(setGeneralRules).catch(() => {});
   }, []);
 
-  const handleApplyRule = async (ruleId: string) => {
-    setApplyingRuleId(ruleId);
-    try {
-      const result = await vehicleApi.applyPreventiveRule(ruleId);
-      if (result.created > 0) {
-        toast.success(`Regra aplicada a ${result.created} veículo(s)`);
-      } else if (result.message) {
-        toast.success(result.message);
-      } else {
-        toast.success('Nenhum plano criado.');
-      }
-      fetchAll();
-    } catch (e: any) {
-      toast.error(e?.message || 'Erro ao aplicar regra');
-    } finally {
-      setApplyingRuleId(null);
-    }
-  };
-
   const handleEditGeneralRule = (rule: PreventiveRule) => {
     setEditingGeneralRule(rule);
     setIsGeneralRuleFormOpen(true);
   };
 
   const handleDeleteGeneralRule = async (rule: PreventiveRule) => {
-    if (!window.confirm(`Excluir a regra "${rule.service?.name ?? 'Serviço'}"?`)) return;
+    if (!window.confirm(`Excluir a regra "${rule.service?.name ?? 'Serviço'}"? Os planos gerados por ela em todos os veículos serão removidos.`)) return;
     try {
       await vehicleApi.deletePreventiveRule(rule.id);
       toast.success('Regra excluída');
-      fetchRules();
+      fetchAll();
     } catch (e: any) {
       toast.error(e?.message || 'Erro ao excluir regra');
     }
@@ -284,10 +258,10 @@ export const JapFleetPreventivePage: React.FC = () => {
             />
           </div>
 
-          {/* General rules */}
+          {/* General rules: única que vale para todos; ao excluir, os planos gerados por ela são removidos */}
           <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
             <div className="px-5 py-3 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-gray-700">Regras gerais</h2>
+              <h2 className="text-sm font-semibold text-gray-700">Regra geral</h2>
               <Button
                 type="button"
                 variant="outline"
@@ -303,7 +277,7 @@ export const JapFleetPreventivePage: React.FC = () => {
             </div>
             <div className="p-4">
               {generalRules.length === 0 ? (
-                <p className="text-sm text-gray-500">Nenhuma regra geral. Crie uma para aplicar o mesmo intervalo a vários veículos.</p>
+                <p className="text-sm text-gray-500">Nenhuma regra geral. Crie uma: ela vale para todos os veículos. Ao excluir, os planos gerados por ela são removidos.</p>
               ) : (
                 <ul className="space-y-2">
                   {generalRules.map((rule) => (
@@ -320,15 +294,6 @@ export const JapFleetPreventivePage: React.FC = () => {
                         </span>
                       </div>
                       <div className="flex items-center gap-1">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleApplyRule(rule.id)}
-                          disabled={applyingRuleId === rule.id}
-                        >
-                          {applyingRuleId === rule.id ? 'Aplicando...' : 'Aplicar a todos'}
-                        </Button>
                         <Button
                           type="button"
                           variant="outline"
@@ -384,7 +349,7 @@ export const JapFleetPreventivePage: React.FC = () => {
           setIsGeneralRuleFormOpen(false);
           setEditingGeneralRule(null);
         }}
-        onSubmit={fetchRules}
+        onSubmit={() => { fetchRules(); fetchAll(); }}
         editingRule={editingGeneralRule}
       />
 

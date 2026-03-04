@@ -13,6 +13,11 @@ export interface Vehicle {
   department?: { id: string; name: string }
   notes?: string
   status: 'active' | 'inactive' | 'maintenance'
+  state?: string
+  city?: string
+  region?: string
+  profilePhotoId?: string | null
+  createdByUser?: { id: string; name: string }
   createdAt: string
   updatedAt: string
 }
@@ -162,6 +167,7 @@ export interface DashboardStats {
   inMaintenance: number
   criticalMaintenance: number
   monthlyMaintenanceExpense: number
+  monthlyFuelExpense?: number
   expenseVariationPercent: number
 }
 
@@ -174,6 +180,32 @@ export interface FuelStats {
   totalVolumeMonth: number
   monthlyChart: Array<{ month: string; amount: number }>
   vehicleRanking: Array<{ vehicleId: string; plate: string; model: string; kmPerLiter: number }>
+}
+
+/** Resumo financeiro para a página de Relatórios (período, totais, distribuição, ranking por veículo). */
+export interface ReportsSummary {
+  period: { from: string; to: string }
+  totalCost: number
+  totalCostChangePercent: number | null
+  avgCostPerKm: number | null
+  activeAlertsCount: number
+  dangerAlertsCount: number
+  maintenanceCount: number
+  monthlyCosts: Array<{ month: string; fuel: number; maintenance: number; total: number }>
+  expenseDistribution: { fuel: number; corrective: number; preventive: number; other: number }
+  vehicleRanking: Array<{
+    vehicleId: string
+    plate: string
+    brand: string
+    model: string
+    year: number
+    totalCost: number
+    fuelCost: number
+    maintenanceCost: number
+    mainProblem: string
+    maintenanceCount: number
+    avgCostPerKm: number | null
+  }>
 }
 
 export interface Alert {
@@ -193,4 +225,147 @@ export interface Alert {
 export interface MonthlyTrend {
   month: string
   total: number
+}
+
+export type GroupType = 'DRIVER' | 'REGION' | 'VEHICLE_TYPE' | 'CUSTOM'
+
+export type ReviewStatus = 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED'
+
+export type ChecklistInspectionType = 'PERIODIC' | 'PRE_DELIVERY' | 'POST_DELIVERY'
+
+export type ChecklistAssignmentStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'OVERDUE'
+
+export interface ChecklistTemplate {
+  id: string
+  name: string
+  description?: string
+  isActive: boolean
+  createdById?: string
+  createdAt: string
+  updatedAt: string
+  sections?: ChecklistSection[]
+}
+
+export interface ChecklistGroup {
+  id: string
+  name: string
+  type: GroupType
+  metadata?: Record<string, unknown>
+  createdAt: string
+  updatedAt: string
+  _count?: { vehicleGroups: number; driverGroups: number }
+}
+
+export interface ChecklistAssignment {
+  id: string
+  templateId: string
+  template?: { id: string; name: string }
+  assignedToId?: string | null
+  groupId?: string | null
+  group?: { id: string; name: string }
+  dueDate?: string | null
+  status: ChecklistAssignmentStatus
+  createdById?: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface VehicleDriver {
+  id: string
+  vehicleId: string
+  driverId: string
+  vehicle?: { id: string; plate: string; brand: string; model: string }
+  driver?: Driver
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Driver {
+  id: string
+  name: string
+  document?: string | null
+  phone?: string | null
+  userId?: string | null
+  state?: string | null
+  city?: string | null
+  region?: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Notification {
+  id: string
+  userId: string
+  title: string
+  message: string
+  type: string
+  isRead: boolean
+  data?: { resourceType?: string; resourceId?: string; actionUrl?: string }
+  createdAt: string
+}
+
+export interface ChecklistTemplateItem {
+  id: string
+  sectionId: string
+  name: string
+  order?: number
+  requiresPhoto: boolean
+  isRequired?: boolean
+  isDefault: boolean
+}
+
+export interface ChecklistSection {
+  id: string
+  name: string
+  order: number
+  isDefault: boolean
+  templateId?: string | null
+  responsibleGroupId?: string | null
+  responsibleGroup?: ChecklistGroup
+  items: ChecklistTemplateItem[]
+}
+
+export interface ChecklistItemResult {
+  id: string
+  executionId: string
+  templateItemId?: string
+  sectionId: string
+  name: string
+  passed: boolean | null
+  description?: string
+  /** URL de preview da foto de defeito (apenas no wizard) */
+  photoUrl?: string
+  /** ID do arquivo da foto de defeito após upload (retornado pela API no detalhe) */
+  evidenceFileId?: string
+}
+
+export interface ChecklistExecutionAttachment {
+  id: string
+  originalName: string
+  mimeType: string
+  createdAt: string
+  /** Legenda: item/ângulo da inspeção (ex.: "Exterior – Frente") */
+  label?: string
+}
+
+export interface ChecklistExecution {
+  id: string
+  vehicleId: string
+  vehicle?: { id?: string; plate: string; brand: string; model: string }
+  driverName?: string
+  startedAt: string
+  finishedAt?: string
+  score: number
+  status: 'in_progress' | 'completed'
+  durationSeconds?: number
+  items: ChecklistItemResult[]
+  notes?: string
+  reviewStatus?: ReviewStatus
+  reviewedAt?: string
+  reviewNotes?: string
+  /** Tipo de inspeção (quando disponível no backend) */
+  inspectionType?: ChecklistInspectionType
+  /** Usuário que realizou a inspeção (quando disponível) */
+  performedByUser?: { id: string; name: string }
+  attachments?: ChecklistExecutionAttachment[]
 }

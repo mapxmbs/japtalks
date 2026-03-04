@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Truck,
   Wrench,
@@ -17,12 +18,14 @@ import toast from 'react-hot-toast';
 interface KpiCardProps {
   label: string;
   value: React.ReactNode;
-  indicator: string;
+  indicator: React.ReactNode;
   indicatorColor: string;
   indicatorIcon: LucideIcon;
   ghostIcon: LucideIcon;
   ghostColor: string;
   loading?: boolean;
+  /** Rota para navegação ao clicar no card */
+  to?: string;
 }
 
 const KpiCard: React.FC<KpiCardProps> = ({
@@ -34,12 +37,22 @@ const KpiCard: React.FC<KpiCardProps> = ({
   ghostIcon: GhostIcon,
   ghostColor,
   loading,
-}) => (
-  <div className="bg-white p-6 rounded-xl shadow-card border border-gray-200 flex flex-col justify-between h-32 relative overflow-hidden">
-    <div className={`absolute right-0 top-0 p-4 opacity-10 ${ghostColor}`}>
-      <GhostIcon className="w-16 h-16" />
+  to,
+}) => {
+  const navigate = useNavigate();
+  const handleClick = to ? () => navigate(to) : undefined;
+  return (
+  <div
+    role={to ? 'button' : undefined}
+    tabIndex={to ? 0 : undefined}
+    onClick={handleClick}
+    onKeyDown={to ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(to); } } : undefined}
+    className={`bg-white p-6 rounded-xl shadow-card border border-gray-200 flex flex-col justify-between h-32 relative overflow-hidden ${to ? 'cursor-pointer hover:shadow-md hover:border-gray-300 transition-shadow transition-colors focus:outline-none focus:ring-2 focus:ring-green-500/30' : ''}`}
+  >
+    <div className={`absolute right-1 top-1 opacity-10 pointer-events-none ${ghostColor}`} aria-hidden>
+      <GhostIcon className="w-10 h-10" />
     </div>
-    <div className="relative z-10">
+    <div className="relative z-10 pr-12">
       <p className="text-sm font-medium text-gray-500">{label}</p>
       {loading ? (
         <div className="h-9 w-20 bg-gray-200 animate-pulse rounded mt-1" />
@@ -50,13 +63,14 @@ const KpiCard: React.FC<KpiCardProps> = ({
     {loading ? (
       <div className="h-4 w-32 bg-gray-100 animate-pulse rounded relative z-10" />
     ) : (
-      <div className={`flex items-center gap-1 text-xs font-medium ${indicatorColor} relative z-10`}>
-        <IndicatorIcon className="w-4 h-4" />
-        <span>{indicator}</span>
+      <div className={`flex items-start gap-2 text-xs font-medium ${indicatorColor} relative z-10 flex-wrap`}>
+        <IndicatorIcon className="w-4 h-4 shrink-0 mt-0.5" />
+        <span className="min-w-0">{indicator}</span>
       </div>
     )}
   </div>
-);
+  );
+};
 
 export const ResumoKpiCards: React.FC = () => {
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -95,6 +109,10 @@ export const ResumoKpiCards: React.FC = () => {
     : 0;
 
   const expenseVar = stats?.expenseVariationPercent ?? 0;
+  const fmtBRL = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const manutExp = stats?.monthlyMaintenanceExpense ?? 0;
+  const combExp = stats?.monthlyFuelExpense ?? 0;
+  const totalExp = manutExp + combExp;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -107,6 +125,7 @@ export const ResumoKpiCards: React.FC = () => {
         ghostIcon={Truck}
         ghostColor="text-gray-800"
         loading={loading}
+        to="/japfleet/fleet"
       />
       <KpiCard
         label="Em Manutenção"
@@ -117,6 +136,7 @@ export const ResumoKpiCards: React.FC = () => {
         ghostIcon={Wrench}
         ghostColor="text-yellow-500"
         loading={loading}
+        to="/japfleet/maintenance"
       />
       <KpiCard
         label="Consumo Médio"
@@ -132,20 +152,29 @@ export const ResumoKpiCards: React.FC = () => {
         ghostIcon={Gauge}
         ghostColor="text-blue-500"
         loading={loading}
+        to="/japfleet/fuel"
       />
       <KpiCard
         label="Gastos Mensais"
-        value={`R$ ${((stats?.monthlyMaintenanceExpense ?? 0) / 1000).toFixed(0)}k`}
+        value={stats?.monthlyFuelExpense != null ? fmtBRL(totalExp) : fmtBRL(manutExp)}
         indicator={
-          expenseVar >= 0
-            ? `+${expenseVar.toFixed(1)}% vs mês anterior`
-            : `${expenseVar.toFixed(1)}% vs mês anterior`
+          stats?.monthlyFuelExpense != null ? (
+            <span className="flex flex-col gap-0.5">
+              <span>Manut.: {fmtBRL(manutExp)}</span>
+              <span>Comb.: {fmtBRL(combExp)}</span>
+            </span>
+          ) : expenseVar >= 0 ? (
+            `+${expenseVar.toFixed(1)}% vs mês anterior`
+          ) : (
+            `${expenseVar.toFixed(1)}% vs mês anterior`
+          )
         }
-        indicatorColor={expenseVar <= 0 ? 'text-green-600' : 'text-red-500'}
-        indicatorIcon={expenseVar <= 0 ? CheckCircle : TrendingDown}
+        indicatorColor={stats?.monthlyFuelExpense != null ? 'text-gray-600' : expenseVar <= 0 ? 'text-green-600' : 'text-red-500'}
+        indicatorIcon={stats?.monthlyFuelExpense != null ? DollarSign : expenseVar <= 0 ? CheckCircle : TrendingDown}
         ghostIcon={DollarSign}
         ghostColor="text-green-500"
         loading={loading}
+        to="/japfleet/maintenance"
       />
     </div>
   );

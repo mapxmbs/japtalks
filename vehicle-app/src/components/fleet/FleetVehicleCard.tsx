@@ -1,11 +1,14 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Vehicle, Maintenance } from '@/types/vehicle';
 import { Truck, FileEdit, Pencil } from 'lucide-react';
 import { format } from 'date-fns';
+import { vehicleApi } from '@/services/vehicleApi';
 
 interface FleetVehicleCardProps {
   vehicle: Vehicle;
   lastMaintenance?: Maintenance;
+  /** Custo de combustível no mês para este veículo. */
+  monthlyFuelCost?: number;
   onEdit?: () => void;
   onViewDetails?: (vehicle: Vehicle) => void;
   onNewLog?: (vehicle: Vehicle) => void;
@@ -24,64 +27,57 @@ const getStatusConfig = (status: Vehicle['status']) => {
   }
 };
 
-/**
- * Calcula saúde do veículo no cliente a partir de vehicle + última manutenção
- * (dados de listVehicles e listMaintenances).
- * Retorna null quando não há dados suficientes (ex.: sem última manutenção válida) → exibir "N/A".
- */
-export const calculateHealth = (vehicle: Vehicle, lastMaintenance?: Maintenance): number | null => {
-  if (vehicle.status === 'inactive') return 50;
-  if (vehicle.status === 'maintenance') return 35;
-
-  if (!lastMaintenance?.date) return null;
-  const dateMs = new Date(lastMaintenance.date).getTime();
-  if (Number.isNaN(dateMs)) return null;
-
-  const daysSinceMaintenance = Math.floor(
-    (Date.now() - dateMs) / (1000 * 60 * 60 * 24)
-  );
-  if (daysSinceMaintenance < 0 || !Number.isFinite(daysSinceMaintenance)) return null;
-
-  if (daysSinceMaintenance <= 30) return 95;
-  if (daysSinceMaintenance <= 90) return 80;
-  if (daysSinceMaintenance <= 180) return 65;
-  if (daysSinceMaintenance <= 365) return 45;
-  return 30;
-};
-
-export const getHealthColor = (health: number): string => {
-  if (health >= 70) return 'bg-green-500';
-  if (health >= 40) return 'bg-yellow-500';
-  return 'bg-red-500';
-};
+const formatCurrency = (value: number) =>
+  value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export const FleetVehicleCard: React.FC<FleetVehicleCardProps> = ({
   vehicle,
   lastMaintenance,
+  monthlyFuelCost,
   onEdit,
   onViewDetails,
   onNewLog,
 }) => {
   const statusConfig = getStatusConfig(vehicle.status);
-  const health = calculateHealth(vehicle, lastMaintenance);
-  const healthColor = health !== null ? getHealthColor(health) : 'bg-gray-300';
-
   const lastRevisionText = lastMaintenance
     ? format(new Date(lastMaintenance.date), 'dd/MM/yyyy')
     : 'N/A';
+
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!vehicle.profilePhotoId) {
+      setProfilePhotoUrl(null);
+      return;
+    }
+    let cancelled = false;
+    vehicleApi.getSignedUrl(vehicle.profilePhotoId).then((url) => {
+      if (!cancelled && url) setProfilePhotoUrl(url);
+    }).catch(() => {
+      if (!cancelled) setProfilePhotoUrl(null);
+    });
+    return () => { cancelled = true; };
+  }, [vehicle.profilePhotoId]);
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 shadow-card hover:shadow-md transition duration-200 flex flex-col">
       <div className="p-5 flex-1">
         {/* Header */}
         <div className="flex justify-between items-start mb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center text-gray-600">
-              <Truck className="w-6 h-6" />
+          <div className="flex items-start gap-3 min-h-0">
+            <div className="w-12 h-12 min-w-[3rem] min-h-[3rem] rounded-lg overflow-hidden shrink-0 relative bg-gray-100 flex items-center justify-center text-gray-600">
+              {profilePhotoUrl ? (
+                <img
+                  src={profilePhotoUrl}
+                  alt=""
+                  className="absolute inset-0 w-full h-full object-cover object-center block"
+                />
+              ) : (
+                <Truck className="w-6 h-6 shrink-0 relative z-10" />
+              )}
             </div>
             <div>
-              <h3 className="text-lg font-bold text-gray-900">{vehicle.plate}</h3>
-              <p className="text-sm text-gray-500">
+              <h3 className="text-lg font-bold text-gray-900 leading-tight">{vehicle.plate}</h3>
+              <p className="text-sm text-gray-500 leading-snug mt-0.5">
                 {vehicle.brand} {vehicle.model} &bull; {vehicle.year}
               </p>
             </div>
@@ -106,27 +102,16 @@ export const FleetVehicleCard: React.FC<FleetVehicleCardProps> = ({
             <div className="text-xs text-gray-500 mb-1">Última Revisão</div>
             <div className="font-semibold text-gray-900">{lastRevisionText}</div>
           </div>
-        </div>
-
-        {/* Health Bar */}
-        <div className="mt-2">
-          {health !== null ? (
-            <>
-              <div className="w-full bg-gray-200 rounded-full h-1.5 mb-1">
-                <div
-                  className={`${healthColor} h-1.5 rounded-full transition-all`}
-                  style={{ width: `${health}%` }}
-                />
-              </div>
-              <div className="flex justify-between text-xs text-gray-500">
-                <span>Saúde do veículo</span>
-                <span>{health}%</span>
-              </div>
-            </>
-          ) : (
-            <div className="flex justify-between text-xs text-gray-500">
-              <span>Saúde do veículo</span>
-              <span className="text-gray-400">N/A</span>
+          <div className="bg-gray-50 p-3 rounded-lg">
+            <div className="text-xs text-gray-500 mb-1">Combustível (mês)</div>
+            <div className="font-semibold text-gray-900">
+              {monthlyFuelCost != null && monthlyFuelCost > 0 ? formatCurrency(monthlyFuelCost) : '–'}
+            </div>
+          </div>
+          {vehicle.createdByUser?.name && (
+            <div className="bg-gray-50 p-3 rounded-lg col-span-2">
+              <div className="text-xs text-gray-500 mb-1">Cadastrado por</div>
+              <div className="font-semibold text-gray-900">{vehicle.createdByUser.name}</div>
             </div>
           )}
         </div>

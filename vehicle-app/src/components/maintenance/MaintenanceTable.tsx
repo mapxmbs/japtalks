@@ -12,6 +12,9 @@ import {
   CheckCircle,
   XCircle,
   Truck,
+  ThumbsUp,
+  ThumbsDown,
+  User,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { MaintenanceDetailModal } from './MaintenanceDetailModal';
@@ -20,6 +23,15 @@ interface MaintenanceTableProps {
   maintenances: Maintenance[];
   vehicles: Vehicle[];
   searchTerm: string;
+  loading?: boolean;
+  showRequestedActions?: boolean;
+  /** Na aba Registradas: permite editar (botão no modal de detalhes) */
+  allowEdit?: boolean;
+  onEdit?: (maintenance: Maintenance) => void;
+  onApprove?: (id: string) => Promise<void>;
+  onReject?: (id: string) => Promise<void>;
+  /** Chamado após excluir uma manutenção (para o parent atualizar a lista) */
+  onMaintenanceDeleted?: () => void;
 }
 
 const ITEMS_PER_PAGE = 4;
@@ -58,16 +70,29 @@ const getTypeBadgeVariant = (type: Maintenance['type']): 'success' | 'error' | '
   }
 };
 
+const APPROVAL_LABELS: Record<string, string> = {
+  PENDING_APPROVAL: 'Aguardando aprovação',
+  APPROVED: 'Aprovada',
+  REJECTED: 'Rejeitada',
+};
+
 export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
   maintenances,
   vehicles,
   searchTerm,
+  loading = false,
+  showRequestedActions = false,
+  allowEdit = false,
+  onEdit,
+  onApprove,
+  onReject,
+  onMaintenanceDeleted,
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
-  const [periodFilter, setPeriodFilter] = useState<'30d' | 'month' | 'year'>('30d');
-  const [typeFilter, setTypeFilter] = useState<string>('all');
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [selectedMaintenanceId, setSelectedMaintenanceId] = useState<string | null>(null);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
 
   const vehicleMap = useMemo(() => {
     const map = new Map<string, Vehicle>();
@@ -78,7 +103,7 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
   const filteredMaintenances = useMemo(() => {
     let filtered = [...maintenances];
 
-    // Filtro de busca (por placa/marca/modelo do veículo)
+    // Filtro de busca local (por placa/marca/modelo do veículo)
     if (searchTerm) {
       const search = searchTerm.toLowerCase();
       filtered = filtered.filter((m) => {
@@ -92,30 +117,11 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
       });
     }
 
-    // Filtro de período
-    const now = new Date();
-    if (periodFilter === '30d') {
-      const thirtyDaysAgo = new Date();
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-      filtered = filtered.filter((m) => new Date(m.date) >= thirtyDaysAgo);
-    } else if (periodFilter === 'month') {
-      filtered = filtered.filter((m) => {
-        const d = new Date(m.date);
-        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-      });
-    }
-    // 'year' = sem filtro de período (mostra tudo do ano/todos)
-
-    // Filtro de tipo
-    if (typeFilter !== 'all') {
-      filtered = filtered.filter((m) => m.type === typeFilter);
-    }
-
     // Ordenar por data descendente
     filtered.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
     return filtered;
-  }, [maintenances, searchTerm, periodFilter, typeFilter, vehicleMap]);
+  }, [maintenances, searchTerm, vehicleMap]);
 
   const totalPages = Math.max(1, Math.ceil(filteredMaintenances.length / ITEMS_PER_PAGE));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -125,17 +131,6 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
   const isWarrantyValid = (warrantyExpiry?: string) => {
     if (!warrantyExpiry) return false;
     return new Date(warrantyExpiry) > new Date();
-  };
-
-  // Reset page when filters change
-  const handlePeriodChange = (value: '30d' | 'month' | 'year') => {
-    setPeriodFilter(value);
-    setCurrentPage(1);
-  };
-
-  const handleTypeChange = (value: string) => {
-    setTypeFilter(value);
-    setCurrentPage(1);
   };
 
   return (
@@ -149,25 +144,6 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
           <h3 className="font-bold text-gray-900">Histórico de Manutenções</h3>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <select
-            value={periodFilter}
-            onChange={(e) => handlePeriodChange(e.target.value as '30d' | 'month' | 'year')}
-            className="bg-white border border-gray-200 text-gray-700 py-2 pl-3 pr-8 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer"
-          >
-            <option value="30d">Últimos 30 dias</option>
-            <option value="month">Este Mês</option>
-            <option value="year">Ano Passado</option>
-          </select>
-          <select
-            value={typeFilter}
-            onChange={(e) => handleTypeChange(e.target.value)}
-            className="bg-white border border-gray-200 text-gray-700 py-2 pl-3 pr-8 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer"
-          >
-            <option value="all">Todos os tipos</option>
-            <option value="preventive">Preventiva</option>
-            <option value="corrective">Corretiva</option>
-            <option value="inspection">Inspeção</option>
-          </select>
           <button
             onClick={() => {
               const headers = ['Data', 'Veículo', 'Tipo', 'Fornecedor', 'Descrição', 'Custo', 'Garantia'];
@@ -209,11 +185,19 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
               <th className="py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                 Veículo
               </th>
+              {showRequestedActions && (
+                <th className="py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  Aprovação
+                </th>
+              )}
               <th className="py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                 Serviço
               </th>
               <th className="py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                 Oficina
+              </th>
+              <th className="py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                Cadastrado por
               </th>
               <th className="py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                 Custo
@@ -227,9 +211,16 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {paginatedItems.length === 0 ? (
+            {loading ? (
               <tr>
-                <td colSpan={7} className="py-12 text-center text-gray-500">
+                <td colSpan={showRequestedActions ? 9 : 8} className="py-12 text-center text-gray-500">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto" />
+                  <p className="mt-3 text-sm">Carregando manutenções...</p>
+                </td>
+              </tr>
+            ) : paginatedItems.length === 0 ? (
+              <tr>
+                <td colSpan={showRequestedActions ? 9 : 8} className="py-12 text-center text-gray-500">
                   <History className="w-10 h-10 mx-auto mb-2 opacity-30" />
                   <p className="text-sm">Nenhuma manutenção encontrada.</p>
                 </td>
@@ -276,12 +267,73 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                       </div>
                     </td>
 
+                    {showRequestedActions && (
+                      <td className="py-4 px-2 align-top" style={{ width: '1%' }}>
+                        <div className="flex flex-col items-start gap-0.5 text-left">
+                          <span className={`text-[11px] font-medium leading-tight whitespace-nowrap ${
+                            maintenance.approvalStatus === 'APPROVED' ? 'text-green-600' :
+                            maintenance.approvalStatus === 'REJECTED' ? 'text-red-600' : 'text-amber-600'
+                          }`}>
+                            {APPROVAL_LABELS[maintenance.approvalStatus ?? 'PENDING_APPROVAL'] ?? '—'}
+                          </span>
+                          {maintenance.approvalStatus === 'PENDING_APPROVAL' && onApprove && onReject && (
+                            <div className="flex items-center gap-0.5 mt-0.5">
+                              <button
+                                type="button"
+                                disabled={!!approvingId || !!rejectingId}
+                                onClick={async () => {
+                                  setApprovingId(maintenance.id);
+                                  try {
+                                    await onApprove(maintenance.id);
+                                  } finally {
+                                    setApprovingId(null);
+                                  }
+                                }}
+                                className="p-1.5 rounded text-white bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                title="Aprovar e mover para Registradas"
+                              >
+                                {approvingId === maintenance.id ? (
+                                  <span className="inline-block w-3 h-3 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                                ) : (
+                                  <ThumbsUp className="w-3.5 h-3.5" strokeWidth={2.5} />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!!approvingId || !!rejectingId}
+                                onClick={async () => {
+                                  if (!window.confirm('Rejeitar esta manutenção? Ela será cancelada e não poderá ser aprovada depois.')) return;
+                                  setRejectingId(maintenance.id);
+                                  try {
+                                    await onReject(maintenance.id);
+                                  } finally {
+                                    setRejectingId(null);
+                                  }
+                                }}
+                                className="p-1.5 rounded text-gray-600 bg-gray-100 hover:bg-gray-200 border border-gray-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                title="Rejeitar e cancelar"
+                              >
+                                {rejectingId === maintenance.id ? (
+                                  <span className="inline-block w-3 h-3 animate-spin rounded-full border-2 border-gray-300 border-t-gray-600" />
+                                ) : (
+                                  <ThumbsDown className="w-3.5 h-3.5" strokeWidth={2.5} />
+                                )}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                    )}
+
                     {/* Serviço */}
-                    <td className="py-4 px-6">
-                      <div className="text-sm text-gray-900 font-medium">
+                    <td className="py-4 px-6 min-w-0">
+                      <div
+                        className="text-sm text-gray-900 leading-snug line-clamp-2"
+                        title={maintenance.description}
+                      >
                         {maintenance.description}
                       </div>
-                      <Badge variant={getTypeBadgeVariant(maintenance.type)} className="mt-1">
+                      <Badge variant={getTypeBadgeVariant(maintenance.type)} className="mt-0.5 inline-block">
                         {getTypeLabel(maintenance.type)}
                       </Badge>
                     </td>
@@ -289,6 +341,18 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                     {/* Oficina */}
                     <td className="py-4 px-6 text-sm text-gray-600">
                       {maintenance.serviceProvider}
+                    </td>
+
+                    {/* Cadastrado por */}
+                    <td className="py-4 px-6 text-sm text-gray-700">
+                      {maintenance.performedByUser?.name ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <User className="w-4 h-4 text-gray-400" />
+                          {maintenance.performedByUser.name}
+                        </span>
+                      ) : (
+                        <span className="text-gray-400">—</span>
+                      )}
                     </td>
 
                     {/* Custo */}
@@ -399,6 +463,13 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
           setSelectedMaintenanceId(null);
         }}
         maintenanceId={selectedMaintenanceId}
+        allowEdit={allowEdit}
+        onEdit={onEdit ? (m) => { setDetailModalOpen(false); setSelectedMaintenanceId(null); onEdit(m); } : undefined}
+        onMaintenanceDeleted={() => {
+          setDetailModalOpen(false);
+          setSelectedMaintenanceId(null);
+          onMaintenanceDeleted?.();
+        }}
       />
     </div>
   );

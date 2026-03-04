@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { CheckCircle2, FileText, Car, Package, Ship, Truck, Wrench, Fuel, MapPin } from 'lucide-react';
+import { FileText, Car, Package, Ship, Truck, Wrench, Fuel, MapPin, ClipboardList, BarChart2 } from 'lucide-react';
 import clsx from 'clsx';
 import type { Module } from '../../hooks/useModuleSidebar';
 
@@ -13,60 +13,73 @@ const ROUTE_ICONS: Record<string, IconComponent> = {
   '/japfleet/preventive': Wrench as IconComponent,
   '/japfleet/fuel': Fuel as IconComponent,
   '/japfleet/map': MapPin as IconComponent,
-};
-
-const MODULE_ICONS: Record<string, IconComponent> = {
-  japfleet: Car as IconComponent,
-  japdistribution: Package as IconComponent,
-  japdock: Ship as IconComponent,
-  japload: Truck as IconComponent,
+  '/japfleet/checklist': ClipboardList as IconComponent,
+  '/japfleet/reports': BarChart2 as IconComponent,
 };
 
 interface SingleModuleViewProps {
   module: Module;
   routes: Array<{ to: string; label: string; description: string; hasAccess?: boolean }>;
   onNavigate?: () => void;
+  isCollapsed?: boolean;
 }
 
-export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, routes, onNavigate }) => {
+export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, routes, onNavigate, isCollapsed = false }) => {
   const location = useLocation();
-  const Icon = MODULE_ICONS[module.id] ?? Car;
 
   return (
-    <nav className="flex-1 py-6 space-y-3" aria-label={`Navegação do módulo ${module.label}`}>
-      <div className="mb-4 pb-4 border-b border-neutral-200">
-        <div className="flex items-center gap-3">
-          <div className="rounded-lg bg-japhub-gray-light p-2 text-japhub-gray-dark">
-            <Icon className="h-6 w-6" strokeWidth={2} />
-          </div>
-          <div>
-            <h2 className="text-lg font-semibold text-japhub-black">{module.label}</h2>
-            <p className="text-xs text-japhub-gray-medium">
-              {module.id === 'japfleet' ? 'Gestão de frotas e manutenções' : 'Módulo em desenvolvimento'}
-            </p>
-          </div>
-        </div>
-      </div>
+    <nav
+      className={clsx('py-1', isCollapsed ? 'flex flex-col items-center px-2 gap-0.5' : 'space-y-0.5 px-2')}
+      aria-label={`Navegação do módulo ${module.label}`}
+    >
       {routes.map((route) => {
         const RouteIcon = ROUTE_ICONS[route.to] ?? FileText;
-        const isActive = location.pathname === route.to;
+        const isActive =
+          location.pathname === route.to ||
+          (route.to === '/japfleet/checklist' && location.pathname.startsWith(route.to + '/'));
         const hasAccess = route.hasAccess !== false;
 
+        if (isCollapsed) {
+          if (!hasAccess) {
+            return (
+              <div
+                key={route.to}
+                className="p-2 rounded-lg text-japhub-gray-medium opacity-40 cursor-not-allowed"
+                title={route.label}
+              >
+                <RouteIcon className="h-5 w-5" strokeWidth={1.5} />
+              </div>
+            );
+          }
+          return (
+            <NavLink
+              key={route.to}
+              to={route.to}
+              end={route.to !== '/japfleet/checklist'}
+              onClick={onNavigate}
+              title={route.label}
+              className={clsx(
+                'flex items-center justify-center p-2 rounded-lg transition-colors',
+                isActive
+                  ? 'bg-japhub-gray-dark text-white'
+                  : 'text-japhub-gray-medium hover:bg-neutral-100 hover:text-japhub-black',
+              )}
+              aria-current={isActive ? 'page' : undefined}
+            >
+              <RouteIcon className="h-5 w-5" strokeWidth={isActive ? 2 : 1.5} />
+            </NavLink>
+          );
+        }
+
+        // Modo expandido — linha simples
         if (!hasAccess) {
           return (
             <div
               key={route.to}
-              className="block w-full rounded-lg border-2 border-neutral-200 bg-white p-4 opacity-60 cursor-not-allowed"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-lg opacity-40 cursor-not-allowed text-japhub-gray-medium"
             >
-              <div className="flex items-center gap-3">
-                <div className="rounded-lg p-2 bg-japhub-gray-light text-japhub-gray-medium flex-shrink-0">
-                  <RouteIcon className="h-5 w-5" strokeWidth={1.5} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h2 className="font-semibold text-sm text-japhub-gray-medium">{route.label}</h2>
-                  <p className="text-xs text-japhub-gray-medium mt-0.5">{route.description}</p>
-                </div>
-              </div>
+              <RouteIcon className="h-4 w-4 flex-shrink-0" strokeWidth={1.5} />
+              <span className="text-sm font-medium">{route.label}</span>
             </div>
           );
         }
@@ -75,35 +88,18 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
           <NavLink
             key={route.to}
             to={route.to}
-            end
+            end={route.to !== '/japfleet/checklist'}
             onClick={onNavigate}
-            className={() => {
-              const active = isActive;
-              return clsx(
-                'group relative block w-full rounded-lg border-2 transition-all duration-200 p-4',
-                'hover:shadow-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2',
-                active
-                  ? 'border-japhub-gray-dark bg-japhub-gray-dark text-white shadow-md'
-                  : 'border-neutral-200 bg-white text-japhub-black hover:border-japhub-gray-medium hover:bg-japhub-gray-light',
-              );
-            }}
-            aria-current={location.pathname === route.to ? 'page' : undefined}
+            className={clsx(
+              'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors',
+              isActive
+                ? 'bg-japhub-gray-dark text-white'
+                : 'text-japhub-gray-medium hover:bg-neutral-100 hover:text-japhub-black',
+            )}
+            aria-current={isActive ? 'page' : undefined}
           >
-            <div className="flex items-center gap-3">
-              <div
-                className={clsx(
-                  'rounded-lg p-2 flex-shrink-0',
-                  isActive ? 'bg-white/20 text-white' : 'bg-japhub-gray-light text-japhub-gray-dark',
-                )}
-              >
-                <RouteIcon className="h-5 w-5" strokeWidth={isActive ? 2 : 1.5} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h2 className="font-semibold text-sm">{route.label}</h2>
-                <p className="text-xs leading-relaxed mt-0.5 opacity-90">{route.description}</p>
-              </div>
-              {isActive && <CheckCircle2 className="h-4 w-4 flex-shrink-0" />}
-            </div>
+            <RouteIcon className="h-4 w-4 flex-shrink-0" strokeWidth={isActive ? 2 : 1.5} />
+            <span className="text-sm font-medium">{route.label}</span>
           </NavLink>
         );
       })}

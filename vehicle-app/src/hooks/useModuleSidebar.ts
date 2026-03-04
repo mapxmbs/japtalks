@@ -27,6 +27,8 @@ const MODULES: Module[] = [
       { to: '/japfleet/preventive', label: 'Próximas revisões', description: 'Planos preventivos e alertas', hasAccess: true },
       { to: '/japfleet/fuel', label: 'Combustível', description: 'Abastecimentos e Veloe Go', hasAccess: true },
       { to: '/japfleet/map', label: 'Mapa', description: 'Localização dos veículos', hasAccess: true },
+      { to: '/japfleet/checklist', label: 'Checklist', description: 'Inspeções e verificações', hasAccess: true },
+      { to: '/japfleet/reports', label: 'Relatórios', description: 'Financeiros e custos da frota', hasAccess: true },
     ],
   },
   {

@@ -1,15 +1,16 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { FuelEntryFormData, Vehicle } from '@/types/vehicle'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
-import { Save, X } from 'lucide-react'
+import { Save, X, Paperclip, FileText } from 'lucide-react'
 import { vehicleApi } from '@/services/vehicleApi'
 
 interface FuelEntryFormProps {
   isOpen: boolean
   onClose: () => void
-  onSubmit: (data: FuelEntryFormData) => void
+  /** Recebe os dados do formulário e, opcionalmente, arquivos a anexar após criar o abastecimento */
+  onSubmit: (data: FuelEntryFormData, pendingFiles?: File[]) => void | Promise<void>
 }
 
 export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
@@ -18,6 +19,8 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
   onSubmit,
 }) => {
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
+  const [pendingFiles, setPendingFiles] = useState<File[]>([])
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const {
     register,
@@ -41,15 +44,28 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
     }
   }, [isOpen])
 
-  const handleFormSubmit = (data: FuelEntryFormData) => {
-    onSubmit(data)
+  const handleFormSubmit = async (data: FuelEntryFormData) => {
+    await onSubmit(data, pendingFiles.length > 0 ? pendingFiles : undefined)
     reset()
+    setPendingFiles([])
     onClose()
   }
 
   const handleClose = () => {
     reset()
+    setPendingFiles([])
     onClose()
+  }
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files
+    if (!files?.length) return
+    setPendingFiles((prev) => [...prev, ...Array.from(files)])
+    e.target.value = ''
+  }
+
+  const removePendingFile = (index: number) => {
+    setPendingFiles((prev) => prev.filter((_, i) => i !== index))
   }
 
   return (
@@ -137,6 +153,49 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
             className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
           />
           <p className="text-xs text-gray-400 mt-1">Registrar o odômetro melhora o cálculo de consumo (km/L)</p>
+        </div>
+
+        {/* Anexos */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Anexos (nota fiscal, foto do painel, etc.)</label>
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,image/*,application/pdf"
+            onChange={handleFileChange}
+            className="hidden"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            icon={Paperclip}
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full justify-center"
+          >
+            Adicionar documento(s)
+          </Button>
+          {pendingFiles.length > 0 && (
+            <ul className="mt-2 space-y-1">
+              {pendingFiles.map((file, index) => (
+                <li
+                  key={`${file.name}-${index}`}
+                  className="flex items-center gap-2 text-sm text-gray-600 bg-gray-50 rounded-lg px-3 py-2"
+                >
+                  <FileText className="w-4 h-4 shrink-0 text-gray-400" />
+                  <span className="min-w-0 truncate flex-1">{file.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => removePendingFile(index)}
+                    className="text-red-500 hover:text-red-600 p-0.5 rounded"
+                    title="Remover"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {/* Actions */}

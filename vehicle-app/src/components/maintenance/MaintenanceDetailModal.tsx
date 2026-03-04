@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Truck, X, Paperclip, Upload, Download, Trash2, Eye } from 'lucide-react';
+import { Truck, X, Paperclip, Upload, Download, Trash2, Eye, Pencil } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Modal } from '@/components/ui/Modal';
 import { vehicleApi } from '@/services/vehicleApi';
@@ -31,16 +31,25 @@ interface MaintenanceDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   maintenanceId: string | null;
+  /** Mostrar botão Editar (aba Registradas); ao clicar chama onEdit(maintenance) e fecha o modal */
+  allowEdit?: boolean;
+  onEdit?: (maintenance: Maintenance) => void;
+  /** Chamado após excluir (cancelar) a manutenção para o parent atualizar a lista */
+  onMaintenanceDeleted?: () => void;
 }
 
 export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
   isOpen,
   onClose,
   maintenanceId,
+  allowEdit = false,
+  onEdit,
+  onMaintenanceDeleted,
 }) => {
   const [maintenance, setMaintenance] = useState<Maintenance | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
   const [attachmentsLoading, setAttachmentsLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -152,6 +161,13 @@ export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
               <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Fornecedor / Serviço</p>
               <p className="mt-1 text-gray-900">{maintenance.serviceProvider || '—'}</p>
             </div>
+
+            {maintenance.performedByUser?.name && (
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Cadastrado por</p>
+                <p className="mt-1 text-gray-900">{maintenance.performedByUser.name}</p>
+              </div>
+            )}
 
             {maintenance.description && (
               <div>
@@ -329,7 +345,44 @@ export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
               )}
             </div>
 
-            <div className="pt-4 border-t border-gray-200 flex justify-end">
+            <div className="pt-4 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                {allowEdit && onEdit && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onEdit(maintenance);
+                      onClose();
+                    }}
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-green-600 hover:text-green-700"
+                  >
+                    <Pencil className="w-4 h-4" />
+                    Editar (oficina, custo, dados reais)
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => {
+                  if (!maintenanceId) return;
+                  if (!window.confirm('Excluir esta manutenção? Ela será cancelada e não aparecerá como ativa. Esta ação não pode ser desfeita.')) return;
+                  setDeleting(true);
+                  vehicleApi
+                    .deleteMaintenance(maintenanceId)
+                    .then(() => {
+                      toast.success('Manutenção excluída.');
+                      onClose();
+                      onMaintenanceDeleted?.();
+                    })
+                    .catch((err: Error) => toast.error(err?.message || 'Erro ao excluir manutenção'))
+                    .finally(() => setDeleting(false));
+                }}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-red-600 hover:text-red-700 disabled:opacity-50"
+              >
+                <Trash2 className="w-4 h-4" />
+                {deleting ? 'Excluindo...' : 'Excluir manutenção'}
+              </button>
+              </div>
               <button
                 type="button"
                 onClick={onClose}

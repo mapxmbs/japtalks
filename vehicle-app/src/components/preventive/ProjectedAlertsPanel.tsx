@@ -89,11 +89,16 @@ function statusText(item: NextDueItem, status: AlertStatus): string {
   return '—';
 }
 
+type DueByFilter = 'all' | 'km' | 'date';
+
 const VISIBLE_DEFAULT = 5;
 
 export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({ nextDue, error }) => {
   const [showAll, setShowAll] = useState(false);
-  const visible = showAll ? nextDue : nextDue.slice(0, VISIBLE_DEFAULT);
+  const [dueByFilter, setDueByFilter] = useState<DueByFilter>('all');
+
+  const filtered = dueByFilter === 'all' ? nextDue : nextDue.filter((i) => i.dueBy === dueByFilter);
+  const visible = showAll ? filtered : filtered.slice(0, VISIBLE_DEFAULT);
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
@@ -103,6 +108,26 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({ next
         <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mt-0.5">
           Próximas 30 dias
         </p>
+        {/* Filter tabs */}
+        <div className="flex gap-1 mt-3">
+          {(['all', 'km', 'date'] as DueByFilter[]).map((key) => {
+            const label = key === 'all' ? 'Todas' : key === 'km' ? 'Por KM' : 'Por tempo';
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => { setDueByFilter(key); setShowAll(false); }}
+                className={`text-[11px] font-medium px-2 py-1 rounded transition-colors ${
+                  dueByFilter === key
+                    ? 'bg-gray-900 text-white'
+                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Items */}

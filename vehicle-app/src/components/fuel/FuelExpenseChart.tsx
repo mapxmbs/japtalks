@@ -32,6 +32,7 @@ export const FuelExpenseChart: React.FC = () => {
 
   return (
     <Card
+      fillHeight
       title="Despesas de Combustível"
       icon={TrendingUp}
       headerAction={
@@ -45,7 +46,7 @@ export const FuelExpenseChart: React.FC = () => {
         </select>
       }
     >
-      <div className="h-64 w-full">
+      <div className="flex-1 min-h-0 w-full" style={{ minHeight: '16rem' }}>
         {loading ? (
           <div className="h-full flex items-center justify-center">
             <div className="animate-pulse text-sm text-gray-400">Carregando dados...</div>

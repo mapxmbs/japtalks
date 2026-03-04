@@ -13,8 +13,19 @@ import type {
   PreventiveRule,
   DashboardStats,
   FuelStats,
+  ReportsSummary,
   Alert,
   MonthlyTrend,
+  ChecklistSection,
+  ChecklistTemplateItem,
+  ChecklistExecution,
+  ChecklistItemResult,
+  ChecklistTemplate,
+  ChecklistGroup,
+  ChecklistAssignment,
+  VehicleDriver,
+  Driver,
+  Notification,
 } from '../types/vehicle';
 
 // Garantir que filesApi sempre tenha todas as funções (apiUrl.files pode ser versão antiga sem signedUrl)
@@ -318,6 +329,23 @@ export const vehicleApi = {
     };
   },
 
+  /** Resumo financeiro para relatórios (período from/to em YYYY-MM-DD). */
+  async getReportsSummary(from?: string, to?: string): Promise<ReportsSummary> {
+    const params = new URLSearchParams();
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    const qs = params.toString();
+    const res = await fetch(apiUrl.vehicles.reportsStats(qs), { headers: authHeader() });
+    if (!res.ok) {
+      throw new Error('Erro ao carregar relatório');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) {
+      throw new Error('Resposta inválida do relatório');
+    }
+    return json.data as ReportsSummary;
+  },
+
   async getAlerts(): Promise<Alert[]> {
     const res = await fetch(apiUrl.vehicles.alerts(), { headers: authHeader() });
     if (!res.ok) return [];
@@ -568,6 +596,45 @@ export const vehicleApi = {
     return { id: json.data.id, originalName: json.data.originalName, size: json.data.size };
   },
 
+  async uploadVehicleProfilePhoto(vehicleId: string, file: File): Promise<Vehicle> {
+    const token = getToken();
+    const formData = new FormData();
+    formData.append('file', file);
+    const url = (apiUrl.vehicles as { profilePhoto?: (id: string) => string }).profilePhoto?.(vehicleId) ?? apiUrl.build(`/vehicles/${vehicleId}/profile-photo`);
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { Authorization: token ? `Bearer ${token}` : '' },
+      body: formData,
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      let message = 'Erro ao enviar foto';
+      try {
+        const err = JSON.parse(text);
+        if (err?.message) message = err.message;
+      } catch {
+        if (res.status === 413) message = 'Arquivo muito grande (máx. 5 MB)';
+        else if (res.status === 401) message = 'Faça login novamente';
+      }
+      throw new Error(message);
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return mapApiVehicle(json.data);
+  },
+
+  async clearVehicleProfilePhoto(vehicleId: string): Promise<Vehicle> {
+    const url = (apiUrl.vehicles as { profilePhoto?: (id: string) => string }).profilePhoto?.(vehicleId) ?? apiUrl.build(`/vehicles/${vehicleId}/profile-photo`);
+    const res = await fetch(url, { method: 'DELETE', headers: authHeader() });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err?.message || 'Erro ao remover foto');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return mapApiVehicle(json.data);
+  },
+
   async deleteFile(fileId: string): Promise<void> {
     const res = await fetch(filesApi.delete(fileId), { method: 'DELETE', headers: authHeader() });
     if (!res.ok) {
@@ -590,6 +657,36 @@ export const vehicleApi = {
       return url;
     } catch {
       return null;
+    }
+  },
+
+  /** Obtém várias URLs assinadas em uma requisição (ex.: galeria). Preenche o cache. Retorna Record<fileId, url>. */
+  async getSignedUrls(fileIds: string[]): Promise<Record<string, string>> {
+    const ids = Array.from(new Set(fileIds)).filter(Boolean);
+    if (ids.length === 0) return {};
+    const fromCache: Record<string, string> = {};
+    const toFetch: string[] = [];
+    for (const id of ids) {
+      const cached = getCachedSignedUrl(id);
+      if (cached) fromCache[id] = cached;
+      else toFetch.push(id);
+    }
+    if (toFetch.length === 0) return fromCache;
+    try {
+      const res = await fetch(apiUrl.build('/files/signed-urls'), {
+        method: 'POST',
+        headers: { ...authHeader(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: toFetch }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success || typeof json?.data !== 'object') return fromCache;
+      const data = json.data as Record<string, string>;
+      for (const [id, url] of Object.entries(data)) {
+        if (url) setCachedSignedUrl(id, url);
+      }
+      return { ...fromCache, ...data };
+    } catch {
+      return fromCache;
     }
   },
 
@@ -748,6 +845,18 @@ export const vehicleApi = {
           }))
         : [],
     };
+  },
+
+  /** Gastos mensais de combustível por veículo (mês atual). */
+  async getMonthlyFuelByVehicle(): Promise<Array<{ vehicleId: string; amount: number }>> {
+    const res = await fetch(apiUrl.fuelEntries.monthlyByVehicle(), { headers: authHeader() });
+    if (!res.ok) return [];
+    const json = await res.json();
+    if (!json.success || !Array.isArray(json.data)) return [];
+    return json.data.map((x: { vehicleId: string; amount: number }) => ({
+      vehicleId: x.vehicleId,
+      amount: toNum(x.amount),
+    }));
   },
 
   async getVeloeConfigured(): Promise<{ configured: boolean }> {
@@ -982,6 +1091,721 @@ export const vehicleApi = {
     const json = await res.json();
     if (!json.success || !json.data) throw new Error('Resposta inválida');
     return { created: json.data.created ?? 0, message: json.data.message };
+  },
+
+  // ─── Checklist ────────────────────────────────────────────────
+
+  async listChecklistSections(): Promise<ChecklistSection[]> {
+    try {
+      const res = await fetch(apiUrl.build('/checklist/sections'), { headers: authHeader() });
+      if (!res.ok) return [];
+      const json = await res.json();
+      if (!json.success || !Array.isArray(json.data)) return [];
+      return json.data as ChecklistSection[];
+    } catch {
+      return [];
+    }
+  },
+
+  async createChecklistSection(name: string): Promise<ChecklistSection> {
+    const res = await fetch(apiUrl.build('/checklist/sections'), {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify({ name }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao criar seção');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistSection;
+  },
+
+  async createChecklistItem(sectionId: string, name: string): Promise<ChecklistTemplateItem> {
+    const res = await fetch(apiUrl.build(`/checklist/sections/${sectionId}/items`), {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify({ name }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao criar item');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistTemplateItem;
+  },
+
+  async deleteChecklistItem(itemId: string): Promise<void> {
+    const res = await fetch(apiUrl.build(`/checklist/items/${itemId}`), {
+      method: 'DELETE',
+      headers: authHeader(),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao excluir item');
+    }
+  },
+
+  async deleteChecklistSection(sectionId: string): Promise<void> {
+    const res = await fetch(apiUrl.build(`/checklist/sections/${sectionId}`), {
+      method: 'DELETE',
+      headers: authHeader(),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao excluir seção');
+    }
+  },
+
+  async listChecklistExecutions(params?: { vehicleId?: string; limit?: number }): Promise<ChecklistExecution[]> {
+    try {
+      const q = new URLSearchParams();
+      if (params?.vehicleId) q.set('vehicleId', params.vehicleId);
+      if (params?.limit) q.set('limit', String(params.limit));
+      const qs = q.toString();
+      const res = await fetch(apiUrl.build(`/checklist/executions${qs ? `?${qs}` : ''}`), { headers: authHeader() });
+      if (!res.ok) return [];
+      const json = await res.json();
+      if (!json.success || !Array.isArray(json.data)) return [];
+      return json.data as ChecklistExecution[];
+    } catch {
+      return [];
+    }
+  },
+
+  async createChecklistExecution(data: {
+    vehicleId: string;
+    driverName?: string;
+    items: Array<Pick<ChecklistItemResult, 'sectionId' | 'name' | 'templateItemId' | 'passed' | 'description'>>;
+    notes?: string;
+    durationSeconds?: number;
+  }): Promise<ChecklistExecution> {
+    const body: Record<string, unknown> = {
+      vehicleId: data.vehicleId,
+      items: data.items,
+      finishedAt: new Date().toISOString(),
+    };
+    if (data.driverName !== undefined) body.driverName = data.driverName;
+    if (data.notes !== undefined) body.notes = data.notes;
+    if (data.durationSeconds !== undefined) body.durationSeconds = data.durationSeconds;
+    const res = await fetch(apiUrl.build('/checklist/executions'), {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao salvar checklist');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistExecution;
+  },
+
+  async getChecklistExecution(id: string): Promise<ChecklistExecution | null> {
+    try {
+      const res = await fetch(apiUrl.build(`/checklist/executions/${id}`), { headers: authHeader() });
+      if (!res.ok) return null;
+      const json = await res.json();
+      if (!json.success || !json.data) return null;
+      return json.data as ChecklistExecution;
+    } catch {
+      return null;
+    }
+  },
+
+  async createChecklistDraft(vehicleId: string, stepsData?: { items: Array<{ sectionId: string; name: string; passed: boolean | null; description?: string }>; requiredPhotos?: Record<string, string> }): Promise<ChecklistExecution> {
+    const res = await fetch(apiUrl.build('/checklist/executions/draft'), {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify({ vehicleId, stepsData }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao criar rascunho');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistExecution;
+  },
+
+  async updateChecklistDraft(
+    id: string,
+    data: { stepsData?: { items: unknown[]; requiredPhotos?: Record<string, string> }; durationSeconds?: number; notes?: string }
+  ): Promise<ChecklistExecution> {
+    const res = await fetch(apiUrl.build(`/checklist/executions/${id}`), {
+      method: 'PUT',
+      headers: authHeader(),
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao atualizar rascunho');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistExecution;
+  },
+
+  async completeChecklistExecution(id: string, data?: { signatureFileId?: string; finalNotes?: string }): Promise<ChecklistExecution> {
+    const res = await fetch(apiUrl.build(`/checklist/executions/${id}/complete`), {
+      method: 'POST',
+      headers: authHeader(),
+      body: JSON.stringify(data ?? {}),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao finalizar checklist');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistExecution;
+  },
+
+  async createMaintenanceFromChecklist(executionId: string): Promise<Maintenance> {
+    const res = await fetch(apiUrl.build(`/checklist/executions/${executionId}/create-maintenance`), { method: 'POST', headers: authHeader() });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao criar ordem de serviço');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as Maintenance;
+  },
+
+  async updateChecklistExecutionStepsData(
+    executionId: string,
+    stepsData: { items: Array<{ sectionId: string; name: string; templateItemId?: string; passed: boolean | null; description?: string; evidenceFileId?: string }>; requiredPhotos?: Record<string, string> }
+  ): Promise<ChecklistExecution> {
+    const res = await fetch(apiUrl.build(`/checklist/executions/${executionId}/steps-data`), {
+      method: 'PATCH',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stepsData }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao atualizar inspeção');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistExecution;
+  },
+
+  async reviewChecklistExecution(
+    executionId: string,
+    params: { action: 'approve' | 'reject'; notes?: string }
+  ): Promise<ChecklistExecution> {
+    const res = await fetch(apiUrl.build(`/checklist/executions/${executionId}/review`), {
+      method: 'PATCH',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: params.action, notes: params.notes ?? undefined }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao revisar inspeção');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistExecution;
+  },
+
+  async listChecklistTemplates(includeInactive = false): Promise<ChecklistTemplate[]> {
+    const qs = includeInactive ? '?includeInactive=true' : '';
+    const res = await fetch(apiUrl.build(`/checklist-templates${qs}`), { headers: authHeader() });
+    if (!res.ok) throw new Error('Erro ao listar templates');
+    const json = await res.json();
+    if (!json.success || !Array.isArray(json.data)) return [];
+    return json.data as ChecklistTemplate[];
+  },
+
+  async getChecklistTemplate(id: string): Promise<ChecklistTemplate | null> {
+    const res = await fetch(apiUrl.build(`/checklist-templates/${id}`), { headers: authHeader() });
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (!json.success || !json.data) return null;
+    return json.data as ChecklistTemplate;
+  },
+
+  async createChecklistTemplate(data: { name: string; description?: string; isActive?: boolean }): Promise<ChecklistTemplate> {
+    const res = await fetch(apiUrl.build('/checklist-templates'), {
+      method: 'POST',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao criar template');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistTemplate;
+  },
+
+  async updateChecklistTemplate(id: string, data: { name?: string; description?: string; isActive?: boolean }): Promise<ChecklistTemplate> {
+    const res = await fetch(apiUrl.build(`/checklist-templates/${id}`), {
+      method: 'PUT',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao atualizar template');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistTemplate;
+  },
+
+  async deleteChecklistTemplate(id: string): Promise<void> {
+    const res = await fetch(apiUrl.build(`/checklist-templates/${id}`), { method: 'DELETE', headers: authHeader() });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao excluir template');
+    }
+  },
+
+  async listChecklistTemplateSections(templateId: string): Promise<ChecklistSection[]> {
+    const res = await fetch(apiUrl.build(`/checklist-templates/${templateId}/sections`), { headers: authHeader() });
+    if (!res.ok) throw new Error('Erro ao listar seções');
+    const json = await res.json();
+    if (!json.success || !Array.isArray(json.data)) return [];
+    return json.data as ChecklistSection[];
+  },
+
+  async createChecklistTemplateSection(
+    templateId: string,
+    data: { name: string; order?: number; responsibleGroupId?: string }
+  ): Promise<ChecklistSection> {
+    const res = await fetch(apiUrl.build(`/checklist-templates/${templateId}/sections`), {
+      method: 'POST',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao criar seção');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistSection;
+  },
+
+  async updateChecklistTemplateSection(
+    sectionId: string,
+    data: { name?: string; order?: number; responsibleGroupId?: string | null }
+  ): Promise<ChecklistSection> {
+    const res = await fetch(apiUrl.build(`/checklist-templates/sections/${sectionId}`), {
+      method: 'PUT',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao atualizar seção');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistSection;
+  },
+
+  async deleteChecklistTemplateSection(sectionId: string): Promise<void> {
+    const res = await fetch(apiUrl.build(`/checklist-templates/sections/${sectionId}`), { method: 'DELETE', headers: authHeader() });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao excluir seção');
+    }
+  },
+
+  async createChecklistTemplateItem(
+    sectionId: string,
+    data: { name: string; order?: number; isRequired?: boolean; requiresPhoto?: boolean }
+  ): Promise<ChecklistTemplateItem> {
+    const res = await fetch(apiUrl.build(`/checklist-templates/sections/${sectionId}/items`), {
+      method: 'POST',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao criar item');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistTemplateItem;
+  },
+
+  async updateChecklistTemplateItem(
+    itemId: string,
+    data: { name?: string; order?: number; isRequired?: boolean; requiresPhoto?: boolean }
+  ): Promise<ChecklistTemplateItem> {
+    const res = await fetch(apiUrl.build(`/checklist-templates/items/${itemId}`), {
+      method: 'PUT',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao atualizar item');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistTemplateItem;
+  },
+
+  async deleteChecklistTemplateItem(itemId: string): Promise<void> {
+    const res = await fetch(apiUrl.build(`/checklist-templates/items/${itemId}`), { method: 'DELETE', headers: authHeader() });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao excluir item');
+    }
+  },
+
+  async listGroups(): Promise<ChecklistGroup[]> {
+    const res = await fetch(apiUrl.build('/groups'), { headers: authHeader() });
+    if (!res.ok) throw new Error('Erro ao listar grupos');
+    const json = await res.json();
+    if (!json.success || !Array.isArray(json.data)) return [];
+    return json.data as ChecklistGroup[];
+  },
+
+  async getGroup(id: string): Promise<ChecklistGroup | null> {
+    const res = await fetch(apiUrl.build(`/groups/${id}`), { headers: authHeader() });
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (!json.success || !json.data) return null;
+    return json.data as ChecklistGroup;
+  },
+
+  async createGroup(data: { name: string; type?: string; metadata?: Record<string, unknown> }): Promise<ChecklistGroup> {
+    const res = await fetch(apiUrl.build('/groups'), {
+      method: 'POST',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao criar grupo');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistGroup;
+  },
+
+  async updateGroup(id: string, data: { name?: string; type?: string; metadata?: Record<string, unknown> | null }): Promise<ChecklistGroup> {
+    const res = await fetch(apiUrl.build(`/groups/${id}`), {
+      method: 'PUT',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao atualizar grupo');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistGroup;
+  },
+
+  async deleteGroup(id: string): Promise<void> {
+    const res = await fetch(apiUrl.build(`/groups/${id}`), { method: 'DELETE', headers: authHeader() });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao excluir grupo');
+    }
+  },
+
+  async addVehicleToGroup(groupId: string, vehicleId: string): Promise<ChecklistGroup> {
+    const res = await fetch(apiUrl.build(`/groups/${groupId}/vehicles/${vehicleId}`), { method: 'POST', headers: authHeader() });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao adicionar veículo');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistGroup;
+  },
+
+  async removeVehicleFromGroup(groupId: string, vehicleId: string): Promise<ChecklistGroup> {
+    const res = await fetch(apiUrl.build(`/groups/${groupId}/vehicles/${vehicleId}`), { method: 'DELETE', headers: authHeader() });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao remover veículo');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistGroup;
+  },
+
+  async addDriverToGroup(groupId: string, driverId: string): Promise<ChecklistGroup> {
+    const res = await fetch(apiUrl.build(`/groups/${groupId}/drivers/${driverId}`), { method: 'POST', headers: authHeader() });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao adicionar motorista');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistGroup;
+  },
+
+  async removeDriverFromGroup(groupId: string, driverId: string): Promise<ChecklistGroup> {
+    const res = await fetch(apiUrl.build(`/groups/${groupId}/drivers/${driverId}`), { method: 'DELETE', headers: authHeader() });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao remover motorista');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistGroup;
+  },
+
+  async listChecklistAssignments(params?: {
+    assignedToId?: string;
+    templateId?: string;
+    groupId?: string;
+    status?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ items: ChecklistAssignment[]; total: number }> {
+    const q = new URLSearchParams();
+    if (params?.assignedToId) q.set('assignedToId', params.assignedToId);
+    if (params?.templateId) q.set('templateId', params.templateId);
+    if (params?.groupId) q.set('groupId', params.groupId);
+    if (params?.status) q.set('status', params.status);
+    if (params?.limit != null) q.set('limit', String(params.limit));
+    if (params?.offset != null) q.set('offset', String(params.offset));
+    const qs = q.toString();
+    const res = await fetch(apiUrl.build(`/checklist-assignments${qs ? `?${qs}` : ''}`), { headers: authHeader() });
+    if (!res.ok) throw new Error('Erro ao listar designações');
+    const json = await res.json();
+    if (!json.success) return { items: [], total: 0 };
+    return { items: (json.data ?? []) as ChecklistAssignment[], total: json.total ?? json.data?.length ?? 0 };
+  },
+
+  async getMyChecklistAssignments(): Promise<ChecklistAssignment[]> {
+    const res = await fetch(apiUrl.build('/checklist-assignments/my'), { headers: authHeader() });
+    if (!res.ok) throw new Error('Erro ao listar minhas designações');
+    const json = await res.json();
+    if (!json.success || !Array.isArray(json.data)) return [];
+    return json.data as ChecklistAssignment[];
+  },
+
+  async getChecklistAssignment(id: string): Promise<ChecklistAssignment | null> {
+    const res = await fetch(apiUrl.build(`/checklist-assignments/${id}`), { headers: authHeader() });
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (!json.success || !json.data) return null;
+    return json.data as ChecklistAssignment;
+  },
+
+  async createChecklistAssignment(data: {
+    templateId: string;
+    assignedToId?: string | null;
+    groupId?: string | null;
+    dueDate?: string | null;
+  }): Promise<ChecklistAssignment> {
+    const res = await fetch(apiUrl.build('/checklist-assignments'), {
+      method: 'POST',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao criar designação');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistAssignment;
+  },
+
+  async updateChecklistAssignment(
+    id: string,
+    data: { assignedToId?: string | null; groupId?: string | null; dueDate?: string | null; status?: string }
+  ): Promise<ChecklistAssignment> {
+    const res = await fetch(apiUrl.build(`/checklist-assignments/${id}`), {
+      method: 'PUT',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao atualizar designação');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as ChecklistAssignment;
+  },
+
+  async deleteChecklistAssignment(id: string): Promise<void> {
+    const res = await fetch(apiUrl.build(`/checklist-assignments/${id}`), { method: 'DELETE', headers: authHeader() });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao excluir designação');
+    }
+  },
+
+  async listVehicleDrivers(params?: { vehicleId?: string; driverId?: string }): Promise<VehicleDriver[]> {
+    const q = new URLSearchParams();
+    if (params?.vehicleId) q.set('vehicleId', params.vehicleId);
+    if (params?.driverId) q.set('driverId', params.driverId);
+    const qs = q.toString();
+    const res = await fetch(apiUrl.build(`/vehicle-drivers${qs ? `?${qs}` : ''}`), { headers: authHeader() });
+    if (!res.ok) throw new Error('Erro ao listar vínculos');
+    const json = await res.json();
+    if (!json.success || !Array.isArray(json.data)) return [];
+    return json.data as VehicleDriver[];
+  },
+
+  async createVehicleDriver(vehicleId: string, driverId: string): Promise<VehicleDriver> {
+    const res = await fetch(apiUrl.build('/vehicle-drivers'), {
+      method: 'POST',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vehicleId, driverId }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao criar vínculo');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as VehicleDriver;
+  },
+
+  async deleteVehicleDriver(id: string): Promise<void> {
+    const res = await fetch(apiUrl.build(`/vehicle-drivers/${id}`), { method: 'DELETE', headers: authHeader() });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao excluir vínculo');
+    }
+  },
+
+  async listDrivers(): Promise<Driver[]> {
+    const res = await fetch(apiUrl.build('/drivers'), { headers: authHeader() });
+    if (!res.ok) throw new Error('Erro ao listar motoristas');
+    const json = await res.json();
+    if (!json.success || !Array.isArray(json.data)) return [];
+    return json.data as Driver[];
+  },
+
+  async getDriver(id: string): Promise<Driver | null> {
+    const res = await fetch(apiUrl.build(`/drivers/${id}`), { headers: authHeader() });
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (!json.success || !json.data) return null;
+    return json.data as Driver;
+  },
+
+  async createDriver(data: {
+    name: string;
+    document?: string | null;
+    phone?: string | null;
+    userId?: string | null;
+    state?: string | null;
+    city?: string | null;
+    region?: string | null;
+  }): Promise<Driver> {
+    const res = await fetch(apiUrl.build('/drivers'), {
+      method: 'POST',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao criar motorista');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as Driver;
+  },
+
+  async updateDriver(
+    id: string,
+    data: {
+      name?: string;
+      document?: string | null;
+      phone?: string | null;
+      userId?: string | null;
+      state?: string | null;
+      city?: string | null;
+      region?: string | null;
+    }
+  ): Promise<Driver> {
+    const res = await fetch(apiUrl.build(`/drivers/${id}`), {
+      method: 'PUT',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao atualizar motorista');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return json.data as Driver;
+  },
+
+  async deleteDriver(id: string): Promise<void> {
+    const res = await fetch(apiUrl.build(`/drivers/${id}`), { method: 'DELETE', headers: authHeader() });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao excluir motorista');
+    }
+  },
+
+  async listNotifications(params?: { isRead?: boolean; type?: string; limit?: number; offset?: number }): Promise<Notification[]> {
+    const q = new URLSearchParams();
+    if (params?.isRead !== undefined) q.set('isRead', String(params.isRead));
+    if (params?.type) q.set('type', params.type);
+    if (params?.limit != null) q.set('limit', String(params.limit));
+    if (params?.offset != null) q.set('offset', String(params.offset));
+    const qs = q.toString();
+    const res = await fetch(apiUrl.build(`/notifications${qs ? `?${qs}` : ''}`), { headers: authHeader() });
+    if (!res.ok) throw new Error('Erro ao listar notificações');
+    const json = await res.json();
+    if (!json.success || !Array.isArray(json.data)) return [];
+    return json.data as Notification[];
+  },
+
+  async getNotificationsUnreadCount(): Promise<number> {
+    const res = await fetch(apiUrl.build('/notifications/unread-count'), { headers: authHeader() });
+    if (!res.ok) return 0;
+    const json = await res.json();
+    return typeof json.data === 'number' ? json.data : (json.count ?? 0);
+  },
+
+  async markNotificationRead(id: string): Promise<void> {
+    const res = await fetch(apiUrl.build(`/notifications/${id}/read`), { method: 'PATCH', headers: authHeader() });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao marcar como lida');
+    }
+  },
+
+  async markAllNotificationsRead(): Promise<void> {
+    const res = await fetch(apiUrl.build('/notifications/read-all'), { method: 'PATCH', headers: authHeader() });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao marcar todas como lidas');
+    }
+  },
+
+  async uploadFileForInspection(file: File, vehicleInspectionId: string, label?: string): Promise<{ id: string }> {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('vehicleInspectionId', vehicleInspectionId);
+    if (label?.trim()) form.append('label', label.trim());
+    const token = getToken();
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(filesApi.upload(), { method: 'POST', headers, body: form });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao enviar arquivo');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data?.id) throw new Error('Resposta inválida');
+    return { id: json.data.id };
   },
 
   async sendVehicleLocation(
