@@ -589,7 +589,7 @@ export interface FleetImportResult {
   vehiclesSkipped: number;
   maintenancesImported: number;
   errors: Array<{ sheet: string; row: number; reason: string }>;
-  preview?: Array<{ sheet: string; plate: string; model: string; maintenanceCount: number }>;
+  preview?: Array<{ sheet: string; plate: string; brand: string; model: string; maintenanceCount: number }>;
 }
 
 const FLEET_TYPE_MAP: Record<string, string> = {
@@ -661,7 +661,8 @@ export async function importFleet(buffer: Buffer, dryRun = false): Promise<Fleet
         if (totalCost == null || totalCost < 0) return;
         count++;
       });
-      fleetResult.preview!.push({ sheet: sheetName, plate: plateRaw, model: modelRaw, maintenanceCount: count });
+      const { brand: previewBrand, model: previewModel } = parseBrandModel(modelRaw || 'Desconhecido');
+      fleetResult.preview!.push({ sheet: sheetName, plate: plateRaw, brand: previewBrand, model: previewModel, maintenanceCount: count });
       fleetResult.vehiclesImported++;
       fleetResult.maintenancesImported += count;
       continue;

@@ -29,7 +29,7 @@ interface FleetApiResult {
   vehiclesSkipped: number;
   maintenancesImported: number;
   errors: Array<{ sheet: string; row: number; reason: string }>;
-  preview?: Array<{ sheet: string; plate: string; model: string; maintenanceCount: number }>;
+  preview?: Array<{ sheet: string; plate: string; brand: string; model: string; maintenanceCount: number }>;
 }
 
 interface ImportWizardProps {
@@ -81,7 +81,7 @@ async function callImportApi(
       errors: fleet.errors.map((e) => ({ row: e.row, reason: `[${e.sheet}] ${e.reason}` })),
       preview: fleet.preview?.map((p, i) => ({
         rowIndex: i + 1,
-        fields: { aba: p.sheet, placa: p.plate, modelo: p.model, 'manut.': p.maintenanceCount },
+        fields: { aba: p.sheet, placa: p.plate, marca: p.brand, modelo: p.model, 'manut.': p.maintenanceCount },
         warnings: [],
       })),
     };
@@ -149,7 +149,7 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
 
   const isFleet = type === 'fleet' || preview?._isFleet === true || result?._isFleet === true;
   const previewRows = preview?.preview?.slice(0, isFleet ? 50 : 10) ?? [];
-  const previewCols = isFleet ? ['Aba', 'Placa', 'Modelo', 'Manut.'] : columns;
+  const previewCols = isFleet ? ['Aba', 'Placa', 'Marca', 'Modelo', 'Manut.'] : columns;
 
   return (
     <Modal
