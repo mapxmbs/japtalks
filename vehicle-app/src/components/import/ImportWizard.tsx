@@ -20,6 +20,16 @@ interface ImportResult {
   skipped: number;
   errors: Array<{ row: number; reason: string }>;
   preview?: ParsedRow[];
+  // fleet-specific extras (preserved for display)
+  _vehiclesImported?: number;
+}
+
+interface FleetApiResult {
+  vehiclesImported: number;
+  vehiclesSkipped: number;
+  maintenancesImported: number;
+  errors: Array<{ sheet: string; row: number; reason: string }>;
+  preview?: Array<{ sheet: string; plate: string; model: string; maintenanceCount: number }>;
 }
 
 interface ImportWizardProps {
@@ -60,6 +70,20 @@ async function callImportApi(
   const json = await res.json();
   if (!res.ok || !json.success) {
     throw new Error(json.message || 'Erro ao processar planilha');
+  }
+  if (type === 'fleet') {
+    const fleet = json.data as FleetApiResult;
+    return {
+      imported: fleet.maintenancesImported,
+      skipped: fleet.vehiclesSkipped,
+      _vehiclesImported: fleet.vehiclesImported,
+      errors: fleet.errors.map((e) => ({ row: e.row, reason: `[${e.sheet}] ${e.reason}` })),
+      preview: fleet.preview?.map((p, i) => ({
+        rowIndex: i + 1,
+        fields: { aba: p.sheet, placa: p.plate, modelo: p.model, 'manut.': p.maintenanceCount },
+        warnings: [],
+      })),
+    };
   }
   return json.data as ImportResult;
 }
@@ -123,7 +147,7 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
   };
 
   const previewRows = preview?.preview?.slice(0, 10) ?? [];
-  const previewCols = columns;
+  const previewCols = type === 'fleet' ? ['Aba', 'Placa', 'Modelo', 'Manut.'] : columns;
 
   return (
     <Modal
@@ -218,12 +242,16 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
             <div className="flex flex-wrap gap-3">
               <div className="flex items-center gap-1.5 text-sm text-green-700 bg-green-50 rounded-lg px-3 py-2">
                 <CheckCircle className="h-4 w-4" />
-                <span><strong>{preview.imported}</strong> para importar</span>
+                {type === 'fleet' ? (
+                  <span><strong>{preview.imported}</strong> manutenções / <strong>{preview._vehiclesImported ?? 0}</strong> veículos</span>
+                ) : (
+                  <span><strong>{preview.imported}</strong> para importar</span>
+                )}
               </div>
               {preview.skipped > 0 && (
                 <div className="flex items-center gap-1.5 text-sm text-amber-700 bg-amber-50 rounded-lg px-3 py-2">
                   <AlertCircle className="h-4 w-4" />
-                  <span><strong>{preview.skipped}</strong> já existentes (serão ignorados)</span>
+                  <span><strong>{preview.skipped}</strong> veículo(s) já existentes (manutenções serão adicionadas)</span>
                 </div>
               )}
               {preview.errors.length > 0 && (
@@ -298,7 +326,9 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
                 onClick={handleConfirm}
                 disabled={loading || preview.imported === 0}
               >
-                {loading ? 'Importando...' : `Confirmar e importar ${preview.imported} registro(s)`}
+                {loading ? 'Importando...' : type === 'fleet'
+                  ? `Confirmar e importar ${preview.imported} manutenção(ões)`
+                  : `Confirmar e importar ${preview.imported} registro(s)`}
               </Button>
             </div>
           </div>
@@ -316,11 +346,14 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
               <div className="text-center">
                 <p className="text-lg font-semibold text-neutral-900">
                   {result.imported > 0
-                    ? `${result.imported} registro(s) importado(s)!`
+                    ? type === 'fleet'
+                      ? `${result.imported} manutenção(ões) importada(s)!`
+                      : `${result.imported} registro(s) importado(s)!`
                     : 'Nenhum registro importado'}
                 </p>
                 <p className="text-sm text-neutral-500 mt-1">
-                  {result.skipped > 0 && `${result.skipped} ignorado(s) (já existiam). `}
+                  {type === 'fleet' && result._vehiclesImported != null && `${result._vehiclesImported} veículo(s) criado(s). `}
+                  {result.skipped > 0 && `${result.skipped} veículo(s) já existiam. `}
                   {result.errors.length > 0 && `${result.errors.length} com erro.`}
                 </p>
               </div>
