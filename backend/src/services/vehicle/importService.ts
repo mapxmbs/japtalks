@@ -77,6 +77,45 @@ function cellDate(cell: ExcelJS.Cell): Date | null {
 const HEADER_KEYWORDS = ['placa', 'data', 'km', 'marca', 'modelo', 'litros', 'valor', 'custo',
   'total', 'fornecedor', 'tipo', 'descricao', 'motorista', 'veiculo', 'combustivel', 'qtd', 'qtde'];
 
+// Brand detection patterns for FROTA vehicle model strings like "MERCEDES BENZ 710", "VW/8150", "HYUNDAI/HR HDB"
+const BRAND_PATTERNS: [RegExp, string][] = [
+  [/^I\/M\.\s*(BENZ|MERCEDES[-\s]BENZ|MERCEDES)/i, 'Mercedes-Benz'],
+  [/^(MERCEDES[-\s]BENZ|MERCEDES\s+BENZ|MERCEDES)/i, 'Mercedes-Benz'],
+  [/^(VOLKSWAGEN|VW)\b/i, 'Volkswagen'],
+  [/^VOLVO\b/i, 'Volvo'],
+  [/^SCANIA\b/i, 'Scania'],
+  [/^FORD\b/i, 'Ford'],
+  [/^IVECO\b/i, 'Iveco'],
+  [/^RENAULT\b/i, 'Renault'],
+  [/^MAN\b/i, 'MAN'],
+  [/^HYUNDAI\b/i, 'Hyundai'],
+  [/^TOYOTA\b/i, 'Toyota'],
+  [/^FIAT\b/i, 'Fiat'],
+  [/^(GM|CHEVROLET)\b/i, 'Chevrolet'],
+  [/^DAF\b/i, 'DAF'],
+  [/^AGRALE\b/i, 'Agrale'],
+  [/^EFFA\b/i, 'EFFA'],
+];
+
+function parseBrandModel(raw: string): { brand: string; model: string } {
+  const s = raw.trim();
+  for (const [regex, normalized] of BRAND_PATTERNS) {
+    const match = s.match(regex);
+    if (match) {
+      const rest = s.slice(match[0].length).replace(/^[\s/]+/, '').trim();
+      return { brand: normalized, model: rest || s };
+    }
+  }
+  // Fallback: try "/" separator (e.g. unknown brand like "EFFA/V21")
+  const slashIdx = s.indexOf('/');
+  if (slashIdx > 0 && slashIdx < 20) {
+    return { brand: s.slice(0, slashIdx).trim(), model: s.slice(slashIdx + 1).trim() };
+  }
+  // Last resort: first word = brand
+  const parts = s.split(/\s+/);
+  return { brand: parts[0] ?? s, model: parts.slice(1).join(' ') || s };
+}
+
 /**
  * Finds the data header row by scanning up to row 10 for the row that contains
  * the most keyword matches. Falls back to the first row with >= 2 cells.
@@ -610,8 +649,16 @@ export async function importFleet(buffer: Buffer, dryRun = false): Promise<Fleet
     const cCost     = col(hmap, 'valor da nota', 'valor nota', 'vlr unitario', 'valor', 'custo', 'total');
 
     if (dryRun) {
+      // Count only rows that would actually be imported (same filters as real import)
       let count = 0;
-      ws.eachRow((_, rowNumber) => { if (rowNumber > headerRow) count++; });
+      ws.eachRow((row, rowNumber) => {
+        if (rowNumber <= headerRow) return;
+        const completedDate = cellDate(getCell(row, cDate));
+        if (!completedDate) return;
+        const totalCost = cellNum(getCell(row, cCost));
+        if (totalCost == null || totalCost < 0) return;
+        count++;
+      });
       fleetResult.preview!.push({ sheet: sheetName, plate: plateRaw, model: modelRaw, maintenanceCount: count });
       fleetResult.vehiclesImported++;
       fleetResult.maintenancesImported += count;
@@ -625,10 +672,8 @@ export async function importFleet(buffer: Buffer, dryRun = false): Promise<Fleet
       if (!v) { fleetResult.errors.push({ sheet: sheetName, row: 0, reason: `Veículo ${plateRaw} não encontrado` }); continue; }
       vehicleId = v.id;
     } else {
-      const parts = modelRaw.split(/[\/\s]+/);
-      const brand = parts[0] ?? 'Desconhecida';
-      const model = parts.slice(1).join(' ') || modelRaw || 'Desconhecido';
-      const v = await prisma.vehicle.create({ data: { plate: plateRaw, brand, model, year: new Date().getFullYear() } });
+      const { brand, model } = parseBrandModel(modelRaw || 'Desconhecido');
+      const v = await prisma.vehicle.create({ data: { plate: plateRaw, brand: brand || 'Desconhecida', model: model || 'Desconhecido', year: new Date().getFullYear() } });
       existingPlates.add(plateRaw);
       vehicleId = v.id;
       fleetResult.vehiclesImported++;
