@@ -16,7 +16,6 @@ const VEHICLE_INCLUDE = {
       description: true,
     },
   },
-  createdByUser: { select: { id: true, name: true } },
   maintenances: {
     select: {
       id: true,
@@ -40,7 +39,6 @@ const VEHICLE_LIST_INCLUDE = {
       name: true,
     },
   },
-  createdByUser: { select: { id: true, name: true } },
   profilePhoto: { select: { id: true } },
 } as Prisma.VehicleInclude;
 
@@ -79,7 +77,6 @@ export class VehicleService {
         notes: data.notes ?? null,
         isActive: data.isActive !== false,
         inMaintenance: data.inMaintenance === true,
-        ...(data.createdBy ? { createdByUser: { connect: { id: data.createdBy } } } : {}),
       } as Prisma.VehicleCreateInput;
 
       const vehicle = await prisma.vehicle.create({
