@@ -6,7 +6,8 @@ import { MaintenanceAnalytics } from '@/components/maintenance/MaintenanceAnalyt
 import { MaintenanceForm } from '@/components/vehicles/MaintenanceForm';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { Button } from '@/components/ui/Button';
-import { Plus, Search } from 'lucide-react';
+import { ImportWizard } from '@/components/import/ImportWizard';
+import { Plus, Search, FileSpreadsheet } from 'lucide-react';
 import { Vehicle, Maintenance, MaintenanceFormData } from '@/types/vehicle';
 import toast from 'react-hot-toast';
 import { vehicleApi } from '@/services/vehicleApi';
@@ -31,6 +32,7 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
     (location.state as { openTab?: SourceTab } | null)?.openTab === 'requested' ? 'requested' : 'registered'
   );
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [editingMaintenance, setEditingMaintenance] = useState<Maintenance | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -133,6 +135,9 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
             Gerencie os registros de serviço e custos operacionais.
           </p>
         </div>
+        <Button variant="outline" icon={FileSpreadsheet} onClick={() => setIsImportOpen(true)}>
+          Importar planilha
+        </Button>
         <Button
           variant="success"
           icon={Plus}
@@ -256,6 +261,13 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
 
       {/* Analytics Cards */}
       <MaintenanceAnalytics />
+
+      <ImportWizard
+        type="maintenances"
+        isOpen={isImportOpen}
+        onClose={() => setIsImportOpen(false)}
+        onSuccess={loadData}
+      />
 
       {/* Maintenance Form Modal */}
       <MaintenanceForm

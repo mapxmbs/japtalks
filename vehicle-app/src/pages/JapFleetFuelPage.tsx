@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Plus, FileDown, ChevronDown } from 'lucide-react';
+import { Plus, FileDown, ChevronDown, FileSpreadsheet } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '../components/ui/Button';
+import { ImportWizard } from '../components/import/ImportWizard';
 import { FilterBar } from '../components/ui/FilterBar';
 import { FuelKpiCards } from '../components/fuel/FuelKpiCards';
 import { FuelExpenseChart } from '../components/fuel/FuelExpenseChart';
@@ -25,6 +26,7 @@ export const JapFleetFuelPage: React.FC = () => {
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
   // Filter state
@@ -183,6 +185,9 @@ export const JapFleetFuelPage: React.FC = () => {
               </div>
             )}
           </div>
+          <Button variant="outline" icon={FileSpreadsheet} onClick={() => setIsImportOpen(true)}>
+            Importar planilha
+          </Button>
           <Button variant="success" icon={Plus} onClick={() => setIsFormOpen(true)}>
             Novo Abastecimento
           </Button>
@@ -237,6 +242,13 @@ export const JapFleetFuelPage: React.FC = () => {
 
       {/* History Table */}
       <FuelHistoryTable entries={displayEntries} loading={loading} onEntryDeleted={fetchEntries} />
+
+      <ImportWizard
+        type="fuel"
+        isOpen={isImportOpen}
+        onClose={() => setIsImportOpen(false)}
+        onSuccess={() => setRefreshKey((k) => k + 1)}
+      />
 
       {/* Form Modal */}
       <FuelEntryForm

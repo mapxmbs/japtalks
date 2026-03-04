@@ -44,6 +44,7 @@ import { vehicleDriverRoutes } from './routes/vehicleDrivers';
 import { assignmentRoutes } from './routes/assignments';
 import { driverRoutes } from './routes/drivers';
 import { tableV2Routes } from './routes/tableV2';
+import { vehicleImportRoutes } from './routes/vehicleImport';
 import { prisma } from './lib/prisma';
 
 // Carregar variáveis de ambiente
@@ -224,6 +225,7 @@ app.use('/api/vehicle-drivers', vehicleDriverRoutes);
 app.use('/api/checklist-assignments', assignmentRoutes);
 app.use('/api/drivers', driverRoutes);
 app.use('/api/v2', tableV2Routes); // Tabela V2
+app.use('/api/vehicle-import', vehicleImportRoutes); // Import de planilhas Excel
 
 // Rota de health check
 app.get('/api/health', (_req, res) => {

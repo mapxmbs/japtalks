@@ -5,7 +5,8 @@ import { VehicleDetailModal } from '@/components/fleet/VehicleDetailModal';
 import { VehicleForm } from '@/components/vehicles/VehicleForm';
 import { MaintenanceForm } from '@/components/vehicles/MaintenanceForm';
 import { Button } from '@/components/ui/Button';
-import { Plus, Search } from 'lucide-react';
+import { ImportWizard } from '@/components/import/ImportWizard';
+import { Plus, Search, FileSpreadsheet } from 'lucide-react';
 import { Vehicle, Maintenance, VehicleFormData, MaintenanceFormData } from '@/types/vehicle';
 import toast from 'react-hot-toast';
 import { vehicleApi } from '@/services/vehicleApi';
@@ -32,6 +33,7 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
   const [detailVehicle, setDetailVehicle] = useState<Vehicle | null>(null);
   const [isMaintenanceFormOpen, setIsMaintenanceFormOpen] = useState(false);
   const [maintenanceFormVehicleId, setMaintenanceFormVehicleId] = useState<string | null>(null);
+  const [isImportOpen, setIsImportOpen] = useState(false);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -179,6 +181,9 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
             <option value="maintenance">Em Manutenção</option>
             <option value="inactive">Inativos</option>
           </select>
+          <Button variant="outline" icon={FileSpreadsheet} onClick={() => setIsImportOpen(true)}>
+            Importar planilha
+          </Button>
           <Button variant="success" icon={Plus} onClick={openNewForm}>
             Novo Veículo
           </Button>
@@ -237,6 +242,13 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
           setVehicles((prev) => prev.map((u) => (u.id === v.id ? v : u)));
           setDetailVehicle((prev) => (prev?.id === v.id ? v : prev));
         }}
+      />
+
+      <ImportWizard
+        type="vehicles"
+        isOpen={isImportOpen}
+        onClose={() => setIsImportOpen(false)}
+        onSuccess={loadData}
       />
 
       {/* Novo Log (registro de manutenção) - key força veículo selecionado ao abrir do card */}
