@@ -28,6 +28,7 @@ import notificationsRoutes from './routes/notifications';
 import subscriptionsRoutes from './routes/subscriptions';
 import { integrationRoutes } from './routes/integrations';
 import { integrationOAuthRoutes } from './routes/integrations-oauth';
+import { slackOrgRoutes } from './routes/slackOrg';
 import jotformRoutes from './routes/jotform';
 import { vehicleRoutes } from './routes/vehicles';
 import { maintenanceRoutes } from './routes/maintenances';
@@ -209,6 +210,7 @@ app.use('/api/notifications', notificationsRoutes); // Notifications
 app.use('/api/subscriptions', subscriptionsRoutes); // Gestão de Assinaturas
 app.use('/api/integrations', integrationRoutes); // Form Integrations
 app.use('/api/integrations/oauth', integrationOAuthRoutes); // Integration OAuth
+app.use('/api/slack-org', slackOrgRoutes); // Slack organizacional (DM por notificação)
 app.use('/api/jotform', jotformRoutes); // JotForm Migration
 app.use('/api/vehicles', vehicleRoutes); // JapLog / JapFleet - Veículos
 app.use('/api/maintenances', maintenanceRoutes); // JapLog / JapFleet - Manutenções

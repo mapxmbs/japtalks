@@ -335,6 +335,44 @@ export class SlackService {
   }
 
   /**
+   * Enviar DM direta para um usuário Slack pelo seu Slack User ID
+   */
+  static async sendDirectMessage(botToken: string, slackUserId: string, text: string): Promise<boolean> {
+    try {
+      const res = await fetch('https://slack.com/api/chat.postMessage', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${botToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channel: slackUserId, text }),
+      });
+      const result = await res.json() as { ok: boolean; error?: string };
+      if (!result.ok) {
+        logger.warn('Slack DM falhou:', { slackUserId, error: result.error });
+        return false;
+      }
+      return true;
+    } catch (err: any) {
+      logger.warn('Erro ao enviar Slack DM:', { error: err.message });
+      return false;
+    }
+  }
+
+  /**
+   * Buscar Slack User ID pelo e-mail via users.lookupByEmail
+   */
+  static async lookupUserByEmail(botToken: string, email: string): Promise<string | null> {
+    try {
+      const url = `https://slack.com/api/users.lookupByEmail?email=${encodeURIComponent(email)}`;
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${botToken}` } });
+      const result = await res.json() as { ok: boolean; user?: { id: string }; error?: string };
+      if (!result.ok || !result.user) return null;
+      return result.user.id;
+    } catch (err: any) {
+      logger.warn('Erro ao buscar Slack user por e-mail:', { email, error: err.message });
+      return null;
+    }
+  }
+
+  /**
    * Testar conexão com Slack (OAuth)
    * Envia mensagem de teste formatada como em produção para os canais/usuários configurados
    */

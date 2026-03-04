@@ -25,6 +25,8 @@ model User {
   picture      String?
   locale       String?
   lastLoginAt  DateTime? @map("last_login_at")
+  slackUserId  String?   @map("slack_user_id")
+  slackNotify  Boolean   @default(false) @map("slack_notify")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 

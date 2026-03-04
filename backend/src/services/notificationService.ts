@@ -1,6 +1,7 @@
 import { prisma } from '../lib/prisma';
 import { logger } from '../utils/logger';
 import { notificationStreamService } from './notificationStreamService';
+import { SlackService } from './integrations/slackService';
 
 export interface CreateNotificationInput {
   userId: string;
@@ -104,6 +105,9 @@ export class NotificationService {
         });
       }
 
+      // Slack DM (fire-and-forget, não bloqueia)
+      this.trySlackDm(input.userId, `${input.title}\n${input.message}`).catch(() => undefined);
+
       return notification;
     } catch (error: any) {
       logger.error('Erro ao criar notificação:', {
@@ -111,6 +115,28 @@ export class NotificationService {
         input,
       });
       throw error;
+    }
+  }
+
+  /**
+   * Tentar enviar Slack DM se usuário tiver slackNotify=true e slackUserId definido.
+   * Busca o bot token global da SystemSetting 'slack_org_bot_token'.
+   */
+  private static async trySlackDm(userId: string, text: string): Promise<void> {
+    try {
+      const [user, setting] = await Promise.all([
+        prisma.user.findUnique({
+          where: { id: userId },
+          select: { slackUserId: true, slackNotify: true },
+        }),
+        prisma.systemSetting.findUnique({ where: { key: 'slack_org_bot_token' } }),
+      ]);
+      if (!user?.slackNotify || !user.slackUserId) return;
+      const botToken = (setting?.value as { token?: string })?.token;
+      if (!botToken) return;
+      await SlackService.sendDirectMessage(botToken, user.slackUserId, text);
+    } catch (err: any) {
+      logger.warn('trySlackDm: falhou (não crítico):', { userId, error: err.message });
     }
   }
 
