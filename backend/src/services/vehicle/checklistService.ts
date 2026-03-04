@@ -1,0 +1,360 @@
+import { prisma } from '../../lib/prisma';
+import { MaintenanceService } from './maintenanceService';
+import { CreateMaintenanceInput } from '../../validation/vehicleSchemas';
+import { Prisma } from '@prisma/client';
+
+export type StepsData = {
+  items: Array<{
+    id?: string;
+    sectionId: string;
+    name: string;
+    templateItemId?: string;
+    passed: boolean | null;
+    description?: string;
+    evidenceFileId?: string;
+  }>;
+  requiredPhotos?: Record<string, string>;
+};
+
+export type InspectionTypeValue = 'PERIODIC' | 'PRE_DELIVERY' | 'POST_DELIVERY';
+
+function calculateScore(items: StepsData['items']): number {
+  if (items.length === 0) return 0;
+  const passed = items.filter((i) => i.passed === true).length;
+  return Math.round((passed / items.length) * 100);
+}
+
+export class ChecklistService {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private static get prismaChecklist(): any {
+    return prisma;
+  }
+
+  static async listSections() {
+    const sections = await this.prismaChecklist.checklistSection.findMany({
+      orderBy: { order: 'asc' },
+      include: { items: { orderBy: { createdAt: 'asc' } } },
+    });
+    return sections.map((s: { id: string; name: string; order: number; isDefault: boolean; items: Array<{ id: string; sectionId: string; name: string; requiresPhoto: boolean; isDefault: boolean }> }) => ({
+      id: s.id,
+      name: s.name,
+      order: s.order,
+      isDefault: s.isDefault,
+      items: s.items.map((i: { id: string; sectionId: string; name: string; requiresPhoto: boolean; isDefault: boolean }) => ({
+        id: i.id,
+        sectionId: i.sectionId,
+        name: i.name,
+        requiresPhoto: i.requiresPhoto,
+        isDefault: i.isDefault,
+      })),
+    }));
+  }
+
+  static async createSection(name: string) {
+    const count = await this.prismaChecklist.checklistSection.count();
+    const section = await this.prismaChecklist.checklistSection.create({
+      data: { name, order: count, isDefault: false },
+    });
+    return { id: section.id, name: section.name, order: section.order, isDefault: section.isDefault, items: [] };
+  }
+
+  static async createSectionItem(sectionId: string, name: string) {
+    const item = await this.prismaChecklist.checklistTemplateItem.create({
+      data: { sectionId, name, requiresPhoto: false, isDefault: false },
+    });
+    return {
+      id: item.id,
+      sectionId: item.sectionId,
+      name: item.name,
+      requiresPhoto: item.requiresPhoto,
+      isDefault: item.isDefault,
+    };
+  }
+
+  static async deleteSectionItem(itemId: string) {
+    await this.prismaChecklist.checklistTemplateItem.delete({ where: { id: itemId } });
+  }
+
+  static async deleteSection(sectionId: string) {
+    await this.prismaChecklist.checklistSection.delete({ where: { id: sectionId } });
+  }
+
+  static async listExecutions(params: { vehicleId?: string; limit?: number; inspectionType?: InspectionTypeValue }) {
+    const limit = Math.min(params.limit ?? 50, 100);
+    const where: { vehicleId?: string } = {};
+    if (params.vehicleId) where.vehicleId = params.vehicleId;
+    const list = await prisma.vehicleInspection.findMany({
+      where,
+      orderBy: { inspectedAt: 'desc' },
+      take: limit,
+      include: {
+        vehicle: { select: { id: true, plate: true, brand: true, model: true } },
+        user: { select: { id: true, name: true } },
+      },
+    });
+    return list.map((e) => mapInspectionToExecution(e as InspectionForMapping));
+  }
+
+  static async getExecution(id: string) {
+    // Select sem 'label': o Prisma Client da raiz não tem o campo File.label; inspeções antigas abrem normalmente
+    const inspection = await prisma.vehicleInspection.findUnique({
+      where: { id },
+      include: {
+        vehicle: { select: { id: true, plate: true, brand: true, model: true } },
+        user: { select: { id: true, name: true } },
+        attachments: {
+          select: { id: true, originalName: true, mimeType: true, createdAt: true },
+        },
+      },
+    });
+    if (!inspection) return null;
+    // Buscar labels dos anexos via raw (coluna pode não existir ou client desatualizado)
+    const attachmentLabels = await prisma.$queryRaw<Array<{ id: string; label: string | null }>>`
+      SELECT id, label FROM files WHERE vehicle_inspection_id = ${id}
+    `.catch(() => [] as Array<{ id: string; label: string | null }>);
+    const labelByFileId = new Map(attachmentLabels.map((r) => [r.id, r.label ?? undefined]));
+    const enrichedAttachments = inspection.attachments.map((a: { id: string; originalName: string; mimeType: string; createdAt: Date }) => ({
+      ...a,
+      label: labelByFileId.get(a.id),
+    }));
+    const inspectionWithLabels = { ...inspection, attachments: enrichedAttachments };
+    return mapInspectionToExecution(inspectionWithLabels as unknown as InspectionForMapping);
+  }
+
+  static async createDraft(vehicleId: string, userId: string, stepsData?: StepsData) {
+    const inspection = await ChecklistService.prismaChecklist.vehicleInspection.create({
+      data: {
+        vehicleId,
+        userId,
+        status: 'DRAFT',
+        stepsData: (stepsData ?? { items: [], requiredPhotos: {} }) as Prisma.InputJsonValue,
+      },
+      include: {
+        vehicle: { select: { id: true, plate: true, brand: true, model: true } },
+        user: { select: { id: true, name: true } },
+      },
+    });
+    return mapInspectionToExecution(inspection as InspectionForMapping);
+  }
+
+  static async updateDraft(
+    id: string,
+    data: { stepsData?: StepsData; durationSeconds?: number; notes?: string }
+  ) {
+    const inspection = await prisma.vehicleInspection.findUnique({ where: { id } }) as InspectionForMapping | null;
+    if (!inspection || inspection.status !== 'DRAFT') return null;
+    const updateData: Record<string, unknown> = {};
+    if (data.stepsData) updateData['stepsData'] = data.stepsData as object;
+    if (data.durationSeconds != null) updateData['durationSeconds'] = data.durationSeconds;
+    if (data.notes != null) updateData['notes'] = data.notes;
+    const updated = await prisma.vehicleInspection.update({
+      where: { id },
+      data: updateData,
+      include: {
+        vehicle: { select: { id: true, plate: true, brand: true, model: true } },
+        user: { select: { id: true, name: true } },
+      },
+    });
+    return mapInspectionToExecution(updated as InspectionForMapping);
+  }
+
+  static async completeExecution(
+    id: string,
+    data: { signatureFileId?: string; finalNotes?: string }
+  ) {
+    const inspection = await prisma.vehicleInspection.findUnique({ where: { id } }) as InspectionForMapping | null;
+    if (!inspection || inspection.status !== 'DRAFT') return null;
+    const steps = (inspection.stepsData as StepsData) ?? { items: [] };
+    const score = calculateScore(steps.items);
+    const updateData = {
+      status: 'COMPLETED' as const,
+      score,
+      completedAt: new Date(),
+      reviewStatus: 'PENDING_REVIEW' as const,
+      ...(data.signatureFileId && { signatureFileId: data.signatureFileId }),
+      ...(data.finalNotes != null && { finalNotes: data.finalNotes, notes: data.finalNotes }),
+    };
+    const updated = await ChecklistService.prismaChecklist.vehicleInspection.update({
+      where: { id },
+      data: updateData,
+      include: {
+        vehicle: { select: { id: true, plate: true, brand: true, model: true } },
+        user: { select: { id: true, name: true } },
+      },
+    });
+    return mapInspectionToExecution(updated as InspectionForMapping);
+  }
+
+  static async createExecution(
+    vehicleId: string,
+    userId: string,
+    data: {
+      items: Array<{ sectionId: string; name: string; templateItemId?: string; passed: boolean | null; description?: string }>;
+      notes?: string;
+      driverName?: string;
+      durationSeconds?: number;
+    }
+  ) {
+    const stepsData: StepsData = {
+      items: data.items.map((i) => {
+        const item: StepsData['items'][0] = { sectionId: i.sectionId, name: i.name, passed: i.passed };
+        if (i.templateItemId !== undefined) item.templateItemId = i.templateItemId;
+        if (i.description !== undefined) item.description = i.description;
+        return item;
+      }),
+      requiredPhotos: {},
+    };
+    const score = calculateScore(stepsData.items);
+    const completedAt = new Date();
+    const notes = data.notes ?? null;
+    const durationSeconds = data.durationSeconds ?? null;
+    const stepsDataJson = JSON.stringify(stepsData);
+
+    // Inserção via raw SQL para funcionar mesmo quando o Prisma client da raiz está desatualizado (sem status/stepsData)
+    const rows = await prisma.$queryRawUnsafe<{ id: string }[]>(
+      `INSERT INTO vehicle_inspections (id, vehicle_id, user_id, notes, status, score, duration_seconds, steps_data, completed_at)
+       VALUES (gen_random_uuid(), $1, $2, $3, 'COMPLETED'::"InspectionStatus", $4, $5, $6::jsonb, $7)
+       RETURNING id`,
+      vehicleId,
+      userId,
+      notes,
+      score,
+      durationSeconds,
+      stepsDataJson,
+      completedAt
+    );
+    const id = rows[0]?.id;
+    if (!id) throw new Error('Falha ao criar inspeção');
+
+    const inspection = await prisma.vehicleInspection.findUnique({
+      where: { id },
+      include: {
+        vehicle: { select: { id: true, plate: true, brand: true, model: true } },
+        user: { select: { id: true, name: true } },
+      },
+    });
+    return mapInspectionToExecution(inspection as InspectionForMapping);
+  }
+
+  /** Atualiza apenas steps_data da inspeção (ex.: para incluir evidenceFileId após upload de fotos de defeito). */
+  static async updateExecutionStepsData(id: string, stepsData: StepsData) {
+    const stepsDataJson = JSON.stringify(stepsData);
+    await prisma.$executeRawUnsafe(
+      'UPDATE vehicle_inspections SET steps_data = $1::jsonb WHERE id = $2',
+      stepsDataJson,
+      id
+    );
+    return this.getExecution(id);
+  }
+
+  static async reviewExecution(
+    id: string,
+    params: { action: 'approve' | 'reject'; notes?: string | null; performedByUserId: string }
+  ) {
+    const inspection = await prisma.vehicleInspection.findUnique({
+      where: { id },
+      include: { user: { select: { id: true, name: true } } },
+    });
+    if (!inspection || inspection.status !== 'COMPLETED') return null;
+    const reviewStatus = params.action === 'approve' ? 'APPROVED' : 'REJECTED';
+    const reviewedAt = new Date();
+    await prisma.vehicleInspection.update({
+      where: { id },
+      data: {
+        reviewStatus,
+        reviewedById: params.performedByUserId,
+        reviewedAt,
+        reviewNotes: params.notes ?? null,
+      },
+    });
+    try {
+      const { ChecklistNotificationService } = await import('./checklistNotificationService');
+      await ChecklistNotificationService.notifyInspectionReviewed({
+        inspectionId: id,
+        performedByUserId: inspection.userId,
+        approved: params.action === 'approve',
+        reviewNotes: params.notes ?? null,
+      });
+    } catch (_err) {
+      // ignore notification errors
+    }
+    return this.getExecution(id);
+  }
+
+  static async createMaintenanceFromFailures(inspectionId: string, performedBy: string) {
+    const inspection = await prisma.vehicleInspection.findUnique({
+      where: { id: inspectionId },
+      include: { vehicle: true },
+    }) as InspectionForMapping & { vehicle: { id: string } } | null;
+    if (!inspection || inspection.status !== 'COMPLETED') return null;
+    const steps = (inspection.stepsData as StepsData) ?? { items: [] };
+    const failures = steps.items.filter((i) => i.passed === false);
+    if (failures.length === 0) return null;
+    const description = failures.map((i) => `${i.name}${i.description ? `: ${i.description}` : ''}`).join('\n');
+    const payload: CreateMaintenanceInput = {
+      vehicleId: inspection.vehicleId,
+      maintenanceType: 'CORRECTIVE',
+      status: 'SCHEDULED',
+      totalCost: 0,
+      description: `Falhas da inspeção (${inspection.inspectedAt.toISOString().slice(0, 10)}):\n${description}`,
+      notes: `Gerado a partir do checklist de inspeção ${inspectionId}`,
+    };
+    const maintenance = await MaintenanceService.createMaintenance(payload, performedBy);
+    return maintenance;
+  }
+}
+
+interface InspectionForMapping {
+  id: string;
+  vehicleId: string;
+  userId: string;
+  inspectedAt: Date;
+  notes: string | null;
+  status?: string | null;
+  score?: Prisma.Decimal | null;
+  durationSeconds?: number | null;
+  completedAt?: Date | null;
+  stepsData?: unknown;
+  reviewStatus?: string | null;
+  reviewedAt?: Date | null;
+  reviewNotes?: string | null;
+  vehicle?: { id: string; plate: string; brand: string; model: string };
+  user?: { id: string; name: string };
+  attachments?: Array<{ id: string; originalName: string; mimeType: string; createdAt: Date; label?: string | null }>;
+}
+
+function mapInspectionToExecution(inspection: InspectionForMapping) {
+  const steps = (inspection.stepsData as StepsData) ?? { items: [] };
+  return {
+    id: inspection.id,
+    vehicleId: inspection.vehicleId,
+    vehicle: inspection.vehicle,
+    driverName: inspection.user?.name ?? undefined,
+    startedAt: inspection.inspectedAt.toISOString(),
+    finishedAt: inspection.completedAt?.toISOString(),
+    score: inspection.score != null ? Number(inspection.score) : calculateScore(steps.items),
+    status: inspection.status === 'COMPLETED' ? 'completed' : 'in_progress',
+    durationSeconds: inspection.durationSeconds ?? undefined,
+    items: steps.items.map((i, idx) => ({
+      id: `item-${inspection.id}-${idx}`,
+      executionId: inspection.id,
+      sectionId: i.sectionId,
+      name: i.name,
+      templateItemId: i.templateItemId,
+      passed: i.passed,
+      description: i.description,
+      evidenceFileId: i.evidenceFileId ?? undefined,
+    })),
+    notes: inspection.notes ?? undefined,
+    reviewStatus: inspection.reviewStatus ?? undefined,
+    reviewedAt: inspection.reviewedAt?.toISOString() ?? undefined,
+    reviewNotes: inspection.reviewNotes ?? undefined,
+    attachments: inspection.attachments?.map((a) => ({
+      id: a.id,
+      originalName: a.originalName,
+      mimeType: a.mimeType,
+      createdAt: a.createdAt.toISOString(),
+      label: a.label ?? undefined,
+    })),
+  };
+}
