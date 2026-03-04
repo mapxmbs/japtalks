@@ -6,6 +6,12 @@
       "env": {
         "GITHUB_PERSONAL_ACCESS_TOKEN": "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"
       }
+    ,
+    "figma": {
+      "url": "https://mcp.figma.com/mcp"
+    },
+      "html.to.design": {
+      "url": "https://h2d-mcp.divriots.com/9a65d2d2-b1f9-4d4b-852e-f3fd0a6bb47a/mcp"
     }
   }
-}
+  }}

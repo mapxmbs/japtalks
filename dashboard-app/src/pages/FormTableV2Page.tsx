@@ -9,13 +9,10 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import {
   ArrowLeft,
-  Home,
   Loader2,
   Table2,
-  ChevronRight,
   AlertTriangle,
   RefreshCw,
-  Inbox,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import type {
@@ -556,7 +553,6 @@ export const FormTableV2Page: React.FC = () => {
     })
   }, [])
 
-  const handleNavHome = useCallback(() => navigate('/'), [navigate])
   const handleNavForms = useCallback(() => navigate('/forms'), [navigate])
   const handleNavInbox = useCallback(
     () => navigate(`/forms/${formId}/inbox`),
@@ -629,84 +625,14 @@ export const FormTableV2Page: React.FC = () => {
 
   return (
     <div className="h-screen flex flex-col bg-gray-100 overflow-hidden">
-      {/* Page header */}
-      <div className="flex-shrink-0 bg-white border-b border-gray-200 px-4 sm:px-6">
-        <div className="flex items-center justify-between h-12">
-          <nav className="flex items-center gap-1.5 min-w-0 text-sm">
-            <button
-              onClick={handleNavHome}
-              className="p-1.5 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors flex-shrink-0"
-              title="Dashboard"
-            >
-              <Home className="w-4 h-4" />
-            </button>
-            <ChevronRight className="w-3.5 h-3.5 text-gray-300 flex-shrink-0" />
-            <button
-              onClick={handleNavForms}
-              className="text-gray-500 hover:text-gray-800 transition-colors whitespace-nowrap hidden sm:block"
-            >
-              Formulários
-            </button>
-            <ChevronRight className="w-3.5 h-3.5 text-gray-300 flex-shrink-0 hidden sm:block" />
-            <div className="flex items-center gap-2 min-w-0">
-              <h1 className="font-semibold text-gray-900 truncate max-w-[200px] sm:max-w-none">
-                {meta?.title || 'Tabela'}
-              </h1>
-            </div>
-          </nav>
-
-          <div className="flex items-center gap-2 flex-shrink-0 ml-4">
-            {/* Stats */}
-            {stats.total > 0 && (
-              <div className="hidden md:flex items-center gap-3 mr-2 text-[12px]">
-                <span className="text-gray-500 tabular-nums">
-                  <span className="font-semibold text-gray-700">{stats.total}</span> total
-                </span>
-                {stats.pending > 0 && meta?.requiresApproval && (
-                  <span className="flex items-center gap-1 tabular-nums">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                    <span className="font-semibold text-amber-700">{stats.pending}</span>
-                  </span>
-                )}
-                {stats.approved > 0 && meta?.requiresApproval && (
-                  <span className="flex items-center gap-1 tabular-nums">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                    <span className="font-semibold text-emerald-700">{stats.approved}</span>
-                  </span>
-                )}
-                {stats.rejected > 0 && meta?.requiresApproval && (
-                  <span className="flex items-center gap-1 tabular-nums">
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
-                    <span className="font-semibold text-red-700">{stats.rejected}</span>
-                  </span>
-                )}
-              </div>
-            )}
-
-            {/* Inbox link */}
-            {meta?.requiresApproval && stats.pending > 0 && formId && (
-              <button
-                onClick={handleNavInbox}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-lg hover:bg-amber-100 transition-colors"
-              >
-                <Inbox className="w-3.5 h-3.5" />
-                Inbox
-                <span className="bg-amber-600 text-white text-[10px] font-bold min-w-[16px] h-[16px] rounded-full flex items-center justify-center px-1">
-                  {stats.pending}
-                </span>
-              </button>
-            )}
-
-            {/* Role badge */}
-            <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border ${roleBadge.cls}`}>
-              {roleBadge.label}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Toolbar */}
+      {/* Unified toolbar (header + tools) */}
       <GridToolbar
+        title={meta?.title || 'Tabela'}
+        onNavigateBack={handleNavForms}
+        stats={stats}
+        requiresApproval={meta?.requiresApproval}
+        roleBadge={roleBadge}
+        onNavigateInbox={formId ? handleNavInbox : undefined}
         searchText={searchInput}
         onSearchChange={handleSearchChange}
         userRole={userRole}
