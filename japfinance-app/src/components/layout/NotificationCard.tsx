@@ -260,14 +260,17 @@ export const NotificationCard: React.FC<NotificationCardProps> = memo(({
           basePath = pathParts.slice(0, -1).join('/');
         }
         
-        // Se tiver resourceId, adicionar como query param
+        // Se tiver resourceId, adicionar como query param (nome do param conforme resourceType)
         if (resourceId) {
           const separator = basePath.includes('?') ? '&' : '?';
-          const targetPath = `${basePath}${separator}requestId=${resourceId}`;
+          const paramName = notification.data?.resourceType === 'subscription' ? 'subscriptionId' : 'requestId';
+          const targetPath = `${basePath}${separator}${paramName}=${resourceId}`;
           navigate(targetPath, { replace: false });
         } else {
           navigate(basePath, { replace: false });
         }
+      } else if (notification.data?.resourceId && notification.data?.resourceType === 'subscription') {
+        navigate(`/jappay/subscriptions?subscriptionId=${notification.data.resourceId}`, { replace: false });
       } else if (notification.data?.resourceId && notification.data?.resourceType === 'payment_request') {
         // Fallback: se tiver resourceId mas não actionUrl, navegar para requests com query param
         const fallbackPath = `/jappay/requests?requestId=${notification.data.resourceId}`;

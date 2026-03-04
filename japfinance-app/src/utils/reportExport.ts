@@ -59,7 +59,7 @@ export const exportToExcel = async (
     }
   };
 
-  // Aba 1: Listagem Completa (com data de vencimento)
+  // Aba 1: Listagem Completa (com data de vencimento e data de pagamento)
   const listData = data.map((request) => ({
     'ID': request.id.slice(-8).toUpperCase(),
     'Solicitante': request.requester?.name || 'N/A',
@@ -68,6 +68,7 @@ export const exportToExcel = async (
     'Status': getStatusLabel(request.status),
     'Valor (R$)': request.grossAmount,
     'Data de Vencimento': formatDateWithoutTimezone(request.dueDate),
+    'Data de Pagamento': formatDateWithoutTimezone(getPaymentDate(request)),
     'Fornecedor': request.supplierName || 'N/A',
     'CNPJ': request.supplierCnpj || 'N/A',
     'Centro de Custo': request.costCenter,
@@ -84,6 +85,7 @@ export const exportToExcel = async (
     { wch: 18 }, // Status
     { wch: 15 }, // Valor
     { wch: 18 }, // Data de Vencimento
+    { wch: 18 }, // Data de Pagamento
     { wch: 25 }, // Fornecedor
     { wch: 18 }, // CNPJ
     { wch: 20 }, // Centro de Custo
@@ -230,7 +232,7 @@ export const exportToPDF = async (
     }
   };
 
-  // Tabela principal - Listagem Completa (com data de vencimento)
+  // Tabela principal - Listagem Completa (com data de vencimento e data de pagamento)
   const tableData = data.map((request) => [
     request.id.slice(-8).toUpperCase(),
     request.requester?.name || 'N/A',
@@ -239,12 +241,13 @@ export const exportToPDF = async (
     getStatusLabel(request.status),
     formatCurrencyBRL(request.grossAmount),
     formatDateWithoutTimezone(request.dueDate),
+    formatDateWithoutTimezone(getPaymentDate(request)),
     (request.supplierName || 'N/A').substring(0, 25),
     request.costCenter,
   ]);
   
   autoTable(doc, {
-    head: [['ID', 'Solicitante', 'Criação', 'Tipo', 'Status', 'Valor', 'Vencimento', 'Fornecedor', 'Centro de Custo']],
+    head: [['ID', 'Solicitante', 'Criação', 'Tipo', 'Status', 'Valor', 'Vencimento', 'Pagamento', 'Fornecedor', 'Centro de Custo']],
     body: tableData,
     startY: yPosition,
     styles: { fontSize: 8, cellPadding: 2 },
@@ -369,6 +372,23 @@ export const exportToPDF = async (
 
 // Funções auxiliares
 
+function getPaymentDate(request: PaymentRequest): string | null {
+  const paidSchedule = request.schedules?.find((s) => s.status === 'PAID');
+  if (paidSchedule?.executedDate) return paidSchedule.executedDate;
+
+  if (request.installments && request.installments.length > 0) {
+    const paidDates = request.installments
+      .filter((i) => i.paidAt)
+      .map((i) => i.paidAt!)
+      .sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
+    if (paidDates.length > 0) return paidDates[0];
+  }
+
+  if (['PAID', 'CLOSED'].includes(request.status)) return request.updatedAt;
+
+  return null;
+}
+
 function getRequestTypeLabel(type: PaymentRequestType): string {
   const labels: Record<PaymentRequestType, string> = {
     INTERNAL: 'Interno',
@@ -380,6 +400,7 @@ function getRequestTypeLabel(type: PaymentRequestType): string {
 
 function getStatusLabel(status: PaymentRequestStatus): string {
   const labels: Record<PaymentRequestStatus, string> = {
+    DRAFT: 'Rascunho',
     SUBMITTED: 'Submetida',
     BUDGET_APPROVED: 'Aprovada (Orçamento)',
     BUDGET_WARNING: 'Aviso (Orçamento)',

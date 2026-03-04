@@ -93,7 +93,14 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
     costCenterId?: string; // Opcional porque pode ser criação de novo centro
     departmentId: string;
     budgetYear: number;
-    items: Array<{ item: string; code: string; category: string; company: string; value: number }>;
+    items: Array<{ 
+      item: string; 
+      code: string; 
+      category: string; 
+      company: string; 
+      value: number;
+      monthlyValues?: number[]; // Valores mensais (Jan-Dez)
+    }>;
     budgetTotal: number;
     currentBudgetTotal: number;
     processing: any;
@@ -101,9 +108,6 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
     fileId?: string;
   } | null>(null);
   const [isMounted, setIsMounted] = useState(false);
-  // Estado para controlar valores raw dos inputs durante edição
-  const [editingValues, setEditingValues] = useState<{ [key: number]: string }>({});
-  const [focusedInput, setFocusedInput] = useState<number | null>(null);
 
   // Garantir que o componente está montado antes de renderizar o portal
   useEffect(() => {
@@ -252,6 +256,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
           category: it.category || 'Não especificada',
           company: it.company || 'JAPURA',
           value: it.value || it.totalAnual || 0,
+          monthlyValues: Array.isArray(it.monthlyValues) ? it.monthlyValues.map((v: any) => Number(v) || 0) : Array(12).fill(0),
         }));
         
         // Calcular orçamento total: usar calculatedBudgetTotal se disponível, senão somar valores dos itens
@@ -471,6 +476,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
               category: it.category || 'Não especificada',
               company: it.company || 'JAPURA',
               value: it.value || it.totalAnual || 0,
+              monthlyValues: Array.isArray(it.monthlyValues) ? it.monthlyValues.map((v: any) => Number(v) || 0) : Array(12).fill(0),
             })),
             budgetTotal: costCenterData.currentBudgetTotal || 0,
             currentBudgetTotal: costCenterData.currentBudgetTotal || 0,
@@ -531,6 +537,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
           category: it.category || 'Não especificada',
           company: it.company || 'JAPURA',
           value: it.totalAnual || it.value || 0,
+          monthlyValues: Array.isArray(it.monthlyValues) ? it.monthlyValues.map((v: any) => Number(v) || 0) : Array(12).fill(0),
         }));
         
         console.log('✅ Items mapeados:', mappedItems);
@@ -1401,28 +1408,27 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
 
                   <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-gray-200">
-                      <thead className="bg-gray-50">
+                      <thead className="bg-gray-50 sticky top-0 z-10">
                         <tr>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[200px]">
                             Item
                           </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[120px]">
                             Código
                           </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Categoria
-                          </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Empresa
-                          </th>
-                          <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Valor (R$)
+                          {monthLabels.map((m) => (
+                            <th key={m} className="px-2 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[80px]">
+                              {m}
+                            </th>
+                          ))}
+                          <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[100px] bg-gray-100">
+                            Total
                           </th>
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
                         {itemsReviewData.items.map((item, index) => (
-                          <tr key={index} className="hover:bg-gray-50">
+                          <tr key={index} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
                             <td className="px-4 py-2">
                               <input
                                 type="text"
@@ -1444,97 +1450,37 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                                   newItems[index].code = e.target.value;
                                   setItemsReviewData({ ...itemsReviewData, items: newItems });
                                 }}
-                                className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                                className={`w-full px-2 py-1 text-sm border rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent ${
+                                  !item.code?.trim() ? 'border-red-400 bg-red-50' : 'border-gray-300'
+                                }`}
                               />
                             </td>
-                            <td className="px-4 py-2">
-                              <input
-                                type="text"
-                                value={item.category}
-                                onChange={(e) => {
-                                  const newItems = [...itemsReviewData.items];
-                                  newItems[index].category = e.target.value;
-                                  setItemsReviewData({ ...itemsReviewData, items: newItems });
-                                }}
-                                className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                              />
-                            </td>
-                            <td className="px-4 py-2">
-                              <input
-                                type="text"
-                                value={item.company}
-                                onChange={(e) => {
-                                  const newItems = [...itemsReviewData.items];
-                                  newItems[index].company = e.target.value;
-                                  setItemsReviewData({ ...itemsReviewData, items: newItems });
-                                }}
-                                className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                              />
-                            </td>
-                            <td className="px-4 py-2">
-                              <div className="relative">
-                                <DollarSign className="absolute left-2 top-1/2 transform -translate-y-1/2 h-3 w-3 text-gray-400" />
+                            {monthLabels.map((_, mIdx) => (
+                              <td key={mIdx} className="px-1 py-1">
                                 <input
-                                  type="text"
-                                  value={
-                                    focusedInput === index
-                                      ? (editingValues[index] ?? '')
-                                      : item.value === 0
-                                      ? ''
-                                      : item.value.toLocaleString('pt-BR', {
-                                          minimumFractionDigits: 2,
-                                          maximumFractionDigits: 2,
-                                        })
-                                  }
-                                  onFocus={(e) => {
-                                    setFocusedInput(index);
-                                    // Inicializar o valor raw quando foca, removendo formatação
-                                    const rawValue = item.value === 0 ? '' : item.value.toString().replace('.', ',');
-                                    setEditingValues((prev) => ({ ...prev, [index]: rawValue }));
-                                    // Selecionar todo o texto para facilitar edição
-                                    e.target.select();
-                                  }}
-                                  onBlur={() => {
-                                    setFocusedInput(null);
-                                    // Limpar o valor raw quando perde o foco
-                                    setEditingValues((prev) => {
-                                      const newValues = { ...prev };
-                                      delete newValues[index];
-                                      return newValues;
-                                    });
-                                  }}
+                                  type="number"
+                                  value={item.monthlyValues?.[mIdx] || 0}
                                   onChange={(e) => {
-                                    let rawValue = e.target.value;
-                                    // Permitir apenas números, vírgula e ponto
-                                    rawValue = rawValue.replace(/[^\d,.-]/g, '');
-                                    
-                                    // Garantir apenas uma vírgula ou ponto
-                                    const hasComma = rawValue.includes(',');
-                                    const hasDot = rawValue.includes('.');
-                                    if (hasComma && hasDot) {
-                                      // Se tem ambos, manter apenas o último
-                                      const lastComma = rawValue.lastIndexOf(',');
-                                      const lastDot = rawValue.lastIndexOf('.');
-                                      if (lastComma > lastDot) {
-                                        rawValue = rawValue.replace(/\./g, '');
-                                      } else {
-                                        rawValue = rawValue.replace(/,/g, '');
-                                      }
-                                    }
-                                    
-                                    // Atualizar o valor raw
-                                    setEditingValues((prev) => ({ ...prev, [index]: rawValue }));
-                                    
-                                    // Converter para número e atualizar o estado
-                                    const num = parseFloat(rawValue.replace(',', '.')) || 0;
                                     const newItems = [...itemsReviewData.items];
-                                    newItems[index].value = num;
+                                    const monthlyValues = [...(newItems[index].monthlyValues || Array(12).fill(0))];
+                                    monthlyValues[mIdx] = Number(e.target.value) || 0;
+                                    newItems[index].monthlyValues = monthlyValues;
+                                    // Recalcular o total anual
+                                    newItems[index].value = monthlyValues.reduce((sum, v) => sum + (Number(v) || 0), 0);
                                     setItemsReviewData({ ...itemsReviewData, items: newItems });
                                   }}
-                                  className="w-full pl-7 pr-2 py-1 text-sm text-right border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                                  placeholder="0,00"
+                                  className="w-full px-1 py-1 text-xs text-right border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                                  style={{ minWidth: '70px' }}
                                 />
-                              </div>
+                              </td>
+                            ))}
+                            <td className="px-2 py-2 text-right font-semibold text-gray-900 bg-gray-100 whitespace-nowrap">
+                              {Number(item.value || 0).toLocaleString('pt-BR', { 
+                                style: 'currency', 
+                                currency: 'BRL', 
+                                minimumFractionDigits: 0,
+                                maximumFractionDigits: 0,
+                              })}
                             </td>
                           </tr>
                         ))}

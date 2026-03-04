@@ -10,6 +10,36 @@ import { logger } from '../utils/logger';
 
 const router = Router();
 
+/**
+ * Valida se o userId tem permissão para aprovar/rejeitar a submissão,
+ * baseado na lista de aprovadores configurada no approvalWorkflow do formulário.
+ * Retorna null se autorizado, ou uma mensagem de erro se não autorizado.
+ */
+function validateApprover(
+  submission: { submittedBy: string; form: { createdBy: string; formSchema: any } | null },
+  userId: string
+): string | null {
+  const formSchema = submission.form?.formSchema as any;
+  const workflow = formSchema?.approvalWorkflow;
+
+  if (!workflow || !workflow.requiresApproval) {
+    return 'Este formulário não possui fluxo de aprovação configurado';
+  }
+
+  const isFormCreator = submission.form?.createdBy === userId;
+  const isInApproverList = Array.isArray(workflow.approvers) && workflow.approvers.includes(userId);
+
+  if (!isInApproverList && !isFormCreator) {
+    return 'Você não está na lista de aprovadores deste formulário';
+  }
+
+  if (!workflow.allowSelfApproval && submission.submittedBy === userId) {
+    return 'Autoavaliação não é permitida neste formulário';
+  }
+
+  return null;
+}
+
 // Schema para validação de parâmetros
 const ParamsSchema = z.object({
   id: z.string().min(1, 'ID é obrigatório')
@@ -92,6 +122,13 @@ router.get('/', validateQuery(QuerySchema), authenticateToken, async (req: Reque
             }
           },
           approver: {
+            select: {
+              id: true,
+              name: true,
+              email: true
+            }
+          },
+          rejector: {
             select: {
               id: true,
               name: true,
@@ -216,6 +253,13 @@ router.get('/:id', validateParams(ParamsSchema), authenticateToken, async (req: 
           }
         },
         approver: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        },
+        rejector: {
           select: {
             id: true,
             name: true,
@@ -400,35 +444,35 @@ router.post('/', authenticateToken, validateBody(CreateSubmissionSchema), async 
     });
     console.log('✅ [DEBUG] Submissão criada:', newSubmission.id);
 
-    // Executar integrações de forma assíncrona (não bloquear resposta)
-    logger.info('Iniciando execução de integrações', {
-      submissionId: newSubmission.id,
-      formId: newSubmission.formId
-    });
-    console.log('🔗 [DEBUG] Iniciando execução de integrações para formId:', newSubmission.formId);
-    
-    // Usar import dinâmico para evitar dependência circular
+    // Executar integrações e notificações de forma assíncrona
     (async () => {
       try {
-        console.log('📦 [DEBUG] Importando IntegrationService...');
         const { IntegrationService } = await import('../services/integrations/integrationService');
-        console.log('📦 [DEBUG] IntegrationService importado com sucesso');
-        logger.info('IntegrationService importado com sucesso');
-        
-        console.log('🚀 [DEBUG] Executando executeSubmissionIntegrations...');
         await IntegrationService.executeSubmissionIntegrations(newSubmission);
-        
-        console.log('✅ [DEBUG] Execução de integrações concluída');
-        logger.info('Execução de integrações concluída', {
-          submissionId: newSubmission.id
-        });
+        logger.info('Integrações de submissão executadas', { submissionId: newSubmission.id });
       } catch (error: any) {
-        console.error('❌ [DEBUG] Erro ao executar integrações:', error);
         logger.error('Erro ao executar integrações (não crítico):', {
           submissionId: newSubmission.id,
           error: error.message,
-          stack: error.stack
         });
+      }
+
+      // Notificar aprovadores se o form requer aprovação
+      try {
+        const workflow = formSchema?.approvalWorkflow;
+        if (workflow?.requiresApproval && workflow.approvers?.length > 0 && workflow.notifyApprovers !== false) {
+          const { NotificationService } = await import('../services/notificationService');
+          const submitterName = newSubmission.submitter?.name || 'Alguém';
+          const formTitle = newSubmission.form?.title || 'Formulário';
+          await NotificationService.notifyApproversOfNewSubmission(
+            workflow.approvers,
+            submitterName,
+            formTitle,
+            newSubmission.id
+          );
+        }
+      } catch (error: any) {
+        logger.error('Erro ao notificar aprovadores (não crítico):', { error: error.message });
       }
     })();
     
@@ -642,117 +686,114 @@ router.post('/:id/approve', validateParams(ParamsSchema), authenticateToken, req
     const { id } = req.params;
     
     if (!id) {
-      res.status(400).json({
-        success: false,
-        message: 'ID é obrigatório'
-      });
+      res.status(400).json({ success: false, message: 'ID é obrigatório' });
       return;
     }
     const { comments } = req.body;
     const userId = (req as any).user.id;
     
-    // Buscar submissão
     const existingSubmission = await prisma.formSubmission.findUnique({
       where: { id },
       include: {
         form: {
-          select: {
-            createdBy: true,
-            title: true
-          }
+          select: { createdBy: true, title: true, formSchema: true }
         }
       }
     });
     
     if (!existingSubmission) {
-      res.status(404).json({
-        success: false,
-        message: 'Submissão não encontrada'
-      });
+      res.status(404).json({ success: false, message: 'Submissão não encontrada' });
+      return;
     }
     
-    // Verificar se usuário pode aprovar (já verificado pelo middleware, mas verificar propriedade também)
-    const userPermissions = (req as any).user?.permissions || [];
-    const hasApprovePermission = userPermissions.includes(Permission.APPROVE_SUBMISSIONS);
-    
-    const canApprove = 
-      hasApprovePermission || // Tem permissão de aprovar
-      (existingSubmission as any).form?.createdBy === userId; // Criador do formulário pode aprovar
-    
-    if (!canApprove) {
-      res.status(403).json({
-        success: false,
-        message: 'Você não tem permissão para aprovar esta submissão'
-      });
-    }
-    
-    // Verificar se já foi aprovada/rejeitada
-    if (existingSubmission?.status !== 'pending') {
+    if (existingSubmission.status !== 'pending') {
       res.status(400).json({
         success: false,
-        message: `Submissão já foi ${existingSubmission?.status === 'approved' ? 'aprovada' : 'rejeitada'}`
+        message: `Submissão já foi ${existingSubmission.status === 'approved' ? 'aprovada' : 'rejeitada'}`
       });
+      return;
+    }
+
+    const validationError = validateApprover(existingSubmission, userId);
+    if (validationError) {
+      res.status(403).json({ success: false, message: validationError });
+      return;
     }
     
-    // Aprovar submissão
-    const approvedSubmission = await prisma.formSubmission.update({
+    const userName = (req as any).user.name || (req as any).user.email || 'Usuário';
+    const { processApprovalAction } = await import('../services/approvalService');
+    const result = await processApprovalAction(id, userId, userName, 'approved', comments);
+
+    const updateData: any = {
+      approvalHistory: result.updatedHistory as any,
+      comments,
+    };
+
+    if (result.finalStatus === 'approved') {
+      updateData.status = 'approved';
+      updateData.isApproved = true;
+      updateData.approvedBy = userId;
+      updateData.approvedAt = new Date();
+    }
+
+    const updatedSubmission = await prisma.formSubmission.update({
       where: { id },
-      data: {
-        status: 'approved',
-        isApproved: true,
-        approvedBy: userId,
-        approvedAt: new Date(),
-        comments
-      },
+      data: updateData,
       include: {
-        form: {
-          select: {
-            id: true,
-            title: true,
-            description: true
-          }
-        },
-        submitter: {
-          select: {
-            id: true,
-            name: true,
-            email: true
-          }
-        },
-        approver: {
-          select: {
-            id: true,
-            name: true,
-            email: true
-          }
-        }
+        form: { select: { id: true, title: true, description: true } },
+        submitter: { select: { id: true, name: true, email: true } },
+        approver: { select: { id: true, name: true, email: true } }
       }
     });
     
-    logger.info('Submissão aprovada', {
+    logger.info('Ação de aprovação registrada', {
       submissionId: id,
-      formId: existingSubmission?.formId,
+      formId: existingSubmission.formId,
       approverId: userId,
-      submitterId: existingSubmission?.submittedBy
+      finalStatus: result.finalStatus,
     });
 
-    // Executar integrações de forma assíncrona (não bloquear resposta)
-    const { IntegrationService } = await import('../services/integrations/integrationService');
-    IntegrationService.executeApprovalIntegrations(approvedSubmission, true).catch(error => {
-      logger.error('Erro ao executar integrações (não crítico):', error);
-    });
+    // Notificações e integrações assíncronas
+    (async () => {
+      try {
+        const { NotificationService } = await import('../services/notificationService');
+        const formSchema = existingSubmission.form?.formSchema as any;
+        const workflow = formSchema?.approvalWorkflow;
+        const formTitle = existingSubmission.form?.title || 'Formulário';
+
+        if (result.finalStatus === 'approved') {
+          const { IntegrationService } = await import('../services/integrations/integrationService');
+          IntegrationService.executeApprovalIntegrations(updatedSubmission, true).catch(e => {
+            logger.error('Erro ao executar integrações de aprovação (não crítico):', e);
+          });
+
+          if (workflow?.notifySubmitter !== false) {
+            await NotificationService.notifySubmitterOfDecision(
+              existingSubmission.submittedBy, userName, formTitle, id, true
+            );
+          }
+        } else if (result.finalStatus === 'pending' && workflow?.approvalType === 'sequential') {
+          const nextStepIdx = result.updatedHistory.length;
+          const nextApproverId = workflow.approvers?.[nextStepIdx];
+          if (nextApproverId) {
+            await NotificationService.notifyNextSequentialApprover(
+              nextApproverId, formTitle, id, nextStepIdx + 1, workflow.approvers.length
+            );
+          }
+        }
+      } catch (e: any) {
+        logger.error('Erro nas notificações pós-aprovação (não crítico):', e);
+      }
+    })();
     
-    res.json({
-      success: true,
-      data: approvedSubmission,
-      message: 'Submissão aprovada com sucesso'
-    });
-  } catch (error) {
+    res.json({ success: true, data: updatedSubmission, message: result.message });
+  } catch (error: any) {
+    if (error.message) {
+      res.status(400).json({ success: false, message: error.message });
+      return;
+    }
     logger.error('Erro ao aprovar submissão:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Erro interno do servidor'
-    });
+    res.status(500).json({ success: false, message: 'Erro interno do servidor' });
   }
 });
 
@@ -762,112 +803,106 @@ router.post('/:id/reject', validateParams(ParamsSchema), authenticateToken, requ
     const { id } = req.params;
     
     if (!id) {
-      res.status(400).json({
-        success: false,
-        message: 'ID é obrigatório'
-      });
+      res.status(400).json({ success: false, message: 'ID é obrigatório' });
       return;
     }
     const { comments } = req.body;
     const userId = (req as any).user.id;
     
-    // Buscar submissão
     const existingSubmission = await prisma.formSubmission.findUnique({
       where: { id },
       include: {
         form: {
-          select: {
-            createdBy: true,
-            title: true
-          }
+          select: { createdBy: true, title: true, formSchema: true }
         }
       }
     });
     
     if (!existingSubmission) {
-      res.status(404).json({
-        success: false,
-        message: 'Submissão não encontrada'
-      });
+      res.status(404).json({ success: false, message: 'Submissão não encontrada' });
+      return;
     }
     
-    // Verificar se usuário pode rejeitar (já verificado pelo middleware, mas verificar propriedade também)
-    const userPermissions = (req as any).user?.permissions || [];
-    const hasRejectPermission = userPermissions.includes(Permission.REJECT_SUBMISSIONS);
-    
-    const canReject = 
-      hasRejectPermission || // Tem permissão de rejeitar
-      (existingSubmission as any).form?.createdBy === userId; // Criador do formulário pode rejeitar
-    
-    if (!canReject) {
-      res.status(403).json({
-        success: false,
-        message: 'Você não tem permissão para rejeitar esta submissão'
-      });
-    }
-    
-    // Verificar se já foi aprovada/rejeitada
-    if (existingSubmission?.status !== 'pending') {
+    if (existingSubmission.status !== 'pending') {
       res.status(400).json({
         success: false,
-        message: `Submissão já foi ${existingSubmission?.status === 'approved' ? 'aprovada' : 'rejeitada'}`
+        message: `Submissão já foi ${existingSubmission.status === 'approved' ? 'aprovada' : 'rejeitada'}`
       });
+      return;
+    }
+
+    const validationError = validateApprover(existingSubmission, userId);
+    if (validationError) {
+      res.status(403).json({ success: false, message: validationError });
+      return;
     }
     
-    // Rejeitar submissão
-    const rejectedSubmission = await prisma.formSubmission.update({
+    const userName = (req as any).user.name || (req as any).user.email || 'Usuário';
+    const { processApprovalAction } = await import('../services/approvalService');
+    const result = await processApprovalAction(id, userId, userName, 'rejected', comments);
+
+    const updateData: any = {
+      approvalHistory: result.updatedHistory as any,
+      comments,
+    };
+
+    if (result.finalStatus === 'rejected') {
+      updateData.status = 'rejected';
+      updateData.isApproved = false;
+      updateData.rejectedBy = userId;
+      updateData.rejectedAt = new Date();
+    }
+
+    const updatedSubmission = await prisma.formSubmission.update({
       where: { id },
-      data: {
-        status: 'rejected',
-        isApproved: false,
-        approvedBy: userId,
-        approvedAt: new Date(),
-        comments
-      },
+      data: updateData,
       include: {
-        form: {
-          select: {
-            id: true,
-            title: true,
-            description: true
-          }
-        },
-        submitter: {
-          select: {
-            id: true,
-            name: true,
-            email: true
-          }
-        },
-        approver: {
-          select: {
-            id: true,
-            name: true,
-            email: true
-          }
-        }
+        form: { select: { id: true, title: true, description: true } },
+        submitter: { select: { id: true, name: true, email: true } },
+        rejector: { select: { id: true, name: true, email: true } }
       }
     });
     
-    logger.info('Submissão rejeitada', {
+    logger.info('Ação de rejeição registrada', {
       submissionId: id,
-      formId: existingSubmission?.formId,
-      approverId: userId,
-      submitterId: existingSubmission?.submittedBy,
-      comments
+      formId: existingSubmission.formId,
+      rejectorId: userId,
+      finalStatus: result.finalStatus,
     });
+
+    // Notificações e integrações assíncronas
+    (async () => {
+      try {
+        const { NotificationService } = await import('../services/notificationService');
+        const formSchema = existingSubmission.form?.formSchema as any;
+        const workflow = formSchema?.approvalWorkflow;
+        const formTitle = existingSubmission.form?.title || 'Formulário';
+
+        if (result.finalStatus === 'rejected') {
+          const { IntegrationService } = await import('../services/integrations/integrationService');
+          IntegrationService.executeApprovalIntegrations(updatedSubmission, false).catch(e => {
+            logger.error('Erro ao executar integrações de rejeição (não crítico):', e);
+          });
+
+          if (workflow?.notifySubmitter !== false) {
+            await NotificationService.notifySubmitterOfDecision(
+              existingSubmission.submittedBy, userName, formTitle, id, false
+            );
+          }
+        }
+      } catch (e: any) {
+        logger.error('Erro nas notificações pós-rejeição (não crítico):', e);
+      }
+    })();
     
-    res.json({
-      success: true,
-      data: rejectedSubmission,
-      message: 'Submissão rejeitada'
-    });
-  } catch (error) {
+    res.json({ success: true, data: updatedSubmission, message: result.message });
+  } catch (error: any) {
+    if (error.message) {
+      res.status(400).json({ success: false, message: error.message });
+      return;
+    }
     logger.error('Erro ao rejeitar submissão:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Erro interno do servidor'
-    });
+    res.status(500).json({ success: false, message: 'Erro interno do servidor' });
   }
 });
 

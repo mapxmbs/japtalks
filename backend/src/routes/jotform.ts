@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { authenticateToken } from '../middleware/auth';
 import { logger } from '../utils/logger';
+import { prisma } from '../lib/prisma';
 import { JotFormImporter } from '../services/jotform/jotformImporter';
 
 const router = Router();
@@ -106,9 +107,10 @@ router.post('/connect', authenticateToken, async (req: Request, res: Response) =
  */
 router.get('/forms', authenticateToken, async (req: Request, res: Response) => {
   try {
-    const { apiKey, customDomain } = req.query;
+    const apiKey = (req.headers['x-jotform-apikey'] as string) || (req.query['apiKey'] as string);
+    const customDomain = (req.headers['x-jotform-domain'] as string) || (req.query['customDomain'] as string) || undefined;
 
-    if (!apiKey || typeof apiKey !== 'string') {
+    if (!apiKey) {
       return res.status(400).json({
         success: false,
         error: {
@@ -120,8 +122,13 @@ router.get('/forms', authenticateToken, async (req: Request, res: Response) => {
       });
     }
 
-    const importer = new JotFormImporter(apiKey, customDomain as string | undefined);
-    const forms = await importer.listForms();
+    const importer = new JotFormImporter(apiKey, customDomain);
+
+    // Buscar formulários e labels em paralelo
+    const [forms, labelsMap] = await Promise.all([
+      importer.listForms(),
+      importer.getLabels().catch(() => new Map())
+    ]);
 
     return res.json({
       success: true,
@@ -132,7 +139,8 @@ router.get('/forms', authenticateToken, async (req: Request, res: Response) => {
         createdAt: form.created_at,
         updatedAt: form.updated_at,
         url: form.url,
-        count: form.count || 0
+        count: form.count || 0,
+        labels: labelsMap.get(String(form.id)) || []
       }))
     });
   } catch (error: any) {
@@ -156,7 +164,8 @@ router.get('/forms', authenticateToken, async (req: Request, res: Response) => {
 router.get('/forms/:id', authenticateToken, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { apiKey, customDomain } = req.query;
+    const apiKey = (req.headers['x-jotform-apikey'] as string) || (req.query['apiKey'] as string);
+    const customDomain = (req.headers['x-jotform-domain'] as string) || (req.query['customDomain'] as string) || undefined;
 
     if (!id) {
       return res.status(400).json({
@@ -170,7 +179,7 @@ router.get('/forms/:id', authenticateToken, async (req: Request, res: Response) 
       });
     }
 
-    if (!apiKey || typeof apiKey !== 'string') {
+    if (!apiKey) {
       return res.status(400).json({
         success: false,
         error: {
@@ -182,7 +191,7 @@ router.get('/forms/:id', authenticateToken, async (req: Request, res: Response) 
       });
     }
 
-    const importer = new JotFormImporter(apiKey, customDomain as string | undefined);
+    const importer = new JotFormImporter(apiKey, customDomain);
     const details = await importer.getFormDetails(id);
 
     return res.json({
@@ -210,7 +219,7 @@ router.get('/forms/:id', authenticateToken, async (req: Request, res: Response) 
 router.post('/import/:formId', authenticateToken, async (req: Request, res: Response) => {
   try {
     const { formId } = req.params;
-    const { apiKey, customDomain } = req.body;
+    const { apiKey, customDomain, options } = req.body;
     const userId = (req as any).user?.id;
 
     if (!formId) {
@@ -250,26 +259,106 @@ router.post('/import/:formId', authenticateToken, async (req: Request, res: Resp
     }
 
     const importer = new JotFormImporter(apiKey, customDomain);
-    const result = await importer.importForm(formId, userId);
 
-    return res.status(201).json({
-      success: true,
-      data: {
-        form: result.form,
-        integrations: result.integrations,
-        warnings: result.warnings,
-        errors: result.errors,
-        message: 'Formulário importado com sucesso'
+    // Se receber labelName, buscar ou criar setor correspondente
+    const importOptions = { ...options };
+    if (options?.labelName && !options?.sectorId) {
+      try {
+        let sector = await prisma.sector.findFirst({
+          where: { name: { equals: options.labelName, mode: 'insensitive' } }
+        });
+        if (!sector) {
+          sector = await prisma.sector.create({
+            data: {
+              name: options.labelName,
+              color: options.labelColor || '#3B82F6',
+              isActive: true
+            }
+          });
+          logger.info('Setor criado automaticamente a partir da label do JotForm', {
+            sectorId: sector.id,
+            name: sector.name
+          });
+        }
+        importOptions.sectorId = sector.id;
+      } catch (err: any) {
+        logger.warn('Erro ao criar/buscar setor para label, importando sem setor', {
+          labelName: options.labelName,
+          error: err.message
+        });
+      }
+    }
+
+    // Retry com backoff para lidar com erros intermitentes da API do JotForm
+    const maxRetries = 2;
+    let lastError: any;
+
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        if (attempt > 0) {
+          const delay = attempt * 3000;
+          logger.info(`Retry ${attempt}/${maxRetries} para formulário ${formId}, aguardando ${delay}ms`);
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
+
+        const result = await importer.importForm(formId, userId, importOptions);
+
+        return res.status(201).json({
+          success: true,
+          data: {
+            form: result.form,
+            integrations: result.integrations,
+            warnings: result.warnings,
+            errors: result.errors,
+            message: 'Formulário importado com sucesso'
+          }
+        });
+      } catch (err: any) {
+        lastError = err;
+        const status = err.response?.status;
+
+        // Não fazer retry para erros que não vão mudar (404, 401, 403)
+        if (status && [401, 403, 404].includes(status)) break;
+
+        if (attempt < maxRetries) {
+          logger.warn(`Tentativa ${attempt + 1} falhou para formulário ${formId}`, {
+            error: err.message,
+            status
+          });
+        }
+      }
+    }
+
+    logger.error('Erro ao importar formulário do JotForm (todas as tentativas falharam):', {
+      formId,
+      error: lastError?.message,
+      status: lastError?.response?.status,
+      stack: lastError?.stack?.substring(0, 500)
+    });
+
+    const jotformStatus = lastError?.response?.status;
+    const isJotformError = jotformStatus && jotformStatus >= 400;
+
+    return res.status(isJotformError ? 502 : 500).json({
+      success: false,
+      error: {
+        type: isJotformError ? 'JOTFORM_API_ERROR' : 'INTERNAL_ERROR',
+        message: lastError?.message || 'Erro interno do servidor',
+        userMessage: isJotformError
+          ? `A API do JotForm retornou erro ${jotformStatus} para este formulário. Ele pode estar corrompido ou indisponível.`
+          : 'Erro ao importar formulário. Tente novamente mais tarde.',
+        statusCode: isJotformError ? 502 : 500,
+        formId
       }
     });
   } catch (error: any) {
-    logger.error('Erro ao importar formulário do JotForm:', error);
+    logger.error('Erro inesperado na rota de importação:', error);
     return res.status(500).json({
       success: false,
       error: {
         type: 'INTERNAL_ERROR',
         message: error.message || 'Erro interno do servidor',
-        userMessage: 'Erro ao importar formulário. Tente novamente mais tarde.',
+        userMessage: 'Erro inesperado ao importar formulário. Tente novamente mais tarde.',
         statusCode: 500
       }
     });

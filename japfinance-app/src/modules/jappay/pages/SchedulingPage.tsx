@@ -515,9 +515,18 @@ export const SchedulingPage = () => {
   const onSchedulePayment = handleSubmit(async (payload) => {
     if (!selectedRequest) return;
     try {
+      // Garantir dados bancários da solicitação original no payload
+      const basePayload = {
+        ...payload,
+        paymentMethod: payload.paymentMethod || selectedRequest.paymentMethod || 'PIX',
+        bankName: payload.bankName || selectedRequest.bankName || undefined,
+        agency: payload.agency || selectedRequest.agency || undefined,
+        account: payload.account || selectedRequest.account || undefined,
+        pixKey: payload.pixKey || selectedRequest.pixKey || undefined,
+      };
+
       // Se tem parcelas, enviar array de installments
       if (selectedRequest.installments && selectedRequest.installments.length > 0 && installmentSchedules.length > 0) {
-        // Validar se todos os installmentIds estão preenchidos
         const invalidInstallments = installmentSchedules.filter(inst => !inst.installmentId || inst.installmentId === '');
         if (invalidInstallments.length > 0) {
           console.error('Parcelas sem ID válido:', invalidInstallments);
@@ -525,42 +534,29 @@ export const SchedulingPage = () => {
           return;
         }
 
-        // Validar se todas as datas estão preenchidas
         const invalidDates = installmentSchedules.filter(inst => !inst.scheduledDate);
         if (invalidDates.length > 0) {
           toast.error('Erro: Todas as parcelas devem ter uma data programada.');
           return;
         }
 
-        const installmentsPayload = installmentSchedules.map(inst => {
-          const scheduledDateISO = localDateStringToISO(inst.scheduledDate);
-          console.log('Convertendo data:', {
-            original: inst.scheduledDate,
-            iso: scheduledDateISO,
-            installmentId: inst.installmentId
-          });
-          return {
-            installmentId: inst.installmentId,
-            scheduledDate: scheduledDateISO,
-            amount: inst.amount
-          };
-        });
+        const installmentsPayload = installmentSchedules.map(inst => ({
+          installmentId: inst.installmentId,
+          scheduledDate: localDateStringToISO(inst.scheduledDate),
+          amount: inst.amount
+        }));
 
         const fullPayload = {
-          ...payload,
+          ...basePayload,
           installments: installmentsPayload,
         };
 
-        console.log('Enviando payload para agendamento:', JSON.stringify(fullPayload, null, 2));
-
         await japFinanceApi.schedulePayment(selectedRequest.id, fullPayload);
       } else {
-        // Pagamento único (sem parcelas)
         const singlePayload = {
-          ...payload,
+          ...basePayload,
           scheduledDate: payload.scheduledDate ? localDateStringToISO(payload.scheduledDate) : undefined,
         };
-        console.log('Enviando payload para pagamento único:', JSON.stringify(singlePayload, null, 2));
         await japFinanceApi.schedulePayment(selectedRequest.id, singlePayload);
       }
       toast.success('Pagamento programado com sucesso.');
@@ -568,21 +564,19 @@ export const SchedulingPage = () => {
       setInstallmentSchedules([]);
       fetchRequests();
     } catch (error: any) {
-      console.error('Erro completo ao programar pagamento:', error);
-      console.error('Response data:', error.response?.data);
-      
-      // Melhorar tratamento de erros para mostrar detalhes da validação
-      if (error.response?.data?.errors) {
-        const errorMessages = error.response.data.errors.map((e: any) => {
-          const path = e.path ? `${e.path}: ` : '';
-          return `${path}${e.message}`;
-        }).join('\n');
-        console.error('Erros de validação:', errorMessages);
+      console.error('Erro ao programar pagamento:', error);
+
+      const respData = error?.response?.data;
+      if (respData?.errors && Array.isArray(respData.errors)) {
+        const errorMessages = respData.errors
+          .map((e: any) => `${e.path ? e.path + ': ' : ''}${e.message}`)
+          .join('\n');
         toast.error(`Erro de validação:\n${errorMessages}`, { duration: 5000 });
-      } else if (error.response?.data?.message) {
-        toast.error(error.response.data.message);
+      } else if (respData?.message) {
+        toast.error(respData.message, { duration: 5000 });
       } else {
-        toast.error('Não foi possível programar o pagamento.');
+        const detail = error?.message || 'Erro desconhecido';
+        toast.error(`Não foi possível programar o pagamento. (${detail})`, { duration: 5000 });
       }
     }
   });

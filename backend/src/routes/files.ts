@@ -42,7 +42,7 @@ router.post('/upload', uploadLimiter, upload.single('file'), async (req: Authent
       });
     }
 
-    const { paymentRequestId, paymentScheduleId, formSubmissionId, maintenanceId, vehicleId, vehicleInspectionId, fuelEntryId, label } = req.body;
+    const { paymentRequestId, paymentScheduleId, formSubmissionId, maintenanceId, vehicleId, vehicleInspectionId, fuelEntryId, label, subscriptionRenewalId } = req.body;
 
     const uploadOptions: {
       paymentRequestId?: string;
@@ -53,6 +53,7 @@ router.post('/upload', uploadLimiter, upload.single('file'), async (req: Authent
       vehicleInspectionId?: string;
       fuelEntryId?: string;
       label?: string;
+      subscriptionRenewalId?: string;
     } = {};
     
     if (paymentRequestId) uploadOptions.paymentRequestId = String(paymentRequestId);
@@ -63,6 +64,7 @@ router.post('/upload', uploadLimiter, upload.single('file'), async (req: Authent
     if (vehicleInspectionId) uploadOptions.vehicleInspectionId = String(vehicleInspectionId);
     if (fuelEntryId) uploadOptions.fuelEntryId = String(fuelEntryId);
     if (label != null && String(label).trim()) uploadOptions.label = String(label).trim();
+    if (subscriptionRenewalId) uploadOptions.subscriptionRenewalId = String(subscriptionRenewalId);
 
     const result = await FileService.uploadFile(req.file, req.user.id, uploadOptions);
 
@@ -412,7 +414,9 @@ router.delete('/:id', async (req: AuthenticatedRequest, res: Response) => {
     });
   } catch (error: any) {
     logger.error('Erro ao deletar arquivo:', error);
-    return res.status(500).json({
+    const isAuthError = error.message?.includes('Apenas o criador') || error.message?.includes('Não é possível excluir');
+    const status = isAuthError ? 403 : 500;
+    return res.status(status).json({
       success: false,
       message: error.message || 'Erro interno ao deletar arquivo',
     });

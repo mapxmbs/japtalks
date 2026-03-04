@@ -1,0 +1,93 @@
+import { ensureValidToken } from '@japhub/shared'
+
+const getApiBaseURL = (): string => {
+  const envURL = import.meta.env.VITE_API_BASE_URL
+  if (envURL) {
+    return envURL.endsWith('/api')
+      ? envURL
+      : `${envURL.replace(/\/$/, '')}/api`
+  }
+  return 'http://localhost:3001/api'
+}
+
+const API_BASE_URL = getApiBaseURL()
+
+export interface FileMetadata {
+  id: string
+  filename: string
+  originalName: string
+  mimeType: string
+  size: number
+  createdAt?: string
+}
+
+const metadataCache = new Map<string, FileMetadata>()
+const blobUrlCache = new Map<string, string>()
+
+async function getAuthHeaders(): Promise<HeadersInit> {
+  try {
+    const token = await ensureValidToken()
+    return token ? { Authorization: `Bearer ${token}` } : {}
+  } catch {
+    return {}
+  }
+}
+
+async function getFileMetadata(fileId: string): Promise<FileMetadata> {
+  const cached = metadataCache.get(fileId)
+  if (cached) return cached
+
+  const headers = await getAuthHeaders()
+  const res = await fetch(`${API_BASE_URL}/files/${fileId}`, { headers })
+
+  if (!res.ok) throw new Error(`Arquivo não encontrado (${res.status})`)
+
+  const json = await res.json()
+  if (!json.success) throw new Error(json.message || 'Erro ao buscar arquivo')
+
+  const meta: FileMetadata = json.data
+  metadataCache.set(fileId, meta)
+  return meta
+}
+
+async function downloadFileBlob(fileId: string): Promise<Blob> {
+  const headers = await getAuthHeaders()
+  const res = await fetch(`${API_BASE_URL}/files/${fileId}/download`, { headers })
+
+  if (!res.ok) throw new Error(`Erro ao baixar arquivo (${res.status})`)
+  return res.blob()
+}
+
+async function getFileThumbnailUrl(fileId: string): Promise<string> {
+  const cached = blobUrlCache.get(fileId)
+  if (cached) return cached
+
+  const blob = await downloadFileBlob(fileId)
+  const url = URL.createObjectURL(blob)
+  blobUrlCache.set(fileId, url)
+  return url
+}
+
+function triggerDownload(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  URL.revokeObjectURL(url)
+  document.body.removeChild(a)
+}
+
+function revokeAllBlobUrls() {
+  blobUrlCache.forEach((url) => URL.revokeObjectURL(url))
+  blobUrlCache.clear()
+}
+
+export const filesApi = {
+  getFileMetadata,
+  downloadFileBlob,
+  getFileThumbnailUrl,
+  triggerDownload,
+  revokeAllBlobUrls,
+}

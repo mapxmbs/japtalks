@@ -64,11 +64,17 @@ const MODULES: Module[] = [
         description: 'Compras no cartão (não contabilizam em contas a pagar)',
         requiredPermission: 'canAccessCardExpenses',
       },
+      {
+        to: '/jappay/subscriptions',
+        label: 'Gestão de Assinaturas',
+        description: 'Gerenciar assinaturas recorrentes por cartão',
+        requiredPermission: 'canAccessSubscriptions',
+      },
     ],
   },
   {
     id: 'cost-centers',
-    label: 'Centro de Custo',
+    label: 'JAPBudget',
     routes: [
       {
         to: '/cost-centers',

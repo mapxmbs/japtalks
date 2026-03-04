@@ -1,28 +1,34 @@
-# 🔧 Backend - Visão Geral
+# Backend - Visao Geral
 
-Estado: Dev + Produção | Última atualização: Jan/2025
+**Estado**: Producao | **Atualizacao**: Janeiro 2026
 
 ---
 
 ## Stack
-- Node.js + Express + TypeScript
-- Prisma + PostgreSQL
-- JWT + Google OAuth
-- Segurança: Helmet, CORS, rate limiting, validação
 
-Porta padrão: **3001**  
+- Node.js + Express + TypeScript
+- Prisma + PostgreSQL (Supabase)
+- JWT + Google OAuth
+- Seguranca: Helmet, CORS, rate limiting, validacao
+
+Porta padrao: **3001**  
 Health: `GET /api/health`
 
 ---
 
-## Principais rotas (resumo)
-- Auth: `/api/auth/*` (login, refresh, perfil)
-- Forms: `/api/forms/*` (CRUD, publish/unpublish)
-- Submissions: `/api/submissions/*` (CRUD)
-- Users/Roles: `/api/users/*`
-- Setores/Finance (se aplicável): endpoints específicos
+## Principais Rotas
 
-Detalhes de payloads: ver `api-reference/index.md` (resumo) ou código.
+| Modulo | Prefixo | Descricao |
+|--------|---------|-----------|
+| Auth | `/api/auth/*` | Login, refresh, perfil |
+| Forms | `/api/forms/*` | CRUD formularios, publish/unpublish |
+| Submissions | `/api/submissions/*` | CRUD submissoes |
+| Users | `/api/users/*` | Gestao de usuarios |
+| Setores | `/api/sectors/*` | Gestao de setores |
+| JAPFinance | `/api/japfinance/*` | Contas a Pagar (solicitacoes, schedules, compliance) |
+| Departments | `/api/departments/*` | Departamentos e centros de custo |
+
+Para detalhes, ver codigo em `backend/src/routes/`.
 
 ---
 
@@ -34,25 +40,47 @@ Detalhes de payloads: ver `api-reference/index.md` (resumo) ou código.
 
 ---
 
-## Banco de dados
-- Prisma + PostgreSQL.
-- Variável `DATABASE_URL` no backend.
-- Migrações/seed: ver `backend/database.md` (abaixo).
+## Banco de Dados
+
+- Prisma + PostgreSQL (Supabase)
+- Variavel `DATABASE_URL` no backend
+- **Migrations**: Aplicadas manualmente via Supabase SQL Editor (firewall bloqueia direct connection)
+- **Schema**: Fonte de verdade em `backend/prisma/schema.prisma`
+- **Indices**: Scripts em `backend/apply-indexes*.sql`
+
+Ver detalhes completos em [database.md](./database.md).
 
 ---
 
-## Execução local
+## Execucao Local
+
 ```bash
 cd backend
 npm install
 npm run dev
 ```
+
 Sobe em `http://localhost:3001`.
 
 ---
 
-## Referências
-- Segurança: `backend/security.md`
-- Banco/Prisma: `backend/database.md`
-- Arquitetura geral: `architecture/overview.md`
+## Scripts Uteis
+
+```bash
+cd backend
+npm run dev              # Executa em desenvolvimento
+npm run build            # Compila para producao
+npx prisma generate      # Gera Prisma Client
+npm run db:generate-sql  # Gera SQL de migracao
+npx prisma studio        # UI para dados
+```
+
+---
+
+## Referencias
+
+- [Seguranca](./security.md)
+- [Banco de Dados](./database.md)
+- [Indices](../../backend/INDICE_APLICACAO.md)
+- [Arquitetura](../architecture/overview.md)
 

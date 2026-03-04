@@ -718,8 +718,9 @@ router.post(
         costCenterId,
       );
 
-      // Verificar se a planilha tem colunas de orçamento e calcular o total
+      // Verificar se a planilha tem colunas de orçamento e extrair valores mensais
       let calculatedBudgetTotal: number | undefined = undefined;
+      let budgetItemsWithMonthly: any[] = [];
       const workbook = new (await import('exceljs')).Workbook();
       await workbook.xlsx.load(req.file.buffer as any);
       const worksheet = workbook.worksheets[0];
@@ -743,18 +744,77 @@ router.post(
           }
         });
 
-        // Se tiver colunas de orçamento, calcular o total usando CostCenterService
+        // Se tiver colunas de orçamento, extrair valores mensais usando CostCenterService
         if (hasBudgetColumns || totalColumnIndex) {
           const { CostCenterService } = await import('../services/japfinance/costCenterService');
           try {
             const { processedItems: budgetItems } = await CostCenterService.parseSpreadsheet(req.file.buffer);
+            budgetItemsWithMonthly = budgetItems;
             const totalAnual = budgetItems.reduce((sum: number, item: any) => sum + (item.totalAnual || 0), 0);
             calculatedBudgetTotal = totalAnual;
+            
+            // Log para debug
+            logger.info('Itens de orçamento extraídos:', {
+              totalItems: budgetItems.length,
+              primeiroItem: budgetItems[0] ? {
+                item: budgetItems[0].item,
+                code: budgetItems[0].code,
+                monthlyValues: budgetItems[0].monthlyValues,
+                totalAnual: budgetItems[0].totalAnual,
+              } : null,
+            });
           } catch (error: any) {
             // Se não conseguir processar como planilha de orçamento, usar apenas os itens
             logger.warn('Não foi possível processar colunas de orçamento:', error.message);
           }
         }
+      }
+
+      // Mesclar valores mensais do CostCenterService com os itens processados
+      if (budgetItemsWithMonthly.length > 0 && processResult.items) {
+        // Match por índice (ordem dos itens é a mesma) e também por código normalizado
+        const normalizeCode = (code: string) => String(code || '').trim().toLowerCase();
+        const budgetByCode = new Map(budgetItemsWithMonthly.map(item => [normalizeCode(item.code), item]));
+        
+        processResult.items = processResult.items.map((item: any, index: number) => {
+          // Tentar match por índice primeiro (mais confiável se a ordem for mantida)
+          let budgetItem = budgetItemsWithMonthly[index];
+          
+          // Verificar se o match por índice é válido (mesmo código ou item similar)
+          if (budgetItem && normalizeCode(budgetItem.code) !== normalizeCode(item.code)) {
+            // Se o código não bate, tentar match por código
+            budgetItem = budgetByCode.get(normalizeCode(item.code));
+          }
+          
+          // Se ainda não encontrou, tentar match parcial pelo código
+          if (!budgetItem) {
+            for (const bItem of budgetItemsWithMonthly) {
+              if (normalizeCode(bItem.code).includes(normalizeCode(item.code)) ||
+                  normalizeCode(item.code).includes(normalizeCode(bItem.code))) {
+                budgetItem = bItem;
+                break;
+              }
+            }
+          }
+          
+          if (budgetItem) {
+            logger.info(`Match encontrado para item ${index}: ${item.item}`, {
+              itemCode: item.code,
+              budgetCode: budgetItem.code,
+              monthlyValues: budgetItem.monthlyValues,
+              totalAnual: budgetItem.totalAnual,
+            });
+            return {
+              ...item,
+              monthlyValues: budgetItem.monthlyValues || [],
+              totalAnual: budgetItem.totalAnual || item.value || 0,
+              value: budgetItem.totalAnual || item.value || 0,
+            };
+          }
+          
+          logger.warn(`Não foi possível encontrar valores de orçamento para item ${index}: ${item.item} (código: ${item.code})`);
+          return item;
+        });
       }
 
       // Salvar arquivo temporariamente (será vinculado ao centro de custo no commit)
@@ -810,6 +870,8 @@ router.post(
             code: z.string().min(1),
             category: z.string().optional(),
             company: z.string().optional(),
+            value: z.number().optional(), // Valor do item (Total Anual)
+            monthlyValues: z.array(z.number()).optional(), // Valores mensais (Jan-Dez)
           })
         ),
         budgetTotal: z.number().optional(),
@@ -855,31 +917,80 @@ router.post(
       }
 
       // Garantir que category e company sejam strings (não undefined)
-      const normalizedItems = items.map(item => ({
-        item: item.item,
-        code: item.code,
-        category: item.category || 'Não especificada',
-        company: item.company || 'JAPURA',
-      }));
+      // e calcular o total anual a partir dos valores mensais se disponíveis
+      const normalizedItems = items.map(item => {
+        const monthlyValues = item.monthlyValues || [];
+        const calculatedTotal = monthlyValues.length > 0 
+          ? monthlyValues.reduce((sum, v) => sum + (Number(v) || 0), 0)
+          : (item.value || 0);
+        return {
+          item: item.item,
+          code: item.code,
+          category: item.category || 'Não especificada',
+          company: item.company || 'JAPURA',
+          value: calculatedTotal,
+          monthlyValues: monthlyValues,
+        };
+      });
 
-      // Salvar itens no banco de dados
+      // Salvar itens no banco de dados (apenas item, code, category, company, value)
       const saveResult = await ExpenseItemService.saveItemsFromSpreadsheet(
-        normalizedItems,
+        normalizedItems.map(({ item, code, category, company, value }) => ({ item, code, category, company, value })),
         costCenterId,
         costCenter.departmentId,
       );
 
+      // Preparar itens para persistir no metadata (com valores mensais)
+      const itemsForMetadata = normalizedItems.map(item => ({
+        item: item.item,
+        code: item.code,
+        category: item.category,
+        company: item.company,
+        value: item.value,
+        monthlyValues: item.monthlyValues,
+        totalAnual: item.value,
+      }));
+
+      // Calcular dados mensais agregados
+      const monthNames = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 
+                          'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+      const aggregatedMonthlyData: Record<string, number> = {};
+      monthNames.forEach((month, idx) => {
+        aggregatedMonthlyData[month] = normalizedItems.reduce((sum, item) => {
+          return sum + (item.monthlyValues[idx] || 0);
+        }, 0);
+      });
+
+      // Calcular budgetTotal a partir dos itens se não foi fornecido
+      const calculatedBudgetTotal = budgetTotal !== undefined 
+        ? budgetTotal 
+        : normalizedItems.reduce((sum, item) => sum + item.value, 0);
+
+      logger.info('Calculando orçamento total:', {
+        budgetTotalParam: budgetTotal,
+        calculatedFromItems: normalizedItems.reduce((sum, item) => sum + item.value, 0),
+        finalBudgetTotal: calculatedBudgetTotal,
+        itemsCount: normalizedItems.length,
+      });
+
+      // Merge com metadata existente para não perder campos como skipCompliance, hideExpenseUnit, etc.
+      const existingMetadata = (costCenter.metadata as Record<string, any>) || {};
+      const newMetadata = {
+        ...existingMetadata,
+        items: itemsForMetadata,
+        monthlyData: aggregatedMonthlyData,
+        lastUpload: new Date().toISOString(),
+      };
+
       // Atualizar centro de custo
       const updateData: any = {
+        metadata: newMetadata,
         itemsData: {
           totalItems: items.length,
           lastUpdated: new Date().toISOString(),
         } as any,
+        budgetTotal: new Prisma.Decimal(calculatedBudgetTotal.toFixed(2)),
       };
-
-      if (budgetTotal !== undefined) {
-        updateData.budgetTotal = new Prisma.Decimal(budgetTotal.toFixed(2));
-      }
 
       if (fileRecord) {
         updateData.itemsSpreadsheetFileId = fileRecord.id;
@@ -890,39 +1001,63 @@ router.post(
         data: updateData,
       });
 
-      // Atualizar saldo do centro de custo se orçamento foi alterado
-      if (budgetTotal !== undefined) {
-        const balance = await prisma.costCenterBalance.findUnique({
+      // Atualizar saldo do centro de custo com o orçamento calculado
+      const balance = await prisma.costCenterBalance.findUnique({
+        where: {
+          costCenterId_budgetYear: {
+            costCenterId,
+            budgetYear: costCenter.budgetYear,
+          },
+        },
+      });
+
+      logger.info('Atualizando saldo do centro de custo:', {
+        costCenterId,
+        budgetYear: costCenter.budgetYear,
+        balanceExists: !!balance,
+        calculatedBudgetTotal,
+      });
+
+      if (balance) {
+        const newAvailable = calculatedBudgetTotal - Number(balance.budgetCommitted) - Number(balance.budgetSpent);
+        logger.info('Atualizando balance existente:', {
+          budgetCommitted: Number(balance.budgetCommitted),
+          budgetSpent: Number(balance.budgetSpent),
+          newBudgetTotal: calculatedBudgetTotal,
+          newAvailable,
+        });
+        await prisma.costCenterBalance.update({
           where: {
             costCenterId_budgetYear: {
               costCenterId,
               budgetYear: costCenter.budgetYear,
             },
           },
+          data: {
+            budgetTotal: new Prisma.Decimal(calculatedBudgetTotal.toFixed(2)),
+            budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+          },
         });
-
-        if (balance) {
-          const newAvailable = budgetTotal - Number(balance.budgetCommitted) - Number(balance.budgetSpent);
-          await prisma.costCenterBalance.update({
-            where: {
-              costCenterId_budgetYear: {
-                costCenterId,
-                budgetYear: costCenter.budgetYear,
-              },
-            },
-            data: {
-              budgetTotal: new Prisma.Decimal(budgetTotal.toFixed(2)),
-              budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
-            },
-          });
-        }
+      } else {
+        // Se não existe balance, criar um novo
+        logger.info('Criando novo balance para o centro de custo');
+        await prisma.costCenterBalance.create({
+          data: {
+            costCenterId,
+            budgetYear: costCenter.budgetYear,
+            budgetTotal: new Prisma.Decimal(calculatedBudgetTotal.toFixed(2)),
+            budgetCommitted: new Prisma.Decimal(0),
+            budgetSpent: new Prisma.Decimal(0),
+            budgetAvailable: new Prisma.Decimal(calculatedBudgetTotal.toFixed(2)),
+          },
+        });
       }
 
       logger.info('Planilha de itens confirmada e salva', {
         userId,
         costCenterId,
         savedItems: saveResult.created,
-        budgetTotal,
+        budgetTotal: calculatedBudgetTotal,
       });
 
       // Converter BigInt para Number antes de serializar
@@ -1005,18 +1140,77 @@ router.post(
         costCenter.departmentId,
       );
 
-      // Atualizar centro de custo com referência ao arquivo
+      // Preparar itens para persistir no metadata (com valores)
+      const itemsForMetadata = processResult.items.map(item => ({
+        item: item.item,
+        code: item.code,
+        category: item.category || 'Não especificada',
+        company: item.company || 'JAPURA',
+        value: item.value || 0,
+        // Compatibilidade com formato anterior (monthlyValues/totalAnual)
+        monthlyValues: [],
+        totalAnual: item.value || 0,
+      }));
+
+      // Calcular budgetTotal a partir dos valores dos itens
+      const calculatedBudgetTotal = itemsForMetadata.reduce((sum, item) => sum + (item.value || 0), 0);
+
+      // Merge com metadata existente para não perder campos como skipCompliance, hideExpenseUnit, etc.
+      const existingMetadata = (costCenter.metadata as Record<string, any>) || {};
+      const newMetadata = {
+        ...existingMetadata,
+        items: itemsForMetadata,
+        lastUpload: new Date().toISOString(),
+      };
+
+      // Atualizar centro de custo com referência ao arquivo e metadata
+      const updateData: any = {
+        itemsSpreadsheetFileId: fileRecord.id,
+        metadata: newMetadata,
+        itemsData: {
+          totalItems: processResult.processedItems,
+          lastUpdated: new Date().toISOString(),
+          errors: processResult.errors,
+        } as any,
+      };
+
+      // Atualizar budgetTotal se houver valores calculados
+      if (calculatedBudgetTotal > 0) {
+        updateData.budgetTotal = new Prisma.Decimal(calculatedBudgetTotal.toFixed(2));
+      }
+
       await prisma.costCenter.update({
         where: { id: costCenterId },
-        data: {
-          itemsSpreadsheetFileId: fileRecord.id,
-          itemsData: {
-            totalItems: processResult.processedItems,
-            lastUpdated: new Date().toISOString(),
-            errors: processResult.errors,
-          } as any,
-        },
+        data: updateData,
       });
+
+      // Atualizar saldo do centro de custo se orçamento foi calculado
+      if (calculatedBudgetTotal > 0) {
+        const balance = await prisma.costCenterBalance.findUnique({
+          where: {
+            costCenterId_budgetYear: {
+              costCenterId,
+              budgetYear: costCenter.budgetYear,
+            },
+          },
+        });
+
+        if (balance) {
+          const newAvailable = calculatedBudgetTotal - Number(balance.budgetCommitted) - Number(balance.budgetSpent);
+          await prisma.costCenterBalance.update({
+            where: {
+              costCenterId_budgetYear: {
+                costCenterId,
+                budgetYear: costCenter.budgetYear,
+              },
+            },
+            data: {
+              budgetTotal: new Prisma.Decimal(calculatedBudgetTotal.toFixed(2)),
+              budgetAvailable: new Prisma.Decimal(newAvailable.toFixed(2)),
+            },
+          });
+        }
+      }
 
       logger.info('Planilha de itens processada', {
         userId,
@@ -1024,6 +1218,7 @@ router.post(
         filename: req.file.originalname,
         processedItems: processResult.processedItems,
         savedItems: saveResult.created,
+        calculatedBudgetTotal,
       });
 
       // Converter BigInt para Number antes de serializar
@@ -1422,6 +1617,34 @@ router.delete('/expense-units/:id', requireRole(['admin']), async (req: Authenti
       success: false,
       message,
     });
+  }
+});
+
+// GET /api/cost-centers/cost-centers/:costCenterId/budget-vs-actual
+// Retorna orçado x realizado por item e por mês para um centro de custo
+router.get('/cost-centers/:costCenterId/budget-vs-actual', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { costCenterId } = req.params;
+    const userId = req.user?.id;
+
+    if (!costCenterId) {
+      return res.status(400).json({ success: false, message: 'ID do centro de custo é obrigatório' });
+    }
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'Usuário não autenticado' });
+    }
+
+    const year = req.query['year'] ? Number(req.query['year']) : new Date().getFullYear();
+
+    const { CostCenterAnalyticsService } = await import('../services/japfinance/costCenterAnalyticsService');
+    const result = await CostCenterAnalyticsService.getBudgetVsActual(costCenterId, year, userId);
+
+    return res.json({ success: true, data: result });
+  } catch (error: any) {
+    logger.error('Erro ao buscar orçado x realizado:', error);
+    const message = error?.message ?? 'Erro interno ao buscar orçado x realizado';
+    const statusCode = message.includes('permissão') ? 403 : message.includes('não encontrado') ? 404 : 500;
+    return res.status(statusCode).json({ success: false, message });
   }
 });
 

@@ -66,7 +66,7 @@ function useApi<T = any>(
 
   const execute = useCallback(async (...args: any[]): Promise<T | null> => {
     setLoading({ isLoading: true });
-    setError(prev => ({ ...prev, error: null, hasError: false }));
+    setError((prev: ErrorState) => ({ ...prev, error: null, hasError: false }));
 
     try {
       const result = await apiCall(...args);
@@ -101,7 +101,7 @@ function useApi<T = any>(
   const retry = useCallback(async (): Promise<T | null> => {
     if (retryOnError && errorRef.current.hasError) {
       const newRetryCount = errorRef.current.retryCount + 1;
-      setError(prev => ({ ...prev, retryCount: newRetryCount }));
+      setError((prev: ErrorState) => ({ ...prev, retryCount: newRetryCount }));
       
       // Aguardar antes de tentar novamente
       await new Promise(resolve => setTimeout(resolve, retryDelay));

@@ -1,8 +1,7 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { User, LogOut, Menu, X, Clock, LayoutGrid } from 'lucide-react'
+import { User, LogOut, Menu, X, Clock, LayoutGrid, ChevronDown } from 'lucide-react'
 import { User as UserType } from '../../types/auth'
-import { AnimatedWrapper } from '../ui/AnimatedWrapper'
 import { useAuth } from '../../contexts/AuthContext'
 import { redirectTo } from '@japhub/shared'
 
@@ -13,175 +12,191 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
   const { logout } = useAuth()
 
-  const toggleMobileMenu = () => {
-    setIsMobileMenuOpen(!isMobileMenuOpen)
-  }
-
   const handleLogout = () => {
+    setIsUserMenuOpen(false)
     logout()
   }
 
   const handleReturnToApps = () => {
-    // Passar informação de qual app está saindo
     redirectTo.apps('submission')
   }
 
   return (
-    <header className="bg-white/95 backdrop-blur-md shadow-sm border-b border-neutral-200/80 sticky top-0 z-50 transition-all duration-300">
-      <div className="container mx-auto px-4">
+    <header className="bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-50">
+      <div className="max-w-6xl mx-auto px-4">
         <div className="flex justify-between items-center h-16">
-          {/* Logo */}
-          <div className="flex items-center gap-4">
-            <AnimatedWrapper type="slideLeft" delay={100}>
-              <Link to="/" className="flex items-center space-x-2 sm:space-x-3 group">
-                <img 
-                  src="/logo-japura.png" 
-                  alt="Japurá Pneus" 
-                  className="h-8 sm:h-10 w-auto object-contain transition-all duration-200 group-hover:scale-105"
-                />
-                <div className="flex flex-col">
-                  <span className="text-lg sm:text-xl font-bold text-neutral-900 transition-all duration-200 group-hover:text-primary-600 leading-none">
-                    JAPForm
-                  </span>
-                  <span className="text-xs text-neutral-500 hidden sm:block">Formulários Inteligentes</span>
-                </div>
-              </Link>
-            </AnimatedWrapper>
 
-            {/* Botão Retornar aos Apps - Desktop */}
+          {/* ── Logo + Apps ── */}
+          <div className="flex items-center gap-4">
+            <Link to="/" className="flex items-center gap-3 group">
+              <img
+                src="/logo-japura.png"
+                alt="Japurá Pneus"
+                className="h-8 w-auto object-contain"
+              />
+              <div className="flex flex-col leading-none">
+                <span className="text-base font-bold text-japhub-black tracking-tight">
+                  JAPForm
+                </span>
+                <span className="text-[10px] font-medium text-japhub-gray-medium uppercase tracking-widest hidden sm:block">
+                  Formulários
+                </span>
+              </div>
+            </Link>
+
+            {/* Divisor vertical */}
+            {isAuthenticated && (
+              <span className="hidden md:block w-px h-5 bg-gray-200" />
+            )}
+
             {isAuthenticated && (
               <button
                 onClick={handleReturnToApps}
-                className="hidden md:flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 hover:shadow-sm"
-                style={{ 
-                  backgroundColor: '#F0EFEE',
-                  color: '#3E3F40'
-                }}
+                className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-japhub-gray-light text-japhub-gray-dark text-sm font-medium transition-all duration-150 hover:bg-gray-200 active:scale-95"
                 title="Voltar aos aplicativos"
               >
                 <LayoutGrid className="w-4 h-4" />
-                <span className="text-sm font-medium">Apps</span>
+                <span>Apps</span>
               </button>
             )}
           </div>
 
-          {/* Desktop Navigation */}
-          <AnimatedWrapper type="slideRight" delay={200}>
-            <nav className="hidden md:flex items-center space-x-4">
-              {isAuthenticated ? (
-                <>
-                  <Link
-                    to="/history"
-                    className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-neutral-700 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-all duration-200 group"
-                  >
-                    <Clock className="w-4 h-4 transition-transform duration-200 group-hover:rotate-12" />
-                    <span>Histórico</span>
-                  </Link>
-                  <div className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-neutral-700 bg-neutral-100 rounded-lg">
-                    <div className="w-8 h-8 bg-gradient-primary rounded-full flex items-center justify-center">
-                      <User className="w-4 h-4 text-white" />
-                    </div>
-                    <span className="font-semibold text-neutral-900">{user?.name}</span>
-                  </div>
-                  <button
-                    onClick={handleLogout}
-                    className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-neutral-700 hover:text-danger-600 hover:bg-danger-50 rounded-lg transition-all duration-200 group"
-                  >
-                    <LogOut className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-0.5" />
-                    <span>Sair</span>
-                  </button>
-                </>
-              ) : (
+          {/* ── Desktop Navigation ── */}
+          <nav className="hidden md:flex items-center gap-1">
+            {isAuthenticated ? (
+              <>
                 <Link
-                  to="/login"
-                  className="btn btn-primary hover:scale-105 active:scale-95 transition-transform duration-200"
+                  to="/history"
+                  className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors duration-150"
                 >
-                  Entrar
+                  <Clock className="w-4 h-4" />
+                  <span>Histórico</span>
                 </Link>
-              )}
-            </nav>
-          </AnimatedWrapper>
 
-          {/* Mobile Menu Button */}
+                {/* User dropdown */}
+                <div className="relative ml-1">
+                  <button
+                    onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                    className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-lg hover:bg-japhub-gray-light transition-colors duration-150 group"
+                  >
+                    <div className="w-7 h-7 bg-japhub-gray-dark rounded-full flex items-center justify-center flex-shrink-0">
+                      <User className="w-3.5 h-3.5 text-white" />
+                    </div>
+                    <span className="text-sm font-semibold text-japhub-black max-w-[120px] truncate">
+                      {user?.name?.split(' ')[0]}
+                    </span>
+                    <ChevronDown className={`w-3.5 h-3.5 text-japhub-gray-medium transition-transform duration-150 ${isUserMenuOpen ? 'rotate-180' : ''}`} />
+                  </button>
+
+                  {isUserMenuOpen && (
+                    <>
+                      {/* Overlay para fechar */}
+                      <div
+                        className="fixed inset-0 z-10"
+                        onClick={() => setIsUserMenuOpen(false)}
+                      />
+                      {/* Dropdown */}
+                      <div className="absolute right-0 mt-2 w-52 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden z-20 animate-fade-in">
+                        {/* User info */}
+                        <div className="px-4 py-3 border-b border-gray-100">
+                          <p className="text-sm font-semibold text-japhub-black truncate">{user?.name}</p>
+                          <p className="text-xs text-japhub-gray-medium truncate mt-0.5">{user?.email}</p>
+                        </div>
+                        <div className="p-1">
+                          <button
+                            onClick={handleLogout}
+                            className="flex items-center gap-2.5 w-full px-3 py-2 text-sm font-medium text-japhub-gray-medium hover:text-danger-600 hover:bg-danger-50 rounded-lg transition-colors duration-150"
+                          >
+                            <LogOut className="w-4 h-4" />
+                            <span>Sair da conta</span>
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </>
+            ) : (
+              <Link
+                to="/login"
+                className="btn btn-primary px-5 py-2 text-sm"
+              >
+                Entrar
+              </Link>
+            )}
+          </nav>
+
+          {/* ── Mobile Menu Button ── */}
           <button
-            onClick={toggleMobileMenu}
-            className="md:hidden p-2 text-neutral-600 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-all duration-200 active:scale-95"
-            aria-label="Toggle mobile menu"
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            className="md:hidden p-2 text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors duration-150 active:scale-95"
+            aria-label="Menu"
           >
             {isMobileMenuOpen ? (
-              <X className="w-6 h-6" />
+              <X className="w-5 h-5" />
             ) : (
-              <Menu className="w-6 h-6" />
+              <Menu className="w-5 h-5" />
             )}
           </button>
         </div>
 
-        {/* Mobile Navigation Menu */}
+        {/* ── Mobile Navigation ── */}
         {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-neutral-200 bg-white/95 backdrop-blur-md">
-            <div className="px-4 py-4 space-y-3">
-              {isAuthenticated ? (
-                <>
-                  <div className="flex items-center gap-3 p-4 bg-gradient-to-r from-primary-50 to-accent-50 rounded-xl border border-primary-100">
-                    <div className="w-12 h-12 bg-gradient-primary rounded-full flex items-center justify-center shadow-md">
-                      <User className="w-6 h-6 text-white" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-bold text-neutral-900 truncate">{user?.name}</p>
-                      <p className="text-sm text-neutral-600 truncate">{user?.email}</p>
-                    </div>
+          <div className="md:hidden border-t border-gray-100 pb-4 animate-slide-up">
+            {isAuthenticated ? (
+              <>
+                {/* User card */}
+                <div className="flex items-center gap-3 py-4 border-b border-gray-100 mb-2">
+                  <div className="w-10 h-10 bg-japhub-gray-dark rounded-full flex items-center justify-center flex-shrink-0">
+                    <User className="w-4.5 h-4.5 text-white" />
                   </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-japhub-black truncate">{user?.name}</p>
+                    <p className="text-xs text-japhub-gray-medium truncate">{user?.email}</p>
+                  </div>
+                </div>
+
+                <div className="space-y-0.5">
                   <button
-                    onClick={() => {
-                      setIsMobileMenuOpen(false)
-                      handleReturnToApps()
-                    }}
-                    className="flex items-center gap-3 w-full p-3 text-neutral-700 font-medium rounded-lg transition-all duration-200 active:scale-98"
-                    style={{ 
-                      backgroundColor: '#F0EFEE',
-                      color: '#3E3F40'
-                    }}
+                    onClick={() => { setIsMobileMenuOpen(false); handleReturnToApps() }}
+                    className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors duration-150"
                   >
-                    <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: '#E5E7EB' }}>
-                      <LayoutGrid className="w-5 h-5" style={{ color: '#3E3F40' }} />
-                    </div>
+                    <LayoutGrid className="w-4 h-4 flex-shrink-0" />
                     <span>Todos os Apps</span>
                   </button>
+
                   <Link
                     to="/history"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex items-center gap-3 w-full p-3 text-neutral-700 font-medium hover:bg-primary-50 hover:text-primary-600 rounded-lg transition-all duration-200 active:scale-98"
+                    className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors duration-150"
                   >
-                    <div className="w-10 h-10 bg-primary-100 rounded-lg flex items-center justify-center">
-                      <Clock className="w-5 h-5 text-primary-600" />
-                    </div>
+                    <Clock className="w-4 h-4 flex-shrink-0" />
                     <span>Histórico de Submissões</span>
                   </Link>
+
                   <button
-                    onClick={() => {
-                      setIsMobileMenuOpen(false)
-                      handleLogout()
-                    }}
-                    className="flex items-center gap-3 w-full p-3 text-neutral-700 font-medium hover:bg-danger-50 hover:text-danger-600 rounded-lg transition-all duration-200 active:scale-98"
+                    onClick={() => { setIsMobileMenuOpen(false); handleLogout() }}
+                    className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium text-japhub-gray-medium hover:text-danger-600 hover:bg-danger-50 rounded-lg transition-colors duration-150"
                   >
-                    <div className="w-10 h-10 bg-danger-100 rounded-lg flex items-center justify-center">
-                      <LogOut className="w-5 h-5 text-danger-600" />
-                    </div>
-                    <span>Sair</span>
+                    <LogOut className="w-4 h-4 flex-shrink-0" />
+                    <span>Sair da conta</span>
                   </button>
-                </>
-              ) : (
+                </div>
+              </>
+            ) : (
+              <div className="pt-3">
                 <Link
                   to="/login"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="btn btn-gradient w-full justify-center text-base py-3"
+                  className="btn btn-primary w-full justify-center py-2.5"
                 >
                   Entrar
                 </Link>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         )}
       </div>

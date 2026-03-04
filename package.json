@@ -9,14 +9,16 @@
     "dev:backend": "cd backend && npm run dev",
     "dev:all": "powershell -ExecutionPolicy Bypass -File ./start-all-with-auth.ps1",
     "build": "npm run build:sistema_admin && npm run build:backend",
-    "build:all": "npm run build:shared && npm run build:backend && npm run build:sistema_admin && npm run build:dashboard && npm run build:submission && npm run build:auth",
+    "build:all": "npm run build:shared && npm run build:backend && npm run build:sistema_admin && npm run build:dashboard && npm run build:submission && npm run build:auth && npm run build:japfinance",
     "build:shared": "cd shared && npm run build",
     "build:sistema_admin": "cd sistema_admin && npm run build",
     "build:backend": "cd backend && npm run build",
     "build:dashboard": "cd dashboard-app && npm run build",
     "build:submission": "cd submission-app && npm run build",
     "build:auth": "cd auth-app && npm run build",
-    "install:all": "npm install && cd sistema_admin && npm install && cd ../backend && npm install && cd ../dashboard-app && npm install && cd ../submission-app && npm install && cd ../auth-app && npm install",
+    "build:japfinance": "cd japfinance-app && npm run build",
+    "install:all": "npm install && cd shared && npm install && npm run build && cd ../backend && npm install && cd ../sistema_admin && npm install && cd ../dashboard-app && npm install && cd ../submission-app && npm install && cd ../auth-app && npm install && cd ../japfinance-app && npm install",
+    "install-build:all": "powershell -ExecutionPolicy Bypass -File ./install-build-all.ps1",
     "setup": "npm run install:all && npm run db:setup",
     "db:setup": "cd database && npm run setup",
     "test": "npm run test:sistema_admin && npm run test:backend",
@@ -34,9 +36,9 @@
     "interna"
   ],
   "author": "Equipe Japurá Pneus",
-  "license": "MIT",
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "concurrently": "^8.2.2",
+    "vite": "^5.4.10"
   },
   "workspaces": [
     "sistema_admin",

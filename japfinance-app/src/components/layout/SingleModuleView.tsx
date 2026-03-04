@@ -46,7 +46,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
           <div>
             <h2 className="text-lg font-semibold text-japhub-black">{module.label}</h2>
             <p className="text-xs text-japhub-gray-medium">
-              {module.id === 'jappay' ? 'Módulo de pagamentos' : 'Área de centro de custo por gestor'}
+              {module.id === 'jappay' ? 'Módulo de pagamentos' : 'Gestão de orçamento por departamento'}
             </p>
           </div>
         </div>

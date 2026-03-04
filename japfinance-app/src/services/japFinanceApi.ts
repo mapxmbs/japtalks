@@ -187,7 +187,7 @@ export const japFinanceApi = {
     return data;
   },
 
-  async updateInstallment(installmentId: string, payload: { paidAt?: string; paidAmount?: number }) {
+  async updateInstallment(installmentId: string, payload: { paidAt?: string; paidAmount?: number; dueDate?: string }) {
     const { data } = await api.patch<{ success: boolean; data: PaymentRequest; installment: any }>(
       `/api/japfinance/installments/${installmentId}`,
       payload,
@@ -252,6 +252,19 @@ export const japFinanceApi = {
     return data.data;
   },
 
+  async submitDraft(id: string): Promise<PaymentRequest> {
+    const { data } = await api.post<{ success: boolean; data: PaymentRequest }>(
+      `/api/japfinance/requests/${id}/submit-draft`,
+      {},
+      { timeout: 30000 }
+    );
+    return data.data;
+  },
+
+  async deleteDraft(id: string): Promise<void> {
+    await api.delete(`/api/japfinance/requests/${id}/draft`);
+  },
+
   async cancelRequest(id: string, reason: string) {
     const { data } = await api.patch<{ success: boolean; data: PaymentRequest }>(
       `/api/japfinance/requests/${id}/cancel`,
@@ -307,6 +320,7 @@ export const filesApi = {
     try {
       const response = await api.get(`/api/files/${id}/download`, {
         responseType: 'blob',
+        timeout: 60000, // 60 segundos para download de arquivos (pode demorar no Supabase Storage)
         validateStatus: (status) => status < 500, // Não lançar erro para 4xx, vamos tratar manualmente
       });
       
@@ -470,6 +484,17 @@ export const costCentersApi = {
     const { data } = await api.get<{ success: boolean; data: any[] }>('/api/cost-centers/expense-units', {
       params,
     });
+    return data.data;
+  },
+
+  async getBudgetVsActual(costCenterId: string, year?: number) {
+    const params: Record<string, unknown> = {};
+    if (year) params.year = year;
+
+    const { data } = await api.get<{ success: boolean; data: any }>(
+      `/api/cost-centers/cost-centers/${costCenterId}/budget-vs-actual`,
+      { params },
+    );
     return data.data;
   },
 

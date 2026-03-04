@@ -1,5 +1,5 @@
 import React, { createContext, useContext, ReactNode } from 'react'
-import { useAuth } from './AuthContext'
+import { useAuthSafe } from './AuthContext'
 import { Permission, PermissionString, UserRole, ROLE_PERMISSIONS, PermissionContextType } from '../types/permissions'
 
 const PermissionContext = createContext<PermissionContextType | undefined>(undefined)
@@ -9,9 +9,9 @@ interface PermissionProviderProps {
 }
 
 export const PermissionProvider: React.FC<PermissionProviderProps> = ({ children }) => {
-  const { user } = useAuth()
+  const auth = useAuthSafe()
   
-  const userRole = user?.role as UserRole || UserRole.USER
+  const userRole = (auth?.user?.role as UserRole) || UserRole.USER
   const permissions = ROLE_PERMISSIONS[userRole]?.permissions || []
 
   const hasPermission = (permission: Permission | PermissionString): boolean => {

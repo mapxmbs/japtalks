@@ -38,10 +38,11 @@ export interface N8NIntegrationConfig {
 
 export interface SlackIntegrationConfig {
   type: 'slack';
-  // OAuth (único método suportado)
+  authMethod?: 'oauth' | 'webhook';
+  webhookUrl?: string;
   botToken?: string;
-  channel?: string; // Canal único (retrocompatibilidade)
-  channels?: string[]; // Múltiplos canais/usuários
+  channel?: string;
+  channels?: string[];
   events: IntegrationEvent[];
   messageTemplate?: string;
   // Campos selecionados para incluir na mensagem
@@ -77,9 +78,24 @@ export interface GoogleSheetsIntegrationConfig {
 export interface GoogleCalendarIntegrationConfig {
   type: 'google_calendar';
   calendarId: string;
-  accessToken?: string; // Token OAuth (armazenado criptografado)
-  refreshToken?: string; // Refresh token OAuth
-  tokenExpiry?: number; // Timestamp de expiração
+  // Modo: 'admin' (OAuth do admin) ou 'user_calendar' (Service Account, cria no calendário do respondente)
+  mode?: 'admin' | 'user_calendar';
+  // Mapeamento de campos do formulário para o evento (modo user_calendar)
+  fieldMapping?: {
+    startDateField: string;
+    endDateField?: string;
+    titleField?: string;
+    descriptionField?: string;
+    locationField?: string;
+  };
+  defaultDuration?: number;
+  eventTitleTemplate?: string;
+  eventDescriptionTemplate?: string;
+  timeZone?: string;
+  // OAuth tokens (modo admin)
+  accessToken?: string;
+  refreshToken?: string;
+  tokenExpiry?: number;
   events: IntegrationEvent[];
 }
 

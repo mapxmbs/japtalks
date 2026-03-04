@@ -1,3 +1,10 @@
+import dotenv from 'dotenv';
+import path from 'path';
+
+// Carregar .env antes de ler DATABASE_URL (index.ts importa prisma antes de chamar dotenv.config())
+const envPath = path.resolve(__dirname, '..', '..', '.env');
+dotenv.config({ path: envPath });
+
 import { PrismaClient } from '@prisma/client';
 
 // Singleton pattern para Prisma Client
@@ -19,13 +26,27 @@ const logConfig: Array<'error' | 'warn' | 'info' | 'query'> =
     : ['error'];
 
 // Configuração de connection pool para evitar "MaxClientsInSessionMode"
-// O Prisma gerencia connection pooling automaticamente, mas precisamos garantir
-// que está usando a URL correta do pooler (porta 6543 com pgbouncer=true)
+// Limitar conexões do Prisma para não exceder o pool_size do PgBouncer/Railway
+// O datasource url pode incluir ?connection_limit=X, mas também limitamos aqui
+const connectionLimit = parseInt(process.env['DATABASE_CONNECTION_LIMIT'] || '5', 10);
+
+// Adicionar connection_limit à URL se não existir
+let finalDatabaseUrl = databaseUrl;
+if (!databaseUrl.includes('connection_limit')) {
+  const separator = databaseUrl.includes('?') ? '&' : '?';
+  finalDatabaseUrl = `${databaseUrl}${separator}connection_limit=${connectionLimit}`;
+}
+
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
     log: logConfig,
     errorFormat: 'minimal',
+    datasources: {
+      db: {
+        url: finalDatabaseUrl,
+      },
+    },
   });
 
 if (process.env['NODE_ENV'] !== 'production') {

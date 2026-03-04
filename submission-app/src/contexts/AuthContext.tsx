@@ -3,7 +3,7 @@ import { User, AuthContextType } from '../types/auth'
 import { googleAuthService } from '../services/googleAuth'
 import axios from 'axios'
 import toast from 'react-hot-toast'
-import { APP_CONFIG, redirectTo, apiUrl } from '@japhub/shared'
+import { redirectTo, apiUrl } from '@japhub/shared'
 import { isTokenExpired, getToken, getUser, clearAuth } from '@japhub/shared'
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)

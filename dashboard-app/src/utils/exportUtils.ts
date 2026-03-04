@@ -21,12 +21,25 @@ interface TableData {
 const formatValue = (value: any, type?: string): string => {
   if (value === null || value === undefined) return ''
   
-  if (type === 'date' && value) {
+  if ((type === 'date' || type === 'datetime') && value) {
     try {
-      return new Date(value).toLocaleString('pt-BR')
+      const d = new Date(value)
+      if (type === 'datetime') return d.toLocaleString('pt-BR')
+      return d.toLocaleDateString('pt-BR')
     } catch {
       return String(value)
     }
+  }
+
+  if (type === 'time' && value) {
+    return String(value)
+  }
+
+  if (type === 'geolocation' && value) {
+    if (typeof value === 'object' && value !== null && (value.lat != null || value.lng != null)) {
+      return `${Number(value.lat).toFixed(5)}, ${Number(value.lng).toFixed(5)}`
+    }
+    return String(value)
   }
   
   if (type === 'status') {

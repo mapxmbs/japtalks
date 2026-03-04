@@ -4,6 +4,7 @@ import { TableStatusBadge } from './TableStatusBadge';
 import { TableTypeBadge } from './TableTypeBadge';
 import { TableDueDatePill } from './TableDueDatePill';
 import { formatCurrencyBRL } from '../../utils/transformers';
+import { getDisplayStatus } from '../../utils/status';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { MoreVertical, Eye, Edit, X, FileText } from 'lucide-react';
@@ -66,7 +67,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
         </span>
       );
     case 'status':
-      return <TableStatusBadge status={request.status} />;
+      return <TableStatusBadge status={getDisplayStatus(request)} />;
     case 'amount':
       return (
         <span className="text-right text-xs font-semibold text-japhub-gray-dark">

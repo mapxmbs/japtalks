@@ -1,10 +1,11 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { PaymentRequest } from '../../../../services/types';
 import { StatusBadge } from '../../../ui/StatusBadge';
 import { Calendar, Clock, CreditCard, FileCheck } from 'lucide-react';
 import { useInstallmentInfo } from '../../hooks/useInstallmentInfo';
 import { usePaymentRequestUrgency } from '../../hooks/usePaymentRequestUrgency';
 import { formatDateLocal } from '../../../../utils/transformers';
+import { getDisplayStatus } from '../../../../utils/status';
 
 interface CardHeaderProps {
   request: PaymentRequest;
@@ -13,6 +14,13 @@ interface CardHeaderProps {
 export const CardHeader = memo(({ request }: CardHeaderProps) => {
   const installmentInfo = useInstallmentInfo(request);
   const urgency = usePaymentRequestUrgency(request);
+
+  // Status de exibição: mostra "PAGO", "PARCIALMENTE PAGO" ou "PAGAMENTO PROGRAMADO"
+  // conforme o estado real de pagamento (parcelas pagas, schedules executados, etc.)
+  const displayStatus = useMemo(
+    () => getDisplayStatus(request),
+    [request.status, request.schedules, request.isAlreadyPaid, request.installments]
+  );
 
   const nextInstallment = installmentInfo?.nextInstallment;
   const isInstallmentDate = !!nextInstallment;
@@ -53,7 +61,7 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
 
   return (
     <header className="flex items-center gap-2 flex-wrap">
-      <StatusBadge value={request.status} />
+      <StatusBadge value={displayStatus} />
       {urgency && (
         <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${urgency.className}`}>
           <Clock className="h-3 w-3" aria-hidden="true" />
@@ -102,12 +110,25 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
   );
   const scheduleChanged = prevSchedule?.scheduledDate !== nextSchedule?.scheduledDate;
 
+  // Comparar se houve mudança no status de pagamento das schedules (afeta a badge exibida)
+  const prevHasPaid = prevProps.request.schedules?.some(s => s.status === 'PAID') ?? false;
+  const nextHasPaid = nextProps.request.schedules?.some(s => s.status === 'PAID') ?? false;
+  const paidStatusChanged = prevHasPaid !== nextHasPaid;
+
+  // Comparar se houve mudança nas parcelas pagas (afeta badge PARTIALLY_PAID vs PAID)
+  const prevPaidInstallments = prevProps.request.installments?.filter(i => i.paidAt !== null).length ?? 0;
+  const nextPaidInstallments = nextProps.request.installments?.filter(i => i.paidAt !== null).length ?? 0;
+  const installmentsChanged = prevPaidInstallments !== nextPaidInstallments;
+
   return (
     prevProps.request.id === nextProps.request.id &&
     prevProps.request.status === nextProps.request.status &&
+    prevProps.request.isAlreadyPaid === nextProps.request.isAlreadyPaid &&
     prevProps.request.invoiceLaunched === nextProps.request.invoiceLaunched &&
     prevProps.request.dueDate === nextProps.request.dueDate &&
-    !scheduleChanged
+    !scheduleChanged &&
+    !paidStatusChanged &&
+    !installmentsChanged
   );
 });
 

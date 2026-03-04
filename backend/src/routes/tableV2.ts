@@ -1,0 +1,810 @@
+/**
+ * Endpoints V2 da Tabela Japform
+ * Prefixo: /api/v2/forms/:formId/table (dados, ACL, share links)
+ *          /api/v2/table/share-links/resolve (resolver token)
+ */
+
+import { Router, Request, Response } from 'express';
+import { prisma } from '../lib/prisma';
+import { authenticateToken } from '../middleware/auth';
+import {
+  resolveTableRole,
+  requireTableRole,
+  generateShareToken,
+  hashToken,
+  TableAuthRequest,
+} from '../middleware/tableAuth';
+import { logger } from '../utils/logger';
+
+const router = Router();
+
+// ============================================================================
+// Helper: mapa de tipo de campo do schema → tipo de coluna V2
+// ============================================================================
+
+function mapFieldType(fieldType: string): string {
+  const MAP: Record<string, string> = {
+    text: 'text',
+    number: 'number',
+    date: 'date',
+    datetime: 'datetime',
+    time: 'time',
+    select: 'select',
+    email: 'email',
+    textarea: 'textarea',
+    phone: 'phone',
+    cpf: 'cpf',
+    cnpj: 'cnpj',
+    cep: 'cep',
+    url: 'url',
+    checkbox: 'checkbox',
+    radio: 'radio',
+    file: 'file',
+    signature: 'signature',
+    table: 'table',
+    rating: 'rating',
+    geolocation: 'geolocation',
+    address: 'address',
+    hidden: 'hidden',
+  };
+  return MAP[fieldType] || 'text';
+}
+
+// ============================================================================
+// DATA ENDPOINTS
+// ============================================================================
+
+/**
+ * GET /api/v2/forms/:formId/table/columns
+ * Retorna colunas (schema + custom) no formato V2.
+ * Requer: viewer
+ */
+router.get(
+  '/forms/:formId/table/columns',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('viewer'),
+  async (req: Request, res: Response) => {
+    try {
+      const formId = req.params['formId']!;
+
+      const form = await prisma.form.findUnique({
+        where: { id: formId },
+        select: { formSchema: true },
+      });
+
+      if (!form) {
+        return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
+      }
+
+      const schema = form.formSchema as any;
+      const requiresApproval =
+        schema?.approvalWorkflow?.requiresApproval || schema?.requiresApproval || false;
+
+      // Colunas de sistema
+      const columns: any[] = [
+        {
+          id: '_id',
+          label: 'ID',
+          key: 'id',
+          type: 'text',
+          width: 100,
+          pinned: true,
+          visible: false,
+          sortable: true,
+          editable: false,
+          isSystem: true,
+          isCustom: false,
+        },
+        {
+          id: '_submitter',
+          label: 'Solicitante',
+          key: 'submitter.name',
+          type: 'text',
+          width: 180,
+          pinned: false,
+          visible: true,
+          sortable: true,
+          editable: false,
+          isSystem: true,
+          isCustom: false,
+        },
+        {
+          id: '_submittedAt',
+          label: 'Data de Submissão',
+          key: 'submittedAt',
+          type: 'date',
+          width: 160,
+          pinned: false,
+          visible: true,
+          sortable: true,
+          editable: false,
+          isSystem: true,
+          isCustom: false,
+        },
+      ];
+
+      if (requiresApproval) {
+        columns.push({
+          id: '_status',
+          label: 'Status de Aprovação',
+          key: 'status',
+          type: 'status',
+          width: 160,
+          pinned: false,
+          visible: true,
+          sortable: true,
+          editable: true,
+          isSystem: true,
+          isCustom: false,
+          options: ['pending', 'approved', 'rejected'],
+        });
+      }
+
+      // Colunas do schema do formulário
+      if (schema?.fields && Array.isArray(schema.fields)) {
+        for (const field of schema.fields) {
+          columns.push({
+            id: field.id,
+            label: field.label,
+            key: field.id,
+            type: mapFieldType(field.type),
+            width: 200,
+            pinned: false,
+            visible: true,
+            sortable: true,
+            editable: true,
+            isSystem: false,
+            isCustom: false,
+            options: field.options || undefined,
+          });
+        }
+      }
+
+      // Colunas customizadas (armazenadas em formSchema.customColumns)
+      if (schema?.customColumns && Array.isArray(schema.customColumns)) {
+        for (const col of schema.customColumns) {
+          columns.push({
+            ...col,
+            isSystem: false,
+            isCustom: true,
+          });
+        }
+      }
+
+      return res.json({ success: true, data: columns });
+    } catch (error: any) {
+      logger.error('Erro ao buscar colunas V2:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+/**
+ * GET /api/v2/forms/:formId/table/rows
+ * Retorna submissões (linhas) formatadas para o grid V2.
+ * Requer: viewer
+ */
+router.get(
+  '/forms/:formId/table/rows',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('viewer'),
+  async (req: Request, res: Response) => {
+    try {
+      const formId = req.params['formId']!;
+
+      const form = await prisma.form.findUnique({
+        where: { id: formId },
+        select: { formSchema: true },
+      });
+
+      if (!form) {
+        return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
+      }
+
+      const submissions = await prisma.formSubmission.findMany({
+        where: { formId },
+        include: {
+          submitter: { select: { id: true, name: true, email: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      // Buscar colunas customizadas para incluir chaves vazias
+      const schema = form.formSchema as any;
+      const customColumnIds: string[] = (schema?.customColumns || []).map((c: any) => c.id);
+
+      const rows = submissions.map((sub: any) => {
+        const row: Record<string, any> = {
+          id: sub.id,
+          'submitter.name': sub.submitter?.name || 'N/A',
+          'submitter.email': sub.submitter?.email || 'N/A',
+          submittedAt: sub.createdAt.toISOString(),
+          status: sub.status,
+        };
+
+        // Dados do formulário
+        const data = sub.submissionData as Record<string, any> | null;
+        if (data) {
+          for (const [k, v] of Object.entries(data)) {
+            row[k] = v;
+          }
+        }
+
+        // Garantir chaves de colunas customizadas
+        for (const cid of customColumnIds) {
+          if (!(cid in row)) row[cid] = '';
+        }
+
+        return row;
+      });
+
+      return res.json({ success: true, data: rows });
+    } catch (error: any) {
+      logger.error('Erro ao buscar linhas V2:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+/**
+ * PATCH /api/v2/forms/:formId/table/rows/:rowId
+ * Atualiza uma ou mais células de uma linha.
+ * Body: { fields: { [key]: value } }
+ * Requer: editor
+ */
+router.patch(
+  '/forms/:formId/table/rows/:rowId',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('editor'),
+  async (req: Request, res: Response) => {
+    try {
+      const formId = req.params['formId']!;
+      const rowId = req.params['rowId']!;
+      const { fields } = req.body;
+
+      if (!fields || typeof fields !== 'object') {
+        return res.status(400).json({ success: false, message: 'fields é obrigatório' });
+      }
+
+      const submission = await prisma.formSubmission.findFirst({
+        where: { id: rowId, formId },
+      });
+
+      if (!submission) {
+        return res.status(404).json({ success: false, message: 'Linha não encontrada' });
+      }
+
+      // Separar campos de sistema (status) de submissionData
+      const systemFields: Record<string, any> = {};
+      const dataFields: Record<string, any> = {};
+
+      for (const [key, value] of Object.entries(fields as Record<string, any>)) {
+        if (key === 'status') {
+          systemFields['status'] = value;
+        } else {
+          dataFields[key] = value;
+        }
+      }
+
+      const updateData: any = {};
+
+      if (Object.keys(systemFields).length > 0) {
+        if (systemFields['status']) {
+          updateData.status = systemFields['status'];
+          if (systemFields['status'] === 'approved') {
+            updateData.isApproved = true;
+            updateData.approvedAt = new Date();
+            updateData.approvedBy = (req as TableAuthRequest).user?.id;
+          } else if (systemFields['status'] === 'rejected') {
+            updateData.isApproved = false;
+            updateData.approvedAt = new Date();
+            updateData.approvedBy = (req as TableAuthRequest).user?.id;
+          } else if (systemFields['status'] === 'pending') {
+            updateData.isApproved = false;
+            updateData.approvedAt = null;
+            updateData.approvedBy = null;
+          }
+        }
+      }
+
+      if (Object.keys(dataFields).length > 0) {
+        const current = (submission.submissionData as Record<string, any>) || {};
+        updateData.submissionData = { ...current, ...dataFields };
+      }
+
+      const updated = await prisma.formSubmission.update({
+        where: { id: rowId },
+        data: updateData,
+      });
+
+      return res.json({ success: true, data: { id: updated.id } });
+    } catch (error: any) {
+      logger.error('Erro ao atualizar linha V2:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+/**
+ * POST /api/v2/forms/:formId/table/rows
+ * Insere nova linha (submissão vazia).
+ * Requer: editor
+ */
+router.post(
+  '/forms/:formId/table/rows',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('editor'),
+  async (req: Request, res: Response) => {
+    try {
+      const authReq = req as TableAuthRequest;
+      const formId = req.params['formId']!;
+
+      const form = await prisma.form.findUnique({
+        where: { id: formId },
+        select: { formSchema: true },
+      });
+
+      if (!form) {
+        return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
+      }
+
+      const schema = form.formSchema as any;
+      const emptyData: Record<string, any> = {};
+
+      // Preencher valores padrão baseados no schema
+      if (schema?.fields && Array.isArray(schema.fields)) {
+        for (const field of schema.fields) {
+          switch (field.type) {
+            case 'checkbox':
+              emptyData[field.id] = false;
+              break;
+            case 'number':
+              emptyData[field.id] = 0;
+              break;
+            default:
+              emptyData[field.id] = '';
+          }
+        }
+      }
+
+      // Colunas customizadas
+      if (schema?.customColumns && Array.isArray(schema.customColumns)) {
+        for (const col of schema.customColumns) {
+          emptyData[col.id] = '';
+        }
+      }
+
+      const submission = await prisma.formSubmission.create({
+        data: {
+          formId,
+          submittedBy: authReq.user!.id,
+          submissionData: emptyData,
+          status: 'pending',
+        },
+        include: {
+          submitter: { select: { id: true, name: true, email: true } },
+        },
+      }) as any;
+
+      const row = {
+        id: submission.id,
+        'submitter.name': submission.submitter?.name || 'N/A',
+        'submitter.email': submission.submitter?.email || 'N/A',
+        submittedAt: submission.createdAt.toISOString(),
+        status: submission.status,
+        ...emptyData,
+      };
+
+      return res.status(201).json({ success: true, data: row });
+    } catch (error: any) {
+      logger.error('Erro ao criar linha V2:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+/**
+ * GET /api/v2/forms/:formId/table/meta
+ * Retorna metadados do form (título, descrição, requiresApproval) + role do usuário.
+ * Requer: viewer
+ */
+router.get(
+  '/forms/:formId/table/meta',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('viewer'),
+  async (req: Request, res: Response) => {
+    try {
+      const authReq = req as TableAuthRequest;
+      const formId = req.params['formId']!;
+
+      const form = await prisma.form.findUnique({
+        where: { id: formId },
+        select: { id: true, title: true, description: true, formSchema: true },
+      });
+
+      if (!form) {
+        return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
+      }
+
+      const schema = form.formSchema as any;
+
+      return res.json({
+        success: true,
+        data: {
+          id: form.id,
+          title: form.title,
+          description: form.description,
+          requiresApproval:
+            schema?.approvalWorkflow?.requiresApproval || schema?.requiresApproval || false,
+          userRole: authReq.tableRole,
+        },
+      });
+    } catch (error: any) {
+      logger.error('Erro ao buscar meta V2:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+// ============================================================================
+// ACL ENDPOINTS
+// ============================================================================
+
+/**
+ * GET /api/v2/forms/:formId/table/access
+ * Lista usuários com acesso à tabela.
+ * Requer: admin
+ */
+router.get(
+  '/forms/:formId/table/access',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('admin'),
+  async (req: Request, res: Response) => {
+    try {
+      const formId = req.params['formId']!;
+
+      const entries = await prisma.formTableAccess.findMany({
+        where: { formId },
+        include: {
+          user: { select: { id: true, name: true, email: true, picture: true } },
+          creator: { select: { id: true, name: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      }) as any[];
+
+      const data = entries.map((e: any) => ({
+        id: e.id,
+        formId: e.formId,
+        userId: e.userId,
+        userName: e.user.name,
+        userEmail: e.user.email,
+        userPicture: e.user.picture,
+        role: e.role,
+        createdBy: e.creator.name,
+        createdAt: e.createdAt.toISOString(),
+        updatedAt: e.updatedAt.toISOString(),
+      }));
+
+      return res.json({ success: true, data });
+    } catch (error: any) {
+      logger.error('Erro ao listar ACL V2:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+/**
+ * POST /api/v2/forms/:formId/table/access
+ * Concede acesso a um usuário por email.
+ * Body: { email: string, role: 'viewer' | 'editor' | 'admin' }
+ * Requer: admin
+ */
+router.post(
+  '/forms/:formId/table/access',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('admin'),
+  async (req: Request, res: Response) => {
+    try {
+      const authReq = req as TableAuthRequest;
+      const formId = req.params['formId']!;
+      const { email, role } = req.body;
+
+      if (!email || !role) {
+        return res.status(400).json({ success: false, message: 'email e role são obrigatórios' });
+      }
+
+      if (!['viewer', 'editor', 'admin'].includes(role)) {
+        return res.status(400).json({ success: false, message: 'role inválido' });
+      }
+
+      const user = await prisma.user.findUnique({ where: { email } });
+      if (!user) {
+        return res.status(404).json({ success: false, message: 'Usuário não encontrado com este email' });
+      }
+
+      const entry = await prisma.formTableAccess.upsert({
+        where: { formId_userId: { formId, userId: user.id } },
+        update: { role },
+        create: {
+          formId,
+          userId: user.id,
+          role,
+          createdBy: authReq.user!.id,
+        },
+      });
+
+      return res.status(201).json({
+        success: true,
+        data: {
+          id: entry.id,
+          formId: entry.formId,
+          userId: entry.userId,
+          userName: user.name,
+          userEmail: user.email,
+          role: entry.role,
+          createdAt: entry.createdAt.toISOString(),
+          updatedAt: entry.updatedAt.toISOString(),
+        },
+      });
+    } catch (error: any) {
+      logger.error('Erro ao conceder acesso V2:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+/**
+ * PUT /api/v2/forms/:formId/table/access/:userId
+ * Altera o role de um usuário.
+ * Requer: admin
+ */
+router.put(
+  '/forms/:formId/table/access/:userId',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('admin'),
+  async (req: Request, res: Response) => {
+    try {
+      const formId = req.params['formId']!;
+      const userId = req.params['userId']!;
+      const { role } = req.body;
+
+      if (!role || !['viewer', 'editor', 'admin'].includes(role)) {
+        return res.status(400).json({ success: false, message: 'role inválido' });
+      }
+
+      const entry = await prisma.formTableAccess.update({
+        where: { formId_userId: { formId, userId } },
+        data: { role },
+      });
+
+      return res.json({ success: true, data: { id: entry.id, role: entry.role } });
+    } catch (error: any) {
+      if (error?.code === 'P2025') {
+        return res.status(404).json({ success: false, message: 'Entrada não encontrada' });
+      }
+      logger.error('Erro ao atualizar ACL V2:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+/**
+ * DELETE /api/v2/forms/:formId/table/access/:userId
+ * Remove acesso de um usuário.
+ * Requer: admin
+ */
+router.delete(
+  '/forms/:formId/table/access/:userId',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('admin'),
+  async (req: Request, res: Response) => {
+    try {
+      const formId = req.params['formId']!;
+      const userId = req.params['userId']!;
+
+      await prisma.formTableAccess.delete({
+        where: { formId_userId: { formId, userId } },
+      });
+
+      return res.json({ success: true, message: 'Acesso removido' });
+    } catch (error: any) {
+      if (error?.code === 'P2025') {
+        return res.status(404).json({ success: false, message: 'Entrada não encontrada' });
+      }
+      logger.error('Erro ao remover ACL V2:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+// ============================================================================
+// SHARE LINK ENDPOINTS
+// ============================================================================
+
+/**
+ * POST /api/v2/forms/:formId/table/share-links
+ * Cria novo link de compartilhamento.
+ * Body: { role: 'viewer' | 'editor', expiresAt?: string }
+ * Requer: admin
+ */
+router.post(
+  '/forms/:formId/table/share-links',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('admin'),
+  async (req: Request, res: Response) => {
+    try {
+      const authReq = req as TableAuthRequest;
+      const formId = req.params['formId']!;
+      const { role = 'viewer', expiresAt } = req.body;
+
+      if (!['viewer', 'editor', 'admin'].includes(role)) {
+        return res.status(400).json({ success: false, message: 'role inválido' });
+      }
+
+      const token = generateShareToken();
+      const tokenHash = hashToken(token);
+
+      const link = await prisma.formTableShareLink.create({
+        data: {
+          formId,
+          role,
+          tokenHash,
+          createdBy: authReq.user!.id,
+          expiresAt: expiresAt ? new Date(expiresAt) : null,
+        },
+      });
+
+      return res.status(201).json({
+        success: true,
+        data: {
+          id: link.id,
+          formId: link.formId,
+          role: link.role,
+          token, // retornado APENAS na criação
+          expiresAt: link.expiresAt?.toISOString() || null,
+          createdAt: link.createdAt.toISOString(),
+        },
+      });
+    } catch (error: any) {
+      logger.error('Erro ao criar share link V2:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+/**
+ * GET /api/v2/forms/:formId/table/share-links
+ * Lista links (sem token).
+ * Requer: admin
+ */
+router.get(
+  '/forms/:formId/table/share-links',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('admin'),
+  async (req: Request, res: Response) => {
+    try {
+      const formId = req.params['formId']!;
+
+      const links = await prisma.formTableShareLink.findMany({
+        where: { formId },
+        include: {
+          creator: { select: { id: true, name: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      }) as any[];
+
+      const data = links.map((l: any) => ({
+        id: l.id,
+        formId: l.formId,
+        role: l.role,
+        createdByName: l.creator.name,
+        expiresAt: l.expiresAt?.toISOString() || null,
+        revokedAt: l.revokedAt?.toISOString() || null,
+        createdAt: l.createdAt.toISOString(),
+        isActive: !l.revokedAt && (!l.expiresAt || new Date(l.expiresAt) > new Date()),
+      }));
+
+      return res.json({ success: true, data });
+    } catch (error: any) {
+      logger.error('Erro ao listar share links V2:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+/**
+ * DELETE /api/v2/forms/:formId/table/share-links/:linkId
+ * Revoga um link.
+ * Requer: admin
+ */
+router.delete(
+  '/forms/:formId/table/share-links/:linkId',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('admin'),
+  async (req: Request, res: Response) => {
+    try {
+      const linkId = req.params['linkId']!;
+
+      await prisma.formTableShareLink.update({
+        where: { id: linkId },
+        data: { revokedAt: new Date() },
+      });
+
+      return res.json({ success: true, message: 'Link revogado' });
+    } catch (error: any) {
+      if (error?.code === 'P2025') {
+        return res.status(404).json({ success: false, message: 'Link não encontrado' });
+      }
+      logger.error('Erro ao revogar share link V2:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+/**
+ * POST /api/v2/table/share-links/resolve
+ * Resolve um token de share link e retorna formId + role.
+ * Body: { token: string }
+ * Requer: autenticação (qualquer usuário logado)
+ */
+router.post(
+  '/table/share-links/resolve',
+  authenticateToken,
+  async (req: Request, res: Response) => {
+    try {
+      const { token } = req.body;
+
+      if (!token) {
+        return res.status(400).json({ success: false, message: 'token é obrigatório' });
+      }
+
+      const tokenHash = hashToken(token);
+
+      const link = await prisma.formTableShareLink.findFirst({
+        where: {
+          tokenHash,
+          revokedAt: null,
+        },
+        include: {
+          form: { select: { id: true, title: true } },
+        },
+      }) as any;
+
+      if (!link) {
+        return res.status(404).json({ success: false, message: 'Link não encontrado ou revogado' });
+      }
+
+      // Verificar expiração
+      if (link.expiresAt && new Date(link.expiresAt) < new Date()) {
+        return res.status(410).json({ success: false, message: 'Link expirado' });
+      }
+
+      return res.json({
+        success: true,
+        data: {
+          formId: link.formId,
+          formTitle: link.form.title,
+          role: link.role,
+          expiresAt: link.expiresAt?.toISOString() || null,
+        },
+      });
+    } catch (error: any) {
+      logger.error('Erro ao resolver share link V2:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+export { router as tableV2Routes };

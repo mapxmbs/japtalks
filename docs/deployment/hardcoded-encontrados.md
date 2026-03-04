@@ -35,9 +35,9 @@ Estes são fallbacks que só serão usados se as variáveis de ambiente não est
 - **Situação Atual:** ✅ Corrigido em 07/11/2025 — agora usa helper `getApiBaseURL()` que garante `/api` e prioriza variáveis de ambiente.
 - **Antes:** `const API_BASE_URL = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:3001';`
 
-### 4. `frontend/src/services/sharedApiClient.ts`
+### 4. `sistema_admin/src/services/sharedApiClient.ts`
 - **Linhas:** 9, 17
-- **Situação Atual:** ✅ Corrigido em 07/11/2025 — utiliza `getApiBaseURL()` para normalizar o baseURL (sem mais fallback fixo).
+- **Situacao Atual:** Corrigido — utiliza `getApiBaseURL()` para normalizar o baseURL.
 - **Antes:** `baseURL: process.env.REACT_APP_API_URL || 'http://localhost:3001/api'`
 
 ### 5. `dashboard-app/src/pages/FormApprovals.tsx`
@@ -97,7 +97,7 @@ Estes são fallbacks que só serão usados se as variáveis de ambiente não est
 
 ### 🟡 Prioridade MÉDIA (Melhorar):
 3. `dashboard-app/src/services/approvalService.ts` - 1 ocorrência
-4. `frontend/src/services/sharedApiClient.ts` - 2 ocorrências
+4. `sistema_admin/src/services/sharedApiClient.ts` - 2 ocorrencias
 5. `dashboard-app/src/pages/FormApprovals.tsx` - 1 ocorrência
 
 ### 🟢 Prioridade BAIXA (Opcional):
@@ -143,7 +143,7 @@ const API_BASE_URL = getApiBaseURL();
 - [ ] Corrigir `shared/components/table/AdvancedDataTable.tsx` (2 ocorrências)
 - [ ] Corrigir `dashboard-app/src/pages/FormTablePage.tsx` (7 ocorrências)
 - [ ] Melhorar `dashboard-app/src/services/approvalService.ts`
-- [ ] Melhorar `frontend/src/services/sharedApiClient.ts`
+- [ ] Melhorar `sistema_admin/src/services/sharedApiClient.ts`
 - [ ] Melhorar `dashboard-app/src/pages/FormApprovals.tsx`
 - [ ] Testar todas as correções em desenvolvimento
 - [ ] Verificar que não há regressões

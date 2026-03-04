@@ -213,6 +213,47 @@ export class N8NService {
             });
           }
           
+          // Se for campo de data, formatar para formato legível
+          if (fieldType === 'control_date' || fieldType === 'control_birthdate') {
+            // Verificar se value é uma string de data válida
+            if (value && typeof value === 'string') {
+              try {
+                const date = new Date(value);
+                // Formatar data para DD/MM/YYYY
+                if (!isNaN(date.getTime())) {
+                  value = date.toLocaleDateString('pt-BR', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                  });
+                }
+              } catch (error: any) {
+                logger.warn('Erro ao formatar data', { value, error: error.message });
+              }
+            }
+          }
+          
+          // Se for campo de datetime, formatar para formato legível
+          if (fieldType === 'control_datetime') {
+            if (value && typeof value === 'string') {
+              try {
+                const date = new Date(value);
+                // Formatar datetime para DD/MM/YYYY HH:MM
+                if (!isNaN(date.getTime())) {
+                  value = date.toLocaleDateString('pt-BR', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  });
+                }
+              } catch (error: any) {
+                logger.warn('Erro ao formatar datetime', { value, error: error.message });
+              }
+            }
+          }
+          
           // Adicionar com prefixo q{QID}_ (formato padrão JotForm)
           body[jotformFieldName] = value;
           
@@ -266,6 +307,44 @@ export class N8NService {
             }
             const urls = await this.convertFileIdsToUrls(value);
             value = urls;
+          }
+          
+          // Se for campo de data, formatar para formato legível
+          if (fieldType === 'control_date' || fieldType === 'control_birthdate') {
+            if (value && typeof value === 'string') {
+              try {
+                const date = new Date(value);
+                if (!isNaN(date.getTime())) {
+                  value = date.toLocaleDateString('pt-BR', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                  });
+                }
+              } catch (error: any) {
+                logger.warn('Erro ao formatar data no rawRequest', { value, error: error.message });
+              }
+            }
+          }
+          
+          // Se for campo de datetime, formatar para formato legível
+          if (fieldType === 'control_datetime') {
+            if (value && typeof value === 'string') {
+              try {
+                const date = new Date(value);
+                if (!isNaN(date.getTime())) {
+                  value = date.toLocaleDateString('pt-BR', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  });
+                }
+              } catch (error: any) {
+                logger.warn('Erro ao formatar datetime no rawRequest', { value, error: error.message });
+              }
+            }
           }
           
           // Adicionar campo com prefixo

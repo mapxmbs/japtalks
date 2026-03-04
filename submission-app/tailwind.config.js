@@ -7,17 +7,31 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Paleta de Marca JapHub (Design System)
+        japhub: {
+          black: '#000000',
+          'gray-dark': '#3E3F40',
+          'gray-medium': '#827F7F',
+          white: '#FFFFFF',
+          'gray-light': '#F0EFEE',
+        },
+        // Acentos contextuais (somente feedback funcional)
+        accent: {
+          success: '#059669',
+          error: '#DC2626',
+          info: '#2563EB',
+        },
         primary: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
-          900: '#1e3a8a',
+          50: '#f5f5f5',
+          100: '#e8e8e8',
+          200: '#d1d1d1',
+          300: '#b4b4b4',
+          400: '#8f8f8f',
+          500: '#6b6b6b',
+          600: '#3E3F40',
+          700: '#2e2e2f',
+          800: '#1e1e1f',
+          900: '#0f0f10',
         },
         success: {
           50: '#f0fdf4',

@@ -68,6 +68,8 @@ export class FileService {
       vehicleInspectionId?: string;
       fuelEntryId?: string;
       label?: string;
+      subscriptionRenewalId?: string;
+      subscriptionId?: string; // Comprovante de criação da assinatura (1:1)
     }
   ): Promise<FileUploadResult> {
     try {
@@ -167,25 +169,28 @@ export class FileService {
         fullPath: uploadData.fullPath,
       });
 
-      // Criar registro no banco (sem label: Prisma Client da raiz não tem File.label)
-      const createData = {
-        filename: uniqueFilename,
-        originalName: file.originalname,
-        mimeType: finalMimeType,
-        size: BigInt(file.size),
-        path: uniqueFilename,
-        uploadedBy,
-        paymentRequestId: options?.paymentRequestId ?? null,
-        paymentScheduleId: options?.paymentScheduleId ?? null,
-        formSubmissionId: options?.formSubmissionId ?? null,
-        maintenanceId: options?.maintenanceId ?? null,
-        vehicleId: options?.vehicleId ?? null,
-        vehicleInspectionId: options?.vehicleInspectionId ?? null,
-        fuelEntryId: options?.fuelEntryId ?? null,
-      };
-      const fileRecord = await prisma.file.create({ data: createData });
+      // Criar registro no banco (path = nome do arquivo no bucket)
+      const fileRecord = await prisma.file.create({
+        data: {
+          filename: uniqueFilename,
+          originalName: file.originalname,
+          mimeType: finalMimeType,
+          size: BigInt(file.size),
+          path: uniqueFilename,
+          uploadedBy,
+          paymentRequestId: options?.paymentRequestId ?? null,
+          paymentScheduleId: options?.paymentScheduleId ?? null,
+          formSubmissionId: options?.formSubmissionId ?? null,
+          maintenanceId: options?.maintenanceId ?? null,
+          vehicleId: options?.vehicleId ?? null,
+          vehicleInspectionId: options?.vehicleInspectionId ?? null,
+          fuelEntryId: options?.fuelEntryId ?? null,
+          subscriptionRenewalId: options?.subscriptionRenewalId ?? null,
+          subscriptionId: options?.subscriptionId ?? null,
+        },
+      });
 
-      // Persistir legenda da foto se a coluna files.label existir (evita depender do client desatualizado)
+      // Persistir legenda da foto se informada (coluna files.label)
       if (options?.label != null && options.label !== '') {
         try {
           await prisma.$executeRaw`UPDATE files SET label = ${options.label} WHERE id = ${fileRecord.id}`;
@@ -431,6 +436,26 @@ export class FileService {
   static async deleteFile(fileId: string, deletedBy?: string): Promise<void> {
     const file = await this.getFile(fileId);
 
+    // Verificar autorização: só o criador da solicitação pode excluir anexos vinculados
+    // e apenas enquanto o compliance não tiver sido aprovado
+    if (file.paymentRequestId && deletedBy) {
+      const request = await prisma.paymentRequest.findUnique({
+        where: { id: file.paymentRequestId },
+        select: { requesterId: true, status: true }
+      });
+
+      if (request) {
+        if (request.requesterId !== deletedBy) {
+          throw new Error('Apenas o criador da solicitação pode excluir anexos');
+        }
+
+        const blockedStatuses = ['COMPLIANCE_APPROVED', 'AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
+        if (blockedStatuses.includes(request.status)) {
+          throw new Error('Não é possível excluir anexos após a aprovação do compliance');
+        }
+      }
+    }
+
     // Salvar informações necessárias antes de deletar
     const paymentRequestId = file.paymentRequestId;
     const fileName = file.originalName;
@@ -582,6 +607,23 @@ export class FileService {
   static async getFilesByFuelEntry(fuelEntryId: string) {
     return prisma.file.findMany({
       where: { fuelEntryId },
+      include: {
+        uploader: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  /** Comprovantes de pagamento de uma renovação de assinatura (Gestão de Assinaturas) */
+  static async getFilesBySubscriptionRenewal(subscriptionRenewalId: string) {
+    return prisma.file.findMany({
+      where: { subscriptionRenewalId },
       include: {
         uploader: {
           select: {

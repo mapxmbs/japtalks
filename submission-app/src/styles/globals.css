@@ -6,31 +6,31 @@
 
 @layer base {
   * {
-    @apply border-neutral-200;
+    @apply border-gray-200;
   }
   
   body {
-    @apply bg-neutral-50 text-neutral-900 font-sans antialiased;
+    background-color: #F0EFEE;
+    @apply text-japhub-black font-sans antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
-    /* Garantir scroll suave no mobile */
     -webkit-overflow-scrolling: touch;
     overflow-x: hidden;
   }
   
   html {
     scroll-behavior: smooth;
-    /* Garantir que o scroll funcione no mobile */
     -webkit-overflow-scrolling: touch;
     overflow-x: hidden;
   }
   
-  /* Melhorar seleção de texto */
   ::selection {
-    @apply bg-primary-200 text-primary-900;
+    background-color: #d1d1d1;
+    color: #000000;
   }
   
   ::-moz-selection {
-    @apply bg-primary-200 text-primary-900;
+    background-color: #d1d1d1;
+    color: #000000;
   }
 }
 
@@ -38,19 +38,19 @@
    GRADIENTS - Definidos antes dos layers para uso em @apply
    ======================================== */
 .bg-gradient-primary {
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  background: linear-gradient(135deg, #3E3F40 0%, #000000 100%);
 }
 
 .bg-gradient-success {
-  background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
 }
 
 .bg-gradient-warning {
-  background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+  background: linear-gradient(135deg, #D97706 0%, #f59e0b 100%);
 }
 
 .bg-gradient-danger {
-  background: linear-gradient(135deg, #ef4444 0%, #f87171 100%);
+  background: linear-gradient(135deg, #DC2626 0%, #ef4444 100%);
 }
 
 @layer components {
@@ -58,15 +58,29 @@
      BUTTONS - Sistema de botões melhorado
      ======================================== */
   .btn {
-    @apply inline-flex items-center justify-center rounded-lg text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none ring-offset-white shadow-sm;
+    @apply inline-flex items-center justify-center rounded-lg text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none ring-offset-white shadow-sm;
+    --tw-ring-color: #3E3F40;
   }
   
   .btn-primary {
-    @apply btn bg-primary-600 text-white hover:bg-primary-700 hover:shadow-md active:bg-primary-800 active:scale-95;
+    background-color: #3E3F40;
+    @apply btn text-white hover:shadow-md active:scale-95;
+  }
+
+  .btn-primary:hover {
+    background-color: #2e2e2f;
+  }
+
+  .btn-primary:active {
+    background-color: #1e1e1f;
   }
   
   .btn-secondary {
-    @apply btn bg-neutral-200 text-neutral-900 hover:bg-neutral-300 hover:shadow-md active:bg-neutral-400 active:scale-95;
+    @apply btn bg-japhub-gray-light text-japhub-gray-dark hover:shadow-md active:scale-95;
+  }
+
+  .btn-secondary:hover {
+    background-color: #e4e3e2;
   }
   
   .btn-success {
@@ -82,19 +96,26 @@
   }
   
   .btn-info {
-    @apply btn bg-info-600 text-white hover:bg-info-700 hover:shadow-md active:bg-info-800 active:scale-95;
+    @apply btn text-white hover:shadow-md active:scale-95;
+    background-color: #2563EB;
   }
   
   .btn-outline {
-    @apply btn border-2 border-neutral-300 bg-transparent text-neutral-700 hover:bg-neutral-50 hover:border-neutral-400 active:bg-neutral-100 active:scale-95;
+    @apply btn border-2 border-gray-300 bg-transparent text-japhub-gray-dark hover:bg-japhub-gray-light active:scale-95;
   }
   
   .btn-outline-primary {
-    @apply btn border-2 border-primary-600 bg-transparent text-primary-600 hover:bg-primary-50 hover:border-primary-700 active:bg-primary-100 active:scale-95;
+    @apply btn border-2 bg-transparent active:scale-95;
+    border-color: #3E3F40;
+    color: #3E3F40;
+  }
+
+  .btn-outline-primary:hover {
+    background-color: #F0EFEE;
   }
   
   .btn-ghost {
-    @apply btn bg-transparent text-neutral-700 hover:bg-neutral-100 active:bg-neutral-200 active:scale-95 shadow-none;
+    @apply btn bg-transparent text-japhub-gray-dark hover:bg-japhub-gray-light active:scale-95 shadow-none;
   }
   
   .btn-gradient {
@@ -102,33 +123,39 @@
   }
   
   .btn-gradient:hover {
-    box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.3), 0 4px 6px -2px rgba(99, 102, 241, 0.2);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.25), 0 4px 6px -2px rgba(0, 0, 0, 0.15);
   }
   
   /* ========================================
      INPUTS - Inputs com melhor feedback visual
      ======================================== */
   .input {
-    @apply flex h-10 sm:h-11 w-full rounded-lg border-2 border-neutral-300 bg-white px-3 py-2 text-base sm:text-sm text-neutral-900 ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-neutral-400 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/20 focus-visible:border-primary-500 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-neutral-50;
+    @apply flex h-10 sm:h-11 w-full rounded-lg bg-white px-3 py-2 text-base sm:text-sm text-japhub-black ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-japhub-gray-medium transition-all duration-200 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-japhub-gray-light;
+    border: 2px solid #827F7F;
+  }
+
+  .input:focus-visible {
+    border-color: #3E3F40;
+    box-shadow: 0 0 0 3px rgba(62, 63, 64, 0.1);
   }
   
   .input-success {
-    @apply input border-success-500 focus-visible:ring-success-500/20 focus-visible:border-success-600;
+    @apply input border-success-500 focus-visible:border-success-600;
   }
   
   .input-error {
-    @apply input border-danger-500 focus-visible:ring-danger-500/20 focus-visible:border-danger-600;
+    @apply input border-danger-500 focus-visible:border-danger-600;
   }
   
   .input-warning {
-    @apply input border-warning-500 focus-visible:ring-warning-500/20 focus-visible:border-warning-600;
+    @apply input border-warning-500 focus-visible:border-warning-600;
   }
   
   /* ========================================
      CARDS - Cards com profundidade
      ======================================== */
   .card {
-    @apply rounded-xl border border-neutral-200 bg-white shadow-sm;
+    @apply rounded-xl border border-gray-200 bg-white shadow-sm;
   }
   
   .card-elevated {
@@ -138,9 +165,13 @@
   .card-interactive {
     @apply card hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer;
   }
+
+  .card-hover {
+    @apply transition-all duration-200 hover:shadow-md hover:-translate-y-1;
+  }
   
   .card-gradient {
-    @apply card border-0 bg-gradient-primary text-white;
+    @apply rounded-xl border-0 bg-gradient-primary text-white shadow-sm;
   }
   
   /* ========================================
@@ -151,7 +182,7 @@
   }
   
   .form-label {
-    @apply block text-sm font-semibold text-neutral-700 mb-1.5;
+    @apply block text-sm font-semibold text-japhub-black mb-1.5;
   }
   
   .form-error {
@@ -159,7 +190,7 @@
   }
   
   .form-help {
-    @apply text-sm text-neutral-500;
+    @apply text-sm text-japhub-gray-medium;
   }
   
   .form-required {
@@ -191,18 +222,23 @@
   }
 
   .loading-spinner {
-    @apply animate-spin rounded-full border-2 border-neutral-300 border-t-primary-600;
+    @apply animate-spin rounded-full border-2 border-gray-200;
+    border-top-color: #3E3F40;
   }
   
   /* ========================================
      BADGES - Sistema de badges
      ======================================== */
   .badge {
-    @apply inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-semibold transition-colors;
+    @apply inline-flex items-center justify-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold transition-colors;
   }
   
   .badge-primary {
-    @apply badge bg-primary-100 text-primary-700 ring-1 ring-inset ring-primary-700/10;
+    @apply badge bg-japhub-gray-light text-japhub-gray-dark ring-1 ring-inset ring-japhub-gray-medium/20;
+  }
+
+  .badge-gray {
+    @apply badge bg-japhub-gray-light text-japhub-gray-dark ring-1 ring-inset ring-japhub-gray-medium/20;
   }
   
   .badge-success {
@@ -218,16 +254,17 @@
   }
   
   .badge-info {
-    @apply badge bg-info-100 text-info-700 ring-1 ring-inset ring-info-700/10;
+    @apply badge bg-blue-100 text-blue-700 ring-1 ring-inset ring-blue-700/10;
   }
   
   .badge-neutral {
-    @apply badge bg-neutral-100 text-neutral-700 ring-1 ring-inset ring-neutral-700/10;
+    @apply badge bg-japhub-gray-light text-japhub-gray-medium ring-1 ring-inset ring-japhub-gray-medium/20;
   }
   
   /* Badges com fundo sólido */
   .badge-solid-primary {
-    @apply badge bg-primary-600 text-white;
+    @apply badge text-white;
+    background-color: #3E3F40;
   }
   
   .badge-solid-success {
@@ -262,7 +299,7 @@
   }
   
   .alert-info {
-    @apply alert bg-info-50 border-info-500 text-info-900;
+    @apply alert bg-blue-50 border-blue-500 text-blue-900;
   }
   
   /* ========================================
@@ -379,7 +416,7 @@
   }
   
   .hover-glow:hover {
-    box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+    box-shadow: 0 0 20px rgba(62, 63, 64, 0.2);
   }
   
   /* ========================================
@@ -397,7 +434,8 @@
      GRADIENTS - Textos com gradiente
      ======================================== */
   .text-gradient-primary {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary-600 to-accent-600;
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, #3E3F40 0%, #000000 100%);
   }
   
   .text-gradient-success {
@@ -408,11 +446,13 @@
      FOCUS STATES - Estados de foco acessíveis
      ======================================== */
   .focus-ring {
-    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2;
+    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2;
+    --tw-ring-color: #3E3F40;
   }
   
   .focus-ring-inset {
-    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500;
+    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-inset;
+    --tw-ring-color: #3E3F40;
   }
 }
 
@@ -519,12 +559,15 @@
 }
 
 .high-contrast .text-primary-600,
-.high-contrast .text-primary-700 {
+.high-contrast .text-primary-700,
+.high-contrast .text-japhub-gray-dark,
+.high-contrast .text-japhub-gray-medium {
   @apply text-black font-bold;
 }
 
 .high-contrast .bg-primary-600,
-.high-contrast .bg-primary-700 {
+.high-contrast .bg-primary-700,
+.high-contrast .bg-japhub-gray-dark {
   @apply bg-black;
 }
 
@@ -546,4 +589,40 @@
 .high-contrast *:focus-visible {
   @apply outline-4 outline-black outline-offset-2;
   outline-style: solid !important;
+}
+
+/* ========================================
+   SCROLLBAR UTILITIES
+   ======================================== */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Scrollbar estilizada para quando necessário */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background-color: #d1d5db;
+  border-radius: 3px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background-color: #9ca3af;
 }

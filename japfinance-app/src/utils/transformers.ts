@@ -39,6 +39,33 @@ export const formatCNPJ = (cnpj: string | null | undefined): string => {
 };
 
 /**
+ * Formata CPF para o padrão brasileiro: 000.000.000-00
+ */
+export const formatCPF = (cpf: string | null | undefined): string => {
+  if (!cpf) return '—';
+  
+  // Remove tudo que não é dígito
+  const digits = cpf.replace(/\D/g, '');
+  
+  // Limita a 11 dígitos
+  const limitedDigits = digits.slice(0, 11);
+  
+  // Se não tiver dígitos suficientes, retorna sem formatação
+  if (limitedDigits.length < 3) return cpf;
+  
+  // Aplica a máscara: 000.000.000-00
+  if (limitedDigits.length <= 3) {
+    return limitedDigits;
+  } else if (limitedDigits.length <= 6) {
+    return `${limitedDigits.slice(0, 3)}.${limitedDigits.slice(3)}`;
+  } else if (limitedDigits.length <= 9) {
+    return `${limitedDigits.slice(0, 3)}.${limitedDigits.slice(3, 6)}.${limitedDigits.slice(6)}`;
+  } else {
+    return `${limitedDigits.slice(0, 3)}.${limitedDigits.slice(3, 6)}.${limitedDigits.slice(6, 9)}-${limitedDigits.slice(9, 11)}`;
+  }
+};
+
+/**
  * Retorna o label apropriado para data de vencimento baseado no método de pagamento
  */
 export const getDueDateLabel = (paymentMethod?: 'PIX' | 'BOLETO' | 'CARD' | 'TED' | 'TRANSFER' | 'TEF' | 'ENCONTRO_DE_CONTAS' | 'ARQUIVO_BANCARIO' | 'DINHEIRO' | 'DINHEIRO_LOGISTICA' | 'DEBITO_AUTOMATICO' | null): string => {

@@ -40,6 +40,7 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     canAccessAccountsPayable: boolean;
     canAccessAccountsPaid: boolean;
     canAccessCardExpenses: boolean;
+    canAccessSubscriptions: boolean;
   } | null>(null);
   const [isLoadingJapfinance, setIsLoadingJapfinance] = useState(targetModule === 'japfinance');
   const [isLoadingJappay, setIsLoadingJappay] = useState(targetModule === 'jappay');
@@ -142,6 +143,7 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
               canAccessAccountsPayable: response.data.data.canAccessAccountsPayable,
               canAccessAccountsPaid: response.data.data.canAccessAccountsPaid,
               canAccessCardExpenses: response.data.data.canAccessCardExpenses,
+              canAccessSubscriptions: response.data.data.canAccessSubscriptions || false,
             });
           } else if (isAdmin) {
             // Se for admin e a resposta não foi bem-sucedida, conceder acesso total
@@ -157,6 +159,7 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
               canAccessAccountsPayable: true,
               canAccessAccountsPaid: true,
               canAccessCardExpenses: true,
+              canAccessSubscriptions: true,
             });
           }
         } catch (err: any) {
@@ -177,6 +180,7 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
             canAccessAccountsPayable: isAdmin,
             canAccessAccountsPaid: isAdmin,
             canAccessCardExpenses: isAdmin,
+            canAccessSubscriptions: isAdmin,
           });
         } finally {
           setIsLoadingJappay(false);
@@ -202,6 +206,7 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
         canAccessAccountsPayable: japfinanceContextPermissions.permissions?.canAccessAccountsPayable || false,
         canAccessAccountsPaid: japfinanceContextPermissions.permissions?.canAccessAccountsPaid || false,
         canAccessCardExpenses: japfinanceContextPermissions.permissions?.canAccessCardExpenses || false,
+        canAccessSubscriptions: japfinanceContextPermissions.permissions?.canAccessSubscriptions || false,
       });
   const isLoading = targetModule === 'japfinance' 
     ? isLoadingJapfinance 
@@ -289,6 +294,9 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
             break;
           case 'canAccessCardExpenses':
             hasPermission = jappayPermissions.canAccessCardExpenses || isAdmin;
+            break;
+          case 'canAccessSubscriptions':
+            hasPermission = jappayPermissions.canAccessSubscriptions || isAdmin;
             break;
           default:
             hasPermission = isAdmin;

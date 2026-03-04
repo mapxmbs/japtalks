@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { PaymentRequest, StatusHistory } from '../../services/types';
 import { OverlayModal } from '../ui/OverlayModal';
 import { StatusBadge } from '../ui/StatusBadge';
+import { getDisplayStatus } from '../../utils/status';
 import { japFinanceApi } from '../../services/japFinanceApi';
 import toast from 'react-hot-toast';
 
@@ -97,7 +98,7 @@ export const PaymentRequestHistoryModal = ({
                 ID: {request.id}
               </p>
             </div>
-            <StatusBadge value={request.status} />
+            <StatusBadge value={getDisplayStatus(request)} />
           </div>
         </div>
 

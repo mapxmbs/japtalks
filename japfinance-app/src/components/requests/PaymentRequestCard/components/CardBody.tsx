@@ -6,6 +6,7 @@ import { useInstallmentInfo } from '../../hooks/useInstallmentInfo';
 import { InstallmentTable } from './InstallmentTable';
 import { ContextualInfoSection, ViewContext } from './ContextualInfoSection';
 import { ComplianceFeedbackSection } from './ComplianceFeedbackSection';
+import { ISSGuidesSection } from './ISSGuidesSection';
 import { formatCurrencyBRL } from '../../../../utils/transformers';
 
 interface CardBodyProps {
@@ -76,12 +77,30 @@ export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBod
 
           {/* Informações Secundárias - Horizontal Compacto */}
           <div className="flex items-center gap-4 flex-wrap text-xs text-neutral-600">
-            {request.supplierName && (
-              <div className="flex items-center gap-1.5">
-                <Building2 className="h-3.5 w-3.5 text-neutral-400" />
-                <span className="truncate max-w-[150px]">{request.supplierName}</span>
-              </div>
-            )}
+            {(() => {
+              const itemNormalized = request.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+              const isRPA = itemNormalized.includes('RPA');
+              
+              if (isRPA && request.physicalPersonName) {
+                return (
+                  <div className="flex items-center gap-1.5">
+                    <User className="h-3.5 w-3.5 text-neutral-400" />
+                    <span className="truncate max-w-[150px]">{request.physicalPersonName}</span>
+                  </div>
+                );
+              }
+              
+              if (request.supplierName) {
+                return (
+                  <div className="flex items-center gap-1.5">
+                    <Building2 className="h-3.5 w-3.5 text-neutral-400" />
+                    <span className="truncate max-w-[150px]">{request.supplierName}</span>
+                  </div>
+                );
+              }
+              
+              return null;
+            })()}
             {request.costCenter && (
               <div className="flex items-center gap-1.5">
                 <Building2 className="h-3.5 w-3.5 text-neutral-400" />
@@ -136,11 +155,14 @@ export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBod
         <InstallmentTable installments={installmentInfo.allInstallments} />
       )}
 
+      {/* Seção de guias de ISS (quando aplicável) */}
+      <ISSGuidesSection request={request} viewContext={viewContext} />
+
       {/* Seção de informações contextuais */}
       <ContextualInfoSection request={request} viewContext={viewContext} />
       
       {/* Seção de feedback de compliance (para usuários quando rejeitado/pendente) */}
-      <ComplianceFeedbackSection request={request} onEdit={onEdit} />
+      <ComplianceFeedbackSection request={request} onEdit={onEdit} viewContext={viewContext} />
     </section>
   );
 }, (prevProps, nextProps) => {

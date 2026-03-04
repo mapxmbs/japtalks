@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, 
@@ -14,11 +14,20 @@ import {
   Download,
   RefreshCw,
   Save,
-  Trash2
+  Trash2,
+  Search,
+  ExternalLink,
+  ChevronDown,
+  ChevronUp,
+  XCircle,
+  Settings2,
+  Eye,
+  Tag
 } from 'lucide-react';
-import { jotformService, JotFormForm, JotFormFormDetails, ImportResult } from '../../services/jotformService';
+import { jotformService, JotFormForm, JotFormFormDetails, ImportResult, JotFormLabel } from '../../services/jotformService';
 import { Sidebar } from '../../components/dashboard/Sidebar';
 import { PageTransition } from '../../components/ui';
+import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 
 type Step = 1 | 2 | 3 | 4;
@@ -27,11 +36,55 @@ type Step = 1 | 2 | 3 | 4;
 const STORAGE_KEY_API_KEY = 'jotform_api_key';
 const STORAGE_KEY_CUSTOM_DOMAIN = 'jotform_custom_domain';
 
+const JOTFORM_TYPE_LABELS: Record<string, string> = {
+  'control_textbox': 'Texto',
+  'control_textarea': 'Texto longo',
+  'control_email': 'Email',
+  'control_phone': 'Telefone',
+  'control_url': 'URL',
+  'control_dropdown': 'Seleção',
+  'control_radio': 'Escolha única',
+  'control_checkbox': 'Múltipla escolha',
+  'control_datetime': 'Data e hora',
+  'control_date': 'Data',
+  'control_time': 'Hora',
+  'control_fileupload': 'Upload de arquivo',
+  'control_number': 'Número',
+  'control_currency': 'Moeda',
+  'control_signature': 'Assinatura',
+  'control_fullname': 'Nome completo',
+  'control_address': 'Endereço',
+  'control_rating': 'Avaliação',
+  'control_yesno': 'Sim/Não',
+  'control_hidden': 'Oculto',
+  'control_geolocation': 'Geolocalização',
+  'control_birthdate': 'Data de nascimento',
+  'control_matrix': 'Tabela/Matriz',
+  'control_slider': 'Slider',
+  'control_scale': 'Escala',
+  'control_star': 'Estrelas',
+  'control_terms': 'Termos',
+  'control_image': 'Imagem',
+  'control_listbox': 'Lista',
+  'control_password': 'Senha',
+};
+
+const IGNORED_JOTFORM_TYPES = ['control_pagebreak', 'control_button', 'control_captcha'];
+
+export interface ImportOptions {
+  importIntegrations: boolean;
+  importConditionalLogic: boolean;
+  importAsPublished: boolean;
+  labelName?: string;
+  labelColor?: string;
+}
+
 export const JotformMigration: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [currentStep, setCurrentStep] = useState<Step>(1);
   const [apiKey, setApiKey] = useState('');
-  const [customDomain, setCustomDomain] = useState('japurapneus.jotform.com'); // Domínio padrão enterprise
+  const [customDomain, setCustomDomain] = useState('');
   const [saveApiKey, setSaveApiKey] = useState(true); // Checkbox para salvar API key
   const [hasSavedApiKey, setHasSavedApiKey] = useState(false); // Indica se há chave salva
   const [isConnecting, setIsConnecting] = useState(false);
@@ -48,6 +101,21 @@ export const JotformMigration: React.FC = () => {
     total: number;
     currentForm: string;
   } | null>(null);
+
+  // Step 2: busca, filtro, ordenação
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'ENABLED' | 'DISABLED'>('all');
+  const [labelFilter, setLabelFilter] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<'title' | 'date' | 'count'>('title');
+  const [detailsLoadingProgress, setDetailsLoadingProgress] = useState<{ loaded: number; total: number } | null>(null);
+
+  // Step 3: opções de importação
+  const [importOptions, setImportOptions] = useState<ImportOptions>({
+    importIntegrations: true,
+    importConditionalLogic: true,
+    importAsPublished: true,
+  });
+  const [expandedPreviews, setExpandedPreviews] = useState<Set<string>>(new Set());
 
   // Refs para controle de cancelamento
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -88,6 +156,64 @@ export const JotformMigration: React.FC = () => {
       setCustomDomain(savedCustomDomain);
     }
   }, []);
+
+  // Lista de labels únicas disponíveis
+  const availableLabels = useMemo(() => {
+    const labelsMap = new Map<string, JotFormLabel>();
+    for (const form of forms) {
+      if (form.labels) {
+        for (const label of form.labels) {
+          if (!labelsMap.has(label.id)) {
+            labelsMap.set(label.id, label);
+          }
+        }
+      }
+    }
+    return Array.from(labelsMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }, [forms]);
+
+  // Formulários filtrados e ordenados
+  const filteredForms = useMemo(() => {
+    let result = [...forms];
+
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      result = result.filter(f => f.title.toLowerCase().includes(query));
+    }
+
+    if (statusFilter !== 'all') {
+      result = result.filter(f => f.status === statusFilter);
+    }
+
+    if (labelFilter !== 'all') {
+      if (labelFilter === '_none') {
+        result = result.filter(f => !f.labels || f.labels.length === 0);
+      } else {
+        result = result.filter(f => f.labels?.some(l => l.id === labelFilter));
+      }
+    }
+
+    result.sort((a, b) => {
+      if (sortBy === 'title') return a.title.localeCompare(b.title);
+      if (sortBy === 'date') return new Date(b.updatedAt || '').getTime() - new Date(a.updatedAt || '').getTime();
+      if (sortBy === 'count') return (b.count || 0) - (a.count || 0);
+      return 0;
+    });
+
+    return result;
+  }, [forms, searchQuery, statusFilter, labelFilter, sortBy]);
+
+  const togglePreview = (formId: string) => {
+    setExpandedPreviews(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(formId)) {
+        newSet.delete(formId);
+      } else {
+        newSet.add(formId);
+      }
+      return newSet;
+    });
+  };
 
   // Função para limpar chave de API salva
   const clearSavedApiKey = () => {
@@ -176,16 +302,13 @@ export const JotformMigration: React.FC = () => {
       }
       
       setForms(formsList);
-      setLoadingForms(false); // Liberar a UI imediatamente
+      setLoadingForms(false);
       
-      // Depois, carregar detalhes em background em lotes menores
-      // para não sobrecarregar a API e não bloquear a UI
-      const BATCH_SIZE = 10; // Carregar 10 de cada vez
+      const BATCH_SIZE = 10;
       const detailsMap: Record<string, JotFormFormDetails> = {};
+      setDetailsLoadingProgress({ loaded: 0, total: formsList.length });
       
-      // Carregar detalhes em lotes
       for (let i = 0; i < formsList.length; i += BATCH_SIZE) {
-        // Verificar se foi cancelado ou componente desmontado
         if (signal.aborted || !isMountedRef.current) {
           return;
         }
@@ -195,7 +318,6 @@ export const JotformMigration: React.FC = () => {
           jotformService.getFormDetails(form.id, apiKey, customDomain, signal)
             .then(details => ({ formId: form.id, details }))
             .catch((error) => {
-              // Se foi cancelado, retornar null sem logar erro
               if (error?.name === 'AbortError') {
                 return { formId: form.id, details: null };
               }
@@ -210,15 +332,18 @@ export const JotformMigration: React.FC = () => {
           }
         });
         
-        // Atualizar o estado incrementalmente para mostrar progresso (só se ainda montado)
         if (isMountedRef.current) {
           setFormDetails({ ...detailsMap });
+          setDetailsLoadingProgress({ loaded: Math.min(i + BATCH_SIZE, formsList.length), total: formsList.length });
         }
         
-        // Pequeno delay entre lotes para não sobrecarregar a API
         if (i + BATCH_SIZE < formsList.length) {
           await new Promise(resolve => setTimeout(resolve, 500));
         }
+      }
+      
+      if (isMountedRef.current) {
+        setDetailsLoadingProgress(null);
       }
     } catch (error: any) {
       // Se foi cancelado, não mostrar erro
@@ -247,7 +372,7 @@ export const JotformMigration: React.FC = () => {
   };
 
   const selectAll = () => {
-    setSelectedForms(new Set(forms.map(f => f.id)));
+    setSelectedForms(new Set(filteredForms.map(f => f.id)));
   };
 
   const deselectAll = () => {
@@ -258,7 +383,7 @@ export const JotformMigration: React.FC = () => {
   const handleImport = async () => {
     // Proteção contra múltiplos cliques
     if (importing) {
-      toast.warning('Importação já em andamento. Aguarde...');
+      toast('Importação já em andamento. Aguarde...', { icon: '⏳' });
       return;
     }
 
@@ -308,7 +433,15 @@ export const JotformMigration: React.FC = () => {
         }
 
         try {
-          const result = await jotformService.importForm(formId, apiKey, customDomain, signal);
+          // Incluir label do JotForm para mapeamento automático de setor
+          const formImportOptions = { ...importOptions };
+          const primaryLabel = form?.labels?.[0];
+          if (primaryLabel) {
+            formImportOptions.labelName = primaryLabel.name;
+            formImportOptions.labelColor = primaryLabel.color;
+          }
+
+          const result = await jotformService.importForm(formId, apiKey, customDomain, signal, formImportOptions);
           results.push({
             ...result,
             jotformFormId: formId
@@ -393,6 +526,16 @@ export const JotformMigration: React.FC = () => {
   };
 
   const prevStep = () => {
+    if (currentStep === 4 && (importing || importResults.length > 0)) {
+      if (!window.confirm('Tem certeza que deseja voltar? Os resultados da importação serão perdidos.')) {
+        return;
+      }
+      if (importing && abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+      setImporting(false);
+      setImportProgress(null);
+    }
     setCurrentStep((prev) => Math.max(1, prev - 1) as Step);
   };
 
@@ -406,7 +549,7 @@ export const JotformMigration: React.FC = () => {
     <PageTransition>
       <div className="min-h-screen bg-gray-50">
         <div className="flex">
-          <Sidebar />
+          <Sidebar user={user} />
           <div className="flex-1 flex flex-col min-w-0">
             <main className="flex-1 overflow-y-auto">
               <div className="p-6 lg:p-8 xl:p-10">
@@ -494,17 +637,13 @@ export const JotformMigration: React.FC = () => {
                         type="text"
                         value={customDomain}
                         onChange={(e) => setCustomDomain(e.target.value)}
-                        placeholder="japurapneus.jotform.com"
+                        placeholder="suaempresa.jotform.com (opcional)"
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                         disabled={isConnecting || isConnected}
                       />
                       <p className="text-xs text-gray-500 mt-2">
-                        Domínio da sua conta enterprise do JotForm (ex: japurapneus.jotform.com)
-                        <br />
-                        <span className="text-yellow-600 font-medium">
-                          ⚠️ Nota: Para contas enterprise, a API geralmente usa api.jotform.com mesmo com domínio customizado. 
-                          Se receber erro 404, deixe este campo em branco.
-                        </span>
+                        Domínio da sua conta enterprise do JotForm (ex: suaempresa.jotform.com).
+                        Deixe em branco para usar a API padrão.
                       </p>
                     </div>
 
@@ -535,8 +674,8 @@ export const JotformMigration: React.FC = () => {
                           disabled={isConnecting || isConnected}
                         />
                         {hasSavedApiKey && apiKey && localStorage.getItem(STORAGE_KEY_API_KEY) === apiKey && (
-                          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                            <CheckCircle2 className="w-5 h-5 text-green-500" title="Chave carregada do armazenamento" />
+                          <div className="absolute right-3 top-1/2 transform -translate-y-1/2" title="Chave carregada do armazenamento">
+                            <CheckCircle2 className="w-5 h-5 text-green-500" />
                           </div>
                         )}
                       </div>
@@ -623,6 +762,60 @@ export const JotformMigration: React.FC = () => {
                     Selecione os formulários que deseja importar para o JAPFORM.
                   </p>
 
+                  {/* Busca, filtro e ordenação */}
+                  <div className="flex flex-col sm:flex-row gap-3 mb-4">
+                    <div className="relative flex-1">
+                      <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Buscar formulário por título..."
+                        className="w-full pl-10 pr-9 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                      />
+                      {searchQuery && (
+                        <button
+                          onClick={() => setSearchQuery('')}
+                          className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                    <select
+                      value={statusFilter}
+                      onChange={(e) => setStatusFilter(e.target.value as 'all' | 'ENABLED' | 'DISABLED')}
+                      className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                      <option value="all">Todos os status</option>
+                      <option value="ENABLED">Ativos</option>
+                      <option value="DISABLED">Inativos</option>
+                    </select>
+                    {availableLabels.length > 0 && (
+                      <select
+                        value={labelFilter}
+                        onChange={(e) => setLabelFilter(e.target.value)}
+                        className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      >
+                        <option value="all">Todas as etiquetas</option>
+                        <option value="_none">Sem etiqueta</option>
+                        {availableLabels.map(label => (
+                          <option key={label.id} value={label.id}>{label.name}</option>
+                        ))}
+                      </select>
+                    )}
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value as 'title' | 'date' | 'count')}
+                      className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                      <option value="title">Ordenar por título</option>
+                      <option value="date">Ordenar por data</option>
+                      <option value="count">Ordenar por submissões</option>
+                    </select>
+                  </div>
+
+                  {/* Controles de seleção */}
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center space-x-4">
                       <button
@@ -638,8 +831,19 @@ export const JotformMigration: React.FC = () => {
                         Desmarcar todos
                       </button>
                     </div>
-                    <div className="text-sm text-gray-600">
-                      {selectedForms.size} de {forms.length} selecionados
+                    <div className="flex items-center gap-4">
+                      {detailsLoadingProgress && detailsLoadingProgress.loaded < detailsLoadingProgress.total && (
+                        <div className="flex items-center text-sm text-gray-500">
+                          <Loader2 className="w-3 h-3 animate-spin mr-1.5" />
+                          Detalhes: {detailsLoadingProgress.loaded}/{detailsLoadingProgress.total}
+                        </div>
+                      )}
+                      <div className="text-sm text-gray-600">
+                        {selectedForms.size} de {filteredForms.length} selecionados
+                        {filteredForms.length !== forms.length && (
+                          <span className="text-gray-400"> ({forms.length} total)</span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -651,9 +855,20 @@ export const JotformMigration: React.FC = () => {
                     <div className="text-center py-12 text-gray-500">
                       Nenhum formulário encontrado no JotForm
                     </div>
+                  ) : filteredForms.length === 0 ? (
+                    <div className="text-center py-8 text-gray-500">
+                      <Search className="w-8 h-8 mx-auto mb-2 text-gray-300" />
+                      <p>Nenhum formulário encontrado com os filtros aplicados</p>
+                      <button
+                        onClick={() => { setSearchQuery(''); setStatusFilter('all'); setLabelFilter('all'); }}
+                        className="text-sm text-blue-600 hover:text-blue-700 mt-2"
+                      >
+                        Limpar filtros
+                      </button>
+                    </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-96 overflow-y-auto">
-                      {forms.map((form) => {
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[32rem] overflow-y-auto pr-1">
+                      {filteredForms.map((form) => {
                         const details = formDetails[form.id];
                         const isSelected = selectedForms.has(form.id);
                         return (
@@ -667,29 +882,75 @@ export const JotformMigration: React.FC = () => {
                             }`}
                           >
                             <div className="flex items-start justify-between">
-                              <div className="flex-1">
+                              <div className="flex-1 min-w-0">
                                 <div className="flex items-center">
                                   <input
                                     type="checkbox"
                                     checked={isSelected}
                                     onChange={() => toggleFormSelection(form.id)}
-                                    className="mr-3 h-4 w-4 text-blue-600"
+                                    className="mr-3 h-4 w-4 text-blue-600 flex-shrink-0"
                                   />
-                                  <h3 className="font-semibold text-gray-900">{form.title}</h3>
+                                  <h3 className="font-semibold text-gray-900 truncate">{form.title}</h3>
+                                </div>
+                                <div className="mt-2 ml-7 flex flex-wrap gap-2">
+                                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+                                    form.status === 'ENABLED'
+                                      ? 'bg-green-100 text-green-700'
+                                      : 'bg-gray-100 text-gray-600'
+                                  }`}>
+                                    {form.status === 'ENABLED' ? 'Ativo' : 'Inativo'}
+                                  </span>
+                                  {form.count !== undefined && form.count > 0 && (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-purple-100 text-purple-700">
+                                      {form.count} submissões
+                                    </span>
+                                  )}
+                                  {form.labels && form.labels.length > 0 && form.labels.map(label => (
+                                    <span
+                                      key={label.id}
+                                      className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
+                                      style={{
+                                        backgroundColor: label.color ? `${label.color}20` : '#F3F4F6',
+                                        color: label.color || '#4B5563'
+                                      }}
+                                    >
+                                      <Tag className="w-3 h-3 mr-1" />
+                                      {label.name}
+                                    </span>
+                                  ))}
                                 </div>
                                 {details && (
-                                  <div className="mt-2 text-sm text-gray-600 space-y-1">
+                                  <div className="mt-2 ml-7 text-sm text-gray-600 space-y-0.5">
                                     <div className="flex items-center">
-                                      <FileText className="w-4 h-4 mr-1" />
+                                      <FileText className="w-3.5 h-3.5 mr-1.5 flex-shrink-0" />
                                       {details.fieldsCount} campos
                                     </div>
-                                    <div className="flex items-center">
-                                      <CheckCircle className="w-4 h-4 mr-1" />
-                                      {details.integrationsCount} integração(ões)
-                                    </div>
+                                    {details.integrationsCount > 0 && (
+                                      <div className="flex items-center">
+                                        <Settings2 className="w-3.5 h-3.5 mr-1.5 flex-shrink-0" />
+                                        {details.integrationsCount} integração(ões)
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                                {form.updatedAt && (
+                                  <div className="mt-1.5 ml-7 text-xs text-gray-400">
+                                    Atualizado em {new Date(form.updatedAt).toLocaleDateString('pt-BR')}
                                   </div>
                                 )}
                               </div>
+                              {form.url && (
+                                <a
+                                  href={form.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="ml-2 p-1 text-gray-400 hover:text-blue-600 flex-shrink-0"
+                                  title="Abrir no JotForm"
+                                >
+                                  <ExternalLink className="w-4 h-4" />
+                                </a>
+                              )}
                             </div>
                           </div>
                         );
@@ -699,28 +960,160 @@ export const JotformMigration: React.FC = () => {
                 </div>
               )}
 
-              {/* Step 3: Configurar (Opcional) */}
+              {/* Step 3: Configurar */}
               {currentStep === 3 && (
                 <div>
                   <h2 className="text-2xl font-semibold mb-4">Configurações de Importação</h2>
                   <p className="text-gray-600 mb-6">
-                    Revise os formulários selecionados. A migração preservará campos, nomes únicos, lógica condicional e integrações.
+                    Configure as opções e revise os campos dos formulários selecionados antes de importar.
                   </p>
 
-                  <div className="space-y-4">
+                  {/* Opções de importação */}
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-5 mb-6">
+                    <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-4">Opções de Importação</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <label className="flex items-start space-x-3 cursor-pointer p-3 rounded-lg hover:bg-white transition-colors">
+                        <input
+                          type="checkbox"
+                          checked={importOptions.importIntegrations}
+                          onChange={(e) => setImportOptions(prev => ({ ...prev, importIntegrations: e.target.checked }))}
+                          className="h-4 w-4 text-blue-600 rounded mt-0.5"
+                        />
+                        <div>
+                          <span className="text-sm font-medium text-gray-700">Importar integrações</span>
+                          <p className="text-xs text-gray-500 mt-0.5">Webhooks N8N, email, Google Sheets</p>
+                        </div>
+                      </label>
+                      <label className="flex items-start space-x-3 cursor-pointer p-3 rounded-lg hover:bg-white transition-colors">
+                        <input
+                          type="checkbox"
+                          checked={importOptions.importConditionalLogic}
+                          onChange={(e) => setImportOptions(prev => ({ ...prev, importConditionalLogic: e.target.checked }))}
+                          className="h-4 w-4 text-blue-600 rounded mt-0.5"
+                        />
+                        <div>
+                          <span className="text-sm font-medium text-gray-700">Lógica condicional</span>
+                          <p className="text-xs text-gray-500 mt-0.5">Regras de exibir/ocultar campos</p>
+                        </div>
+                      </label>
+                      <label className="flex items-start space-x-3 cursor-pointer p-3 rounded-lg hover:bg-white transition-colors">
+                        <input
+                          type="checkbox"
+                          checked={importOptions.importAsPublished}
+                          onChange={(e) => setImportOptions(prev => ({ ...prev, importAsPublished: e.target.checked }))}
+                          className="h-4 w-4 text-blue-600 rounded mt-0.5"
+                        />
+                        <div>
+                          <span className="text-sm font-medium text-gray-700">Publicar automaticamente</span>
+                          <p className="text-xs text-gray-500 mt-0.5">Desative para importar como rascunho</p>
+                        </div>
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Formulários com preview */}
+                  <div className="space-y-3">
                     {Array.from(selectedForms).map((formId) => {
                       const form = forms.find(f => f.id === formId);
                       const details = formDetails[formId];
+                      const isExpanded = expandedPreviews.has(formId);
+                      const questions = details?.questions || {};
+                      const questionEntries = Object.entries(questions)
+                        .filter(([, q]: [string, any]) => !IGNORED_JOTFORM_TYPES.includes(q.type))
+                        .sort((a, b) => {
+                          const orderA = a[1].order ? Number(a[1].order) : 999;
+                          const orderB = b[1].order ? Number(b[1].order) : 999;
+                          return orderA - orderB;
+                        });
+
                       return (
-                        <div key={formId} className="border border-gray-200 rounded-lg p-4">
-                          <h3 className="font-semibold text-gray-900 mb-2">{form?.title}</h3>
-                          {details && (
-                            <div className="text-sm text-gray-600 space-y-1">
-                              <div>• {details.fieldsCount} campos serão importados</div>
-                              <div>• {details.integrationsCount} integração(ões) será(ão) migrada(s)</div>
-                              {Object.keys(details.conditionalLogic).length > 0 && (
-                                <div>• Lógica condicional será preservada</div>
-                              )}
+                        <div key={formId} className="border border-gray-200 rounded-lg overflow-hidden">
+                          <div className="p-4 flex items-center justify-between">
+                            <div className="flex-1 min-w-0">
+                              <h3 className="font-semibold text-gray-900 truncate">{form?.title}</h3>
+                              <div className="flex flex-wrap items-center gap-3 mt-1.5 text-sm text-gray-500">
+                                {details && (
+                                  <>
+                                    <span className="flex items-center">
+                                      <FileText className="w-3.5 h-3.5 mr-1" />
+                                      {details.fieldsCount} campos
+                                    </span>
+                                    {details.integrationsCount > 0 && (
+                                      <span className="flex items-center">
+                                        <Settings2 className="w-3.5 h-3.5 mr-1" />
+                                        {details.integrationsCount} integração(ões)
+                                      </span>
+                                    )}
+                                    {Object.keys(details.conditionalLogic || {}).length > 0 && (
+                                      <span className="text-blue-600 text-xs font-medium">Com lógica condicional</span>
+                                    )}
+                                  </>
+                                )}
+                                {form?.labels && form.labels.length > 0 && form.labels.map(label => (
+                                  <span
+                                    key={label.id}
+                                    className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
+                                    style={{
+                                      backgroundColor: label.color ? `${label.color}20` : '#F3F4F6',
+                                      color: label.color || '#4B5563'
+                                    }}
+                                  >
+                                    <Tag className="w-3 h-3 mr-1" />
+                                    {label.name}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                            {details && questionEntries.length > 0 && (
+                              <button
+                                onClick={() => togglePreview(formId)}
+                                className="flex items-center text-sm text-blue-600 hover:text-blue-700 font-medium ml-4 flex-shrink-0"
+                              >
+                                <Eye className="w-4 h-4 mr-1" />
+                                {isExpanded ? 'Ocultar' : 'Ver campos'}
+                                {isExpanded ? (
+                                  <ChevronUp className="w-4 h-4 ml-0.5" />
+                                ) : (
+                                  <ChevronDown className="w-4 h-4 ml-0.5" />
+                                )}
+                              </button>
+                            )}
+                          </div>
+
+                          {isExpanded && questionEntries.length > 0 && (
+                            <div className="border-t border-gray-100 bg-gray-50 px-4 py-3">
+                              <div className="overflow-x-auto">
+                                <table className="w-full text-sm">
+                                  <thead>
+                                    <tr className="text-left text-xs text-gray-500 uppercase tracking-wide">
+                                      <th className="pb-2 pr-4 font-medium">Campo</th>
+                                      <th className="pb-2 pr-4 font-medium">Tipo</th>
+                                      <th className="pb-2 font-medium">Obrigatório</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-gray-200">
+                                    {questionEntries.slice(0, 25).map(([qid, q]: [string, any]) => (
+                                      <tr key={qid} className="text-gray-700">
+                                        <td className="py-1.5 pr-4 font-medium">{q.text || q.name || `Campo ${qid}`}</td>
+                                        <td className="py-1.5 pr-4 text-gray-500">
+                                          {JOTFORM_TYPE_LABELS[q.type] || q.type?.replace('control_', '') || '—'}
+                                        </td>
+                                        <td className="py-1.5">
+                                          {q.required === 'Yes' || q.required === '1' || q.required === true
+                                            ? <span className="text-orange-600 text-xs font-medium">Sim</span>
+                                            : <span className="text-gray-400 text-xs">Não</span>
+                                          }
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                                {questionEntries.length > 25 && (
+                                  <p className="text-xs text-gray-400 mt-2">
+                                    Mostrando 25 de {questionEntries.length} campos
+                                  </p>
+                                )}
+                              </div>
                             </div>
                           )}
                         </div>
@@ -730,14 +1123,29 @@ export const JotformMigration: React.FC = () => {
 
                   <div className="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
                     <div className="flex items-start">
-                      <Info className="w-5 h-5 text-blue-600 mr-2 mt-0.5" />
+                      <Info className="w-5 h-5 text-blue-600 mr-2 mt-0.5 flex-shrink-0" />
                       <div className="text-sm text-blue-800">
-                        <p className="font-medium mb-1">Nota importante:</p>
+                        <p className="font-medium mb-1">O que será importado:</p>
                         <ul className="list-disc list-inside space-y-1">
                           <li>Nomes únicos dos campos serão preservados</li>
-                          <li>Integrações N8N (webhooks) serão migradas automaticamente</li>
-                          <li>Integrações Google (Sheets, Drive, Calendar) precisarão ser reautorizadas após a importação</li>
-                          <li>Lógica condicional será convertida para o formato do JAPFORM</li>
+                          {availableLabels.length > 0 && (
+                            <li>Etiquetas do JotForm serão convertidas em <strong>setores</strong> automaticamente</li>
+                          )}
+                          {importOptions.importIntegrations && (
+                            <>
+                              <li>Integrações N8N (webhooks) serão migradas automaticamente</li>
+                              <li>Integrações Google precisarão ser reautorizadas após a importação</li>
+                            </>
+                          )}
+                          {!importOptions.importIntegrations && (
+                            <li className="text-gray-500">Integrações <strong>não</strong> serão importadas</li>
+                          )}
+                          {importOptions.importConditionalLogic && (
+                            <li>Lógica condicional será convertida para o formato do JAPFORM</li>
+                          )}
+                          {!importOptions.importAsPublished && (
+                            <li>Formulários serão importados como <strong>rascunho</strong></li>
+                          )}
                         </ul>
                       </div>
                     </div>
@@ -750,7 +1158,12 @@ export const JotformMigration: React.FC = () => {
                 <div>
                   <h2 className="text-2xl font-semibold mb-4">Importar Formulários</h2>
                   <p className="text-gray-600 mb-6">
-                    Processando importação dos formulários selecionados...
+                    {importing
+                      ? 'Processando importação dos formulários selecionados...'
+                      : importResults.length > 0
+                        ? 'Importação concluída. Veja os resultados abaixo.'
+                        : `${selectedForms.size} formulário(s) pronto(s) para importar.`
+                    }
                   </p>
 
                   {importing ? (
@@ -770,15 +1183,63 @@ export const JotformMigration: React.FC = () => {
                             />
                           </div>
                           {importProgress.currentForm && (
-                            <p className="text-sm text-gray-500 mt-2 text-center">
+                            <p className="text-sm text-gray-500 mt-2 text-center truncate">
                               {importProgress.currentForm}
                             </p>
                           )}
                         </div>
                       )}
+                      <button
+                        onClick={() => {
+                          if (abortControllerRef.current) {
+                            abortControllerRef.current.abort();
+                            toast('Importação cancelada');
+                          }
+                        }}
+                        className="mt-6 px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 flex items-center text-sm font-medium transition-colors"
+                      >
+                        <XCircle className="w-4 h-4 mr-2" />
+                        Cancelar Importação
+                      </button>
                     </div>
                   ) : importResults.length > 0 ? (
                     <div className="space-y-4">
+                      {/* Resumo */}
+                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                        <div className="text-sm flex flex-wrap gap-3">
+                          {importResults.filter(r => r.form && r.errors.length === 0).length > 0 && (
+                            <span className="flex items-center text-green-700 font-medium">
+                              <CheckCircle2 className="w-4 h-4 mr-1" />
+                              {importResults.filter(r => r.form && r.errors.length === 0).length} importado(s)
+                            </span>
+                          )}
+                          {importResults.filter(r => !r.form || r.errors.length > 0).length > 0 && (
+                            <span className="flex items-center text-red-600 font-medium">
+                              <AlertCircle className="w-4 h-4 mr-1" />
+                              {importResults.filter(r => !r.form || r.errors.length > 0).length} com erro
+                            </span>
+                          )}
+                          {importResults.some(r => r.warnings.length > 0) && (
+                            <span className="flex items-center text-yellow-600 font-medium">
+                              <AlertTriangle className="w-4 h-4 mr-1" />
+                              {importResults.filter(r => r.warnings.length > 0).length} com aviso(s)
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          onClick={() => {
+                            setImportResults([]);
+                            setSelectedForms(new Set());
+                            setCurrentStep(2);
+                          }}
+                          className="text-sm text-blue-600 hover:text-blue-700 font-medium flex items-center flex-shrink-0"
+                        >
+                          <RefreshCw className="w-4 h-4 mr-1" />
+                          Importar mais
+                        </button>
+                      </div>
+
+                      {/* Resultados individuais */}
                       {importResults.map((result, index) => {
                         const form = forms.find(f => f.id === result.jotformFormId);
                         const isSuccess = result.form && result.errors.length === 0;
@@ -792,28 +1253,29 @@ export const JotformMigration: React.FC = () => {
                             }`}
                           >
                             <div className="flex items-start justify-between">
-                              <div className="flex-1">
+                              <div className="flex-1 min-w-0">
                                 <div className="flex items-center mb-2">
                                   {isSuccess ? (
-                                    <CheckCircle2 className="w-5 h-5 text-green-600 mr-2" />
+                                    <CheckCircle2 className="w-5 h-5 text-green-600 mr-2 flex-shrink-0" />
                                   ) : (
-                                    <X className="w-5 h-5 text-red-600 mr-2" />
+                                    <X className="w-5 h-5 text-red-600 mr-2 flex-shrink-0" />
                                   )}
-                                  <h3 className="font-semibold">{form?.title || result.jotformFormId}</h3>
+                                  <h3 className="font-semibold truncate">{form?.title || result.jotformFormId}</h3>
                                 </div>
                                 {isSuccess && (
                                   <div className="text-sm text-green-800 ml-7">
-                                    <p>✅ Formulário importado com sucesso!</p>
+                                    <p>Formulário importado com sucesso!</p>
                                     {result.integrations.length > 0 && (
                                       <p className="mt-1">
                                         {result.integrations.length} integração(ões) migrada(s)
                                       </p>
                                     )}
                                     {result.warnings.length > 0 && (
-                                      <div className="mt-2">
+                                      <div className="mt-2 space-y-0.5">
                                         {result.warnings.map((warning, i) => (
-                                          <p key={i} className="text-yellow-700">
-                                            ⚠️ {warning}
+                                          <p key={i} className="text-yellow-700 flex items-start">
+                                            <AlertTriangle className="w-3.5 h-3.5 mr-1 mt-0.5 flex-shrink-0" />
+                                            {warning}
                                           </p>
                                         ))}
                                       </div>
@@ -821,13 +1283,27 @@ export const JotformMigration: React.FC = () => {
                                   </div>
                                 )}
                                 {result.errors.length > 0 && (
-                                  <div className="text-sm text-red-800 ml-7 mt-2">
+                                  <div className="text-sm text-red-800 ml-7 mt-2 space-y-0.5">
                                     {result.errors.map((error, i) => (
-                                      <p key={i}>❌ {error}</p>
+                                      <p key={i} className="flex items-start">
+                                        <AlertCircle className="w-3.5 h-3.5 mr-1 mt-0.5 flex-shrink-0" />
+                                        {error}
+                                      </p>
                                     ))}
                                   </div>
                                 )}
                               </div>
+                              {isSuccess && result.form?.id && (
+                                <div className="flex gap-2 ml-4 flex-shrink-0">
+                                  <button
+                                    onClick={() => navigate(`/forms/edit/${result.form.id}`)}
+                                    className="text-sm text-blue-600 hover:text-blue-700 font-medium flex items-center px-3 py-1.5 border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors"
+                                  >
+                                    <ExternalLink className="w-3.5 h-3.5 mr-1" />
+                                    Editar
+                                  </button>
+                                </div>
+                              )}
                             </div>
                           </div>
                         );
@@ -835,9 +1311,22 @@ export const JotformMigration: React.FC = () => {
                     </div>
                   ) : (
                     <div className="text-center py-12">
+                      <div className="mb-6 text-sm text-gray-500">
+                        <p>{selectedForms.size} formulário(s) selecionado(s)</p>
+                        {!importOptions.importIntegrations && (
+                          <p className="text-yellow-600 mt-1">Integrações não serão importadas</p>
+                        )}
+                        {!importOptions.importConditionalLogic && (
+                          <p className="text-yellow-600 mt-1">Lógica condicional não será importada</p>
+                        )}
+                        {!importOptions.importAsPublished && (
+                          <p className="text-yellow-600 mt-1">Formulários serão importados como rascunho</p>
+                        )}
+                      </div>
                       <button
                         onClick={handleImport}
-                        className="bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 flex items-center mx-auto"
+                        disabled={importing}
+                        className="bg-blue-600 text-white px-8 py-3 rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50 flex items-center mx-auto transition-colors"
                       >
                         <Download className="w-5 h-5 mr-2" />
                         Iniciar Importação

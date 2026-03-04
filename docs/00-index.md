@@ -1,55 +1,70 @@
-# 📚 Índice de Documentação (Enxuto)
+# Indice de Documentacao
 
-Última atualização: Jan/2025
-
----
-
-## Navegação rápida
-- **README** (raiz) — visão geral e onboarding
-- **Getting Started:** [01-getting-started.md](./01-getting-started.md)
-- **Instalação (Dev/Windows):** [03-instalacao-desenvolvimento.md](./03-instalacao-desenvolvimento.md)
-- **Visão Geral:** [02-project-overview.md](./02-project-overview.md)
-- **Status Atual:** [project-status.md](./project-status.md)
-- **Arquitetura:** [architecture/overview.md](./architecture/overview.md)
-- **Backend:** [backend/overview.md](./backend/overview.md)
-- **Frontend (5 apps):** [frontend/overview.md](./frontend/overview.md)
-- **Deploy:** [deployment/producao.md](./deployment/producao.md)
-- **Contribuição:** [contributing/index.md](./contributing/index.md)
-- **Troubleshooting:** [user-guide/troubleshooting.md](./user-guide/troubleshooting.md)
-- **API (resumo):** [api-reference/index.md](./api-reference/index.md)
+**Atualizacao**: Janeiro 2026
 
 ---
 
-## Estrutura mínima
+## Navegacao Rapida
+
+| Topico | Link | Descricao |
+|--------|------|-----------|
+| Inicio Rapido | [01-getting-started.md](./01-getting-started.md) | Setup e primeiro acesso |
+| Visao Geral | [02-project-overview.md](./02-project-overview.md) | Arquitetura e modulos |
+| Instalacao Dev | [03-instalacao-desenvolvimento.md](./03-instalacao-desenvolvimento.md) | Setup Windows/Supabase |
+| Arquitetura | [architecture/overview.md](./architecture/overview.md) | Diagrama e fluxos |
+| Backend | [backend/overview.md](./backend/overview.md) | API e servicos |
+| Banco de Dados | [backend/database.md](./backend/database.md) | Schema, migrations, indices |
+| Frontend | [frontend/overview.md](./frontend/overview.md) | Apps e componentes |
+| Deploy | [deployment/producao.md](./deployment/producao.md) | Vercel/Railway |
+| Troubleshooting | [user-guide/troubleshooting.md](./user-guide/troubleshooting.md) | Problemas comuns |
+
+---
+
+## Como Usar Esta Documentacao
+
+1. **Novo no projeto?** Comece por [01-getting-started.md](./01-getting-started.md)
+2. **Entender modulos/portas?** Veja [architecture/overview.md](./architecture/overview.md)
+3. **Backend/seguranca/DB?** Veja [backend/overview.md](./backend/overview.md) e [backend/database.md](./backend/database.md)
+4. **Frontend (apps)?** Veja [frontend/overview.md](./frontend/overview.md)
+5. **Deploy?** Veja [deployment/producao.md](./deployment/producao.md)
+6. **Problemas?** Veja [user-guide/troubleshooting.md](./user-guide/troubleshooting.md)
+
+---
+
+## Documentacao no Backend
+
+Alem do `docs/`, o backend tem documentacao especifica:
+- `backend/INDICE_APLICACAO.md` - Indices do banco de dados
+- `backend/scripts/generate-migration-sql.ps1` - Gerador de SQL de migracao
+
+---
+
+## Estrutura
+
 ```
 docs/
-  00-index.md
+  00-index.md          # Este arquivo
   01-getting-started.md
   02-project-overview.md
-  project-status.md
-  architecture/overview.md
-  backend/overview.md
-  frontend/overview.md
-  deployment/producao.md
-  contributing/index.md
-  user-guide/troubleshooting.md
-  api-reference/index.md
+  03-instalacao-desenvolvimento.md
+  architecture/
+    overview.md
+  backend/
+    overview.md
+    database.md        # Padrao interno de DB/migrations
+    security.md
+  frontend/
+    overview.md
+  deployment/
+    producao.md
+  user-guide/
+    troubleshooting.md
 ```
 
 ---
 
-## Como usar
-1) Novo no projeto? Leia `01-getting-started.md` e depois `02-project-overview.md`.  
-2) Precisa entender módulos/portas? Veja `architecture/overview.md`.  
-3) Backend/segurança/DB? `backend/overview.md`.  
-4) Frontend (apps, URLs, props principais)? `frontend/overview.md`.  
-5) Subir/validar? `deployment/producao.md`.  
-6) Contribuir/abrir PR? `contributing/index.md`.  
-7) Problemas comuns? `user-guide/troubleshooting.md`.  
+## Politica de Atualizacao
 
----
-
-## Política de atualização
-- Atualizar somente estes arquivos; manter curtos e atuais.
-- Sem históricos longos; mover obsoletos para fora do repo se necessário.
-- Seguir Conventional Commits em mudanças de docs (`docs: ...`). 
+- Manter docs curtos e atuais
+- Sem historicos longos (usar CHANGELOG.md para isso)
+- Seguir Conventional Commits em mudancas de docs (`docs: ...`)

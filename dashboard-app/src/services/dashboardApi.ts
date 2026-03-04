@@ -197,13 +197,69 @@ class DashboardApiService {
    */
   async getFormResponses(formId: string, userId?: string): Promise<FormSubmission[]> {
     const resolvedUserId = userId ?? getUser()?.id
-    const params = new URLSearchParams({ formId });
+    const params = new URLSearchParams({ formId, limit: '500' });
     if (resolvedUserId) {
       params.append('userId', resolvedUserId);
     }
 
     const endpoint = `/submissions?${params.toString()}`;
     return this.makeRequest<FormSubmission[]>(endpoint);
+  }
+
+  /**
+   * Busca todas as submissões de todos os formulários em uma única requisição.
+   * Substitui o loop N+1 de getFormResponses por formulário.
+   */
+  async getAllSubmissions(userId?: string): Promise<FormSubmission[]> {
+    const resolvedUserId = userId ?? getUser()?.id
+    const params = new URLSearchParams({ limit: '500' });
+    if (resolvedUserId) {
+      params.append('userId', resolvedUserId);
+    }
+    return this.makeRequest<FormSubmission[]>(`/submissions?${params.toString()}`);
+  }
+
+  /**
+   * Busca submissões com suporte a paginação real.
+   * Retorna os dados junto com metadados de paginação (hasNextPage, total).
+   */
+  async getSubmissionsPage(params: {
+    formId?: string
+    userId?: string
+    page: number
+    pageSize: number
+  }): Promise<{ submissions: FormSubmission[]; hasNextPage: boolean; total: number }> {
+    const resolvedUserId = params.userId ?? getUser()?.id
+    const qp = new URLSearchParams({
+      page: String(params.page),
+      limit: String(params.pageSize),
+    })
+    if (params.formId) qp.append('formId', params.formId)
+    if (resolvedUserId) qp.append('userId', resolvedUserId)
+
+    const controller = this.createAbortController()
+    const headers = await this.getHeaders()
+
+    const response = await fetch(`${this.baseURL}/submissions?${qp.toString()}`, {
+      signal: controller.signal,
+      headers,
+    })
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}))
+      const error = new Error(err.message || `HTTP ${response.status}`)
+      ;(error as any).status = response.status
+      throw error
+    }
+
+    const result = await response.json()
+    const submissions: FormSubmission[] = result.data ?? []
+    const pagination = result.pagination ?? {}
+    const total: number = pagination.total ?? submissions.length
+    const totalPages: number = pagination.totalPages ?? 1
+    const hasNextPage = params.page < totalPages
+
+    return { submissions, hasNextPage, total }
   }
 
   /**
@@ -238,17 +294,17 @@ class DashboardApiService {
   }
 
   /**
-   * Aprova ou rejeita uma submissão
+   * Aprova ou rejeita uma submissão.
+   * Nota: O approverId é obtido automaticamente do token no backend,
+   * não é necessário enviar pelo body (e não deve ser enviado para evitar spoofing).
    */
-  async approveSubmission(submissionId: string, approved: boolean, comments?: string, approverId?: string): Promise<void> {
+  async approveSubmission(submissionId: string, approved: boolean, comments?: string): Promise<void> {
     const endpoint = approved 
       ? `/submissions/${submissionId}/approve`
       : `/submissions/${submissionId}/reject`;
     
-    const body = JSON.stringify({ 
-      comments,
-      approverId: approverId || 'admin_001' // Em produção, pegar do auth context
-    });
+    // O backend extrai o userId do token de autenticação automaticamente
+    const body = JSON.stringify({ comments });
     
     return this.makeRequest<void>(endpoint, {
       method: 'POST',

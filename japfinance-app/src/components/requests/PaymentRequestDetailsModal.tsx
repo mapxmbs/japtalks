@@ -1,14 +1,15 @@
 import { useEffect, useState, useMemo } from 'react';
-import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers, Printer } from 'lucide-react';
+import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers, Printer, Edit, Save, Clipboard, Trash2 } from 'lucide-react';
 import { PaymentRequest, FileAttachment } from '../../services/types';
 import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
 import { StatusBadge } from '../ui/StatusBadge';
 import { LazyImage } from '../ui/LazyImage';
-import { formatCurrencyBRL, formatCNPJ, getDueDateLabel, formatDateLocal } from '../../utils/transformers';
+import { formatCurrencyBRL, formatCNPJ, formatCPF, getDueDateLabel, formatDateLocal } from '../../utils/transformers';
 import { filesApi, japFinanceApi } from '../../services/japFinanceApi';
 import toast from 'react-hot-toast';
-import { getBudgetStatusStyle, getComplianceStatusStyle } from '../../utils/status';
+import { getBudgetStatusStyle, getComplianceStatusStyle, getDisplayStatus } from '../../utils/status';
+import { getUser } from '@japhub/shared';
 
 interface PaymentRequestDetailsModalProps {
   request: PaymentRequest | null;
@@ -64,6 +65,78 @@ const getFileTypeLabel = (mimeType?: string): string => {
   return mimeType.split('/')[1]?.toUpperCase() || 'Arquivo';
 };
 
+// Interface para guias de ISS parseadas
+interface ParsedISSGuide {
+  numero: number;
+  competencia: string;
+  valor: string;
+  vencimento: string;
+  unidade?: string;
+  linhaDigitavel?: string;
+}
+
+interface ParsedISSData {
+  tipoISS: string;
+  pessoaTipo?: string;
+  guias: ParsedISSGuide[];
+  observacoes?: string;
+}
+
+// Função para fazer parse da descrição e extrair dados das guias de ISS
+const parseISSFromDescription = (description: string): ParsedISSData | null => {
+  if (!description) return null;
+  
+  // Verificar se é uma solicitação de ISS
+  const isISSProprio = description.toLowerCase().includes('iss próprio') || description.toLowerCase().includes('iss proprio');
+  const isISSRetido = description.toLowerCase().includes('iss retido');
+  
+  if (!isISSProprio && !isISSRetido) return null;
+  
+  // Extrair tipo
+  let tipoISS = isISSProprio ? 'ISS Próprio' : 'ISS Retido';
+  
+  // Extrair tipo de pessoa (para ISS Próprio)
+  let pessoaTipo: string | undefined;
+  if (isISSProprio) {
+    if (description.toLowerCase().includes('pessoa física') || description.toLowerCase().includes('pessoa fisica')) {
+      pessoaTipo = 'Pessoa Física';
+    } else if (description.toLowerCase().includes('pessoa jurídica') || description.toLowerCase().includes('pessoa juridica')) {
+      pessoaTipo = 'Pessoa Jurídica';
+    }
+  }
+  
+  // Extrair guias
+  const guias: ParsedISSGuide[] = [];
+  
+  // Padrão: "1. Comp: Jan/2026 | Valor: R$ 25,88 | Venc: 12/01/2026 | Unidade: Matriz | Linha: 816200..."
+  const guiaPattern = /(\d+)\.\s*(?:\(?(?:PF|PJ)\)?\.?\s*)?Comp:\s*(\w+\/\d{4})\s*\|\s*Valor:\s*(R\$\s*[\d.,]+)\s*\|\s*Venc:\s*(\d{2}\/\d{2}\/\d{4})(?:\s*\|\s*Unidade:\s*([^\n|]+))?(?:\s*\|\s*Linha:\s*([^\n]+))?/g;
+  
+  let match;
+  while ((match = guiaPattern.exec(description)) !== null) {
+    guias.push({
+      numero: parseInt(match[1], 10),
+      competencia: match[2],
+      valor: match[3],
+      vencimento: match[4],
+      unidade: match[5]?.trim(),
+      linhaDigitavel: match[6]?.trim().replace('...', ''),
+    });
+  }
+  
+  // Extrair observações
+  const obsMatch = description.match(/Observações:\n(.+)/s);
+  const observacoes = obsMatch ? obsMatch[1].trim() : undefined;
+  
+  if (guias.length === 0) return null;
+  
+  return {
+    tipoISS,
+    pessoaTipo,
+    guias,
+    observacoes,
+  };
+};
+
 export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: PaymentRequestDetailsModalProps) => {
   const [fullRequest, setFullRequest] = useState<PaymentRequest | null>(null);
   const [isLoadingRequest, setIsLoadingRequest] = useState(false);
@@ -73,6 +146,19 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
   const [imageThumbnails, setImageThumbnails] = useState<Record<string, string>>({});
   const [previewingImage, setPreviewingImage] = useState<string | null>(null);
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
+  const [deletingFileId, setDeletingFileId] = useState<string | null>(null);
+  const [confirmDeleteFileId, setConfirmDeleteFileId] = useState<string | null>(null);
+  
+  const currentUser = useMemo(() => getUser(), []);
+  const isRequester = currentUser?.id && request?.requesterId && currentUser.id === request.requesterId;
+  
+  const STATUSES_BLOCK_DELETE = ['COMPLIANCE_APPROVED', 'AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
+  const canDeleteAttachments = isRequester && request?.status && !STATUSES_BLOCK_DELETE.includes(request.status);
+  
+  // Estados para edição de vencimentos
+  const [isEditingDueDates, setIsEditingDueDates] = useState(false);
+  const [editedDueDates, setEditedDueDates] = useState<Map<string, string>>(new Map()); // installmentId → dueDate (YYYY-MM-DD)
+  const [isSavingDueDates, setIsSavingDueDates] = useState(false);
 
   // Buscar dados atualizados quando o modal abrir ou quando o request mudar
   useEffect(() => {
@@ -194,71 +280,95 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
       setAttachments([]);
       return;
     }
+
+    const mapFileToAttachment = (file: any): FileAttachment => ({
+      id: file.id,
+      filename: file.filename || file.id,
+      originalName: file.originalName || file.filename || 'Arquivo sem nome',
+      path: file.path || '',
+      mimeType: file.mimeType || 'application/octet-stream',
+      size: file.size != null
+        ? (typeof file.size === 'bigint' || typeof file.size === 'number'
+            ? Number(file.size)
+            : parseInt(String(file.size), 10) || 0)
+        : 0,
+      createdAt: file.createdAt
+        ? (typeof file.createdAt === 'string'
+            ? file.createdAt
+            : new Date(file.createdAt).toISOString())
+        : new Date().toISOString(),
+    });
     
     try {
       setLoadingAttachments(true);
       
-      // OTIMIZAÇÃO: Usar anexos que já vieram no request (modo modal já inclui attachments)
-      // Só buscar da API se não tiver ou se usuário clicar em "Atualizar"
-      let requestAttachments: FileAttachment[] = [];
-      if (currentRequest.attachments && Array.isArray(currentRequest.attachments) && currentRequest.attachments.length > 0) {
-        requestAttachments = currentRequest.attachments.map((att: any) => ({
-          id: att.id,
-          filename: att.filename || att.id,
-          originalName: att.originalName || att.filename || 'Arquivo sem nome',
-          path: att.path || '',
-          mimeType: att.mimeType || 'application/octet-stream',
-          size: typeof att.size === 'number' ? att.size : Number(att.size) || 0,
-          createdAt: typeof att.createdAt === 'string' ? att.createdAt : new Date(att.createdAt).toISOString(),
-        }));
-        
-        // Se já tem anexos do request, usar eles e não fazer chamada extra
-        setAttachments(requestAttachments);
-        if (requestAttachments.length > 0) {
-          console.log(`✅ ${requestAttachments.length} anexo(s) carregado(s) do cache para ${currentRequest.id}`);
-        }
+      const uniqueMap = new Map<string, FileAttachment>();
+
+      // 1) Anexos que já vieram no objeto request (relação direta paymentRequestId)
+      if (currentRequest.attachments && Array.isArray(currentRequest.attachments)) {
+        currentRequest.attachments.forEach((att: any) => {
+          if (att.id) uniqueMap.set(att.id, mapFileToAttachment(att));
+        });
+      }
+
+      // 2) Anexos dos schedules que já vieram no objeto request (relação paymentScheduleId)
+      if (currentRequest.schedules && Array.isArray(currentRequest.schedules)) {
+        currentRequest.schedules.forEach((schedule: any) => {
+          if (schedule.attachments && Array.isArray(schedule.attachments)) {
+            schedule.attachments.forEach((att: any) => {
+              if (att.id && !uniqueMap.has(att.id)) {
+                uniqueMap.set(att.id, mapFileToAttachment(att));
+              }
+            });
+          }
+        });
+      }
+
+      // Se já temos anexos do cache, usar eles
+      if (uniqueMap.size > 0) {
+        const cached = Array.from(uniqueMap.values());
+        setAttachments(cached);
+        console.log(`✅ ${cached.length} anexo(s) carregado(s) do cache para ${currentRequest.id}`);
       } else {
-        // Só buscar da API se não tiver anexos no request
+        // Buscar da API: arquivos do request + arquivos dos schedules
         try {
-          const apiFiles = await filesApi.getFilesByPaymentRequest(currentRequest.id);
+          const fetchPromises: Promise<any[]>[] = [
+            filesApi.getFilesByPaymentRequest(currentRequest.id).catch(() => []),
+          ];
+
+          // Buscar comprovantes de cada schedule
+          if (currentRequest.schedules && Array.isArray(currentRequest.schedules)) {
+            currentRequest.schedules.forEach((schedule: any) => {
+              if (schedule.id) {
+                fetchPromises.push(
+                  filesApi.getFilesByPaymentSchedule(schedule.id).catch(() => [])
+                );
+              }
+            });
+          }
+
+          const results = await Promise.all(fetchPromises);
           
-          const apiAttachments: FileAttachment[] = (apiFiles || []).map((file: any) => ({
-            id: file.id,
-            filename: file.filename || file.id,
-            originalName: file.originalName || file.filename || 'Arquivo sem nome',
-            path: file.path || '',
-            mimeType: file.mimeType || 'application/octet-stream',
-            size: file.size != null 
-              ? (typeof file.size === 'bigint' || typeof file.size === 'number' 
-                  ? Number(file.size) 
-                  : parseInt(String(file.size), 10) || 0)
-              : 0,
-            createdAt: file.createdAt 
-              ? (typeof file.createdAt === 'string' 
-                  ? file.createdAt 
-                  : new Date(file.createdAt).toISOString())
-              : new Date().toISOString(),
-          }));
+          results.forEach((files) => {
+            (files || []).forEach((file: any) => {
+              if (file.id && !uniqueMap.has(file.id)) {
+                uniqueMap.set(file.id, mapFileToAttachment(file));
+              }
+            });
+          });
+
+          const allFiles = Array.from(uniqueMap.values());
+          setAttachments(allFiles);
           
-          setAttachments(apiAttachments);
-          
-          if (apiAttachments.length > 0) {
-            console.log(`✅ ${apiAttachments.length} anexo(s) buscado(s) da API para ${currentRequest.id}`);
+          if (allFiles.length > 0) {
+            console.log(`✅ ${allFiles.length} anexo(s) buscado(s) da API para ${currentRequest.id}`);
           } else {
             console.log(`ℹ️ Nenhum anexo encontrado para ${currentRequest.id}`);
           }
         } catch (apiError: any) {
           console.error('Erro ao buscar anexos da API:', apiError);
+          setAttachments([]);
           
-          // Se a API falhar, usar anexos do request se disponíveis
-          if (requestAttachments.length > 0) {
-            setAttachments(requestAttachments);
-            console.log(`⚠️ Usando ${requestAttachments.length} anexo(s) do request (API falhou)`);
-          } else {
-            setAttachments([]);
-          }
-          
-          // Só mostrar erro se não for 404 (arquivo não encontrado é ok)
           if (apiError?.response?.status && apiError.response.status !== 404) {
             const errorMessage = apiError?.response?.data?.message || apiError?.message || 'Erro desconhecido';
             toast.error(`Não foi possível carregar os anexos: ${errorMessage}`);
@@ -321,6 +431,91 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     };
   }, [isOpen]);
 
+  // Funções para edição de vencimentos
+  const handleStartEditingDueDates = () => {
+    // Inicializar datas editadas com as datas atuais
+    const initialDates = new Map<string, string>();
+    const currentRequest = displayRequest || request;
+    if (currentRequest?.installments) {
+      currentRequest.installments.forEach(inst => {
+        if (inst.id && inst.dueDate) {
+          // Converter ISO para YYYY-MM-DD
+          const dateStr = inst.dueDate.includes('T') 
+            ? inst.dueDate.split('T')[0] 
+            : inst.dueDate.substring(0, 10);
+          initialDates.set(inst.id, dateStr);
+        }
+      });
+    }
+    setEditedDueDates(initialDates);
+    setIsEditingDueDates(true);
+  };
+
+  const handleCancelEditingDueDates = () => {
+    setIsEditingDueDates(false);
+    setEditedDueDates(new Map());
+  };
+
+  const handleDueDateChange = (installmentId: string, newDate: string) => {
+    setEditedDueDates(prev => {
+      const updated = new Map(prev);
+      updated.set(installmentId, newDate);
+      return updated;
+    });
+  };
+
+  const handleSaveDueDates = async () => {
+    const currentRequest = displayRequest || request;
+    if (!currentRequest) return;
+
+    try {
+      setIsSavingDueDates(true);
+
+      // Encontrar parcelas que foram alteradas
+      const installmentsToUpdate = currentRequest.installments?.filter(inst => {
+        if (!inst.id || !inst.dueDate) return false;
+        const originalDate = inst.dueDate.includes('T') 
+          ? inst.dueDate.split('T')[0] 
+          : inst.dueDate.substring(0, 10);
+        const editedDate = editedDueDates.get(inst.id);
+        return editedDate && editedDate !== originalDate;
+      }) || [];
+
+      if (installmentsToUpdate.length === 0) {
+        toast('Nenhuma data foi alterada.');
+        setIsEditingDueDates(false);
+        return;
+      }
+
+      // Atualizar cada parcela alterada
+      for (const inst of installmentsToUpdate) {
+        const newDate = editedDueDates.get(inst.id!);
+        if (newDate) {
+          // Converter YYYY-MM-DD para ISO (meio-dia local para evitar timezone)
+          const isoDate = `${newDate}T12:00:00`;
+          await japFinanceApi.updateInstallment(inst.id!, {
+            dueDate: isoDate,
+          });
+        }
+      }
+
+      toast.success(`${installmentsToUpdate.length} vencimento(s) atualizado(s) com sucesso!`);
+      
+      // Recarregar request para mostrar dados atualizados
+      const updated = await japFinanceApi.getRequest(currentRequest.id, 'modal');
+      setFullRequest(updated);
+      
+      // Sair do modo de edição
+      setIsEditingDueDates(false);
+      setEditedDueDates(new Map());
+    } catch (error: any) {
+      console.error('Erro ao salvar vencimentos:', error);
+      toast.error(error?.response?.data?.message || 'Não foi possível atualizar os vencimentos.');
+    } finally {
+      setIsSavingDueDates(false);
+    }
+  };
+
   const handleCopyId = async () => {
     const currentRequest = displayRequest || request;
     if (!currentRequest) return;
@@ -371,6 +566,23 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     } catch (error: any) {
       console.error('Erro ao carregar preview:', error);
       toast.error('Não foi possível visualizar a imagem');
+    }
+  };
+
+  const handleDeleteAttachment = async (fileId: string) => {
+    try {
+      setDeletingFileId(fileId);
+      await filesApi.deleteFile(fileId);
+      setAttachments((prev) => prev.filter((f) => f.id !== fileId));
+      setConfirmDeleteFileId(null);
+      toast.success('Anexo excluído com sucesso');
+      loadAttachments();
+    } catch (error: any) {
+      console.error('Erro ao excluir anexo:', error);
+      const msg = error?.response?.data?.message || error?.message || 'Erro ao excluir anexo';
+      toast.error(msg);
+    } finally {
+      setDeletingFileId(null);
     }
   };
 
@@ -658,28 +870,55 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             </div>
           </div>
 
-          ${(currentRequest.supplierName || currentRequest.supplierCnpj || currentRequest.documentNumber) ? `
+          ${(currentRequest.supplierName || currentRequest.supplierCnpj || currentRequest.documentNumber || currentRequest.physicalPersonName || currentRequest.cpf) ? `
           <div class="section">
-            <div class="section-title">Fornecedor e Documentação</div>
+            <div class="section-title">${(() => {
+              const itemNormalized = currentRequest.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+              return itemNormalized.includes('RPA') ? 'Dados do Autônomo (RPA)' : 'Fornecedor e Documentação';
+            })()}</div>
             <div class="info-grid">
-              ${currentRequest.supplierName ? `
-              <div class="info-item">
-                <div class="info-label">Fornecedor</div>
-                <div class="info-value">${escapeHtml(currentRequest.supplierName)}</div>
-              </div>
-              ` : ''}
-              ${currentRequest.supplierCnpj ? `
-              <div class="info-item">
-                <div class="info-label">CNPJ</div>
-                <div class="info-value">${formatCNPJ(currentRequest.supplierCnpj)}</div>
-              </div>
-              ` : ''}
-              ${currentRequest.documentNumber ? `
-              <div class="info-item">
-                <div class="info-label">Número do Documento</div>
-                <div class="info-value">${escapeHtml(currentRequest.documentNumber)}</div>
-              </div>
-              ` : ''}
+              ${(() => {
+                const itemNormalized = currentRequest.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+                const isRPA = itemNormalized.includes('RPA');
+                
+                if (isRPA) {
+                  return `
+                    ${currentRequest.physicalPersonName ? `
+                    <div class="info-item">
+                      <div class="info-label">Pessoa Física</div>
+                      <div class="info-value">${escapeHtml(currentRequest.physicalPersonName)}</div>
+                    </div>
+                    ` : ''}
+                    ${currentRequest.cpf ? `
+                    <div class="info-item">
+                      <div class="info-label">CPF</div>
+                      <div class="info-value">${formatCPF(currentRequest.cpf)}</div>
+                    </div>
+                    ` : ''}
+                  `;
+                } else {
+                  return `
+                    ${currentRequest.supplierName ? `
+                    <div class="info-item">
+                      <div class="info-label">Fornecedor</div>
+                      <div class="info-value">${escapeHtml(currentRequest.supplierName)}</div>
+                    </div>
+                    ` : ''}
+                    ${currentRequest.supplierCnpj ? `
+                    <div class="info-item">
+                      <div class="info-label">CNPJ</div>
+                      <div class="info-value">${formatCNPJ(currentRequest.supplierCnpj)}</div>
+                    </div>
+                    ` : ''}
+                    ${currentRequest.documentNumber ? `
+                    <div class="info-item">
+                      <div class="info-label">Número do Documento</div>
+                      <div class="info-value">${escapeHtml(currentRequest.documentNumber)}</div>
+                    </div>
+                    ` : ''}
+                  `;
+                }
+              })()}
             </div>
             ${currentRequest.invoiceLaunched !== undefined ? `
             <div style="margin-top: 15px; padding: 10px; background: ${currentRequest.invoiceLaunched ? '#d1fae5' : '#fef3c7'}; border-radius: 6px;">
@@ -845,7 +1084,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     };
   };
 
-  // Combinar anexos do request e da API (evitar duplicatas)
+  // Combinar anexos do request, dos schedules e da API (evitar duplicatas)
   // IMPORTANTE: Todos os hooks devem vir ANTES de qualquer return condicional
   const allAttachments = useMemo(() => {
     const currentRequest = displayRequest || request;
@@ -854,12 +1093,32 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     const requestAttachments: FileAttachment[] = currentRequest.attachments || [];
     const apiAttachments: FileAttachment[] = attachments || [];
     
-    // Criar um mapa para evitar duplicatas baseado no ID
     const uniqueAttachments = new Map<string, FileAttachment>();
     
     requestAttachments.forEach((att) => {
       uniqueAttachments.set(att.id, att);
     });
+    
+    // Incluir anexos dos schedules (comprovantes vinculados ao paymentScheduleId)
+    if (currentRequest.schedules && Array.isArray(currentRequest.schedules)) {
+      currentRequest.schedules.forEach((schedule: any) => {
+        if (schedule.attachments && Array.isArray(schedule.attachments)) {
+          schedule.attachments.forEach((att: any) => {
+            if (att.id && !uniqueAttachments.has(att.id)) {
+              uniqueAttachments.set(att.id, {
+                id: att.id,
+                filename: att.filename || att.id,
+                originalName: att.originalName || att.filename || 'Arquivo sem nome',
+                path: att.path || '',
+                mimeType: att.mimeType || 'application/octet-stream',
+                size: typeof att.size === 'number' ? att.size : Number(att.size) || 0,
+                createdAt: typeof att.createdAt === 'string' ? att.createdAt : new Date(att.createdAt).toISOString(),
+              });
+            }
+          });
+        }
+      });
+    }
     
     apiAttachments.forEach((att) => {
       if (!uniqueAttachments.has(att.id)) {
@@ -868,7 +1127,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     });
     
     return Array.from(uniqueAttachments.values());
-  }, [displayRequest, displayRequest?.attachments, request, request?.attachments, attachments]);
+  }, [displayRequest, displayRequest?.attachments, displayRequest?.schedules, request, request?.attachments, request?.schedules, attachments]);
 
   // Não usar request prop enquanto está carregando para evitar mostrar dados antigos
   // Se displayRequest for null e estiver carregando, mostrar loading
@@ -952,7 +1211,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               <Printer className="h-4 w-4" />
               <span className="ml-2 hidden sm:inline">Imprimir</span>
             </Button>
-            <StatusBadge value={currentRequest.status} />
+            <StatusBadge value={getDisplayStatus(currentRequest)} />
           </div>
         </div>
 
@@ -1111,37 +1370,81 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             </div>
             </div>
               )}
+
+              {/* Unidade de Despesa */}
+              {currentRequest.expenseUnit && (
+                <div className="flex items-start gap-3">
+                  <Building2 className="h-5 w-5 text-japhub-gray-medium shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Unidade de Despesa</p>
+                    <p className="text-sm font-semibold text-japhub-black">
+                      {currentRequest.expenseUnit.name || 'N/A'}
+                      {currentRequest.expenseUnit.code && (
+                        <span className="text-japhub-gray-medium ml-1">({currentRequest.expenseUnit.code})</span>
+                      )}
+                    </p>
+            </div>
+            </div>
+              )}
             </div>
             </div>
           </div>
 
-        {/* Informações do Fornecedor (se aplicável) */}
-        {(currentRequest.supplierName || currentRequest.supplierCnpj || currentRequest.documentNumber) && (
+        {/* Informações do Fornecedor ou RPA (se aplicável) */}
+        {(currentRequest.supplierName || currentRequest.supplierCnpj || currentRequest.documentNumber || currentRequest.physicalPersonName || currentRequest.cpf) && (
           <div className="rounded-xl border border-neutral-200 bg-white p-5">
-            <h3 className="mb-4 font-semibold text-japhub-black flex items-center gap-2">
-              <Building2 className="h-5 w-5 text-info-600" />
-              Fornecedor e Documentação
-            </h3>
-            <div className="grid gap-4 md:grid-cols-3">
-            {currentRequest.supplierName && (
-                <div>
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Fornecedor</p>
-                  <p className="text-sm font-semibold text-japhub-black">{currentRequest.supplierName}</p>
-              </div>
-            )}
-            {currentRequest.supplierCnpj && (
-                <div>
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">CNPJ</p>
-                  <p className="text-sm font-semibold text-japhub-black">{formatCNPJ(currentRequest.supplierCnpj)}</p>
-              </div>
-            )}
-            {currentRequest.documentNumber && (
-                <div>
-                  <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Número do Documento</p>
-                  <p className="text-sm font-semibold text-japhub-black">{currentRequest.documentNumber}</p>
-              </div>
-            )}
-            </div>
+            {(() => {
+              const itemNormalized = currentRequest.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+              const isRPA = itemNormalized.includes('RPA');
+              
+              return (
+                <>
+                  <h3 className="mb-4 font-semibold text-japhub-black flex items-center gap-2">
+                    <Building2 className="h-5 w-5 text-info-600" />
+                    {isRPA ? 'Dados do Autônomo (RPA)' : 'Fornecedor e Documentação'}
+                  </h3>
+                  <div className="grid gap-4 md:grid-cols-3">
+                    {isRPA ? (
+                      <>
+                        {currentRequest.physicalPersonName && (
+                          <div>
+                            <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Pessoa Física</p>
+                            <p className="text-sm font-semibold text-japhub-black">{currentRequest.physicalPersonName}</p>
+                          </div>
+                        )}
+                        {currentRequest.cpf && (
+                          <div>
+                            <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">CPF</p>
+                            <p className="text-sm font-semibold text-japhub-black">{formatCPF(currentRequest.cpf)}</p>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {currentRequest.supplierName && (
+                          <div>
+                            <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Fornecedor</p>
+                            <p className="text-sm font-semibold text-japhub-black">{currentRequest.supplierName}</p>
+                          </div>
+                        )}
+                        {currentRequest.supplierCnpj && (
+                          <div>
+                            <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">CNPJ</p>
+                            <p className="text-sm font-semibold text-japhub-black">{formatCNPJ(currentRequest.supplierCnpj)}</p>
+                          </div>
+                        )}
+                        {currentRequest.documentNumber && (
+                          <div>
+                            <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Número do Documento</p>
+                            <p className="text-sm font-semibold text-japhub-black">{currentRequest.documentNumber}</p>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </>
+              );
+            })()}
             
             {/* Status NF Lançada */}
             {currentRequest.invoiceLaunched !== undefined && (
@@ -1171,8 +1474,8 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 </div>
               </div>
             )}
-              </div>
-            )}
+          </div>
+        )}
 
         {/* Informações Complementares */}
         {(() => {
@@ -1181,10 +1484,9 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           const hasValidItem = !isBatchRequest && currentRequest.item && currentRequest.item.trim() !== '' && currentRequest.item !== '0';
           const hasValidCategory = !isBatchRequest && currentRequest.itemCategory && currentRequest.itemCategory.trim() !== '' && currentRequest.itemCategory !== '0';
           const hasValidCompany = !isBatchRequest && currentRequest.itemCompany && currentRequest.itemCompany.trim() !== '' && currentRequest.itemCompany !== '0';
-          const hasValidExpenseUnit = currentRequest.expenseUnit && currentRequest.expenseUnit.name && currentRequest.expenseUnit.name.trim() !== '' && currentRequest.expenseUnit.name !== '0';
           const hasSchedules = currentRequest.schedules && currentRequest.schedules.length > 0;
           
-          const hasAnyValidData = hasValidItem || hasValidCategory || hasValidCompany || hasValidExpenseUnit || hasSchedules;
+          const hasAnyValidData = hasValidItem || hasValidCategory || hasValidCompany || hasSchedules;
           
           if (!hasAnyValidData) return null;
           
@@ -1215,16 +1517,6 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                   <div>
                     <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Empresa</p>
                     <p className="text-sm font-semibold text-japhub-black">{currentRequest.itemCompany}</p>
-              </div>
-            )}
-                {hasValidExpenseUnit && currentRequest.expenseUnit && (
-                  <div>
-                    <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Unidade da Despesa</p>
-                    <p className="text-sm font-semibold text-japhub-black">
-                      {currentRequest.expenseUnit.name} {currentRequest.expenseUnit.code && currentRequest.expenseUnit.code.trim() !== '' && currentRequest.expenseUnit.code !== '0' && (
-                        <span className="text-japhub-gray-medium">({currentRequest.expenseUnit.code})</span>
-                      )}
-                    </p>
               </div>
             )}
                 {hasSchedules && currentRequest.schedules && currentRequest.schedules.length > 0 && (
@@ -1516,22 +1808,58 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                   {currentRequest.installments?.length || 0}
                 </span>
               </h3>
-              {/* Mostrar método de pagamento se houver */}
-              {currentRequest.paymentMethod && (
-                <span className="text-xs font-medium text-japhub-gray-medium">
-                  Pagamento via{' '}
-                  {currentRequest.paymentMethod === 'PIX' && 'PIX'}
-                  {currentRequest.paymentMethod === 'BOLETO' && 'BOLETO'}
-                  {currentRequest.paymentMethod === 'CARD' && 'CARTÃO'}
-                  {currentRequest.paymentMethod === 'TED' && 'TED'}
-                  {currentRequest.paymentMethod === 'TRANSFER' && 'TRANSFERÊNCIA'}
-                  {currentRequest.paymentMethod === 'TEF' && 'TEF'}
-                  {currentRequest.paymentMethod === 'ENCONTRO_DE_CONTAS' && 'ENCONTRO DE CONTAS'}
-                  {currentRequest.paymentMethod === 'ARQUIVO_BANCARIO' && 'ARQUIVO BANCÁRIO'}
-                  {currentRequest.paymentMethod === 'DINHEIRO' && 'DINHEIRO'}
-                  {currentRequest.paymentMethod === 'DINHEIRO_LOGISTICA' && 'DINHEIRO LOGÍSTICA'}
-                </span>
-              )}
+              <div className="flex items-center gap-3">
+                {/* Mostrar método de pagamento se houver */}
+                {currentRequest.paymentMethod && !isEditingDueDates && (
+                  <span className="text-xs font-medium text-japhub-gray-medium">
+                    Pagamento via{' '}
+                    {currentRequest.paymentMethod === 'PIX' && 'PIX'}
+                    {currentRequest.paymentMethod === 'BOLETO' && 'BOLETO'}
+                    {currentRequest.paymentMethod === 'CARD' && 'CARTÃO'}
+                    {currentRequest.paymentMethod === 'TED' && 'TED'}
+                    {currentRequest.paymentMethod === 'TRANSFER' && 'TRANSFERÊNCIA'}
+                    {currentRequest.paymentMethod === 'TEF' && 'TEF'}
+                    {currentRequest.paymentMethod === 'ENCONTRO_DE_CONTAS' && 'ENCONTRO DE CONTAS'}
+                    {currentRequest.paymentMethod === 'ARQUIVO_BANCARIO' && 'ARQUIVO BANCÁRIO'}
+                    {currentRequest.paymentMethod === 'DINHEIRO' && 'DINHEIRO'}
+                    {currentRequest.paymentMethod === 'DINHEIRO_LOGISTICA' && 'DINHEIRO LOGÍSTICA'}
+                  </span>
+                )}
+                {/* Botões de edição */}
+                {!isEditingDueDates && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleStartEditingDueDates}
+                    disabled={!currentRequest.installments || currentRequest.installments.length === 0}
+                  >
+                    <Edit className="h-4 w-4" />
+                    Editar vencimentos
+                  </Button>
+                )}
+                {isEditingDueDates && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleCancelEditingDueDates}
+                      disabled={isSavingDueDates}
+                    >
+                      <X className="h-4 w-4" />
+                      Cancelar
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={handleSaveDueDates}
+                      disabled={isSavingDueDates}
+                    >
+                      <Save className="h-4 w-4" />
+                      {isSavingDueDates ? 'Salvando...' : 'Salvar'}
+                    </Button>
+                  </div>
+                )}
+              </div>
             </div>
             <div className="overflow-x-auto rounded-lg border border-neutral-200">
               <table className="min-w-full divide-y divide-neutral-200">
@@ -1559,6 +1887,9 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     const isPaid = !!inst.paidAt;
                     const dueDate = inst.dueDate ? new Date(inst.dueDate) : null;
                     const isOverdue = dueDate && dueDate < new Date() && !isPaid && inst.amount > 0;
+                    const canEdit = isEditingDueDates && !isPaid && inst.id; // Apenas parcelas não pagas podem ser editadas
+                    const editedDate = inst.id ? editedDueDates.get(inst.id) : undefined;
+                    
                     return (
                       <tr key={idx} className={isOverdue ? 'bg-red-50/50' : isPaid ? 'bg-success-50/30' : 'hover:bg-neutral-50/50 transition-colors'}>
                         <td className="px-4 py-3 text-sm font-medium text-japhub-black">
@@ -1576,17 +1907,33 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                         </td>
                         <td className={`px-4 py-3 text-sm ${isOverdue ? 'text-red-600 font-semibold' : 'text-japhub-black'}`}>
                           <div className="flex items-center gap-2">
-                            {inst.dueDate ? formatShortDate(inst.dueDate) : '—'}
-                            {isPaid ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-700">
-                                <Check className="h-3 w-3" />
-                                Paga
+                            {canEdit ? (
+                              <input
+                                type="date"
+                                value={editedDate || ''}
+                                onChange={(e) => inst.id && handleDueDateChange(inst.id, e.target.value)}
+                                className="rounded-lg border border-neutral-300 px-2 py-1 text-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                              />
+                            ) : (
+                              <>
+                                {inst.dueDate ? formatShortDate(inst.dueDate) : '—'}
+                                {isPaid ? (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-700">
+                                    <Check className="h-3 w-3" />
+                                    Paga
+                                  </span>
+                                ) : isOverdue ? (
+                                  <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+                                    Vencida
+                                  </span>
+                                ) : null}
+                              </>
+                            )}
+                            {isEditingDueDates && isPaid && (
+                              <span className="text-xs text-japhub-gray-medium italic">
+                                (paga)
                               </span>
-                            ) : isOverdue ? (
-                              <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
-                                Vencida
-                              </span>
-                            ) : null}
+                            )}
                           </div>
                         </td>
                         <td className="px-4 py-3 text-sm text-japhub-gray-medium">
@@ -1614,6 +1961,165 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             </div>
           </div>
         )}
+
+        {/* Seção de Guias de ISS - se aplicável */}
+        {(() => {
+          const issData = parseISSFromDescription(currentRequest.description || '');
+          if (!issData) return null;
+          
+          // Função para copiar linha digitável
+          const copyLinhaDigitavel = async (linha: string, guiaNum: number) => {
+            try {
+              await navigator.clipboard.writeText(linha);
+              toast.success(`Linha da guia ${guiaNum} copiada!`, { duration: 2000 });
+            } catch {
+              toast.error('Erro ao copiar');
+            }
+          };
+          
+          // Função para baixar anexo de uma guia específica
+          const handleDownloadGuiaAttachment = async (guiaIndex: number) => {
+            // Os anexos das guias estão na ordem em que foram adicionados
+            // Cada guia tem seu anexo correspondente pelo índice
+            if (allAttachments.length > guiaIndex) {
+              const file = allAttachments[guiaIndex];
+              if (file) {
+                setDownloadingFileId(file.id);
+                try {
+                  const blob = await filesApi.downloadFile(file.id);
+                  const url = window.URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = file.originalName || file.filename || 'arquivo';
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  window.URL.revokeObjectURL(url);
+                  toast.success('Download iniciado!');
+                } catch (error) {
+                  toast.error('Erro ao baixar arquivo');
+                } finally {
+                  setDownloadingFileId(null);
+                }
+              }
+            } else {
+              toast.error('Anexo não encontrado para esta guia');
+            }
+          };
+          
+          return (
+            <div className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50 p-6">
+              <div className="mb-5 flex items-center justify-between">
+                <h3 className="font-semibold text-amber-900 flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm">
+                    <Receipt className="h-5 w-5" />
+                  </div>
+                  <span className="text-lg">{issData.tipoISS}</span>
+                  {issData.pessoaTipo && (
+                    <span className="ml-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700 border border-amber-200">
+                      {issData.pessoaTipo}
+                    </span>
+                  )}
+                </h3>
+                <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
+                  {issData.guias.length} {issData.guias.length === 1 ? 'guia' : 'guias'}
+                </span>
+              </div>
+              
+              {/* Tabela de Guias */}
+              <div className="overflow-hidden rounded-lg border border-amber-200 bg-white">
+                <table className="w-full text-sm">
+                  <thead className="bg-amber-100 border-b border-amber-200">
+                    <tr>
+                      <th className="px-4 py-3 text-left font-semibold text-amber-900">#</th>
+                      <th className="px-4 py-3 text-left font-semibold text-amber-900">Competência</th>
+                      <th className="px-4 py-3 text-right font-semibold text-amber-900">Valor</th>
+                      <th className="px-4 py-3 text-left font-semibold text-amber-900">Vencimento</th>
+                      {issData.guias.some(g => g.unidade) && (
+                        <th className="px-4 py-3 text-left font-semibold text-amber-900">Unidade</th>
+                      )}
+                      <th className="px-4 py-3 text-center font-semibold text-amber-900">Linha Digitável</th>
+                      <th className="px-4 py-3 text-center font-semibold text-amber-900">Anexo</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-amber-100">
+                    {issData.guias.map((guia, index) => {
+                      const hasAttachment = allAttachments.length > index;
+                      const attachment = hasAttachment ? allAttachments[index] : null;
+                      const isDownloading = !!(attachment && downloadingFileId === attachment.id);
+                      
+                      return (
+                        <tr key={guia.numero} className="hover:bg-amber-50 transition-colors">
+                          <td className="px-4 py-3 font-semibold text-amber-700">{guia.numero}</td>
+                          <td className="px-4 py-3 font-medium text-neutral-800">{guia.competencia}</td>
+                          <td className="px-4 py-3 text-right font-bold text-neutral-900">{guia.valor}</td>
+                          <td className="px-4 py-3 text-neutral-700">{guia.vencimento}</td>
+                          {issData.guias.some(g => g.unidade) && (
+                            <td className="px-4 py-3 text-neutral-700">{guia.unidade || '—'}</td>
+                          )}
+                          <td className="px-4 py-3 text-center">
+                            {guia.linhaDigitavel ? (
+                              <button
+                                onClick={() => copyLinhaDigitavel(guia.linhaDigitavel!, guia.numero)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-100 text-amber-700 hover:bg-amber-200 transition-colors text-xs font-medium"
+                                title={`Copiar: ${guia.linhaDigitavel}`}
+                              >
+                                <Clipboard className="h-3.5 w-3.5" />
+                                Copiar
+                              </button>
+                            ) : (
+                              <span className="text-neutral-400">—</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-center">
+                            {hasAttachment ? (
+                              <button
+                                onClick={() => handleDownloadGuiaAttachment(index)}
+                                disabled={isDownloading}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-info-100 text-info-700 hover:bg-info-200 transition-colors text-xs font-medium disabled:opacity-50"
+                                title={attachment?.originalName || 'Baixar anexo'}
+                              >
+                                {isDownloading ? (
+                                  <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-info-300 border-t-info-600" />
+                                ) : (
+                                  <Download className="h-3.5 w-3.5" />
+                                )}
+                                {attachment?.mimeType === 'application/pdf' ? 'PDF' : 'Baixar'}
+                              </button>
+                            ) : (
+                              <span className="text-neutral-400 text-xs">Sem anexo</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot className="bg-amber-100 border-t border-amber-200">
+                    <tr>
+                      <td colSpan={2} className="px-4 py-3 font-bold text-amber-900">Total</td>
+                      <td className="px-4 py-3 text-right font-bold text-amber-900">
+                        {formatCurrencyBRL(issData.guias.reduce((sum, g) => {
+                          const valor = parseFloat(g.valor.replace('R$', '').replace(/\./g, '').replace(',', '.').trim());
+                          return sum + (isNaN(valor) ? 0 : valor);
+                        }, 0))}
+                      </td>
+                      <td colSpan={issData.guias.some(g => g.unidade) ? 4 : 3}></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              
+              {/* Observações */}
+              {issData.observacoes && (
+                <div className="mt-4 p-3 bg-white rounded-lg border border-amber-200">
+                  <p className="text-sm text-neutral-700">
+                    <strong className="text-amber-900">Observações:</strong> {issData.observacoes}
+                  </p>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Seção de Anexos - Design Premium */}
         <div className="rounded-xl border border-neutral-200 bg-white p-6">
@@ -1737,42 +2243,84 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       </div>
                       
                       {/* Botões de Ação */}
-                      <div className="flex items-center gap-2">
-                        {isImage && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handlePreviewImage(file.id)}
-                            className="flex-1 border-info-200 text-info-700 hover:bg-info-50 hover:border-info-300"
-                          >
-                            <Eye className="h-4 w-4 mr-1.5" />
-                            Visualizar
-                          </Button>
-                        )}
-                        <Button
-                          variant={isImage ? "outline" : "primary"}
-                          size="sm"
-                          onClick={() => handleDownload(file.id, fileName)}
-                          disabled={isDownloading}
-                          className={`${isImage ? 'flex-1' : 'w-full'} ${
-                            isImage 
-                              ? 'border-info-200 text-info-700 hover:bg-info-50 hover:border-info-300' 
-                              : 'bg-info-600 hover:bg-info-700'
-                          }`}
-                        >
-                          {isDownloading ? (
-                            <>
-                              <div className="mr-1.5 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                              Baixando...
-                            </>
-                          ) : (
-                            <>
-                              <Download className="h-4 w-4 mr-1.5" />
-                              Baixar
-                            </>
+                      {confirmDeleteFileId === file.id ? (
+                        <div className="space-y-2">
+                          <p className="text-xs text-red-600 font-medium text-center">Excluir este anexo?</p>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setConfirmDeleteFileId(null)}
+                              disabled={deletingFileId === file.id}
+                              className="flex-1"
+                            >
+                              Cancelar
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleDeleteAttachment(file.id)}
+                              disabled={deletingFileId === file.id}
+                              className="flex-1 border-red-300 text-red-600 hover:bg-red-50 hover:border-red-400"
+                            >
+                              {deletingFileId === file.id ? (
+                                <div className="mr-1.5 h-4 w-4 animate-spin rounded-full border-2 border-red-400 border-t-transparent" />
+                              ) : (
+                                <Trash2 className="h-4 w-4 mr-1" />
+                              )}
+                              Excluir
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          {isImage && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handlePreviewImage(file.id)}
+                              className="flex-1 border-info-200 text-info-700 hover:bg-info-50 hover:border-info-300"
+                            >
+                              <Eye className="h-4 w-4 mr-1.5" />
+                              Visualizar
+                            </Button>
                           )}
-                        </Button>
-                      </div>
+                          <Button
+                            variant={isImage ? "outline" : "primary"}
+                            size="sm"
+                            onClick={() => handleDownload(file.id, fileName)}
+                            disabled={isDownloading}
+                            className={`${isImage ? 'flex-1' : 'flex-1'} ${
+                              isImage 
+                                ? 'border-info-200 text-info-700 hover:bg-info-50 hover:border-info-300' 
+                                : 'bg-info-600 hover:bg-info-700'
+                            }`}
+                          >
+                            {isDownloading ? (
+                              <>
+                                <div className="mr-1.5 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                                Baixando...
+                              </>
+                            ) : (
+                              <>
+                                <Download className="h-4 w-4 mr-1.5" />
+                                Baixar
+                              </>
+                            )}
+                          </Button>
+                          {canDeleteAttachments && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setConfirmDeleteFileId(file.id)}
+                              className="flex-shrink-0 border-red-200 text-red-500 hover:bg-red-50 hover:border-red-300 px-2.5"
+                              title="Excluir anexo"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      )}
                     </div>
                     
                     {/* Efeito de Hover */}

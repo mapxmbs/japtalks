@@ -21,6 +21,7 @@ import { ReportGenerator } from '../../../components/reports/ReportGenerator';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import { MetricCard } from '../../../components/ui/MetricCard';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
+import { getDisplayStatus } from '../../../utils/status';
 import { Button } from '../../../components/ui/Button';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import clsx from 'clsx';
@@ -930,7 +931,7 @@ export const CardExpensesPage = () => {
                                             <div className="flex-1 min-w-0">
                                               <div className="flex items-start gap-3 mb-2">
                                                 <div className="flex-shrink-0 mt-0.5">
-                                                  <StatusBadge value={request.status} />
+                                                  <StatusBadge value={getDisplayStatus(request)} />
                                                 </div>
                                                 <div className="flex-1 min-w-0">
                                                   <h5 className="font-semibold text-japhub-black mb-1">

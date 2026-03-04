@@ -67,6 +67,7 @@ interface CostCenterModalProps {
     priority?: number;
     metadata?: any;
   }) => void;
+  onRefresh?: () => void; // Callback para atualizar a lista após upload de planilha
 }
 
 export const CostCenterModal: React.FC<CostCenterModalProps> = ({
@@ -74,6 +75,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
   departments,
   onClose,
   onSave,
+  onRefresh,
 }) => {
   console.log('🎯 CostCenterModal renderizado!', { costCenter: costCenter?.id, isEditMode: !!costCenter });
   const [code, setCode] = useState('');
@@ -596,6 +598,11 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
         
         // Recarregar itens após upload
         await loadExpenseItems();
+        
+        // Notificar o pai para atualizar a lista de centros de custo (budgetTotal pode ter mudado)
+        if (onRefresh) {
+          onRefresh();
+        }
         
         const fileInput = document.getElementById('spreadsheet-file') as HTMLInputElement;
         if (fileInput) {

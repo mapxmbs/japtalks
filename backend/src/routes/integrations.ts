@@ -11,33 +11,50 @@ const router = Router();
 // GET /api/integrations/slack/status - Verificar se Slack já está autorizado
 router.get('/slack/status', authenticateToken, async (_req: Request, res: Response) => {
   try {
-    // Buscar primeira integração Slack com token válido
-    const slackIntegration = await prisma.formIntegration.findFirst({
-      where: {
-        type: 'slack'
-      }
+    // Verificar autorização global no SystemSetting (fonte principal)
+    const slackOAuth = await prisma.systemSetting.findUnique({
+      where: { key: 'slack_oauth' }
     });
 
-    if (!slackIntegration) {
-      return res.json({
-        success: true,
-        data: {
-          authorized: false,
-          teamId: null,
-          teamName: null
-        }
-      });
+    if (slackOAuth) {
+      const oauthData = slackOAuth.value as any;
+      if (oauthData.botToken && oauthData.teamId) {
+        return res.json({
+          success: true,
+          data: {
+            authorized: true,
+            teamId: oauthData.teamId,
+            teamName: oauthData.teamName || null
+          }
+        });
+      }
     }
 
-    const config = slackIntegration.config as any;
-    const isAuthorized = !!(config.botToken && config.teamId);
+    // Fallback: verificar em FormIntegrations existentes
+    const slackIntegration = await prisma.formIntegration.findFirst({
+      where: { type: 'slack' }
+    });
+
+    if (slackIntegration) {
+      const config = slackIntegration.config as any;
+      if (config.botToken && config.teamId) {
+        return res.json({
+          success: true,
+          data: {
+            authorized: true,
+            teamId: config.teamId,
+            teamName: config.teamName || null
+          }
+        });
+      }
+    }
 
     return res.json({
       success: true,
       data: {
-        authorized: isAuthorized,
-        teamId: config.teamId || null,
-        teamName: config.teamName || null
+        authorized: false,
+        teamId: null,
+        teamName: null
       }
     });
   } catch (error) {
@@ -131,35 +148,50 @@ router.post('/', authenticateToken, async (req: Request, res: Response) => {
       });
     }
 
-    // Se for integração Slack, verificar se já existe token para o workspace
+    // Se for integração Slack, buscar tokens globais do SystemSetting ou de integração existente
     let finalConfig = config;
     if (type === 'slack') {
-      // Buscar integração Slack existente com token válido
-      const existingSlackIntegration = await prisma.formIntegration.findFirst({
-        where: {
-          type: 'slack'
-        }
+      // Primeiro: tentar SystemSetting (fonte global)
+      const slackOAuth = await prisma.systemSetting.findUnique({
+        where: { key: 'slack_oauth' }
       });
 
-      if (existingSlackIntegration) {
-        const existingConfig = existingSlackIntegration.config as any;
-        // Se já tem token e teamId, reutilizar
-        if (existingConfig.botToken && existingConfig.teamId) {
+      if (slackOAuth) {
+        const oauthData = slackOAuth.value as any;
+        if (oauthData.botToken && oauthData.teamId) {
           finalConfig = {
             ...config,
-            botToken: existingConfig.botToken,
-            teamId: existingConfig.teamId,
-            teamName: existingConfig.teamName,
-            userId: existingConfig.userId,
-            botUserId: existingConfig.botUserId,
-            scope: existingConfig.scope,
-            refreshToken: existingConfig.refreshToken
+            botToken: oauthData.botToken,
+            teamId: oauthData.teamId,
+            teamName: oauthData.teamName,
+            userId: oauthData.userId,
+            botUserId: oauthData.botUserId,
+            scope: oauthData.scope,
+            refreshToken: oauthData.refreshToken
           };
-          
-          logger.info('Token Slack reutilizado de integração existente', {
-            formId,
-            teamId: existingConfig.teamId
-          });
+          logger.info('Token Slack reutilizado de SystemSetting (global)', { formId, teamId: oauthData.teamId });
+        }
+      } else {
+        // Fallback: buscar de integração existente
+        const existingSlackIntegration = await prisma.formIntegration.findFirst({
+          where: { type: 'slack' }
+        });
+
+        if (existingSlackIntegration) {
+          const existingConfig = existingSlackIntegration.config as any;
+          if (existingConfig.botToken && existingConfig.teamId) {
+            finalConfig = {
+              ...config,
+              botToken: existingConfig.botToken,
+              teamId: existingConfig.teamId,
+              teamName: existingConfig.teamName,
+              userId: existingConfig.userId,
+              botUserId: existingConfig.botUserId,
+              scope: existingConfig.scope,
+              refreshToken: existingConfig.refreshToken
+            };
+            logger.info('Token Slack reutilizado de integração existente', { formId, teamId: existingConfig.teamId });
+          }
         }
       }
     }
@@ -647,27 +679,98 @@ router.post('/:id/test', authenticateToken, async (req: Request, res: Response) 
 
       case 'google_drive':
       case 'google_sheets':
-      case 'google_calendar':
-        // Testar conexão Google Apps (verificar se tokens OAuth estão configurados)
-        const googleConfig = config as any;
-        if (!googleConfig.accessToken || !googleConfig.refreshToken) {
-          return sendResponse(400, {
-            success: false,
-            error: {
-              type: 'AUTH_ERROR',
-              message: 'Tokens OAuth do Google não configurados. É necessário autorizar a integração primeiro.',
-              userMessage: 'Tokens OAuth do Google não configurados. É necessário autorizar a integração primeiro.',
-              statusCode: 400
+        {
+          const googleConfig = config as any;
+          if (!googleConfig.accessToken || !googleConfig.refreshToken) {
+            return sendResponse(400, {
+              success: false,
+              error: {
+                type: 'AUTH_ERROR',
+                message: 'Tokens OAuth do Google não configurados. É necessário autorizar a integração primeiro.',
+                userMessage: 'Tokens OAuth do Google não configurados. É necessário autorizar a integração primeiro.',
+                statusCode: 400
+              }
+            });
+          }
+          return sendResponse(200, {
+            success: true,
+            data: {
+              message: 'Integração Google Apps configurada. Teste completo será feito na primeira execução.',
+              tested: true
             }
           });
         }
-        return sendResponse(200, {
-          success: true,
-          data: {
-            message: 'Integração Google Apps configurada. Teste completo será feito na primeira execução.',
-            tested: true
+
+      case 'google_calendar':
+        {
+          const calConfig = config as any;
+          if (calConfig.mode === 'user_calendar') {
+            try {
+              const { GoogleCalendarUserService } = await import('../services/integrations/googleCalendarUserService');
+              const userEmail = (req as any).user?.email;
+              if (!userEmail) {
+                return sendResponse(400, {
+                  success: false,
+                  error: {
+                    type: 'AUTH_ERROR',
+                    message: 'Email do usuário não disponível para teste.',
+                    userMessage: 'Email do usuário não disponível para teste.',
+                    statusCode: 400
+                  }
+                });
+              }
+              const testResult = await GoogleCalendarUserService.testConnection(userEmail);
+              if (!testResult.success) {
+                return sendResponse(400, {
+                  success: false,
+                  error: {
+                    type: 'CONNECTION_ERROR',
+                    message: `Falha no teste: ${testResult.error}`,
+                    userMessage: `Falha no teste de conexão com Google Calendar: ${testResult.error}`,
+                    statusCode: 400
+                  }
+                });
+              }
+              return sendResponse(200, {
+                success: true,
+                data: {
+                  message: 'Integração Google Calendar (calendário do respondente) testada com sucesso! Evento de teste criado e removido.',
+                  tested: true
+                }
+              });
+            } catch (calError: any) {
+              logger.error('Erro ao testar Google Calendar (user_calendar):', calError);
+              return sendResponse(400, {
+                success: false,
+                error: {
+                  type: 'TEST_ERROR',
+                  message: `Erro ao testar: ${calError.message || 'Erro desconhecido'}`,
+                  userMessage: `Erro ao testar Google Calendar: ${calError.message || 'Erro desconhecido'}`,
+                  statusCode: 400
+                }
+              });
+            }
+          } else {
+            if (!calConfig.accessToken || !calConfig.refreshToken) {
+              return sendResponse(400, {
+                success: false,
+                error: {
+                  type: 'AUTH_ERROR',
+                  message: 'Tokens OAuth do Google não configurados. É necessário autorizar a integração primeiro.',
+                  userMessage: 'Tokens OAuth do Google não configurados. É necessário autorizar a integração primeiro.',
+                  statusCode: 400
+                }
+              });
+            }
+            return sendResponse(200, {
+              success: true,
+              data: {
+                message: 'Integração Google Calendar (admin) configurada. Teste completo será feito na primeira execução.',
+                tested: true
+              }
+            });
           }
-        });
+        }
 
       default:
         return sendResponse(400, {

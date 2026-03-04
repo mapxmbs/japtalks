@@ -25,6 +25,7 @@ import costCentersRoutes from './routes/costCenters';
 import filesRoutes from './routes/files';
 import governanceRoutes from './routes/governance';
 import notificationsRoutes from './routes/notifications';
+import subscriptionsRoutes from './routes/subscriptions';
 import { integrationRoutes } from './routes/integrations';
 import { integrationOAuthRoutes } from './routes/integrations-oauth';
 import jotformRoutes from './routes/jotform';
@@ -42,6 +43,7 @@ import { groupRoutes } from './routes/groups';
 import { vehicleDriverRoutes } from './routes/vehicleDrivers';
 import { assignmentRoutes } from './routes/assignments';
 import { driverRoutes } from './routes/drivers';
+import { tableV2Routes } from './routes/tableV2';
 import { prisma } from './lib/prisma';
 
 // Carregar variáveis de ambiente
@@ -80,7 +82,7 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Table-Share-Token', 'X-JotForm-ApiKey', 'X-JotForm-Domain'],
   exposedHeaders: ['Authorization']
 }));
 
@@ -113,7 +115,7 @@ app.use('/api/public/', publicLimiter);
 app.options('*', (req, res) => {
   res.header('Access-Control-Allow-Origin', req.headers.origin || '*');
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, X-Table-Share-Token, X-JotForm-ApiKey, X-JotForm-Domain');
   res.header('Access-Control-Allow-Credentials', 'true');
   res.sendStatus(200);
 });
@@ -203,6 +205,7 @@ app.use('/api/cost-centers', costCentersRoutes); // Cost Centers
 app.use('/api/files', filesRoutes); // File Uploads
 app.use('/api/governance', governanceRoutes); // Governance & Audit
 app.use('/api/notifications', notificationsRoutes); // Notifications
+app.use('/api/subscriptions', subscriptionsRoutes); // Gestão de Assinaturas
 app.use('/api/integrations', integrationRoutes); // Form Integrations
 app.use('/api/integrations/oauth', integrationOAuthRoutes); // Integration OAuth
 app.use('/api/jotform', jotformRoutes); // JotForm Migration
@@ -211,8 +214,8 @@ app.use('/api/maintenances', maintenanceRoutes); // JapLog / JapFleet - Manuten�
 app.use('/api/fuel-entries', fuelRoutes); // JapFleet - Abastecimentos / Veloe
 app.use('/api/vehicle-locations', locationRoutes); // JapFleet - Mapa / localizações
 app.use('/api/preventive-plans', preventiveRoutes); // JapFleet - Planos preventivos
-  app.use('/api/preventive-services', preventiveServicesRoutes); // JapFleet - Catálogo de serviços
-  app.use('/api/preventive-rules', preventiveRulesRoutes); // JapFleet - Regras gerais
+app.use('/api/preventive-services', preventiveServicesRoutes); // JapFleet - Catálogo de serviços
+app.use('/api/preventive-rules', preventiveRulesRoutes); // JapFleet - Regras gerais
 app.use('/api/vehicle-check-ins', checkInRoutes); // JapFleet Mobile - Check-ins
 app.use('/api/checklist', checklistRoutes); // JapFleet - Checklist de inspeção
 app.use('/api/checklist-templates', checklistTemplateRoutes);
@@ -220,6 +223,9 @@ app.use('/api/groups', groupRoutes);
 app.use('/api/vehicle-drivers', vehicleDriverRoutes);
 app.use('/api/checklist-assignments', assignmentRoutes);
 app.use('/api/drivers', driverRoutes);
+app.use('/api/v2', tableV2Routes); // Tabela V2
+
+// Rota de health check
 app.get('/api/health', (_req, res) => {
   res.json({ 
     status: 'OK', 

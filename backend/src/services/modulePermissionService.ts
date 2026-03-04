@@ -1,9 +1,10 @@
+import type { ModulePermission, Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { logger } from '../utils/logger';
 
 // Cache simples em memória para permissões (pode ser substituído por Redis em produção)
 const permissionCache = new Map<string, { data: any; timestamp: number }>();
-const CACHE_TTL = 5 * 60 * 1000; // 5 minutos
+const CACHE_TTL = 1 * 60 * 1000; // 1 minuto — após admin alterar permissões, o usuário vê a mudança ao recarregar em até 1 min
 
 // Limpar cache expirado periodicamente
 setInterval(() => {
@@ -31,7 +32,11 @@ export interface ModulePermissionData {
   canAccessAccountsPayable?: boolean;
   canAccessAccountsPaid?: boolean;
   canAccessCardExpenses?: boolean;
+  canAccessSubscriptions?: boolean;
+  canViewAllSubscriptions?: boolean;
   departmentIds?: string[];
+  allowedSectors?: string[]; // Setores permitidos para ver assinaturas (legado)
+  allowedDepartmentIds?: string[]; // IDs dos departamentos que pode ver nas assinaturas
 }
 
 export class ModulePermissionService {
@@ -441,6 +446,98 @@ export class ModulePermissionService {
   }
 
   /**
+   * Obter setores permitidos para o usuário ver assinaturas
+   * Se retornar array vazio [], significa que pode ver todos os setores
+   * Se retornar array com setores, só pode ver esses setores específicos
+   */
+  static async getAllowedSectors(
+    userId: string,
+    moduleName: 'japfinance' | 'jappay',
+    permission?: any,
+    userRole?: string
+  ): Promise<string[]> {
+    try {
+      // Se é admin e não tem permissão explícita, pode ver todos (retorna [])
+      if (userRole === 'admin' && !permission) {
+        return [];
+      }
+
+      const permissionData = permission || await this.getUserModulePermissions(userId, moduleName);
+      
+      // Se é admin, pode ver todos
+      if (userRole === 'admin') {
+        return [];
+      }
+
+      // Se tem allowedSectors configurado, usar apenas esses
+      const allowedSectors = permissionData?.allowedSectors ?? [];
+      
+      // Se está vazio, significa que pode ver todos (mas vamos retornar [] para indicar isso)
+      return allowedSectors;
+    } catch (error: any) {
+      logger.error('Erro ao buscar setores permitidos:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Retorna os IDs de departamentos cujas assinaturas o usuário pode ver.
+   * - Admin ou canViewAllSubscriptions: retorna 'all' (sem filtro).
+   * - Caso contrário: departamentos onde é gestor + departamentos onde é membro + allowedDepartmentIds.
+   */
+  static async getAllowedDepartmentIdsForSubscriptions(
+    userId: string,
+    moduleName: 'japfinance' | 'jappay',
+    permission?: ModulePermission | null,
+    userRole?: string
+  ): Promise<'all' | string[]> {
+    try {
+      if (userRole === 'admin') return 'all';
+      const perm = permission ?? (await this.getUserModulePermissions(userId, moduleName));
+      if (perm?.canViewAllSubscriptions) return 'all';
+
+      const managed = await prisma.department.findMany({
+        where: { managerId: userId },
+        select: { id: true },
+      });
+      const member = await prisma.departmentUser.findMany({
+        where: { userId },
+        select: { departmentId: true },
+      });
+      // Ler departamentos extras da permissão (camelCase do Prisma ou snake_case do DB)
+      const rawExtra = (perm as Record<string, unknown>)['allowedDepartmentIds']
+        ?? (perm as Record<string, unknown>)['allowed_department_ids']
+        ?? [];
+      const extra = Array.isArray(rawExtra)
+        ? (rawExtra as unknown[]).filter((id): id is string => typeof id === 'string' && id.length > 0)
+        : [];
+      // Incluir também departmentIds da permissão (Departamentos Permitidos do JAPPay) para assinaturas
+      const permDeptIds = Array.isArray((perm as Record<string, unknown>)['departmentIds'])
+        ? ((perm as Record<string, unknown>)['departmentIds'] as unknown[]).filter((id): id is string => typeof id === 'string' && id.length > 0)
+        : [];
+      const ids = [
+        ...managed.map((d) => d.id),
+        ...member.map((m) => m.departmentId),
+        ...extra,
+        ...permDeptIds,
+      ];
+      const unique = [...new Set(ids)];
+      logger.info('Departamentos permitidos para assinaturas', {
+        userId,
+        managed: managed.length,
+        member: member.length,
+        extraAllowedDepts: extra.length,
+        permDepartmentIds: permDeptIds.length,
+        totalUnique: unique.length,
+      });
+      return unique;
+    } catch (error: any) {
+      logger.error('Erro ao buscar departamentos permitidos para assinaturas:', error);
+      return [];
+    }
+  }
+
+  /**
    * Verificar se usuário pode acessar Dashboard
    */
   static async canAccessDashboard(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
@@ -636,8 +733,12 @@ export class ModulePermissionService {
         canAccessAccountsPayable: data.canAccessAccountsPayable ?? false,
         canAccessAccountsPaid: data.canAccessAccountsPaid ?? false,
         canAccessCardExpenses: data.canAccessCardExpenses ?? false,
+        canAccessSubscriptions: data.canAccessSubscriptions ?? false,
+        canViewAllSubscriptions: data.canViewAllSubscriptions ?? false,
         departmentIds: data.departmentIds ?? [],
-      },
+        allowedSectors: data.allowedSectors ?? [],
+        allowedDepartmentIds: data.allowedDepartmentIds ?? [],
+      } as unknown as Prisma.ModulePermissionUpdateInput,
       create: {
         userId: data.userId,
         moduleName: data.moduleName,
@@ -653,8 +754,12 @@ export class ModulePermissionService {
         canAccessAccountsPayable: data.canAccessAccountsPayable ?? false,
         canAccessAccountsPaid: data.canAccessAccountsPaid ?? false,
         canAccessCardExpenses: data.canAccessCardExpenses ?? false,
+        canAccessSubscriptions: data.canAccessSubscriptions ?? false,
+        canViewAllSubscriptions: data.canViewAllSubscriptions ?? false,
         departmentIds: data.departmentIds ?? [],
-      },
+        allowedSectors: data.allowedSectors ?? [],
+        allowedDepartmentIds: data.allowedDepartmentIds ?? [],
+      } as unknown as Prisma.ModulePermissionUncheckedCreateInput,
     });
 
     // Invalidar cache NOVAMENTE após atualizar (garantir que está limpo)
@@ -680,6 +785,21 @@ export class ModulePermissionService {
     });
 
     return permission;
+  }
+
+  /**
+   * Obter permissões de um usuário para todos os módulos (japfinance e jappay)
+   * Útil quando o frontend precisa das permissões em uma única chamada
+   */
+  static async getUsersModulePermissions(userId: string): Promise<{
+    japfinance: ModulePermission | null;
+    jappay: ModulePermission | null;
+  }> {
+    const [japfinance, jappay] = await Promise.all([
+      this.getUserModulePermissions(userId, 'japfinance'),
+      this.getUserModulePermissions(userId, 'jappay'),
+    ]);
+    return { japfinance, jappay };
   }
 
   /**
@@ -711,19 +831,28 @@ export class ModulePermissionService {
   }
 
   /**
-   * Deletar permissão de módulo
+   * Deletar permissão de módulo.
+   * Se o registro não existir (P2025), não lança erro — permite idempotência.
    */
-  static async deleteModulePermission(userId: string, moduleName: 'japfinance' | 'jappay') {
-    await prisma.modulePermission.delete({
-      where: {
-        userId_moduleName: {
-          userId,
-          moduleName,
+  static async deleteModulePermission(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<{ deleted: boolean }> {
+    try {
+      await prisma.modulePermission.delete({
+        where: {
+          userId_moduleName: {
+            userId,
+            moduleName,
+          },
         },
-      },
-    });
-
-    logger.info('Permissão de módulo deletada', { userId, moduleName });
+      });
+      logger.info('Permissão de módulo deletada', { userId, moduleName });
+      return { deleted: true };
+    } catch (error: any) {
+      if (error?.code === 'P2025') {
+        logger.info('Permissão já estava ausente (P2025)', { userId, moduleName });
+        return { deleted: false };
+      }
+      throw error;
+    }
   }
 
   /**
@@ -764,7 +893,11 @@ export class ModulePermissionService {
         canAccessAccountsPayable: false,
         canAccessAccountsPaid: false,
         canAccessCardExpenses: false,
+        canAccessSubscriptions: false,
+        canViewAllSubscriptions: false,
         departmentIds: [],
+        allowedSectors: [],
+        allowedDepartmentIds: [],
       });
 
       logger.info('✅ Permissão padrão do JAPPAY criada para novo usuário', {
@@ -823,7 +956,11 @@ export class ModulePermissionService {
         canAccessAccountsPayable: false,
         canAccessAccountsPaid: false,
         canAccessCardExpenses: false,
+        canAccessSubscriptions: false,
+        canViewAllSubscriptions: false,
         departmentIds: [],
+        allowedSectors: [],
+        allowedDepartmentIds: [],
       });
 
       logger.info('✅ Permissão padrão do JAPFINANCE criada para novo usuário', {

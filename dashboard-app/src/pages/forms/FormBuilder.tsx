@@ -1,16 +1,36 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { FormBuilder as FormBuilderComponent } from '../../components/forms/FormBuilder';
 import { Form } from '../../types/form';
 import { LoadingSpinner } from '@japhub/shared';
 import { formService } from '../../services/formService';
+import toast from 'react-hot-toast';
 
 export const FormBuilder: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [form, setForm] = useState<Form | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [initialTab, setInitialTab] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    const authorized = searchParams.get('integration_authorized');
+    const integrationError = searchParams.get('integration_error');
+
+    if (authorized) {
+      toast.success(`Integração ${authorized === 'slack' ? 'Slack' : authorized} autorizada com sucesso!`);
+      setInitialTab('integrations');
+      searchParams.delete('integration_authorized');
+      setSearchParams(searchParams, { replace: true });
+    } else if (integrationError) {
+      toast.error(`Erro na autorização: ${integrationError}`);
+      setInitialTab('integrations');
+      searchParams.delete('integration_error');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, []);
 
   // Carregar dados do formulário se for edição
   useEffect(() => {
@@ -75,6 +95,7 @@ export const FormBuilder: React.FC = () => {
         initialForm={form || undefined}
         onSave={handleSave}
         onBack={handleBack}
+        initialTab={initialTab as any}
       />
     </div>
   );

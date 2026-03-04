@@ -1,5 +1,11 @@
 import { sharedApiClient } from './sharedApiClient';
 
+export interface JotFormLabel {
+  id: string;
+  name: string;
+  color?: string;
+}
+
 export interface JotFormForm {
   id: string;
   title: string;
@@ -8,6 +14,7 @@ export interface JotFormForm {
   updatedAt: string;
   url: string;
   count?: number;
+  labels?: JotFormLabel[];
 }
 
 export interface JotFormFormDetails {
@@ -36,6 +43,14 @@ export interface BatchImportResult {
   };
 }
 
+export interface ImportOptions {
+  importIntegrations?: boolean;
+  importConditionalLogic?: boolean;
+  importAsPublished?: boolean;
+  labelName?: string;
+  labelColor?: string;
+}
+
 class JotFormService {
   /**
    * Testar conexão com a API do JotForm
@@ -58,13 +73,11 @@ class JotFormService {
    */
   async getForms(apiKey: string, customDomain?: string, signal?: AbortSignal): Promise<JotFormForm[]> {
     try {
-      const params = new URLSearchParams({ apiKey });
-      if (customDomain) {
-        params.append('customDomain', customDomain);
-      }
+      const headers: Record<string, string> = { 'X-JotForm-ApiKey': apiKey };
+      if (customDomain) headers['X-JotForm-Domain'] = customDomain;
       const response = await sharedApiClient.get<JotFormForm[]>(
-        `/jotform/forms?${params.toString()}`,
-        signal ? { signal } : {}
+        '/jotform/forms',
+        { headers, ...(signal ? { signal } : {}) }
       );
       return response || [];
     } catch (error: any) {
@@ -81,13 +94,11 @@ class JotFormService {
    */
   async getFormDetails(formId: string, apiKey: string, customDomain?: string, signal?: AbortSignal): Promise<JotFormFormDetails> {
     try {
-      const params = new URLSearchParams({ apiKey });
-      if (customDomain) {
-        params.append('customDomain', customDomain);
-      }
+      const headers: Record<string, string> = { 'X-JotForm-ApiKey': apiKey };
+      if (customDomain) headers['X-JotForm-Domain'] = customDomain;
       const response = await sharedApiClient.get<JotFormFormDetails>(
-        `/jotform/forms/${formId}?${params.toString()}`,
-        signal ? { signal } : {}
+        `/jotform/forms/${formId}`,
+        { headers, ...(signal ? { signal } : {}) }
       );
       return response;
     } catch (error: any) {
@@ -102,11 +113,11 @@ class JotFormService {
   /**
    * Importar um formulário específico do JotForm
    */
-  async importForm(formId: string, apiKey: string, customDomain?: string, signal?: AbortSignal): Promise<ImportResult> {
+  async importForm(formId: string, apiKey: string, customDomain?: string, signal?: AbortSignal, options?: ImportOptions): Promise<ImportResult> {
     try {
       const response = await sharedApiClient.post<{ form: any; integrations: any[]; warnings: string[]; errors: string[] }>(
         `/jotform/import/${formId}`,
-        { apiKey, customDomain },
+        { apiKey, customDomain, options },
         signal ? { signal } : {}
       );
       return {

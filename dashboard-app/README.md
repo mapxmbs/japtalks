@@ -104,12 +104,12 @@ dashboard-app/
 
 ---
 
-## 📚 Documentação Completa
+## Documentacao
 
-Para documentação técnica detalhada, consulte:
-- **[Documentação Técnica](../../docs/applications/dashboard-app.md)**
-- **[API Reference](../../docs/api-reference/)**
-- **[Arquitetura](../../docs/architecture/)**
+Para documentacao tecnica detalhada, consulte:
+- [Frontend Overview](../../docs/frontend/overview.md)
+- [Arquitetura](../../docs/architecture/overview.md)
+- [Backend](../../docs/backend/overview.md)
 
 ---
 
