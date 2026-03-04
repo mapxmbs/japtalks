@@ -49,7 +49,7 @@ async function callImportApi(
   const form = new FormData();
   form.append('file', file);
   const token = getToken();
-  const url = `${apiUrl()}/api/vehicle-import/${type}${dryRun ? '?dryRun=true' : ''}`;
+  const url = apiUrl.build(`/api/vehicle-import/${type}${dryRun ? '?dryRun=true' : ''}`);
   const res = await fetch(url, {
     method: 'POST',
     headers: token ? { Authorization: `Bearer ${token}` } : {},

@@ -76,12 +76,31 @@ export function FilterBar({
   }, []);
 
   useEffect(() => {
-    const periodEmpty = !period.from && !period.to;
-    if (periodEmpty && (defaultPreset === 'custom' || !isInitialMount.current)) {
-      setActivePreset('custom');
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
     }
-    isInitialMount.current = false;
-  }, [period.from, period.to, defaultPreset]);
+    const periodEmpty = !period.from && !period.to;
+    if (periodEmpty) {
+      // Pai limpou os filtros → voltar ao preset padrão e reaplicar datas
+      setActivePreset(defaultPreset);
+      if (defaultPreset !== 'custom') {
+        const dates = getPresetDates(defaultPreset);
+        onPeriodChange(dates.from, dates.to);
+      }
+      return;
+    }
+    // Verificar se o período atual corresponde a um preset conhecido
+    for (const { key } of PRESETS) {
+      const d = getPresetDates(key);
+      if (d.from === period.from && d.to === period.to) {
+        setActivePreset(key);
+        return;
+      }
+    }
+    setActivePreset('custom');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [period.from, period.to]);
 
   function handlePresetClick(key: PeriodPreset) {
     setActivePreset(key);

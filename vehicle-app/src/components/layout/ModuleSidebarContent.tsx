@@ -71,7 +71,7 @@ export const ModuleSidebarContent = ({
   const ToggleIcon = isCollapsed ? ChevronRight : ChevronLeft;
 
   return (
-    <div className="flex h-full flex-col overflow-hidden">
+    <div className="flex h-full flex-col overflow-x-hidden">
       {/* Toggle button — desktop only */}
       <button
         onClick={onToggleCollapse}

@@ -116,7 +116,7 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
   return (
     <div
       ref={ref}
-      className="absolute bottom-full left-0 z-[200] mb-2 w-72 rounded-xl border border-neutral-200 bg-white shadow-xl overflow-hidden"
+      className="absolute bottom-full left-0 z-[200] mb-2 w-72 rounded-xl border border-neutral-200 bg-white shadow-xl overflow-y-auto max-h-[min(80vh,520px)]"
     >
       {/* User info header */}
       <div className="flex items-center gap-3 px-4 py-3 border-b border-neutral-100 bg-neutral-50">
