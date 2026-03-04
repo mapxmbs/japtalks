@@ -13,7 +13,7 @@ interface ModuleSidebarProps {
 export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const sidebarData = useModuleSidebar();
+  const sidebarData = useModuleSidebar({ userId: user?.id, userRole: (user as any)?.role });
   const location = useLocation();
 
   useEffect(() => {

@@ -46,6 +46,7 @@ import { assignmentRoutes } from './routes/assignments';
 import { driverRoutes } from './routes/drivers';
 import { tableV2Routes } from './routes/tableV2';
 import { vehicleImportRoutes } from './routes/vehicleImport';
+import { vehiclePermissionsRoutes } from './routes/vehiclePermissions';
 import { prisma } from './lib/prisma';
 
 // Carregar variáveis de ambiente
@@ -228,6 +229,7 @@ app.use('/api/checklist-assignments', assignmentRoutes);
 app.use('/api/drivers', driverRoutes);
 app.use('/api/v2', tableV2Routes); // Tabela V2
 app.use('/api/vehicle-import', vehicleImportRoutes); // Import de planilhas Excel
+app.use('/api/vehicle-permissions', vehiclePermissionsRoutes); // JapFleet - Permissões do módulo
 
 // Rota de health check
 app.get('/api/health', (_req, res) => {

@@ -1,0 +1,90 @@
+import { useState, useEffect, useCallback } from 'react';
+import { apiUrl, getToken } from '@japhub/shared';
+
+export interface VehiclePermissionData {
+  userId: string;
+  vehicleProfile: string | null;
+  canViewFleet: boolean;
+  canEditFleet: boolean;
+  canViewMaintenance: boolean;
+  canManageMaintenance: boolean;
+  canViewFuel: boolean;
+  canManageFuel: boolean;
+  canViewReports: boolean;
+  canAccessChecklist: boolean;
+  canViewAllChecklists: boolean;
+  canManageChecklist: boolean;
+  canAccessMap: boolean;
+  canManageSettings: boolean;
+}
+
+const FULL_ACCESS: Omit<VehiclePermissionData, 'userId' | 'vehicleProfile'> = {
+  canViewFleet: true,
+  canEditFleet: true,
+  canViewMaintenance: true,
+  canManageMaintenance: true,
+  canViewFuel: true,
+  canManageFuel: true,
+  canViewReports: true,
+  canAccessChecklist: true,
+  canViewAllChecklists: true,
+  canManageChecklist: true,
+  canAccessMap: true,
+  canManageSettings: true,
+};
+
+let cachedPerms: VehiclePermissionData | null = null;
+let cacheExpiry = 0;
+const CACHE_TTL_MS = 2 * 60 * 1000; // 2 minutes
+
+export const useVehiclePermissions = (userId?: string, userRole?: string) => {
+  const [permissions, setPermissions] = useState<VehiclePermissionData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const isAdmin = userRole === 'admin' || userRole === 'superadmin';
+
+  const fetch = useCallback(async () => {
+    if (isAdmin) {
+      setPermissions({ userId: userId ?? '', vehicleProfile: 'admin', ...FULL_ACCESS });
+      setLoading(false);
+      return;
+    }
+
+    const now = Date.now();
+    if (cachedPerms && now < cacheExpiry && cachedPerms.userId === userId) {
+      setPermissions(cachedPerms);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const token = getToken();
+      const res = await window.fetch(apiUrl.build('/api/vehicle-permissions/me'), {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error('fetch error');
+      const json = await res.json() as { success: boolean; data: VehiclePermissionData };
+      cachedPerms = json.data;
+      cacheExpiry = Date.now() + CACHE_TTL_MS;
+      setPermissions(json.data);
+    } catch {
+      // Fail-open: if request fails, grant full access to avoid blocking users
+      setPermissions({ userId: userId ?? '', vehicleProfile: 'gestor', ...FULL_ACCESS });
+    } finally {
+      setLoading(false);
+    }
+  }, [userId, isAdmin]);
+
+  useEffect(() => {
+    fetch();
+  }, [fetch]);
+
+  const invalidate = useCallback(() => {
+    cachedPerms = null;
+    cacheExpiry = 0;
+    setLoading(true);
+    fetch();
+  }, [fetch]);
+
+  return { permissions, loading, invalidate };
+};

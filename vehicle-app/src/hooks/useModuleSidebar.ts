@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useVehiclePermissions, type VehiclePermissionData } from './useVehiclePermissions';
 
 export interface Module {
   id: string;
@@ -14,22 +15,50 @@ export interface Module {
   hasAccess?: boolean;
 }
 
+/** Map each JapFleet route to the permission flag that controls access */
+const ROUTE_PERMISSION_MAP: Record<string, keyof VehiclePermissionData | null> = {
+  '/japfleet': null,                   // always visible
+  '/japfleet/fleet': 'canViewFleet',
+  '/japfleet/maintenance': 'canViewMaintenance',
+  '/japfleet/preventive': 'canViewMaintenance',
+  '/japfleet/fuel': 'canViewFuel',
+  '/japfleet/map': 'canAccessMap',
+  '/japfleet/checklist': 'canAccessChecklist',
+  '/japfleet/reports': 'canViewReports',
+  '/japfleet/permissions': 'canManageSettings',
+};
+
+const BASE_JAPFLEET_ROUTES: Module['routes'] = [
+  { to: '/japfleet', label: 'Resumo', description: 'Visão geral da frota e manutenções' },
+  { to: '/japfleet/fleet', label: 'Frota de Veículos', description: 'Gerenciar caminhões e status' },
+  { to: '/japfleet/maintenance', label: 'Manutenções', description: 'Controle e histórico de manutenção' },
+  { to: '/japfleet/preventive', label: 'Próximas revisões', description: 'Planos preventivos e alertas' },
+  { to: '/japfleet/fuel', label: 'Combustível', description: 'Abastecimentos e Veloe Go' },
+  { to: '/japfleet/map', label: 'Mapa', description: 'Localização dos veículos' },
+  { to: '/japfleet/checklist', label: 'Checklist', description: 'Inspeções e verificações' },
+  { to: '/japfleet/reports', label: 'Relatórios', description: 'Financeiros e custos da frota' },
+  { to: '/japfleet/permissions', label: 'Permissões', description: 'Gerenciar acessos da equipe' },
+];
+
+function applyPermissions(
+  routes: Module['routes'],
+  perms: VehiclePermissionData | null,
+): Module['routes'] {
+  if (!perms) return routes.map((r) => ({ ...r, hasAccess: true }));
+  return routes.map((r) => {
+    const flagKey = ROUTE_PERMISSION_MAP[r.to];
+    if (flagKey === null || flagKey === undefined) return { ...r, hasAccess: true };
+    return { ...r, hasAccess: Boolean(perms[flagKey]) };
+  });
+}
+
 const MODULES: Module[] = [
   {
     id: 'japfleet',
     label: 'JapFleet',
     enabled: true,
     hasAccess: true,
-    routes: [
-      { to: '/japfleet', label: 'Resumo', description: 'Visão geral da frota e manutenções', hasAccess: true },
-      { to: '/japfleet/fleet', label: 'Frota de Veículos', description: 'Gerenciar caminhões e status', hasAccess: true },
-      { to: '/japfleet/maintenance', label: 'Manutenções', description: 'Controle e histórico de manutenção', hasAccess: true },
-      { to: '/japfleet/preventive', label: 'Próximas revisões', description: 'Planos preventivos e alertas', hasAccess: true },
-      { to: '/japfleet/fuel', label: 'Combustível', description: 'Abastecimentos e Veloe Go', hasAccess: true },
-      { to: '/japfleet/map', label: 'Mapa', description: 'Localização dos veículos', hasAccess: true },
-      { to: '/japfleet/checklist', label: 'Checklist', description: 'Inspeções e verificações', hasAccess: true },
-      { to: '/japfleet/reports', label: 'Relatórios', description: 'Financeiros e custos da frota', hasAccess: true },
-    ],
+    routes: BASE_JAPFLEET_ROUTES,
   },
   {
     id: 'japdistribution',
@@ -54,8 +83,14 @@ const MODULES: Module[] = [
   },
 ];
 
-export const useModuleSidebar = () => {
+interface UseModuleSidebarOptions {
+  userId?: string;
+  userRole?: string;
+}
+
+export const useModuleSidebar = (opts: UseModuleSidebarOptions = {}) => {
   const location = useLocation();
+  const { permissions, loading: permsLoading } = useVehiclePermissions(opts.userId, opts.userRole);
 
   const getActiveModule = (): string | null => {
     if (location.pathname.startsWith('/japfleet')) return 'japfleet';
@@ -77,11 +112,15 @@ export const useModuleSidebar = () => {
 
   const filteredRoutes = useMemo(() => {
     if (!currentModule) return [];
-    return currentModule.routes.map((r) => ({ ...r, hasAccess: r.hasAccess !== false }));
-  }, [currentModule]);
+    const withPerms = applyPermissions(currentModule.routes, permissions);
+    // Filter out routes with no access unless we're still loading (show all while loading)
+    return permsLoading ? withPerms : withPerms.filter((r) => r.hasAccess !== false);
+  }, [currentModule, permissions, permsLoading]);
 
-  const getModuleRoutes = (module: Module) =>
-    module.routes.map((r) => ({ ...r, hasAccess: r.hasAccess !== false }));
+  const getModuleRoutes = (module: Module) => {
+    const withPerms = applyPermissions(module.routes, permissions);
+    return permsLoading ? withPerms : withPerms.filter((r) => r.hasAccess !== false);
+  };
 
   return {
     activeModule,
@@ -90,6 +129,6 @@ export const useModuleSidebar = () => {
     filteredRoutes,
     getFirstAvailableRoute,
     getModuleRoutes,
-    isLoading: false,
+    isLoading: permsLoading,
   };
 };

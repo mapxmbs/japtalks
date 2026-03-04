@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { FileText, Car, Package, Ship, Truck, Wrench, Fuel, MapPin, ClipboardList, BarChart2 } from 'lucide-react';
+import { FileText, Car, Truck, Wrench, Fuel, MapPin, ClipboardList, BarChart2, ShieldCheck } from 'lucide-react';
 import clsx from 'clsx';
 import type { Module } from '../../hooks/useModuleSidebar';
 
@@ -15,6 +15,7 @@ const ROUTE_ICONS: Record<string, IconComponent> = {
   '/japfleet/map': MapPin as IconComponent,
   '/japfleet/checklist': ClipboardList as IconComponent,
   '/japfleet/reports': BarChart2 as IconComponent,
+  '/japfleet/permissions': ShieldCheck as IconComponent,
 };
 
 interface SingleModuleViewProps {

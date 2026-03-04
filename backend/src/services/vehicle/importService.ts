@@ -211,7 +211,7 @@ export async function importVehicles(
         plate: row.plate,
         brand: row.brand,
         model: row.model,
-        ...(row.year && { year: row.year }),
+        year: row.year ?? new Date().getFullYear(),
         ...(row.color && { color: row.color }),
         ...(row.fuelType && { fuelType: row.fuelType }),
         ...(row.currentMileage != null && { currentMileage: row.currentMileage }),

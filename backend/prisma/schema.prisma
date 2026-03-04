@@ -69,6 +69,7 @@ model User {
   tableAccess                FormTableAccess[]         @relation("UserTableAccess")
   tableAccessCreated         FormTableAccess[]         @relation("TableAccessCreator")
   tableShareLinksCreated     FormTableShareLink[]      @relation("TableShareLinkCreator")
+  vehiclePermission          VehicleModulePermission?
 
   @@map("users")
 }
@@ -347,6 +348,30 @@ model ModulePermission {
   @@index([userId])
   @@index([moduleName])
   @@map("module_permissions")
+}
+
+model VehicleModulePermission {
+  id                   String   @id @default(uuid())
+  userId               String   @unique @map("user_id")
+  vehicleProfile       String?  @map("vehicle_profile") // "motorista"|"mecanico"|"gestor"|"admin"
+  canViewFleet         Boolean  @default(false) @map("can_view_fleet")
+  canEditFleet         Boolean  @default(false) @map("can_edit_fleet")
+  canViewMaintenance   Boolean  @default(false) @map("can_view_maintenance")
+  canManageMaintenance Boolean  @default(false) @map("can_manage_maintenance")
+  canViewFuel          Boolean  @default(false) @map("can_view_fuel")
+  canManageFuel        Boolean  @default(false) @map("can_manage_fuel")
+  canViewReports       Boolean  @default(false) @map("can_view_reports")
+  canAccessChecklist   Boolean  @default(true)  @map("can_access_checklist")
+  canViewAllChecklists Boolean  @default(false) @map("can_view_all_checklists")
+  canManageChecklist   Boolean  @default(false) @map("can_manage_checklist")
+  canAccessMap         Boolean  @default(false) @map("can_access_map")
+  canManageSettings    Boolean  @default(false) @map("can_manage_settings")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt      @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("vehicle_module_permissions")
 }
 
 enum PaymentRequestType {

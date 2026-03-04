@@ -50,7 +50,7 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
   // Fetch current Slack status on mount
   useEffect(() => {
     const token = getToken();
-    fetch(`${apiUrl()}/api/slack-org/me`, {
+    fetch(apiUrl.build('/api/slack-org/me'), {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
       .then((r) => r.json())
@@ -72,7 +72,7 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
     setSlackTogglingLoading(true);
     try {
       const token = getToken();
-      const res = await fetch(`${apiUrl()}/api/slack-org/me/notify`, {
+      const res = await fetch(apiUrl.build('/api/slack-org/me/notify'), {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',

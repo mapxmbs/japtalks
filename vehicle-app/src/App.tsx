@@ -18,6 +18,7 @@ const JapFleetMapPage = lazy(() => import('./pages/JapFleetMapPage').then((m) =>
 const JapFleetChecklistPage = lazy(() => import('./pages/JapFleetChecklistPage').then((m) => ({ default: m.JapFleetChecklistPage })));
 const JapFleetChecklistDetailPage = lazy(() => import('./pages/JapFleetChecklistDetailPage').then((m) => ({ default: m.JapFleetChecklistDetailPage })));
 const JapFleetReportsPage = lazy(() => import('./pages/JapFleetReportsPage').then((m) => ({ default: m.JapFleetReportsPage })));
+const VehiclePermissionsAdminPage = lazy(() => import('./pages/VehiclePermissionsAdminPage').then((m) => ({ default: m.VehiclePermissionsAdminPage })));
 
 const ScrollToTop = () => {
   const { pathname } = useLocation();
@@ -74,6 +75,7 @@ const App = () => {
                 <Route path="/japfleet/checklist" element={<JapFleetChecklistPage />} />
                 <Route path="/japfleet/checklist/:id" element={<JapFleetChecklistDetailPage />} />
                 <Route path="/japfleet/reports" element={<JapFleetReportsPage />} />
+                <Route path="/japfleet/permissions" element={<VehiclePermissionsAdminPage />} />
                 <Route path="/japdistribution" element={<ComingSoonPage />} />
                 <Route path="/japdock" element={<ComingSoonPage />} />
                 <Route path="/japload" element={<ComingSoonPage />} />
