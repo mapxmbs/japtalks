@@ -20,8 +20,8 @@ interface ImportResult {
   skipped: number;
   errors: Array<{ row: number; reason: string }>;
   preview?: ParsedRow[];
-  // fleet-specific extras (preserved for display)
   _vehiclesImported?: number;
+  _isFleet?: boolean;
 }
 
 interface FleetApiResult {
@@ -77,6 +77,7 @@ async function callImportApi(
       imported: fleet.maintenancesImported,
       skipped: fleet.vehiclesSkipped,
       _vehiclesImported: fleet.vehiclesImported,
+      _isFleet: true,
       errors: fleet.errors.map((e) => ({ row: e.row, reason: `[${e.sheet}] ${e.reason}` })),
       preview: fleet.preview?.map((p, i) => ({
         rowIndex: i + 1,
@@ -146,14 +147,15 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
     }
   };
 
+  const isFleet = type === 'fleet' || preview?._isFleet === true || result?._isFleet === true;
   const previewRows = preview?.preview?.slice(0, 10) ?? [];
-  const previewCols = type === 'fleet' ? ['Aba', 'Placa', 'Modelo', 'Manut.'] : columns;
+  const previewCols = isFleet ? ['Aba', 'Placa', 'Modelo', 'Manut.'] : columns;
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title={`Importar ${label} via Planilha`}
+      title={`Importar ${isFleet && type !== 'fleet' ? 'Frota (veículos + manutenções)' : label} via Planilha`}
       size="lg"
     >
       <div className="space-y-5">
@@ -242,7 +244,7 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
             <div className="flex flex-wrap gap-3">
               <div className="flex items-center gap-1.5 text-sm text-green-700 bg-green-50 rounded-lg px-3 py-2">
                 <CheckCircle className="h-4 w-4" />
-                {type === 'fleet' ? (
+                {isFleet ? (
                   <span><strong>{preview.imported}</strong> manutenções / <strong>{preview._vehiclesImported ?? 0}</strong> veículos</span>
                 ) : (
                   <span><strong>{preview.imported}</strong> para importar</span>
@@ -326,8 +328,8 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
                 onClick={handleConfirm}
                 disabled={loading || preview.imported === 0}
               >
-                {loading ? 'Importando...' : type === 'fleet'
-                  ? `Confirmar e importar ${preview.imported} manutenção(ões)`
+                {loading ? 'Importando...' : isFleet
+                  ? `Confirmar e importar ${preview.imported} manutenção(ões) / ${preview._vehiclesImported ?? 0} veículo(s)`
                   : `Confirmar e importar ${preview.imported} registro(s)`}
               </Button>
             </div>
@@ -346,13 +348,13 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
               <div className="text-center">
                 <p className="text-lg font-semibold text-neutral-900">
                   {result.imported > 0
-                    ? type === 'fleet'
+                    ? isFleet
                       ? `${result.imported} manutenção(ões) importada(s)!`
                       : `${result.imported} registro(s) importado(s)!`
                     : 'Nenhum registro importado'}
                 </p>
                 <p className="text-sm text-neutral-500 mt-1">
-                  {type === 'fleet' && result._vehiclesImported != null && `${result._vehiclesImported} veículo(s) criado(s). `}
+                  {isFleet && result._vehiclesImported != null && `${result._vehiclesImported} veículo(s) criado(s). `}
                   {result.skipped > 0 && `${result.skipped} veículo(s) já existiam. `}
                   {result.errors.length > 0 && `${result.errors.length} com erro.`}
                 </p>
