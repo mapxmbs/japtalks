@@ -304,13 +304,29 @@ if (process.env['NODE_ENV'] === 'development') {
 }
 
 
+// ── Cron: checklist due-date reminders (roda a cada 6h) ──────────────────────
+const CHECKLIST_CRON_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6h
+async function runChecklistCron() {
+  try {
+    const { ChecklistNotificationService } = await import(
+      './services/vehicle/checklistNotificationService'
+    );
+    await Promise.all([
+      ChecklistNotificationService.checkApproachingDueDates(),
+      ChecklistNotificationService.checkAndMarkOverdue(),
+    ]);
+  } catch (err) {
+    logger.warn('checklistCron: erro ao rodar cron de checklist:', err);
+  }
+}
+
 // Inicializar servidor
 async function startServer() {
   try {
     // Conectar com banco de dados (Supabase via Prisma)
     await prisma.$connect();
     logger.info('✅ Conectado ao Supabase via Prisma');
-    
+
     // Verificar se o bucket de arquivos existe no Supabase Storage
     try {
       const { ensureBucketExists } = await import('./lib/supabase');
@@ -318,7 +334,12 @@ async function startServer() {
     } catch (error) {
       logger.warn('⚠️ Não foi possível verificar bucket do Supabase Storage:', error);
     }
-    
+
+    // Iniciar cron de notificações de checklist
+    setInterval(runChecklistCron, CHECKLIST_CRON_INTERVAL_MS);
+    runChecklistCron().catch(() => {}); // primeira execução ao iniciar
+    logger.info('⏰ Cron de checklist iniciado (intervalo: 6h)');
+
     // Iniciar servidor
     const FRONTEND_URL = process.env['FRONTEND_URL'] || 'http://localhost:3000';
     const API_URL = process.env['API_URL'] || `http://localhost:${PORT}`;

@@ -180,8 +180,29 @@ export class ChecklistService {
       include: {
         vehicle: { select: { id: true, plate: true, brand: true, model: true } },
         user: { select: { id: true, name: true } },
+        assignment: { select: { createdById: true } },
       },
     });
+    // Notificar revisor (criador da designação) que a inspeção aguarda revisão
+    try {
+      const updatedWithAssignment = updated as InspectionForMapping & {
+        vehicle?: { plate?: string };
+        user?: { name?: string };
+        assignment?: { createdById?: string | null } | null;
+      };
+      const reviewerUserId = updatedWithAssignment.assignment?.createdById;
+      if (reviewerUserId) {
+        const { ChecklistNotificationService } = await import('./checklistNotificationService');
+        await ChecklistNotificationService.notifyInspectionPendingReview({
+          inspectionId: id,
+          reviewerUserId,
+          vehiclePlate: updatedWithAssignment.vehicle?.plate,
+          performedByName: updatedWithAssignment.user?.name,
+        });
+      }
+    } catch (_err) {
+      // ignore notification errors
+    }
     return mapInspectionToExecution(updated as InspectionForMapping);
   }
 
