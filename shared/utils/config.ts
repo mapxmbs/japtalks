@@ -304,10 +304,12 @@ export const apiUrl = {
     alertsDelete: (id: string) => apiUrl.build(`/vehicles/alerts/${id}`),
     get: (id: string) => apiUrl.build(`/vehicles/${id}`),
     locationLink: (id: string) => apiUrl.build(`/vehicles/${id}/location-link`),
+    profilePhoto: (id: string) => apiUrl.build(`/vehicles/${id}/profile-photo`),
     create: () => apiUrl.build('/vehicles'),
     update: (id: string) => apiUrl.build(`/vehicles/${id}`),
     updateMileage: (id: string) => apiUrl.build(`/vehicles/${id}/mileage`),
     delete: (id: string) => apiUrl.build(`/vehicles/${id}`),
+    reportsStats: (params?: string) => apiUrl.build('/vehicles/stats/reports' + (params ? `?${params}` : '')),
   },
   maintenances: {
     list: (params?: string) => apiUrl.build('/maintenances' + (params ? `?${params}` : '')),
@@ -318,6 +320,8 @@ export const apiUrl = {
     create: () => apiUrl.build('/maintenances'),
     update: (id: string) => apiUrl.build(`/maintenances/${id}`),
     delete: (id: string) => apiUrl.build(`/maintenances/${id}`),
+    approve: (id: string) => apiUrl.build(`/maintenances/${id}/approve`),
+    reject: (id: string) => apiUrl.build(`/maintenances/${id}/reject`),
     warranties: {
       list: (maintenanceId: string) => apiUrl.build(`/maintenances/${maintenanceId}/warranties`),
       active: (vehicleId?: string) => apiUrl.build('/maintenances/warranties/active' + (vehicleId ? `?vehicleId=${vehicleId}` : '')),
@@ -328,7 +332,9 @@ export const apiUrl = {
   fuelEntries: {
     list: (params?: string) => apiUrl.build('/fuel-entries' + (params ? `?${params}` : '')),
     stats: (vehicleId?: string) => apiUrl.build('/fuel-entries/stats' + (vehicleId ? `?vehicleId=${vehicleId}` : '')),
+    monthlyByVehicle: () => apiUrl.build('/fuel-entries/monthly-by-vehicle'),
     create: () => apiUrl.build('/fuel-entries'),
+    delete: (id: string) => apiUrl.build(`/fuel-entries/${id}`),
     veloeConfigured: () => apiUrl.build('/fuel-entries/veloe/configured'),
     veloeSync: () => apiUrl.build('/fuel-entries/veloe/sync'),
   },
@@ -362,6 +368,18 @@ export const apiUrl = {
     create: (vehicleId: string) => apiUrl.build(`/vehicle-check-ins/${vehicleId}`),
   },
 
+  checklists: {
+    sections: () => apiUrl.build('/checklist/sections'),
+    sectionItems: (sectionId: string) => apiUrl.build(`/checklist/sections/${sectionId}/items`),
+    item: (itemId: string) => apiUrl.build(`/checklist/items/${itemId}`),
+    section: (sectionId: string) => apiUrl.build(`/checklist/sections/${sectionId}`),
+    executions: (params?: string) => apiUrl.build('/checklist/executions' + (params ? `?${params}` : '')),
+    execution: (id: string) => apiUrl.build(`/checklist/executions/${id}`),
+    executionDraft: () => apiUrl.build('/checklist/executions/draft'),
+    executionComplete: (id: string) => apiUrl.build(`/checklist/executions/${id}/complete`),
+    executionCreateMaintenance: (id: string) => apiUrl.build(`/checklist/executions/${id}/create-maintenance`),
+  },
+
   /**
    * URLs de anexos (files) - manutenções, etc.
    */
@@ -369,6 +387,7 @@ export const apiUrl = {
     upload: () => apiUrl.build('/files/upload'),
     listByMaintenance: (maintenanceId: string) => apiUrl.build(`/files/maintenance/${maintenanceId}`),
     listByVehicle: (vehicleId: string) => apiUrl.build(`/files/vehicle/${vehicleId}`),
+    listByFuelEntry: (fuelEntryId: string) => apiUrl.build(`/files/fuel-entry/${fuelEntryId}`),
     download: (id: string) => apiUrl.build(`/files/${id}/download`),
     signedUrl: (id: string) => apiUrl.build(`/files/${id}/signed-url`),
     delete: (id: string) => apiUrl.build(`/files/${id}`),
