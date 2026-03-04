@@ -55,7 +55,11 @@ model User {
   maintenancesPerformed      Maintenance[]             @relation("MaintenancePerformedBy")
   vehicleCheckIns           VehicleCheckIn[]          @relation("CheckInUser")
   vehicleInspections        VehicleInspection[]       @relation("InspectionUser")
+  vehicleInspectionsReviewed VehicleInspection[]      @relation("InspectionReviewer")
   vehicleAlertsResolved     VehicleAlert[]            @relation("VehicleAlertResolver")
+  checklistTemplatesCreated ChecklistTemplate[]      @relation("ChecklistTemplateCreator")
+  checklistAssignmentsCreated ChecklistAssignment[]   @relation("ChecklistAssignmentCreator")
+  checklistAssignmentsAssignedTo ChecklistAssignment[] @relation("ChecklistAssignmentAssignedTo")
 
   @@map("users")
 }
@@ -175,6 +179,7 @@ model File {
   size              BigInt
   path              String
   uploadedBy        String   @map("uploaded_by")
+  label             String?  // Legenda da foto (ex.: "Frente", "Pneu dianteiro") para inspeções
   formSubmissionId  String?  @map("form_submission_id")
   paymentRequestId  String?  @map("payment_request_id")
   paymentScheduleId   String?  @map("payment_schedule_id")
@@ -192,6 +197,7 @@ model File {
   vehicle                    Vehicle?          @relation("VehicleFiles", fields: [vehicleId], references: [id], onDelete: Cascade)
   vehicleInspection          VehicleInspection? @relation("InspectionFiles", fields: [vehicleInspectionId], references: [id], onDelete: Cascade)
   costCenterItemsSpreadsheet CostCenter?       @relation("CostCenterItemsSpreadsheet")
+  vehicleProfilePhoto        Vehicle?          @relation("VehicleProfilePhoto")
 
   @@map("files")
 }
@@ -891,6 +897,7 @@ model Vehicle {
   veloeCardBalance    Decimal?  @map("veloe_card_balance") @db.Decimal(14, 2) // Saldo atual (cache)
   veloeCardStatus     String?   @map("veloe_card_status") // ATIVO | BLOQUEADO | CANCELADO
   veloeLinkedAt       DateTime? @map("veloe_linked_at") // Data de vínculo com Veloe
+  profilePhotoId     String?   @unique @map("profile_photo_id") // Foto de perfil do veículo (File.id)
   createdAt           DateTime  @default(now()) @map("created_at")
   updatedAt           DateTime  @updatedAt @map("updated_at")
 
@@ -903,7 +910,13 @@ model Vehicle {
   checkIns          VehicleCheckIn[]
   inspections       VehicleInspection[]
   vehicleFiles      File[]            @relation("VehicleFiles")
+  profilePhoto      File?             @relation("VehicleProfilePhoto", fields: [profilePhotoId], references: [id], onDelete: SetNull)
   alerts            VehicleAlert[]
+  state             String?
+  city              String?
+  region            String?
+  vehicleGroups     VehicleGroup[]
+  vehicleDrivers    VehicleDriver[]
 
   @@index([plate])
   @@index([departmentId])
@@ -1161,23 +1174,213 @@ model VehicleCheckIn {
   @@map("vehicle_check_ins")
 }
 
-// JapFleet Mobile: Inspeção com fotos (condição do veículo)
-model VehicleInspection {
-  id          String   @id @default(uuid())
-  vehicleId   String   @map("vehicle_id")
-  userId      String   @map("user_id")
-  inspectedAt DateTime @default(now()) @map("inspected_at")
-  checkInId   String?  @unique @map("check_in_id")
-  notes       String?
-  createdAt   DateTime @default(now()) @map("created_at")
+// JapFleet: Motoristas (tabela criada em migration_add_drivers)
+model Driver {
+  id        String   @id @default(uuid())
+  name      String
+  document  String?
+  phone     String?
+  userId    String?  @unique @map("user_id")
+  state     String?
+  city      String?
+  region    String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
-  vehicle     Vehicle         @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
-  user        User            @relation("InspectionUser", fields: [userId], references: [id])
-  attachments File[]          @relation("InspectionFiles")
-  checkIn     VehicleCheckIn? @relation(fields: [checkInId], references: [id])
+  driverGroups   DriverGroup[]
+  vehicleDrivers VehicleDriver[]
+
+  @@map("drivers")
+}
+
+enum GroupType {
+  DRIVER
+  REGION
+  VEHICLE_TYPE
+  CUSTOM
+}
+
+enum InspectionReviewStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum ChecklistAssignmentStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  OVERDUE
+}
+
+model ChecklistTemplate {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdById String?  @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  createdBy   User?                 @relation("ChecklistTemplateCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  sections    ChecklistSection[]
+  assignments ChecklistAssignment[]
+  inspections VehicleInspection[]
+
+  @@map("checklist_templates")
+}
+
+model ChecklistGroup {
+  id        String   @id @default(uuid())
+  name      String
+  type      GroupType @default(CUSTOM)
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  vehicleGroups    VehicleGroup[]
+  driverGroups     DriverGroup[]
+  sectionsResponsible ChecklistSection[] @relation("SectionResponsibleGroup")
+  assignments      ChecklistAssignment[]
+
+  @@map("checklist_groups")
+}
+
+model VehicleGroup {
+  id        String   @id @default(uuid())
+  groupId   String   @map("group_id")
+  vehicleId String   @map("vehicle_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  group   ChecklistGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  vehicle Vehicle        @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, vehicleId])
+  @@map("vehicle_groups")
+}
+
+model DriverGroup {
+  id        String   @id @default(uuid())
+  groupId   String   @map("group_id")
+  driverId  String   @map("driver_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  group  ChecklistGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  driver Driver         @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, driverId])
+  @@map("driver_groups")
+}
+
+model VehicleDriver {
+  id        String   @id @default(uuid())
+  vehicleId String   @map("vehicle_id")
+  driverId  String   @map("driver_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@unique([vehicleId, driverId])
+  @@map("vehicle_drivers")
+}
+
+model ChecklistAssignment {
+  id           String                 @id @default(uuid())
+  templateId   String                 @map("template_id")
+  assignedToId String?                @map("assigned_to_id")
+  groupId      String?                @map("group_id")
+  dueDate      DateTime?              @map("due_date")
+  status       ChecklistAssignmentStatus @default(PENDING)
+  createdById  String?                @map("created_by_id")
+  createdAt    DateTime               @default(now()) @map("created_at")
+  updatedAt    DateTime               @updatedAt @map("updated_at")
+
+  template   ChecklistTemplate  @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  assignedTo User?              @relation("ChecklistAssignmentAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  group      ChecklistGroup?    @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  createdBy  User?             @relation("ChecklistAssignmentCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  inspections VehicleInspection[]
+
+  @@map("checklist_assignments")
+}
+
+// JapFleet: Checklist de inspeção (template)
+model ChecklistSection {
+  id                  String   @id @default(uuid())
+  name                String
+  order               Int      @default(0)
+  isDefault           Boolean  @default(false) @map("is_default")
+  templateId          String?  @map("template_id")
+  responsibleGroupId  String?  @map("responsible_group_id")
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  template         ChecklistTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  responsibleGroup ChecklistGroup?    @relation("SectionResponsibleGroup", fields: [responsibleGroupId], references: [id], onDelete: SetNull)
+  items            ChecklistTemplateItem[]
+
+  @@map("checklist_sections")
+}
+
+model ChecklistTemplateItem {
+  id            String   @id @default(uuid())
+  sectionId     String   @map("section_id")
+  name          String
+  order         Int      @default(0)
+  requiresPhoto Boolean  @default(false) @map("requires_photo")
+  isRequired    Boolean  @default(false) @map("is_required")
+  isDefault     Boolean  @default(false) @map("is_default")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  section ChecklistSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@index([sectionId])
+  @@map("checklist_template_items")
+}
+
+// JapFleet Mobile: Inspeção com fotos (condição do veículo) / Checklist execution
+enum InspectionStatus {
+  DRAFT
+  COMPLETED
+}
+
+model VehicleInspection {
+  id              String                  @id @default(uuid())
+  vehicleId       String                  @map("vehicle_id")
+  userId          String                  @map("user_id")
+  inspectedAt     DateTime                @default(now()) @map("inspected_at")
+  checkInId       String?                 @unique @map("check_in_id")
+  notes           String?
+  status          InspectionStatus?       // DRAFT | COMPLETED para checklist
+  score           Decimal?                @db.Decimal(5, 2) // 0-100
+  durationSeconds Int?                    @map("duration_seconds")
+  signatureFileId String?                 @map("signature_file_id")
+  finalNotes      String?                  @map("final_notes")
+  stepsData       Json?                    @map("steps_data") // { items: [], requiredPhotos: {} }
+  completedAt     DateTime?               @map("completed_at")
+  templateId      String?                 @map("template_id")
+  assignmentId    String?                  @map("assignment_id")
+  reviewStatus    InspectionReviewStatus?  @default(PENDING_REVIEW) @map("review_status")
+  reviewedById    String?                 @map("reviewed_by_id")
+  reviewedAt      DateTime?               @map("reviewed_at")
+  reviewNotes     String?                  @map("review_notes")
+  createdAt       DateTime                @default(now()) @map("created_at")
+
+  vehicle     Vehicle             @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  user        User                @relation("InspectionUser", fields: [userId], references: [id])
+  template    ChecklistTemplate?  @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  assignment  ChecklistAssignment? @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+  reviewedBy  User?               @relation("InspectionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  attachments File[]              @relation("InspectionFiles")
+  checkIn     VehicleCheckIn?     @relation(fields: [checkInId], references: [id])
 
   @@index([vehicleId])
   @@index([userId])
   @@index([inspectedAt])
+  @@index([status])
+  @@index([templateId])
+  @@index([assignmentId])
+  @@index([reviewStatus])
   @@map("vehicle_inspections")
 }
