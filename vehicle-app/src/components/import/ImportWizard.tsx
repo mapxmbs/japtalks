@@ -5,7 +5,7 @@ import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { apiUrl, getToken } from '@japhub/shared';
 
-export type ImportType = 'vehicles' | 'fuel' | 'maintenances';
+export type ImportType = 'vehicles' | 'fuel' | 'maintenances' | 'fleet';
 
 interface ParsedRow {
   rowIndex: number;
@@ -33,12 +33,14 @@ const TYPE_LABELS: Record<ImportType, string> = {
   vehicles: 'Veículos',
   fuel: 'Abastecimentos',
   maintenances: 'Manutenções',
+  fleet: 'Frota (veículos + manutenções)',
 };
 
 const TYPE_COLUMNS: Record<ImportType, string[]> = {
   vehicles: ['Placa', 'Marca', 'Modelo', 'Ano', 'Cor'],
   fuel: ['Placa', 'Data', 'Litros', 'Valor', 'Posto'],
   maintenances: ['Placa', 'Tipo', 'Data', 'Valor', 'Fornecedor'],
+  fleet: ['Placa', 'Modelo', 'Data', 'Fornecedor', 'Tipo', 'Valor'],
 };
 
 async function callImportApi(

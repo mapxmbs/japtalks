@@ -6,7 +6,9 @@ import {
   importVehicles,
   importFuelEntries,
   importMaintenances,
+  importFleet,
 } from '../services/vehicle/importService';
+import { extractMaintenanceFromInvoice } from '../services/vehicle/invoiceExtractionService';
 
 const router = Router();
 
@@ -22,6 +24,19 @@ const upload = multer({
       cb(null, true);
     } else {
       cb(new Error('Apenas arquivos Excel (.xlsx, .xls) são aceitos'));
+    }
+  },
+});
+
+const invoiceUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 20 * 1024 * 1024 }, // 20MB
+  fileFilter: (_req, file, cb) => {
+    const allowed = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+    if (allowed.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Apenas PDF ou imagens (JPG, PNG, WebP) são aceitos'));
     }
   },
 });
@@ -70,6 +85,37 @@ router.post('/maintenances', upload.single('file'), async (req, res: Response) =
   } catch (err) {
     logger.error('vehicleImport/maintenances:', err);
     return res.status(400).json({ success: false, message: (err as Error).message || 'Erro ao processar planilha' });
+  }
+});
+
+// POST /api/vehicle-import/fleet?dryRun=true
+// Importa planilha FROTA (multi-sheet): veículos + histórico de manutenções
+router.post('/fleet', upload.single('file'), async (req, res: Response) => {
+  try {
+    if (!req.file?.buffer) {
+      return res.status(400).json({ success: false, message: 'Arquivo não enviado' });
+    }
+    const dryRun = req.query['dryRun'] === 'true';
+    const result = await importFleet(req.file.buffer, dryRun);
+    return res.json({ success: true, data: result, dryRun });
+  } catch (err) {
+    logger.error('vehicleImport/fleet:', err);
+    return res.status(400).json({ success: false, message: (err as Error).message || 'Erro ao processar planilha' });
+  }
+});
+
+// POST /api/vehicle-import/maintenance-from-invoice
+// Extrai dados de nota fiscal (PDF/imagem) — NÃO cria a manutenção
+router.post('/maintenance-from-invoice', invoiceUpload.single('file'), async (req, res: Response) => {
+  try {
+    if (!req.file?.buffer) {
+      return res.status(400).json({ success: false, message: 'Arquivo não enviado' });
+    }
+    const data = await extractMaintenanceFromInvoice(req.file.buffer, req.file.mimetype);
+    return res.json({ success: true, data });
+  } catch (err) {
+    logger.error('vehicleImport/maintenance-from-invoice:', err);
+    return res.status(400).json({ success: false, message: (err as Error).message || 'Erro ao processar nota fiscal' });
   }
 });
 

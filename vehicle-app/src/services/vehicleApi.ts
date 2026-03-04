@@ -542,6 +542,24 @@ export const vehicleApi = {
     }));
   },
 
+  async extractMaintenanceFromInvoice(file: File): Promise<import('../types/vehicle').ExtractedMaintenanceData> {
+    const token = getToken();
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch(apiUrl.build('/api/vehicle-import/maintenance-from-invoice'), {
+      method: 'POST',
+      headers: { Authorization: token ? `Bearer ${token}` : '' },
+      body: formData,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error((err as { message?: string }).message || 'Erro ao processar nota fiscal');
+    }
+    const json = await res.json();
+    if (!json.success) throw new Error('Resposta inválida');
+    return json.data as import('../types/vehicle').ExtractedMaintenanceData;
+  },
+
   async uploadMaintenanceFile(maintenanceId: string, file: File): Promise<{ id: string; originalName: string; size: number }> {
     const token = getToken();
     const formData = new FormData();

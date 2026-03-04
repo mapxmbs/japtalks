@@ -374,3 +374,22 @@ export interface ChecklistExecution {
   performedByUser?: { id: string; name: string }
   attachments?: ChecklistExecutionAttachment[]
 }
+
+
+export interface ExtractedInvoiceItem {
+  name: string
+  quantity: number
+  unitPrice: number
+  itemType: 'part' | 'service'
+}
+
+export interface ExtractedMaintenanceData {
+  serviceProvider?: string
+  serviceProviderCnpj?: string
+  completedDate?: string // YYYY-MM-DD
+  totalCost?: number
+  laborCost?: number
+  description?: string
+  maintenanceType?: 'PREVENTIVE' | 'CORRECTIVE' | 'INSPECTION' | 'OTHER'
+  items?: ExtractedInvoiceItem[]
+}

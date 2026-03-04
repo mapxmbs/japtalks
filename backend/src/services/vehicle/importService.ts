@@ -73,14 +73,45 @@ function cellDate(cell: ExcelJS.Cell): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
-function buildHeaderMap(worksheet: ExcelJS.Worksheet): Record<string, number> {
+// Known keywords that typically appear in header rows
+const HEADER_KEYWORDS = ['placa', 'data', 'km', 'marca', 'modelo', 'litros', 'valor', 'custo',
+  'total', 'fornecedor', 'tipo', 'descricao', 'motorista', 'veiculo', 'combustivel', 'qtd', 'qtde'];
+
+/**
+ * Finds the data header row by scanning up to row 10 for the row that contains
+ * the most keyword matches. Falls back to the first row with >= 2 cells.
+ * This handles sheets where rows 1-N are titles/summaries before the real headers.
+ */
+function findHeaderRow(worksheet: ExcelJS.Worksheet): number {
+  let bestRow = 1;
+  let bestScore = 0;
+  for (let r = 1; r <= 10; r++) {
+    const row = worksheet.getRow(r);
+    let score = 0;
+    row.eachCell((cell) => {
+      const key = norm(cellStr(cell));
+      if (HEADER_KEYWORDS.some((kw) => key === kw || key.startsWith(kw + ' ') || key.endsWith(' ' + kw))) {
+        score++;
+      }
+    });
+    if (score > bestScore) { bestScore = score; bestRow = r; }
+  }
+  return bestRow;
+}
+
+function buildHeaderMap(worksheet: ExcelJS.Worksheet): { map: Record<string, number>; headerRow: number } {
   const map: Record<string, number> = {};
-  const headerRow = worksheet.getRow(1);
-  headerRow.eachCell((cell, colNumber) => {
+  const headerRow = findHeaderRow(worksheet);
+  worksheet.getRow(headerRow).eachCell((cell, colNumber) => {
     const key = norm(cellStr(cell));
     if (key) map[key] = colNumber;
   });
-  return map;
+  return { map, headerRow };
+}
+
+/** Returns detected column names for error messages */
+function detectedColumns(map: Record<string, number>): string {
+  return Object.keys(map).map((k) => `"${k}"`).join(', ') || '(nenhuma)';
 }
 
 /** Returns the column number for any of the candidate names, or undefined */
@@ -118,21 +149,25 @@ export async function parseVehicleBuffer(buffer: Buffer): Promise<ParsedVehicle[
   const ws = workbook.worksheets[0];
   if (!ws) throw new Error('Planilha vazia ou inválida');
 
-  const headers = buildHeaderMap(ws);
-  const cPlate    = col(headers, 'placa', 'placa veiculo', 'placa do veiculo');
-  const cBrand    = col(headers, 'marca', 'fabricante');
-  const cModel    = col(headers, 'modelo', 'veiculo');
-  const cYear     = col(headers, 'ano', 'ano fabricacao', 'ano modelo');
-  const cColor    = col(headers, 'cor', 'cor veiculo');
-  const cFuel     = col(headers, 'combustivel', 'tipo combustivel', 'tipo de combustivel');
-  const cMileage  = col(headers, 'km', 'km atual', 'odometro', 'quilometragem', 'hodometro');
+  const { map: headers, headerRow } = buildHeaderMap(ws);
+  const cPlate    = col(headers, 'placa', 'placa veiculo', 'placa do veiculo', 'numero placa', 'placa vei');
+  const cBrand    = col(headers, 'marca', 'fabricante', 'montadora', 'fabricante veiculo');
+  const cModel    = col(headers, 'modelo', 'veiculo', 'modelo veiculo');
+  const cYear     = col(headers, 'ano', 'ano fabricacao', 'ano modelo', 'ano fab');
+  const cColor    = col(headers, 'cor', 'cor veiculo', 'coloracao');
+  const cFuel     = col(headers, 'combustivel', 'tipo combustivel', 'tipo de combustivel', 'tipo comb', 'comb', 'gasolina', 'diesel', 'etanol');
+  const cMileage  = col(headers, 'km', 'km atual', 'odometro', 'quilometragem', 'hodometro', 'quilometragem atual', 'hodometro atual');
   const cChassis  = col(headers, 'chassi', 'numero chassi', 'chassi numero', 'chassis');
-  const cRenavam  = col(headers, 'renavam');
+  const cRenavam  = col(headers, 'renavam', 'numero renavam');
+
+  if (cPlate === undefined) {
+    throw new Error(`Coluna "Placa" não encontrada. Colunas detectadas: ${detectedColumns(headers)}`);
+  }
 
   const result: ParsedVehicle[] = [];
 
   ws.eachRow((row, rowNumber) => {
-    if (rowNumber === 1) return; // skip header
+    if (rowNumber <= headerRow) return; // skip header and title rows
     const plate = cellStr(getCell(row, cPlate)).toUpperCase().replace(/[\s\-]/g, '');
     if (!plate) return; // skip empty rows
 
@@ -248,18 +283,25 @@ export async function parseFuelBuffer(buffer: Buffer): Promise<ParsedFuelEntry[]
   const ws = workbook.worksheets[0];
   if (!ws) throw new Error('Planilha vazia ou inválida');
 
-  const headers = buildHeaderMap(ws);
-  const cPlate   = col(headers, 'placa', 'placa veiculo', 'veiculo');
-  const cDate    = col(headers, 'data', 'data abastecimento', 'data do abastecimento');
-  const cLiters  = col(headers, 'litros', 'quantidade', 'litros abastecidos', 'qtd');
-  const cAmount  = col(headers, 'valor', 'custo', 'total', 'valor total', 'custo total', 'r$');
-  const cStation = col(headers, 'posto', 'nome posto', 'estabelecimento', 'local');
-  const cOdometer = col(headers, 'km', 'odometro', 'hodometro', 'quilometragem', 'km saida', 'km entrada');
+  const { map: headers, headerRow } = buildHeaderMap(ws);
+  const cPlate    = col(headers, 'placa', 'placa veiculo', 'veiculo', 'numero placa', 'placa vei');
+  const cDate     = col(headers, 'data', 'data abastecimento', 'data do abastecimento', 'data abast', 'dt', 'data lanc', 'data lancamento');
+  const cLiters   = col(headers, 'litros', 'quantidade', 'litros abastecidos', 'qtd', 'volume', 'lts', 'lt', 'litros (l)', 'qtde', 'qtde de litros', 'quantidade de litros', 'volume litros');
+  const cAmount   = col(headers, 'valor', 'custo', 'total', 'valor total', 'custo total', 'r$', 'preco', 'preço', 'vlr', 'valor pago', 'valor nota', 'valor da nota');
+  const cStation  = col(headers, 'posto', 'nome posto', 'estabelecimento', 'local', 'fornecedor', 'empresa', 'posto combustivel');
+  const cOdometer = col(headers, 'km', 'odometro', 'hodometro', 'quilometragem', 'km saida', 'km entrada', 'km atual', 'hodometro atual', 'km final', 'km inicial', 'hodometro final');
+
+  if (cPlate === undefined) {
+    throw new Error(`Coluna "Placa" não encontrada. Colunas detectadas: ${detectedColumns(headers)}`);
+  }
+  if (cDate === undefined) {
+    throw new Error(`Coluna "Data" não encontrada. Colunas detectadas: ${detectedColumns(headers)}`);
+  }
 
   const result: ParsedFuelEntry[] = [];
 
   ws.eachRow((row, rowNumber) => {
-    if (rowNumber === 1) return;
+    if (rowNumber <= headerRow) return;
     const plate = cellStr(getCell(row, cPlate)).toUpperCase().replace(/[\s\-]/g, '');
     if (!plate) return;
 
@@ -376,18 +418,22 @@ export async function parseMaintenanceBuffer(buffer: Buffer): Promise<ParsedMain
   const ws = workbook.worksheets[0];
   if (!ws) throw new Error('Planilha vazia ou inválida');
 
-  const headers = buildHeaderMap(ws);
-  const cPlate    = col(headers, 'placa', 'placa veiculo', 'veiculo');
-  const cType     = col(headers, 'tipo', 'tipo manutencao', 'tipo de manutencao', 'categoria');
-  const cDate     = col(headers, 'data', 'data manutencao', 'data do servico', 'data servico', 'data conclusao');
-  const cCost     = col(headers, 'valor', 'custo', 'valor total', 'custo total', 'total');
-  const cProvider = col(headers, 'fornecedor', 'prestador', 'oficina', 'empresa');
-  const cDesc     = col(headers, 'descricao', 'servico', 'observacao', 'descricao servico');
+  const { map: headers, headerRow } = buildHeaderMap(ws);
+  const cPlate    = col(headers, 'placa', 'placa veiculo', 'veiculo', 'numero placa', 'placa vei');
+  const cType     = col(headers, 'tipo', 'tipo manutencao', 'tipo de manutencao', 'categoria', 'tipo servico');
+  const cDate     = col(headers, 'data', 'data manutencao', 'data do servico', 'data servico', 'data conclusao', 'dt', 'data lanc', 'data da manutencao');
+  const cCost     = col(headers, 'valor', 'custo', 'valor total', 'custo total', 'total', 'preco', 'preço', 'vlr', 'r$', 'valor da nota', 'vlr unitario', 'valor nota');
+  const cProvider = col(headers, 'fornecedor', 'prestador', 'oficina', 'empresa', 'prestador servico');
+  const cDesc     = col(headers, 'descricao', 'servico', 'observacao', 'descricao servico', 'obs', 'descricao manutencao', 'referencia da peca', 'referencia peca', 'peca servico');
+
+  if (cPlate === undefined) {
+    throw new Error(`Coluna "Placa" não encontrada. Colunas detectadas: ${detectedColumns(headers)}`);
+  }
 
   const result: ParsedMaintenance[] = [];
 
   ws.eachRow((row, rowNumber) => {
-    if (rowNumber === 1) return;
+    if (rowNumber <= headerRow) return;
     const plate = cellStr(getCell(row, cPlate)).toUpperCase().replace(/[\s\-]/g, '');
     if (!plate) return;
 
@@ -472,4 +518,136 @@ export async function importMaintenances(
   }
 
   return result;
+}
+
+// ─────────────── Fleet Import (FROTA format — multi-sheet) ───────────────────
+//
+// Format: each worksheet = one vehicle
+//   Row 2: "VEÍCULO: <model>"     ← col 2
+//   Row 4: "PLACA: <plate>"       ← col 2
+//   Row 5: data headers
+//   Row 6+: maintenance records
+
+export interface FleetImportResult {
+  vehiclesImported: number;
+  vehiclesSkipped: number;
+  maintenancesImported: number;
+  errors: Array<{ sheet: string; row: number; reason: string }>;
+  preview?: Array<{ sheet: string; plate: string; model: string; maintenanceCount: number }>;
+}
+
+const FLEET_TYPE_MAP: Record<string, string> = {
+  preventiva: 'PREVENTIVE',
+  preventivo: 'PREVENTIVE',
+  corretiva: 'CORRECTIVE',
+  corretivo: 'CORRECTIVE',
+  inspecao: 'INSPECTION',
+  revisao: 'PREVENTIVE',
+  outros: 'OTHER',
+  outro: 'OTHER',
+};
+
+export async function importFleet(buffer: Buffer, dryRun = false): Promise<FleetImportResult> {
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
+  const fleetResult: FleetImportResult = {
+    vehiclesImported: 0, vehiclesSkipped: 0, maintenancesImported: 0, errors: [], preview: [],
+  };
+
+  const existingPlates = new Set(
+    (await prisma.vehicle.findMany({ select: { plate: true } })).map((v) => v.plate)
+  );
+
+  for (const ws of workbook.worksheets) {
+    const sheetName = ws.name;
+    const plateRaw = cellStr(ws.getRow(4).getCell(2)).toUpperCase().replace(/[\s\-]/g, '');
+    if (!plateRaw) {
+      fleetResult.errors.push({ sheet: sheetName, row: 4, reason: 'Placa não encontrada (linha 4, col 2)' });
+      continue;
+    }
+    const modelRaw = cellStr(ws.getRow(2).getCell(2)).trim();
+
+    // Find the data header row
+    let headerRow = 5;
+    for (let r = 1; r <= 10; r++) {
+      let score = 0;
+      ws.getRow(r).eachCell((c) => {
+        const k = norm(cellStr(c));
+        if (HEADER_KEYWORDS.some((kw) => k === kw || k.includes(kw))) score++;
+      });
+      if (score >= 2) { headerRow = r; break; }
+    }
+
+    const hmap: Record<string, number> = {};
+    ws.getRow(headerRow).eachCell((cell, colNum) => {
+      const k = norm(cellStr(cell));
+      if (k) hmap[k] = colNum;
+    });
+
+    const cDate     = col(hmap, 'data', 'data da manutencao', 'data manutencao', 'data do servico');
+    const cDesc     = col(hmap, 'referencia da peca', 'referencia peca', 'descricao', 'servico',
+                           'peca servico', 'referencia da peca/servico', 'referencia da peca e servico');
+    const cProvider = col(hmap, 'fornecedor', 'prestador', 'oficina', 'empresa');
+    const cKm       = col(hmap, 'km', 'odometro', 'hodometro', 'quilometragem');
+    const cType     = col(hmap, 'tipo de manutencao', 'tipo manutencao', 'tipo');
+    const cCost     = col(hmap, 'valor da nota', 'valor nota', 'vlr unitario', 'valor', 'custo', 'total');
+
+    if (dryRun) {
+      let count = 0;
+      ws.eachRow((_, rowNumber) => { if (rowNumber > headerRow) count++; });
+      fleetResult.preview!.push({ sheet: sheetName, plate: plateRaw, model: modelRaw, maintenanceCount: count });
+      fleetResult.vehiclesImported++;
+      fleetResult.maintenancesImported += count;
+      continue;
+    }
+
+    let vehicleId: string;
+    if (existingPlates.has(plateRaw)) {
+      fleetResult.vehiclesSkipped++;
+      const v = await prisma.vehicle.findFirst({ where: { plate: plateRaw }, select: { id: true } });
+      if (!v) { fleetResult.errors.push({ sheet: sheetName, row: 0, reason: `Veículo ${plateRaw} não encontrado` }); continue; }
+      vehicleId = v.id;
+    } else {
+      const parts = modelRaw.split(/[\/\s]+/);
+      const brand = parts[0] ?? 'Desconhecida';
+      const model = parts.slice(1).join(' ') || modelRaw || 'Desconhecido';
+      const v = await prisma.vehicle.create({ data: { plate: plateRaw, brand, model, year: new Date().getFullYear() } });
+      existingPlates.add(plateRaw);
+      vehicleId = v.id;
+      fleetResult.vehiclesImported++;
+    }
+
+    const creates: Promise<void>[] = [];
+    ws.eachRow((row, rowNumber) => {
+      if (rowNumber <= headerRow) return;
+      const completedDate = cellDate(getCell(row, cDate));
+      if (!completedDate) return;
+      const totalCost = cellNum(getCell(row, cCost));
+      if (totalCost == null || totalCost < 0) return;
+      const typeRaw = norm(cellStr(getCell(row, cType)));
+      const maintenanceType = FLEET_TYPE_MAP[typeRaw] ?? 'OTHER';
+      const description = cellStr(getCell(row, cDesc)) || null;
+      const serviceProvider = cellStr(getCell(row, cProvider)) || null;
+      const mileageAtService = cellNum(getCell(row, cKm));
+      creates.push(
+        prisma.maintenance.create({
+          data: {
+            vehicleId,
+            maintenanceType: maintenanceType as 'PREVENTIVE' | 'CORRECTIVE' | 'INSPECTION' | 'OTHER',
+            status: 'COMPLETED',
+            totalCost,
+            ...(completedDate && { completedDate }),
+            ...(serviceProvider && { serviceProvider }),
+            ...(description && { description }),
+            ...(mileageAtService != null && { mileageAtService }),
+          },
+        })
+          .then(() => { fleetResult.maintenancesImported++; })
+          .catch((err) => { fleetResult.errors.push({ sheet: sheetName, row: rowNumber, reason: (err as Error).message }); })
+      );
+    });
+    await Promise.all(creates);
+  }
+
+  return fleetResult;
 }

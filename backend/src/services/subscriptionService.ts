@@ -1,6 +1,10 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { logger } from '../utils/logger';
+
+// Client com delegates de Gestão de Assinaturas (card, subscription, etc.). Evita erro quando o Prisma
+// é resolvido da raiz do monorepo e o client foi gerado sem esses modelos no tipo.
+const db = prisma as any;
 import { getCurrentUsdBrlRate } from './exchangeRateService';
 import { NotificationService } from './notificationService';
 import { SubscriptionError } from '../errors/subscriptionErrors';
@@ -90,7 +94,7 @@ export class SubscriptionService {
   static async createCard(data: CreateCardInput) {
     try {
       // Verificar se já existe um cartão com os mesmos últimos dígitos para o usuário
-      const existingCard = await prisma.card.findUnique({
+      const existingCard = await db.card.findUnique({
         where: {
           userId_lastDigits: {
             userId: data.userId,
@@ -103,7 +107,7 @@ export class SubscriptionService {
         throw new Error('Já existe um cartão com estes últimos dígitos para este usuário');
       }
 
-      const card = await prisma.card.create({
+      const card = await db.card.create({
         data: {
           name: data.name,
           lastDigits: data.lastDigits,
@@ -142,7 +146,7 @@ export class SubscriptionService {
 
       if (allowedDepartmentIds === 'all') {
         // Quem vê todas as assinaturas vê todos os cartões
-        const cards = await prisma.card.findMany({
+        const cards = await db.card.findMany({
           where: baseWhere,
           include: {
             subscriptions: {
@@ -162,14 +166,14 @@ export class SubscriptionService {
 
       if (Array.isArray(allowedDepartmentIds) && allowedDepartmentIds.length > 0) {
         // 1) Cartões em assinaturas com departamento preenchido (nos departamentos permitidos)
-        const cardIdsFromDept = await prisma.subscription.findMany({
+        const cardIdsFromDept = await db.subscription.findMany({
           where: {
             departmentId: { in: allowedDepartmentIds },
             status: 'ACTIVE',
           },
           select: { cardId: true },
           distinct: ['cardId'],
-        }).then((rows) => rows.map((r) => r.cardId));
+        }).then((rows: { cardId: string }[]) => rows.map((r: { cardId: string }) => r.cardId));
 
         // 2) Cartões em assinaturas SEM departamento (departmentId null): incluir se o DONO da assinatura
         //    é gestor ou membro de algum dos departamentos permitidos (mesmo setor enxerga)
@@ -177,7 +181,7 @@ export class SubscriptionService {
 
         const cardIdsFromNullDept =
           userIdsInAllowedDepts.length > 0
-            ? await prisma.subscription.findMany({
+            ? await db.subscription.findMany({
                 where: {
                   departmentId: null,
                   status: 'ACTIVE',
@@ -185,7 +189,7 @@ export class SubscriptionService {
                 },
                 select: { cardId: true },
                 distinct: ['cardId'],
-              }).then((rows) => rows.map((r) => r.cardId))
+              }).then((rows: { cardId: string }[]) => rows.map((r: { cardId: string }) => r.cardId))
             : [];
 
         const cardIds = [...new Set([...cardIdsFromDept, ...cardIdsFromNullDept])];
@@ -197,7 +201,7 @@ export class SubscriptionService {
           ],
         };
 
-        const cards = await prisma.card.findMany({
+        const cards = await db.card.findMany({
           where,
           include: {
             subscriptions: {
@@ -216,7 +220,7 @@ export class SubscriptionService {
       }
 
       // Sem permissão por departamento: apenas próprios cartões
-      const cards = await prisma.card.findMany({
+      const cards = await db.card.findMany({
         where: {
           userId,
           ...baseWhere,
@@ -257,19 +261,19 @@ export class SubscriptionService {
       if (allowedDepartmentIds === 'all') {
         // qualquer cartão
       } else if (Array.isArray(allowedDepartmentIds) && allowedDepartmentIds.length > 0) {
-        const cardIdsFromDept = await prisma.subscription.findMany({
+        const cardIdsFromDept = await db.subscription.findMany({
           where: { departmentId: { in: allowedDepartmentIds }, status: 'ACTIVE' },
           select: { cardId: true },
           distinct: ['cardId'],
-        }).then((rows) => rows.map((r) => r.cardId));
+        }).then((rows: { cardId: string }[]) => rows.map((r: { cardId: string }) => r.cardId));
         const userIdsInDepts = await this.getUserIdsInDepartments(allowedDepartmentIds);
         const cardIdsFromNull =
           userIdsInDepts.length > 0
-            ? await prisma.subscription.findMany({
+            ? await db.subscription.findMany({
                 where: { departmentId: null, status: 'ACTIVE', userId: { in: userIdsInDepts } },
                 select: { cardId: true },
                 distinct: ['cardId'],
-              }).then((rows) => rows.map((r) => r.cardId))
+              }).then((rows: { cardId: string }[]) => rows.map((r: { cardId: string }) => r.cardId))
             : [];
         const cardIds = [...new Set([...cardIdsFromDept, ...cardIdsFromNull])];
         where = {
@@ -280,7 +284,7 @@ export class SubscriptionService {
         (where as any).userId = userId;
       }
 
-      const card = await prisma.card.findFirst({
+      const card = await db.card.findFirst({
         where,
         include: {
           subscriptions: {
@@ -302,7 +306,7 @@ export class SubscriptionService {
   static async updateCard(cardId: string, userId: string, data: UpdateCardInput) {
     try {
       // Verificar se o cartão pertence ao usuário
-      const card = await prisma.card.findFirst({
+      const card = await db.card.findFirst({
         where: {
           id: cardId,
           userId,
@@ -317,7 +321,7 @@ export class SubscriptionService {
       if (data.name !== undefined) updateData.name = data.name;
       if (data.isActive !== undefined) updateData.isActive = data.isActive;
 
-      const updated = await prisma.card.update({
+      const updated = await db.card.update({
         where: { id: cardId },
         data: updateData,
         include: {
@@ -340,7 +344,7 @@ export class SubscriptionService {
   static async deleteCard(cardId: string, userId: string) {
     try {
       // Verificar se o cartão pertence ao usuário
-      const card = await prisma.card.findFirst({
+      const card = await db.card.findFirst({
         where: {
           id: cardId,
           userId,
@@ -363,7 +367,7 @@ export class SubscriptionService {
         throw new Error('Não é possível deletar um cartão com assinaturas ativas. Cancele as assinaturas primeiro.');
       }
 
-      await prisma.card.delete({
+      await db.card.delete({
         where: { id: cardId },
       });
 
@@ -390,7 +394,7 @@ export class SubscriptionService {
       }
 
       // Verificar se o cartão pertence ao usuário
-      const card = await prisma.card.findFirst({
+      const card = await db.card.findFirst({
         where: {
           id: data.cardId,
           userId: data.userId,
@@ -438,7 +442,7 @@ export class SubscriptionService {
         subscriptionData.purpose = data.purpose;
       }
 
-      const subscription = await prisma.subscription.create({
+      const subscription = await db.subscription.create({
         data: subscriptionData,
         include: {
           card: {
@@ -485,7 +489,7 @@ export class SubscriptionService {
         where.userId = userId;
       }
 
-      const subscriptions = await prisma.subscription.findMany({
+      const subscriptions = await db.subscription.findMany({
         where,
         include: {
           card: {
@@ -531,7 +535,7 @@ export class SubscriptionService {
         where.userId = userId;
       }
 
-      const subscription = await prisma.subscription.findFirst({
+      const subscription = await db.subscription.findFirst({
         where,
         include: {
           card: {
@@ -580,7 +584,7 @@ export class SubscriptionService {
     allowedDepartmentIds?: 'all' | string[]
   ) {
     try {
-      const subscription = await prisma.subscription.findUnique({
+      const subscription = await db.subscription.findUnique({
         where: { id: subscriptionId },
         include: { card: true },
       });
@@ -618,7 +622,7 @@ export class SubscriptionService {
       // Se estiver mudando o cartão, o novo cartão deve pertencer ao dono da assinatura
       const ownerId = subscription.userId;
       if (data.cardId && data.cardId !== subscription.cardId) {
-        const card = await prisma.card.findFirst({
+        const card = await db.card.findFirst({
           where: {
             id: data.cardId,
             userId: ownerId,
@@ -654,7 +658,7 @@ export class SubscriptionService {
         }
       }
 
-      const updated = await prisma.subscription.update({
+      const updated = await db.subscription.update({
         where: { id: subscriptionId },
         data: updateData,
         include: {
@@ -682,7 +686,7 @@ export class SubscriptionService {
     allowedDepartmentIds?: 'all' | string[]
   ) {
     try {
-      const subscription = await prisma.subscription.findUnique({
+      const subscription = await db.subscription.findUnique({
         where: { id: subscriptionId },
       });
 
@@ -707,7 +711,7 @@ export class SubscriptionService {
       }
 
       // Ao invés de deletar, marcar como cancelada
-      const updated = await prisma.subscription.update({
+      const updated = await db.subscription.update({
         where: { id: subscriptionId },
         data: {
           status: 'CANCELED',
@@ -737,7 +741,7 @@ export class SubscriptionService {
       const subscriptions = await this.listSubscriptions(userId, includeCanceled, allowedDepartmentIds);
       
       // Agrupar por cartão
-      const grouped = subscriptions.reduce((acc, subscription) => {
+      const grouped = subscriptions.reduce((acc: Record<string, { card: { id: string; name: string; lastDigits: string }; subscriptions: any[]; total: Prisma.Decimal }>, subscription: any) => {
         const cardId = subscription.cardId;
         if (!acc[cardId]) {
           acc[cardId] = {
@@ -759,9 +763,8 @@ export class SubscriptionService {
       }>);
 
       // Converter para array e ordenar por nome do cartão
-      return Object.values(grouped).sort((a, b) => 
-        a.card.name.localeCompare(b.card.name)
-      );
+      const list = Object.values(grouped) as { card: { name: string } }[];
+      return list.sort((a, b) => a.card.name.localeCompare(b.card.name));
     } catch (error: any) {
       logger.error('Erro ao agrupar assinaturas por cartão:', error);
       throw error;
@@ -792,7 +795,7 @@ export class SubscriptionService {
       // Tentar buscar com histórico, mas se as tabelas não existirem, buscar sem histórico
       let subscription;
       try {
-        subscription = await prisma.subscription.findFirst({
+        subscription = await db.subscription.findFirst({
           where,
           include: {
             card: {
@@ -839,7 +842,7 @@ export class SubscriptionService {
       } catch (includeError: any) {
         // Se houver erro ao incluir relacionamentos (tabelas podem não existir), buscar sem eles
         logger.warn('Erro ao buscar relacionamentos, tentando sem histórico:', includeError?.message);
-        subscription = await prisma.subscription.findFirst({
+        subscription = await db.subscription.findFirst({
           where,
           include: {
             card: {
@@ -914,7 +917,7 @@ export class SubscriptionService {
         where.userId = userId;
       }
 
-      const subscription = await prisma.subscription.findFirst({
+      const subscription = await db.subscription.findFirst({
         where,
       });
 
@@ -922,7 +925,7 @@ export class SubscriptionService {
         throw new Error('Assinatura não encontrada');
       }
 
-      const renewal = await prisma.subscriptionRenewal.create({
+      const renewal = await db.subscriptionRenewal.create({
         data: {
           subscriptionId,
           renewalDate: data.renewalDate,
@@ -972,7 +975,7 @@ export class SubscriptionService {
       where.userId = userId;
     }
 
-    const subscriptions = await prisma.subscription.findMany({
+    const subscriptions = await db.subscription.findMany({
       where,
       select: {
         id: true,
@@ -986,7 +989,7 @@ export class SubscriptionService {
 
     // Uma única chamada à API de cotação para todas as assinaturas em USD (evita N chamadas)
     let sharedExchangeRate: number | null = null;
-    const subsWithUsd = subscriptions.filter((s) => s.amountUSD && Number(s.amountUSD) > 0);
+    const subsWithUsd = subscriptions.filter((s: { amountUSD?: unknown }) => s.amountUSD && Number(s.amountUSD) > 0);
     if (subsWithUsd.length > 0) {
       try {
         const cotacao = await getCurrentUsdBrlRate();
@@ -998,7 +1001,7 @@ export class SubscriptionService {
 
     let processed = 0;
     for (const sub of subscriptions) {
-      const existing = await prisma.subscriptionRenewal.findFirst({
+      const existing = await db.subscriptionRenewal.findFirst({
         where: {
           subscriptionId: sub.id,
           renewalDate: { gte: firstOfMonth, lte: lastOfMonth },
@@ -1024,7 +1027,7 @@ export class SubscriptionService {
       }
 
       try {
-        await prisma.subscriptionRenewal.create({
+        await db.subscriptionRenewal.create({
           data: {
             subscriptionId: sub.id,
             renewalDate,
@@ -1087,7 +1090,7 @@ export class SubscriptionService {
       where.userId = userId;
     }
 
-    const subscription = await prisma.subscription.findFirst({
+    const subscription = await db.subscription.findFirst({
       where,
       select: {
         id: true,
@@ -1111,7 +1114,7 @@ export class SubscriptionService {
     const firstOfMonth = new Date(year, month, 1);
     const lastOfMonth = new Date(year, month + 1, 0, 23, 59, 59, 999);
 
-    const existingRenewal = await prisma.subscriptionRenewal.findFirst({
+    const existingRenewal = await db.subscriptionRenewal.findFirst({
       where: {
         subscriptionId,
         renewalDate: { gte: firstOfMonth, lte: lastOfMonth },
@@ -1140,7 +1143,7 @@ export class SubscriptionService {
 
     let renewal;
     try {
-      renewal = await prisma.subscriptionRenewal.create({
+      renewal = await db.subscriptionRenewal.create({
         data: {
           subscriptionId,
           renewalDate,
@@ -1174,7 +1177,7 @@ export class SubscriptionService {
     userId: string,
     allowedDepartmentIds?: 'all' | string[]
   ) {
-    const renewal = await prisma.subscriptionRenewal.findUnique({
+    const renewal = await db.subscriptionRenewal.findUnique({
       where: { id: renewalId },
       include: {
         subscription: {
@@ -1225,7 +1228,7 @@ export class SubscriptionService {
     }
   ) {
     try {
-      const rate = await prisma.exchangeRateHistory.create({
+      const rate = await db.exchangeRateHistory.create({
         data: {
           subscriptionId,
           date: data.date,

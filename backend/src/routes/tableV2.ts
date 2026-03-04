@@ -7,6 +7,10 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { authenticateToken } from '../middleware/auth';
+
+// Client com delegates Tabela V2 (formTableAccess, formTableShareLink). Evita erro quando o Prisma
+// é resolvido da raiz do monorepo e o client foi gerado sem esses modelos no tipo.
+const db = prisma as any;
 import {
   resolveTableRole,
   requireTableRole,
@@ -469,7 +473,7 @@ router.get(
     try {
       const formId = req.params['formId']!;
 
-      const entries = await prisma.formTableAccess.findMany({
+      const entries = await db.formTableAccess.findMany({
         where: { formId },
         include: {
           user: { select: { id: true, name: true, email: true, picture: true } },
@@ -529,7 +533,7 @@ router.post(
         return res.status(404).json({ success: false, message: 'Usuário não encontrado com este email' });
       }
 
-      const entry = await prisma.formTableAccess.upsert({
+      const entry = await db.formTableAccess.upsert({
         where: { formId_userId: { formId, userId: user.id } },
         update: { role },
         create: {
@@ -580,7 +584,7 @@ router.put(
         return res.status(400).json({ success: false, message: 'role inválido' });
       }
 
-      const entry = await prisma.formTableAccess.update({
+      const entry = await db.formTableAccess.update({
         where: { formId_userId: { formId, userId } },
         data: { role },
       });
@@ -611,7 +615,7 @@ router.delete(
       const formId = req.params['formId']!;
       const userId = req.params['userId']!;
 
-      await prisma.formTableAccess.delete({
+      await db.formTableAccess.delete({
         where: { formId_userId: { formId, userId } },
       });
 
@@ -654,7 +658,7 @@ router.post(
       const token = generateShareToken();
       const tokenHash = hashToken(token);
 
-      const link = await prisma.formTableShareLink.create({
+      const link = await db.formTableShareLink.create({
         data: {
           formId,
           role,
@@ -696,7 +700,7 @@ router.get(
     try {
       const formId = req.params['formId']!;
 
-      const links = await prisma.formTableShareLink.findMany({
+      const links = await db.formTableShareLink.findMany({
         where: { formId },
         include: {
           creator: { select: { id: true, name: true } },
@@ -737,7 +741,7 @@ router.delete(
     try {
       const linkId = req.params['linkId']!;
 
-      await prisma.formTableShareLink.update({
+      await db.formTableShareLink.update({
         where: { id: linkId },
         data: { revokedAt: new Date() },
       });
@@ -772,7 +776,7 @@ router.post(
 
       const tokenHash = hashToken(token);
 
-      const link = await prisma.formTableShareLink.findFirst({
+      const link = await db.formTableShareLink.findFirst({
         where: {
           tokenHash,
           revokedAt: null,

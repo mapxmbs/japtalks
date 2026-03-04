@@ -7,7 +7,8 @@ import { MaintenanceForm } from '@/components/vehicles/MaintenanceForm';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { Button } from '@/components/ui/Button';
 import { ImportWizard } from '@/components/import/ImportWizard';
-import { Plus, Search, FileSpreadsheet } from 'lucide-react';
+import { InvoiceImportModal } from '@/components/import/InvoiceImportModal';
+import { Plus, Search, FileSpreadsheet, FileText } from 'lucide-react';
 import { Vehicle, Maintenance, MaintenanceFormData } from '@/types/vehicle';
 import toast from 'react-hot-toast';
 import { vehicleApi } from '@/services/vehicleApi';
@@ -33,6 +34,7 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
   );
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isInvoiceImportOpen, setIsInvoiceImportOpen] = useState(false);
   const [editingMaintenance, setEditingMaintenance] = useState<Maintenance | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -137,6 +139,9 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
         </div>
         <Button variant="outline" icon={FileSpreadsheet} onClick={() => setIsImportOpen(true)}>
           Importar planilha
+        </Button>
+        <Button variant="outline" icon={FileText} onClick={() => setIsInvoiceImportOpen(true)}>
+          Nota Fiscal
         </Button>
         <Button
           variant="success"
@@ -267,6 +272,13 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
         isOpen={isImportOpen}
         onClose={() => setIsImportOpen(false)}
         onSuccess={loadData}
+      />
+
+      <InvoiceImportModal
+        isOpen={isInvoiceImportOpen}
+        onClose={() => setIsInvoiceImportOpen(false)}
+        onSuccess={loadData}
+        vehicles={vehicles}
       />
 
       {/* Maintenance Form Modal */}

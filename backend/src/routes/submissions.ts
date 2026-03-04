@@ -135,7 +135,7 @@ router.get('/', validateQuery(QuerySchema), authenticateToken, async (req: Reque
               email: true
             }
           }
-        },
+        } as any,
         orderBy: {
           createdAt: 'desc'
         }
@@ -155,14 +155,14 @@ router.get('/', validateQuery(QuerySchema), authenticateToken, async (req: Reque
     
     // Debug: Verificar se formSchema está sendo retornado
     if (submissions.length > 0 && submissions[0]) {
-      const firstSub = submissions[0];
+      const firstSub = submissions[0] as typeof submissions[0] & { form?: { formSchema?: unknown } | null };
       logger.info('🔍 [DEBUG] Primeira submissão:', {
         id: firstSub.id,
         formId: firstSub.formId,
         hasForm: !!firstSub.form,
-        hasFormSchema: !!(firstSub.form as any)?.formSchema,
-        formSchemaType: typeof (firstSub.form as any)?.formSchema,
-        formSchemaKeys: (firstSub.form as any)?.formSchema ? Object.keys((firstSub.form as any).formSchema) : []
+        hasFormSchema: !!firstSub.form?.formSchema,
+        formSchemaType: typeof firstSub.form?.formSchema,
+        formSchemaKeys: firstSub.form?.formSchema && typeof firstSub.form.formSchema === 'object' ? Object.keys(firstSub.form.formSchema as object) : []
       });
     }
     
@@ -266,7 +266,7 @@ router.get('/:id', validateParams(ParamsSchema), authenticateToken, async (req: 
             email: true
           }
         }
-      }
+      } as any
     });
     
     if (!submission) {
@@ -281,10 +281,11 @@ router.get('/:id', validateParams(ParamsSchema), authenticateToken, async (req: 
     const userPermissions = (req as any).user?.permissions || [];
     const canViewAll = userPermissions.includes(Permission.VIEW_SUBMISSIONS);
     
-    const canView = 
+    const submissionWithForm = submission as typeof submission & { form?: { createdBy?: string; formSchema?: unknown } | null };
+    const canView =
       canViewAll || // Admin com permissão pode ver tudo
       submission.submittedBy === userId || // Usuário pode ver suas próprias submissões
-      (submission as any).form?.createdBy === userId; // Criador do formulário pode ver submissões
+      submissionWithForm.form?.createdBy === userId; // Criador do formulário pode ver submissões
     
     if (!canView) {
       res.status(403).json({
@@ -303,7 +304,7 @@ router.get('/:id', validateParams(ParamsSchema), authenticateToken, async (req: 
     });
     
     // Mapear createdAt para submittedAt para compatibilidade com o frontend
-    const rawFormSchema = submission.form?.formSchema as any;
+    const rawFormSchema = submissionWithForm.form?.formSchema as any;
     const parsedSchema = rawFormSchema
       ? typeof rawFormSchema === 'string'
         ? JSON.parse(rawFormSchema)
@@ -314,9 +315,9 @@ router.get('/:id', validateParams(ParamsSchema), authenticateToken, async (req: 
       ...submission,
       submittedAt: submission.createdAt,
       reviewedAt: submission.approvedAt,
-      form: submission.form
+      form: submissionWithForm.form
         ? {
-            ...submission.form,
+            ...submissionWithForm.form,
             formSchema: parsedSchema,
             approvalWorkflow: parsedSchema?.approvalWorkflow || null
           }
@@ -860,7 +861,7 @@ router.post('/:id/reject', validateParams(ParamsSchema), authenticateToken, requ
         form: { select: { id: true, title: true, description: true } },
         submitter: { select: { id: true, name: true, email: true } },
         rejector: { select: { id: true, name: true, email: true } }
-      }
+      } as any
     });
     
     logger.info('Ação de rejeição registrada', {
