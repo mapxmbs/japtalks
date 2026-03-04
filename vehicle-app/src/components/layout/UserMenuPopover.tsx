@@ -1,0 +1,166 @@
+import React, { useRef, useEffect } from 'react';
+import { LogOut, Bell } from 'lucide-react';
+import type { Notification } from '../../types/vehicle';
+
+const TYPE_DOT: Record<string, string> = {
+  info: 'bg-blue-500',
+  success: 'bg-green-500',
+  warning: 'bg-amber-500',
+  error: 'bg-red-500',
+  action: 'bg-purple-500',
+};
+
+const getInitials = (name?: string) => {
+  if (!name) return 'JL';
+  const parts = name.trim().split(' ');
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return name.slice(0, 2).toUpperCase();
+};
+
+interface UserMenuPopoverProps {
+  user: { id: string; name?: string; email?: string; picture?: string } | null;
+  notifications: Notification[];
+  unreadCount: number;
+  loading: boolean;
+  onMarkRead: (id: string) => void;
+  onMarkAllRead: () => void;
+  onClose: () => void;
+  onLogout: () => void;
+  onNavigate?: (path: string) => void;
+}
+
+export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
+  user,
+  notifications,
+  unreadCount,
+  loading,
+  onMarkRead,
+  onMarkAllRead,
+  onClose,
+  onLogout,
+  onNavigate,
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        onClose();
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [onClose]);
+
+  const handleNotificationClick = (n: Notification) => {
+    if (!n.isRead) onMarkRead(n.id);
+    const url = n.data?.actionUrl;
+    if (url) {
+      onClose();
+      onNavigate?.(url);
+    }
+  };
+
+  const recent = notifications.slice(0, 6);
+
+  return (
+    <div
+      ref={ref}
+      className="absolute bottom-full left-0 z-[200] mb-2 w-72 rounded-xl border border-neutral-200 bg-white shadow-xl overflow-hidden"
+    >
+      {/* User info header */}
+      <div className="flex items-center gap-3 px-4 py-3 border-b border-neutral-100 bg-neutral-50">
+        <div className="h-9 w-9 rounded-full bg-japhub-gray-dark text-white text-sm font-semibold flex items-center justify-center flex-shrink-0 overflow-hidden">
+          {user?.picture ? (
+            <img
+              src={user.picture}
+              alt={user.name ?? 'Usuário'}
+              className="h-full w-full object-cover"
+              referrerPolicy="no-referrer"
+            />
+          ) : (
+            <span>{getInitials(user?.name)}</span>
+          )}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-japhub-black truncate">{user?.name ?? 'Usuário'}</p>
+          <p className="text-xs text-japhub-gray-medium truncate">{user?.email ?? ''}</p>
+        </div>
+      </div>
+
+      {/* Notifications */}
+      <div className="border-b border-neutral-100">
+        <div className="flex items-center justify-between px-4 py-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
+            Notificações
+          </span>
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              onClick={onMarkAllRead}
+              className="text-xs text-blue-600 hover:underline"
+            >
+              Marcar todas como lidas
+            </button>
+          )}
+        </div>
+        <div className="max-h-52 overflow-y-auto">
+          {loading ? (
+            <p className="px-4 py-3 text-xs text-neutral-400">Carregando...</p>
+          ) : recent.length === 0 ? (
+            <div className="px-4 py-5 flex flex-col items-center gap-1.5">
+              <Bell className="h-6 w-6 text-neutral-300" />
+              <p className="text-xs text-neutral-400">Nenhuma notificação</p>
+            </div>
+          ) : (
+            <ul>
+              {recent.map((n) => (
+                <li key={n.id}>
+                  <button
+                    type="button"
+                    onClick={() => handleNotificationClick(n)}
+                    className={`w-full text-left px-4 py-2.5 hover:bg-neutral-50 transition-colors ${
+                      !n.isRead ? 'bg-blue-50/60' : ''
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <span
+                        className={`mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full ${
+                          !n.isRead ? (TYPE_DOT[n.type] ?? TYPE_DOT['info']) : 'bg-neutral-300'
+                        }`}
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-neutral-900 truncate">{n.title}</p>
+                        <p className="text-xs text-neutral-500 line-clamp-1 mt-0.5">{n.message}</p>
+                        <p className="text-[10px] text-neutral-400 mt-0.5">
+                          {new Date(n.createdAt).toLocaleDateString('pt-BR', {
+                            day: '2-digit',
+                            month: '2-digit',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </p>
+                      </div>
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      {/* Actions */}
+      <div className="p-2">
+        <button
+          type="button"
+          onClick={onLogout}
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-red-600 hover:bg-red-50 transition-colors"
+        >
+          <LogOut className="h-4 w-4 flex-shrink-0" />
+          Sair da conta
+        </button>
+      </div>
+    </div>
+  );
+};

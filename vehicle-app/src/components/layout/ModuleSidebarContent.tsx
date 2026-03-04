@@ -1,11 +1,13 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Car, LayoutGrid, ArrowLeft, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
+import { Car, LayoutGrid, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
 import { redirectTo } from '@japhub/shared';
 import type { Module } from '../../hooks/useModuleSidebar';
 import { SingleModuleView } from './SingleModuleView';
+import { UserMenuPopover } from './UserMenuPopover';
+import { useNotifications } from '../../hooks/useNotifications';
 
 interface ModuleSidebarContentProps {
   activeModule: string | null;
@@ -36,6 +38,9 @@ export const ModuleSidebarContent = ({
   user,
 }: ModuleSidebarContentProps) => {
   const navigate = useNavigate();
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const { notifications, unreadCount, loading, fetchNotifications, markRead, markAllRead } =
+    useNotifications();
 
   const handleReturnToApps = () => {
     redirectTo.apps('vehicle');
@@ -52,6 +57,11 @@ export const ModuleSidebarContent = ({
     localStorage.removeItem('japhub_refresh_token');
     toast.success('Sessão encerrada');
     redirectTo.login();
+  };
+
+  const handleOpenUserMenu = () => {
+    if (!isUserMenuOpen) fetchNotifications();
+    setIsUserMenuOpen((prev) => !prev);
   };
 
   const handleNavClick = useCallback(() => {
@@ -176,53 +186,57 @@ export const ModuleSidebarContent = ({
       </div>
 
       {/* User section */}
-      <div
-        className={clsx(
-          'flex-shrink-0 border-t border-neutral-200 bg-neutral-50',
-          isCollapsed ? 'px-2 py-2 flex items-center justify-between gap-1' : 'px-3 py-3',
+      <div className="flex-shrink-0 border-t border-neutral-200 bg-neutral-50 relative">
+        {isUserMenuOpen && (
+          <UserMenuPopover
+            user={user}
+            notifications={notifications}
+            unreadCount={unreadCount}
+            loading={loading}
+            onMarkRead={markRead}
+            onMarkAllRead={markAllRead}
+            onClose={() => setIsUserMenuOpen(false)}
+            onLogout={handleLogout}
+            onNavigate={(path) => { navigate(path); onNavigate?.(); }}
+          />
         )}
-      >
-        {isCollapsed ? (
-          <>
-            <div className="h-7 w-7 rounded-full bg-japhub-gray-dark text-white text-xs font-semibold flex items-center justify-center flex-shrink-0 overflow-hidden">
-              {user?.picture ? (
-                <img src={user.picture} alt={user.name ?? 'Usuário'} className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-              ) : (
-                <span>{getInitials(user?.name)}</span>
+        <button
+          type="button"
+          onClick={handleOpenUserMenu}
+          title="Menu do usuário"
+          aria-label="Menu do usuário"
+          className={clsx(
+            'w-full hover:bg-neutral-100 transition-colors',
+            isCollapsed ? 'flex items-center justify-center px-2 py-2' : 'flex items-center gap-2.5 px-3 py-3',
+          )}
+        >
+          {/* Avatar with badge */}
+          <div className="relative flex-shrink-0">
+            <div
+              className={clsx(
+                'rounded-full bg-japhub-gray-dark text-white font-semibold flex items-center justify-center overflow-hidden',
+                isCollapsed ? 'h-7 w-7 text-xs' : 'h-8 w-8 text-xs',
               )}
-            </div>
-            <button
-              onClick={handleLogout}
-              title="Sair"
-              aria-label="Sair"
-              className="p-1 rounded-lg text-japhub-gray-medium hover:bg-neutral-200 hover:text-japhub-black transition-colors flex-shrink-0"
             >
-              <LogOut className="h-3.5 w-3.5" />
-            </button>
-          </>
-        ) : (
-          <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-full bg-japhub-gray-dark text-white text-xs font-semibold flex items-center justify-center flex-shrink-0 overflow-hidden">
               {user?.picture ? (
                 <img src={user.picture} alt={user.name ?? 'Usuário'} className="h-full w-full object-cover" referrerPolicy="no-referrer" />
               ) : (
                 <span>{getInitials(user?.name)}</span>
               )}
             </div>
-            <div className="flex-1 min-w-0">
+            {unreadCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-red-500 px-0.5 text-[9px] font-bold text-white leading-none">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+          </div>
+          {!isCollapsed && (
+            <div className="flex-1 min-w-0 text-left">
               <p className="text-xs font-semibold text-japhub-black truncate">{user?.name ?? 'Usuário'}</p>
               <p className="text-xs text-japhub-gray-medium truncate">{user?.email ?? ''}</p>
             </div>
-            <button
-              onClick={handleLogout}
-              title="Sair"
-              aria-label="Sair"
-              className="p-1.5 rounded-lg text-japhub-gray-medium hover:bg-neutral-200 hover:text-japhub-black transition-colors flex-shrink-0"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
-        )}
+          )}
+        </button>
       </div>
     </div>
   );
