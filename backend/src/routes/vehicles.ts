@@ -1,6 +1,9 @@
 import express, { Request, Response } from 'express';
+import multer from 'multer';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { VehicleService } from '../services/vehicle/vehicleService';
+import { FileService } from '../services/fileService';
+import { logCreation } from '../utils/activityLog';
 import {
   CreateVehicleSchema,
   UpdateVehicleSchema,
@@ -9,6 +12,11 @@ import {
 } from '../validation/vehicleSchemas';
 
 const router = express.Router();
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB para foto de perfil
+});
 
 router.use(authenticateToken);
 
@@ -126,6 +134,35 @@ router.get('/stats', async (_req: Request, res: Response) => {
   }
 });
 
+// GET /api/vehicles/stats/reports?from=YYYY-MM-DD&to=YYYY-MM-DD - Relatórios financeiros
+router.get('/stats/reports', async (req: Request, res: Response) => {
+  try {
+    const fromStr = req.query['from'] as string | undefined;
+    const toStr = req.query['to'] as string | undefined;
+
+    let from: Date | undefined;
+    let to: Date | undefined;
+
+    if (fromStr) {
+      const d = new Date(fromStr);
+      if (!isNaN(d.getTime())) from = d;
+    }
+    if (toStr) {
+      const d = new Date(toStr);
+      if (!isNaN(d.getTime())) {
+        d.setUTCHours(23, 59, 59, 999);
+        to = d;
+      }
+    }
+
+    const { ReportsService } = await import('../services/vehicle/reportsService');
+    const summary = await ReportsService.getReportsSummary(from, to);
+    return res.json({ success: true, data: summary });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao gerar relatório' });
+  }
+});
+
 // GET /api/vehicles/:id/location-link - Gerar/retornar token do link "Enviar localização" (frontend monta a URL)
 router.get('/:id/location-link', async (req: Request, res: Response) => {
   try {
@@ -138,6 +175,42 @@ router.get('/:id/location-link', async (req: Request, res: Response) => {
   } catch (error: any) {
     if (error.message === 'Veículo não encontrado') return res.status(404).json({ success: false, message: error.message });
     return res.status(500).json({ success: false, message: error.message || 'Erro ao obter link' });
+  }
+});
+
+// POST /api/vehicles/:id/profile-photo - Enviar/trocar foto de perfil do veículo
+router.post('/:id/profile-photo', upload.single('file'), async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
+    if (!req.file) return res.status(400).json({ success: false, message: 'Nenhum arquivo enviado' });
+    const mime = (req.file.mimetype || '').toLowerCase();
+    const allowedImages = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!allowedImages.includes(mime)) {
+      return res.status(400).json({ success: false, message: 'Apenas imagens são permitidas (JPEG, PNG, WebP)' });
+    }
+    const userId = getUserId(req);
+    if (!userId) return res.status(401).json({ success: false, message: 'Usuário não autenticado' });
+    const uploaded = await FileService.uploadFile(req.file, userId, { vehicleId: id });
+    const vehicle = await VehicleService.setProfilePhoto(id, uploaded.id);
+    return res.json({ success: true, data: vehicle });
+  } catch (error: any) {
+    if (error.message === 'Veículo não encontrado') return res.status(404).json({ success: false, message: error.message });
+    if (error.message?.includes('Arquivo não encontrado')) return res.status(400).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao definir foto de perfil' });
+  }
+});
+
+// DELETE /api/vehicles/:id/profile-photo - Remover foto de perfil do veículo
+router.delete('/:id/profile-photo', async (req: Request, res: Response) => {
+  try {
+    const id = req.params['id'];
+    if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
+    const vehicle = await VehicleService.clearProfilePhoto(id);
+    return res.json({ success: true, data: vehicle });
+  } catch (error: any) {
+    if (error.message === 'Veículo não encontrado') return res.status(404).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao remover foto de perfil' });
   }
 });
 
@@ -155,13 +228,15 @@ router.get('/:id', async (req: Request, res: Response) => {
 });
 
 // POST /api/vehicles - Criar veículo
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', async (req: AuthRequest, res: Response) => {
   try {
     const parsed = CreateVehicleSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({ success: false, message: 'Dados inválidos', errors: parsed.error.flatten() });
     }
-    const vehicle = await VehicleService.createVehicle(parsed.data);
+    const createdBy = req.user?.id ?? null;
+    const vehicle = await VehicleService.createVehicle({ ...parsed.data, createdBy });
+    await logCreation(req, { resourceType: 'vehicle', resourceId: vehicle.id });
     return res.status(201).json({ success: true, data: vehicle });
   } catch (error: any) {
     if (error.message?.includes('já cadastrado')) return res.status(409).json({ success: false, message: error.message });

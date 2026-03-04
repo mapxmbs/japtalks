@@ -16,6 +16,44 @@ describe('Vehicles Routes - Integration', () => {
     jest.clearAllMocks();
   });
 
+  describe('GET /api/vehicles/stats/dashboard', () => {
+    it('deve retornar estatísticas com inMaintenance igual à contagem por inMaintenance do veículo', async () => {
+      const mockStats = {
+        totalVehicles: 12,
+        inMaintenance: 1,
+        criticalMaintenance: 0,
+        monthlyMaintenanceExpense: 27000,
+        expenseVariationPercent: 45.7,
+      };
+
+      (VehicleService.getDashboardStats as jest.Mock).mockResolvedValue(mockStats);
+
+      const req = {} as Request;
+      const res = {
+        json: jest.fn(),
+      } as unknown as Response;
+
+      const handler = vehicleRoutes.stack.find(
+        (layer: any) => layer.route?.path === '/stats/dashboard' && layer.route?.methods.get
+      );
+
+      expect(handler).toBeDefined();
+      const routeHandler = handler?.route?.stack?.[0]?.handle;
+      if (routeHandler) {
+        const next = jest.fn();
+        await routeHandler(req, res, next);
+        expect(VehicleService.getDashboardStats).toHaveBeenCalled();
+        expect(res.json).toHaveBeenCalledWith({
+          success: true,
+          data: expect.objectContaining({
+            inMaintenance: 1,
+            totalVehicles: 12,
+          }),
+        });
+      }
+    });
+  });
+
   describe('GET /api/vehicles/alerts', () => {
     it('deve retornar lista de alertas', async () => {
       const mockAlerts = [

@@ -44,6 +44,43 @@ export class AlertService {
         }
       }
 
+      // Planos preventivos vencidos por km (currentMileage >= nextDueKm, ainda não realizado em lastKm)
+      const plansWithKm = await prisma.preventivePlan.findMany({
+        where: {
+          isActive: true,
+          nextDueKm: { not: null },
+        },
+        include: {
+          vehicle: { select: { id: true, plate: true, brand: true, model: true, currentMileage: true } },
+        },
+      });
+
+      for (const plan of plansWithKm) {
+        if (plan.nextDueKm == null || plan.vehicle?.currentMileage == null) continue;
+        const currentKm = Number(plan.vehicle.currentMileage);
+        const dueKm = Number(plan.nextDueKm);
+        if (currentKm < dueKm) continue;
+        // Não incluir se o serviço já foi realizado na ou após a km de vencimento
+        if (plan.lastKm != null && Number(plan.lastKm) >= dueKm) continue;
+        // Não criar se já existir alerta para este plano (na BD ou já na lista desta execução)
+        const existingAlert = await prisma.vehicleAlert.findFirst({
+          where: {
+            alertType: 'preventive_overdue',
+            referenceId: plan.id,
+          },
+        });
+        if (existingAlert) continue;
+        if (alertsToCreate.some((a) => a.referenceId === plan.id)) continue;
+        alertsToCreate.push({
+          alertType: 'preventive_overdue',
+          vehicleId: plan.vehicleId,
+          referenceId: plan.id,
+          severity: 'danger',
+          title: `Revisão preventiva atrasada (km): ${plan.vehicle.plate}`,
+          description: `${plan.description} — ${plan.vehicle.brand} ${plan.vehicle.model}`,
+        });
+      }
+
       // Manutenções agendadas atrasadas
       const overdueMaintenances = await prisma.maintenance.findMany({
         where: {

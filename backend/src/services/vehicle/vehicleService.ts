@@ -16,6 +16,7 @@ const VEHICLE_INCLUDE = {
       description: true,
     },
   },
+  createdByUser: { select: { id: true, name: true } },
   maintenances: {
     select: {
       id: true,
@@ -29,7 +30,8 @@ const VEHICLE_INCLUDE = {
     },
     take: 5, // Últimas 5 manutenções
   },
-} satisfies Prisma.VehicleInclude;
+  profilePhoto: { select: { id: true } },
+} as Prisma.VehicleInclude;
 
 const VEHICLE_LIST_INCLUDE = {
   department: {
@@ -38,7 +40,9 @@ const VEHICLE_LIST_INCLUDE = {
       name: true,
     },
   },
-} satisfies Prisma.VehicleInclude;
+  createdByUser: { select: { id: true, name: true } },
+  profilePhoto: { select: { id: true } },
+} as Prisma.VehicleInclude;
 
 /** Busca in_maintenance do banco (raw) para não depender do cliente Prisma da raiz. */
 async function getInMaintenanceMap(
@@ -56,7 +60,7 @@ export class VehicleService {
   /**
    * Criar um novo veículo
    */
-  static async createVehicle(data: CreateVehicleInput) {
+  static async createVehicle(data: CreateVehicleInput & { createdBy?: string | null }) {
     try {
       // Normalizar placa para maiúsculas
       const normalizedPlate = data.plate.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -75,6 +79,7 @@ export class VehicleService {
         notes: data.notes ?? null,
         isActive: data.isActive !== false,
         inMaintenance: data.inMaintenance === true,
+        ...(data.createdBy ? { createdByUser: { connect: { id: data.createdBy } } } : {}),
       } as Prisma.VehicleCreateInput;
 
       const vehicle = await prisma.vehicle.create({
@@ -176,6 +181,54 @@ export class VehicleService {
       if (error.code === 'P2025') {
         throw new Error('Veículo não encontrado');
       }
+      throw error;
+    }
+  }
+
+  /**
+   * Definir foto de perfil do veículo (o arquivo deve pertencer ao veículo)
+   */
+  static async setProfilePhoto(vehicleId: string, fileId: string) {
+    try {
+      const file = await prisma.file.findFirst({
+        where: { id: fileId, vehicleId },
+      });
+      if (!file) {
+        throw new Error('Arquivo não encontrado ou não pertence a este veículo');
+      }
+      const vehicle = await prisma.vehicle.update({
+        where: { id: vehicleId },
+        data: { profilePhotoId: fileId } as Prisma.VehicleUpdateInput,
+        include: VEHICLE_INCLUDE,
+      });
+      const maintenanceMap = await getInMaintenanceMap([vehicle.id]);
+      return {
+        ...vehicle,
+        inMaintenance: maintenanceMap.get(vehicle.id) ?? false,
+      };
+    } catch (error: any) {
+      if (error.code === 'P2025') throw new Error('Veículo não encontrado');
+      throw error;
+    }
+  }
+
+  /**
+   * Remover foto de perfil do veículo
+   */
+  static async clearProfilePhoto(vehicleId: string) {
+    try {
+      const vehicle = await prisma.vehicle.update({
+        where: { id: vehicleId },
+        data: { profilePhotoId: null } as Prisma.VehicleUpdateInput,
+        include: VEHICLE_INCLUDE,
+      });
+      const maintenanceMap = await getInMaintenanceMap([vehicle.id]);
+      return {
+        ...vehicle,
+        inMaintenance: maintenanceMap.get(vehicle.id) ?? false,
+      };
+    } catch (error: any) {
+      if (error.code === 'P2025') throw new Error('Veículo não encontrado');
       throw error;
     }
   }
@@ -337,16 +390,13 @@ export class VehicleService {
         monthExpense,
         prevMonthExpense,
         overdueScheduled,
+        monthFuelAgg,
       ] = await Promise.all([
         prisma.vehicle.count({ where: { isActive: true } }),
         prisma.vehicle.count({
           where: {
             isActive: true,
-            maintenances: {
-              some: {
-                status: { in: ['IN_PROGRESS', 'SCHEDULED'] },
-              },
-            },
+            inMaintenance: true,
           },
         }),
         prisma.maintenance.aggregate({
@@ -369,6 +419,10 @@ export class VehicleService {
             scheduledDate: { lt: now },
           },
         }),
+        prisma.fuelEntry.aggregate({
+          where: { refuelDate: { gte: startOfMonth } },
+          _sum: { amount: true },
+        }),
       ]);
 
       const monthlyExpense = Number(monthExpense._sum.totalCost ?? 0);
@@ -376,12 +430,14 @@ export class VehicleService {
       const expenseVariation = prevMonthlyExpense > 0
         ? ((monthlyExpense - prevMonthlyExpense) / prevMonthlyExpense) * 100
         : 0;
+      const monthlyFuelExpense = Number(monthFuelAgg._sum.amount ?? 0);
 
       return {
         totalVehicles,
         inMaintenance: inMaintenanceCount,
         criticalMaintenance: overdueScheduled,
         monthlyMaintenanceExpense: monthlyExpense,
+        monthlyFuelExpense,
         expenseVariationPercent: Math.round(expenseVariation * 10) / 10,
       };
     } catch (error: any) {

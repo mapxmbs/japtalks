@@ -141,4 +141,26 @@ describe('VehicleService', () => {
       expect(Array.isArray(result)).toBe(true);
     });
   });
+
+  describe('getDashboardStats', () => {
+    it('deve retornar inMaintenance como contagem de veículos com inMaintenance: true', async () => {
+      (prisma.vehicle.count as jest.Mock)
+        .mockResolvedValueOnce(12)  // totalVehicles
+        .mockResolvedValueOnce(1);  // inMaintenanceCount
+      (prisma.maintenance.aggregate as jest.Mock)
+        .mockResolvedValueOnce({ _sum: { totalCost: 27000 } })
+        .mockResolvedValueOnce({ _sum: { totalCost: 18500 } });
+      (prisma.maintenance.count as jest.Mock).mockResolvedValue(0);
+
+      const result = await VehicleService.getDashboardStats();
+
+      expect(result.inMaintenance).toBe(1);
+      expect(prisma.vehicle.count).toHaveBeenCalledWith({
+        where: {
+          isActive: true,
+          inMaintenance: true,
+        },
+      });
+    });
+  });
 });

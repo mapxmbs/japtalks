@@ -1,6 +1,7 @@
 import express, { Request, Response } from 'express';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { MaintenanceService } from '../services/vehicle/maintenanceService';
+import { logCreation } from '../utils/activityLog';
 import {
   CreateMaintenanceSchema,
   UpdateMaintenanceSchema,
@@ -94,6 +95,7 @@ router.get('/', async (req: Request, res: Response) => {
       endDate: req.query['endDate'],
       sortBy: req.query['sortBy'],
       sortOrder: req.query['sortOrder'],
+      sourceType: req.query['sourceType'],
     });
     if (!parsed.success) {
       const { logger } = await import('../utils/logger');
@@ -104,6 +106,32 @@ router.get('/', async (req: Request, res: Response) => {
     return res.json({ success: true, data: result.data, pagination: result.pagination });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message || 'Erro ao listar manutenções' });
+  }
+});
+
+// POST /api/maintenances/:id/approve - Aprovar manutenção solicitada (OS do checklist)
+router.post('/:id/approve', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
+    const maintenance = await MaintenanceService.approveMaintenance(id);
+    return res.json({ success: true, data: serializeMaintenance(maintenance) });
+  } catch (error: any) {
+    if (error.message === 'Manutenção não encontrada') return res.status(404).json({ success: false, message: error.message });
+    return res.status(400).json({ success: false, message: error.message || 'Erro ao aprovar' });
+  }
+});
+
+// POST /api/maintenances/:id/reject - Rejeitar manutenção solicitada (OS do checklist)
+router.post('/:id/reject', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
+    const maintenance = await MaintenanceService.rejectMaintenance(id);
+    return res.json({ success: true, data: serializeMaintenance(maintenance) });
+  } catch (error: any) {
+    if (error.message === 'Manutenção não encontrada') return res.status(404).json({ success: false, message: error.message });
+    return res.status(400).json({ success: false, message: error.message || 'Erro ao rejeitar' });
   }
 });
 
@@ -129,6 +157,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     }
     const performedBy = getUserId(req);
     const maintenance = await MaintenanceService.createMaintenance(parsed.data, performedBy);
+    await logCreation(req, { resourceType: 'maintenance', resourceId: maintenance.id, details: { performedBy: performedBy || undefined } });
     return res.status(201).json({ success: true, data: serializeMaintenance(maintenance) });
   } catch (error: any) {
     if (error.message === 'Veículo não encontrado') return res.status(404).json({ success: false, message: error.message });
@@ -153,16 +182,17 @@ router.put('/:id', async (req: Request, res: Response) => {
   }
 });
 
-// DELETE /api/maintenances/:id - Excluir manutenção (cancelar status)
+// DELETE /api/maintenances/:id - Excluir manutenção (remove registro, itens, garantias e anexos)
 router.delete('/:id', async (req: Request, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
-    const maintenance = await MaintenanceService.updateMaintenance(id, { status: 'CANCELLED' });
-    return res.json({ success: true, data: serializeMaintenance(maintenance) });
+    const deleted = await MaintenanceService.deleteMaintenance(id);
+    if (!deleted) return res.status(404).json({ success: false, message: 'Manutenção não encontrada' });
+    return res.json({ success: true });
   } catch (error: any) {
     if (error.message === 'Manutenção não encontrada') return res.status(404).json({ success: false, message: error.message });
-    return res.status(500).json({ success: false, message: error.message || 'Erro ao cancelar manutenção' });
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao excluir manutenção' });
   }
 });
 

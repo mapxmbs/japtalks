@@ -1,0 +1,340 @@
+import { prisma } from '../../lib/prisma';
+
+export interface ReportsMonthlyCostPoint {
+  month: string;
+  fuel: number;
+  maintenance: number;
+  total: number;
+}
+
+export interface ReportsExpenseDistribution {
+  fuel: number;
+  corrective: number;
+  preventive: number;
+  other: number;
+}
+
+export interface ReportsVehicleRow {
+  vehicleId: string;
+  plate: string;
+  brand: string;
+  model: string;
+  year: number;
+  totalCost: number;
+  fuelCost: number;
+  maintenanceCost: number;
+  mainProblem: string;
+  maintenanceCount: number;
+  avgCostPerKm: number | null;
+}
+
+export interface ReportsSummaryData {
+  period: { from: string; to: string };
+  totalCost: number;
+  totalCostChangePercent: number | null;
+  avgCostPerKm: number | null;
+  activeAlertsCount: number;
+  dangerAlertsCount: number;
+  maintenanceCount: number;
+  monthlyCosts: ReportsMonthlyCostPoint[];
+  expenseDistribution: ReportsExpenseDistribution;
+  vehicleRanking: ReportsVehicleRow[];
+}
+
+function toN(v: unknown): number {
+  if (v === null || v === undefined) return 0;
+  return Number(v);
+}
+
+function getMonthsInRange(from: Date, to: Date): Array<{ label: string; start: Date; end: Date }> {
+  const months: Array<{ label: string; start: Date; end: Date }> = [];
+  let y = from.getFullYear();
+  let m = from.getMonth();
+  const endY = to.getFullYear();
+  const endM = to.getMonth();
+
+  while (y < endY || (y === endY && m <= endM)) {
+    const start = new Date(y, m, 1);
+    const end = new Date(y, m + 1, 0, 23, 59, 59, 999);
+    const label = start.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
+    months.push({ label, start, end });
+    m += 1;
+    if (m > 11) { m = 0; y += 1; }
+  }
+
+  return months;
+}
+
+interface FuelForCostCalc {
+  odometerKm: unknown;
+  amount: unknown;
+  costPerKm: unknown;
+  kmTraveled: unknown;
+}
+
+function calcCostPerKm(entries: FuelForCostCalc[]): number | null {
+  // Priority 1: Veloe costPerKm weighted by kmTraveled
+  const veloeEntries = entries.filter(
+    e => e.costPerKm != null && e.kmTraveled != null && Number(e.kmTraveled) > 0,
+  );
+  if (veloeEntries.length >= 3) {
+    const totalKm = veloeEntries.reduce((s, e) => s + Number(e.kmTraveled), 0);
+    const totalCost = veloeEntries.reduce(
+      (s, e) => s + Number(e.costPerKm) * Number(e.kmTraveled),
+      0,
+    );
+    return totalKm > 0 ? totalCost / totalKm : null;
+  }
+
+  // Priority 2: Odometer delta
+  const withOdometer = entries
+    .filter(e => e.odometerKm != null)
+    .map(e => ({ km: Number(e.odometerKm), amount: Number(e.amount) }))
+    .sort((a, b) => a.km - b.km);
+
+  if (withOdometer.length < 2) return null;
+
+  const first = withOdometer[0];
+  const last = withOdometer[withOdometer.length - 1];
+  if (!first || !last) return null;
+
+  const totalKm = last.km - first.km;
+  if (totalKm <= 0) return null;
+
+  const relevantCost = withOdometer.slice(1).reduce((s, e) => s + e.amount, 0);
+  return relevantCost / totalKm;
+}
+
+export class ReportsService {
+  static async getReportsSummary(from?: Date, to?: Date): Promise<ReportsSummaryData> {
+    const now = new Date();
+    const effectiveTo = to ?? now;
+    const effectiveFrom = from ?? new Date(now.getFullYear(), 0, 1); // YTD default
+
+    const maintenanceDateWhere: { gte: Date; lte: Date } = {
+      gte: effectiveFrom,
+      lte: effectiveTo,
+    };
+
+    const fuelDateWhere: { gte: Date; lte: Date } = {
+      gte: effectiveFrom,
+      lte: effectiveTo,
+    };
+
+    const [maintenances, fuelEntries, alerts] = await Promise.all([
+      prisma.maintenance.findMany({
+        where: {
+          OR: [
+            { completedDate: maintenanceDateWhere },
+            { completedDate: null, scheduledDate: maintenanceDateWhere },
+            { completedDate: null, scheduledDate: null, createdAt: maintenanceDateWhere },
+          ],
+        },
+        select: {
+          id: true,
+          vehicleId: true,
+          maintenanceType: true,
+          totalCost: true,
+          completedDate: true,
+          scheduledDate: true,
+          createdAt: true,
+          description: true,
+          vehicle: {
+            select: { id: true, plate: true, brand: true, model: true, year: true },
+          },
+        },
+      }),
+      prisma.fuelEntry.findMany({
+        where: { refuelDate: fuelDateWhere },
+        select: {
+          vehicleId: true,
+          amount: true,
+          refuelDate: true,
+          odometerKm: true,
+          costPerKm: true,
+          kmTraveled: true,
+          vehicle: {
+            select: { id: true, plate: true, brand: true, model: true, year: true },
+          },
+        },
+      }),
+      prisma.vehicleAlert.findMany({
+        where: { isResolved: false },
+        select: { severity: true },
+      }),
+    ]);
+
+    // ─── KPIs ────────────────────────────────────────────────────────────────
+    const totalMaintenanceCost = maintenances.reduce((s, m) => s + toN(m.totalCost), 0);
+    const totalFuelCost = fuelEntries.reduce((s, f) => s + toN(f.amount), 0);
+    const totalCost = totalMaintenanceCost + totalFuelCost;
+
+    const activeAlertsCount = alerts.length;
+    const dangerAlertsCount = alerts.filter(a => a.severity === 'danger').length;
+    const maintenanceCount = maintenances.length;
+
+    // ─── Monthly trend ───────────────────────────────────────────────────────
+    const months = getMonthsInRange(effectiveFrom, effectiveTo);
+    const monthlyCosts: ReportsMonthlyCostPoint[] = months.map(({ label, start, end }) => {
+      const fuel = fuelEntries
+        .filter(e => {
+          const d = new Date(e.refuelDate);
+          return d >= start && d <= end;
+        })
+        .reduce((s, e) => s + toN(e.amount), 0);
+
+      const maintenance = maintenances
+        .filter(e => {
+          const rawDate = e.completedDate ?? e.scheduledDate ?? e.createdAt;
+          const d = new Date(rawDate);
+          return d >= start && d <= end;
+        })
+        .reduce((s, e) => s + toN(e.totalCost), 0);
+
+      return { month: label, fuel, maintenance, total: fuel + maintenance };
+    });
+
+    // ─── Expense distribution ────────────────────────────────────────────────
+    const corrective = maintenances
+      .filter(m => m.maintenanceType === 'CORRECTIVE')
+      .reduce((s, m) => s + toN(m.totalCost), 0);
+    const preventive = maintenances
+      .filter(m => m.maintenanceType === 'PREVENTIVE')
+      .reduce((s, m) => s + toN(m.totalCost), 0);
+    const other = maintenances
+      .filter(m => m.maintenanceType !== 'CORRECTIVE' && m.maintenanceType !== 'PREVENTIVE')
+      .reduce((s, m) => s + toN(m.totalCost), 0);
+
+    const expenseDistribution: ReportsExpenseDistribution = {
+      fuel: totalFuelCost,
+      corrective,
+      preventive,
+      other,
+    };
+
+    // ─── Vehicle ranking ─────────────────────────────────────────────────────
+    type VehicleAccum = {
+      vehicleId: string;
+      plate: string;
+      brand: string;
+      model: string;
+      year: number;
+      maintenanceCost: number;
+      fuelCost: number;
+      maintenanceItems: Array<{ totalCost: number; type: string; description: string | null }>;
+      fuelItems: FuelForCostCalc[];
+      maintenanceCount: number;
+    };
+
+    const vehicleMap = new Map<string, VehicleAccum>();
+
+    for (const m of maintenances) {
+      if (!m.vehicle) continue;
+      const existing = vehicleMap.get(m.vehicleId);
+      if (existing) {
+        existing.maintenanceCost += toN(m.totalCost);
+        existing.maintenanceCount += 1;
+        existing.maintenanceItems.push({
+          totalCost: toN(m.totalCost),
+          type: m.maintenanceType,
+          description: m.description,
+        });
+      } else {
+        vehicleMap.set(m.vehicleId, {
+          vehicleId: m.vehicleId,
+          plate: m.vehicle.plate,
+          brand: m.vehicle.brand,
+          model: m.vehicle.model,
+          year: m.vehicle.year,
+          maintenanceCost: toN(m.totalCost),
+          fuelCost: 0,
+          maintenanceItems: [{ totalCost: toN(m.totalCost), type: m.maintenanceType, description: m.description }],
+          fuelItems: [],
+          maintenanceCount: 1,
+        });
+      }
+    }
+
+    for (const f of fuelEntries) {
+      if (!f.vehicle) continue;
+      const existing = vehicleMap.get(f.vehicleId);
+      const fuelItem: FuelForCostCalc = {
+        odometerKm: f.odometerKm,
+        amount: f.amount,
+        costPerKm: f.costPerKm,
+        kmTraveled: f.kmTraveled,
+      };
+      if (existing) {
+        existing.fuelCost += toN(f.amount);
+        existing.fuelItems.push(fuelItem);
+      } else {
+        vehicleMap.set(f.vehicleId, {
+          vehicleId: f.vehicleId,
+          plate: f.vehicle.plate,
+          brand: f.vehicle.brand,
+          model: f.vehicle.model,
+          year: f.vehicle.year,
+          maintenanceCost: 0,
+          fuelCost: toN(f.amount),
+          maintenanceItems: [],
+          fuelItems: [fuelItem],
+          maintenanceCount: 0,
+        });
+      }
+    }
+
+    const typeLabels: Record<string, string> = {
+      CORRECTIVE: 'Corretiva',
+      PREVENTIVE: 'Preventiva',
+      INSPECTION: 'Inspeção',
+      OTHER: 'Outros',
+    };
+
+    const vehicleRanking: ReportsVehicleRow[] = Array.from(vehicleMap.values())
+      .map(v => {
+        const topMaint = v.maintenanceItems.sort((a, b) => b.totalCost - a.totalCost)[0];
+        const mainProblem = topMaint ? (typeLabels[topMaint.type] ?? 'Outros') : '-';
+
+        return {
+          vehicleId: v.vehicleId,
+          plate: v.plate,
+          brand: v.brand,
+          model: v.model,
+          year: v.year,
+          totalCost: v.maintenanceCost + v.fuelCost,
+          fuelCost: v.fuelCost,
+          maintenanceCost: v.maintenanceCost,
+          mainProblem,
+          maintenanceCount: v.maintenanceCount,
+          avgCostPerKm: calcCostPerKm(v.fuelItems),
+        };
+      })
+      .sort((a, b) => b.totalCost - a.totalCost)
+      .slice(0, 10);
+
+    // Fleet avg cost/km
+    const vehicleCostPerKms = vehicleRanking
+      .map(v => v.avgCostPerKm)
+      .filter((v): v is number => v !== null);
+    const avgCostPerKm =
+      vehicleCostPerKms.length > 0
+        ? vehicleCostPerKms.reduce((s, v) => s + v, 0) / vehicleCostPerKms.length
+        : null;
+
+    return {
+      period: {
+        from: effectiveFrom.toISOString(),
+        to: effectiveTo.toISOString(),
+      },
+      totalCost,
+      totalCostChangePercent: null,
+      avgCostPerKm,
+      activeAlertsCount,
+      dangerAlertsCount,
+      maintenanceCount,
+      monthlyCosts,
+      expenseDistribution,
+      vehicleRanking,
+    };
+  }
+}

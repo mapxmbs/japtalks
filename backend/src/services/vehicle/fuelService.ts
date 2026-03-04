@@ -9,6 +9,7 @@ export interface CreateFuelEntryInput {
   stationName?: string | undefined;
   veloeCardId?: string | undefined;
   odometerKm?: number | undefined;
+  createdBy?: string | undefined;
 }
 
 export class FuelService {
@@ -22,14 +23,26 @@ export class FuelService {
         stationName: data.stationName ?? null,
         veloeCardId: data.veloeCardId ?? null,
         odometerKm: data.odometerKm ?? null,
+        createdBy: data.createdBy ?? null,
       },
-      include: { vehicle: { select: { id: true, plate: true, brand: true, model: true } } },
+      include: {
+        vehicle: { select: { id: true, plate: true, brand: true, model: true } },
+        createdByUser: { select: { id: true, name: true } },
+      },
     });
     logger.info('Abastecimento registrado', { id: entry.id, vehicleId: data.vehicleId });
     return entry;
   }
 
-  static async list(vehicleId?: string, from?: Date, to?: Date, limit = 100) {
+  static async delete(id: string): Promise<boolean> {
+    const entry = await prisma.fuelEntry.findUnique({ where: { id } });
+    if (!entry) return false;
+    await prisma.fuelEntry.delete({ where: { id } });
+    logger.info('Abastecimento excluído', { id });
+    return true;
+  }
+
+  static async list(vehicleId?: string, from?: Date, to?: Date, limit = 100, page = 1) {
     const where: any = {};
     if (vehicleId) where.vehicleId = vehicleId;
     if (from || to) {
@@ -37,11 +50,16 @@ export class FuelService {
       if (from) where.refuelDate.gte = from;
       if (to) where.refuelDate.lte = to;
     }
+    const skip = (page - 1) * limit;
     const entries = await prisma.fuelEntry.findMany({
       where,
-      include: { vehicle: { select: { id: true, plate: true, brand: true, model: true } } },
+      include: {
+        vehicle: { select: { id: true, plate: true, brand: true, model: true } },
+        createdByUser: { select: { id: true, name: true } },
+      },
       orderBy: { refuelDate: 'desc' },
       take: limit,
+      skip,
     });
     return entries;
   }
@@ -161,5 +179,27 @@ export class FuelService {
       logger.error('Erro ao calcular ranking de consumo:', error);
       return [];
     }
+  }
+
+  /**
+   * Gasto com combustível no mês atual por veículo (para exibir no card da frota).
+   */
+  static async getMonthlyAmountByVehicle(): Promise<Array<{ vehicleId: string; amount: number }>> {
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+    const entries = await prisma.fuelEntry.findMany({
+      where: { refuelDate: { gte: startOfMonth, lte: endOfMonth } },
+      select: { vehicleId: true, amount: true },
+    });
+    const byVehicle = new Map<string, number>();
+    for (const e of entries) {
+      const current = byVehicle.get(e.vehicleId) ?? 0;
+      byVehicle.set(e.vehicleId, current + Number(e.amount));
+    }
+    return Array.from(byVehicle.entries()).map(([vehicleId, amount]) => ({
+      vehicleId,
+      amount: Math.round(amount * 100) / 100,
+    }));
   }
 }

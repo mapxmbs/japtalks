@@ -1,10 +1,11 @@
 import express, { Request, Response } from 'express';
-import { authenticateToken } from '../middleware/auth';
+import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { FuelService } from '../services/vehicle/fuelService';
 import { VeloeIntegration } from '../services/vehicle/veloeIntegration';
 import { VeloeTokenManager } from '../services/vehicle/veloeTokenManager';
 import { AlertService } from '../services/vehicle/alertService';
 import { CreateFuelEntrySchema, ListFuelEntriesSchema } from '../validation/vehicleSchemas';
+import { logCreation } from '../utils/activityLog';
 
 const router = express.Router();
 
@@ -19,11 +20,12 @@ router.get('/', async (req: Request, res: Response) => {
       from:      req.query['from'],
       to:        req.query['to'],
       limit:     req.query['limit'],
+      page:      req.query['page'],
     });
     if (!parsed.success) {
       return res.status(400).json({ success: false, message: 'Parâmetros inválidos', errors: parsed.error.flatten() });
     }
-    const entries = await FuelService.list(parsed.data.vehicleId, parsed.data.from, parsed.data.to, parsed.data.limit);
+    const entries = await FuelService.list(parsed.data.vehicleId, parsed.data.from, parsed.data.to, parsed.data.limit, parsed.data.page);
     return res.json({ success: true, data: entries });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message || 'Erro ao listar abastecimentos' });
@@ -40,16 +42,45 @@ router.get('/stats', async (req: Request, res: Response) => {
   }
 });
 
-router.post('/', async (req: Request, res: Response) => {
+router.get('/monthly-by-vehicle', async (_req: Request, res: Response) => {
+  try {
+    const data = await FuelService.getMonthlyAmountByVehicle();
+    return res.json({ success: true, data });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao obter gastos mensais por veículo' });
+  }
+});
+
+router.post('/', async (req: AuthRequest, res: Response) => {
   try {
     const parsed = CreateFuelEntrySchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ success: false, message: 'Dados inválidos', errors: parsed.error.flatten() });
+      const flat = parsed.error.flatten();
+      const fieldErrors = flat.fieldErrors as Record<string, string[] | undefined>;
+      const firstField = Object.keys(fieldErrors)[0];
+      const firstMsg = firstField ? fieldErrors[firstField]?.[0] : undefined;
+      const formMsg = flat.formErrors?.[0];
+      const message = (typeof firstMsg === 'string' ? firstMsg : null) ?? (typeof formMsg === 'string' ? formMsg : null) ?? 'Dados inválidos. Verifique veículo, data, litros e valor.';
+      return res.status(400).json({ success: false, message, errors: flat });
     }
-    const entry = await FuelService.create(parsed.data);
+    const userId = req.user?.id ?? undefined;
+    const entry = await FuelService.create({ ...parsed.data, createdBy: userId });
+    await logCreation(req, { resourceType: 'fuel_entry', resourceId: entry.id });
     return res.status(201).json({ success: true, data: entry });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message || 'Erro ao registrar abastecimento' });
+  }
+});
+
+router.delete('/:id', async (req: Request, res: Response) => {
+  try {
+    const id = req.params['id'];
+    if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
+    const deleted = await FuelService.delete(id);
+    if (!deleted) return res.status(404).json({ success: false, message: 'Abastecimento não encontrado' });
+    return res.json({ success: true });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao excluir abastecimento' });
   }
 });
 

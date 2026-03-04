@@ -29,6 +29,7 @@ router.post('/', async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: 'Dados inválidos', errors: parsed.error.flatten() });
     }
     const rule = await PreventiveRuleService.createRule(parsed.data);
+    await PreventiveRuleService.syncPlansForRule(rule.id);
     return res.status(201).json({ success: true, data: rule });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message || 'Erro ao criar regra' });

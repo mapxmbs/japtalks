@@ -156,6 +156,8 @@ export const CreateMaintenanceSchema = z.object({
     .max(1000, 'Observações devem ter no máximo 1000 caracteres')
     .trim()
     .optional(),
+  inspectionId: z.string().uuid().optional(), // Preenchido quando criado a partir da OS do checklist
+  approvalStatus: z.enum(['PENDING_APPROVAL', 'APPROVED', 'REJECTED']).optional(),
   items: z.array(MaintenanceItemSchema)
     .max(100, 'Máximo de 100 itens por manutenção')
     .optional(),
@@ -253,6 +255,7 @@ export const ListMaintenancesSchema = z.object({
   endDate: z.coerce.date().optional(),
   sortBy: z.enum(['scheduledDate', 'completedDate', 'totalCost', 'createdAt']).default('createdAt'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
+  sourceType: z.enum(['registered', 'requested']).optional(), // registered = não veio do checklist; requested = ordem de serviço
 });
 
 // Schema para histórico de manutenção de um veículo
@@ -262,12 +265,30 @@ export const VehicleMaintenanceHistorySchema = z.object({
   limit: z.coerce.number().int().positive().max(100).default(20),
 });
 
+// Normaliza string YYYY-MM-DD (ou ISO com data) para meio-dia UTC para evitar mudança de dia ao exibir em outros fusos
+function parseDateOnlyToNoonUTC(val: unknown): unknown {
+  if (typeof val === 'string') {
+    const dateOnly = val.slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
+      const parts = dateOnly.split('-').map(Number);
+      const y = parts[0], m = parts[1], d = parts[2];
+      if (y !== undefined && m !== undefined && d !== undefined) {
+        return new Date(Date.UTC(y, m - 1, d, 12, 0, 0, 0));
+      }
+    }
+  }
+  return val;
+}
+
 // Schema para criar entrada de combustível
 export const CreateFuelEntrySchema = z.object({
   vehicleId: z.string().uuid('ID de veículo inválido'),
-  refuelDate: z.coerce.date()
-    .max(new Date(), 'Data de abastecimento não pode ser no futuro')
-    .min(new Date(new Date().getFullYear() - 1, 0, 1), 'Data muito antiga'),
+  refuelDate: z.preprocess(
+    parseDateOnlyToNoonUTC,
+    z.coerce.date()
+      .max(new Date(), 'Data de abastecimento não pode ser no futuro')
+      .min(new Date(new Date().getFullYear() - 1, 0, 1), 'Data muito antiga'),
+  ),
   liters: z.coerce.number()
     .positive('Litros devem ser maiores que zero')
     .max(10000, 'Quantidade de litros muito alta'),
@@ -287,16 +308,16 @@ export const CreateFuelEntrySchema = z.object({
     .max(9999999.99, 'Quilometragem muito alta')
     .optional(),
 }).refine((data) => {
-  // Validar que o valor por litro é razoável (entre R$ 1 e R$ 20)
-  if (data.liters > 0 && data.amount > 0) {
+  // Validar que o valor por litro é razoável (entre R$ 0,50 e R$ 30)
+  if (data.liters > 0 && data.amount >= 0) {
     const pricePerLiter = data.amount / data.liters;
-    if (pricePerLiter < 1 || pricePerLiter > 20) {
+    if (pricePerLiter < 0.5 || pricePerLiter > 30) {
       return false;
     }
   }
   return true;
 }, {
-  message: 'Preço por litro deve estar entre R$ 1,00 e R$ 20,00',
+  message: 'Preço por litro deve estar entre R$ 0,50 e R$ 30,00',
   path: ['amount'],
 });
 
@@ -306,6 +327,7 @@ export const ListFuelEntriesSchema = z.object({
   from: z.coerce.date().optional(),
   to: z.coerce.date().optional(),
   limit: z.coerce.number().int().positive().max(500).default(100),
+  page: z.coerce.number().int().positive().default(1),
 });
 
 // Schema para criar plano preventivo

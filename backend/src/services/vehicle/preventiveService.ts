@@ -102,8 +102,12 @@ export class PreventiveService {
     }> = [];
     for (const plan of plans) {
       if (plan.nextDueDate && plan.nextDueDate >= now) {
+        // Não incluir se já foi feito após ou na data de vencimento
+        if (plan.lastDate != null && new Date(plan.lastDate) >= plan.nextDueDate) continue;
         due.push({ plan, dueBy: 'date', nextDueDate: plan.nextDueDate });
       } else if (plan.nextDueKm != null && plan.vehicle?.currentMileage != null) {
+        // Não incluir se o serviço já foi realizado na ou após a km de vencimento
+        if (plan.lastKm != null && Number(plan.lastKm) >= Number(plan.nextDueKm)) continue;
         const current = Number(plan.vehicle.currentMileage);
         if (current >= Number(plan.nextDueKm)) {
           due.push({ plan, dueBy: 'km', nextDueKm: Number(plan.nextDueKm), vehicleMileage: current });
@@ -162,6 +166,7 @@ export class PreventiveService {
     const created = await prisma.preventivePlan.createMany({
       data: toCreate.map((vehicleId) => ({
         vehicleId,
+        ruleId,
         serviceId: rule.serviceId,
         description: serviceName,
         intervalKm: rule.intervalKm,

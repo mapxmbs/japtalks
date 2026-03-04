@@ -36,6 +36,12 @@ import { preventiveRoutes } from './routes/preventive';
 import { preventiveServicesRoutes } from './routes/preventiveServices';
 import { preventiveRulesRoutes } from './routes/preventiveRules';
 import { checkInRoutes } from './routes/checkIns';
+import { checklistRoutes } from './routes/checklist';
+import { checklistTemplateRoutes } from './routes/checklistTemplates';
+import { groupRoutes } from './routes/groups';
+import { vehicleDriverRoutes } from './routes/vehicleDrivers';
+import { assignmentRoutes } from './routes/assignments';
+import { driverRoutes } from './routes/drivers';
 import { prisma } from './lib/prisma';
 
 // Carregar variáveis de ambiente
@@ -208,6 +214,12 @@ app.use('/api/preventive-plans', preventiveRoutes); // JapFleet - Planos prevent
   app.use('/api/preventive-services', preventiveServicesRoutes); // JapFleet - Catálogo de serviços
   app.use('/api/preventive-rules', preventiveRulesRoutes); // JapFleet - Regras gerais
 app.use('/api/vehicle-check-ins', checkInRoutes); // JapFleet Mobile - Check-ins
+app.use('/api/checklist', checklistRoutes); // JapFleet - Checklist de inspeção
+app.use('/api/checklist-templates', checklistTemplateRoutes);
+app.use('/api/groups', groupRoutes);
+app.use('/api/vehicle-drivers', vehicleDriverRoutes);
+app.use('/api/checklist-assignments', assignmentRoutes);
+app.use('/api/drivers', driverRoutes);
 app.get('/api/health', (_req, res) => {
   res.json({ 
     status: 'OK', 

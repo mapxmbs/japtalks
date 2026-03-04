@@ -39,19 +39,47 @@ export class PreventiveRuleService {
     return rule;
   }
 
+  /** Cria planos para todos os veículos ativos a partir desta regra (chamado após createRule). */
+  static async syncPlansForRule(ruleId: string) {
+    const { PreventiveService } = await import('./preventiveService');
+    return PreventiveService.createPlansFromRule(ruleId);
+  }
+
+  /** Atualiza intervalos em todos os planos que vieram desta regra. */
+  static async syncRuleToPlans(ruleId: string) {
+    const rule = await prisma.preventiveRule.findUnique({
+      where: { id: ruleId },
+      include: { service: true },
+    });
+    if (!rule) return;
+    await prisma.preventivePlan.updateMany({
+      where: { ruleId },
+      data: {
+        serviceId: rule.serviceId,
+        description: rule.service.name,
+        intervalKm: rule.intervalKm,
+        intervalMonths: rule.intervalMonths,
+      },
+    });
+    logger.info('Planos atualizados a partir da regra geral', { ruleId });
+  }
+
   static async updateRule(id: string, data: UpdatePreventiveRuleInput) {
     const updateData: Prisma.PreventiveRuleUncheckedUpdateInput = {};
     if (data.serviceId !== undefined) updateData.serviceId = data.serviceId;
     if (data.intervalKm !== undefined) updateData.intervalKm = data.intervalKm;
     if (data.intervalMonths !== undefined) updateData.intervalMonths = data.intervalMonths;
     if (data.isActive !== undefined) updateData.isActive = data.isActive;
-    return prisma.preventiveRule.update({
+    const rule = await prisma.preventiveRule.update({
       where: { id },
       data: updateData,
       include: { service: { select: { id: true, name: true } } },
     });
+    await this.syncRuleToPlans(id);
+    return rule;
   }
 
+  /** Exclui a regra; os planos vinculados (ruleId) são removidos em cascade. */
   static async deleteRule(id: string) {
     await prisma.preventiveRule.delete({ where: { id } });
     logger.info('Regra preventiva geral excluída', { id });

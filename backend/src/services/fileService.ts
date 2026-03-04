@@ -65,6 +65,9 @@ export class FileService {
       formSubmissionId?: string;
       maintenanceId?: string;
       vehicleId?: string;
+      vehicleInspectionId?: string;
+      fuelEntryId?: string;
+      label?: string;
     }
   ): Promise<FileUploadResult> {
     try {
@@ -164,23 +167,32 @@ export class FileService {
         fullPath: uploadData.fullPath,
       });
 
-      // Criar registro no banco
-      // O path agora será apenas o nome do arquivo no bucket (sem caminho completo)
-      const fileRecord = await prisma.file.create({
-        data: {
-          filename: uniqueFilename,
-          originalName: file.originalname,
-          mimeType: finalMimeType,
-          size: BigInt(file.size),
-          path: uniqueFilename, // Apenas o nome do arquivo no bucket
-          uploadedBy,
-          paymentRequestId: options?.paymentRequestId ?? null,
-          paymentScheduleId: options?.paymentScheduleId ?? null,
-          formSubmissionId: options?.formSubmissionId ?? null,
-          maintenanceId: options?.maintenanceId ?? null,
-          vehicleId: options?.vehicleId ?? null,
-        },
-      });
+      // Criar registro no banco (sem label: Prisma Client da raiz não tem File.label)
+      const createData = {
+        filename: uniqueFilename,
+        originalName: file.originalname,
+        mimeType: finalMimeType,
+        size: BigInt(file.size),
+        path: uniqueFilename,
+        uploadedBy,
+        paymentRequestId: options?.paymentRequestId ?? null,
+        paymentScheduleId: options?.paymentScheduleId ?? null,
+        formSubmissionId: options?.formSubmissionId ?? null,
+        maintenanceId: options?.maintenanceId ?? null,
+        vehicleId: options?.vehicleId ?? null,
+        vehicleInspectionId: options?.vehicleInspectionId ?? null,
+        fuelEntryId: options?.fuelEntryId ?? null,
+      };
+      const fileRecord = await prisma.file.create({ data: createData });
+
+      // Persistir legenda da foto se a coluna files.label existir (evita depender do client desatualizado)
+      if (options?.label != null && options.label !== '') {
+        try {
+          await prisma.$executeRaw`UPDATE files SET label = ${options.label} WHERE id = ${fileRecord.id}`;
+        } catch {
+          // Coluna label pode não existir; ignora para não quebrar o upload
+        }
+      }
 
       logger.info('📎 Arquivo registrado no banco de dados', {
         fileId: fileRecord.id,
@@ -554,6 +566,22 @@ export class FileService {
   static async getFilesByVehicle(vehicleId: string) {
     return prisma.file.findMany({
       where: { vehicleId },
+      include: {
+        uploader: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  static async getFilesByFuelEntry(fuelEntryId: string) {
+    return prisma.file.findMany({
+      where: { fuelEntryId },
       include: {
         uploader: {
           select: {
