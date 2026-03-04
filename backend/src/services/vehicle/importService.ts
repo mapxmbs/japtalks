@@ -623,15 +623,17 @@ export async function importFleet(buffer: Buffer, dryRun = false): Promise<Fleet
     }
     const modelRaw = cellStr(ws.getRow(2).getCell(2)).trim();
 
-    // Find the data header row
+    // Find the data header row — skip rows 1-4 (vehicle info: VEÍCULO, MOTORISTA, PLACA, etc.)
+    // Row 1 has "HISTÓRICO VEICULAR" + "TOTAL GASTO" which would falsely score ≥2 if scanning from row 1
     let headerRow = 5;
-    for (let r = 1; r <= 10; r++) {
+    let bestScore = 0;
+    for (let r = 4; r <= 12; r++) {
       let score = 0;
       ws.getRow(r).eachCell((c) => {
         const k = norm(cellStr(c));
         if (HEADER_KEYWORDS.some((kw) => k === kw || k.includes(kw))) score++;
       });
-      if (score >= 2) { headerRow = r; break; }
+      if (score > bestScore) { bestScore = score; headerRow = r; }
     }
 
     const hmap: Record<string, number> = {};

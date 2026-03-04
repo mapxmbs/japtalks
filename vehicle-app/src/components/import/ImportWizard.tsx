@@ -148,7 +148,7 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
   };
 
   const isFleet = type === 'fleet' || preview?._isFleet === true || result?._isFleet === true;
-  const previewRows = preview?.preview?.slice(0, 10) ?? [];
+  const previewRows = preview?.preview?.slice(0, isFleet ? 50 : 10) ?? [];
   const previewCols = isFleet ? ['Aba', 'Placa', 'Modelo', 'Manut.'] : columns;
 
   return (
