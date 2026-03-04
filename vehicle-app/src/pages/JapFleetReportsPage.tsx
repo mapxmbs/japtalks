@@ -25,6 +25,10 @@ const EMPTY_SUMMARY: ReportsSummary = {
   monthlyCosts: [],
   expenseDistribution: { fuel: 0, corrective: 0, preventive: 0, other: 0 },
   vehicleRanking: [],
+  fleetAvailabilityPct: null,
+  checklistCompletionPct: null,
+  avgMaintenanceDowntimeDays: null,
+  avgConsumptionDeviation: null,
 };
 
 const EMPTY_FUEL_RANKING: FuelStats['vehicleRanking'] = [];

@@ -39,6 +39,11 @@ export interface ReportsSummaryData {
   monthlyCosts: ReportsMonthlyCostPoint[];
   expenseDistribution: ReportsExpenseDistribution;
   vehicleRanking: ReportsVehicleRow[];
+  // New KPIs
+  fleetAvailabilityPct: number | null;
+  checklistCompletionPct: number | null;
+  avgMaintenanceDowntimeDays: number | null;
+  avgConsumptionDeviation: number | null;
 }
 
 function toN(v: unknown): number {
@@ -121,7 +126,7 @@ export class ReportsService {
       lte: effectiveTo,
     };
 
-    const [maintenances, fuelEntries, alerts] = await Promise.all([
+    const [maintenances, fuelEntries, alerts, vehicleCounts, checklistStats] = await Promise.all([
       prisma.maintenance.findMany({
         where: {
           OR: [
@@ -137,6 +142,7 @@ export class ReportsService {
           totalCost: true,
           completedDate: true,
           scheduledDate: true,
+          startDate: true,
           createdAt: true,
           description: true,
           vehicle: {
@@ -153,6 +159,7 @@ export class ReportsService {
           odometerKm: true,
           costPerKm: true,
           kmTraveled: true,
+          consumptionDeviation: true,
           vehicle: {
             select: { id: true, plate: true, brand: true, model: true, year: true },
           },
@@ -162,6 +169,16 @@ export class ReportsService {
         where: { isResolved: false },
         select: { severity: true },
       }),
+      // Vehicle availability counts
+      Promise.all([
+        prisma.vehicle.count(),
+        prisma.vehicle.count({ where: { isActive: true, inMaintenance: false } }),
+      ]),
+      // Checklist assignment completion stats (within period or all time)
+      Promise.all([
+        prisma.checklistAssignment.count(),
+        prisma.checklistAssignment.count({ where: { status: 'COMPLETED' } }),
+      ]),
     ]);
 
     // ─── KPIs ────────────────────────────────────────────────────────────────
@@ -312,6 +329,45 @@ export class ReportsService {
       .sort((a, b) => b.totalCost - a.totalCost)
       .slice(0, 10);
 
+    // ─── New KPIs ─────────────────────────────────────────────────────────────
+    const [totalVehicles, availableVehicles] = vehicleCounts;
+    const fleetAvailabilityPct =
+      totalVehicles > 0 ? Math.round((availableVehicles / totalVehicles) * 1000) / 10 : null;
+
+    const [totalAssignments, completedAssignments] = checklistStats;
+    const checklistCompletionPct =
+      totalAssignments > 0
+        ? Math.round((completedAssignments / totalAssignments) * 1000) / 10
+        : null;
+
+    const maintenancesWithDowntime = maintenances.filter(
+      m => m.completedDate != null,
+    );
+    let avgMaintenanceDowntimeDays: number | null = null;
+    if (maintenancesWithDowntime.length > 0) {
+      const totalDays = maintenancesWithDowntime.reduce((sum, m) => {
+        const start = m.startDate ?? m.createdAt;
+        const end = m.completedDate!;
+        const diffMs = new Date(end).getTime() - new Date(start).getTime();
+        return sum + diffMs / (1000 * 60 * 60 * 24);
+      }, 0);
+      avgMaintenanceDowntimeDays =
+        Math.round((totalDays / maintenancesWithDowntime.length) * 10) / 10;
+    }
+
+    const veloeEntriesWithDeviation = fuelEntries.filter(
+      f => f.consumptionDeviation != null,
+    );
+    let avgConsumptionDeviation: number | null = null;
+    if (veloeEntriesWithDeviation.length > 0) {
+      const sum = veloeEntriesWithDeviation.reduce(
+        (s, f) => s + Number(f.consumptionDeviation),
+        0,
+      );
+      avgConsumptionDeviation =
+        Math.round((sum / veloeEntriesWithDeviation.length) * 10) / 10;
+    }
+
     // Fleet avg cost/km
     const vehicleCostPerKms = vehicleRanking
       .map(v => v.avgCostPerKm)
@@ -335,6 +391,10 @@ export class ReportsService {
       monthlyCosts,
       expenseDistribution,
       vehicleRanking,
+      fleetAvailabilityPct,
+      checklistCompletionPct,
+      avgMaintenanceDowntimeDays,
+      avgConsumptionDeviation,
     };
   }
 }

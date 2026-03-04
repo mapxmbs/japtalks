@@ -206,6 +206,11 @@ export interface ReportsSummary {
     maintenanceCount: number
     avgCostPerKm: number | null
   }>
+  // New KPIs
+  fleetAvailabilityPct: number | null
+  checklistCompletionPct: number | null
+  avgMaintenanceDowntimeDays: number | null
+  avgConsumptionDeviation: number | null
 }
 
 export interface Alert {
