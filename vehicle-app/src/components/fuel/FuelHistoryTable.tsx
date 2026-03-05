@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, Fuel, Truck, ChevronLeft, ChevronRight, Paperclip, User, Trash2, Pencil } from 'lucide-react';
+import { Search, Fuel, Truck, ChevronLeft, ChevronRight, Paperclip, Trash2, Pencil } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -98,29 +98,25 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                <th className="px-5 py-3.5">Data/Hora</th>
-                <th className="px-5 py-3.5">Veículo</th>
-                <th className="px-5 py-3.5 text-center">Litros</th>
-                <th className="px-5 py-3.5 text-center">Valor (R$)</th>
-                <th className="px-5 py-3.5 text-center">KM Atual</th>
-                <th className="px-5 py-3.5">Posto / Fonte</th>
-                <th className="px-5 py-3.5">Cadastrado por</th>
-                <th className="px-5 py-3.5 text-center w-24">Anexos</th>
-                <th className="px-3 py-3.5 text-center w-12">Editar</th>
-                <th className="px-3 py-3.5 text-center w-12">Excluir</th>
+                <th className="px-3 py-3 whitespace-nowrap">Data</th>
+                <th className="px-3 py-3">Veículo</th>
+                <th className="px-3 py-3 text-center whitespace-nowrap">Litros</th>
+                <th className="px-3 py-3 text-center whitespace-nowrap">Valor (R$)</th>
+                <th className="px-3 py-3 text-center whitespace-nowrap">KM</th>
+                <th className="px-3 py-3 whitespace-nowrap">Posto / Fonte</th>
+                <th className="px-3 py-3 text-center whitespace-nowrap">Anexos</th>
+                <th className="px-3 py-3 text-center whitespace-nowrap">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {paginated.map((entry) => (
                 <tr key={entry.id} className="hover:bg-gray-50 transition">
-                  <td className="px-5 py-4 whitespace-nowrap">
+                  {/* Data */}
+                  <td className="px-3 py-3 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900">
-                      {format(new Date(entry.refuelDate.slice(0, 10) + 'T12:00:00'), 'dd MMM')}
-                      {entry.createdAt
-                        ? `, ${format(new Date(entry.createdAt), 'HH:mm')}`
-                        : ''}
+                      {format(new Date(entry.refuelDate.slice(0, 10) + 'T12:00:00'), 'dd/MM/yy')}
                     </div>
-                    <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                    <div className="flex items-center gap-1 mt-0.5 flex-wrap">
                       {entry.source === 'veloe' ? (
                         <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-100 text-indigo-700">
                           Veloe
@@ -137,13 +133,15 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                       )}
                     </div>
                   </td>
-                  <td className="px-5 py-4 whitespace-nowrap">
+
+                  {/* Veículo */}
+                  <td className="px-3 py-3 whitespace-nowrap">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded bg-gray-100 flex items-center justify-center">
-                        <Truck className="w-4 h-4 text-gray-400" />
+                      <div className="w-7 h-7 rounded bg-gray-100 flex items-center justify-center shrink-0">
+                        <Truck className="w-3.5 h-3.5 text-gray-400" />
                       </div>
                       <div>
-                        <div className="text-sm font-medium text-gray-900">
+                        <div className="text-sm font-medium text-gray-900 leading-tight">
                           {entry.vehicle ? `${entry.vehicle.brand} ${entry.vehicle.model}` : '-'}
                         </div>
                         <div className="text-xs text-gray-500">
@@ -152,20 +150,28 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                       </div>
                     </div>
                   </td>
-                  <td className="px-5 py-4 whitespace-nowrap text-center">
+
+                  {/* Litros */}
+                  <td className="px-3 py-3 whitespace-nowrap text-center">
                     <Badge variant="info">
                       {Number(entry.liters).toLocaleString('pt-BR')} L
                     </Badge>
                   </td>
-                  <td className="px-5 py-4 whitespace-nowrap text-center text-sm font-medium text-gray-900">
+
+                  {/* Valor */}
+                  <td className="px-3 py-3 whitespace-nowrap text-center text-sm font-medium text-gray-900">
                     {formatCurrency(Number(entry.amount))}
                   </td>
-                  <td className="px-5 py-4 whitespace-nowrap text-center text-sm text-gray-500">
+
+                  {/* KM */}
+                  <td className="px-3 py-3 whitespace-nowrap text-center text-sm text-gray-500">
                     {entry.odometerKm
                       ? `${Number(entry.odometerKm).toLocaleString('pt-BR')} km`
                       : '-'}
                   </td>
-                  <td className="px-5 py-4 whitespace-nowrap">
+
+                  {/* Posto */}
+                  <td className="px-3 py-3 whitespace-nowrap">
                     <div className="text-sm text-gray-700">{stationLabel(entry)}</div>
                     {entry.fuelType && (
                       <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-700 mt-0.5">
@@ -173,62 +179,56 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                       </span>
                     )}
                   </td>
-                  <td className="px-5 py-4 whitespace-nowrap">
-                    {entry.createdByUser?.name ? (
-                      <span className="inline-flex items-center gap-1.5 text-sm text-gray-700">
-                        <User className="w-4 h-4 text-gray-400" />
-                        {entry.createdByUser.name}
-                      </span>
-                    ) : (
-                      <span className="text-sm text-gray-400">—</span>
-                    )}
-                  </td>
-                  <td className="px-5 py-4 whitespace-nowrap text-center">
+
+                  {/* Anexos */}
+                  <td className="px-3 py-3 whitespace-nowrap text-center">
                     <button
                       type="button"
                       onClick={() => setAttachmentsEntry(entry)}
-                      className="inline-flex items-center gap-1.5 px-2 py-1.5 text-sm font-medium text-gray-600 hover:text-green-600 hover:bg-gray-50 rounded-lg transition"
+                      className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-gray-600 hover:text-green-600 hover:bg-green-50 rounded-lg transition"
                       title="Ver e anexar documentos"
                     >
-                      <Paperclip className="w-4 h-4" />
+                      <Paperclip className="w-3.5 h-3.5" />
                       Anexos
                     </button>
                   </td>
-                  <td className="px-3 py-4 whitespace-nowrap text-center">
-                    <button
-                      type="button"
-                      onClick={() => onEditEntry?.(entry)}
-                      className="inline-flex items-center justify-center p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition"
-                      title="Editar abastecimento"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                  </td>
-                  <td className="px-3 py-4 whitespace-nowrap text-center">
-                    <button
-                      type="button"
-                      disabled={deletingId === entry.id}
-                      onClick={() => {
-                        if (!window.confirm('Excluir este abastecimento? Os anexos também serão removidos. Esta ação não pode ser desfeita.')) return;
-                        setDeletingId(entry.id);
-                        vehicleApi
-                          .deleteFuelEntry(entry.id)
-                          .then(() => {
-                            toast.success('Abastecimento excluído.');
-                            onEntryDeleted?.();
-                          })
-                          .catch((e: Error) => toast.error(e?.message || 'Erro ao excluir'))
-                          .finally(() => setDeletingId(null));
-                      }}
-                      className="inline-flex items-center justify-center p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition disabled:opacity-50"
-                      title="Excluir abastecimento"
-                    >
-                      {deletingId === entry.id ? (
-                        <span className="inline-block w-3.5 h-3.5 animate-spin rounded-full border-2 border-gray-300 border-t-red-500" />
-                      ) : (
-                        <Trash2 className="w-3.5 h-3.5" />
-                      )}
-                    </button>
+
+                  {/* Ações: Editar + Excluir */}
+                  <td className="px-3 py-3 whitespace-nowrap text-center">
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onEditEntry?.(entry)}
+                        className="inline-flex items-center justify-center p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition"
+                        title="Editar abastecimento"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deletingId === entry.id}
+                        onClick={() => {
+                          if (!window.confirm('Excluir este abastecimento? Os anexos também serão removidos. Esta ação não pode ser desfeita.')) return;
+                          setDeletingId(entry.id);
+                          vehicleApi
+                            .deleteFuelEntry(entry.id)
+                            .then(() => {
+                              toast.success('Abastecimento excluído.');
+                              onEntryDeleted?.();
+                            })
+                            .catch((e: Error) => toast.error(e?.message || 'Erro ao excluir'))
+                            .finally(() => setDeletingId(null));
+                        }}
+                        className="inline-flex items-center justify-center p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition disabled:opacity-50"
+                        title="Excluir abastecimento"
+                      >
+                        {deletingId === entry.id ? (
+                          <span className="inline-block w-3.5 h-3.5 animate-spin rounded-full border-2 border-gray-300 border-t-red-500" />
+                        ) : (
+                          <Trash2 className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
