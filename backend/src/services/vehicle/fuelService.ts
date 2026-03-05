@@ -138,65 +138,82 @@ export class FuelService {
 
   static async getVehicleConsumptionRanking(vehicleId?: string) {
     try {
-      const baseWhere: any = {};
-      if (vehicleId) baseWhere.vehicleId = vehicleId;
+      const baseWhere = vehicleId ? { vehicleId } : {};
 
-      // 1. Registros COM odômetro — para calcular distância percorrida
-      const odometerEntries = await prisma.fuelEntry.findMany({
-        where: { ...baseWhere, odometerKm: { not: null } },
+      const allEntries = await prisma.fuelEntry.findMany({
+        where: baseWhere,
         select: {
           vehicleId: true,
+          refuelDate: true,
+          liters: true,
           odometerKm: true,
+          kmTraveled: true,
           vehicle: { select: { id: true, plate: true, brand: true, model: true } },
         },
         orderBy: [{ vehicleId: 'asc' }, { refuelDate: 'asc' }],
       });
 
-      // 2. TODOS os registros — para somar litros totais por veículo
-      const allEntries = await prisma.fuelEntry.findMany({
-        where: baseWhere,
-        select: { vehicleId: true, liters: true },
-      });
+      // Agrupar por veículo
+      const vehicleMap = new Map<string, {
+        info: { plate: string; brand: string; model: string };
+        entries: Array<{ refuelDate: Date; liters: number; odometerKm: number | null; kmTraveled: number | null }>;
+      }>();
 
-      // Mapa: vehicleId → totalLiters (todos os abastecimentos)
-      const litersMap = new Map<string, number>();
       for (const e of allEntries) {
-        litersMap.set(e.vehicleId, (litersMap.get(e.vehicleId) ?? 0) + Number(e.liters));
-      }
-
-      // Agrupar leituras de odômetro por veículo
-      const vehicleMap = new Map<string, { plate: string; brand: string; model: string; readings: number[] }>();
-
-      for (const entry of odometerEntries) {
-        const vid = entry.vehicleId;
-        if (!vehicleMap.has(vid)) {
-          vehicleMap.set(vid, {
-            plate: entry.vehicle.plate,
-            brand: entry.vehicle.brand,
-            model: entry.vehicle.model,
-            readings: [],
-          });
+        if (!vehicleMap.has(e.vehicleId)) {
+          vehicleMap.set(e.vehicleId, { info: e.vehicle, entries: [] });
         }
-        vehicleMap.get(vid)!.readings.push(Number(entry.odometerKm));
+        vehicleMap.get(e.vehicleId)!.entries.push({
+          refuelDate: e.refuelDate,
+          liters: Number(e.liters),
+          odometerKm: e.odometerKm != null ? Number(e.odometerKm) : null,
+          kmTraveled: e.kmTraveled != null ? Number(e.kmTraveled) : null,
+        });
       }
 
       const ranking: Array<{ vehicleId: string; plate: string; model: string; kmPerLiter: number }> = [];
 
-      for (const [vid, data] of vehicleMap) {
-        if (data.readings.length < 2) continue;
-        const lastReading = data.readings[data.readings.length - 1];
-        const firstReading = data.readings[0];
-        if (lastReading === undefined || firstReading === undefined) continue;
-        const totalKm = lastReading - firstReading;
-        const totalLiters = litersMap.get(vid) ?? 0;
-        if (totalKm < 100 || totalLiters <= 0) continue; // mínimo 100 km para dado confiável
-        const kmPerLiter = Math.round((totalKm / totalLiters) * 100) / 100;
-        if (kmPerLiter > 50) continue; // descarta leituras de odômetro inconsistentes
+      for (const [vid, { info, entries }] of vehicleMap) {
+        let kmPerLiter: number | null = null;
+
+        // Estratégia A: kmTraveled por entrada (dados Veloe — mais preciso)
+        const withKm = entries.filter(e => e.kmTraveled != null && e.kmTraveled > 0);
+        if (withKm.length >= 2) {
+          const totalKm = withKm.reduce((s, e) => s + e.kmTraveled!, 0);
+          const totalLiters = withKm.reduce((s, e) => s + e.liters, 0);
+          if (totalKm >= 50 && totalLiters > 0) {
+            kmPerLiter = totalKm / totalLiters;
+          }
+        }
+
+        // Estratégia B: delta de odômetro / litros no período (importação manual)
+        if (kmPerLiter === null) {
+          const withOdo = entries
+            .filter(e => e.odometerKm != null)
+            .sort((a, b) => a.refuelDate.getTime() - b.refuelDate.getTime());
+
+          if (withOdo.length >= 2) {
+            const first = withOdo[0]!;
+            const last = withOdo[withOdo.length - 1]!;
+            const totalKm = last.odometerKm! - first.odometerKm!;
+            // Litros consumidos entre a primeira e a última leitura (excluindo o abastecimento na primeira)
+            const litersInPeriod = entries
+              .filter(e => e.refuelDate > first.refuelDate && e.refuelDate <= last.refuelDate)
+              .reduce((s, e) => s + e.liters, 0);
+
+            if (totalKm >= 50 && litersInPeriod > 0) {
+              kmPerLiter = totalKm / litersInPeriod;
+            }
+          }
+        }
+
+        if (kmPerLiter === null || kmPerLiter <= 0 || kmPerLiter > 50) continue;
+
         ranking.push({
           vehicleId: vid,
-          plate: data.plate,
-          model: `${data.brand} ${data.model}`,
-          kmPerLiter,
+          plate: info.plate,
+          model: `${info.brand} ${info.model}`,
+          kmPerLiter: Math.round(kmPerLiter * 100) / 100,
         });
       }
 
