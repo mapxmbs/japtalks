@@ -875,6 +875,17 @@ export const vehicleApi = {
     return mapApiFuelEntry(json.data);
   },
 
+  async deleteFuelEntry(id: string): Promise<void> {
+    const res = await fetch(apiUrl.build(`/fuel/${id}`), {
+      method: 'DELETE',
+      headers: authHeader(),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Erro ao excluir abastecimento');
+    }
+  },
+
   async getFuelStats(vehicleId?: string): Promise<FuelStats> {
     const res = await fetch(apiUrl.fuelEntries.stats(vehicleId), { headers: authHeader() });
     const empty: FuelStats = {

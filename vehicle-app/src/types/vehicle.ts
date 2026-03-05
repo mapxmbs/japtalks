@@ -105,6 +105,7 @@ export interface FuelEntry {
   consumptionDeviation?: number
   kmTraveled?: number
   veloeStatus?: 'APROVADA' | 'NEGADA'
+  createdByUser?: { name: string }
 }
 
 export interface FuelEntryFormData {
