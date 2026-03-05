@@ -31,6 +31,7 @@ function initItems(sections: ChecklistSection[]): ChecklistItemResult[] {
       executionId: '',
       templateItemId: item.id,
       sectionId: section.id,
+      sectionName: section.name,
       name: item.name,
       passed: null,
     }))
@@ -124,10 +125,12 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
   const addInlineItem = (sectionId: string) => {
     const name = (inlineInputs[sectionId] ?? '').trim();
     if (!name) return;
+    const sectionName = sections.find((s) => s.id === sectionId)?.name;
     const newItem: ChecklistItemResult = {
       id: `inline-${Date.now()}`,
       executionId: '',
       sectionId,
+      ...(sectionName !== undefined ? { sectionName } : {}),
       name,
       passed: null,
     };
@@ -151,17 +154,14 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
     try {
       const execution = await vehicleApi.createChecklistExecution({
         vehicleId: vehicle.id,
-        items: items.map((i) => {
-          const section = sections.find((s) => s.id === i.sectionId);
-          return {
-            sectionId: i.sectionId,
-            sectionName: section?.name,
-            name: i.name,
-            templateItemId: i.templateItemId,
-            passed: i.passed,
-            description: i.description,
-          };
-        }),
+        items: items.map((i) => ({
+          sectionId: i.sectionId,
+          sectionName: i.sectionName,
+          name: i.name,
+          templateItemId: i.templateItemId,
+          passed: i.passed,
+          description: i.description,
+        })),
         notes: notes.trim() || undefined,
         durationSeconds: elapsed,
       });

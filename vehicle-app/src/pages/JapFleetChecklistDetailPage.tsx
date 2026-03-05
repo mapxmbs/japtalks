@@ -409,9 +409,9 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
   const timeFormatted = inspectionDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
   const score = execution.score;
-  const scoreColor = score >= 90 ? 'text-green-600' : score >= 70 ? 'text-orange-500' : 'text-red-600';
-  const scoreIconBg = score >= 90 ? 'bg-green-100' : score >= 70 ? 'bg-orange-100' : 'bg-red-100';
-  const scoreIconColor = score >= 90 ? 'text-green-600' : score >= 70 ? 'text-orange-500' : 'text-red-600';
+  const scoreColor = isPendingReview ? 'text-gray-400' : score >= 90 ? 'text-green-600' : score >= 70 ? 'text-orange-500' : 'text-red-600';
+  const scoreIconBg = isPendingReview ? 'bg-gray-100' : score >= 90 ? 'bg-green-100' : score >= 70 ? 'bg-orange-100' : 'bg-red-100';
+  const scoreIconColor = isPendingReview ? 'text-gray-400' : score >= 90 ? 'text-green-600' : score >= 70 ? 'text-orange-500' : 'text-red-600';
 
   const durationSecs = execution.durationSeconds ?? 0;
   const durationMin = Math.floor(durationSecs / 60);
@@ -592,7 +592,8 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
         <div className="bg-white p-5 rounded-xl border border-gray-200 flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Pontuação</p>
-            <p className={`text-2xl font-bold mt-1 ${scoreColor}`}>{score}%</p>
+            <p className={`text-2xl font-bold mt-1 ${scoreColor}`}>{isPendingReview ? '—' : `${score}%`}</p>
+            {isPendingReview && <p className="text-xs text-gray-400 mt-0.5">Aguardando revisão</p>}
           </div>
           <div className={`w-10 h-10 rounded-full ${scoreIconBg} flex items-center justify-center`}>
             <BarChart2 className={`w-5 h-5 ${scoreIconColor}`} />
@@ -602,9 +603,16 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
         <div className="bg-white p-5 rounded-xl border border-gray-200 flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Itens Aprovados</p>
-            <p className="text-2xl font-bold text-gray-900 mt-1">
-              {passedCount} <span className="text-base font-normal text-gray-400">/ {total}</span>
-            </p>
+            {isPendingReview ? (
+              <>
+                <p className="text-2xl font-bold text-gray-400 mt-1">—</p>
+                <p className="text-xs text-gray-400 mt-0.5">Aguardando revisão</p>
+              </>
+            ) : (
+              <p className="text-2xl font-bold text-gray-900 mt-1">
+                {passedCount} <span className="text-base font-normal text-gray-400">/ {total}</span>
+              </p>
+            )}
           </div>
           <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center">
             <CheckCircle className="w-5 h-5 text-green-600" />
