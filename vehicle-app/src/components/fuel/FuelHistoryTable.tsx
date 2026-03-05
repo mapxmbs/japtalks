@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, Fuel, Truck, ChevronLeft, ChevronRight, Paperclip, Trash2, Pencil } from 'lucide-react';
+import { Search, Fuel, Truck, ChevronLeft, ChevronRight, Paperclip, Trash2, Pencil, User } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -104,6 +104,7 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                 <th className="px-3 py-3 text-center whitespace-nowrap">Valor (R$)</th>
                 <th className="px-3 py-3 text-center whitespace-nowrap">KM</th>
                 <th className="px-3 py-3 whitespace-nowrap">Posto / Fonte</th>
+                <th className="px-3 py-3 whitespace-nowrap">Cadastrado por</th>
                 <th className="px-3 py-3 text-center whitespace-nowrap">Anexos</th>
                 <th className="px-3 py-3 text-center whitespace-nowrap">Ações</th>
               </tr>
@@ -177,6 +178,18 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                       <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-700 mt-0.5">
                         {entry.fuelType}
                       </span>
+                    )}
+                  </td>
+
+                  {/* Cadastrado por */}
+                  <td className="px-3 py-3 whitespace-nowrap">
+                    {entry.createdByUser?.name ? (
+                      <span className="inline-flex items-center gap-1 text-xs text-gray-700">
+                        <User className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                        {entry.createdByUser.name}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-gray-400">—</span>
                     )}
                   </td>
 

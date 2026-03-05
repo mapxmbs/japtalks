@@ -9,6 +9,7 @@ export interface CreateFuelEntryInput {
   stationName?: string | undefined;
   veloeCardId?: string | undefined;
   odometerKm?: number | undefined;
+  createdBy?: string | undefined;
 }
 
 export class FuelService {
@@ -22,9 +23,11 @@ export class FuelService {
         stationName: data.stationName ?? null,
         veloeCardId: data.veloeCardId ?? null,
         odometerKm: data.odometerKm ?? null,
+        createdBy: data.createdBy ?? null,
       },
       include: {
         vehicle: { select: { id: true, plate: true, brand: true, model: true } },
+        createdByUser: { select: { id: true, name: true } },
       },
     });
     logger.info('Abastecimento registrado', { id: entry.id, vehicleId: data.vehicleId });
@@ -69,6 +72,7 @@ export class FuelService {
       where,
       include: {
         vehicle: { select: { id: true, plate: true, brand: true, model: true } },
+        createdByUser: { select: { id: true, name: true } },
       },
       orderBy: { refuelDate: 'desc' },
       take: limit,

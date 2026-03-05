@@ -157,6 +157,7 @@ function mapApiFuelEntry(raw: any): FuelEntry {
     consumptionDeviation:raw.consumptionDeviation!= null ? toNum(raw.consumptionDeviation): undefined,
     kmTraveled:          raw.kmTraveled          != null ? toNum(raw.kmTraveled)          : undefined,
     veloeStatus:         raw.veloeStatus         ?? undefined,
+    createdByUser:       raw.createdByUser ? { name: raw.createdByUser.name } : undefined,
   };
 }
 

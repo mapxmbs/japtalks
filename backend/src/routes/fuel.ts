@@ -63,7 +63,8 @@ router.post('/', async (req: AuthRequest, res: Response) => {
       const message = (typeof firstMsg === 'string' ? firstMsg : null) ?? (typeof formMsg === 'string' ? formMsg : null) ?? 'Dados inválidos. Verifique veículo, data, litros e valor.';
       return res.status(400).json({ success: false, message, errors: flat });
     }
-    const entry = await FuelService.create({ ...parsed.data });
+    const userId = (req as AuthRequest).user?.id;
+    const entry = await FuelService.create({ ...parsed.data, createdBy: userId ?? undefined });
     await logCreation(req, { resourceType: 'fuel_entry', resourceId: entry.id });
     return res.status(201).json({ success: true, data: entry });
   } catch (error: any) {
