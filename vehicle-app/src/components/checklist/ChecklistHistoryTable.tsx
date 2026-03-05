@@ -153,9 +153,9 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
               <col className="w-[13%]" />
               <col className="w-[12%]" />
               <col className="w-[13%]" />
-              <col className="w-[18%]" />
+              <col className="w-[15%]" />
               <col className="w-[10%]" />
-              <col className="w-[10%]" />
+              <col className="w-[13%]" />
               <col className="w-[10%]" />
             </colgroup>
             <thead className="bg-gray-50 border-b border-gray-100 sticky top-0 z-10 shadow-[0_1px_0_0_rgba(0,0,0,0.05)]">
@@ -230,7 +230,7 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
                   </td>
                   <td className="px-4 py-3 min-w-0">
                     <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap ${
                         isPending
                           ? 'bg-amber-100 text-amber-700'
                           : hasFail
