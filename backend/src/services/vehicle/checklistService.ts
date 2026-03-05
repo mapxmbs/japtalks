@@ -119,7 +119,17 @@ export class ChecklistService {
       label: labelByFileId.get(a.id),
     }));
     const inspectionWithLabels = { ...inspection, attachments: enrichedAttachments };
-    return mapInspectionToExecution(inspectionWithLabels as unknown as InspectionForMapping);
+    // Enriquecer sectionName nos itens quando ausente (inspeções antigas)
+    const steps = (inspection.stepsData as StepsData) ?? { items: [] };
+    const missingSectionIds = [...new Set(steps.items.filter((i) => !i.sectionName).map((i) => i.sectionId))];
+    let sectionNameMap = new Map<string, string>();
+    if (missingSectionIds.length > 0) {
+      const sections = await prisma.$queryRaw<Array<{ id: string; name: string }>>`
+        SELECT id, name FROM checklist_sections WHERE id = ANY(${missingSectionIds}::uuid[])
+      `.catch(() => [] as Array<{ id: string; name: string }>);
+      sectionNameMap = new Map(sections.map((s) => [s.id, s.name]));
+    }
+    return mapInspectionToExecution(inspectionWithLabels as unknown as InspectionForMapping, sectionNameMap);
   }
 
   static async createDraft(vehicleId: string, userId: string, stepsData?: StepsData) {
@@ -375,7 +385,7 @@ interface InspectionForMapping {
   attachments?: Array<{ id: string; originalName: string; mimeType: string; createdAt: Date; label?: string | null }>;
 }
 
-function mapInspectionToExecution(inspection: InspectionForMapping) {
+function mapInspectionToExecution(inspection: InspectionForMapping, sectionNameMap?: Map<string, string>) {
   const steps = (inspection.stepsData as StepsData) ?? { items: [] };
   return {
     id: inspection.id,
@@ -391,7 +401,7 @@ function mapInspectionToExecution(inspection: InspectionForMapping) {
       id: `item-${inspection.id}-${idx}`,
       executionId: inspection.id,
       sectionId: i.sectionId,
-      sectionName: i.sectionName,
+      sectionName: i.sectionName ?? sectionNameMap?.get(i.sectionId),
       name: i.name,
       templateItemId: i.templateItemId,
       passed: i.passed,

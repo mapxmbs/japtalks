@@ -50,17 +50,20 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
   }
 
   const renderExecutionRow = (exec: typeof executions[0]) => {
+    const isPending = exec.reviewStatus === 'PENDING_REVIEW';
     const passedCount = exec.items.filter((i) => i.passed === true).length;
     const total = exec.items.length;
     const hasFail = exec.items.some((i) => i.passed === false);
-    const scoreColor =
-      exec.score >= 90
-        ? 'text-green-600'
-        : exec.score >= 70
-        ? 'text-yellow-600'
-        : 'text-red-600';
+    const scoreColor = isPending
+      ? 'text-gray-400'
+      : exec.score >= 90
+      ? 'text-green-600'
+      : exec.score >= 70
+      ? 'text-yellow-600'
+      : 'text-red-600';
     const typeLabel = INSPECTION_TYPE_LABELS[(exec.inspectionType ?? 'PERIODIC') as ChecklistInspectionType];
     return {
+      isPending,
       passedCount,
       total,
       hasFail,
@@ -74,7 +77,7 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
       {/* Mobile: card list (below md) — pb para dar espaço ao rolar até o fim */}
       <div className="md:hidden divide-y divide-gray-200 min-w-0 pb-6">
         {executions.map((exec) => {
-          const { passedCount, total, hasFail, scoreColor, typeLabel } = renderExecutionRow(exec);
+          const { isPending, passedCount, total, hasFail, scoreColor, typeLabel } = renderExecutionRow(exec);
           const performedBy = exec.performedByUser?.name;
           const driverName = exec.driverName;
           const samePerson = driverName && performedBy && driverName === performedBy;
@@ -113,15 +116,23 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
               {/* 3. Resultado e ação — bloco destacado, sem sobrepor */}
               <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
-                  <span className={`font-bold text-sm shrink-0 ${scoreColor}`}>
-                    {exec.score}% <span className="text-gray-400 font-normal">({passedCount}/{total})</span>
-                  </span>
+                  {isPending ? (
+                    <span className="font-bold text-sm shrink-0 text-gray-400">—</span>
+                  ) : (
+                    <span className={`font-bold text-sm shrink-0 ${scoreColor}`}>
+                      {exec.score}% <span className="text-gray-400 font-normal">({passedCount}/{total})</span>
+                    </span>
+                  )}
                   <span
                     className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold shrink-0 ${
-                      hasFail ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'
+                      isPending
+                        ? 'bg-amber-100 text-amber-700'
+                        : hasFail
+                        ? 'bg-red-100 text-red-700'
+                        : 'bg-green-100 text-green-700'
                     }`}
                   >
-                    {hasFail ? 'Com falhas' : 'Aprovado'}
+                    {isPending ? 'Pendente revisão' : hasFail ? 'Com falhas' : 'Aprovado'}
                   </span>
                 </div>
                 <span className="inline-flex items-center gap-0.5 text-sm font-medium text-japhub-gray-dark shrink-0">
@@ -177,7 +188,7 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
             </thead>
           <tbody className="divide-y divide-gray-50">
             {executions.map((exec) => {
-              const { passedCount, total, hasFail, scoreColor } = renderExecutionRow(exec);
+              const { isPending, passedCount, total, hasFail, scoreColor } = renderExecutionRow(exec);
               return (
                 <tr key={exec.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-4 py-3 min-w-0">
@@ -208,18 +219,26 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
                     )}
                   </td>
                   <td className="pl-6 pr-4 py-3 min-w-0 whitespace-nowrap">
-                    <span className={`font-bold ${scoreColor}`}>{exec.score}%</span>
-                    <span className="text-gray-400 text-xs ml-1">
-                      ({passedCount}/{total})
-                    </span>
+                    {isPending ? (
+                      <span className="text-gray-400 font-bold">—</span>
+                    ) : (
+                      <>
+                        <span className={`font-bold ${scoreColor}`}>{exec.score}%</span>
+                        <span className="text-gray-400 text-xs ml-1">({passedCount}/{total})</span>
+                      </>
+                    )}
                   </td>
                   <td className="px-4 py-3 min-w-0">
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
-                        hasFail ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'
+                        isPending
+                          ? 'bg-amber-100 text-amber-700'
+                          : hasFail
+                          ? 'bg-red-100 text-red-700'
+                          : 'bg-green-100 text-green-700'
                       }`}
                     >
-                      {hasFail ? 'Com falhas' : 'Aprovado'}
+                      {isPending ? 'Pendente revisão' : hasFail ? 'Com falhas' : 'Aprovado'}
                     </span>
                   </td>
                   <td className="px-4 py-3 min-w-0 pr-4">
