@@ -153,7 +153,7 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                 const typeLabel = getTypeLabel(m.type);
                 const cost = m.totalCost.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
                 const garantia = m.warrantyExpiry && isWarrantyValid(m.warrantyExpiry) ? 'Sim' : 'Não';
-                const data = format(new Date(m.date), 'dd/MM/yyyy');
+                const data = format(new Date(m.date.slice(0, 10) + 'T12:00:00'), 'dd/MM/yyyy');
                 return [data, plate, typeLabel, m.serviceProvider, m.description, cost, garantia];
               });
               const escape = (v: string) => (v.includes(',') || v.includes('"') || v.includes('\n') ? `"${String(v).replace(/"/g, '""')}"` : v);
@@ -238,14 +238,9 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                   >
                     {/* Data */}
                     <td className="py-4 px-6 text-sm text-gray-900">
-                      <div className="flex flex-col">
-                        <span className="font-medium">
-                          {format(new Date(maintenance.date), 'dd MMM yyyy')}
-                        </span>
-                        <span className="text-xs text-gray-500">
-                          {format(new Date(maintenance.date), 'HH:mm')}
-                        </span>
-                      </div>
+                      <span className="font-medium">
+                        {format(new Date(maintenance.date.slice(0, 10) + 'T12:00:00'), 'dd MMM yyyy')}
+                      </span>
                     </td>
 
                     {/* Veículo */}

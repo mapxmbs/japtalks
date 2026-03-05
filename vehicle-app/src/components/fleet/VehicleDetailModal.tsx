@@ -114,7 +114,7 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
 
   const statusConfig = getStatusConfig(displayVehicle?.status ?? vehicle.status);
   const lastRevisionText = lastMaintenance?.date
-    ? format(new Date(lastMaintenance.date), 'dd/MM/yyyy')
+    ? format(new Date(lastMaintenance.date.slice(0, 10) + 'T12:00:00'), 'dd/MM/yyyy')
     : 'N/A';
 
   const getWarrantyStatus = (endDate: string) => {

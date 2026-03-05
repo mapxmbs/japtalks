@@ -40,7 +40,7 @@ export const FleetVehicleCard: React.FC<FleetVehicleCardProps> = ({
 }) => {
   const statusConfig = getStatusConfig(vehicle.status);
   const lastRevisionText = lastMaintenance
-    ? format(new Date(lastMaintenance.date), 'dd/MM/yyyy')
+    ? format(new Date(lastMaintenance.date.slice(0, 10) + 'T12:00:00'), 'dd/MM/yyyy')
     : 'N/A';
 
   const [profilePhotoUrl, setProfilePhotoUrl] = useState<string | null>(null);

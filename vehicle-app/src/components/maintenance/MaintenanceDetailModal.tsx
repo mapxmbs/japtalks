@@ -140,7 +140,7 @@ export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
               <div>
                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Data</p>
                 <p className="mt-1 text-gray-900">
-                  {maintenance.date ? format(new Date(maintenance.date), "dd 'de' MMMM 'de' yyyy", { locale: ptBR }) : '—'}
+                  {maintenance.date ? format(new Date(maintenance.date.slice(0, 10) + 'T12:00:00'), "dd 'de' MMMM 'de' yyyy", { locale: ptBR }) : '—'}
                 </p>
               </div>
               <div>

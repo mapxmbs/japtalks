@@ -89,7 +89,7 @@ export const MaintenanceHistory: React.FC<MaintenanceHistoryProps> = ({
                 <div className="flex items-center gap-2 text-gray-600">
                   <Calendar className="w-4 h-4" />
                   <span>
-                    {format(new Date(maintenance.date), "dd/MM/yyyy")}
+                    {format(new Date(maintenance.date.slice(0, 10) + 'T12:00:00'), "dd/MM/yyyy")}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-gray-600">
