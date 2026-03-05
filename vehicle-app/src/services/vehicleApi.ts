@@ -861,7 +861,7 @@ export const vehicleApi = {
   },
 
   async updateFuelEntry(id: string, data: Partial<FuelEntryFormData>): Promise<FuelEntry> {
-    const res = await fetch(apiUrl.build(`/fuel/${id}`), {
+    const res = await fetch(apiUrl.fuelEntries.delete(id), {
       method: 'PUT',
       headers: authHeader(),
       body: JSON.stringify(data),
@@ -876,7 +876,7 @@ export const vehicleApi = {
   },
 
   async deleteFuelEntry(id: string): Promise<void> {
-    const res = await fetch(apiUrl.build(`/fuel/${id}`), {
+    const res = await fetch(apiUrl.fuelEntries.delete(id), {
       method: 'DELETE',
       headers: authHeader(),
     });
