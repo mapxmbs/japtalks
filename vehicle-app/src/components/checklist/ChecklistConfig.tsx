@@ -7,7 +7,11 @@ import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import toast from 'react-hot-toast';
 import { vehicleApi } from '../../services/vehicleApi';
+import { getToken } from '@japhub/shared';
+import { apiUrl } from '@japhub/shared';
 import type { Driver, Vehicle, VehicleDriver } from '../../types/vehicle';
+
+interface JapHubUser { id: string; name: string; email: string; }
 
 type ConfigTab = 'templates' | 'grupos' | 'designacoes' | 'motoristas';
 
@@ -59,13 +63,14 @@ const DRIVER_FORM_DEFAULT = {
   document: '',
   state: '',
   city: '',
-  region: '',
+  userId: '',
 };
 
 function MotoristasTab() {
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [vehicleDrivers, setVehicleDrivers] = useState<VehicleDriver[]>([]);
+  const [users, setUsers] = useState<JapHubUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
@@ -77,14 +82,21 @@ function MotoristasTab() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [d, v, vd] = await Promise.all([
+      const token = getToken();
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      const [d, v, vd, usersRes] = await Promise.all([
         vehicleApi.listDrivers(),
         vehicleApi.listVehicles({ limit: 500 }).then((list) => list ?? []),
         vehicleApi.listVehicleDrivers().then((list) => list ?? []),
+        fetch(apiUrl.build('/api/users'), { headers })
+          .then((r) => r.json())
+          .then((j: { success: boolean; data?: JapHubUser[] }) => j.data ?? [])
+          .catch(() => [] as JapHubUser[]),
       ]);
       setDrivers(d);
       setVehicles(Array.isArray(v) ? v : []);
       setVehicleDrivers(Array.isArray(vd) ? vd : []);
+      setUsers(Array.isArray(usersRes) ? usersRes : []);
     } catch (e) {
       toast.error((e instanceof Error ? e.message : null) || 'Erro ao carregar');
     } finally {
@@ -110,7 +122,7 @@ function MotoristasTab() {
       document: d.document ?? '',
       state: d.state ?? '',
       city: d.city ?? '',
-      region: d.region ?? '',
+      userId: d.userId ?? '',
     });
     setModalOpen(true);
   };
@@ -129,7 +141,7 @@ function MotoristasTab() {
         document: form.document.trim() || null,
         state: form.state.trim() || null,
         city: form.city.trim() || null,
-        region: form.region.trim() || null,
+        userId: form.userId || null,
       };
       if (editingDriver) {
         await vehicleApi.updateDriver(editingDriver.id, payload);
@@ -211,6 +223,11 @@ function MotoristasTab() {
                       <span className="text-xs text-neutral-500">
                         {[d.phone, d.document, d.city ? `${d.city}${d.state ? `/${d.state}` : ''}` : ''].filter(Boolean).join(' · ')}
                       </span>
+                      {d.userId && (
+                        <span className="text-xs bg-green-50 text-green-700 px-1.5 py-0.5 rounded">
+                          {users.find((u) => u.id === d.userId)?.name ?? 'JapHub vinculado'}
+                        </span>
+                      )}
                       <div className="ml-auto flex items-center gap-1">
                         <Button variant="outline" size="sm" onClick={() => openEdit(d)}>
                           <Pencil className="h-3 w-3" />
@@ -302,13 +319,18 @@ function MotoristasTab() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Região</label>
-                <input
-                  type="text"
-                  value={form.region}
-                  onChange={(e) => setForm((f) => ({ ...f, region: e.target.value }))}
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Conta JapHub</label>
+                <select
+                  value={form.userId}
+                  onChange={(e) => setForm((f) => ({ ...f, userId: e.target.value }))}
                   className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
-                />
+                >
+                  <option value="">— Sem vínculo —</option>
+                  {users.map((u) => (
+                    <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
+                  ))}
+                </select>
+                <p className="text-xs text-neutral-400 mt-1">Vincula o motorista a uma conta para receber notificações</p>
               </div>
             </div>
             <div className="flex gap-2 mt-6 justify-end">
