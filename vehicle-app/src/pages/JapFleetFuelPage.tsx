@@ -10,11 +10,10 @@ import { FuelVehicleConsumption } from '../components/fuel/FuelVehicleConsumptio
 import { FuelHistoryTable } from '../components/fuel/FuelHistoryTable';
 import { FuelEntryForm } from '../components/fuel/FuelEntryForm';
 import { vehicleApi } from '../services/vehicleApi';
-import { FuelEntryFormData, FuelEntry } from '../types/vehicle';
 import { exportFuelReportPdf } from '../utils/exportFuelReportPdf';
 import { exportFuelReportCsv } from '../utils/exportFuelReportCsv';
 
-import type { FuelEntry, Vehicle } from '../types/vehicle';
+import type { FuelEntryFormData, FuelEntry, Vehicle } from '../types/vehicle';
 
 type FuelEntryRow = FuelEntry;
 type SourceFilter = 'all' | 'manual' | 'veloe';
