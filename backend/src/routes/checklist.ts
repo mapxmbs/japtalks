@@ -214,7 +214,7 @@ router.patch('/executions/:id/review', async (req: AuthRequest, res: Response) =
       action,
       notes: notes ?? null,
       performedByUserId: performedBy,
-      items,
+      ...(items !== undefined ? { items } : {}),
     });
     if (!data) return res.status(404).json({ success: false, message: 'Inspeção não encontrada ou não finalizada' });
     return res.json({ success: true, data });
