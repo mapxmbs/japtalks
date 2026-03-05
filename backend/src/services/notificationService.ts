@@ -14,6 +14,7 @@ export interface CreateNotificationInput {
     actionUrl?: string;
     [key: string]: any;
   };
+  slackBlocks?: object[];
 }
 
 export interface NotificationFilters {
@@ -106,7 +107,7 @@ export class NotificationService {
       }
 
       // Slack DM (fire-and-forget, não bloqueia)
-      this.trySlackDm(input.userId, `${input.title}\n${input.message}`).catch(() => undefined);
+      this.trySlackDm(input.userId, `${input.title}\n${input.message}`, input.slackBlocks).catch(() => undefined);
 
       return notification;
     } catch (error: any) {
@@ -123,7 +124,7 @@ export class NotificationService {
    * Se slackUserId não estiver definido, tenta lookup automático por e-mail e salva o resultado.
    * Busca o bot token global da SystemSetting 'slack_org_bot_token'.
    */
-  private static async trySlackDm(userId: string, text: string): Promise<void> {
+  private static async trySlackDm(userId: string, text: string, blocks?: object[]): Promise<void> {
     try {
       const [user, setting] = await Promise.all([
         prisma.user.findUnique({
@@ -148,7 +149,7 @@ export class NotificationService {
       }
 
       if (!slackUserId) return;
-      await SlackService.sendDirectMessage(botToken, slackUserId, text);
+      await SlackService.sendDirectMessage(botToken, slackUserId, text, blocks);
     } catch (err: any) {
       logger.warn('trySlackDm: falhou (não crítico):', { userId, error: err.message });
     }
