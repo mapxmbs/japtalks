@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Car, LayoutGrid, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import clsx from 'clsx';
@@ -39,6 +39,7 @@ export const ModuleSidebarContent = ({
 }: ModuleSidebarContentProps) => {
   const navigate = useNavigate();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const userMenuButtonRef = useRef<HTMLButtonElement>(null);
   const { notifications, unreadCount, loading, fetchNotifications, markRead, markAllRead } =
     useNotifications();
 
@@ -189,6 +190,7 @@ export const ModuleSidebarContent = ({
       <div className="flex-shrink-0 border-t border-neutral-200 bg-neutral-50 relative">
         {isUserMenuOpen && (
           <UserMenuPopover
+            anchorRef={userMenuButtonRef}
             user={user}
             notifications={notifications}
             unreadCount={unreadCount}
@@ -201,6 +203,7 @@ export const ModuleSidebarContent = ({
           />
         )}
         <button
+          ref={userMenuButtonRef}
           type="button"
           onClick={handleOpenUserMenu}
           title="Menu do usuário"

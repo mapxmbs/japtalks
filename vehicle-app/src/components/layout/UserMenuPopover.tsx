@@ -1,4 +1,5 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useLayoutEffect, useState } from 'react';
+import ReactDOM from 'react-dom';
 import { LogOut, Bell, MessageSquare } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiUrl, getToken } from '@japhub/shared';
@@ -19,7 +20,10 @@ const getInitials = (name?: string) => {
   return name.slice(0, 2).toUpperCase();
 };
 
+const POPOVER_WIDTH = 320;
+
 interface UserMenuPopoverProps {
+  anchorRef: React.RefObject<HTMLElement>;
   user: { id: string; name?: string; email?: string; picture?: string; slackNotify?: boolean; slackUserId?: string | null } | null;
   notifications: Notification[];
   unreadCount: number;
@@ -32,6 +36,7 @@ interface UserMenuPopoverProps {
 }
 
 export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
+  anchorRef,
   user,
   notifications,
   unreadCount,
@@ -43,6 +48,19 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
   onNavigate,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState<{ bottom: number; left: number }>({ bottom: 0, left: 0 });
+
+  useLayoutEffect(() => {
+    const el = anchorRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const bottom = window.innerHeight - rect.top + 8;
+    let left = rect.left;
+    const minLeft = 8;
+    const maxLeft = window.innerWidth - POPOVER_WIDTH - 8;
+    left = Math.max(minLeft, Math.min(left, maxLeft));
+    setPosition({ bottom, left });
+  }, [anchorRef]);
   const [slackNotify, setSlackNotify] = useState(user?.slackNotify ?? false);
   const [slackUserId, setSlackUserId] = useState<string | null>(user?.slackUserId ?? null);
   const [slackTogglingLoading, setSlackTogglingLoading] = useState(false);
@@ -94,13 +112,14 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (ref.current && !ref.current.contains(target) && anchorRef.current && !anchorRef.current.contains(target)) {
         onClose();
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [onClose]);
+  }, [onClose, anchorRef]);
 
   const handleNotificationClick = (n: Notification) => {
     if (!n.isRead) onMarkRead(n.id);
@@ -113,10 +132,15 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
 
   const recent = notifications.slice(0, 6);
 
-  return (
+  const popoverContent = (
     <div
       ref={ref}
-      className="absolute bottom-full left-0 z-[200] mb-2 w-72 rounded-xl border border-neutral-200 bg-white shadow-xl overflow-y-auto max-h-[min(80vh,520px)]"
+      className="fixed z-[200] rounded-xl border border-neutral-200 bg-white shadow-xl overflow-y-auto max-h-[min(80vh,520px)]"
+      style={{
+        width: POPOVER_WIDTH,
+        bottom: position.bottom,
+        left: position.left,
+      }}
     >
       {/* User info header */}
       <div className="flex items-center gap-3 px-4 py-3 border-b border-neutral-100 bg-neutral-50">
@@ -237,4 +261,6 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
       </div>
     </div>
   );
+
+  return ReactDOM.createPortal(popoverContent, document.body);
 };
