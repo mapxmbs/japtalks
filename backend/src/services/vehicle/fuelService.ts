@@ -171,7 +171,7 @@ export class FuelService {
         });
       }
 
-      const ranking: Array<{ vehicleId: string; plate: string; model: string; kmPerLiter: number }> = [];
+      const ranking: Array<{ vehicleId: string; plate: string; model: string; kmPerLiter: number | null }> = [];
 
       for (const [vid, { info, entries }] of vehicleMap) {
         let kmPerLiter: number | null = null;
@@ -207,18 +207,26 @@ export class FuelService {
           }
         }
 
-        if (kmPerLiter === null || kmPerLiter <= 0 || kmPerLiter > 50) continue;
+        const validKmPerLiter = (kmPerLiter !== null && kmPerLiter > 0 && kmPerLiter <= 50)
+          ? Math.round(kmPerLiter * 100) / 100
+          : null;
 
         ranking.push({
           vehicleId: vid,
           plate: info.plate,
           model: `${info.brand} ${info.model}`,
-          kmPerLiter: Math.round(kmPerLiter * 100) / 100,
+          kmPerLiter: validKmPerLiter,
         });
       }
 
-      ranking.sort((a, b) => b.kmPerLiter - a.kmPerLiter);
-      return ranking.slice(0, 5);
+      // Veículos com km/L calculado primeiro (decrescente), depois os sem dados
+      ranking.sort((a, b) => {
+        if (a.kmPerLiter === null && b.kmPerLiter === null) return 0;
+        if (a.kmPerLiter === null) return 1;
+        if (b.kmPerLiter === null) return -1;
+        return b.kmPerLiter - a.kmPerLiter;
+      });
+      return ranking;
     } catch (error: any) {
       logger.error('Erro ao calcular ranking de consumo:', error);
       return [];

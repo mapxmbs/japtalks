@@ -917,7 +917,7 @@ export const vehicleApi = {
             vehicleId: r.vehicleId,
             plate: r.plate,
             model: r.model,
-            kmPerLiter: toNum(r.kmPerLiter),
+            kmPerLiter: r.kmPerLiter != null ? toNum(r.kmPerLiter) : null,
           }))
         : [],
     };

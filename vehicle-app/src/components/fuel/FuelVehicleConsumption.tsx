@@ -10,10 +10,11 @@ interface VehicleRankingItem {
   vehicleId: string;
   plate: string;
   model: string;
-  kmPerLiter: number;
+  kmPerLiter: number | null;
 }
 
-function getStatus(kmPerLiter: number): 'efficient' | 'average' | 'below' {
+function getStatus(kmPerLiter: number | null): 'efficient' | 'average' | 'below' | 'nodata' {
+  if (kmPerLiter === null) return 'nodata';
   if (kmPerLiter >= 4.0) return 'efficient';
   if (kmPerLiter >= 3.0) return 'average';
   return 'below';
@@ -21,8 +22,9 @@ function getStatus(kmPerLiter: number): 'efficient' | 'average' | 'below' {
 
 const statusConfig = {
   efficient: { color: 'text-green-500', label: 'Eficiente' },
-  average: { color: 'text-yellow-500', label: 'Na média' },
-  below: { color: 'text-red-500', label: 'Abaixo da meta' },
+  average:   { color: 'text-yellow-500', label: 'Na média' },
+  below:     { color: 'text-red-500', label: 'Abaixo da meta' },
+  nodata:    { color: 'text-gray-400', label: 'Sem dados de km' },
 } as const;
 
 function VehicleRow({ vehicle }: { vehicle: VehicleRankingItem }) {
@@ -41,7 +43,7 @@ function VehicleRow({ vehicle }: { vehicle: VehicleRankingItem }) {
       </div>
       <div className="text-right">
         <p className={`text-sm font-bold ${config.color}`}>
-          {vehicle.kmPerLiter.toFixed(1)} km/L
+          {vehicle.kmPerLiter !== null ? `${vehicle.kmPerLiter.toFixed(1)} km/L` : '—'}
         </p>
         <p className="text-[10px] text-gray-400">{config.label}</p>
       </div>
@@ -89,13 +91,13 @@ export const FuelVehicleConsumption: React.FC = () => {
             ))
           )}
         </div>
-        {!loading && ranking.length > 0 && (
+        {!loading && ranking.length > INITIAL_VISIBLE && (
           <button
             type="button"
             onClick={() => setAllVehiclesModalOpen(true)}
             className="w-full mt-2 flex-shrink-0 text-xs text-green-600 hover:text-green-700 font-medium text-center py-2 transition"
           >
-            Ver todos os veículos
+            Ver todos os veículos ({ranking.length})
           </button>
         )}
       </Card>

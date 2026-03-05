@@ -180,7 +180,7 @@ export interface FuelStats {
   totalSpentPreviousMonth: number
   totalVolumeMonth: number
   monthlyChart: Array<{ month: string; amount: number }>
-  vehicleRanking: Array<{ vehicleId: string; plate: string; model: string; kmPerLiter: number }>
+  vehicleRanking: Array<{ vehicleId: string; plate: string; model: string; kmPerLiter: number | null }>
 }
 
 /** Resumo financeiro para a página de Relatórios (período, totais, distribuição, ranking por veículo). */

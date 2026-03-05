@@ -104,9 +104,12 @@ export const ResumoKpiCards: React.FC = () => {
     return () => { cancelled = true; };
   }, []);
 
-  const avgKmPerLiter = fuelStats && fuelStats.vehicleRanking.length > 0
-    ? fuelStats.vehicleRanking.reduce((sum, v) => sum + v.kmPerLiter, 0) / fuelStats.vehicleRanking.length
-    : 0;
+  const avgKmPerLiter = (() => {
+    if (!fuelStats || fuelStats.vehicleRanking.length === 0) return 0;
+    const withData = fuelStats.vehicleRanking.filter(v => v.kmPerLiter !== null);
+    if (withData.length === 0) return 0;
+    return withData.reduce((sum, v) => sum + v.kmPerLiter!, 0) / withData.length;
+  })();
 
   const expenseVar = stats?.expenseVariationPercent ?? 0;
   const fmtBRL = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });

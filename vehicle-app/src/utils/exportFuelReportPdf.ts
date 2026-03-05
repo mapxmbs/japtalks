@@ -60,10 +60,15 @@ export async function exportFuelReportPdf(stats: FuelStats, entries: FuelEntry[]
       startY: y,
       head: [['Veículo', 'Placa', 'km/L', 'Status']],
       body: stats.vehicleRanking.map((v) => {
-        let status = 'Abaixo da meta';
-        if (v.kmPerLiter >= 4) status = 'Eficiente';
-        else if (v.kmPerLiter >= 3) status = 'Na média';
-        return [v.model, v.plate, v.kmPerLiter.toFixed(1), status];
+        let status = 'Sem dados';
+        let kmL = '—';
+        if (v.kmPerLiter !== null) {
+          kmL = v.kmPerLiter.toFixed(1);
+          if (v.kmPerLiter >= 4) status = 'Eficiente';
+          else if (v.kmPerLiter >= 3) status = 'Na média';
+          else status = 'Abaixo da meta';
+        }
+        return [v.model, v.plate, kmL, status];
       }),
       margin: { left: margin, right: margin },
       theme: 'striped',
