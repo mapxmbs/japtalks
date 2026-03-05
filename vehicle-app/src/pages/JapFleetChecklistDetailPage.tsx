@@ -32,7 +32,7 @@ function groupItemsBySection(items: ChecklistItemResult[]): Array<{ sectionId: s
   }
   return Array.from(bySection.entries()).map(([sectionId, itemsList]) => ({
     sectionId,
-    label: SECTION_LABELS[sectionId] ?? sectionId,
+    label: itemsList[0]?.sectionName ?? SECTION_LABELS[sectionId] ?? sectionId,
     items: itemsList,
   }));
 }

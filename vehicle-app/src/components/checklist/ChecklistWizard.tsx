@@ -151,13 +151,17 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
     try {
       const execution = await vehicleApi.createChecklistExecution({
         vehicleId: vehicle.id,
-        items: items.map((i) => ({
-          sectionId: i.sectionId,
-          name: i.name,
-          templateItemId: i.templateItemId,
-          passed: i.passed,
-          description: i.description,
-        })),
+        items: items.map((i) => {
+          const section = sections.find((s) => s.id === i.sectionId);
+          return {
+            sectionId: i.sectionId,
+            sectionName: section?.name,
+            name: i.name,
+            templateItemId: i.templateItemId,
+            passed: i.passed,
+            description: i.description,
+          };
+        }),
         notes: notes.trim() || undefined,
         durationSeconds: elapsed,
       });

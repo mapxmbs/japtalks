@@ -336,6 +336,7 @@ export interface ChecklistItemResult {
   executionId: string
   templateItemId?: string
   sectionId: string
+  sectionName?: string
   name: string
   passed: boolean | null
   description?: string

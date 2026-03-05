@@ -1254,7 +1254,7 @@ export const vehicleApi = {
   async createChecklistExecution(data: {
     vehicleId: string;
     driverName?: string;
-    items: Array<Pick<ChecklistItemResult, 'sectionId' | 'name' | 'templateItemId' | 'passed' | 'description'>>;
+    items: Array<Pick<ChecklistItemResult, 'sectionId' | 'sectionName' | 'name' | 'templateItemId' | 'passed' | 'description'>>;
     notes?: string;
     durationSeconds?: number;
   }): Promise<ChecklistExecution> {

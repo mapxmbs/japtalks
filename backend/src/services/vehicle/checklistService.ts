@@ -7,6 +7,7 @@ export type StepsData = {
   items: Array<{
     id?: string;
     sectionId: string;
+    sectionName?: string;
     name: string;
     templateItemId?: string;
     passed: boolean | null;
@@ -212,7 +213,7 @@ export class ChecklistService {
     vehicleId: string,
     userId: string,
     data: {
-      items: Array<{ sectionId: string; name: string; templateItemId?: string; passed: boolean | null; description?: string }>;
+      items: Array<{ sectionId: string; sectionName?: string; name: string; templateItemId?: string; passed: boolean | null; description?: string }>;
       notes?: string;
       driverName?: string;
       durationSeconds?: number;
@@ -221,6 +222,7 @@ export class ChecklistService {
     const stepsData: StepsData = {
       items: data.items.map((i) => {
         const item: StepsData['items'][0] = { sectionId: i.sectionId, name: i.name, passed: i.passed };
+        if (i.sectionName !== undefined) item.sectionName = i.sectionName;
         if (i.templateItemId !== undefined) item.templateItemId = i.templateItemId;
         if (i.description !== undefined) item.description = i.description;
         return item;
@@ -389,6 +391,7 @@ function mapInspectionToExecution(inspection: InspectionForMapping) {
       id: `item-${inspection.id}-${idx}`,
       executionId: inspection.id,
       sectionId: i.sectionId,
+      sectionName: i.sectionName,
       name: i.name,
       templateItemId: i.templateItemId,
       passed: i.passed,
