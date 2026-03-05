@@ -83,10 +83,6 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
   }, []);
 
   const handleSlackToggle = async () => {
-    if (!slackUserId) {
-      toast.error('Sua conta Slack não foi mapeada. Peça ao admin para sincronizar usuários.');
-      return;
-    }
     setSlackTogglingLoading(true);
     try {
       const token = getToken();
