@@ -131,14 +131,19 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
   };
 
   const sections = useMemo(() => (execution ? groupItemsBySection(execution.items) : []), [execution]);
-  const failures = execution?.items.filter((i) => i.passed === false) ?? [];
-  const passedCount = execution?.items.filter((i) => i.passed === true).length ?? 0;
   const total = execution?.items.length ?? 0;
+  const passedCount = execution?.items.filter((i) => i.passed === true).length ?? 0;
 
   const isPendingReview = execution?.reviewStatus === 'PENDING_REVIEW';
   const reviewEvaluatedCount = Object.values(reviewItemMap).filter((v) => v !== null).length;
   const reviewPassedCount = Object.values(reviewItemMap).filter((v) => v === true).length;
   const reviewScore = total > 0 ? Math.round((reviewPassedCount / total) * 100) : 0;
+
+  const failures = useMemo(() => {
+    if (!execution) return [];
+    if (isPendingReview) return execution.items.filter((i) => reviewItemMap[i.id] === false);
+    return execution.items.filter((i) => i.passed === false);
+  }, [execution, isPendingReview, reviewItemMap]);
 
   const defectPhotos = useMemo(() => {
     const atts = execution?.attachments ?? [];
@@ -514,7 +519,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
           </span>
         )}
         {isPendingReview && (
-          <div className="mt-3 p-4 rounded-lg border border-neutral-200 bg-neutral-50 space-y-3">
+          <div className="mt-4 mb-6 p-4 rounded-lg border border-neutral-200 bg-neutral-50 space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="font-medium text-neutral-900">Revisar inspeção</h4>
               <span className="text-xs text-gray-500">
@@ -654,6 +659,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
                     const effectivePassed = isPendingReview ? reviewedPassed : item.passed;
 
                     if (isPendingReview) {
+                      const itemPhotoUrl = item.evidenceFileId ? photoUrls[item.evidenceFileId] : undefined;
                       return (
                         <div key={item.id} className={`px-4 py-3 transition-colors ${
                           reviewedPassed === false ? 'bg-red-50/50' : reviewedPassed === true ? 'bg-green-50/50' : ''
@@ -663,6 +669,14 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
                               <span className="text-sm font-medium text-gray-800">{item.name}</span>
                               {item.description?.trim() && (
                                 <p className="text-xs text-gray-500 mt-0.5 italic">{item.description.trim()}</p>
+                              )}
+                              {itemPhotoUrl && (
+                                <img
+                                  src={itemPhotoUrl}
+                                  alt={`Foto: ${item.name}`}
+                                  className="mt-2 w-20 h-20 object-cover rounded-lg border border-gray-200 cursor-pointer"
+                                  onClick={() => openLightbox(itemPhotoUrl)}
+                                />
                               )}
                             </div>
                             <div className="flex items-center gap-2 flex-shrink-0">
@@ -748,7 +762,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
             <div className="bg-white rounded-xl border border-gray-200 border-l-4 border-l-red-500 p-6">
               <h3 className="font-bold text-gray-900 flex items-center gap-2 mb-4">
                 <AlertTriangle className="w-5 h-5 text-red-500" />
-                Falhas Encontradas
+                {isPendingReview ? 'Falhas em avaliação' : 'Falhas Encontradas'}
               </h3>
               <ul className="space-y-3 mb-6">
                 {failures.map((f) => (
@@ -763,15 +777,19 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
                   </li>
                 ))}
               </ul>
-              <Button
-                variant="success"
-                icon={Wrench}
-                className="w-full justify-center"
-                onClick={handleCreateMaintenance}
-                disabled={creatingOs}
-              >
-                {creatingOs ? 'Criando...' : 'Criar Ordem de Serviço'}
-              </Button>
+              {isPendingReview ? (
+                <p className="text-xs text-gray-400">Aprove ou reprove a inspeção para criar uma OS.</p>
+              ) : (
+                <Button
+                  variant="success"
+                  icon={Wrench}
+                  className="w-full justify-center"
+                  onClick={handleCreateMaintenance}
+                  disabled={creatingOs}
+                >
+                  {creatingOs ? 'Criando...' : 'Criar Ordem de Serviço'}
+                </Button>
+              )}
             </div>
           )}
 

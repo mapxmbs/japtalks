@@ -186,15 +186,15 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
         failedCount += results.filter((r) => r.status === 'rejected').length;
       }
 
-      // Fotos de defeito por item (legenda: Defeito – [nome do item])
+      // Fotos de itens (legenda: Obs. – [nome do item])
       const defectEntries = items
-        .filter((i) => i.passed === false && defectPhotoFiles[i.id])
+        .filter((i) => !!defectPhotoFiles[i.id])
         .map((i) => ({ item: i, file: defectPhotoFiles[i.id]! }));
       const defectFileIds: Record<string, string> = {};
       if (defectEntries.length > 0) {
         const defectResults = await Promise.allSettled(
           defectEntries.map(({ item, file }) =>
-            vehicleApi.uploadFileForInspection(file, execution.id, `Defeito – ${item.name}`).then((r) => ({ itemId: item.id, fileId: r.id }))
+            vehicleApi.uploadFileForInspection(file, execution.id, `Obs. – ${item.name}`).then((r) => ({ itemId: item.id, fileId: r.id }))
           )
         );
         for (const r of defectResults) {
