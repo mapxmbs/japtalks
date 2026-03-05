@@ -157,10 +157,11 @@ export async function extractMaintenanceFromInvoice(
 
   try {
     if (isPdf) {
+      // pdf-parse v2.x uses class-based API: new PDFParse({ data: buffer }).getText()
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const pdfMod = require('pdf-parse');
-      const pdfParse = (typeof pdfMod === 'function' ? pdfMod : (pdfMod.default ?? pdfMod)) as (b: Buffer) => Promise<{ text: string }>;
-      const { text } = await pdfParse(buffer);
+      const { PDFParse } = require('pdf-parse') as { PDFParse: new (opts: { data: Buffer }) => { getText(): Promise<{ text: string }> } };
+      const parser = new PDFParse({ data: buffer });
+      const { text } = await parser.getText();
 
       if (hasGeminiKey && text.trim().length > 50) {
         logger.info('Extraindo dados da nota fiscal via Gemini (PDF texto)');
