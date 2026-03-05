@@ -132,4 +132,33 @@ router.patch('/me/notify', async (req: AuthRequest, res: Response) => {
   }
 });
 
+// ── POST /api/slack-org/test-dm ───────────────────────────────────────────────
+router.post('/test-dm', async (req: AuthRequest, res: Response) => {
+  const userId = req.user?.id;
+  if (!userId) return res.status(401).json({ success: false, message: 'Não autenticado' });
+  try {
+    const [user, setting] = await Promise.all([
+      prisma.user.findUnique({ where: { id: userId }, select: { email: true, slackUserId: true, slackNotify: true } }),
+      prisma.systemSetting.findUnique({ where: { key: SETTING_KEY } }),
+    ]);
+    const botToken = (setting?.value as { token?: string })?.token;
+    if (!botToken) return res.status(400).json({ success: false, message: 'Bot Slack não conectado' });
+
+    let slackUserId = user?.slackUserId ?? null;
+    if (!slackUserId && user?.email) {
+      slackUserId = await SlackService.lookupUserByEmail(botToken, user.email);
+      if (slackUserId) {
+        await prisma.user.update({ where: { id: userId }, data: { slackUserId } });
+        logger.info('Slack test-dm: slackUserId vinculado', { userId, slackUserId });
+      }
+    }
+    if (!slackUserId) return res.status(404).json({ success: false, message: `Usuário não encontrado no Slack pelo e-mail: ${user?.email}` });
+
+    const ok = await SlackService.sendDirectMessage(botToken, slackUserId, '✅ Teste de notificação JapFleet via Slack funcionando!');
+    return res.json({ success: ok, data: { slackUserId } });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 export { router as slackOrgRoutes };
