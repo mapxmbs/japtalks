@@ -93,7 +93,7 @@ async function extractWithGemini(
 ): Promise<ExtractedMaintenanceData> {
   const { GoogleGenerativeAI } = await import('@google/generative-ai');
   const genAI = new GoogleGenerativeAI(process.env['GOOGLE_AI_KEY']!);
-  const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+  const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
 
   const systemPrompt = `Você é um assistente especializado em extrair dados de notas fiscais de serviços automotivos brasileiras.
 Extraia os dados e retorne APENAS um objeto JSON (sem markdown) com esta estrutura:
