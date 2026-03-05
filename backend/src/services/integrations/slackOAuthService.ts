@@ -71,7 +71,8 @@ export class SlackOAuthService {
       'groups:read',
       'im:read',
       'mpim:read',
-      'users:read' // Ler informações de usuários (útil para buscar IDs)
+      'users:read', // Ler informações de usuários (útil para buscar IDs)
+      'users:read.email' // Buscar usuário por e-mail (users.lookupByEmail)
     ].join(',');
 
     const params = new URLSearchParams({
