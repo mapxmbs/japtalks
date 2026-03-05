@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
-import { FuelEntryFormData, Vehicle } from '@/types/vehicle'
+import { FuelEntryFormData, FuelEntry, Vehicle } from '@/types/vehicle'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { Save, X, Paperclip, FileText } from 'lucide-react'
@@ -11,12 +11,15 @@ interface FuelEntryFormProps {
   onClose: () => void
   /** Recebe os dados do formulário e, opcionalmente, arquivos a anexar após criar o abastecimento */
   onSubmit: (data: FuelEntryFormData, pendingFiles?: File[]) => void | Promise<void>
+  /** Quando preenchido, abre em modo edição */
+  initialEntry?: FuelEntry | null
 }
 
 export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
   isOpen,
   onClose,
   onSubmit,
+  initialEntry,
 }) => {
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
   const [pendingFiles, setPendingFiles] = useState<File[]>([])
@@ -41,8 +44,18 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
   useEffect(() => {
     if (isOpen) {
       vehicleApi.listVehicles({ limit: 500 }).then(setVehicles).catch(() => setVehicles([]))
+      if (initialEntry) {
+        reset({
+          vehicleId: initialEntry.vehicleId,
+          refuelDate: initialEntry.refuelDate.slice(0, 10),
+          liters: Number(initialEntry.liters),
+          amount: Number(initialEntry.amount),
+          stationName: initialEntry.stationName ?? initialEntry.gasStationName ?? '',
+          odometerKm: initialEntry.odometerKm ?? undefined,
+        })
+      }
     }
-  }, [isOpen])
+  }, [isOpen, initialEntry, reset])
 
   const handleFormSubmit = async (data: FuelEntryFormData) => {
     await onSubmit(data, pendingFiles.length > 0 ? pendingFiles : undefined)
@@ -69,7 +82,7 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="Novo Abastecimento" size="lg">
+    <Modal isOpen={isOpen} onClose={handleClose} title={initialEntry ? 'Editar Abastecimento' : 'Novo Abastecimento'} size="lg">
       <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-5">
         {/* Veículo */}
         <div>

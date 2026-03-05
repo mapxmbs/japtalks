@@ -10,7 +10,7 @@ import { FuelVehicleConsumption } from '../components/fuel/FuelVehicleConsumptio
 import { FuelHistoryTable } from '../components/fuel/FuelHistoryTable';
 import { FuelEntryForm } from '../components/fuel/FuelEntryForm';
 import { vehicleApi } from '../services/vehicleApi';
-import { FuelEntryFormData } from '../types/vehicle';
+import { FuelEntryFormData, FuelEntry } from '../types/vehicle';
 import { exportFuelReportPdf } from '../utils/exportFuelReportPdf';
 import { exportFuelReportCsv } from '../utils/exportFuelReportCsv';
 
@@ -26,6 +26,7 @@ export const JapFleetFuelPage: React.FC = () => {
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<FuelEntry | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -119,20 +120,32 @@ export const JapFleetFuelPage: React.FC = () => {
     return () => document.removeEventListener('mousedown', onOutside);
   }, [exportMenuOpen]);
 
-  const handleCreateFuelEntry = async (data: FuelEntryFormData, pendingFiles?: File[]) => {
+  const handleFuelEntrySubmit = async (data: FuelEntryFormData, pendingFiles?: File[]) => {
     try {
-      const entry = await vehicleApi.createFuelEntry(data);
-      if (pendingFiles?.length) {
-        for (const file of pendingFiles) {
-          await vehicleApi.uploadFuelEntryFile(entry.id, file);
+      if (editingEntry) {
+        await vehicleApi.updateFuelEntry(editingEntry.id, data);
+        if (pendingFiles?.length) {
+          for (const file of pendingFiles) {
+            await vehicleApi.uploadFuelEntryFile(editingEntry.id, file);
+          }
+          toast.success('Abastecimento atualizado com anexos!');
+        } else {
+          toast.success('Abastecimento atualizado!');
         }
-        toast.success('Abastecimento registrado com anexos!');
       } else {
-        toast.success('Abastecimento registrado!');
+        const entry = await vehicleApi.createFuelEntry(data);
+        if (pendingFiles?.length) {
+          for (const file of pendingFiles) {
+            await vehicleApi.uploadFuelEntryFile(entry.id, file);
+          }
+          toast.success('Abastecimento registrado com anexos!');
+        } else {
+          toast.success('Abastecimento registrado!');
+        }
       }
       setRefreshKey((k) => k + 1);
     } catch (e: any) {
-      toast.error(e?.message || 'Erro ao registrar abastecimento');
+      toast.error(e?.message || 'Erro ao salvar abastecimento');
     }
   };
 
@@ -188,7 +201,7 @@ export const JapFleetFuelPage: React.FC = () => {
           <Button variant="outline" icon={FileSpreadsheet} onClick={() => setIsImportOpen(true)}>
             Importar planilha
           </Button>
-          <Button variant="success" icon={Plus} onClick={() => setIsFormOpen(true)}>
+          <Button variant="success" icon={Plus} onClick={() => { setEditingEntry(null); setIsFormOpen(true); }}>
             Novo Abastecimento
           </Button>
         </div>
@@ -241,7 +254,12 @@ export const JapFleetFuelPage: React.FC = () => {
       </div>
 
       {/* History Table */}
-      <FuelHistoryTable entries={displayEntries} loading={loading} onEntryDeleted={fetchEntries} />
+      <FuelHistoryTable
+        entries={displayEntries}
+        loading={loading}
+        onEntryDeleted={fetchEntries}
+        onEditEntry={(entry) => { setEditingEntry(entry); setIsFormOpen(true); }}
+      />
 
       <ImportWizard
         type="fuel"
@@ -253,8 +271,9 @@ export const JapFleetFuelPage: React.FC = () => {
       {/* Form Modal */}
       <FuelEntryForm
         isOpen={isFormOpen}
-        onClose={() => setIsFormOpen(false)}
-        onSubmit={handleCreateFuelEntry}
+        onClose={() => { setIsFormOpen(false); setEditingEntry(null); }}
+        onSubmit={handleFuelEntrySubmit}
+        initialEntry={editingEntry}
       />
     </div>
   );

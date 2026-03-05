@@ -31,6 +31,23 @@ export class FuelService {
     return entry;
   }
 
+  static async update(id: string, data: Partial<Omit<CreateFuelEntryInput, 'vehicleId'>>) {
+    const entry = await prisma.fuelEntry.update({
+      where: { id },
+      data: {
+        ...(data.refuelDate !== undefined && { refuelDate: data.refuelDate }),
+        ...(data.liters !== undefined && { liters: data.liters }),
+        ...(data.amount !== undefined && { amount: data.amount }),
+        ...(data.stationName !== undefined && { stationName: data.stationName ?? null }),
+        ...(data.odometerKm !== undefined && { odometerKm: data.odometerKm ?? null }),
+      },
+      include: {
+        vehicle: { select: { id: true, plate: true, brand: true, model: true } },
+      },
+    });
+    return entry;
+  }
+
   static async delete(id: string): Promise<boolean> {
     const entry = await prisma.fuelEntry.findUnique({ where: { id } });
     if (!entry) return false;

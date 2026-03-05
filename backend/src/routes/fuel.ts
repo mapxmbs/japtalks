@@ -71,6 +71,24 @@ router.post('/', async (req: AuthRequest, res: Response) => {
   }
 });
 
+router.put('/:id', async (req: Request, res: Response) => {
+  try {
+    const id = req.params['id'];
+    if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
+    const { refuelDate, liters, amount, stationName, odometerKm } = req.body as Record<string, unknown>;
+    const entry = await FuelService.update(id, {
+      ...(refuelDate !== undefined && { refuelDate: new Date(refuelDate as string) }),
+      ...(liters !== undefined && { liters: Number(liters) }),
+      ...(amount !== undefined && { amount: Number(amount) }),
+      ...(stationName !== undefined && { stationName: stationName as string | undefined }),
+      ...(odometerKm !== undefined && { odometerKm: odometerKm != null ? Number(odometerKm) : undefined }),
+    });
+    return res.json({ success: true, data: entry });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao atualizar abastecimento' });
+  }
+});
+
 router.delete('/:id', async (req: Request, res: Response) => {
   try {
     const id = req.params['id'];

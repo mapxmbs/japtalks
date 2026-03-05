@@ -614,6 +614,37 @@ export const vehicleApi = {
     return { id: json.data.id, originalName: json.data.originalName, size: json.data.size };
   },
 
+  async uploadFuelEntryFile(fuelEntryId: string, file: File): Promise<{ id: string; originalName: string; size: number }> {
+    const token = getToken();
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('fuelEntryId', fuelEntryId);
+    const res = await fetch(filesApi.upload(), {
+      method: 'POST',
+      headers: { Authorization: token ? `Bearer ${token}` : '' },
+      body: formData,
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      let message = 'Erro ao enviar arquivo';
+      try { const err = JSON.parse(text); if (err?.message) message = err.message; } catch {
+        if (res.status === 413) message = 'Arquivo muito grande (máx. 10 MB)';
+        else if (res.status === 401) message = 'Faça login novamente';
+      }
+      throw new Error(message);
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return { id: json.data.id, originalName: json.data.originalName, size: json.data.size };
+  },
+
+  async listFuelEntryFiles(fuelEntryId: string): Promise<Array<{ id: string; originalName: string; mimeType: string; size: number; label?: string; createdAt: string }>> {
+    const res = await fetch(apiUrl.build(`/files/fuel-entry/${fuelEntryId}`), { headers: authHeader() });
+    if (!res.ok) throw new Error('Erro ao listar anexos');
+    const json = await res.json();
+    return json.data ?? [];
+  },
+
   async uploadVehicleProfilePhoto(vehicleId: string, file: File): Promise<Vehicle> {
     const token = getToken();
     const formData = new FormData();
@@ -822,6 +853,21 @@ export const vehicleApi = {
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.message || 'Erro ao registrar abastecimento');
+    }
+    const json = await res.json();
+    if (!json.success || !json.data) throw new Error('Resposta inválida');
+    return mapApiFuelEntry(json.data);
+  },
+
+  async updateFuelEntry(id: string, data: Partial<FuelEntryFormData>): Promise<FuelEntry> {
+    const res = await fetch(apiUrl.build(`/fuel/${id}`), {
+      method: 'PUT',
+      headers: authHeader(),
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Erro ao atualizar abastecimento');
     }
     const json = await res.json();
     if (!json.success || !json.data) throw new Error('Resposta inválida');

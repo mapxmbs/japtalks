@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, Fuel, Truck, ChevronLeft, ChevronRight, Paperclip, User, Trash2 } from 'lucide-react';
+import { Search, Fuel, Truck, ChevronLeft, ChevronRight, Paperclip, User, Trash2, Pencil } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -12,11 +12,13 @@ interface FuelHistoryTableProps {
   loading: boolean;
   /** Chamado após excluir um registro (para o parent atualizar a lista) */
   onEntryDeleted?: () => void;
+  /** Chamado quando o usuário clica em Editar */
+  onEditEntry?: (entry: FuelEntry) => void;
 }
 
 const ITEMS_PER_PAGE = 10;
 
-export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loading, onEntryDeleted }) => {
+export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loading, onEntryDeleted, onEditEntry }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [attachmentsEntry, setAttachmentsEntry] = useState<FuelEntry | null>(null);
@@ -104,6 +106,7 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                 <th className="px-5 py-3.5">Posto / Fonte</th>
                 <th className="px-5 py-3.5">Cadastrado por</th>
                 <th className="px-5 py-3.5 text-center w-24">Anexos</th>
+                <th className="px-3 py-3.5 text-center w-12">Editar</th>
                 <th className="px-3 py-3.5 text-center w-12">Excluir</th>
               </tr>
             </thead>
@@ -112,10 +115,10 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                 <tr key={entry.id} className="hover:bg-gray-50 transition">
                   <td className="px-5 py-4 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900">
-                      {format(new Date(entry.refuelDate), 'dd MMM')}
+                      {format(new Date(entry.refuelDate.slice(0, 10) + 'T12:00:00'), 'dd MMM')}
                       {entry.createdAt
                         ? `, ${format(new Date(entry.createdAt), 'HH:mm')}`
-                        : `, ${format(new Date(entry.refuelDate), 'HH:mm')}`}
+                        : ''}
                     </div>
                     <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                       {entry.source === 'veloe' ? (
@@ -194,6 +197,16 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                   <td className="px-3 py-4 whitespace-nowrap text-center">
                     <button
                       type="button"
+                      onClick={() => onEditEntry?.(entry)}
+                      className="inline-flex items-center justify-center p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition"
+                      title="Editar abastecimento"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                  </td>
+                  <td className="px-3 py-4 whitespace-nowrap text-center">
+                    <button
+                      type="button"
                       disabled={deletingId === entry.id}
                       onClick={() => {
                         if (!window.confirm('Excluir este abastecimento? Os anexos também serão removidos. Esta ação não pode ser desfeita.')) return;
@@ -254,7 +267,7 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
         isOpen={!!attachmentsEntry}
         onClose={() => setAttachmentsEntry(null)}
         fuelEntryId={attachmentsEntry?.id ?? null}
-        entryLabel={attachmentsEntry ? `${format(new Date(attachmentsEntry.refuelDate), 'dd/MM')} · ${attachmentsEntry.vehicle?.plate ?? '-'}` : undefined}
+        entryLabel={attachmentsEntry ? `${format(new Date(attachmentsEntry.refuelDate.slice(0, 10) + 'T12:00:00'), 'dd/MM')} · ${attachmentsEntry.vehicle?.plate ?? '-'}` : undefined}
       />
     </div>
   );
