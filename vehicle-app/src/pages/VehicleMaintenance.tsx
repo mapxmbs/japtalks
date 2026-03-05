@@ -137,19 +137,21 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
             Gerencie os registros de serviço e custos operacionais.
           </p>
         </div>
-        <Button variant="outline" icon={FileSpreadsheet} onClick={() => setIsImportOpen(true)}>
-          Importar planilha
-        </Button>
-        <Button variant="outline" icon={FileText} onClick={() => setIsInvoiceImportOpen(true)}>
-          Nota Fiscal
-        </Button>
-        <Button
-          variant="success"
-          icon={Plus}
-          onClick={() => setIsFormOpen(true)}
-        >
-          Registrar Manutenção
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" icon={FileSpreadsheet} onClick={() => setIsImportOpen(true)}>
+            Importar planilha
+          </Button>
+          <Button variant="outline" icon={FileText} onClick={() => setIsInvoiceImportOpen(true)}>
+            Nota Fiscal
+          </Button>
+          <Button
+            variant="success"
+            icon={Plus}
+            onClick={() => setIsFormOpen(true)}
+          >
+            Registrar Manutenção
+          </Button>
+        </div>
       </div>
 
       {/* Tabs: Registradas | Solicitadas */}
@@ -268,7 +270,7 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
       <MaintenanceAnalytics />
 
       <ImportWizard
-        type="maintenances"
+        type="fleet"
         isOpen={isImportOpen}
         onClose={() => setIsImportOpen(false)}
         onSuccess={loadData}

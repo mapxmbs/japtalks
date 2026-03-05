@@ -54,7 +54,7 @@ router.post('/vehicles', upload.single('file'), async (req, res: Response) => {
     const dryRun = req.query['dryRun'] === 'true';
     const fleet = await isFleetFormat(req.file.buffer);
     if (fleet) {
-      const result = await importFleet(req.file.buffer, dryRun);
+      const result = await importFleet(req.file.buffer, dryRun, true);
       return res.json({ success: true, data: result, dryRun, detectedFormat: 'fleet' });
     }
     const result = await importVehicles(req.file.buffer, dryRun);

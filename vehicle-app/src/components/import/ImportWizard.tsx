@@ -28,6 +28,7 @@ interface FleetApiResult {
   vehiclesImported: number;
   vehiclesSkipped: number;
   maintenancesImported: number;
+  vehiclesOnly?: boolean;
   errors: Array<{ sheet: string; row: number; reason: string }>;
   preview?: Array<{ sheet: string; plate: string; brand: string; model: string; maintenanceCount: number }>;
 }
@@ -73,6 +74,21 @@ async function callImportApi(
   }
   if (type === 'fleet' || json.detectedFormat === 'fleet') {
     const fleet = json.data as FleetApiResult;
+    if (fleet.vehiclesOnly) {
+      // Vehicles-only fleet import: show vehicles as the main count
+      return {
+        imported: fleet.vehiclesImported,
+        skipped: fleet.vehiclesSkipped,
+        _vehiclesImported: 0,
+        _isFleet: false,
+        errors: fleet.errors.map((e) => ({ row: e.row, reason: `[${e.sheet}] ${e.reason}` })),
+        preview: fleet.preview?.map((p, i) => ({
+          rowIndex: i + 1,
+          fields: { placa: p.plate, marca: p.brand, modelo: p.model },
+          warnings: [],
+        })),
+      };
+    }
     return {
       imported: fleet.maintenancesImported,
       skipped: fleet.vehiclesSkipped,

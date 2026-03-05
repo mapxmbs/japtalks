@@ -158,7 +158,8 @@ export async function extractMaintenanceFromInvoice(
   try {
     if (isPdf) {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const pdfParse = require('pdf-parse') as (b: Buffer) => Promise<{ text: string }>;
+      const pdfMod = require('pdf-parse');
+      const pdfParse = (typeof pdfMod === 'function' ? pdfMod : (pdfMod.default ?? pdfMod)) as (b: Buffer) => Promise<{ text: string }>;
       const { text } = await pdfParse(buffer);
 
       if (hasGeminiKey && text.trim().length > 50) {

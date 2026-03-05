@@ -333,50 +333,70 @@ export interface ParsedFuelEntry {
   error?: string;
 }
 
+const PT_MONTHS: Record<string, number> = {
+  janeiro: 1, fevereiro: 2, marco: 3, abril: 4, maio: 5, junho: 6,
+  julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12,
+};
+
+function parseMonthSheetName(name: string): Date | null {
+  const n = norm(name);
+  const yearMatch = n.match(/(\d{4})/);
+  if (!yearMatch) return null;
+  const year = parseInt(yearMatch[1]!, 10);
+  for (const [month, num] of Object.entries(PT_MONTHS)) {
+    if (n.includes(month)) return new Date(Date.UTC(year, num - 1, 1));
+  }
+  return null;
+}
+
 export async function parseFuelBuffer(buffer: Buffer): Promise<ParsedFuelEntry[]> {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
-  const ws = workbook.worksheets[0];
-  if (!ws) throw new Error('Planilha vazia ou inválida');
-
-  const { map: headers, headerRow } = buildHeaderMap(ws);
-  const cPlate    = col(headers, 'placa', 'placa veiculo', 'veiculo', 'numero placa', 'placa vei');
-  const cDate     = col(headers, 'data', 'data abastecimento', 'data do abastecimento', 'data abast', 'dt', 'data lanc', 'data lancamento');
-  const cLiters   = col(headers, 'litros', 'quantidade', 'litros abastecidos', 'qtd', 'volume', 'lts', 'lt', 'litros (l)', 'qtde', 'qtde de litros', 'quantidade de litros', 'volume litros');
-  const cAmount   = col(headers, 'valor', 'custo', 'total', 'valor total', 'custo total', 'r$', 'preco', 'preço', 'vlr', 'valor pago', 'valor nota', 'valor da nota');
-  const cStation  = col(headers, 'posto', 'nome posto', 'estabelecimento', 'local', 'fornecedor', 'empresa', 'posto combustivel');
-  const cOdometer = col(headers, 'km', 'odometro', 'hodometro', 'quilometragem', 'km saida', 'km entrada', 'km atual', 'hodometro atual', 'km final', 'km inicial', 'hodometro final');
-
-  if (cPlate === undefined) {
-    throw new Error(`Coluna "Placa" não encontrada. Colunas detectadas: ${detectedColumns(headers)}`);
-  }
-  if (cDate === undefined) {
-    throw new Error(`Coluna "Data" não encontrada. Colunas detectadas: ${detectedColumns(headers)}`);
-  }
+  if (!workbook.worksheets.length) throw new Error('Planilha vazia ou inválida');
 
   const result: ParsedFuelEntry[] = [];
 
-  ws.eachRow((row, rowNumber) => {
-    if (rowNumber <= headerRow) return;
-    const plate = cellStr(getCell(row, cPlate)).toUpperCase().replace(/[\s\-]/g, '');
-    if (!plate) return;
+  for (const ws of workbook.worksheets) {
+    const { map: headers, headerRow } = buildHeaderMap(ws);
+    const cPlate    = col(headers, 'placa', 'placa veiculo', 'veiculo', 'numero placa', 'placa vei');
+    const cDate     = col(headers, 'data', 'data abastecimento', 'data do abastecimento', 'data abast', 'dt', 'data lanc', 'data lancamento');
+    const cLiters   = col(headers, 'litros', 'quantidade', 'litros abastecidos', 'qtd', 'volume', 'lts', 'lt', 'litros (l)', 'qtde', 'qtde de litros', 'quantidade de litros', 'volume litros');
+    const cAmount   = col(headers, 'valor', 'custo', 'total', 'valor total', 'custo total', 'r$', 'preco', 'preço', 'vlr', 'valor pago', 'valor nota', 'valor da nota');
+    const cStation  = col(headers, 'posto', 'nome posto', 'estabelecimento', 'local', 'fornecedor', 'empresa', 'posto combustivel');
+    const cOdometer = col(headers, 'km', 'odometro', 'hodometro', 'quilometragem', 'km saida', 'km entrada', 'km atual', 'hodometro atual', 'km final', 'km inicial', 'hodometro final');
 
-    const parsed: ParsedFuelEntry = {
-      rowIndex: rowNumber,
-      plate,
-      refuelDate: cellDate(getCell(row, cDate)),
-      liters: cellNum(getCell(row, cLiters)),
-      amount: cellNum(getCell(row, cAmount)),
-      stationName: cellStr(getCell(row, cStation)) || null,
-      odometerKm: cellNum(getCell(row, cOdometer)),
-    };
+    if (cPlate === undefined) continue; // Skip sheets without a plate column
 
-    if (!parsed.refuelDate) parsed.error = 'Data inválida ou ausente';
-    if (parsed.liters == null || parsed.liters <= 0) parsed.error = (parsed.error ? parsed.error + '; ' : '') + 'Litros inválidos';
-    if (parsed.amount == null || parsed.amount <= 0) parsed.error = (parsed.error ? parsed.error + '; ' : '') + 'Valor inválido';
+    // If no date column, try to infer from the sheet name (e.g. "Janeiro 2026")
+    const fallbackDate = cDate === undefined ? parseMonthSheetName(ws.name) : null;
+    if (cDate === undefined && fallbackDate === null) continue; // Can't determine date, skip sheet
 
-    result.push(parsed);
-  });
+    ws.eachRow((row, rowNumber) => {
+      if (rowNumber <= headerRow) return;
+      const plate = cellStr(getCell(row, cPlate)).toUpperCase().replace(/[\s\-]/g, '');
+      if (!plate) return;
+
+      const parsed: ParsedFuelEntry = {
+        rowIndex: rowNumber,
+        plate,
+        refuelDate: cDate !== undefined ? cellDate(getCell(row, cDate)) : fallbackDate,
+        liters: cellNum(getCell(row, cLiters)),
+        amount: cellNum(getCell(row, cAmount)),
+        stationName: cellStr(getCell(row, cStation)) || null,
+        odometerKm: cellNum(getCell(row, cOdometer)),
+      };
+
+      if (!parsed.refuelDate) parsed.error = 'Data inválida ou ausente';
+      if (parsed.liters == null || parsed.liters <= 0) parsed.error = (parsed.error ? parsed.error + '; ' : '') + 'Litros inválidos';
+      if (parsed.amount == null || parsed.amount <= 0) parsed.error = (parsed.error ? parsed.error + '; ' : '') + 'Valor inválido';
+
+      result.push(parsed);
+    });
+  }
+
+  if (result.length === 0) {
+    throw new Error('Nenhuma linha válida encontrada. Verifique se a planilha possui coluna "Placa" e dados de abastecimento.');
+  }
 
   return result;
 }
@@ -588,6 +608,7 @@ export interface FleetImportResult {
   vehiclesImported: number;
   vehiclesSkipped: number;
   maintenancesImported: number;
+  vehiclesOnly?: boolean;
   errors: Array<{ sheet: string; row: number; reason: string }>;
   preview?: Array<{ sheet: string; plate: string; brand: string; model: string; maintenanceCount: number }>;
 }
@@ -603,11 +624,11 @@ const FLEET_TYPE_MAP: Record<string, string> = {
   outro: 'OTHER',
 };
 
-export async function importFleet(buffer: Buffer, dryRun = false): Promise<FleetImportResult> {
+export async function importFleet(buffer: Buffer, dryRun = false, vehiclesOnly = false): Promise<FleetImportResult> {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
   const fleetResult: FleetImportResult = {
-    vehiclesImported: 0, vehiclesSkipped: 0, maintenancesImported: 0, errors: [], preview: [],
+    vehiclesImported: 0, vehiclesSkipped: 0, maintenancesImported: 0, vehiclesOnly, errors: [], preview: [],
   };
 
   const existingPlates = new Set(
@@ -653,18 +674,20 @@ export async function importFleet(buffer: Buffer, dryRun = false): Promise<Fleet
     if (dryRun) {
       // Count only rows that would actually be imported (same filters as real import)
       let count = 0;
-      ws.eachRow((row, rowNumber) => {
-        if (rowNumber <= headerRow) return;
-        const completedDate = cellDate(getCell(row, cDate));
-        if (!completedDate) return;
-        const totalCost = cellNum(getCell(row, cCost));
-        if (totalCost == null || totalCost < 0) return;
-        count++;
-      });
+      if (!vehiclesOnly) {
+        ws.eachRow((row, rowNumber) => {
+          if (rowNumber <= headerRow) return;
+          const completedDate = cellDate(getCell(row, cDate));
+          if (!completedDate) return;
+          const totalCost = cellNum(getCell(row, cCost));
+          if (totalCost == null || totalCost < 0) return;
+          count++;
+        });
+      }
       const { brand: previewBrand, model: previewModel } = parseBrandModel(modelRaw || 'Desconhecido');
       fleetResult.preview!.push({ sheet: sheetName, plate: plateRaw, brand: previewBrand, model: previewModel, maintenanceCount: count });
       fleetResult.vehiclesImported++;
-      fleetResult.maintenancesImported += count;
+      if (!vehiclesOnly) fleetResult.maintenancesImported += count;
       continue;
     }
 
@@ -681,6 +704,8 @@ export async function importFleet(buffer: Buffer, dryRun = false): Promise<Fleet
       vehicleId = v.id;
       fleetResult.vehiclesImported++;
     }
+
+    if (vehiclesOnly) continue;
 
     const creates: Promise<void>[] = [];
     ws.eachRow((row, rowNumber) => {
