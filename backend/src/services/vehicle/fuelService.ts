@@ -185,12 +185,14 @@ export class FuelService {
         if (lastReading === undefined || firstReading === undefined) continue;
         const totalKm = lastReading - firstReading;
         const totalLiters = litersMap.get(vid) ?? 0;
-        if (totalKm <= 0 || totalLiters <= 0) continue;
+        if (totalKm < 100 || totalLiters <= 0) continue; // mínimo 100 km para dado confiável
+        const kmPerLiter = Math.round((totalKm / totalLiters) * 100) / 100;
+        if (kmPerLiter > 50) continue; // descarta leituras de odômetro inconsistentes
         ranking.push({
           vehicleId: vid,
           plate: data.plate,
           model: `${data.brand} ${data.model}`,
-          kmPerLiter: Math.round((totalKm / totalLiters) * 100) / 100,
+          kmPerLiter,
         });
       }
 
