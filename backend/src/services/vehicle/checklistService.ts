@@ -272,7 +272,12 @@ export class ChecklistService {
 
   static async reviewExecution(
     id: string,
-    params: { action: 'approve' | 'reject'; notes?: string | null; performedByUserId: string }
+    params: {
+      action: 'approve' | 'reject';
+      notes?: string | null;
+      performedByUserId: string;
+      items?: Array<{ sectionId: string; name: string; passed: boolean | null; description?: string }>;
+    }
   ) {
     const inspection = await prisma.vehicleInspection.findUnique({
       where: { id },
@@ -281,6 +286,26 @@ export class ChecklistService {
     if (!inspection || inspection.status !== 'COMPLETED') return null;
     const reviewStatus = params.action === 'approve' ? 'APPROVED' : 'REJECTED';
     const reviewedAt = new Date();
+
+    let stepsDataUpdate: Prisma.InputJsonValue | undefined;
+    let scoreUpdate: number | undefined;
+
+    if (params.items && params.items.length > 0) {
+      const currentSteps = (inspection.stepsData as StepsData) ?? { items: [] };
+      const updatedItems = currentSteps.items.map((existing) => {
+        const reviewed = params.items!.find(
+          (r) => r.sectionId === existing.sectionId && r.name === existing.name
+        );
+        if (reviewed) {
+          return { ...existing, passed: reviewed.passed };
+        }
+        return existing;
+      });
+      const updatedSteps: StepsData = { ...currentSteps, items: updatedItems };
+      stepsDataUpdate = JSON.parse(JSON.stringify(updatedSteps)) as Prisma.InputJsonValue;
+      scoreUpdate = calculateScore(updatedItems);
+    }
+
     await prisma.vehicleInspection.update({
       where: { id },
       data: {
@@ -288,6 +313,8 @@ export class ChecklistService {
         reviewedById: params.performedByUserId,
         reviewedAt,
         reviewNotes: params.notes ?? null,
+        ...(stepsDataUpdate !== undefined ? { stepsData: stepsDataUpdate } : {}),
+        ...(scoreUpdate !== undefined ? { score: scoreUpdate } : {}),
       },
     });
     try {

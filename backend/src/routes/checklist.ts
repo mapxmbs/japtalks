@@ -207,10 +207,14 @@ router.patch('/executions/:id/review', async (req: AuthRequest, res: Response) =
     if (!id) return res.status(400).json({ success: false, message: 'id é obrigatório' });
     const action = req.body?.action === 'reject' ? 'reject' : 'approve';
     const notes = typeof req.body?.notes === 'string' ? req.body.notes : undefined;
+    const items = Array.isArray(req.body?.items)
+      ? (req.body.items as Array<{ sectionId: string; name: string; passed: boolean | null; description?: string }>)
+      : undefined;
     const data = await ChecklistService.reviewExecution(id, {
       action,
       notes: notes ?? null,
       performedByUserId: performedBy,
+      items,
     });
     if (!data) return res.status(404).json({ success: false, message: 'Inspeção não encontrada ou não finalizada' });
     return res.json({ success: true, data });

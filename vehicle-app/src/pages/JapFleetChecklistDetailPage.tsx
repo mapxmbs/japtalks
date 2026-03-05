@@ -51,6 +51,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
   const [loadingViewId, setLoadingViewId] = useState<string | null>(null);
   const [reviewNotes, setReviewNotes] = useState('');
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewItemMap, setReviewItemMap] = useState<Record<string, boolean | null>>({});
 
   // Lightbox state
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -99,12 +100,23 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
   };
 
   const handleReview = async (action: 'approve' | 'reject') => {
-    if (!id) return;
+    if (!id || !execution) return;
     setReviewSubmitting(true);
     try {
-      const updated = await vehicleApi.reviewChecklistExecution(id, { action, notes: reviewNotes.trim() || undefined });
+      const items = execution.items.map((item) => ({
+        sectionId: item.sectionId,
+        name: item.name,
+        passed: reviewItemMap[item.id] ?? null,
+        description: item.description,
+      }));
+      const updated = await vehicleApi.reviewChecklistExecution(id, {
+        action,
+        notes: reviewNotes.trim() || undefined,
+        items,
+      });
       setExecution(updated);
       setReviewNotes('');
+      setReviewItemMap({});
       toast.success(action === 'approve' ? 'Inspeção aprovada.' : 'Inspeção reprovada.');
     } catch (e) {
       toast.error((e instanceof Error ? e.message : null) || 'Erro ao revisar');
@@ -122,6 +134,11 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
   const failures = execution?.items.filter((i) => i.passed === false) ?? [];
   const passedCount = execution?.items.filter((i) => i.passed === true).length ?? 0;
   const total = execution?.items.length ?? 0;
+
+  const isPendingReview = execution?.reviewStatus === 'PENDING_REVIEW';
+  const reviewEvaluatedCount = Object.values(reviewItemMap).filter((v) => v !== null).length;
+  const reviewPassedCount = Object.values(reviewItemMap).filter((v) => v === true).length;
+  const reviewScore = total > 0 ? Math.round((reviewPassedCount / total) * 100) : 0;
 
   const defectPhotos = useMemo(() => {
     const atts = execution?.attachments ?? [];
@@ -386,7 +403,6 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
   const dateShort = inspectionDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
   const timeFormatted = inspectionDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
-  const isApproved = failures.length === 0;
   const score = execution.score;
   const scoreColor = score >= 90 ? 'text-green-600' : score >= 70 ? 'text-orange-500' : 'text-red-600';
   const scoreIconBg = score >= 90 ? 'bg-green-100' : score >= 70 ? 'bg-orange-100' : 'bg-red-100';
@@ -497,9 +513,22 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
             {execution.reviewStatus === 'REJECTED' && 'Reprovado'}
           </span>
         )}
-        {execution.reviewStatus === 'PENDING_REVIEW' && (
+        {isPendingReview && (
           <div className="mt-3 p-4 rounded-lg border border-neutral-200 bg-neutral-50 space-y-3">
-            <h4 className="font-medium text-neutral-900">Revisar inspeção</h4>
+            <div className="flex items-center justify-between">
+              <h4 className="font-medium text-neutral-900">Revisar inspeção</h4>
+              <span className="text-xs text-gray-500">
+                {reviewEvaluatedCount}/{total} avaliados
+                {reviewEvaluatedCount > 0 && (
+                  <span className="ml-2 font-semibold text-gray-700">{reviewScore}%</span>
+                )}
+              </span>
+            </div>
+            {reviewEvaluatedCount < total && (
+              <p className="text-xs text-amber-600">
+                Avalie os itens abaixo antes de aprovar ou reprovar.
+              </p>
+            )}
             <textarea
               value={reviewNotes}
               onChange={(e) => setReviewNotes(e.target.value)}
@@ -530,13 +559,15 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-2xl font-bold text-gray-900">Detalhe da Inspeção</h1>
+              {!isPendingReview && (
               <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${
-                isApproved
+                failures.length === 0
                   ? 'bg-green-100 text-green-700 border-green-200'
                   : 'bg-red-100 text-red-700 border-red-200'
               }`}>
-                {isApproved ? 'Aprovado' : 'Com falhas'}
+                {failures.length === 0 ? 'Sem falhas' : 'Com falhas'}
               </span>
+            )}
             </div>
             <p className="text-sm text-gray-500 mt-1">
               {execution.vehicle?.plate} — {execution.vehicle?.brand} {execution.vehicle?.model}
@@ -618,8 +649,54 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
                   </span>
                 </div>
                 <div className="divide-y divide-gray-100">
-                  {sectionItems.map((item) =>
-                    item.passed === false ? (
+                  {sectionItems.map((item) => {
+                    const reviewedPassed = reviewItemMap[item.id];
+                    const effectivePassed = isPendingReview ? reviewedPassed : item.passed;
+
+                    if (isPendingReview) {
+                      return (
+                        <div key={item.id} className={`px-4 py-3 transition-colors ${
+                          reviewedPassed === false ? 'bg-red-50/50' : reviewedPassed === true ? 'bg-green-50/50' : ''
+                        }`}>
+                          <div className="flex flex-col sm:flex-row sm:items-start gap-2">
+                            <div className="flex-1 min-w-0">
+                              <span className="text-sm font-medium text-gray-800">{item.name}</span>
+                              {item.description?.trim() && (
+                                <p className="text-xs text-gray-500 mt-0.5 italic">{item.description.trim()}</p>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => setReviewItemMap((prev) => ({ ...prev, [item.id]: true }))}
+                                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                                  reviewedPassed === true
+                                    ? 'bg-green-500 text-white'
+                                    : 'bg-white border border-gray-300 text-gray-600 hover:bg-green-50 hover:border-green-300'
+                                }`}
+                              >
+                                <CheckCircle className="w-3.5 h-3.5" />
+                                PASSOU
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setReviewItemMap((prev) => ({ ...prev, [item.id]: false }))}
+                                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                                  reviewedPassed === false
+                                    ? 'bg-red-500 text-white'
+                                    : 'bg-white border border-gray-300 text-gray-600 hover:bg-red-50 hover:border-red-300'
+                                }`}
+                              >
+                                <XCircle className="w-3.5 h-3.5" />
+                                FALHOU
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return effectivePassed === false ? (
                       <div key={item.id} className="px-6 py-4 bg-red-50/50">
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-3">
@@ -638,14 +715,17 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
                       </div>
                     ) : (
                       <div key={item.id} className="px-6 py-4 flex items-center gap-3 hover:bg-gray-50 transition-colors">
-                        {item.passed === true
+                        {effectivePassed === true
                           ? <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
                           : <span className="w-5 h-5 rounded-full border-2 border-gray-300 flex-shrink-0" />
                         }
                         <span className="text-sm font-medium text-gray-700">{item.name}</span>
+                        {item.description?.trim() && (
+                          <span className="text-xs text-gray-400 italic truncate">{item.description.trim()}</span>
+                        )}
                       </div>
-                    )
-                  )}
+                    );
+                  })}
                 </div>
               </div>
             );

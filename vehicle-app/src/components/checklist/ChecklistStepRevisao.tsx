@@ -1,5 +1,5 @@
 import React from 'react';
-import { XCircle, Pencil } from 'lucide-react';
+import { Pencil, ClipboardList, Clock } from 'lucide-react';
 import type { ChecklistSection, ChecklistItemResult } from '@/types/vehicle';
 
 export interface WizardSectionState {
@@ -30,60 +30,36 @@ export const ChecklistStepRevisao: React.FC<ChecklistStepRevisaoProps> = ({
 }) => {
   const allItems = sections.flatMap((s) => s.items);
   const total = allItems.length;
-  const passed = allItems.filter((i) => i.passed === true).length;
-  const failed = allItems.filter((i) => i.passed === false).length;
-  const notFilled = total - passed - failed;
-  const score = total > 0 ? Math.round((passed / total) * 100) : 0;
-
-  const scoreColor = score >= 90 ? '#16a34a' : score >= 70 ? '#d97706' : '#dc2626';
-  const scoreDash = `${score} ${100 - score}`;
+  const withObservations = allItems.filter((i) => i.description?.trim() || i.photoUrl).length;
 
   return (
     <div className="space-y-5">
-      {/* Score donut + stats — em mobile empilha (donut, stats, timer) */}
+      {/* Resumo da inspeção */}
       <div className="bg-gray-50 rounded-xl p-4">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
-          {/* Donut chart */}
-          <div className="relative flex-shrink-0 w-20 h-20 mx-auto sm:mx-0">
-            <svg viewBox="0 0 36 36" className="w-20 h-20 -rotate-90">
-              <circle cx="18" cy="18" r="15.9" fill="none" stroke="#e5e7eb" strokeWidth="3.8" />
-              <circle
-                cx="18"
-                cy="18"
-                r="15.9"
-                fill="none"
-                stroke={scoreColor}
-                strokeWidth="3.8"
-                strokeDasharray={scoreDash}
-                strokeLinecap="round"
-              />
-            </svg>
-            <div className="absolute inset-0 flex items-center justify-center">
-              <span className="text-lg font-bold" style={{ color: scoreColor }}>
-                {score}%
-              </span>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+              <ClipboardList className="w-5 h-5 text-blue-600" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-gray-800">
+                {total} {total === 1 ? 'item registrado' : 'itens registrados'}
+              </p>
+              {withObservations > 0 && (
+                <p className="text-xs text-gray-500">
+                  {withObservations} com observações ou fotos
+                </p>
+              )}
+              <p className="text-xs text-amber-600 font-medium mt-0.5">
+                Aguardando avaliação do supervisor
+              </p>
             </div>
           </div>
-
-          {/* Stats */}
-          <div className="flex-1 grid grid-cols-3 gap-3 min-w-0">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-green-600">{passed}</div>
-              <div className="text-xs text-gray-500">Aprovados</div>
+          <div className="text-right flex-shrink-0">
+            <div className="flex items-center gap-1 text-sm font-mono font-semibold text-gray-700 justify-end">
+              <Clock className="w-3.5 h-3.5 text-gray-400" />
+              {formatTimer(timer)}
             </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-red-600">{failed}</div>
-              <div className="text-xs text-gray-500">Falhas</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-gray-400">{notFilled}</div>
-              <div className="text-xs text-gray-500">Pendentes</div>
-            </div>
-          </div>
-
-          {/* Timer */}
-          <div className="text-center sm:text-right flex-shrink-0">
-            <div className="text-sm font-mono font-semibold text-gray-700">{formatTimer(timer)}</div>
             <div className="text-xs text-gray-400">Tempo</div>
           </div>
         </div>
@@ -92,21 +68,19 @@ export const ChecklistStepRevisao: React.FC<ChecklistStepRevisaoProps> = ({
       {/* Per-section breakdown */}
       <div className="space-y-2">
         {sections.map((s, idx) => {
-          const sTotal = s.items.length;
-          const sPassed = s.items.filter((i) => i.passed === true).length;
-          const sFailed = s.items.filter((i) => i.passed === false).length;
+          const sWithObs = s.items.filter((i) => i.description?.trim() || i.photoUrl).length;
           return (
             <div
               key={s.section.id}
               className="flex items-center gap-3 bg-white rounded-lg border border-gray-100 px-4 py-2.5"
             >
               <span className="text-sm font-medium text-gray-700 flex-1">{s.section.name}</span>
-              <span className="text-xs text-green-600 font-semibold">
-                {sPassed}/{sTotal}
+              <span className="text-xs text-gray-500">
+                {s.items.length} {s.items.length === 1 ? 'item' : 'itens'}
               </span>
-              {sFailed > 0 && (
-                <span className="text-xs text-red-500 font-semibold">
-                  {sFailed} falha{sFailed > 1 ? 's' : ''}
+              {sWithObs > 0 && (
+                <span className="text-xs text-blue-500 font-semibold">
+                  {sWithObs} obs.
                 </span>
               )}
               <button
@@ -121,40 +95,6 @@ export const ChecklistStepRevisao: React.FC<ChecklistStepRevisaoProps> = ({
           );
         })}
       </div>
-
-      {/* Failures list */}
-      {failed > 0 && (
-        <div className="bg-red-50 rounded-xl border border-red-200 p-4">
-          <p className="text-sm font-semibold text-red-700 mb-2 flex items-center gap-1.5">
-            <XCircle className="w-4 h-4" />
-            Falhas encontradas
-          </p>
-          <ul className="space-y-2">
-            {sections.flatMap((s, idx) =>
-              s.items
-                .filter((i) => i.passed === false)
-                .map((i) => (
-                  <li key={i.id} className="flex items-start gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-400 mt-1.5 flex-shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <span className="text-sm text-red-800 font-medium">{i.name}</span>
-                      {i.description && (
-                        <p className="text-xs text-red-600 mt-0.5 truncate">{i.description}</p>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onEditStep(idx)}
-                      className="text-xs text-red-600 hover:underline flex-shrink-0"
-                    >
-                      Editar
-                    </button>
-                  </li>
-                ))
-            )}
-          </ul>
-        </div>
-      )}
 
       {/* Notes */}
       <div>

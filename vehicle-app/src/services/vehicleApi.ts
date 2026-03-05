@@ -1371,12 +1371,16 @@ export const vehicleApi = {
 
   async reviewChecklistExecution(
     executionId: string,
-    params: { action: 'approve' | 'reject'; notes?: string }
+    params: {
+      action: 'approve' | 'reject';
+      notes?: string;
+      items?: Array<{ sectionId: string; name: string; passed: boolean | null; description?: string }>;
+    }
   ): Promise<ChecklistExecution> {
     const res = await fetch(apiUrl.build(`/checklist/executions/${executionId}/review`), {
       method: 'PATCH',
       headers: { ...authHeader(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: params.action, notes: params.notes ?? undefined }),
+      body: JSON.stringify({ action: params.action, notes: params.notes ?? undefined, items: params.items }),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
