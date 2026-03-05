@@ -459,7 +459,7 @@ export const vehicleApi = {
       mileageAtService: data.mileage,
       serviceProvider: data.serviceProvider,
       totalCost: data.totalCost,
-      description: data.description || null,
+      description: data.description || undefined,
       items: (data.parts || []).map((p) => ({
         itemType: 'part' as const,
         name: p.name,
