@@ -360,10 +360,10 @@ export async function parseFuelBuffer(buffer: Buffer): Promise<ParsedFuelEntry[]
     const { map: headers, headerRow } = buildHeaderMap(ws);
     const cPlate    = col(headers, 'placa', 'placa veiculo', 'veiculo', 'numero placa', 'placa vei');
     const cDate     = col(headers, 'data', 'data abastecimento', 'data do abastecimento', 'data abast', 'dt', 'data lanc', 'data lancamento');
-    const cLiters   = col(headers, 'litros', 'quantidade', 'litros abastecidos', 'qtd', 'volume', 'lts', 'lt', 'litros (l)', 'qtde', 'qtde de litros', 'quantidade de litros', 'volume litros');
-    const cAmount   = col(headers, 'valor', 'custo', 'total', 'valor total', 'custo total', 'r$', 'preco', 'preço', 'vlr', 'valor pago', 'valor nota', 'valor da nota');
+    const cLiters   = col(headers, 'litros', 'litro', 'quantidade', 'litros abastecidos', 'qtd', 'volume', 'lts', 'lt', 'litros (l)', 'qtde', 'qtde de litros', 'quantidade de litros', 'volume litros');
+    const cAmount   = col(headers, 'total', 'valor', 'custo', 'valor total', 'custo total', 'r$', 'preco', 'preço', 'vlr', 'valor pago', 'valor nota', 'valor da nota');
     const cStation  = col(headers, 'posto', 'nome posto', 'estabelecimento', 'local', 'fornecedor', 'empresa', 'posto combustivel');
-    const cOdometer = col(headers, 'km', 'odometro', 'hodometro', 'quilometragem', 'km saida', 'km entrada', 'km atual', 'hodometro atual', 'km final', 'km inicial', 'hodometro final');
+    const cOdometer = col(headers, 'km final', 'km atual', 'hodometro final', 'hodometro atual', 'odometro', 'hodometro', 'quilometragem', 'km saida', 'km entrada', 'km inicial', 'km');
 
     if (cPlate === undefined) continue; // Skip sheets without a plate column
 
@@ -371,17 +371,21 @@ export async function parseFuelBuffer(buffer: Buffer): Promise<ParsedFuelEntry[]
     const fallbackDate = cDate === undefined ? parseMonthSheetName(ws.name) : null;
     if (cDate === undefined && fallbackDate === null) continue; // Can't determine date, skip sheet
 
+    const FOOTER_PLATES = ['TOTAL', 'SALDO', 'SUBTOTAL', 'MEDIA', 'DESCRICAO'];
     ws.eachRow((row, rowNumber) => {
       if (rowNumber <= headerRow) return;
       const plate = cellStr(getCell(row, cPlate)).toUpperCase().replace(/[\s\-]/g, '');
       if (!plate) return;
+      if (FOOTER_PLATES.some((kw) => plate.includes(kw))) return;
 
+      const rawLiters = cellNum(getCell(row, cLiters));
+      const rawAmount = cellNum(getCell(row, cAmount));
       const parsed: ParsedFuelEntry = {
         rowIndex: rowNumber,
         plate,
         refuelDate: cDate !== undefined ? cellDate(getCell(row, cDate)) : fallbackDate,
-        liters: cellNum(getCell(row, cLiters)),
-        amount: cellNum(getCell(row, cAmount)),
+        liters: rawLiters != null ? Math.round(rawLiters * 1000) / 1000 : null,
+        amount: rawAmount != null ? Math.round(rawAmount * 100) / 100 : null,
         stationName: cellStr(getCell(row, cStation)) || null,
         odometerKm: cellNum(getCell(row, cOdometer)),
       };
