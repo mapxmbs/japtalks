@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { FileText, Upload, CheckCircle, AlertCircle, X, Loader2, ChevronDown } from 'lucide-react';
+import { FileText, Upload, CheckCircle, AlertCircle, X, Loader2, ChevronDown, Paperclip } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
@@ -113,13 +113,17 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
         INSPECTION: 'inspection',
         OTHER: 'other',
       };
+      // totalCost in DB = labor only; parts are stored separately.
+      // Grand total = labor + parts. So labor = totalCost - partsSum.
+      const partsSum = items.reduce((s, it) => s + it.unitPrice * it.quantity, 0);
+      const laborCost = Math.max(0, totalCostNum - partsSum);
       const maintenance = await vehicleApi.createMaintenance({
         vehicleId: selectedVehicleId,
         type: typeMap[form.maintenanceType] ?? 'other',
         date: form.completedDate || new Date().toISOString().slice(0, 10),
         mileage: 0,
         serviceProvider: form.serviceProvider,
-        totalCost: totalCostNum,
+        totalCost: laborCost,
         description: form.description,
         parts: items.map((it) => ({ name: it.name, quantity: it.quantity, unitPrice: it.unitPrice, totalPrice: it.unitPrice * it.quantity })),
       });
@@ -266,6 +270,14 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
               <div className="flex items-center gap-2 text-sm text-amber-700 bg-amber-50 rounded-lg px-3 py-2">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>Não foi possível extrair dados automaticamente. Preencha manualmente.</span>
+              </div>
+            )}
+
+            {file && (
+              <div className="flex items-center gap-2 text-sm text-neutral-600 bg-neutral-50 border border-neutral-200 rounded-lg px-3 py-2">
+                <Paperclip className="h-4 w-4 shrink-0 text-neutral-400" />
+                <span className="truncate flex-1 text-xs">{file.name}</span>
+                <span className="text-xs text-green-600 font-medium shrink-0">será anexada</span>
               </div>
             )}
 

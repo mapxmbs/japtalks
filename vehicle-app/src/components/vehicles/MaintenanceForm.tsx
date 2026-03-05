@@ -86,6 +86,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
   useEffect(() => {
     if (isOpen && initialMaintenance) {
       const d = initialMaintenance.date ? new Date(initialMaintenance.date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]
+      const partsSum = initialMaintenance.parts?.reduce((s, p) => s + (p.totalPrice ?? p.unitPrice * p.quantity), 0) ?? 0
       reset({
         vehicleId: initialMaintenance.vehicleId,
         date: d,
@@ -93,7 +94,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
         type: initialMaintenance.type,
         description: initialMaintenance.description ?? '',
         serviceProvider: initialMaintenance.serviceProvider ?? '',
-        totalCost: initialMaintenance.totalCost ?? 0,
+        totalCost: Math.max(0, (initialMaintenance.totalCost ?? 0) - partsSum),
         warrantyMonths: 0,
         parts: [],
       })
