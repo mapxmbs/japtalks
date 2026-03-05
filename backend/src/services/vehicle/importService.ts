@@ -46,8 +46,11 @@ function cellNum(cell: ExcelJS.Cell): number | null {
   }
   const raw = String(v).trim().replace(/\s/g, '');
   // Handle Brazilian format: 1.234,56 → 1234.56
+  // Multiple dots without comma = thousands separators: 1.234.567 → 1234567
   const normalized = raw.includes(',')
     ? raw.replace(/\./g, '').replace(',', '.')
+    : (raw.match(/\./g) ?? []).length > 1
+    ? raw.replace(/\./g, '')
     : raw;
   const n = parseFloat(normalized);
   return isNaN(n) ? null : n;
