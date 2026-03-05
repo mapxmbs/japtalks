@@ -410,7 +410,8 @@ export async function parseFuelBuffer(buffer: Buffer): Promise<ParsedFuelEntry[]
 
 export async function importFuelEntries(
   buffer: Buffer,
-  dryRun = false
+  dryRun = false,
+  createdBy?: string
 ): Promise<ImportResult> {
   const rows = await parseFuelBuffer(buffer);
   const result: ImportResult = { imported: 0, skipped: 0, errors: [], preview: [] };
@@ -458,6 +459,7 @@ export async function importFuelEntries(
           source: 'manual',
           ...(row.stationName && { stationName: row.stationName }),
           ...(row.odometerKm != null && { odometerKm: row.odometerKm }),
+          ...(createdBy && { createdBy }),
         },
       });
       result.imported++;

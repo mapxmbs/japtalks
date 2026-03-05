@@ -1,4 +1,5 @@
 import { Router, Response } from 'express';
+import { AuthRequest } from '../middleware/auth';
 import multer from 'multer';
 import { authenticateToken } from '../middleware/auth';
 import { logger } from '../utils/logger';
@@ -72,7 +73,8 @@ router.post('/fuel', upload.single('file'), async (req, res: Response) => {
       return res.status(400).json({ success: false, message: 'Arquivo não enviado' });
     }
     const dryRun = req.query['dryRun'] === 'true';
-    const result = await importFuelEntries(req.file.buffer, dryRun);
+    const userId = (req as AuthRequest).user?.id;
+    const result = await importFuelEntries(req.file.buffer, dryRun, userId);
     return res.json({ success: true, data: result, dryRun });
   } catch (err) {
     logger.error('vehicleImport/fuel:', err);
