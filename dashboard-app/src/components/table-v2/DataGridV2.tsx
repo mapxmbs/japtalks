@@ -146,6 +146,8 @@ export interface DataGridV2Props {
   /** Ordenação múltipla — índice 0 = maior prioridade */
   sorts?: SortState[]
   onSortsChange?: (sorts: SortState[]) => void
+  /** Suprime o ExpandedTextPortal quando algum overlay/modal está aberto */
+  overlayActive?: boolean
 }
 
 // ============================================================================
@@ -848,6 +850,7 @@ interface VirtualRowProps {
   onContextMenu?: (e: React.MouseEvent, target: { type: 'cell' | 'row' | 'column'; rowId?: string; columnId?: string }) => void
   onRowClick?: (rowId: string) => void
   setHoveredRowId: (id: string | null) => void
+  overlayActive: boolean
 }
 
 const VirtualRow = React.memo<VirtualRowProps>(({
@@ -859,7 +862,7 @@ const VirtualRow = React.memo<VirtualRowProps>(({
   pinnedLeftOffsets, lastPinnedColId,
   selectCell, selectRow, onDragStart, onDragMove,
   onFillStart, onFillMove, startEdit, commitEdit, cancelEdit,
-  onCellChange, onContextMenu, onRowClick, setHoveredRowId,
+  onCellChange, onContextMenu, onRowClick, setHoveredRowId, overlayActive,
 }) => {
   return (
     <div
@@ -965,7 +968,7 @@ const VirtualRow = React.memo<VirtualRowProps>(({
         const isSelectLikeCol = (col.type === 'select' || col.type === 'radio') && col.options && col.options.length > 0
         const cellCursor = !canEdit ? 'cursor-default' : !isCellEditable ? 'cursor-not-allowed' : isSelectLikeCol ? 'cursor-pointer' : 'cursor-cell'
 
-        const isTextExpandable = isOnlyOneFocused
+        const isTextExpandable = isOnlyOneFocused && !overlayActive
           && !(editingCell?.rowId === row.id && editingCell?.columnId === col.id)
           && col.type !== 'checkbox' && col.type !== 'status'
           && col.type !== 'file' && col.type !== 'image'
@@ -1104,6 +1107,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
   filters = [],
   sorts = [],
   onSortsChange,
+  overlayActive = false,
 }, ref) => {
   const cfg = useMemo<DataGridV2Config>(
     () => ({ ...DEFAULT_GRID_CONFIG, ...configOverride }),
@@ -1727,6 +1731,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
                   onContextMenu={onContextMenu}
                   onRowClick={onRowClick}
                   setHoveredRowId={setHoveredRowId}
+                  overlayActive={overlayActive}
                 />
               )
             })}
