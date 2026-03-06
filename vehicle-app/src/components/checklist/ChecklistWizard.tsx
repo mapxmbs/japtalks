@@ -84,6 +84,19 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
     );
   }, []);
 
+  // Se o browser já concedeu permissão, pula a tela de pré-prompt
+  useEffect(() => {
+    if (!navigator.permissions) return;
+    navigator.permissions.query({ name: 'geolocation' as PermissionName }).then((result) => {
+      if (result.state === 'granted') {
+        requestLocation();
+      } else if (result.state === 'denied') {
+        setLocationState('denied');
+      }
+      // 'prompt' → mantém pre_prompt
+    }).catch(() => { /* Permissions API indisponível */ });
+  }, [requestLocation]);
+
   // Timer
   const startedAt = useRef(Date.now());
   const [elapsed, setElapsed] = useState(0);

@@ -9,7 +9,30 @@ export async function reverseGeocode(lat: number, lng: number): Promise<string |
       headers: { 'User-Agent': 'japfleet/1.0 (fleet management system)' },
     });
     if (!res.ok) return null;
-    const data = await res.json() as { display_name?: string };
+    const data = await res.json() as {
+      display_name?: string;
+      address?: {
+        road?: string;
+        suburb?: string;
+        neighbourhood?: string;
+        city?: string;
+        town?: string;
+        village?: string;
+        state?: string;
+        postcode?: string;
+      };
+    };
+    const addr = data.address;
+    if (addr) {
+      const parts = [
+        addr.road,
+        addr.suburb ?? addr.neighbourhood,
+        addr.city ?? addr.town ?? addr.village,
+        addr.state,
+        addr.postcode,
+      ].filter(Boolean);
+      if (parts.length > 0) return parts.join(', ');
+    }
     return data.display_name ?? null;
   } catch {
     return null;
