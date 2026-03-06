@@ -122,13 +122,36 @@ export class ChecklistService {
     const inspectionWithLabels = { ...inspection, attachments: enrichedAttachments };
     // Enriquecer sectionName nos itens quando ausente (inspeções antigas)
     const steps = (inspection.stepsData as StepsData) ?? { items: [] };
-    const missingSectionIds = [...new Set(steps.items.filter((i) => !i.sectionName).map((i) => i.sectionId))];
+    const itemsMissingName = steps.items.filter((i) => !i.sectionName);
+    const missingSectionIds = [...new Set(itemsMissingName.map((i) => i.sectionId))];
     let sectionNameMap = new Map<string, string>();
     if (missingSectionIds.length > 0) {
-      const sections = await prisma.$queryRaw<Array<{ id: string; name: string }>>`
-        SELECT id, name FROM checklist_sections WHERE id = ANY(${missingSectionIds}::uuid[])
-      `.catch(() => [] as Array<{ id: string; name: string }>);
-      sectionNameMap = new Map(sections.map((s) => [s.id, s.name]));
+      // Lookup direto por sectionId
+      const sections = await prisma.$queryRawUnsafe<Array<{ id: string; name: string }>>(
+        `SELECT id, name FROM checklist_sections WHERE id = ANY($1::uuid[])`,
+        missingSectionIds
+      ).catch(() => [] as Array<{ id: string; name: string }>);
+      sections.forEach((s) => sectionNameMap.set(s.id, s.name));
+
+      // Fallback: buscar via templateItemId → checklist_template_items → checklist_sections
+      const stillMissing = missingSectionIds.filter((id) => !sectionNameMap.has(id));
+      if (stillMissing.length > 0) {
+        const templateItemIds = [...new Set(
+          itemsMissingName
+            .filter((i) => stillMissing.includes(i.sectionId) && i.templateItemId)
+            .map((i) => i.templateItemId!)
+        )];
+        if (templateItemIds.length > 0) {
+          const viaTemplate = await prisma.$queryRawUnsafe<Array<{ section_id: string; section_name: string }>>(
+            `SELECT DISTINCT cti.section_id, cs.name AS section_name
+             FROM checklist_template_items cti
+             JOIN checklist_sections cs ON cs.id = cti.section_id
+             WHERE cti.id = ANY($1::uuid[])`,
+            templateItemIds
+          ).catch(() => [] as Array<{ section_id: string; section_name: string }>);
+          viaTemplate.forEach((r) => sectionNameMap.set(r.section_id, r.section_name));
+        }
+      }
     }
     return mapInspectionToExecution(inspectionWithLabels as unknown as InspectionForMapping, sectionNameMap);
   }

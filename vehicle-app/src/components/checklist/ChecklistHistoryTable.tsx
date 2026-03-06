@@ -1,11 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ClipboardList, ChevronRight, User, MapPin } from 'lucide-react';
+import { ClipboardList, ChevronRight, User } from 'lucide-react';
 import type { ChecklistExecution, ChecklistInspectionType } from '@/types/vehicle';
-
-function mapsLink(lat: number, lng: number): string {
-  return `https://www.google.com/maps?q=${lat},${lng}`;
-}
 
 interface ChecklistHistoryTableProps {
   executions: ChecklistExecution[];
@@ -117,36 +113,6 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
                 </div>
               )}
 
-              {/* Localização */}
-              {(exec.startLocation || exec.endLocation) && (
-                <div className="mt-2 flex flex-col gap-0.5 text-xs text-gray-500 min-w-0">
-                  {exec.startLocation && (
-                    <a
-                      href={mapsLink(exec.startLocation.lat, exec.startLocation.lng)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="flex items-start gap-1 hover:text-blue-600 transition-colors truncate"
-                    >
-                      <MapPin className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-green-500" />
-                      <span className="truncate">Início: {exec.startLocation.address || `${exec.startLocation.lat}, ${exec.startLocation.lng}`}</span>
-                    </a>
-                  )}
-                  {exec.endLocation && (
-                    <a
-                      href={mapsLink(exec.endLocation.lat, exec.endLocation.lng)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="flex items-start gap-1 hover:text-blue-600 transition-colors truncate"
-                    >
-                      <MapPin className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-red-500" />
-                      <span className="truncate">Fim: {exec.endLocation.address || `${exec.endLocation.lat}, ${exec.endLocation.lng}`}</span>
-                    </a>
-                  )}
-                </div>
-              )}
-
               {/* 3. Resultado e ação — bloco destacado, sem sobrepor */}
               <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
@@ -183,15 +149,14 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
         <div className="max-h-[min(65vh,800px)] overflow-y-auto overflow-x-hidden rounded-b-xl border-t-0">
           <table className="w-full text-sm table-fixed">
             <colgroup>
+              <col className="w-[14%]" />
+              <col className="w-[13%]" />
               <col className="w-[12%]" />
+              <col className="w-[13%]" />
+              <col className="w-[15%]" />
               <col className="w-[10%]" />
+              <col className="w-[13%]" />
               <col className="w-[10%]" />
-              <col className="w-[10%]" />
-              <col className="w-[12%]" />
-              <col className="w-[18%]" />
-              <col className="w-[8%]" />
-              <col className="w-[11%]" />
-              <col className="w-[9%]" />
             </colgroup>
             <thead className="bg-gray-50 border-b border-gray-100 sticky top-0 z-10 shadow-[0_1px_0_0_rgba(0,0,0,0.05)]">
               <tr>
@@ -209,9 +174,6 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
                 </th>
                 <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">
                   Realizado por
-                </th>
-                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">
-                  Localização
                 </th>
                 <th className="text-left pl-6 pr-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50">
                   Score
@@ -252,38 +214,6 @@ export const ChecklistHistoryTable: React.FC<ChecklistHistoryTableProps> = ({
                         <User className="w-4 h-4 flex-shrink-0 text-gray-400" />
                         <span className="truncate">{exec.performedByUser.name}</span>
                       </span>
-                    ) : (
-                      <span className="text-gray-400">—</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 min-w-0">
-                    {(exec.startLocation || exec.endLocation) ? (
-                      <div className="flex flex-col gap-0.5 text-xs">
-                        {exec.startLocation && (
-                          <a
-                            href={mapsLink(exec.startLocation.lat, exec.startLocation.lng)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-1 text-gray-500 hover:text-blue-600 transition-colors truncate"
-                            title={exec.startLocation.address}
-                          >
-                            <MapPin className="w-3 h-3 flex-shrink-0 text-green-500" />
-                            <span className="truncate">{exec.startLocation.address || `${exec.startLocation.lat}, ${exec.startLocation.lng}`}</span>
-                          </a>
-                        )}
-                        {exec.endLocation && (
-                          <a
-                            href={mapsLink(exec.endLocation.lat, exec.endLocation.lng)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-1 text-gray-500 hover:text-blue-600 transition-colors truncate"
-                            title={exec.endLocation.address}
-                          >
-                            <MapPin className="w-3 h-3 flex-shrink-0 text-red-500" />
-                            <span className="truncate">{exec.endLocation.address || `${exec.endLocation.lat}, ${exec.endLocation.lng}`}</span>
-                          </a>
-                        )}
-                      </div>
                     ) : (
                       <span className="text-gray-400">—</span>
                     )}
