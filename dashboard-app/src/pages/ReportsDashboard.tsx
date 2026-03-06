@@ -11,7 +11,7 @@ import { FormSubmission } from '../types/form'
 import { reportsApi, ReportFilters } from '../services/reportsApi'
 
 export const ReportsDashboard: React.FC = () => {
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth()
   const { hasPermission } = usePermissions()
   const { error: errorToast, showError, dismissError } = useErrorToast()
   const [filters, setFilters] = useState<ReportFilters>({
@@ -29,6 +29,8 @@ export const ReportsDashboard: React.FC = () => {
 
   // Carregar dados de relatórios quando autenticado e com permissão
   useEffect(() => {
+    if (isAuthLoading) return
+
     if (isAuthenticated && hasPermission('view_reports')) {
       const loadReports = async () => {
         try {
@@ -42,14 +44,14 @@ export const ReportsDashboard: React.FC = () => {
           setIsLoading(false)
         }
       }
-      
+
       loadReports()
     } else if (!isAuthenticated) {
       window.location.href = '/login'
     } else if (!hasPermission('view_reports')) {
       window.location.href = '/'
     }
-  }, [isAuthenticated, hasPermission, filters, showError])
+  }, [isAuthenticated, isAuthLoading, hasPermission, filters, showError])
 
   const handleExport = async (format: 'excel' | 'pdf' | 'csv') => {
     try {
