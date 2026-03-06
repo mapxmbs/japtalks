@@ -541,8 +541,8 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         const userDescription = payload.description || '';
         issDescription = `${tipoISSLabel}\n\nGuias (${issGuias.length}) - Cada guia é uma parcela com vencimento próprio:\n${guiasDetalhes}${userDescription ? `\n\nObservações:\n${userDescription}` : ''}`;
         
-        // Parcelas: cada guia vira uma parcela
-        issInstallments = issGuias.map((guia, index) => ({
+        // Parcelas: cada guia vira uma parcela (ordenadas por vencimento)
+        issInstallments = [...issGuias].sort((a, b) => a.vencimento.localeCompare(b.vencimento)).map((guia, index) => ({
           installmentNumber: index + 1,
           amount: guia.valor,
           dueDate: new Date(guia.vencimento + 'T12:00:00').toISOString(),
