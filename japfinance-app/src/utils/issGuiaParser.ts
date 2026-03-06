@@ -37,11 +37,13 @@ const MESES_MAP: Record<string, number> = {
 };
 
 /**
- * Extrai a linha digitável do texto
+ * Extrai a linha digitável do texto.
+ * Detecta tanto convênio (48 dígitos, começa com 8) quanto boleto bancário (47 dígitos).
  */
 function extractLinhaDigitavel(text: string): string | null {
+  // === CONVÊNIO (48 dígitos, ex: guias de ISS de SP) ===
+  
   // Padrão para linha digitável de convênio (48 dígitos em 4 campos)
-  // Formato: 81620000025-4 88182524202-0 60112000000-0 00521372845-3
   const convenioPattern = /(\d{11,12}[\s.-]*){4}/g;
   const matches = text.match(convenioPattern);
   
@@ -73,6 +75,41 @@ function extractLinhaDigitavel(text: string): string | null {
   
   if (simpleMatches && simpleMatches.length > 0) {
     return simpleMatches[0];
+  }
+  
+  // === BOLETO BANCÁRIO (47 dígitos, ex: guias de Santarém/Caixa) ===
+  // Formato: BBBMC.CCCCD DDDDD.DDDDDY EEEEE.EEEEEY F GGGGVVVVVVVVVV
+  // (5.5  5.6  5.6  1  14)
+  
+  // Padrão formatado com pontos e espaços (mais confiável)
+  const boletoFormatted = /\d{5}\.?\d{5}\s+\d{5}\.?\d{5,6}\s+\d{5}\.?\d{5,6}\s+\d\s+\d{14}/g;
+  const boletoMatches = text.match(boletoFormatted);
+  
+  if (boletoMatches) {
+    for (const match of boletoMatches) {
+      const digits = match.replace(/[\s.-]/g, '');
+      if (digits.length === 47) {
+        const bankCode = parseInt(digits.substring(0, 3), 10);
+        const currency = digits[3];
+        if (bankCode >= 1 && bankCode <= 999 && currency === '9') {
+          return digits;
+        }
+      }
+    }
+  }
+  
+  // Padrão simples para boleto: 47 dígitos com banco válido + moeda BRL (9)
+  const cleanedForBoleto = text.replace(/[\s.-]/g, '');
+  const boleto47Pattern = /\d{47}/g;
+  const boleto47Matches = [...cleanedForBoleto.matchAll(boleto47Pattern)];
+  
+  for (const m of boleto47Matches) {
+    const digits = m[0];
+    const bankCode = parseInt(digits.substring(0, 3), 10);
+    const currency = digits[3];
+    if (bankCode >= 1 && bankCode <= 999 && currency === '9' && !digits.startsWith('8')) {
+      return digits;
+    }
   }
   
   return null;
@@ -207,17 +244,16 @@ function extractVencimento(text: string): string | null {
   }
   
   // 4. Busca tolerante: encontrar TODAS as ocorrências de "vencimento" e procurar a data DD/MM/YYYY
-  //    mais próxima (até 200 caracteres depois), mesmo que haja texto entre eles.
-  //    Isso cobre casos de tabelas onde o cabeçalho e os dados ficam separados no texto extraído.
-  //    Itera por TODAS as ocorrências porque a primeira pode ser "NÃO RECEBER APÓS O VENCIMENTO"
-  //    que não tem uma data associada.
+  //    mais próxima (até 400 caracteres depois), mesmo que haja texto entre eles.
+  //    Isso cobre tabelas de boletos bancários onde cabeçalho e dados ficam separados no texto.
+  //    Itera por TODAS as ocorrências porque a primeira pode ser "NÃO RECEBER APÓS O VENCIMENTO".
   const lowerText = text.toLowerCase();
   let searchIdx = 0;
   while (true) {
     const vencIdx = lowerText.indexOf('vencimento', searchIdx);
     if (vencIdx < 0) break;
     
-    const searchRegion = text.substring(vencIdx, vencIdx + 200);
+    const searchRegion = text.substring(vencIdx, vencIdx + 400);
     const datePattern = /(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/g;
     const dateMatches = [...searchRegion.matchAll(datePattern)];
     
@@ -225,15 +261,33 @@ function extractVencimento(text: string): string | null {
       const dia = parseInt(dm[1], 10);
       const mes = parseInt(dm[2], 10);
       const ano = parseInt(dm[3], 10);
-      // Aceitar apenas datas válidas no formato DD/MM/YYYY (dia <= 31, mês <= 12)
       if (dia >= 1 && dia <= 31 && mes >= 1 && mes <= 12 && ano >= 2020) {
         const result = parseAndValidateDate(dm[1], dm[2], dm[3]);
         if (result) return result;
       }
     }
     
-    // Avançar para procurar a próxima ocorrência de "vencimento"
     searchIdx = vencIdx + 11;
+  }
+  
+  // 5. Busca por "Valor Cobrado" — em boletos Caixa, o vencimento aparece
+  //    na mesma linha/região que "Valor Cobrado" na tabela do recibo do pagador.
+  const valorCobradoIdx = lowerText.indexOf('valor cobrado');
+  if (valorCobradoIdx >= 0) {
+    const regionStart = Math.max(0, valorCobradoIdx - 200);
+    const searchRegion = text.substring(regionStart, valorCobradoIdx + 200);
+    const datePattern = /(\d{1,2})[\/](\d{1,2})[\/](\d{4})/g;
+    const dateMatches = [...searchRegion.matchAll(datePattern)];
+    
+    for (const dm of dateMatches) {
+      const dia = parseInt(dm[1], 10);
+      const mes = parseInt(dm[2], 10);
+      const ano = parseInt(dm[3], 10);
+      if (dia >= 1 && dia <= 31 && mes >= 1 && mes <= 12 && ano >= 2020) {
+        const result = parseAndValidateDate(dm[1], dm[2], dm[3]);
+        if (result) return result;
+      }
+    }
   }
   
   return null;
@@ -263,11 +317,21 @@ function extractValor(text: string): number | null {
     return null;
   };
 
-  // Padrão: "Valor: R$ 25,88" ou "Valor Total: 25,88" ou "Total a Pagar: R$ 25,88"
+  // Padrões específicos (mais confiáveis que busca genérica)
   const valorPatterns = [
+    // "Valor total do documento(=) R$ 1.782,31" (guias de Belém e similares)
+    /valor\s*total\s*(?:do\s*documento)?\s*\(?[=:]?\)?\s*R?\$?\s*([\d.,]+)/i,
+    // "Valor: R$ 25,88" ou "Valor Total: 25,88" ou "Total a Pagar: R$ 25,88"
     /(?:valor\s*(?:total)?|total\s*(?:a\s*)?pagar|valor\s*do\s*documento)[:\s]*R?\$?\s*([\d.,]+)/i,
     /R\$\s*([\d.,]+)\s*(?:valor|total)/i,
-    /(?:valor\s*(?:do\s*)?(?:principal|imposto)|total\s*do\s*imposto)[:\s]*R?\$?\s*([\d.,]+)/i
+    // "Valor Principal R$ 32,10" ou "Valor do imposto"
+    /(?:valor\s*(?:do\s*)?(?:principal|imposto)|total\s*do\s*imposto)[:\s]*R?\$?\s*([\d.,]+)/i,
+    // "ISSQN R$ 1.782,31" ou "ISS R$ 444,50" (guias ISSQN de municípios)
+    /iss(?:qn)?\s*R\$\s*([\d.,]+)/i,
+    // "Valor a Pagar R$ 32,10" (boletos bancários)
+    /valor\s*a\s*pagar\s*R?\$?\s*([\d.,]+)/i,
+    // "Valor Cobrado R$ 444,50"  
+    /valor\s*cobrado\s*R?\$?\s*([\d.,]+)/i,
   ];
   
   for (const pattern of valorPatterns) {

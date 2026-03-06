@@ -127,9 +127,9 @@ function parseConvenio(digitos: string): ParsedBarcodeData {
 
   // Extrair valor (posições 5-15 do código de barras, índices 4-14)
   // 11 dígitos, onde os 2 últimos são centavos
-  if (identificadorValor === '6' || identificadorValor === '7') {
+  // Identificadores: 6/7 = valor efetivo, 8/9 = valor referência (mesma posição no barcode)
+  if (['6', '7', '8', '9'].includes(identificadorValor)) {
     try {
-      // Posições 5-15 = índices 4-14 (11 dígitos)
       const valorStr = codigoBarras.substring(4, 15);
       const valorCentavos = parseInt(valorStr, 10);
       if (!isNaN(valorCentavos) && valorCentavos > 0) {
@@ -251,14 +251,20 @@ function parseBoleto(digitos: string): ParsedBarcodeData {
     const codigoBanco = digitos.substring(0, 3);
     result.codigoConvenio = codigoBanco;
 
-    // Fator de vencimento (posições 33-36 no código de barras)
-    // Na linha digitável: posições 33-36
+    // Fator de vencimento (posições 33-36 na linha digitável)
     const fatorVencimento = parseInt(digitos.substring(33, 37), 10);
     
     if (fatorVencimento > 0) {
-      // Data base: 07/10/1997
-      const dataBase = new Date(1997, 9, 7); // Mês 9 = Outubro (0-indexed)
-      const dataVencimento = new Date(dataBase.getTime() + fatorVencimento * 24 * 60 * 60 * 1000);
+      const dataBase = new Date(1997, 9, 7); // 07/10/1997
+      let dataVencimento = new Date(dataBase.getTime() + fatorVencimento * 24 * 60 * 60 * 1000);
+      
+      // FEBRABAN: fator de vencimento resetou após 9999 (21/02/2025).
+      // Novo ciclo: fator 1000 = 22/02/2025, equivale a somar 9000 dias ao fator.
+      const limiteReset = new Date(2025, 1, 22); // 22/02/2025
+      if (dataVencimento < limiteReset) {
+        dataVencimento = new Date(dataBase.getTime() + (fatorVencimento + 9000) * 24 * 60 * 60 * 1000);
+      }
+      
       result.vencimento = dataVencimento.toISOString().split('T')[0];
     }
 
