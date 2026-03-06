@@ -16,7 +16,7 @@ interface VehicleRankingItem {
   vehicleId: string;
   plate: string;
   model: string;
-  kmPerLiter: number;
+  kmPerLiter: number | null;
 }
 
 interface Props {
@@ -52,11 +52,14 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 export const ReportsFuelRanking: React.FC<Props> = ({ data, loading }) => {
-  const displayData = (data ?? []).slice(0, 10).map(v => ({
-    name: v.plate,
-    value: parseFloat(v.kmPerLiter.toFixed(2)),
-    model: v.model,
-  }));
+  const displayData = (data ?? [])
+    .filter(v => v.kmPerLiter !== null)
+    .slice(0, 10)
+    .map(v => ({
+      name: v.plate,
+      value: parseFloat((v.kmPerLiter as number).toFixed(2)),
+      model: v.model,
+    }));
 
   return (
     <Card title="Ranking de Consumo (km/L)" icon={Fuel}>
