@@ -4,93 +4,60 @@ import { logger } from '../../utils/logger';
 
 const FRONTEND_URL = process.env['FRONTEND_URL'] ?? '';
 
-function btn(text: string, url: string) {
+function buildAttachment(color: string, title: string, fields: string[], url?: string | null): object {
+  const ts = Math.floor(Date.now() / 1000);
   return {
-    type: 'button',
-    text: { type: 'plain_text', text, emoji: true },
-    url,
-    action_id: `open_${text.replace(/\s+/g, '_').toLowerCase()}`,
+    color,
+    text: [title, ...fields].join('\n'),
+    mrkdwn_in: ['text'],
+    ...(url ? { actions: [{ type: 'button', text: 'Abrir →', url, style: 'primary' }] } : {}),
+    footer: 'JapFleet',
+    ts,
   };
 }
 
-function divider() { return { type: 'divider' }; }
-
-function buildAssignedBlocks(templateName: string, assignmentId: string, createdByName?: string, dueDate?: Date): object[] {
+function buildAssignedAttachment(templateName: string, assignmentId: string, createdByName?: string, dueDate?: Date): object[] {
   const url = FRONTEND_URL ? `${FRONTEND_URL}/japfleet/checklist/${assignmentId}` : null;
-  const fields: object[] = [{ type: 'mrkdwn', text: `*Checklist:*\n${templateName}` }];
-  if (createdByName) fields.push({ type: 'mrkdwn', text: `*Atribuído por:*\n${createdByName}` });
-  if (dueDate) fields.push({ type: 'mrkdwn', text: `*Vencimento:*\n${dueDate.toLocaleDateString('pt-BR')}` });
-
-  const blocks: object[] = [
-    { type: 'header', text: { type: 'plain_text', text: '📋  Novo Checklist para Você', emoji: true } },
-    { type: 'section', text: { type: 'mrkdwn', text: 'Você foi designado para realizar uma inspeção. Acesse o app para preencher.' } },
-    { type: 'section', fields },
-    divider(),
-  ];
-  if (url) blocks.push({ type: 'actions', elements: [btn('Ver Checklist →', url)] });
-  return blocks;
+  const fields: string[] = [`*Checklist:* ${templateName}`];
+  if (createdByName) fields.push(`*Atribuído por:* ${createdByName}`);
+  if (dueDate) fields.push(`*Vencimento:* ${dueDate.toLocaleDateString('pt-BR')}`);
+  return [buildAttachment('#0099FF', '📋 *NOVO CHECKLIST PARA VOCÊ*', fields, url)];
 }
 
-function buildPendingReviewBlocks(inspectionId: string, vehiclePlate?: string, performedByName?: string): object[] {
+function buildPendingReviewAttachment(inspectionId: string, vehiclePlate?: string, performedByName?: string): object[] {
   const url = FRONTEND_URL ? `${FRONTEND_URL}/japfleet/checklist/${inspectionId}` : null;
-  const fields: object[] = [];
-  if (performedByName) fields.push({ type: 'mrkdwn', text: `*Realizado por:*\n${performedByName}` });
-  if (vehiclePlate) fields.push({ type: 'mrkdwn', text: `*Veículo:*\n${vehiclePlate}` });
-
-  const blocks: object[] = [
-    { type: 'header', text: { type: 'plain_text', text: '🔍  Inspeção Aguardando Revisão', emoji: true } },
-    { type: 'section', text: { type: 'mrkdwn', text: 'Uma inspeção foi finalizada e aguarda sua aprovação. Revise e aprove ou reprove.' } },
-  ];
-  if (fields.length > 0) blocks.push({ type: 'section', fields });
-  blocks.push(divider());
-  if (url) blocks.push({ type: 'actions', elements: [btn('Revisar Agora →', url)] });
-  return blocks;
+  const fields: string[] = [];
+  if (performedByName) fields.push(`*Realizado por:* ${performedByName}`);
+  if (vehiclePlate) fields.push(`*Veículo:* ${vehiclePlate}`);
+  return [buildAttachment('#FF8C00', '🔍 *INSPEÇÃO AGUARDANDO REVISÃO*', fields, url)];
 }
 
-function buildReviewedBlocks(inspectionId: string, approved: boolean, reviewNotes?: string | null): object[] {
+function buildReviewedAttachment(inspectionId: string, approved: boolean, reviewNotes?: string | null): object[] {
   const url = FRONTEND_URL ? `${FRONTEND_URL}/japfleet/checklist/${inspectionId}` : null;
-  const blocks: object[] = [];
-
   if (approved) {
-    blocks.push(
-      { type: 'header', text: { type: 'plain_text', text: '✅  Inspeção Aprovada!', emoji: true } },
-      { type: 'section', text: { type: 'mrkdwn', text: 'Sua inspeção foi aprovada. Parabéns pelo bom trabalho! 👏' } },
-    );
-  } else {
-    blocks.push(
-      { type: 'header', text: { type: 'plain_text', text: '❌  Inspeção Reprovada', emoji: true } },
-      { type: 'section', text: { type: 'mrkdwn', text: 'Sua inspeção foi reprovada e precisa de ajustes.' } },
-    );
-    if (reviewNotes) {
-      blocks.push({ type: 'section', text: { type: 'mrkdwn', text: `*Observação do revisor:*\n_"${reviewNotes}"_` } });
-    }
+    return [buildAttachment('#2EB67D', '✅ *INSPEÇÃO APROVADA*', ['Sua inspeção foi aprovada. Parabéns pelo bom trabalho! 👏'], url)];
   }
-  blocks.push(divider());
-  if (url) blocks.push({ type: 'actions', elements: [btn('Ver Detalhes →', url)] });
-  return blocks;
+  const fields = ['Sua inspeção foi reprovada e precisa de ajustes.'];
+  if (reviewNotes) fields.push(`*Observação:* _"${reviewNotes}"_`);
+  return [buildAttachment('#E01E5A', '❌ *INSPEÇÃO REPROVADA*', fields, url)];
 }
 
-function buildDueSoonBlocks(assignmentId: string, templateName: string, dueDate: Date): object[] {
+function buildDueSoonAttachment(assignmentId: string, templateName: string, dueDate: Date, assignedToName?: string): object[] {
   const url = FRONTEND_URL ? `${FRONTEND_URL}/japfleet/checklist/${assignmentId}` : null;
-  const dueDateStr = dueDate.toLocaleDateString('pt-BR');
-  const blocks: object[] = [
-    { type: 'header', text: { type: 'plain_text', text: '⏰  Checklist Vence Amanhã!', emoji: true } },
-    { type: 'section', text: { type: 'mrkdwn', text: `O checklist *${templateName}* vence em *${dueDateStr}*. Não deixe para a última hora!` } },
-    divider(),
+  const fields: string[] = [
+    `*Checklist:* ${templateName}`,
+    `*Vencimento:* ${dueDate.toLocaleDateString('pt-BR')}`,
   ];
-  if (url) blocks.push({ type: 'actions', elements: [btn('Preencher Agora →', url)] });
-  return blocks;
+  if (assignedToName) fields.push(`*Motorista:* ${assignedToName}`);
+  return [buildAttachment('#FF8C00', '⏰ *CHECKLIST VENCE AMANHÃ*', fields, url)];
 }
 
-function buildOverdueBlocks(assignmentId: string, templateName: string): object[] {
+function buildOverdueAttachment(assignmentId: string, templateName: string, dueDate?: Date | null, assignedToName?: string): object[] {
   const url = FRONTEND_URL ? `${FRONTEND_URL}/japfleet/checklist/${assignmentId}` : null;
-  const blocks: object[] = [
-    { type: 'header', text: { type: 'plain_text', text: '🚨  Checklist em Atraso!', emoji: true } },
-    { type: 'section', text: { type: 'mrkdwn', text: `O checklist *${templateName}* está em atraso. Preencha o quanto antes para regularizar.` } },
-    divider(),
-  ];
-  if (url) blocks.push({ type: 'actions', elements: [btn('Preencher Agora →', url)] });
-  return blocks;
+  const fields: string[] = [`*Checklist:* ${templateName}`];
+  if (dueDate) fields.push(`*Venceu em:* ${dueDate.toLocaleDateString('pt-BR')}`);
+  if (assignedToName) fields.push(`*Motorista:* ${assignedToName}`);
+  return [buildAttachment('#E01E5A', '🚨 *CHECKLIST EM ATRASO*', fields, url)];
 }
 
 export class ChecklistNotificationService {
@@ -112,7 +79,7 @@ export class ChecklistNotificationService {
         resourceId: params.assignmentId,
         actionUrl: `/japfleet/checklist`,
       },
-      slackBlocks: buildAssignedBlocks(params.templateName, params.assignmentId, params.createdByName),
+      slackAttachments: buildAssignedAttachment(params.templateName, params.assignmentId, params.createdByName),
     });
   }
 
@@ -134,7 +101,7 @@ export class ChecklistNotificationService {
         resourceId: params.inspectionId,
         actionUrl: `/japfleet/checklist/${params.inspectionId}`,
       },
-      slackBlocks: buildPendingReviewBlocks(params.inspectionId, params.vehiclePlate, params.performedByName),
+      slackAttachments: buildPendingReviewAttachment(params.inspectionId, params.vehiclePlate, params.performedByName),
     });
   }
 
@@ -157,7 +124,7 @@ export class ChecklistNotificationService {
         resourceId: params.inspectionId,
         actionUrl: `/japfleet/checklist/${params.inspectionId}`,
       },
-      slackBlocks: buildReviewedBlocks(params.inspectionId, params.approved, params.reviewNotes),
+      slackAttachments: buildReviewedAttachment(params.inspectionId, params.approved, params.reviewNotes),
     });
   }
 
@@ -166,6 +133,7 @@ export class ChecklistNotificationService {
     assignedToUserId: string;
     templateName: string;
     dueDate: Date;
+    assignedToName?: string;
   }) {
     const dueDateStr = params.dueDate.toLocaleDateString('pt-BR', {
       day: '2-digit',
@@ -181,7 +149,7 @@ export class ChecklistNotificationService {
         resourceId: params.assignmentId,
         actionUrl: `/japfleet/checklist`,
       },
-      slackBlocks: buildDueSoonBlocks(params.assignmentId, params.templateName, params.dueDate),
+      slackAttachments: buildDueSoonAttachment(params.assignmentId, params.templateName, params.dueDate, params.assignedToName),
     });
   }
 
@@ -189,6 +157,8 @@ export class ChecklistNotificationService {
     assignmentId: string;
     assignedToUserId: string;
     templateName: string;
+    dueDate?: Date | null;
+    assignedToName?: string;
   }) {
     await NotificationService.createNotification({
       userId: params.assignedToUserId,
@@ -200,7 +170,7 @@ export class ChecklistNotificationService {
         resourceId: params.assignmentId,
         actionUrl: `/japfleet/checklist`,
       },
-      slackBlocks: buildOverdueBlocks(params.assignmentId, params.templateName),
+      slackAttachments: buildOverdueAttachment(params.assignmentId, params.templateName, params.dueDate, params.assignedToName),
     });
   }
 
@@ -223,6 +193,7 @@ export class ChecklistNotificationService {
       },
       include: {
         template: { select: { name: true } },
+        assignedTo: { select: { name: true } },
       },
     });
 
@@ -235,6 +206,7 @@ export class ChecklistNotificationService {
           assignedToUserId: assignment.assignedToId,
           templateName: assignment.template.name,
           dueDate: assignment.dueDate,
+          ...(assignment.assignedTo?.name !== undefined ? { assignedToName: assignment.assignedTo.name } : {}),
         });
         notified++;
       } catch (err) {
@@ -261,6 +233,7 @@ export class ChecklistNotificationService {
       },
       include: {
         template: { select: { name: true } },
+        assignedTo: { select: { name: true } },
       },
     });
 
@@ -276,6 +249,8 @@ export class ChecklistNotificationService {
           assignmentId: assignment.id,
           assignedToUserId: assignment.assignedToId,
           templateName: assignment.template.name,
+          ...(assignment.dueDate !== null ? { dueDate: assignment.dueDate } : {}),
+          ...(assignment.assignedTo?.name !== undefined ? { assignedToName: assignment.assignedTo.name } : {}),
         });
         marked++;
       } catch (err) {

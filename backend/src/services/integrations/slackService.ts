@@ -337,10 +337,11 @@ export class SlackService {
   /**
    * Enviar DM direta para um usuário Slack pelo seu Slack User ID
    */
-  static async sendDirectMessage(botToken: string, slackUserId: string, text: string, blocks?: object[]): Promise<boolean> {
+  static async sendDirectMessage(botToken: string, slackUserId: string, text: string, blocks?: object[], attachments?: object[]): Promise<boolean> {
     try {
       const body: Record<string, unknown> = { channel: slackUserId, text };
       if (blocks && blocks.length > 0) body['blocks'] = blocks;
+      if (attachments && attachments.length > 0) body['attachments'] = attachments;
       const res = await fetch('https://slack.com/api/chat.postMessage', {
         method: 'POST',
         headers: { Authorization: `Bearer ${botToken}`, 'Content-Type': 'application/json' },
