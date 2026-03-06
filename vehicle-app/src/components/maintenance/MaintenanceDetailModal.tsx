@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Truck, X, Paperclip, Upload, Download, Trash2, Eye, Pencil } from 'lucide-react';
+import { Truck, X, Paperclip, Upload, Download, Trash2, Eye, Pencil, CheckCircle, XCircle, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Modal } from '@/components/ui/Modal';
 import { vehicleApi } from '@/services/vehicleApi';
@@ -36,6 +36,9 @@ interface MaintenanceDetailModalProps {
   onEdit?: (maintenance: Maintenance) => void;
   /** Chamado após excluir (cancelar) a manutenção para o parent atualizar a lista */
   onMaintenanceDeleted?: () => void;
+  /** Aprovação da OS do checklist (só na aba Solicitadas) */
+  onApprove?: (id: string) => Promise<void>;
+  onReject?: (id: string) => Promise<void>;
 }
 
 export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
@@ -45,11 +48,15 @@ export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
   allowEdit = false,
   onEdit,
   onMaintenanceDeleted,
+  onApprove,
+  onReject,
 }) => {
   const [maintenance, setMaintenance] = useState<Maintenance | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [approving, setApproving] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
   const [attachmentsLoading, setAttachmentsLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -344,6 +351,66 @@ export const MaintenanceDetailModal: React.FC<MaintenanceDetailModalProps> = ({
                 </>
               )}
             </div>
+
+            {/* Bloco de aprovação (só para OS do checklist aguardando) */}
+            {maintenance.approvalStatus === 'PENDING_APPROVAL' && onApprove && onReject && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-3">
+                <div className="flex items-center gap-2 text-amber-700">
+                  <Clock className="w-4 h-4 flex-shrink-0" />
+                  <p className="text-sm font-medium">Ordem de serviço aguardando aprovação</p>
+                </div>
+                <p className="text-xs text-amber-600">
+                  Esta manutenção foi gerada automaticamente pelo checklist. Aprove para confirmar a execução ou rejeite para cancelar.
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={approving || rejecting}
+                    onClick={async () => {
+                      if (!maintenanceId) return;
+                      setApproving(true);
+                      try {
+                        await onApprove(maintenanceId);
+                        onClose();
+                      } finally {
+                        setApproving(false);
+                      }
+                    }}
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium transition disabled:opacity-50"
+                  >
+                    {approving ? (
+                      <span className="inline-block w-4 h-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                    ) : (
+                      <CheckCircle className="w-4 h-4" />
+                    )}
+                    {approving ? 'Aprovando...' : 'Aprovar manutenção'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={approving || rejecting}
+                    onClick={async () => {
+                      if (!maintenanceId) return;
+                      if (!window.confirm('Rejeitar esta manutenção? Ela será cancelada e não poderá ser aprovada depois.')) return;
+                      setRejecting(true);
+                      try {
+                        await onReject(maintenanceId);
+                        onClose();
+                      } finally {
+                        setRejecting(false);
+                      }
+                    }}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-white hover:bg-red-50 text-red-600 border border-red-200 rounded-lg text-sm font-medium transition disabled:opacity-50"
+                  >
+                    {rejecting ? (
+                      <span className="inline-block w-4 h-4 animate-spin rounded-full border-2 border-red-300 border-t-red-600" />
+                    ) : (
+                      <XCircle className="w-4 h-4" />
+                    )}
+                    {rejecting ? 'Rejeitando...' : 'Rejeitar'}
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="pt-4 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">

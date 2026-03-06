@@ -12,8 +12,6 @@ import {
   CheckCircle,
   XCircle,
   Truck,
-  ThumbsUp,
-  ThumbsDown,
   User,
 } from 'lucide-react';
 import { format } from 'date-fns';
@@ -91,8 +89,6 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [selectedMaintenanceId, setSelectedMaintenanceId] = useState<string | null>(null);
-  const [approvingId, setApprovingId] = useState<string | null>(null);
-  const [rejectingId, setRejectingId] = useState<string | null>(null);
 
   const vehicleMap = useMemo(() => {
     const map = new Map<string, Vehicle>();
@@ -263,60 +259,13 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
                     </td>
 
                     {showRequestedActions && (
-                      <td className="py-4 px-2 align-top" style={{ width: '1%' }}>
-                        <div className="flex flex-col items-start gap-0.5 text-left">
-                          <span className={`text-[11px] font-medium leading-tight whitespace-nowrap ${
-                            maintenance.approvalStatus === 'APPROVED' ? 'text-green-600' :
-                            maintenance.approvalStatus === 'REJECTED' ? 'text-red-600' : 'text-amber-600'
-                          }`}>
-                            {APPROVAL_LABELS[maintenance.approvalStatus ?? 'PENDING_APPROVAL'] ?? '—'}
-                          </span>
-                          {maintenance.approvalStatus === 'PENDING_APPROVAL' && onApprove && onReject && (
-                            <div className="flex items-center gap-0.5 mt-0.5">
-                              <button
-                                type="button"
-                                disabled={!!approvingId || !!rejectingId}
-                                onClick={async () => {
-                                  setApprovingId(maintenance.id);
-                                  try {
-                                    await onApprove(maintenance.id);
-                                  } finally {
-                                    setApprovingId(null);
-                                  }
-                                }}
-                                className="p-1.5 rounded text-white bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                title="Aprovar e mover para Registradas"
-                              >
-                                {approvingId === maintenance.id ? (
-                                  <span className="inline-block w-3 h-3 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                                ) : (
-                                  <ThumbsUp className="w-3.5 h-3.5" strokeWidth={2.5} />
-                                )}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={!!approvingId || !!rejectingId}
-                                onClick={async () => {
-                                  if (!window.confirm('Rejeitar esta manutenção? Ela será cancelada e não poderá ser aprovada depois.')) return;
-                                  setRejectingId(maintenance.id);
-                                  try {
-                                    await onReject(maintenance.id);
-                                  } finally {
-                                    setRejectingId(null);
-                                  }
-                                }}
-                                className="p-1.5 rounded text-gray-600 bg-gray-100 hover:bg-gray-200 border border-gray-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                title="Rejeitar e cancelar"
-                              >
-                                {rejectingId === maintenance.id ? (
-                                  <span className="inline-block w-3 h-3 animate-spin rounded-full border-2 border-gray-300 border-t-gray-600" />
-                                ) : (
-                                  <ThumbsDown className="w-3.5 h-3.5" strokeWidth={2.5} />
-                                )}
-                              </button>
-                            </div>
-                          )}
-                        </div>
+                      <td className="py-4 px-6">
+                        <span className={`text-xs font-medium whitespace-nowrap ${
+                          maintenance.approvalStatus === 'APPROVED' ? 'text-green-600' :
+                          maintenance.approvalStatus === 'REJECTED' ? 'text-red-500' : 'text-amber-600'
+                        }`}>
+                          {APPROVAL_LABELS[maintenance.approvalStatus ?? 'PENDING_APPROVAL'] ?? '—'}
+                        </span>
                       </td>
                     )}
 
@@ -465,6 +414,8 @@ export const MaintenanceTable: React.FC<MaintenanceTableProps> = ({
           setSelectedMaintenanceId(null);
           onMaintenanceDeleted?.();
         }}
+        onApprove={onApprove ? async (id) => { await onApprove(id); onMaintenanceDeleted?.(); } : undefined}
+        onReject={onReject ? async (id) => { await onReject(id); onMaintenanceDeleted?.(); } : undefined}
       />
     </div>
   );
