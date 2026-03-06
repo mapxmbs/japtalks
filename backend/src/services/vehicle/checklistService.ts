@@ -119,22 +119,48 @@ export class ChecklistService {
       ...a,
       label: labelByFileId.get(a.id),
     }));
-    const inspectionWithLabels = { ...inspection, attachments: enrichedAttachments };
+
+    // Buscar campos de localização via raw (root Prisma client não conhece essas colunas)
+    const locationRow = await prisma.$queryRaw<Array<{
+      start_latitude: string | null;
+      start_longitude: string | null;
+      start_address: string | null;
+      end_latitude: string | null;
+      end_longitude: string | null;
+      end_address: string | null;
+    }>>`
+      SELECT start_latitude, start_longitude, start_address, end_latitude, end_longitude, end_address
+      FROM vehicle_inspections WHERE id = ${id}
+    `.catch(() => []);
+    const loc = locationRow[0];
+
+    const inspectionWithLabels = {
+      ...inspection,
+      attachments: enrichedAttachments,
+      ...(loc ? {
+        startLatitude: loc.start_latitude ? new Prisma.Decimal(loc.start_latitude) : null,
+        startLongitude: loc.start_longitude ? new Prisma.Decimal(loc.start_longitude) : null,
+        startAddress: loc.start_address,
+        endLatitude: loc.end_latitude ? new Prisma.Decimal(loc.end_latitude) : null,
+        endLongitude: loc.end_longitude ? new Prisma.Decimal(loc.end_longitude) : null,
+        endAddress: loc.end_address,
+      } : {}),
+    };
+
     // Enriquecer sectionName nos itens quando ausente (inspeções antigas)
     const steps = (inspection.stepsData as StepsData) ?? { items: [] };
     const itemsMissingName = steps.items.filter((i) => !i.sectionName);
     const missingSectionIds = [...new Set(itemsMissingName.map((i) => i.sectionId))];
     let sectionNameMap = new Map<string, string>();
     if (missingSectionIds.length > 0) {
-      // Lookup direto por sectionId
-      const sections = await prisma.$queryRawUnsafe<Array<{ id: string; name: string }>>(
-        `SELECT id, name FROM checklist_sections WHERE id = ANY($1::uuid[])`,
-        missingSectionIds
-      ).catch(() => [] as Array<{ id: string; name: string }>);
+      // Lookup direto por sectionId — tagged template para Prisma serializar o array corretamente
+      const sections = await prisma.$queryRaw<Array<{ id: string; name: string }>>`
+        SELECT id, name FROM checklist_sections WHERE id = ANY(${missingSectionIds}::uuid[])
+      `.catch(() => [] as Array<{ id: string; name: string }>);
       sections.forEach((s) => sectionNameMap.set(s.id, s.name));
 
       // Fallback: buscar via templateItemId → checklist_template_items → checklist_sections
-      const stillMissing = missingSectionIds.filter((id) => !sectionNameMap.has(id));
+      const stillMissing = missingSectionIds.filter((sid) => !sectionNameMap.has(sid));
       if (stillMissing.length > 0) {
         const templateItemIds = [...new Set(
           itemsMissingName
@@ -142,13 +168,12 @@ export class ChecklistService {
             .map((i) => i.templateItemId!)
         )];
         if (templateItemIds.length > 0) {
-          const viaTemplate = await prisma.$queryRawUnsafe<Array<{ section_id: string; section_name: string }>>(
-            `SELECT DISTINCT cti.section_id, cs.name AS section_name
-             FROM checklist_template_items cti
-             JOIN checklist_sections cs ON cs.id = cti.section_id
-             WHERE cti.id = ANY($1::uuid[])`,
-            templateItemIds
-          ).catch(() => [] as Array<{ section_id: string; section_name: string }>);
+          const viaTemplate = await prisma.$queryRaw<Array<{ section_id: string; section_name: string }>>`
+            SELECT DISTINCT cti.section_id, cs.name AS section_name
+            FROM checklist_template_items cti
+            JOIN checklist_sections cs ON cs.id = cti.section_id
+            WHERE cti.id = ANY(${templateItemIds}::uuid[])
+          `.catch(() => [] as Array<{ section_id: string; section_name: string }>);
           viaTemplate.forEach((r) => sectionNameMap.set(r.section_id, r.section_name));
         }
       }
