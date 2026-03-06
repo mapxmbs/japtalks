@@ -405,11 +405,15 @@ export const vehicleApi = {
 
   // ─── Maintenances ──────────────────────────────────────────
 
-  async listMaintenances(params?: { vehicleId?: string; page?: number; limit?: number }): Promise<Maintenance[]> {
+  async listMaintenances(params?: { vehicleId?: string; page?: number; limit?: number; sourceType?: 'registered' | 'requested'; maintenanceType?: string; startDate?: string; endDate?: string }): Promise<Maintenance[]> {
     const q = new URLSearchParams();
     if (params?.vehicleId) q.set('vehicleId', params.vehicleId);
     if (params?.page) q.set('page', String(params.page));
     if (params?.limit) q.set('limit', String(params.limit ?? 100));
+    if (params?.sourceType) q.set('sourceType', params.sourceType);
+    if (params?.maintenanceType) q.set('maintenanceType', params.maintenanceType);
+    if (params?.startDate) q.set('startDate', params.startDate);
+    if (params?.endDate) q.set('endDate', params.endDate);
     q.set('sortBy', 'completedDate');
     q.set('sortOrder', 'desc');
     const res = await fetch(apiUrl.maintenances.list(q.toString()), { headers: authHeader() });

@@ -157,6 +157,7 @@ export const CreateMaintenanceSchema = z.object({
     .trim()
     .optional(),
   inspectionId: z.string().uuid().optional(), // Preenchido quando criado a partir da OS do checklist
+  source: z.enum(['MANUAL', 'CHECKLIST']).default('MANUAL'), // Origem da manutenção
   approvalStatus: z.enum(['PENDING_APPROVAL', 'APPROVED', 'REJECTED']).optional(),
   items: z.array(MaintenanceItemSchema)
     .max(100, 'Máximo de 100 itens por manutenção')

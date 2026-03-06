@@ -1013,6 +1013,7 @@ model Maintenance {
   description         String? // Descrição do serviço realizado
   performedBy         String?           @map("performed_by") // Usuário que registrou
   notes               String? // Observações adicionais
+  source              String            @default("MANUAL") // MANUAL = cadastro manual/planilha; CHECKLIST = ordem de serviço do checklist
   createdAt           DateTime          @default(now()) @map("created_at")
   updatedAt           DateTime          @updatedAt @map("updated_at")
 
@@ -1029,6 +1030,7 @@ model Maintenance {
   @@index([scheduledDate])
   @@index([completedDate])
   @@index([performedBy])
+  @@index([source])
   @@map("maintenances")
 }
 

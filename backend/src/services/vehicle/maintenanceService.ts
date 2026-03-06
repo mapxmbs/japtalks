@@ -103,6 +103,7 @@ export class MaintenanceService {
           partsCost: data.partsCost ?? null,
           description: data.description ?? null,
           notes: data.notes ?? null,
+          source: data.source ?? 'MANUAL',
           ...(performedBy ? { performedByUser: { connect: { id: performedBy } } } : {}),
         };
 
@@ -323,13 +324,20 @@ export class MaintenanceService {
         endDate,
         sortBy,
         sortOrder,
+        sourceType,
       } = params;
       const skip = (page - 1) * limit;
 
       // Construir filtros com AND explícito para evitar conflito entre OR e outros campos
       const conditions: Prisma.MaintenanceWhereInput[] = [];
 
-      // vehicleId, maintenanceType, startDate/endDate (createdAt) aplicam para ambos: registered e requested
+      // Filtrar por origem: registered = MANUAL, requested = CHECKLIST
+      if (sourceType === 'registered') {
+        conditions.push({ source: 'MANUAL' });
+      } else if (sourceType === 'requested') {
+        conditions.push({ source: 'CHECKLIST' });
+      }
+
       if (vehicleId) {
         conditions.push({ vehicleId });
       }

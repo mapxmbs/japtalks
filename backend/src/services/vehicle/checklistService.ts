@@ -444,6 +444,7 @@ export class ChecklistService {
       totalCost: 0,
       description: `Falhas da inspeção (${inspection.inspectedAt.toISOString().slice(0, 10)}):\n${description}`,
       notes: `Gerado a partir do checklist de inspeção ${inspectionId}`,
+      source: 'CHECKLIST',
     };
     const maintenance = await MaintenanceService.createMaintenance(payload, performedBy);
     return maintenance;
