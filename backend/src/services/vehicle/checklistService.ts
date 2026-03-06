@@ -2,6 +2,7 @@ import { prisma } from '../../lib/prisma';
 import { MaintenanceService } from './maintenanceService';
 import { CreateMaintenanceInput } from '../../validation/vehicleSchemas';
 import { Prisma } from '@prisma/client';
+import { reverseGeocode } from '../../utils/geocoding';
 
 export type StepsData = {
   items: Array<{
@@ -227,6 +228,10 @@ export class ChecklistService {
       notes?: string;
       driverName?: string;
       durationSeconds?: number;
+      startLatitude?: number;
+      startLongitude?: number;
+      endLatitude?: number;
+      endLongitude?: number;
     }
   ) {
     const stepsData: StepsData = {
@@ -260,6 +265,37 @@ export class ChecklistService {
     );
     const id = rows[0]?.id;
     if (!id) throw new Error('Falha ao criar inspeção');
+
+    // Geocode and persist location if provided
+    if (data.startLatitude != null && data.startLongitude != null) {
+      const [startAddress, endAddress] = await Promise.all([
+        reverseGeocode(data.startLatitude, data.startLongitude),
+        data.endLatitude != null && data.endLongitude != null
+          ? reverseGeocode(data.endLatitude, data.endLongitude)
+          : Promise.resolve(null),
+      ]);
+      const locationUpdate: Record<string, unknown> = {
+        startLatitude: data.startLatitude,
+        startLongitude: data.startLongitude,
+      };
+      if (startAddress) locationUpdate['startAddress'] = startAddress;
+      if (data.endLatitude != null) locationUpdate['endLatitude'] = data.endLatitude;
+      if (data.endLongitude != null) locationUpdate['endLongitude'] = data.endLongitude;
+      if (endAddress) locationUpdate['endAddress'] = endAddress;
+      await prisma.$executeRawUnsafe(
+        `UPDATE vehicle_inspections SET
+          start_latitude = $1, start_longitude = $2, start_address = $3,
+          end_latitude = $4, end_longitude = $5, end_address = $6
+        WHERE id = $7`,
+        data.startLatitude,
+        data.startLongitude,
+        startAddress,
+        data.endLatitude ?? null,
+        data.endLongitude ?? null,
+        endAddress,
+        id
+      );
+    }
 
     const inspection = await prisma.vehicleInspection.findUnique({
       where: { id },
@@ -380,6 +416,12 @@ interface InspectionForMapping {
   reviewStatus?: string | null;
   reviewedAt?: Date | null;
   reviewNotes?: string | null;
+  startLatitude?: Prisma.Decimal | null;
+  startLongitude?: Prisma.Decimal | null;
+  startAddress?: string | null;
+  endLatitude?: Prisma.Decimal | null;
+  endLongitude?: Prisma.Decimal | null;
+  endAddress?: string | null;
   vehicle?: { id: string; plate: string; brand: string; model: string };
   user?: { id: string; name: string };
   attachments?: Array<{ id: string; originalName: string; mimeType: string; createdAt: Date; label?: string | null }>;
@@ -413,6 +455,20 @@ function mapInspectionToExecution(inspection: InspectionForMapping, sectionNameM
     reviewStatus: inspection.reviewStatus ?? undefined,
     reviewedAt: inspection.reviewedAt?.toISOString() ?? undefined,
     reviewNotes: inspection.reviewNotes ?? undefined,
+    startLocation: inspection.startLatitude != null && inspection.startLongitude != null
+      ? {
+          lat: Number(inspection.startLatitude),
+          lng: Number(inspection.startLongitude),
+          address: inspection.startAddress ?? '',
+        }
+      : undefined,
+    endLocation: inspection.endLatitude != null && inspection.endLongitude != null
+      ? {
+          lat: Number(inspection.endLatitude),
+          lng: Number(inspection.endLongitude),
+          address: inspection.endAddress ?? '',
+        }
+      : undefined,
     attachments: inspection.attachments?.map((a) => ({
       id: a.id,
       originalName: a.originalName,

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X, ChevronRight, ChevronLeft, Send, Plus } from 'lucide-react';
+import { X, ChevronRight, ChevronLeft, Send, Plus, MapPin, AlertTriangle } from 'lucide-react';
 import type { ChecklistSection, ChecklistItemResult, ChecklistExecution, Vehicle, ChecklistInspectionType } from '@/types/vehicle';
 import { ChecklistItemRow } from './ChecklistItemRow';
 import { ChecklistPhotoGrid } from './ChecklistPhotoGrid';
@@ -63,6 +63,26 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [inlineInputs, setInlineInputs] = useState<Record<string, string>>({});
+
+  // Geolocation state
+  type LocationState = 'pre_prompt' | 'requesting' | 'granted' | 'denied';
+  const [locationState, setLocationState] = useState<LocationState>('pre_prompt');
+  const [startLocation, setStartLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [endLocation, setEndLocation] = useState<{ lat: number; lng: number } | null>(null);
+
+  const requestLocation = useCallback(() => {
+    setLocationState('requesting');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setStartLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setLocationState('granted');
+      },
+      () => {
+        setLocationState('denied');
+      },
+      { timeout: 15000 }
+    );
+  }, []);
 
   // Timer
   const startedAt = useRef(Date.now());
@@ -152,6 +172,19 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
   const handleSubmit = async () => {
     setSubmitting(true);
     try {
+      // Capture end location before submitting
+      let finalEndLocation = endLocation;
+      if (!finalEndLocation) {
+        finalEndLocation = await new Promise<{ lat: number; lng: number } | null>((resolve) => {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+            () => resolve(null),
+            { timeout: 10000 }
+          );
+        });
+        setEndLocation(finalEndLocation);
+      }
+
       const execution = await vehicleApi.createChecklistExecution({
         vehicleId: vehicle.id,
         items: items.map((i) => ({
@@ -164,6 +197,8 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
         })),
         notes: notes.trim() || undefined,
         durationSeconds: elapsed,
+        ...(startLocation ? { startLatitude: startLocation.lat, startLongitude: startLocation.lng } : {}),
+        ...(finalEndLocation ? { endLatitude: finalEndLocation.lat, endLongitude: finalEndLocation.lng } : {}),
       });
 
       const getPhotoLabel = (fullKey: string): string => {
@@ -248,6 +283,74 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
       document.body.style.overflow = prev;
     };
   }, []);
+
+  // Pre-permission screen
+  if (locationState === 'pre_prompt') {
+    return createPortal(
+      <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-white px-8"
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+        <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center mb-6">
+          <MapPin className="w-8 h-8 text-blue-600" />
+        </div>
+        <h2 className="text-xl font-bold text-gray-900 text-center mb-3">Localização necessária</h2>
+        <p className="text-sm text-gray-500 text-center mb-8 max-w-xs">
+          Precisamos registrar a localização onde o checklist foi realizado. A permissão é obrigatória para continuar.
+        </p>
+        <button
+          type="button"
+          onClick={requestLocation}
+          className="w-full max-w-xs py-3 px-6 bg-gray-900 text-white font-semibold rounded-xl hover:bg-black transition-colors"
+        >
+          Permitir localização
+        </button>
+        <button type="button" onClick={onClose} className="mt-4 text-sm text-gray-400 hover:text-gray-600 transition-colors">
+          Cancelar
+        </button>
+      </div>,
+      document.body
+    );
+  }
+
+  // Requesting screen
+  if (locationState === 'requesting') {
+    return createPortal(
+      <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-white px-8"
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+        <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center mb-6 animate-pulse">
+          <MapPin className="w-8 h-8 text-blue-600" />
+        </div>
+        <p className="text-sm text-gray-500 text-center">Obtendo localização...</p>
+      </div>,
+      document.body
+    );
+  }
+
+  // Denied screen
+  if (locationState === 'denied') {
+    return createPortal(
+      <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-white px-8"
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+        <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mb-6">
+          <AlertTriangle className="w-8 h-8 text-red-500" />
+        </div>
+        <h2 className="text-xl font-bold text-gray-900 text-center mb-3">Permissão negada</h2>
+        <p className="text-sm text-gray-500 text-center mb-8 max-w-xs">
+          A localização é obrigatória para realizar o checklist. Habilite nas configurações do seu navegador e tente novamente.
+        </p>
+        <button
+          type="button"
+          onClick={requestLocation}
+          className="w-full max-w-xs py-3 px-6 bg-gray-900 text-white font-semibold rounded-xl hover:bg-black transition-colors"
+        >
+          Tentar novamente
+        </button>
+        <button type="button" onClick={onClose} className="mt-4 text-sm text-gray-400 hover:text-gray-600 transition-colors">
+          Cancelar
+        </button>
+      </div>,
+      document.body
+    );
+  }
 
   const wizardContent = (
     <div

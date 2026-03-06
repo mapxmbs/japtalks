@@ -1257,6 +1257,10 @@ export const vehicleApi = {
     items: Array<Pick<ChecklistItemResult, 'sectionId' | 'sectionName' | 'name' | 'templateItemId' | 'passed' | 'description'>>;
     notes?: string;
     durationSeconds?: number;
+    startLatitude?: number;
+    startLongitude?: number;
+    endLatitude?: number;
+    endLongitude?: number;
   }): Promise<ChecklistExecution> {
     const body: Record<string, unknown> = {
       vehicleId: data.vehicleId,
@@ -1266,6 +1270,10 @@ export const vehicleApi = {
     if (data.driverName !== undefined) body.driverName = data.driverName;
     if (data.notes !== undefined) body.notes = data.notes;
     if (data.durationSeconds !== undefined) body.durationSeconds = data.durationSeconds;
+    if (data.startLatitude !== undefined) body.startLatitude = data.startLatitude;
+    if (data.startLongitude !== undefined) body.startLongitude = data.startLongitude;
+    if (data.endLatitude !== undefined) body.endLatitude = data.endLatitude;
+    if (data.endLongitude !== undefined) body.endLongitude = data.endLongitude;
     const res = await fetch(apiUrl.build('/checklist/executions'), {
       method: 'POST',
       headers: authHeader(),

@@ -114,10 +114,18 @@ router.post('/executions', async (req: AuthRequest, res: Response) => {
     const notes = typeof req.body?.notes === 'string' ? req.body.notes : undefined;
     const driverName = typeof req.body?.driverName === 'string' ? req.body.driverName : undefined;
     const durationSeconds = req.body?.durationSeconds != null ? Number(req.body.durationSeconds) : undefined;
+    const startLatitude = req.body?.startLatitude != null ? Number(req.body.startLatitude) : undefined;
+    const startLongitude = req.body?.startLongitude != null ? Number(req.body.startLongitude) : undefined;
+    const endLatitude = req.body?.endLatitude != null ? Number(req.body.endLatitude) : undefined;
+    const endLongitude = req.body?.endLongitude != null ? Number(req.body.endLongitude) : undefined;
     const payload: Parameters<typeof ChecklistService.createExecution>[2] = { items };
     if (notes !== undefined) payload.notes = notes;
     if (driverName !== undefined) payload.driverName = driverName;
     if (durationSeconds !== undefined) payload.durationSeconds = durationSeconds;
+    if (startLatitude !== undefined) payload.startLatitude = startLatitude;
+    if (startLongitude !== undefined) payload.startLongitude = startLongitude;
+    if (endLatitude !== undefined) payload.endLatitude = endLatitude;
+    if (endLongitude !== undefined) payload.endLongitude = endLongitude;
     const data = await ChecklistService.createExecution(vehicleId, userId, payload);
     return res.json({ success: true, data });
   } catch (error: any) {

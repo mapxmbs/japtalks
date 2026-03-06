@@ -375,6 +375,8 @@ export interface ChecklistExecution {
   /** Usuário que realizou a inspeção (quando disponível) */
   performedByUser?: { id: string; name: string }
   attachments?: ChecklistExecutionAttachment[]
+  startLocation?: { lat: number; lng: number; address: string }
+  endLocation?: { lat: number; lng: number; address: string }
 }
 
 

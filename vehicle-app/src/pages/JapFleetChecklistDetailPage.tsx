@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Wrench, XCircle, CheckCircle, Clock,
   Car, ClipboardList, AlertTriangle, Camera, FileImage,
-  BarChart2, Calendar, Printer, Eye,
+  BarChart2, Calendar, Printer, Eye, MapPin,
   ChevronLeft, ChevronRight, X,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
@@ -764,6 +764,46 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
 
         {/* Right sidebar */}
         <div className="space-y-6">
+
+          {/* Localização */}
+          {(execution.startLocation || execution.endLocation) && (
+            <div className="bg-white rounded-xl border border-gray-200 p-6">
+              <h3 className="font-bold text-gray-900 flex items-center gap-2 mb-4">
+                <MapPin className="w-5 h-5 text-blue-500" />
+                Localização
+              </h3>
+              <div className="space-y-3">
+                {execution.startLocation && (
+                  <div>
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Início</p>
+                    <a
+                      href={`https://www.google.com/maps?q=${execution.startLocation.lat},${execution.startLocation.lng}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-start gap-2 text-sm text-blue-600 hover:text-blue-800 transition-colors"
+                    >
+                      <MapPin className="w-4 h-4 flex-shrink-0 mt-0.5 text-green-500" />
+                      <span>{execution.startLocation.address || `${execution.startLocation.lat}, ${execution.startLocation.lng}`}</span>
+                    </a>
+                  </div>
+                )}
+                {execution.endLocation && (
+                  <div>
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Fim</p>
+                    <a
+                      href={`https://www.google.com/maps?q=${execution.endLocation.lat},${execution.endLocation.lng}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-start gap-2 text-sm text-blue-600 hover:text-blue-800 transition-colors"
+                    >
+                      <MapPin className="w-4 h-4 flex-shrink-0 mt-0.5 text-red-500" />
+                      <span>{execution.endLocation.address || `${execution.endLocation.lat}, ${execution.endLocation.lng}`}</span>
+                    </a>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Falhas encontradas */}
           {failures.length > 0 && (
