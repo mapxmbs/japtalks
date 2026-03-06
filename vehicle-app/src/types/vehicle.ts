@@ -53,6 +53,11 @@ export interface Maintenance {
   parts?: MaintenancePart[]
   createdAt: string
   updatedAt: string
+  /** Status da manutenção vindo do backend (SCHEDULED, IN_PROGRESS, COMPLETED, CANCELLED) */
+  status?: string
+  /** Status de aprovação derivado do status do backend */
+  approvalStatus?: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED'
+  performedByUser?: { id: string; name: string }
 }
 
 export interface MaintenancePart {

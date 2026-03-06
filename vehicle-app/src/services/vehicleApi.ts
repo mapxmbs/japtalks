@@ -113,6 +113,12 @@ function mapApiMaintenance(raw: any, vehicle?: Vehicle): Maintenance {
     totalPrice: toNum(item.totalPrice),
     warrantyMonths: item.warrantyDays ?? undefined,
   }));
+  const statusToApproval = (s?: string): 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' => {
+    if (s === 'CANCELLED') return 'REJECTED';
+    if (s === 'SCHEDULED') return 'PENDING_APPROVAL';
+    return 'APPROVED';
+  };
+
   return {
     id: raw.id,
     vehicleId: raw.vehicleId,
@@ -126,6 +132,9 @@ function mapApiMaintenance(raw: any, vehicle?: Vehicle): Maintenance {
     parts: parts.length ? parts : undefined,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
+    status: raw.status,
+    approvalStatus: statusToApproval(raw.status),
+    performedByUser: raw.performedByUser ?? undefined,
   };
 }
 
