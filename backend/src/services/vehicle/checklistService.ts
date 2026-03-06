@@ -392,6 +392,7 @@ function mapInspectionToExecution(inspection: InspectionForMapping, sectionNameM
     vehicleId: inspection.vehicleId,
     vehicle: inspection.vehicle,
     driverName: inspection.user?.name ?? undefined,
+    performedByUser: inspection.user ? { id: inspection.user.id, name: inspection.user.name } : undefined,
     startedAt: inspection.inspectedAt.toISOString(),
     finishedAt: inspection.completedAt?.toISOString(),
     score: inspection.score != null ? Number(inspection.score) : calculateScore(steps.items),
