@@ -988,13 +988,15 @@ export const PaymentRequestsPage = () => {
         ? issGuias.reduce((min, g) => (!min || g.vencimento < min) ? g.vencimento : min, '')
         : undefined;
 
-      // Criar parcelas a partir das guias
-      const installments = issGuias.length > 0 ? issGuias.map((guia, index) => ({
-        installmentNumber: index + 1,
-        amount: guia.valor,
-        dueDate: guia.vencimento ? new Date(guia.vencimento + 'T12:00:00').toISOString() : new Date().toISOString(),
-        isDownPayment: false,
-      })) : undefined;
+      // Criar parcelas a partir das guias (ordenadas por vencimento para validação do backend)
+      const installments = issGuias.length > 0
+        ? [...issGuias].sort((a, b) => a.vencimento.localeCompare(b.vencimento)).map((guia, index) => ({
+            installmentNumber: index + 1,
+            amount: guia.valor,
+            dueDate: guia.vencimento ? new Date(guia.vencimento + 'T12:00:00').toISOString() : new Date().toISOString(),
+            isDownPayment: false,
+          }))
+        : undefined;
 
       const prepared: CreatePaymentRequestPayload = {
         requestType: 'SUPPLIER',
@@ -1308,10 +1310,9 @@ export const PaymentRequestsPage = () => {
         }
       }
 
-      // Para ISS, criar parcelas automáticas a partir das guias
+      // Para ISS, criar parcelas automáticas a partir das guias (ordenadas por vencimento)
       if (isISSItem && issGuias.length > 0) {
-        // Cada guia de ISS se torna uma parcela com sua data de vencimento
-        finalInstallments = issGuias.map((guia, index) => ({
+        finalInstallments = [...issGuias].sort((a, b) => a.vencimento.localeCompare(b.vencimento)).map((guia, index) => ({
           installmentNumber: index + 1,
           amount: guia.valor,
           dueDate: localDateStringToISO(guia.vencimento),
