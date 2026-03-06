@@ -245,31 +245,7 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
             />
           </span>
         </button>
-        {slackNotify && (
-          <button
-            type="button"
-            onClick={async () => {
-              const token = getToken();
-              try {
-                const res = await fetch(apiUrl.build('/api/slack-org/test-dm'), {
-                  method: 'POST',
-                  headers: token ? { Authorization: `Bearer ${token}` } : {},
-                });
-                const json = await res.json() as { success: boolean; message?: string };
-                if (json.success) toast.success('DM de teste enviada no Slack!');
-                else toast.error(json.message ?? 'Falha ao enviar DM');
-              } catch {
-                toast.error('Erro ao conectar com o servidor');
-              }
-            }}
-            className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-neutral-500 hover:bg-neutral-50 transition-colors"
-          >
-            <MessageSquare className="h-3.5 w-3.5 flex-shrink-0" />
-            Enviar DM de teste
-          </button>
-        )}
-
-        <button
+<button
           type="button"
           onClick={onLogout}
           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-red-600 hover:bg-red-50 transition-colors"
