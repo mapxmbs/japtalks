@@ -79,8 +79,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           border-2
           rounded-xl text-sm font-medium
           bg-white
-          text-gray-900
-          focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500
+          text-japhub-black
+          focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500
           hover:border-gray-400 hover:shadow-md
           transition-all duration-300
           shadow-sm focus:shadow-lg
@@ -106,7 +106,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             className="
               absolute inset-y-0 right-0 pr-3 
               flex items-center 
-              hover:bg-gray-100
+              hover:bg-japhub-gray-light
               rounded-lg
               transition-all duration-200
               z-10

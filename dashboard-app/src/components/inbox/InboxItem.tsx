@@ -23,7 +23,7 @@ interface InboxItemProps {
 }
 
 const AVATAR_COLORS = [
-  'bg-blue-500', 'bg-purple-500', 'bg-pink-500', 'bg-emerald-500',
+  'bg-japhub-gray-dark', 'bg-purple-500', 'bg-pink-500', 'bg-emerald-500',
   'bg-amber-500', 'bg-indigo-500', 'bg-rose-500', 'bg-teal-500',
 ]
 
@@ -96,8 +96,8 @@ const InboxItemComponent: React.FC<InboxItemProps> = ({
           : isSelected
           ? 'bg-blue-50/50 border-l-2 border-l-blue-400'
           : isNew
-          ? 'bg-blue-50/30 border-l-2 border-l-blue-500 hover:bg-gray-50'
-          : 'border-l-2 border-l-transparent hover:bg-gray-50'
+          ? 'bg-blue-50/30 border-l-2 border-l-blue-500 hover:bg-japhub-gray-light'
+          : 'border-l-2 border-l-transparent hover:bg-japhub-gray-light'
       }`}
       onClick={onClick}
     >
@@ -108,7 +108,7 @@ const InboxItemComponent: React.FC<InboxItemProps> = ({
             type="checkbox"
             checked={isSelected}
             onChange={(e) => { e.stopPropagation(); onSelect?.(submission.id) }}
-            className="w-3.5 h-3.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+            className="w-3.5 h-3.5 rounded border-gray-200 text-japhub-gray-dark focus:ring-japhub-gray-dark cursor-pointer"
           />
         </div>
 
@@ -121,11 +121,11 @@ const InboxItemComponent: React.FC<InboxItemProps> = ({
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2 mb-0.5">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className={`text-sm truncate ${isNew ? 'font-bold text-gray-900' : 'font-medium text-gray-800'}`}>
+              <span className={`text-sm truncate ${isNew ? 'font-bold text-japhub-black' : 'font-medium text-japhub-black'}`}>
                 {userName}
               </span>
               {isNew && (
-                <span className="flex-shrink-0 w-1.5 h-1.5 rounded-full bg-blue-600" />
+                <span className="flex-shrink-0 w-1.5 h-1.5 rounded-full bg-japhub-gray-dark" />
               )}
             </div>
             <span className="text-[11px] text-gray-400 flex-shrink-0 tabular-nums">
@@ -133,7 +133,7 @@ const InboxItemComponent: React.FC<InboxItemProps> = ({
             </span>
           </div>
 
-          <p className={`text-xs mb-1 truncate ${isNew ? 'font-semibold text-gray-700' : 'text-gray-600'}`}>
+          <p className={`text-xs mb-1 truncate ${isNew ? 'font-semibold text-japhub-gray-dark' : 'text-japhub-gray-medium'}`}>
             {formTitle}
           </p>
 
@@ -160,7 +160,7 @@ const InboxItemComponent: React.FC<InboxItemProps> = ({
           </button>
           <button
             onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded) }}
-            className="p-1 text-gray-300 hover:text-gray-500 rounded transition-colors opacity-0 group-hover:opacity-100"
+            className="p-1 text-gray-300 hover:text-japhub-gray-medium rounded transition-colors opacity-0 group-hover:opacity-100"
           >
             {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
@@ -170,18 +170,18 @@ const InboxItemComponent: React.FC<InboxItemProps> = ({
       {/* Expanded Preview */}
       {isExpanded && (
         <div className="mt-2.5 ml-[52px]" onClick={(e) => e.stopPropagation()}>
-          <div className="bg-gray-50 rounded-lg p-3 space-y-2">
+          <div className="bg-japhub-gray-light rounded-lg p-3 space-y-2">
             {dataFields.slice(0, 6).map(({ fieldId, label, value }) => (
               <div key={fieldId} className="flex gap-2 text-xs">
-                <span className="font-medium text-gray-500 flex-shrink-0 w-28 truncate">{label}</span>
-                <span className="text-gray-800 truncate">{String(value)}</span>
+                <span className="font-medium text-japhub-gray-medium flex-shrink-0 w-28 truncate">{label}</span>
+                <span className="text-japhub-black truncate">{String(value)}</span>
               </div>
             ))}
             {dataFields.length > 6 && (
               <p className="text-[11px] text-gray-400">+{dataFields.length - 6} campos...</p>
             )}
             {fileCount > 0 && (
-              <div className="flex items-center gap-1.5 text-xs text-gray-500 pt-1 border-t border-gray-200">
+              <div className="flex items-center gap-1.5 text-xs text-japhub-gray-medium pt-1 border-t border-gray-200">
                 <Paperclip className="w-3 h-3" />
                 <span>{fileCount} anexo{fileCount > 1 ? 's' : ''}</span>
               </div>

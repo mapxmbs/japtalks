@@ -250,13 +250,13 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
-              <Plus className="w-4 h-4 text-blue-600" />
+              <Plus className="w-4 h-4 text-japhub-gray-dark" />
             </div>
-            <h2 className="text-base font-semibold text-gray-900">Nova coluna</h2>
+            <h2 className="text-base font-semibold text-japhub-black">Nova coluna</h2>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+            className="p-1.5 rounded-lg text-gray-400 hover:text-japhub-gray-dark hover:bg-japhub-gray-light transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -267,7 +267,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
           <div className="p-5 flex flex-col gap-4 overflow-y-auto">
             {/* Nome */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+              <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">
                 Nome da coluna <span className="text-red-500">*</span>
               </label>
               <input
@@ -276,13 +276,13 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
                 value={colLabel}
                 onChange={(e) => setColLabel(e.target.value)}
                 placeholder="Ex: Observações, Prioridade..."
-                className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all placeholder:text-gray-400"
+                className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 transition-all placeholder:text-gray-400"
               />
             </div>
 
             {/* Tipo */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+              <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">
                 Tipo
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -293,8 +293,8 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
                     onClick={() => setType(ct.value)}
                     className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-left text-sm transition-all ${
                       type === ct.value
-                        ? 'border-blue-400 bg-blue-50 text-blue-700 shadow-sm shadow-blue-100'
-                        : 'border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-gray-300'
+                        ? 'border-blue-400 bg-blue-50 text-japhub-gray-dark shadow-sm shadow-blue-100'
+                        : 'border-gray-200 text-japhub-gray-dark hover:bg-japhub-gray-light hover:border-gray-200'
                     }`}
                   >
                     <span className={type === ct.value ? 'text-blue-500' : 'text-gray-400'}>
@@ -312,7 +312,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
             {/* Opções com cores */}
             {needsOptions && (
               <div className="flex flex-col gap-2">
-                <label className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">
                   Opções <span className="text-red-500">*</span>
                 </label>
 
@@ -332,7 +332,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
                           value={opt.label}
                           onChange={(e) => updateOptionLabel(opt.id, e.target.value)}
                           placeholder={`Opção ${idx + 1}`}
-                          className="w-full pl-3 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all placeholder:text-gray-400"
+                          className="w-full pl-3 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 transition-all placeholder:text-gray-400"
                           style={
                             opt.label
                               ? {
@@ -362,7 +362,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
                 <button
                   type="button"
                   onClick={addOption}
-                  className="flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 font-medium px-1 py-1 self-start rounded-lg hover:bg-blue-50 transition-colors"
+                  className="flex items-center gap-1.5 text-sm text-japhub-gray-dark hover:text-japhub-gray-dark font-medium px-1 py-1 self-start rounded-lg hover:bg-japhub-gray-light transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Adicionar opção
@@ -384,14 +384,14 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-50"
+              className="px-4 py-2 text-sm font-medium text-japhub-gray-dark bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-50"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={isSaving || !colLabel.trim()}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 active:bg-blue-800 transition-colors shadow-sm shadow-blue-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-japhub-gray-dark rounded-lg hover:bg-black active:bg-blue-800 transition-colors shadow-sm shadow-blue-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSaving ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />

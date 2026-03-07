@@ -78,13 +78,13 @@ const DraggableField: React.FC<DraggableFieldProps> = ({ fieldType, onAddField }
       className={`group relative flex flex-col items-center gap-1.5 p-3 rounded-xl border transition-all duration-200 ${
         isDragging 
           ? 'opacity-30 scale-95 border-blue-400 bg-blue-50 shadow-xl z-50' 
-          : 'border-gray-200/80 bg-white hover:border-gray-300 hover:shadow-md hover:-translate-y-0.5 active:scale-95'
+          : 'border-gray-200/80 bg-white hover:border-gray-200 hover:shadow-md hover:-translate-y-0.5 active:scale-95'
       }`}
     >
       <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${fieldType.bgColor} transition-transform duration-200 group-hover:scale-110`}>
         <Icon className={`h-4.5 w-4.5 ${fieldType.color}`} />
       </div>
-      <span className="text-[11px] font-medium text-gray-700 leading-tight text-center truncate w-full">
+      <span className="text-[11px] font-medium text-japhub-gray-dark leading-tight text-center truncate w-full">
         {fieldType.label}
       </span>
       
@@ -101,7 +101,7 @@ const fieldCategories: FieldCategory[] = [
     id: 'basic',
     label: 'Básico',
     fields: [
-      { type: 'text', label: 'Texto', icon: Type, description: 'Campo de texto simples', color: 'text-blue-600', bgColor: 'bg-blue-50' },
+      { type: 'text', label: 'Texto', icon: Type, description: 'Campo de texto simples', color: 'text-japhub-gray-dark', bgColor: 'bg-blue-50' },
       { type: 'email', label: 'E-mail', icon: Mail, description: 'Campo de e-mail com validação', color: 'text-emerald-600', bgColor: 'bg-emerald-50' },
       { type: 'number', label: 'Número', icon: Hash, description: 'Campo numérico', color: 'text-violet-600', bgColor: 'bg-violet-50' },
       { type: 'textarea', label: 'Texto Longo', icon: FileText, description: 'Área de texto multilinha', color: 'text-indigo-600', bgColor: 'bg-indigo-50' },
@@ -192,12 +192,12 @@ export const FieldPalette: React.FC<FieldPaletteProps> = ({ onAddField }) => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Buscar campo..."
-            className="w-full pl-9 pr-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 focus:bg-white transition-all placeholder:text-gray-400"
+            className="w-full pl-9 pr-3 py-2 text-sm bg-japhub-gray-light border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 focus:bg-white transition-all placeholder:text-gray-400"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-200 transition-colors"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-gray-400 hover:text-japhub-gray-medium hover:bg-gray-200 transition-colors"
             >
               <span className="text-xs">✕</span>
             </button>
@@ -210,7 +210,7 @@ export const FieldPalette: React.FC<FieldPaletteProps> = ({ onAddField }) => {
         {/* Search Results */}
         {filteredFields !== null ? (
           <div>
-            <div className="text-xs font-medium text-gray-500 mb-2 px-1">
+            <div className="text-xs font-medium text-japhub-gray-medium mb-2 px-1">
               {filteredFields.length} resultado{filteredFields.length !== 1 ? 's' : ''}
             </div>
             {filteredFields.length > 0 ? (
@@ -242,7 +242,7 @@ export const FieldPalette: React.FC<FieldPaletteProps> = ({ onAddField }) => {
                     onClick={() => toggleCategory(category.id)}
                     className="flex items-center justify-between w-full px-1 py-1.5 group"
                   >
-                    <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                    <span className="text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider">
                       {category.label}
                     </span>
                     <ChevronDown 

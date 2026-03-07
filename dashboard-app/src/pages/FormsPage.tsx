@@ -167,10 +167,10 @@ export const FormsPage: React.FC = () => {
                 {/* Header */}
                 <div className="mb-8">
                   <div className="mb-6">
-                    <h1 className="text-2xl font-bold mb-1" style={{ color: '#000000' }}>
+                    <h1 className="font-display text-2xl lg:text-3xl text-japhub-black mb-1">
                       Meus Formulários
                     </h1>
-                    <p className="text-sm" style={{ color: '#827F7F' }}>
+                    <p className="text-sm text-japhub-gray-medium">
                       Gerencie todos os seus formulários e submissões
                     </p>
                   </div>
@@ -252,7 +252,7 @@ export const FormsPage: React.FC = () => {
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as SortBy)}
-                    className="px-3 py-2 text-sm border focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-lg bg-white transition-all"
+                    className="px-3 py-2 text-sm border focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark rounded-lg bg-white transition-all"
                     style={{ 
                       borderColor: '#827F7F50',
                       color: '#000000'

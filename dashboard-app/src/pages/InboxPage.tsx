@@ -422,7 +422,7 @@ export const InboxPage: React.FC = () => {
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate(formId ? '/forms' : '/')}
-              className="flex items-center gap-2 text-gray-500 hover:text-gray-900 transition-colors"
+              className="flex items-center gap-2 text-japhub-gray-medium hover:text-japhub-black transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               <span className="text-sm font-medium hidden sm:inline">Voltar</span>
@@ -433,7 +433,7 @@ export const InboxPage: React.FC = () => {
                 <Inbox className="w-3.5 h-3.5 text-white" />
               </div>
               <div>
-                <h1 className="text-sm font-semibold text-gray-900 leading-tight">
+                <h1 className="text-sm font-semibold text-japhub-black leading-tight">
                   {formId && selectedForm ? selectedForm.title : 'Caixa de Envios'}
                 </h1>
                 {formId && selectedForm && (
@@ -447,7 +447,7 @@ export const InboxPage: React.FC = () => {
             {stats.unread > 0 && (
               <button
                 onClick={handleMarkAllRead}
-                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
+                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-japhub-gray-dark bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
               >
                 <MailOpen className="w-3.5 h-3.5" />
                 Marcar lidas ({stats.unread})
@@ -455,7 +455,7 @@ export const InboxPage: React.FC = () => {
             )}
             <button
               onClick={() => loadData()}
-              className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+              className="p-2 text-gray-400 hover:text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors"
               title="Atualizar"
             >
               <RefreshCw className="w-4 h-4" />
@@ -516,16 +516,16 @@ export const InboxPage: React.FC = () => {
                 placeholder="Pesquisar por nome, email ou formulário..."
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all"
+                className="w-full pl-10 pr-4 py-2 bg-japhub-gray-light border border-gray-200 rounded-lg text-sm text-japhub-black placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 transition-all"
               />
             </div>
 
             {/* Counter + Sort */}
             <div className="flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2 text-gray-500">
+              <div className="flex items-center gap-2 text-japhub-gray-medium">
                 <span>{filteredAndSortedSubmissions.length} envio{filteredAndSortedSubmissions.length !== 1 ? 's' : ''}</span>
                 {stats.unread > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white">
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-japhub-gray-dark text-white">
                     {stats.unread} nova{stats.unread > 1 ? 's' : ''}
                   </span>
                 )}
@@ -534,7 +534,7 @@ export const InboxPage: React.FC = () => {
               <div className="relative" ref={sortDropdownRef}>
                 <button
                   onClick={() => setShowSortDropdown(!showSortDropdown)}
-                  className="flex items-center gap-1 px-2 py-1 text-gray-500 hover:text-gray-700 hover:bg-gray-50 rounded transition-colors"
+                  className="flex items-center gap-1 px-2 py-1 text-japhub-gray-medium hover:text-japhub-gray-dark hover:bg-japhub-gray-light rounded transition-colors"
                 >
                   <SlidersHorizontal className="w-3 h-3" />
                   <span>{sortLabel}</span>
@@ -551,7 +551,7 @@ export const InboxPage: React.FC = () => {
                         key={opt.value}
                         onClick={() => { setSortBy(opt.value); setShowSortDropdown(false) }}
                         className={`w-full text-left px-3 py-2 text-sm transition-colors ${
-                          sortBy === opt.value ? 'text-blue-700 bg-blue-50 font-medium' : 'text-gray-700 hover:bg-gray-50'
+                          sortBy === opt.value ? 'text-japhub-gray-dark bg-blue-50 font-medium' : 'text-japhub-gray-dark hover:bg-japhub-gray-light'
                         }`}
                       >
                         {opt.label}
@@ -567,10 +567,10 @@ export const InboxPage: React.FC = () => {
           {selectedIds.size > 0 && (
             <div className="px-3 py-2 bg-blue-50 border-b border-blue-100 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2 text-sm">
-                <button onClick={handleSelectAll} className="font-medium text-blue-700 hover:underline">
+                <button onClick={handleSelectAll} className="font-medium text-japhub-gray-dark hover:underline">
                   {selectedIds.size === filteredAndSortedSubmissions.length ? 'Desmarcar' : 'Selecionar todos'}
                 </button>
-                <span className="text-blue-600">{selectedIds.size} selecionado{selectedIds.size > 1 ? 's' : ''}</span>
+                <span className="text-japhub-gray-dark">{selectedIds.size} selecionado{selectedIds.size > 1 ? 's' : ''}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <button
@@ -595,10 +595,10 @@ export const InboxPage: React.FC = () => {
           <div ref={listContainerRef} className="flex-1 overflow-y-auto">
             {filteredAndSortedSubmissions.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 px-6">
-                <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mb-4">
+                <div className="w-16 h-16 rounded-2xl bg-japhub-gray-light flex items-center justify-center mb-4">
                   <Inbox className="w-7 h-7 text-gray-400" />
                 </div>
-                <p className="text-sm font-medium text-gray-500 mb-1">Nenhuma submissão</p>
+                <p className="text-sm font-medium text-japhub-gray-medium mb-1">Nenhuma submissão</p>
                 <p className="text-xs text-gray-400 text-center">
                   {searchTerm ? 'Tente outros termos de busca' : 'Ainda não há envios para exibir'}
                 </p>
@@ -674,7 +674,7 @@ export const InboxPage: React.FC = () => {
                 <div className="w-20 h-20 rounded-2xl bg-white border border-gray-200 flex items-center justify-center mx-auto mb-5 shadow-sm">
                   <Eye className="w-8 h-8 text-gray-300" />
                 </div>
-                <h3 className="text-base font-semibold text-gray-700 mb-2">
+                <h3 className="text-base font-semibold text-japhub-gray-dark mb-2">
                   Selecione uma submissão
                 </h3>
                 <p className="text-sm text-gray-400 max-w-xs mx-auto leading-relaxed">
@@ -728,14 +728,14 @@ function FilterChip({
       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
         active
           ? 'bg-gray-900 text-white shadow-sm'
-          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+          : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-gray-200'
       }`}
     >
       {icon}
       {children}
       <span
         className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
-          active ? 'bg-white/20 text-white' : 'bg-white text-gray-500'
+          active ? 'bg-white/20 text-white' : 'bg-white text-japhub-gray-medium'
         }`}
         style={active && accentColor ? { backgroundColor: accentColor } : undefined}
       >

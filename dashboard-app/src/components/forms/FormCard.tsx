@@ -122,7 +122,7 @@ export const FormCard: React.FC<FormCardProps> = ({ form }) => {
                 </span>
               )}
               {hasActivity && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent-success text-white">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-japhub-gray-dark text-white">
                   <Activity className="w-3 h-3 mr-1" />
                   {stats.todaySubmissions}
                 </span>

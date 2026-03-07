@@ -11,6 +11,7 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { AppLayout } from '../components/layout/AppLayout'
 import { useSubmissionHistory } from '../hooks/useSubmissionHistory'
 // Componentes da Fase 2
 import { SubmissionList } from '../components/submissions/SubmissionList'
@@ -33,46 +34,17 @@ import {
   FileText,
   Sparkles,
   AlertCircle,
-  ChevronLeft,
   TrendingUp
 } from 'lucide-react'
 
 const StatsCard = ({ stats }: { stats: any }) => {
   if (!stats) return null
 
-  const statsConfig = [
-    {
-      label: 'Total',
-      value: stats.total,
-      icon: ClipboardList,
-      color: '#6366f1',
-      bgColor: 'bg-primary-50',
-      textColor: 'text-primary-600'
-    },
-    {
-      label: 'Pendentes',
-      value: stats.pending,
-      icon: Clock,
-      color: '#f59e0b',
-      bgColor: 'bg-warning-50',
-      textColor: 'text-warning-600'
-    },
-    {
-      label: 'Aprovadas',
-      value: stats.approved,
-      icon: CheckCircle,
-      color: '#10b981',
-      bgColor: 'bg-success-50',
-      textColor: 'text-success-600'
-    },
-    {
-      label: 'Rejeitadas',
-      value: stats.rejected,
-      icon: XCircle,
-      color: '#ef4444',
-      bgColor: 'bg-danger-50',
-      textColor: 'text-danger-600'
-    }
+const statsConfig = [
+    { label: 'Total', value: stats.total, icon: ClipboardList, bgColor: 'bg-japhub-gray-light', textColor: 'text-japhub-gray-dark' },
+    { label: 'Pendentes', value: stats.pending, icon: Clock, bgColor: 'bg-amber-50', textColor: 'text-amber-700' },
+    { label: 'Aprovadas', value: stats.approved, icon: CheckCircle, bgColor: 'bg-emerald-50', textColor: 'text-emerald-700' },
+    { label: 'Rejeitadas', value: stats.rejected, icon: XCircle, bgColor: 'bg-red-50', textColor: 'text-red-700' },
   ]
 
   return (
@@ -80,28 +52,20 @@ const StatsCard = ({ stats }: { stats: any }) => {
       {statsConfig.map((stat, index) => {
         const Icon = stat.icon
         return (
-          <div 
+          <div
             key={stat.label}
-            className="relative bg-white rounded-2xl border border-neutral-200 p-4 sm:p-5 overflow-hidden group hover:shadow-lg transition-all duration-300 animate-fade-in"
+            className="relative bg-white/90 backdrop-blur-sm rounded-2xl border border-gray-200 p-4 sm:p-5 overflow-hidden group hover:shadow-md transition-all duration-200 animate-fade-in"
             style={{ animationDelay: `${index * 100}ms` }}
           >
-            {/* Background decoration */}
-            <div 
-              className="absolute -top-6 -right-6 w-20 h-20 rounded-full opacity-10 transition-transform group-hover:scale-150"
-              style={{ backgroundColor: stat.color }}
-            />
-            
             <div className="relative flex items-center gap-4">
-              <div 
-                className={`w-12 h-12 rounded-xl flex items-center justify-center ${stat.bgColor}`}
-              >
+              <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${stat.bgColor} border border-gray-200/50`}>
                 <Icon className={`w-6 h-6 ${stat.textColor}`} />
               </div>
               <div>
-                <div className="text-2xl sm:text-3xl font-bold text-neutral-900">
+                <div className="text-2xl sm:text-3xl font-bold text-japhub-black">
                   {stat.value}
                 </div>
-                <div className="text-sm text-neutral-500">{stat.label}</div>
+                <div className="text-sm text-japhub-gray-medium">{stat.label}</div>
               </div>
             </div>
           </div>
@@ -214,117 +178,92 @@ export const SubmissionHistory: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-neutral-50 via-white to-primary-50/30">
-      {/* Header fixo moderno */}
-      <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-neutral-200/50">
-        <div className="max-w-6xl mx-auto px-4">
-          <div className="flex items-center justify-between h-16">
-            {/* Voltar */}
-            <Link 
-              to="/" 
-              className="flex items-center gap-2 text-neutral-600 hover:text-neutral-900 transition-colors"
-            >
-              <ChevronLeft className="w-5 h-5" />
-              <span className="hidden sm:inline text-sm font-medium">Formulários</span>
-            </Link>
-            
-            {/* Título */}
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center">
-                <ClipboardList className="w-4 h-4 text-white" />
+    <AppLayout user={user}>
+      <div className="flex-1 overflow-auto">
+        <div className="relative min-h-full bg-japhub-gray-light">
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background: `
+                linear-gradient(135deg, rgba(62,63,64,0.04) 0%, transparent 45%),
+                linear-gradient(225deg, rgba(240,239,238,0.9) 0%, transparent 40%),
+                radial-gradient(ellipse 80% 50% at 80% 0%, rgba(62,63,64,0.05) 0%, transparent 50%)
+              `,
+            }}
+          />
+          <TouchGestures
+            onPullToRefresh={refreshSubmissions}
+            enablePullToRefresh={true}
+          >
+            <div className="relative p-6 lg:p-8 xl:p-10">
+              {/* Hero */}
+              <div className="mb-8">
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="w-10 h-10 rounded-xl bg-japhub-gray-dark flex items-center justify-center">
+                    <ClipboardList className="w-5 h-5 text-white" />
+                  </div>
+                  <h1 className="text-2xl sm:text-3xl font-bold text-japhub-black">
+                    Histórico de Submissões
+                  </h1>
+                </div>
+                <p className="text-japhub-gray-medium max-w-xl">
+                  Visualize e acompanhe o status de todas as suas respostas enviadas
+                </p>
               </div>
-              <span className="font-semibold text-neutral-900">Meu Histórico</span>
-            </div>
-            
-            {/* Ações */}
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setShowFilters(!showFilters)}
-                className={`p-2 rounded-lg transition-all ${
-                  showFilters 
-                    ? 'bg-primary-100 text-primary-600' 
-                    : 'text-neutral-500 hover:bg-neutral-100'
-                }`}
-                title="Filtros"
-              >
-                <Filter className="w-5 h-5" />
-              </button>
-              <button
-                onClick={refreshSubmissions}
-                disabled={isRefreshing}
-                className="p-2 rounded-lg text-neutral-500 hover:bg-neutral-100 transition-all disabled:opacity-50"
-                title="Atualizar"
-              >
-                <RefreshCw className={`w-5 h-5 ${isRefreshing ? 'animate-spin' : ''}`} />
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
 
-      <TouchGestures
-        onPullToRefresh={refreshSubmissions}
-        enablePullToRefresh={true}
-      >
-        {/* Hero Section */}
-        <div className="relative overflow-hidden">
-          <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <div className="absolute -top-24 -right-24 w-96 h-96 bg-primary-100 rounded-full blur-3xl opacity-50" />
-          </div>
-          
-          <div className="relative max-w-6xl mx-auto px-4 py-8 sm:py-12">
-            <div className="text-center mb-8">
-              <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary-100 text-primary-700 rounded-full text-sm font-medium mb-4">
-                <TrendingUp className="w-4 h-4" />
-                <span>Acompanhe suas submissões</span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-bold text-neutral-900 mb-3">
-                Histórico de Submissões
-              </h1>
-              <p className="text-neutral-600 max-w-lg mx-auto">
-                Visualize e acompanhe o status de todas as suas respostas enviadas
-              </p>
-            </div>
-            
-            {/* Stats Cards */}
-            <StatsCard stats={stats} />
-          </div>
-        </div>
+              {/* Stats Cards */}
+              <StatsCard stats={stats} />
 
-        {/* Conteúdo Principal */}
-        <div className="max-w-6xl mx-auto px-4 pb-24 sm:pb-8">
-          {/* Barra de Busca e Ordenação */}
-          <div className="bg-white rounded-2xl border border-neutral-200 p-4 mb-6 shadow-sm">
+              {/* Barra de Busca e Ordenação */}
+              <div className="bg-white/90 backdrop-blur-sm rounded-2xl border border-gray-200 p-4 mb-6 shadow-sm">
             <div className="flex flex-col sm:flex-row gap-4">
-              {/* Busca */}
               <div className="flex-1 relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-japhub-gray-medium" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => handleSearch(e.target.value)}
                   placeholder="Buscar por formulário..."
-                  className="w-full pl-12 pr-4 py-3 bg-neutral-50 border-2 border-neutral-200 rounded-xl focus:bg-white focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 outline-none transition-all"
+                  className="w-full pl-12 pr-4 py-3 bg-japhub-gray-light/50 border border-gray-200 rounded-xl focus:bg-white focus:border-japhub-gray-dark/40 focus:ring-2 focus:ring-japhub-gray-dark/10 outline-none transition-all text-japhub-black"
                 />
                 {searchQuery && (
                   <button
                     onClick={handleSearchClear}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-japhub-gray-medium hover:text-japhub-black"
                   >
                     ✕
                   </button>
                 )}
               </div>
-              
-              {/* Ordenação */}
-              <div className="sm:w-56">
-                <SortOptions
-                  currentSort={sortOption}
-                  onSortChange={handleSortChange}
-                  variant="dropdown"
-                  size="md"
-                  showLabel={true}
-                />
+              <div className="flex items-center gap-2 sm:w-auto">
+                <button
+                  onClick={() => setShowFilters(!showFilters)}
+                  className={`p-2.5 rounded-xl transition-all ${
+                    showFilters
+                      ? 'bg-japhub-gray-dark text-white'
+                      : 'text-japhub-gray-medium hover:bg-japhub-gray-light border border-gray-200'
+                  }`}
+                  title="Filtros"
+                >
+                  <Filter className="w-5 h-5" />
+                </button>
+                <button
+                  onClick={refreshSubmissions}
+                  disabled={isRefreshing}
+                  className="p-2.5 rounded-xl text-japhub-gray-medium hover:bg-japhub-gray-light border border-gray-200 transition-all disabled:opacity-50"
+                  title="Atualizar"
+                >
+                  <RefreshCw className={`w-5 h-5 ${isRefreshing ? 'animate-spin' : ''}`} />
+                </button>
+                <div className="sm:w-44">
+                  <SortOptions
+                    currentSort={sortOption}
+                    onSortChange={handleSortChange}
+                    variant="dropdown"
+                    size="md"
+                    showLabel={true}
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -377,10 +316,10 @@ export const SubmissionHistory: React.FC = () => {
             <div className="flex justify-center py-16">
               <div className="text-center">
                 <div className="relative">
-                  <div className="w-16 h-16 border-4 border-primary-200 rounded-full animate-spin border-t-primary-600 mx-auto" />
-                  <Sparkles className="w-6 h-6 text-primary-600 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+                  <div className="w-16 h-16 border-4 border-japhub-gray-light rounded-full animate-spin border-t-japhub-gray-dark mx-auto" />
+                  <Sparkles className="w-6 h-6 text-japhub-gray-dark absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
                 </div>
-                <p className="text-neutral-600 mt-4 font-medium">Carregando submissões...</p>
+                <p className="text-japhub-gray-medium mt-4 font-medium">Carregando submissões...</p>
               </div>
             </div>
           )}
@@ -456,13 +395,16 @@ export const SubmissionHistory: React.FC = () => {
           {/* Loading More */}
           {isLoadingMore && (
             <div className="flex justify-center py-6">
-              <div className="flex items-center gap-3 text-neutral-600">
-                <div className="w-5 h-5 border-2 border-primary-200 rounded-full animate-spin border-t-primary-600" />
+              <div className="flex items-center gap-3 text-japhub-gray-medium">
+                <div className="w-5 h-5 border-2 border-japhub-gray-dark/30 rounded-full animate-spin border-t-japhub-gray-dark" />
                 <span className="text-sm font-medium">Carregando mais...</span>
               </div>
             </div>
           )}
+            </div>
+          </TouchGestures>
         </div>
+      </div>
 
         {/* Modal de Detalhes */}
         {showDetails && selectedSubmission && (
@@ -491,8 +433,7 @@ export const SubmissionHistory: React.FC = () => {
           isFiltering={showFilters}
           isRefreshing={isRefreshing}
         />
-      </TouchGestures>
-    </div>
+    </AppLayout>
   )
 }
 

@@ -11,7 +11,8 @@
   
   body {
     background-color: #F0EFEE;
-    @apply text-japhub-black font-sans antialiased;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    @apply text-japhub-black antialiased font-sans;
     font-feature-settings: "rlig" 1, "calt" 1;
     -webkit-overflow-scrolling: touch;
     overflow-x: hidden;
@@ -24,13 +25,13 @@
   }
   
   ::selection {
-    background-color: #d1d1d1;
-    color: #000000;
+    background-color: #3E3F40;
+    color: #FFFFFF;
   }
   
   ::-moz-selection {
-    background-color: #d1d1d1;
-    color: #000000;
+    background-color: #3E3F40;
+    color: #FFFFFF;
   }
 }
 

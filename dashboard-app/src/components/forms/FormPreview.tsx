@@ -33,17 +33,17 @@ export const FormPreview: React.FC<FormPreviewProps> = ({
       {/* Preview Header */}
       <div className="mb-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-semibold text-gray-900">
+          <h2 className="text-xl font-semibold text-japhub-black">
             Visualização do Formulário
           </h2>
           
-          <div className="flex bg-gray-100 rounded-lg p-1">
+          <div className="flex bg-japhub-gray-light rounded-lg p-1">
             <button
               onClick={() => setViewMode('desktop')}
               className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
                 viewMode === 'desktop'
-                  ? 'bg-white text-gray-900 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
+                  ? 'bg-white text-japhub-black shadow-sm'
+                  : 'text-japhub-gray-medium hover:text-japhub-gray-dark'
               }`}
             >
               <Monitor className="h-4 w-4 mr-2 inline" />
@@ -53,8 +53,8 @@ export const FormPreview: React.FC<FormPreviewProps> = ({
               onClick={() => setViewMode('mobile')}
               className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
                 viewMode === 'mobile'
-                  ? 'bg-white text-gray-900 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
+                  ? 'bg-white text-japhub-black shadow-sm'
+                  : 'text-japhub-gray-medium hover:text-japhub-gray-dark'
               }`}
             >
               <Smartphone className="h-4 w-4 mr-2 inline" />
@@ -63,14 +63,14 @@ export const FormPreview: React.FC<FormPreviewProps> = ({
           </div>
         </div>
         
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+        <div className="bg-blue-50 border border-gray-200 rounded-lg p-4">
           <div className="flex items-start">
             <Eye className="h-5 w-5 text-blue-500 mr-3 mt-0.5" />
             <div>
               <h3 className="text-sm font-medium text-blue-900">
                 Modo de Visualização
               </h3>
-              <p className="text-sm text-blue-700 mt-1">
+              <p className="text-sm text-japhub-gray-dark mt-1">
                 Esta é uma prévia de como o formulário aparecerá para os usuários. 
                 Você pode testar todos os campos e funcionalidades.
               </p>
@@ -84,22 +84,22 @@ export const FormPreview: React.FC<FormPreviewProps> = ({
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Form Header */}
           <div className="bg-white rounded-lg border border-gray-200 p-6">
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">
+            <h1 className="text-2xl font-bold text-japhub-black mb-2">
               {title || 'Título do Formulário'}
             </h1>
-            <p className="text-gray-600">
+            <p className="text-japhub-gray-medium">
               {description || 'Descrição do formulário'}
             </p>
           </div>
 
           {/* Form Fields */}
           {fields.length === 0 ? (
-            <div className="bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg p-12 text-center">
+            <div className="bg-japhub-gray-light border-2 border-dashed border-gray-200 rounded-lg p-12 text-center">
               <Eye className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <h3 className="text-lg font-medium text-japhub-black mb-2">
                 Nenhum campo para visualizar
               </h3>
-              <p className="text-gray-500">
+              <p className="text-japhub-gray-medium">
                 Adicione campos no modo de construção para vê-los aqui
               </p>
             </div>
@@ -121,7 +121,7 @@ export const FormPreview: React.FC<FormPreviewProps> = ({
           {visibleFields.length > 0 && (
             <div className="bg-white rounded-lg border border-gray-200 p-6">
               <div className="flex items-center justify-between">
-                <div className="text-sm text-gray-500">
+                <div className="text-sm text-japhub-gray-medium">
                   {visibleFields.length} campo{visibleFields.length !== 1 ? 's' : ''}
                 </div>
                 <button
@@ -138,11 +138,11 @@ export const FormPreview: React.FC<FormPreviewProps> = ({
 
       {/* Form Data Debug */}
       {visibleFields.length > 0 && (
-        <div className="mt-8 bg-gray-50 rounded-lg p-4">
-          <h4 className="text-sm font-medium text-gray-900 mb-2">
+        <div className="mt-8 bg-japhub-gray-light rounded-lg p-4">
+          <h4 className="text-sm font-medium text-japhub-black mb-2">
             Campos Visíveis (Debug)
           </h4>
-          <pre className="text-xs text-gray-600 overflow-auto">
+          <pre className="text-xs text-japhub-gray-medium overflow-auto">
             {JSON.stringify(visibleFields.map((f: FormField) => ({ id: f.id, label: f.label, type: f.type })), null, 2)}
           </pre>
         </div>

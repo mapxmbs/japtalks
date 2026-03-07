@@ -97,7 +97,7 @@ const ActionMenu: React.FC<ActionMenuProps> = ({
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen(v => !v)}
-        className="p-2 rounded-xl border-2 border-gray-200 bg-white text-japhub-gray-medium hover:border-gray-300 hover:text-japhub-black transition-all duration-150"
+        className="p-2 rounded-xl border-2 border-gray-200 bg-white text-japhub-gray-medium hover:border-gray-200 hover:text-japhub-black transition-all duration-150"
         aria-label="Mais ações"
       >
         <MoreVertical className="w-4 h-4" />
@@ -117,7 +117,7 @@ const ActionMenu: React.FC<ActionMenuProps> = ({
               <button
                 onClick={() => { onPreview(); close(); }}
                 disabled={!hasFields}
-                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-japhub-gray-dark hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 <ExternalLink className="w-4 h-4" />
                 <span>Visualizar formulário</span>
@@ -127,7 +127,7 @@ const ActionMenu: React.FC<ActionMenuProps> = ({
               <button
                 onClick={() => { onCopyLink(); close(); }}
                 disabled={!hasFields || !form.isPublished}
-                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-japhub-gray-dark hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 <LinkIcon className="w-4 h-4" />
                 <span>Copiar link público</span>
@@ -136,13 +136,13 @@ const ActionMenu: React.FC<ActionMenuProps> = ({
               {/* Duplicar */}
               <button
                 onClick={() => { onDuplicate(); close(); }}
-                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-japhub-gray-dark hover:bg-gray-50 transition-colors"
+                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light transition-colors"
               >
                 <Copy className="w-4 h-4" />
                 <span>Duplicar formulário</span>
               </button>
 
-              <div className="h-px bg-gray-100 my-1" />
+              <div className="h-px bg-japhub-gray-light my-1" />
 
               {/* Publicar / Despublicar */}
               {form.isPublished ? (
@@ -164,7 +164,7 @@ const ActionMenu: React.FC<ActionMenuProps> = ({
                 </button>
               )}
 
-              <div className="h-px bg-gray-100 my-1" />
+              <div className="h-px bg-japhub-gray-light my-1" />
 
               {/* Excluir */}
               <button
@@ -200,7 +200,7 @@ const SortButton: React.FC<SortButtonProps> = ({ label, sortKey, currentKey, cur
       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
         active
           ? 'bg-japhub-gray-dark text-white'
-          : 'text-japhub-gray-dark hover:bg-gray-100 border border-gray-200'
+          : 'text-japhub-gray-dark hover:bg-japhub-gray-light border border-gray-200'
       }`}
     >
       <Icon className="w-3.5 h-3.5" />
@@ -627,7 +627,7 @@ export const ManageForms: React.FC = () => {
                       {isLoading ? (
                         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
                           {Array.from({ length: 4 }).map((_, i) => (
-                            <div key={i} className="h-28 bg-gray-100 rounded-2xl animate-pulse" />
+                            <div key={i} className="h-28 bg-japhub-gray-light rounded-2xl animate-pulse" />
                           ))}
                         </div>
                       ) : (
@@ -656,7 +656,7 @@ export const ManageForms: React.FC = () => {
                       {searchInput && (
                         <button
                           onClick={() => setSearchInput('')}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-japhub-gray-medium transition-colors"
                         >
                           <X className="w-4 h-4" />
                         </button>
@@ -668,7 +668,7 @@ export const ManageForms: React.FC = () => {
                       {/* Status + Setor */}
                       <div className="flex items-center gap-2 flex-wrap">
                         {/* Status tabs */}
-                        <div className="flex items-center gap-1 p-1 bg-gray-50 rounded-xl border border-gray-200">
+                        <div className="flex items-center gap-1 p-1 bg-japhub-gray-light rounded-xl border border-gray-200">
                           {([
                             { key: 'all' as StatusFilter, label: 'Todos', count: totalForms },
                             { key: 'published' as StatusFilter, label: 'Publicados', count: publishedCount },
@@ -680,12 +680,12 @@ export const ManageForms: React.FC = () => {
                               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold transition-all duration-150 ${
                                 statusFilter === tab.key
                                   ? 'bg-japhub-gray-dark text-white shadow-sm'
-                                  : 'text-japhub-gray-dark hover:bg-gray-100'
+                                  : 'text-japhub-gray-dark hover:bg-japhub-gray-light'
                               }`}
                             >
                               <span>{tab.label}</span>
                               <span className={`text-xs px-1.5 py-0.5 rounded-full font-bold ${
-                                statusFilter === tab.key ? 'bg-white/20 text-white' : 'bg-gray-200 text-gray-600'
+                                statusFilter === tab.key ? 'bg-white/20 text-white' : 'bg-gray-200 text-japhub-gray-medium'
                               }`}>
                                 {tab.count}
                               </span>
@@ -714,18 +714,18 @@ export const ManageForms: React.FC = () => {
 
                       {/* Right controls */}
                       <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-0.5 p-1 bg-gray-50 rounded-xl border border-gray-200">
+                        <div className="flex items-center gap-0.5 p-1 bg-japhub-gray-light rounded-xl border border-gray-200">
                           <button
                             onClick={() => setViewMode('list')}
                             title="Lista"
-                            className={`p-2 rounded-lg transition-all duration-150 ${viewMode === 'list' ? 'bg-japhub-gray-dark text-white shadow-sm' : 'text-japhub-gray-medium hover:bg-gray-100'}`}
+                            className={`p-2 rounded-lg transition-all duration-150 ${viewMode === 'list' ? 'bg-japhub-gray-dark text-white shadow-sm' : 'text-japhub-gray-medium hover:bg-japhub-gray-light'}`}
                           >
                             <List className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => setViewMode('grid')}
                             title="Grade"
-                            className={`p-2 rounded-lg transition-all duration-150 ${viewMode === 'grid' ? 'bg-japhub-gray-dark text-white shadow-sm' : 'text-japhub-gray-medium hover:bg-gray-100'}`}
+                            className={`p-2 rounded-lg transition-all duration-150 ${viewMode === 'grid' ? 'bg-japhub-gray-dark text-white shadow-sm' : 'text-japhub-gray-medium hover:bg-japhub-gray-light'}`}
                           >
                             <Grid3X3 className="w-4 h-4" />
                           </button>
@@ -825,9 +825,9 @@ const EmptyFormsState: React.FC = () => (
   <motion.div
     initial={{ opacity: 0, y: 16 }}
     animate={{ opacity: 1, y: 0 }}
-    className="bg-white rounded-2xl border-2 border-dashed border-gray-300 p-16 text-center"
+    className="bg-white rounded-2xl border-2 border-dashed border-gray-200 p-16 text-center"
   >
-    <div className="w-20 h-20 mx-auto mb-6 bg-gray-50 rounded-2xl flex items-center justify-center border-2 border-gray-200">
+    <div className="w-20 h-20 mx-auto mb-6 bg-japhub-gray-light rounded-2xl flex items-center justify-center border-2 border-gray-200">
       <FileText className="w-10 h-10 text-gray-300" />
     </div>
     <h3 className="text-xl font-bold text-japhub-black mb-2">Nenhum formulário criado</h3>
@@ -847,7 +847,7 @@ const NoResultsState: React.FC<{ onClear: () => void }> = ({ onClear }) => (
     animate={{ opacity: 1, y: 0 }}
     className="bg-white rounded-2xl border-2 border-gray-200 p-16 text-center shadow-sm"
   >
-    <div className="w-20 h-20 mx-auto mb-6 bg-gray-50 rounded-2xl flex items-center justify-center border-2 border-gray-200">
+    <div className="w-20 h-20 mx-auto mb-6 bg-japhub-gray-light rounded-2xl flex items-center justify-center border-2 border-gray-200">
       <Search className="w-10 h-10 text-gray-300" />
     </div>
     <h3 className="text-xl font-bold text-japhub-black mb-2">Nenhum resultado encontrado</h3>
@@ -895,7 +895,7 @@ const ListView: React.FC<ViewProps> = ({
           className={`group bg-white rounded-2xl border-2 transition-all duration-200 ${
             isSelected
               ? 'border-japhub-gray-dark shadow-md'
-              : 'border-gray-200 hover:border-gray-300 hover:shadow-md'
+              : 'border-gray-200 hover:border-gray-200 hover:shadow-md'
           }`}
         >
           <div className="p-5 flex items-center gap-4">
@@ -904,14 +904,14 @@ const ListView: React.FC<ViewProps> = ({
               type="checkbox"
               checked={isSelected}
               onChange={() => onToggleSelect(form.id)}
-              className="w-4 h-4 rounded border-gray-300 text-japhub-gray-dark cursor-pointer flex-shrink-0"
+              className="w-4 h-4 rounded border-gray-200 text-japhub-gray-dark cursor-pointer flex-shrink-0"
             />
 
             {/* Icon */}
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
               form.isPublished ? 'bg-japhub-gray-dark' : 'bg-gray-200'
             }`}>
-              <FileText className={`w-5 h-5 ${form.isPublished ? 'text-white' : 'text-gray-500'}`} />
+              <FileText className={`w-5 h-5 ${form.isPublished ? 'text-white' : 'text-japhub-gray-medium'}`} />
             </div>
 
             {/* Title & badges */}
@@ -967,19 +967,19 @@ const ListView: React.FC<ViewProps> = ({
             <div className="flex items-center gap-2 flex-shrink-0">
               <button
                 onClick={() => navigate(`/forms/${form.id}/inbox`)}
-                className="relative flex items-center gap-1.5 px-3.5 py-2 rounded-xl border-2 border-gray-200 bg-white text-japhub-gray-dark hover:border-blue-300 hover:text-blue-600 hover:bg-blue-50 transition-all duration-150 text-xs font-bold"
+                className="relative flex items-center gap-1.5 px-3.5 py-2 rounded-xl border-2 border-gray-200 bg-white text-japhub-gray-dark hover:border-blue-300 hover:text-japhub-gray-dark hover:bg-japhub-gray-light transition-all duration-150 text-xs font-bold"
               >
                 <Inbox className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Inbox</span>
                 {stats.unread > 0 && (
-                  <span className="absolute -top-2 -right-2 min-w-[18px] h-[18px] bg-blue-500 text-white rounded-full text-[10px] font-black flex items-center justify-center border-2 border-white px-1">
+                  <span className="absolute -top-2 -right-2 min-w-[18px] h-[18px] bg-japhub-gray-dark text-white rounded-full text-[10px] font-black flex items-center justify-center border-2 border-white px-1">
                     {stats.unread > 99 ? '99+' : stats.unread}
                   </span>
                 )}
               </button>
               <button
                 onClick={() => navigate(`/forms/${form.id}/table`)}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border-2 border-gray-200 bg-white text-japhub-gray-dark hover:border-gray-400 hover:bg-gray-50 transition-all duration-150 text-xs font-bold"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border-2 border-gray-200 bg-white text-japhub-gray-dark hover:border-gray-400 hover:bg-japhub-gray-light transition-all duration-150 text-xs font-bold"
               >
                 <Table className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Tabela</span>
@@ -1025,7 +1025,7 @@ const GridView: React.FC<ViewProps> = ({
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: idx * 0.04, duration: 0.22 }}
-          className="bg-white rounded-2xl border-2 border-gray-200 hover:border-gray-300 hover:shadow-lg transition-all duration-200 flex flex-col overflow-hidden"
+          className="bg-white rounded-2xl border-2 border-gray-200 hover:border-gray-200 hover:shadow-lg transition-all duration-200 flex flex-col overflow-hidden"
         >
           <div className={`h-1.5 ${form.isPublished ? 'bg-gradient-to-r from-emerald-400 to-emerald-600' : 'bg-gray-200'}`} />
 
@@ -1033,8 +1033,8 @@ const GridView: React.FC<ViewProps> = ({
             {/* Title row */}
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 flex-1 min-w-0">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${form.isPublished ? 'bg-japhub-gray-dark' : 'bg-gray-100'}`}>
-                  <FileText className={`w-5 h-5 ${form.isPublished ? 'text-white' : 'text-gray-500'}`} />
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${form.isPublished ? 'bg-japhub-gray-dark' : 'bg-japhub-gray-light'}`}>
+                  <FileText className={`w-5 h-5 ${form.isPublished ? 'text-white' : 'text-japhub-gray-medium'}`} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="font-bold text-japhub-black text-sm leading-tight line-clamp-2">{form.title}</h3>
@@ -1103,18 +1103,18 @@ const GridView: React.FC<ViewProps> = ({
               </button>
               <button
                 onClick={() => navigate(`/forms/${form.id}/inbox`)}
-                className="relative flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border-2 border-gray-200 bg-white text-japhub-gray-dark hover:border-blue-300 hover:text-blue-600 hover:bg-blue-50 transition-all duration-150 text-xs font-bold"
+                className="relative flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border-2 border-gray-200 bg-white text-japhub-gray-dark hover:border-blue-300 hover:text-japhub-gray-dark hover:bg-japhub-gray-light transition-all duration-150 text-xs font-bold"
               >
                 <Inbox className="w-3.5 h-3.5" /> Inbox
                 {stats.unread > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] bg-blue-500 text-white rounded-full text-[9px] font-black flex items-center justify-center border border-white px-1">
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] bg-japhub-gray-dark text-white rounded-full text-[9px] font-black flex items-center justify-center border border-white px-1">
                     {stats.unread > 99 ? '99+' : stats.unread}
                   </span>
                 )}
               </button>
               <button
                 onClick={() => navigate(`/forms/${form.id}/table`)}
-                className="col-span-2 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border-2 border-gray-200 bg-white text-japhub-gray-dark hover:border-gray-400 hover:bg-gray-50 transition-all duration-150 text-xs font-bold"
+                className="col-span-2 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border-2 border-gray-200 bg-white text-japhub-gray-dark hover:border-gray-400 hover:bg-japhub-gray-light transition-all duration-150 text-xs font-bold"
               >
                 <Table className="w-3.5 h-3.5" /> Ver tabela de respostas
               </button>

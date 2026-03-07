@@ -98,8 +98,8 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-2">
-          <Search className="w-5 h-5 text-gray-600" />
-          <h3 className="text-lg font-medium text-gray-900">
+          <Search className="w-5 h-5 text-japhub-gray-medium" />
+          <h3 className="text-lg font-medium text-japhub-black">
             Busca Avançada
           </h3>
           {hasActiveFilters && (
@@ -232,7 +232,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
 
       {/* Filtros rápidos */}
       <div className="flex items-center space-x-2">
-        <span className="text-sm text-gray-600">Filtros rápidos:</span>
+        <span className="text-sm text-japhub-gray-medium">Filtros rápidos:</span>
         {quickFilters.map((filter, index) => (
           <button
             key={index}

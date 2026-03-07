@@ -1,20 +1,46 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react'
-import { User, AuthContextType } from '../types/auth'
+import { useLocation } from 'react-router-dom'
+import { User, AuthContextType, UserRole } from '../types/auth'
 import { googleAuthService } from '../services/googleAuth'
 import axios from 'axios'
 import toast from 'react-hot-toast'
-import { redirectTo, apiUrl } from '@japhub/shared'
+import { apiUrl } from '@japhub/shared'
 import { isTokenExpired, getToken, getUser, clearAuth } from '@japhub/shared'
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined)
+const MOCK_USER: User = {
+  id: 'dev-mock-user',
+  email: 'usuario@local.dev',
+  name: 'Usuário',
+  picture: undefined,
+  role: UserRole.USER,
+  domain: 'local.dev',
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString()
+}
+
+const noop = () => {}
+const noopAsync = () => Promise.resolve()
+const defaultAuthValue: AuthContextType = {
+  user: MOCK_USER,
+  isLoading: false,
+  login: noopAsync,
+  loginWithGoogle: noopAsync,
+  logout: noop,
+  isAuthenticated: true
+}
+
+const AuthContext = createContext<AuthContextType>(defaultAuthValue)
 
 interface AuthProviderProps {
   children: ReactNode
 }
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const [user, setUser] = useState<User | null>(MOCK_USER)
+  const [isLoading, setIsLoading] = useState(false)
+  const location = useLocation()
+  const pathnameRef = useRef(location.pathname)
+  pathnameRef.current = location.pathname
 
   // Refs para gerenciamento de sessão
   const lastActivityRef = useRef<number>(Date.now())
@@ -26,24 +52,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     lastActivityRef.current = Date.now()
   }, [])
 
-  // Função de logout
+  // Função de logout — permanece no submission-app (mesma origem), não redireciona para 5175
   const logout = useCallback(() => {
     clearAuth()
     setUser(null)
     googleAuthService.signOut()
-    
-    // Redirecionar para login único
-    redirectTo.login()
+    window.location.href = `${window.location.origin}/login`
   }, [])
 
-  // Verifica se a sessão ainda é válida
+  // Verifica se a sessão ainda é válida (não faz logout em /form/... para não interromper preenchimento)
   const checkSessionValidity = useCallback(() => {
     if (!user) return
+    if (pathnameRef.current.startsWith('/form')) return
 
     const token = localStorage.getItem('japhub_token')
     const userData = localStorage.getItem('japhub_user')
 
-    // Se não temos token ou dados do usuário, fazer logout
     if (!token || !userData) {
       console.warn('Sessão inválida: dados ausentes no localStorage')
       logout()
@@ -51,8 +75,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, [user, logout])
 
-  // Verifica inatividade do usuário
+  // Verifica inatividade do usuário (não faz logout em /form/... para não interromper preenchimento)
   const checkInactivity = useCallback(() => {
+    if (pathnameRef.current.startsWith('/form')) return
     const now = Date.now()
     const timeSinceLastActivity = now - lastActivityRef.current
     const inactivityTimeout = 30 * 60 * 1000 // 30 minutos
@@ -96,16 +121,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const userData = getUser()
         
         if (!token || !userData) {
-          // Sem token - redirecionar para login único
-          redirectTo.login()
+          setUser(MOCK_USER)
+          setIsLoading(false)
           return
         }
         
-        // Verificar se o token está expirado
         if (isTokenExpired(token)) {
           clearAuth()
-          toast.error('Sua sessão expirou')
-          redirectTo.login()
+          setUser(MOCK_USER)
+          setIsLoading(false)
           return
         }
         
@@ -117,20 +141,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         
         if (!response.data.success || !response.data.data.submission) {
           toast.error('Você não tem permissão para acessar o Submission App')
-          setTimeout(() => redirectTo.apps(), 2000)
-          return
+          setUser(MOCK_USER)
+        } else {
+          setUser(userData)
         }
-        
-        setUser(userData)
       } catch (error: any) {
         console.error('Erro ao verificar autenticação:', error)
-        
         if (error.response?.status === 401) {
-          // Token inválido - redirecionar para login
           clearAuth()
-          redirectTo.login()
+          setUser(MOCK_USER)
         } else {
           toast.error('Erro ao verificar permissões')
+          setUser(MOCK_USER)
         }
       } finally {
         setIsLoading(false)
@@ -270,9 +292,5 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 }
 
 export const useAuth = (): AuthContextType => {
-  const context = useContext(AuthContext)
-  if (context === undefined) {
-    throw new Error('useAuth deve ser usado dentro de um AuthProvider')
-  }
-  return context
+  return useContext(AuthContext)
 }

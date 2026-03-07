@@ -24,7 +24,7 @@ interface SubmissionDetailsProps {
 }
 
 const AVATAR_COLORS = [
-  'bg-blue-500', 'bg-purple-500', 'bg-pink-500', 'bg-emerald-500',
+  'bg-japhub-gray-dark', 'bg-purple-500', 'bg-pink-500', 'bg-emerald-500',
   'bg-amber-500', 'bg-indigo-500', 'bg-rose-500', 'bg-teal-500',
 ]
 
@@ -104,7 +104,7 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
             {showBackButton && (
               <button
                 onClick={onBack}
-                className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition-colors lg:hidden"
+                className="flex items-center gap-1.5 text-sm text-japhub-gray-medium hover:text-japhub-black transition-colors lg:hidden"
               >
                 <ArrowLeft className="w-4 h-4" />
                 Voltar
@@ -140,11 +140,11 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
               {getInitials(userName)}
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-base font-semibold text-gray-900 leading-snug">{userName}</h2>
+              <h2 className="text-base font-semibold text-japhub-black leading-snug">{userName}</h2>
               <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                {userEmail && <span className="text-xs text-gray-500">{userEmail}</span>}
+                {userEmail && <span className="text-xs text-japhub-gray-medium">{userEmail}</span>}
                 <span className="text-xs text-gray-400">·</span>
-                <span className="text-xs text-gray-500">{formTitle}</span>
+                <span className="text-xs text-japhub-gray-medium">{formTitle}</span>
                 <span className="text-xs text-gray-400">·</span>
                 <span className="text-xs text-gray-400">
                   {formatDate(submission.submittedAt || submission.createdAt, {
@@ -171,20 +171,20 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
               <div className="bg-white rounded-xl border border-gray-200 overflow-hidden divide-y divide-gray-100">
                 {dataFields.map(({ fieldId, label, value, fieldType }) => (
                   <div key={fieldId} className="px-4 py-3 flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4">
-                    <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide sm:w-44 sm:flex-shrink-0 sm:pt-0.5">
+                    <label className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide sm:w-44 sm:flex-shrink-0 sm:pt-0.5">
                       {label}
                     </label>
                     <div className="flex-1 min-w-0">
                       {isTagField(label) ? (
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-japhub-gray-dark border border-blue-100">
                           {String(value).toUpperCase()}
                         </span>
                       ) : (label.toLowerCase().includes('data') || label.toLowerCase().includes('date')) && isDateValue(value) ? (
-                        <p className="text-sm text-gray-900">
+                        <p className="text-sm text-japhub-black">
                           {formatDate(String(value), { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                         </p>
                       ) : (
-                        <p className="text-sm text-gray-900 whitespace-pre-wrap leading-relaxed break-words">
+                        <p className="text-sm text-japhub-black whitespace-pre-wrap leading-relaxed break-words">
                           {String(value)}
                         </p>
                       )}
@@ -216,7 +216,7 @@ function SectionHeader({ icon, title }: { icon: React.ReactNode; title: string }
   return (
     <div className="flex items-center gap-2 mb-3">
       <span className="text-gray-400">{icon}</span>
-      <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{title}</h3>
+      <h3 className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">{title}</h3>
     </div>
   )
 }
@@ -308,8 +308,8 @@ function ReviewSection({ submission }: { submission: FormSubmission }) {
               {getInitials(reviewer.name || 'Revisor')}
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-medium text-gray-900">{reviewer.name}</p>
-              {reviewer.email && <p className="text-xs text-gray-500">{reviewer.email}</p>}
+              <p className="text-sm font-medium text-japhub-black">{reviewer.name}</p>
+              {reviewer.email && <p className="text-xs text-japhub-gray-medium">{reviewer.email}</p>}
             </div>
             <span className={`ml-auto text-xs font-semibold px-2 py-0.5 rounded-full ${
               submission.status === 'approved' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
@@ -321,13 +321,13 @@ function ReviewSection({ submission }: { submission: FormSubmission }) {
 
         {reviewDate && (
           <div className="bg-white rounded-xl px-4 py-3 border border-gray-200">
-            <div className="flex items-center gap-2 text-xs text-gray-500 mb-1">
+            <div className="flex items-center gap-2 text-xs text-japhub-gray-medium mb-1">
               <Calendar className="w-3 h-3" />
               <span className="font-semibold uppercase tracking-wide">
                 {submission.status === 'approved' ? 'Aprovado em' : 'Rejeitado em'}
               </span>
             </div>
-            <p className="text-sm text-gray-900">
+            <p className="text-sm text-japhub-black">
               {formatDate(reviewDate, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
             </p>
           </div>
@@ -335,11 +335,11 @@ function ReviewSection({ submission }: { submission: FormSubmission }) {
 
         {(submission.comments || submission.reviewNotes) && (
           <div className="bg-white rounded-xl px-4 py-3 border border-gray-200">
-            <div className="flex items-center gap-2 text-xs text-gray-500 mb-1.5">
+            <div className="flex items-center gap-2 text-xs text-japhub-gray-medium mb-1.5">
               <MessageSquare className="w-3 h-3" />
               <span className="font-semibold uppercase tracking-wide">Observação</span>
             </div>
-            <p className="text-sm text-gray-900 whitespace-pre-wrap leading-relaxed">
+            <p className="text-sm text-japhub-black whitespace-pre-wrap leading-relaxed">
               {submission.comments || submission.reviewNotes}
             </p>
           </div>
@@ -371,7 +371,7 @@ function ApprovalTimeline({ history }: { history: ApprovalHistoryEntry[] }) {
             </div>
             <div className="flex-1 min-w-0 pt-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-medium text-gray-900">{entry.userName}</span>
+                <span className="text-sm font-medium text-japhub-black">{entry.userName}</span>
                 <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
                   entry.action === 'approved' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
                 }`}>
@@ -382,7 +382,7 @@ function ApprovalTimeline({ history }: { history: ApprovalHistoryEntry[] }) {
                 )}
               </div>
               {entry.comments && (
-                <p className="text-xs text-gray-600 mt-0.5 leading-relaxed">{entry.comments}</p>
+                <p className="text-xs text-japhub-gray-medium mt-0.5 leading-relaxed">{entry.comments}</p>
               )}
               <p className="text-[10px] text-gray-400 mt-0.5">
                 {formatDate(entry.timestamp, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}

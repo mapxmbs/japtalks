@@ -146,8 +146,8 @@ export const Dropdown: React.FC<DropdownProps> = ({
                     className={`
                       w-full flex items-center justify-between px-4 py-2 text-sm transition-colors
                       ${isSelected 
-                        ? 'bg-blue-50 text-blue-700 font-medium' 
-                        : 'text-gray-700 hover:bg-gray-50'
+                        ? 'bg-blue-50 text-japhub-gray-dark font-medium' 
+                        : 'text-japhub-gray-dark hover:bg-japhub-gray-light'
                       }
                       ${option.disabled 
                         ? 'opacity-50 cursor-not-allowed' 

@@ -37,8 +37,8 @@ import { useTableViews } from '../components/table-v2/hooks/useTableViews'
 
 const ROLE_BADGE: Record<string, { label: string; cls: string }> = {
   admin: { label: 'Admin', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-  editor: { label: 'Editor', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
-  viewer: { label: 'Leitura', cls: 'bg-gray-50 text-gray-600 border-gray-200' },
+  editor: { label: 'Editor', cls: 'bg-blue-50 text-japhub-gray-dark border-gray-200' },
+  viewer: { label: 'Leitura', cls: 'bg-japhub-gray-light text-japhub-gray-medium border-gray-200' },
 }
 
 export const FormTableV2Page: React.FC = () => {
@@ -576,12 +576,12 @@ export const FormTableV2Page: React.FC = () => {
             <div className="w-16 h-16 rounded-2xl bg-white shadow-lg shadow-gray-200/50 flex items-center justify-center">
               <Table2 className="w-8 h-8 text-blue-500" />
             </div>
-            <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center shadow-sm">
+            <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-japhub-gray-dark flex items-center justify-center shadow-sm">
               <Loader2 className="w-4 h-4 text-white animate-spin" />
             </div>
           </div>
           <div className="text-center">
-            <p className="text-sm font-medium text-gray-700">Carregando tabela...</p>
+            <p className="text-sm font-medium text-japhub-gray-dark">Carregando tabela...</p>
             <p className="text-[12px] text-gray-400 mt-1">Buscando dados e permissões</p>
           </div>
         </div>
@@ -596,19 +596,19 @@ export const FormTableV2Page: React.FC = () => {
           <div className="w-16 h-16 rounded-2xl bg-red-50 flex items-center justify-center mx-auto mb-5">
             <AlertTriangle className="w-8 h-8 text-red-500" />
           </div>
-          <h2 className="text-lg font-semibold text-gray-900 mb-2">Erro ao carregar</h2>
-          <p className="text-sm text-gray-500 mb-6">{error}</p>
+          <h2 className="text-lg font-semibold text-japhub-black mb-2">Erro ao carregar</h2>
+          <p className="text-sm text-japhub-gray-medium mb-6">{error}</p>
           <div className="flex items-center justify-center gap-3">
             <button
               onClick={handleNavForms}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-japhub-gray-dark bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               Voltar
             </button>
             <button
               onClick={loadData}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm shadow-blue-200"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-japhub-gray-dark rounded-lg hover:bg-black transition-colors shadow-sm shadow-blue-200"
             >
               <RefreshCw className="w-4 h-4" />
               Tentar novamente
@@ -624,7 +624,7 @@ export const FormTableV2Page: React.FC = () => {
   // ============================================================================
 
   return (
-    <div className="h-screen flex flex-col bg-gray-100 overflow-hidden">
+    <div className="h-screen flex flex-col bg-japhub-gray-light overflow-hidden">
       {/* Unified toolbar (header + tools) */}
       <GridToolbar
         title={meta?.title || 'Tabela'}

@@ -32,8 +32,8 @@ interface ShareModalProps {
 }
 
 const ROLE_LABELS: Record<string, { label: string; icon: React.ReactNode; color: string; bg: string }> = {
-  viewer: { label: 'Leitura', icon: <Eye className="w-3 h-3" />, color: 'text-gray-600', bg: 'bg-gray-100' },
-  editor: { label: 'Edição', icon: <Edit2 className="w-3 h-3" />, color: 'text-blue-700', bg: 'bg-blue-50' },
+  viewer: { label: 'Leitura', icon: <Eye className="w-3 h-3" />, color: 'text-japhub-gray-medium', bg: 'bg-japhub-gray-light' },
+  editor: { label: 'Edição', icon: <Edit2 className="w-3 h-3" />, color: 'text-japhub-gray-dark', bg: 'bg-blue-50' },
   admin: { label: 'Admin', icon: <Crown className="w-3 h-3" />, color: 'text-amber-700', bg: 'bg-amber-50' },
 }
 
@@ -186,12 +186,12 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
               <Shield className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-gray-900">Compartilhar tabela</h2>
+              <h2 className="text-base font-semibold text-japhub-black">Compartilhar tabela</h2>
               <p className="text-[12px] text-gray-400">Gerencie links e permissões de acesso</p>
             </div>
           </div>
           <button
-            className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+            className="p-2 rounded-lg hover:bg-japhub-gray-light text-gray-400 hover:text-japhub-gray-medium transition-colors"
             onClick={onClose}
           >
             <X className="w-5 h-5" />
@@ -208,8 +208,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
               key={t.key}
               className={`flex items-center gap-2 px-4 pb-3 pt-2 text-sm font-medium border-b-2 transition-all duration-150 rounded-t-lg ${
                 tab === t.key
-                  ? 'border-blue-600 text-blue-600 bg-blue-50/50'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+                  ? 'border-blue-600 text-japhub-gray-dark bg-blue-50/50'
+                  : 'border-transparent text-japhub-gray-medium hover:text-japhub-gray-dark hover:bg-japhub-gray-light'
               }`}
               onClick={() => setTab(t.key)}
             >
@@ -217,7 +217,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
               {t.label}
               {t.count > 0 && (
                 <span className={`text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1 ${
-                  tab === t.key ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-600'
+                  tab === t.key ? 'bg-japhub-gray-dark text-white' : 'bg-gray-200 text-japhub-gray-medium'
                 }`}>
                   {t.count}
                 </span>
@@ -253,11 +253,11 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
           ) : tab === 'links' ? (
             <div className="space-y-5">
               {/* Create */}
-              <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
-                <p className="text-[12px] font-semibold text-gray-500 uppercase tracking-wider mb-3">Novo link de compartilhamento</p>
+              <div className="bg-japhub-gray-light rounded-xl p-4 border border-gray-100">
+                <p className="text-[12px] font-semibold text-japhub-gray-medium uppercase tracking-wider mb-3">Novo link de compartilhamento</p>
                 <div className="flex gap-2">
                   <select
-                    className="flex-1 px-3.5 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 bg-white transition-all"
+                    className="flex-1 px-3.5 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 bg-white transition-all"
                     value={newLinkRole}
                     onChange={(e) => setNewLinkRole(e.target.value)}
                   >
@@ -265,7 +265,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
                     <option value="editor">Pode editar</option>
                   </select>
                   <button
-                    className="flex items-center gap-2 px-5 py-2.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-800 font-medium transition-all shadow-sm shadow-blue-200 disabled:opacity-50 whitespace-nowrap"
+                    className="flex items-center gap-2 px-5 py-2.5 text-sm bg-japhub-gray-dark text-white rounded-lg hover:bg-black active:bg-blue-800 font-medium transition-all shadow-sm shadow-blue-200 disabled:opacity-50 whitespace-nowrap"
                     onClick={handleCreateLink}
                     disabled={creatingLink}
                   >
@@ -282,10 +282,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
               {/* List */}
               {links.length === 0 ? (
                 <div className="flex flex-col items-center py-8 gap-2">
-                  <div className="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center mb-1">
+                  <div className="w-12 h-12 rounded-2xl bg-japhub-gray-light flex items-center justify-center mb-1">
                     <Link2 className="w-6 h-6 text-gray-400" />
                   </div>
-                  <p className="text-sm text-gray-500 font-medium">Nenhum link criado</p>
+                  <p className="text-sm text-japhub-gray-medium font-medium">Nenhum link criado</p>
                   <p className="text-[12px] text-gray-400">Crie um link acima para compartilhar esta tabela</p>
                 </div>
               ) : (
@@ -299,8 +299,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
                         key={link.id}
                         className={`flex items-center gap-3 px-4 py-3 border rounded-xl transition-all duration-150 ${
                           isActive
-                            ? 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
-                            : 'border-gray-100 bg-gray-50/70 opacity-60'
+                            ? 'border-gray-200 bg-white hover:border-gray-200 hover:shadow-sm'
+                            : 'border-gray-100 bg-japhub-gray-light/70 opacity-60'
                         }`}
                       >
                         <div className={`w-8 h-8 rounded-lg ${roleInfo.bg} flex items-center justify-center flex-shrink-0`}>
@@ -330,7 +330,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
                           ) : (
                             isActive && (
                               <button
-                                className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+                                className="p-2 rounded-lg hover:bg-japhub-gray-light text-gray-400 hover:text-japhub-gray-medium transition-colors"
                                 title="Copiar link"
                                 onClick={async () => {
                                   setCopiedId(link.id)
@@ -360,19 +360,19 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
           ) : (
             <div className="space-y-5">
               {/* Grant */}
-              <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
-                <p className="text-[12px] font-semibold text-gray-500 uppercase tracking-wider mb-3">Conceder acesso</p>
+              <div className="bg-japhub-gray-light rounded-xl p-4 border border-gray-100">
+                <p className="text-[12px] font-semibold text-japhub-gray-medium uppercase tracking-wider mb-3">Conceder acesso</p>
                 <div className="flex gap-2">
                   <input
                     type="email"
-                    className="flex-1 px-3.5 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 bg-white transition-all placeholder:text-gray-400"
+                    className="flex-1 px-3.5 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 bg-white transition-all placeholder:text-gray-400"
                     placeholder="email@japura.com.br"
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') handleGrantAccess() }}
                   />
                   <select
-                    className="px-3.5 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 bg-white transition-all"
+                    className="px-3.5 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 bg-white transition-all"
                     value={newRole}
                     onChange={(e) => setNewRole(e.target.value)}
                   >
@@ -381,7 +381,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
                     <option value="admin">Admin</option>
                   </select>
                   <button
-                    className="flex items-center gap-2 px-4 py-2.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-800 font-medium transition-all shadow-sm shadow-blue-200 disabled:opacity-50"
+                    className="flex items-center gap-2 px-4 py-2.5 text-sm bg-japhub-gray-dark text-white rounded-lg hover:bg-black active:bg-blue-800 font-medium transition-all shadow-sm shadow-blue-200 disabled:opacity-50"
                     onClick={handleGrantAccess}
                     disabled={granting || !newEmail.trim()}
                   >
@@ -397,10 +397,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
               {/* List */}
               {accessList.length === 0 ? (
                 <div className="flex flex-col items-center py-8 gap-2">
-                  <div className="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center mb-1">
+                  <div className="w-12 h-12 rounded-2xl bg-japhub-gray-light flex items-center justify-center mb-1">
                     <Users className="w-6 h-6 text-gray-400" />
                   </div>
-                  <p className="text-sm text-gray-500 font-medium">Nenhum acesso concedido</p>
+                  <p className="text-sm text-japhub-gray-medium font-medium">Nenhum acesso concedido</p>
                   <p className="text-[12px] text-gray-400">Adicione pessoas acima para compartilhar o acesso</p>
                 </div>
               ) : (
@@ -410,26 +410,26 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
                     return (
                       <div
                         key={entry.id}
-                        className="flex items-center gap-3 px-4 py-3 border border-gray-200 rounded-xl hover:border-gray-300 hover:shadow-sm transition-all duration-150"
+                        className="flex items-center gap-3 px-4 py-3 border border-gray-200 rounded-xl hover:border-gray-200 hover:shadow-sm transition-all duration-150"
                       >
                         {/* Avatar */}
                         {entry.userPicture ? (
                           <img src={entry.userPicture} className="w-9 h-9 rounded-full ring-2 ring-gray-100 flex-shrink-0" alt="" />
                         ) : (
-                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center text-sm font-semibold text-gray-600 ring-2 ring-gray-100 flex-shrink-0">
+                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center text-sm font-semibold text-japhub-gray-medium ring-2 ring-gray-100 flex-shrink-0">
                             {entry.userName?.charAt(0).toUpperCase() || '?'}
                           </div>
                         )}
 
                         {/* User info */}
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-gray-800 truncate">{entry.userName}</p>
+                          <p className="text-sm font-medium text-japhub-black truncate">{entry.userName}</p>
                           <p className="text-[11px] text-gray-400 truncate">{entry.userEmail}</p>
                         </div>
 
                         {/* Role select */}
                         <select
-                          className={`text-[12px] font-medium px-2.5 py-1.5 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all cursor-pointer ${roleInfo.bg} ${roleInfo.color} border-transparent`}
+                          className={`text-[12px] font-medium px-2.5 py-1.5 border rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 transition-all cursor-pointer ${roleInfo.bg} ${roleInfo.color} border-transparent`}
                           value={entry.role}
                           onChange={(e) => handleUpdateRole(entry.userId, e.target.value)}
                         >
@@ -456,7 +456,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
         </div>
 
         {/* Footer info */}
-        <div className="px-6 py-3 border-t border-gray-100 bg-gray-50/50">
+        <div className="px-6 py-3 border-t border-gray-100 bg-japhub-gray-light/50">
           <p className="text-[11px] text-gray-400 flex items-center gap-1.5">
             <Shield className="w-3 h-3" />
             Apenas usuários autenticados com @japura.com.br podem acessar

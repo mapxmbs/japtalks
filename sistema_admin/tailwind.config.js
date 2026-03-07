@@ -6,6 +6,14 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        // Paleta JapHub (igual ao submission-app)
+        japhub: {
+          black: '#000000',
+          'gray-dark': '#3E3F40',
+          'gray-medium': '#827F7F',
+          white: '#FFFFFF',
+          'gray-light': '#F0EFEE',
+        },
         primary: {
           50: '#f8f9fa',
           100: '#f1f3f4',

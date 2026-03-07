@@ -145,7 +145,7 @@ export const FormApprovals: React.FC = () => {
 
   return (
     <PageTransition>
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-japhub-gray-light">
         <div className="flex">
           <Sidebar user={user} />
         
@@ -160,10 +160,10 @@ export const FormApprovals: React.FC = () => {
                   </svg>
                 </div>
                 <div>
-                  <h1 className="text-3xl font-bold text-gray-900">
+                  <h1 className="text-3xl font-bold text-japhub-black">
                     Workflows de Formulários
                   </h1>
-                  <p className="text-sm mt-1 text-gray-600">
+                  <p className="text-sm mt-1 text-japhub-gray-medium">
                     Configure quais formulários precisam de aprovação e defina os aprovadores
                   </p>
                 </div>
@@ -198,7 +198,7 @@ export const FormApprovals: React.FC = () => {
                   </div>
                   <button
                     onClick={loadForms}
-                    className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                    className="px-4 py-2 bg-japhub-gray-dark text-white rounded hover:bg-black"
                   >
                     Tentar Novamente
                   </button>
@@ -220,7 +220,7 @@ export const FormApprovals: React.FC = () => {
                 <button
                   onClick={() => setFilterStatus('all')}
                   className={`flex-1 px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
-                    filterStatus === 'all' ? 'shadow-sm bg-gray-800 text-white' : 'hover:bg-gray-50 text-gray-600'
+                    filterStatus === 'all' ? 'shadow-sm bg-gray-800 text-white' : 'hover:bg-japhub-gray-light text-japhub-gray-medium'
                   }`}
                 >
                   Todos ({forms.length})
@@ -228,7 +228,7 @@ export const FormApprovals: React.FC = () => {
                 <button
                   onClick={() => setFilterStatus('with')}
                   className={`flex-1 px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
-                    filterStatus === 'with' ? 'shadow-sm bg-green-600 text-white' : 'hover:bg-gray-50 text-gray-600'
+                    filterStatus === 'with' ? 'shadow-sm bg-japhub-gray-dark text-white' : 'hover:bg-japhub-gray-light text-japhub-gray-medium'
                   }`}
                 >
                   Com Aprovação ({forms.filter(f => requiresApproval(f)).length})
@@ -236,7 +236,7 @@ export const FormApprovals: React.FC = () => {
                 <button
                   onClick={() => setFilterStatus('without')}
                   className={`flex-1 px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
-                    filterStatus === 'without' ? 'shadow-sm bg-gray-800 text-white' : 'hover:bg-gray-50 text-gray-600'
+                    filterStatus === 'without' ? 'shadow-sm bg-gray-800 text-white' : 'hover:bg-japhub-gray-light text-japhub-gray-medium'
                   }`}
                 >
                   Sem Aprovação ({forms.filter(f => !requiresApproval(f)).length})
@@ -254,27 +254,27 @@ export const FormApprovals: React.FC = () => {
                     </svg>
                   </div>
                   <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-600">Total de Formulários</p>
-                    <p className="text-3xl font-bold text-gray-900">{forms.length}</p>
+                    <p className="text-sm font-medium text-japhub-gray-medium">Total de Formulários</p>
+                    <p className="text-3xl font-bold text-japhub-black">{forms.length}</p>
                   </div>
                 </div>
               </div>
 
               <div className="rounded-lg shadow-md p-6 border bg-white border-gray-200">
                 <div className="flex items-center">
-                  <div className="flex-shrink-0 rounded-lg p-3 shadow-md bg-green-600">
+                  <div className="flex-shrink-0 rounded-lg p-3 shadow-md bg-japhub-gray-dark">
                     <svg className="h-7 w-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                   </div>
                   <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-600">Com Aprovação</p>
-                    <p className="text-3xl font-bold text-gray-900">
+                    <p className="text-sm font-medium text-japhub-gray-medium">Com Aprovação</p>
+                    <p className="text-3xl font-bold text-japhub-black">
                       {forms.filter(f => requiresApproval(f)).length}
                     </p>
                     <div className="mt-1 w-24 rounded-full h-1.5 bg-gray-200">
                       <div 
-                        className="h-1.5 rounded-full transition-all bg-green-600" 
+                        className="h-1.5 rounded-full transition-all bg-japhub-gray-dark" 
                         style={{ 
                           width: `${(forms.filter(f => requiresApproval(f)).length / forms.length) * 100}%`
                         }}
@@ -292,8 +292,8 @@ export const FormApprovals: React.FC = () => {
                     </svg>
                   </div>
                   <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-600">Sem Aprovação</p>
-                    <p className="text-3xl font-bold text-gray-900">
+                    <p className="text-sm font-medium text-japhub-gray-medium">Sem Aprovação</p>
+                    <p className="text-3xl font-bold text-japhub-black">
                       {forms.filter(f => !requiresApproval(f)).length}
                     </p>
                     <div className="mt-1 w-24 rounded-full h-1.5 bg-gray-200">
@@ -311,7 +311,7 @@ export const FormApprovals: React.FC = () => {
 
                 {/* Results Count */}
                 {searchTerm && (
-                  <div className="mb-4 text-sm text-gray-600">
+                  <div className="mb-4 text-sm text-japhub-gray-medium">
                     {filteredForms.length === 0 ? (
                       <span className="text-red-600">Nenhum resultado encontrado para "{searchTerm}"</span>
                     ) : (
@@ -328,18 +328,18 @@ export const FormApprovals: React.FC = () => {
                 <div className="px-8 py-16">
                   <div className="text-center">
                     <div className="relative mx-auto w-24 h-24 mb-6">
-                      <div className="absolute inset-0 rounded-full bg-gray-100"></div>
+                      <div className="absolute inset-0 rounded-full bg-japhub-gray-light"></div>
                       <div className="absolute inset-2 rounded-full bg-gray-300"></div>
                       <div className="absolute inset-4 rounded-full flex items-center justify-center shadow-lg bg-white">
-                        <svg className="h-8 w-8 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="h-8 w-8 text-japhub-gray-medium" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>
                       </div>
                     </div>
-                    <h3 className="text-2xl font-bold mb-3 text-gray-900">
+                    <h3 className="text-2xl font-bold mb-3 text-japhub-black">
                       Nenhum formulário encontrado
                     </h3>
-                    <p className="mb-8 max-w-md mx-auto text-gray-600">
+                    <p className="mb-8 max-w-md mx-auto text-japhub-gray-medium">
                       {searchTerm 
                         ? 'Tente outro termo de busca'
                         : 'Não há formulários nesta categoria'
@@ -367,7 +367,7 @@ export const FormApprovals: React.FC = () => {
                               </svg>
                             </div>
                             <div className="flex-1 min-w-0">
-                              <h3 className="text-lg font-semibold truncate text-gray-900">
+                              <h3 className="text-lg font-semibold truncate text-japhub-black">
                                 {form.title}
                               </h3>
                               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium text-white mt-1"
@@ -387,14 +387,14 @@ export const FormApprovals: React.FC = () => {
                           </div>
 
                           {/* Descrição */}
-                          <p className="text-sm mb-3 line-clamp-2 text-gray-600">
+                          <p className="text-sm mb-3 line-clamp-2 text-japhub-gray-medium">
                             {form.description || 'Sem descrição'}
                           </p>
 
                           {/* Detalhes de Aprovação */}
                           {requiresApproval(form) ? (
                             <div className="flex items-center gap-4 text-sm">
-                              <div className="flex items-center gap-2 px-3 py-1.5 rounded-md text-white bg-green-600">
+                              <div className="flex items-center gap-2 px-3 py-1.5 rounded-md text-white bg-japhub-gray-dark">
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
@@ -404,7 +404,7 @@ export const FormApprovals: React.FC = () => {
                                   {form.approvalWorkflow?.approvalType === 'sequential' && 'Sequencial'}
                                 </span>
                               </div>
-                              <div className="flex items-center gap-2 px-3 py-1.5 rounded-md text-white bg-blue-600">
+                              <div className="flex items-center gap-2 px-3 py-1.5 rounded-md text-white bg-japhub-gray-dark">
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                                 </svg>
@@ -412,7 +412,7 @@ export const FormApprovals: React.FC = () => {
                               </div>
                             </div>
                           ) : (
-                            <div className="text-sm italic text-gray-500">
+                            <div className="text-sm italic text-japhub-gray-medium">
                               Aprovação não configurada
                             </div>
                           )}
@@ -422,7 +422,7 @@ export const FormApprovals: React.FC = () => {
                         <div className="ml-6 flex-shrink-0">
                           <button
                             onClick={() => handleConfigureApproval(form)}
-                            className="inline-flex items-center px-5 py-3 rounded-lg shadow-sm text-sm font-semibold transition-all duration-200 hover:opacity-90 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+                            className="inline-flex items-center px-5 py-3 rounded-lg shadow-sm text-sm font-semibold transition-all duration-200 hover:opacity-90 border border-gray-200 bg-white text-japhub-gray-dark hover:bg-japhub-gray-light"
                           >
                             <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />

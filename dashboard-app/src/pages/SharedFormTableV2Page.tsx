@@ -147,13 +147,13 @@ export const SharedFormTableV2Page: React.FC = () => {
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center mx-auto mb-6 shadow-lg shadow-blue-200">
             <Table2 className="w-8 h-8 text-white" />
           </div>
-          <h2 className="text-xl font-bold text-gray-900 mb-2">Tabela compartilhada</h2>
-          <p className="text-sm text-gray-500 mb-8 leading-relaxed">
-            Para acessar esta tabela, faça login com sua conta Google <span className="font-medium text-gray-700">@japura.com.br</span>
+          <h2 className="text-xl font-bold text-japhub-black mb-2">Tabela compartilhada</h2>
+          <p className="text-sm text-japhub-gray-medium mb-8 leading-relaxed">
+            Para acessar esta tabela, faça login com sua conta Google <span className="font-medium text-japhub-gray-dark">@japura.com.br</span>
           </p>
           <button
             onClick={() => navigate('/login')}
-            className="inline-flex items-center gap-2.5 px-7 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:bg-blue-800 transition-all font-semibold text-sm shadow-lg shadow-blue-200 hover:shadow-xl hover:shadow-blue-200 w-full justify-center"
+            className="inline-flex items-center gap-2.5 px-7 py-3 bg-japhub-gray-dark text-white rounded-xl hover:bg-black active:bg-blue-800 transition-all font-semibold text-sm shadow-lg shadow-blue-200 hover:shadow-xl hover:shadow-blue-200 w-full justify-center"
           >
             <LogIn className="w-4.5 h-4.5" />
             Fazer login com Google
@@ -179,12 +179,12 @@ export const SharedFormTableV2Page: React.FC = () => {
             <div className="w-16 h-16 rounded-2xl bg-white shadow-lg shadow-gray-200/50 flex items-center justify-center">
               <Table2 className="w-8 h-8 text-blue-500" />
             </div>
-            <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center shadow-sm">
+            <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-japhub-gray-dark flex items-center justify-center shadow-sm">
               <Loader2 className="w-4 h-4 text-white animate-spin" />
             </div>
           </div>
           <div className="text-center">
-            <p className="text-sm font-medium text-gray-700">Verificando acesso...</p>
+            <p className="text-sm font-medium text-japhub-gray-dark">Verificando acesso...</p>
             <p className="text-[12px] text-gray-400 mt-1">Validando link de compartilhamento</p>
           </div>
         </div>
@@ -208,18 +208,18 @@ export const SharedFormTableV2Page: React.FC = () => {
           <div className="w-16 h-16 rounded-2xl bg-red-50 flex items-center justify-center mx-auto mb-5">
             <ShieldAlert className="w-8 h-8 text-red-500" />
           </div>
-          <h2 className="text-lg font-bold text-gray-900 mb-2">Acesso negado</h2>
-          <p className="text-sm text-gray-500 mb-6 leading-relaxed">{resolveError}</p>
+          <h2 className="text-lg font-bold text-japhub-black mb-2">Acesso negado</h2>
+          <p className="text-sm text-japhub-gray-medium mb-6 leading-relaxed">{resolveError}</p>
           <div className="flex items-center justify-center gap-3">
             <button
               onClick={() => navigate('/')}
-              className="px-5 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+              className="px-5 py-2.5 text-sm font-medium text-japhub-gray-dark bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors"
             >
               Ir para o Dashboard
             </button>
             <button
               onClick={resolveToken}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm shadow-blue-200"
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-japhub-gray-dark rounded-lg hover:bg-black transition-colors shadow-sm shadow-blue-200"
             >
               <RefreshCw className="w-4 h-4" />
               Tentar novamente
@@ -235,7 +235,7 @@ export const SharedFormTableV2Page: React.FC = () => {
   // ============================================================================
 
   return (
-    <div className="h-screen flex flex-col bg-gray-100 overflow-hidden">
+    <div className="h-screen flex flex-col bg-japhub-gray-light overflow-hidden">
       {/* Minimal header */}
       <div className="flex-shrink-0 bg-white border-b border-gray-200 px-4 sm:px-6">
         <div className="flex items-center justify-between h-12">
@@ -244,14 +244,14 @@ export const SharedFormTableV2Page: React.FC = () => {
               <Table2 className="w-4 h-4 text-white" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-sm font-semibold text-gray-900 truncate">
+              <h1 className="text-sm font-semibold text-japhub-black truncate">
                 {resolveResult?.formTitle || 'Tabela'}
               </h1>
             </div>
             <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border flex items-center gap-1.5 flex-shrink-0 ${
               userRole === 'editor'
-                ? 'bg-blue-50 text-blue-700 border-blue-200'
-                : 'bg-gray-50 text-gray-600 border-gray-200'
+                ? 'bg-blue-50 text-japhub-gray-dark border-gray-200'
+                : 'bg-japhub-gray-light text-japhub-gray-medium border-gray-200'
             }`}>
               {userRole === 'viewer' ? <Eye className="w-3 h-3" /> : <Edit2 className="w-3 h-3" />}
               {userRole === 'viewer' ? 'Somente leitura' : 'Edição'}

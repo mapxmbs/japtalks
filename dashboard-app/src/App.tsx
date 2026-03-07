@@ -62,13 +62,13 @@ const InlineTest = () => (
             <div style={{
               width: '48px',
               height: '48px',
-              backgroundColor: '#dbeafe',
+              backgroundColor: '#F0EFEE',
               borderRadius: '8px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center'
             }}>
-              <span style={{ color: '#2563eb', fontSize: '1.5rem' }}>📊</span>
+              <span style={{ color: '#3E3F40', fontSize: '1.25rem', fontWeight: 600 }}>N</span>
             </div>
             <div>
               <h3 style={{
@@ -82,7 +82,7 @@ const InlineTest = () => (
               <p style={{
                 fontSize: '1.5rem',
                 fontWeight: 'bold',
-                color: '#2563eb',
+                color: '#3E3F40',
                 margin: 0
               }}>
                 24
@@ -121,7 +121,7 @@ const InlineTest = () => (
               alignItems: 'center',
               justifyContent: 'center'
             }}>
-              <span style={{ color: '#16a34a', fontSize: '1.5rem' }}>✅</span>
+              <span style={{ color: '#3E3F40', fontSize: '1.25rem', fontWeight: 600 }}>S</span>
             </div>
             <div>
               <h3 style={{
@@ -135,7 +135,7 @@ const InlineTest = () => (
               <p style={{
                 fontSize: '1.5rem',
                 fontWeight: 'bold',
-                color: '#16a34a',
+                color: '#3E3F40',
                 margin: 0
               }}>
                 12
@@ -174,7 +174,7 @@ const InlineTest = () => (
               alignItems: 'center',
               justifyContent: 'center'
             }}>
-              <span style={{ color: '#d97706', fontSize: '1.5rem' }}>⏳</span>
+              <span style={{ color: '#3E3F40', fontSize: '1.25rem', fontWeight: 600 }}>P</span>
             </div>
             <div>
               <h3 style={{
@@ -188,7 +188,7 @@ const InlineTest = () => (
               <p style={{
                 fontSize: '1.5rem',
                 fontWeight: 'bold',
-                color: '#d97706',
+                color: '#3E3F40',
                 margin: 0
               }}>
                 8
@@ -225,7 +225,7 @@ const InlineTest = () => (
           Botão Primário
         </button>
         <button style={{
-          backgroundColor: '#16a34a',
+          backgroundColor: '#3E3F40',
           color: 'white',
           padding: '0.5rem 1rem',
           borderRadius: '6px',

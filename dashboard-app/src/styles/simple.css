@@ -2,11 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
-/* CSS simples para teste */
+/* Japurá IDV 2025 - Inter + cores da marca */
 body {
   font-family: Inter, system-ui, sans-serif;
-  background-color: #f9fafb;
-  color: #111827;
+  background-color: #F0EFEE;
+  color: #000000;
 }
 
 .btn {
@@ -23,21 +23,21 @@ body {
 }
 
 .btn-primary {
-  background-color: #2563eb;
+  background-color: #3E3F40;
   color: white;
 }
 
 .btn-primary:hover {
-  background-color: #1d4ed8;
+  background-color: #000000;
 }
 
 .btn-success {
-  background-color: #16a34a;
+  background-color: #3E3F40;
   color: white;
 }
 
 .btn-success:hover {
-  background-color: #15803d;
+  background-color: #000000;
 }
 
 .btn-danger {
@@ -56,7 +56,7 @@ body {
 }
 
 .btn-outline:hover {
-  background-color: #f9fafb;
+  background-color: #F0EFEE;
 }
 
 .card {
@@ -79,8 +79,8 @@ body {
 
 .input:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: #3E3F40;
+  box-shadow: 0 0 0 3px rgba(62, 63, 64, 0.15);
 }
 
 .badge {
@@ -108,8 +108,8 @@ body {
 }
 
 .badge-primary {
-  background-color: #dbeafe;
-  color: #1e40af;
+  background-color: #F0EFEE;
+  color: #3E3F40;
 }
 
 

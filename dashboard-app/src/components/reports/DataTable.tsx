@@ -91,14 +91,14 @@ export const DataTable: React.FC<DataTableProps> = ({
       return <ChevronUp className="w-4 h-4 text-gray-400" />
     }
     return sortDirection === 'asc' 
-      ? <ChevronUp className="w-4 h-4 text-gray-600" />
-      : <ChevronDown className="w-4 h-4 text-gray-600" />
+      ? <ChevronUp className="w-4 h-4 text-japhub-gray-medium" />
+      : <ChevronDown className="w-4 h-4 text-japhub-gray-medium" />
   }
 
   return (
     <div className="overflow-hidden">
       {/* Header com busca e filtros */}
-      <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+      <div className="px-6 py-4 border-b border-gray-200 bg-japhub-gray-light">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <div className="relative">
@@ -117,7 +117,7 @@ export const DataTable: React.FC<DataTableProps> = ({
             </button>
           </div>
           <div className="flex items-center space-x-2">
-            <span className="text-sm text-gray-600">
+            <span className="text-sm text-japhub-gray-medium">
               {filteredAndSortedData.length} de {submissions.length} submissões
             </span>
             <button className="btn btn-primary flex items-center space-x-2">
@@ -134,7 +134,7 @@ export const DataTable: React.FC<DataTableProps> = ({
           <thead className="table-header">
             <tr>
               <th 
-                className="table-header-cell cursor-pointer hover:bg-gray-100"
+                className="table-header-cell cursor-pointer hover:bg-japhub-gray-light"
                 onClick={() => handleSort('formId')}
               >
                 <div className="flex items-center space-x-1">
@@ -143,7 +143,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                 </div>
               </th>
               <th 
-                className="table-header-cell cursor-pointer hover:bg-gray-100"
+                className="table-header-cell cursor-pointer hover:bg-japhub-gray-light"
                 onClick={() => handleSort('submittedBy')}
               >
                 <div className="flex items-center space-x-1">
@@ -152,7 +152,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                 </div>
               </th>
               <th 
-                className="table-header-cell cursor-pointer hover:bg-gray-100"
+                className="table-header-cell cursor-pointer hover:bg-japhub-gray-light"
                 onClick={() => handleSort('status')}
               >
                 <div className="flex items-center space-x-1">
@@ -161,7 +161,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                 </div>
               </th>
               <th 
-                className="table-header-cell cursor-pointer hover:bg-gray-100"
+                className="table-header-cell cursor-pointer hover:bg-japhub-gray-light"
                 onClick={() => handleSort('submittedAt')}
               >
                 <div className="flex items-center space-x-1">
@@ -170,7 +170,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                 </div>
               </th>
               <th 
-                className="table-header-cell cursor-pointer hover:bg-gray-100"
+                className="table-header-cell cursor-pointer hover:bg-japhub-gray-light"
                 onClick={() => handleSort('reviewedAt')}
               >
                 <div className="flex items-center space-x-1">
@@ -186,11 +186,11 @@ export const DataTable: React.FC<DataTableProps> = ({
               <tr key={submission.id} className="table-row">
                 <td className="table-cell">
                   <div>
-                    <div className="font-medium text-gray-900">
+                    <div className="font-medium text-japhub-black">
                       {submission.form?.title || 'N/A'}
                     </div>
                     {submission.form?.description && (
-                      <div className="text-sm text-gray-500">
+                      <div className="text-sm text-japhub-gray-medium">
                         {submission.form.description}
                       </div>
                     )}
@@ -198,10 +198,10 @@ export const DataTable: React.FC<DataTableProps> = ({
                 </td>
                 <td className="table-cell">
                   <div>
-                    <div className="font-medium text-gray-900">
+                    <div className="font-medium text-japhub-black">
                       {submission.submitter?.name || submission.submittedBy}
                     </div>
-                    <div className="text-sm text-gray-500">
+                    <div className="text-sm text-japhub-gray-medium">
                       {submission.submitter?.email || 'N/A'}
                     </div>
                   </div>
@@ -210,25 +210,25 @@ export const DataTable: React.FC<DataTableProps> = ({
                   {getStatusBadge(submission.status)}
                 </td>
                 <td className="table-cell">
-                  <div className="text-sm text-gray-900">
+                  <div className="text-sm text-japhub-black">
                     {formatDate(submission.submittedAt || '')}
                   </div>
                 </td>
                 <td className="table-cell">
-                  <div className="text-sm text-gray-900">
+                  <div className="text-sm text-japhub-black">
                     {submission.reviewedAt ? formatDate(submission.reviewedAt) : '-'}
                   </div>
                 </td>
                 <td className="table-cell">
                   <div className="flex items-center space-x-2">
                     <button
-                      className="p-1 text-gray-400 hover:text-gray-600"
+                      className="p-1 text-gray-400 hover:text-japhub-gray-medium"
                       title="Visualizar detalhes"
                     >
                       <Eye className="w-4 h-4" />
                     </button>
                     <button
-                      className="p-1 text-gray-400 hover:text-gray-600"
+                      className="p-1 text-gray-400 hover:text-japhub-gray-medium"
                       title="Mais opções"
                     >
                       <MoreVertical className="w-4 h-4" />
@@ -243,9 +243,9 @@ export const DataTable: React.FC<DataTableProps> = ({
 
       {/* Paginação */}
       {totalPages > 1 && (
-        <div className="px-6 py-4 border-t border-gray-200 bg-gray-50">
+        <div className="px-6 py-4 border-t border-gray-200 bg-japhub-gray-light">
           <div className="flex items-center justify-between">
-            <div className="text-sm text-gray-600">
+            <div className="text-sm text-japhub-gray-medium">
               Mostrando {((currentPage - 1) * itemsPerPage) + 1} a {Math.min(currentPage * itemsPerPage, filteredAndSortedData.length)} de {filteredAndSortedData.length} resultados
             </div>
             <div className="flex items-center space-x-2">

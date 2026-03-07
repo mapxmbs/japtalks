@@ -1,9 +1,14 @@
+import path from 'path';
+import { config } from 'dotenv';
+
+// Carregar .env do backend com caminho fixo (não depender do cwd)
+config({ path: path.resolve(__dirname, '..', '.env') });
+
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
-import dotenv from 'dotenv';
 import { logger } from './utils/logger';
 import { errorHandler } from './middleware/errorHandler';
 import { getAllowedOrigins, securityConfig } from './config/security';
@@ -31,9 +36,6 @@ import { integrationOAuthRoutes } from './routes/integrations-oauth';
 import jotformRoutes from './routes/jotform';
 import { tableV2Routes } from './routes/tableV2';
 import { prisma } from './lib/prisma';
-
-// Carregar variáveis de ambiente
-dotenv.config();
 
 const app = express();
 const PORT = Number(process.env['PORT']) || 3001;

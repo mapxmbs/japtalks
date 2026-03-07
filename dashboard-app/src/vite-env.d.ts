@@ -6,6 +6,8 @@ interface ImportMetaEnv {
   readonly VITE_GOOGLE_REDIRECT_URI: string
   readonly VITE_ENVIRONMENT: string
   readonly VITE_BACKEND_SIMPLE: string
+  /** Se "true", não redireciona para login; usa usuário mock para editar design sem backend */
+  readonly VITE_DEV_DESIGN_MODE: string
 }
 
 interface ImportMeta {

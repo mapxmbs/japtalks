@@ -1,5 +1,6 @@
 import { Form, FormSubmission } from '../types/form'
 import { ApiClient, ErrorHandler } from '@japhub/shared'
+import { getMockFormById, MOCK_FORM_IDS } from '../data/mockData'
 
 // Função auxiliar para garantir que o baseURL sempre termine com /api
 const getApiBaseURL = (): string => {
@@ -60,6 +61,10 @@ class FormApiService {
       }
       return response
     } catch (error) {
+      const mockForm = getMockFormById(id)
+      if (mockForm) {
+        return mockForm
+      }
       const apiError = this.errorHandler.handle(error, `/public/forms/${id}`)
       console.error('Erro ao buscar formulário:', apiError)
       throw apiError
@@ -74,6 +79,31 @@ class FormApiService {
       }
       return response
     } catch (error) {
+      const formId = submissionData?.formId
+      if (formId && MOCK_FORM_IDS.includes(formId)) {
+        const mockForm = getMockFormById(formId)
+        const fakeSubmission: FormSubmission = {
+          id: `mock-submission-${Date.now()}`,
+          formId,
+          submittedBy: submissionData.submittedBy || 'anonymous',
+          submissionData: submissionData.submissionData || {},
+          status: 'pending',
+          isApproved: false,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          form: {
+            id: formId,
+            title: mockForm?.title ?? 'Formulário',
+            description: mockForm?.description,
+          },
+          submitter: {
+            id: submissionData.submittedBy || 'anonymous',
+            name: 'Usuário (demonstração)',
+            email: 'demo@local.dev',
+          },
+        }
+        return fakeSubmission
+      }
       const apiError = this.errorHandler.handle(error, '/public/submissions')
       console.error('Erro ao enviar formulário:', apiError)
       throw apiError
@@ -132,6 +162,9 @@ class FormApiService {
       })
       return response
     } catch (error) {
+      if (MOCK_FORM_IDS.includes(formId)) {
+        return { id: `mock-draft-${formId}` }
+      }
       const apiError = this.errorHandler.handle(error, '/submissions/draft')
       console.error('Erro ao salvar rascunho:', apiError)
       throw apiError
@@ -145,8 +178,10 @@ class FormApiService {
       })
       return response || null
     } catch (error) {
+      if (MOCK_FORM_IDS.includes(formId)) {
+        return null
+      }
       const apiError = this.errorHandler.handle(error, `/submissions/draft/${formId}`)
-      // Se não encontrar rascunho, não é erro - retornar null
       if ((apiError as any).status === 404 || (apiError as any).statusCode === 404) {
         return null
       }
@@ -156,6 +191,9 @@ class FormApiService {
   }
 
   async deleteDraft(formId: string): Promise<void> {
+    if (MOCK_FORM_IDS.includes(formId)) {
+      return
+    }
     try {
       await this.apiClient.delete(`/submissions/draft/${formId}`, {
         headers: this.getAuthHeaders()

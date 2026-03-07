@@ -165,10 +165,10 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
     <div>
       <div className="flex items-center gap-2 mb-3">
         <span className="text-gray-400"><Paperclip className="w-3.5 h-3.5" /></span>
-        <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+        <h3 className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">
           Anexos
         </h3>
-        <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full font-medium">
+        <span className="text-[10px] text-gray-400 bg-japhub-gray-light px-1.5 py-0.5 rounded-full font-medium">
           {attachments.length}
         </span>
       </div>
@@ -178,10 +178,10 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
         {attachments.map((att, idx) => (
           <div
             key={`${att.fileId}-${idx}`}
-            className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors group"
+            className="flex items-center gap-3 px-4 py-3 hover:bg-japhub-gray-light transition-colors group"
           >
             {/* Thumbnail / Icon */}
-            <div className="w-10 h-10 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 bg-gray-100 border border-gray-200">
+            <div className="w-10 h-10 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 bg-japhub-gray-light border border-gray-200">
               {att.loading ? (
                 <Loader2 className="w-4 h-4 text-gray-400 animate-spin" />
               ) : att.error ? (
@@ -199,7 +199,7 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
 
             {/* File info */}
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-800 truncate" title={att.meta?.originalName}>
+              <p className="text-sm font-medium text-japhub-black truncate" title={att.meta?.originalName}>
                 {att.meta?.originalName || att.fileId.slice(0, 16) + '...'}
               </p>
               <div className="flex items-center gap-2 mt-0.5">
@@ -207,7 +207,7 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
                   <span className="text-[11px] text-gray-400">{formatFileSize(att.meta.size)}</span>
                 )}
                 {getFileExtension(att.meta?.originalName) && (
-                  <span className="text-[10px] text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded font-medium">
+                  <span className="text-[10px] text-gray-400 bg-japhub-gray-light px-1.5 py-0.5 rounded font-medium">
                     {getFileExtension(att.meta?.originalName)}
                   </span>
                 )}
@@ -219,7 +219,7 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
               {att.meta && (isImage(att.meta.mimeType) || isPdf(att.meta.mimeType)) && (
                 <button
                   onClick={() => handlePreview(idx)}
-                  className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+                  className="p-1.5 text-gray-400 hover:text-japhub-gray-dark hover:bg-japhub-gray-light rounded-md transition-colors"
                   title="Visualizar"
                 >
                   <Eye className="w-4 h-4" />
@@ -228,7 +228,7 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
               {att.meta && (
                 <button
                   onClick={() => handleDownload(att)}
-                  className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-md transition-colors"
+                  className="p-1.5 text-gray-400 hover:text-japhub-gray-dark hover:bg-japhub-gray-light rounded-md transition-colors"
                   title="Baixar"
                   disabled={downloading.has(att.fileId)}
                 >
@@ -245,7 +245,7 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
             {att.meta && (
               <button
                 onClick={() => handleDownload(att)}
-                className="flex-shrink-0 sm:hidden px-2.5 py-1 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-md transition-colors"
+                className="flex-shrink-0 sm:hidden px-2.5 py-1 text-xs font-medium text-japhub-gray-medium bg-japhub-gray-light hover:bg-gray-200 rounded-md transition-colors"
                 disabled={downloading.has(att.fileId)}
               >
                 {downloading.has(att.fileId) ? 'Baixando...' : 'Baixar'}
@@ -262,7 +262,7 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
         title={previewAtt?.meta?.originalName || 'Visualizar'}
         size="xl"
       >
-        <div className="relative min-h-[300px] flex items-center justify-center bg-gray-50 rounded-lg">
+        <div className="relative min-h-[300px] flex items-center justify-center bg-japhub-gray-light rounded-lg">
           {previewUrl ? (
             isPdf(previewAtt?.meta?.mimeType) ? (
               <iframe
@@ -286,13 +286,13 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
             <>
               <button
                 onClick={() => navigatePreview(-1)}
-                className="absolute left-3 top-1/2 -translate-y-1/2 p-2 bg-white/90 hover:bg-white text-gray-700 rounded-full shadow-md transition-colors"
+                className="absolute left-3 top-1/2 -translate-y-1/2 p-2 bg-white/90 hover:bg-white text-japhub-gray-dark rounded-full shadow-md transition-colors"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
               <button
                 onClick={() => navigatePreview(1)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-white/90 hover:bg-white text-gray-700 rounded-full shadow-md transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-white/90 hover:bg-white text-japhub-gray-dark rounded-full shadow-md transition-colors"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
@@ -303,7 +303,7 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
         {/* Footer */}
         {previewAtt?.meta && (
           <div className="mt-4 flex items-center justify-between">
-            <div className="text-sm text-gray-600 truncate mr-3">
+            <div className="text-sm text-japhub-gray-medium truncate mr-3">
               {previewAtt.meta.originalName}
               {previewAtt.meta.size && (
                 <span className="text-gray-400 ml-1">({formatFileSize(previewAtt.meta.size)})</span>
@@ -312,7 +312,7 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
             <button
               onClick={() => handleDownload(previewAtt)}
               disabled={downloading.has(previewAtt.fileId)}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors flex-shrink-0"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-japhub-gray-dark hover:bg-black rounded-lg shadow-sm transition-colors flex-shrink-0"
             >
               {downloading.has(previewAtt.fileId) ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

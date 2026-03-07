@@ -22,7 +22,7 @@ export const EnhancedLoadingSpinner: React.FC<EnhancedLoadingSpinnerProps> = ({
     <div className="flex flex-col items-center justify-center space-y-3">
       <Loader2 className={`${sizeClasses[size]} animate-spin text-primary-600`} />
       {text && (
-        <p className="text-sm text-gray-600 animate-pulse">{text}</p>
+        <p className="text-sm text-japhub-gray-medium animate-pulse">{text}</p>
       )}
     </div>
   )

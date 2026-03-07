@@ -53,7 +53,7 @@ export const StatsCard: React.FC<StatsCardProps> = ({
     info: {
       iconBg: 'linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)',
       iconGlow: 'rgba(59, 130, 246, 0.4)',
-      accent: 'text-blue-600',
+      accent: 'text-japhub-gray-dark',
       bg: 'linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%)',
       border: 'linear-gradient(135deg, #BFDBFE 0%, #93C5FD 100%)',
       borderColor: '#BFDBFE',
@@ -150,14 +150,14 @@ export const StatsCard: React.FC<StatsCardProps> = ({
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 + index * 0.1 }}
         >
-          <p className="text-5xl font-black text-gray-900 mb-1 tracking-tight bg-gradient-to-br from-gray-900 to-gray-700 bg-clip-text text-transparent">
+          <p className="text-5xl font-black text-japhub-black mb-1 tracking-tight bg-gradient-to-br from-gray-900 to-gray-700 bg-clip-text text-transparent">
             {value.toLocaleString('pt-BR')}
           </p>
         </motion.div>
         
         {/* Label */}
         <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide">
+          <p className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
             {label}
           </p>
           <motion.div

@@ -53,8 +53,8 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
     <div className="card p-4">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-2">
-          <Filter className="w-5 h-5 text-gray-600" />
-          <h3 className="text-lg font-medium text-gray-900">
+          <Filter className="w-5 h-5 text-japhub-gray-medium" />
+          <h3 className="text-lg font-medium text-japhub-black">
             Filtros
           </h3>
           {hasActiveFilters && (
@@ -150,7 +150,7 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
 
       {/* Filtros rápidos */}
       <div className="flex items-center space-x-2 mt-4">
-        <span className="text-sm text-gray-600">Filtros rápidos:</span>
+        <span className="text-sm text-japhub-gray-medium">Filtros rápidos:</span>
         <button
           onClick={() => handleFilterChange('status', 'pending')}
           className={`btn btn-sm ${filters.status === 'pending' ? 'btn-primary' : 'btn-outline'}`}

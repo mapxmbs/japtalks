@@ -1,7 +1,7 @@
 import { logger } from '../../utils/logger';
 import { N8NIntegrationConfig } from './integrationService';
 import { prisma } from '../../lib/prisma';
-import { supabase, FILES_BUCKET } from '../../lib/supabase';
+import { getSupabase, FILES_BUCKET } from '../../lib/supabase';
 
 export class N8NService {
   /**
@@ -34,7 +34,7 @@ export class N8NService {
           }
 
           // Gerar signed URL com expiração de 7 dias (604800 segundos)
-          const { data: signedUrlData, error } = await supabase.storage
+          const { data: signedUrlData, error } = await getSupabase().storage
             .from(FILES_BUCKET)
             .createSignedUrl(file.path, 604800);
 

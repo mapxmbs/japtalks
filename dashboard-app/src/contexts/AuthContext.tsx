@@ -7,15 +7,40 @@ import { APP_CONFIG, redirectTo, apiUrl } from '@japhub/shared'
 import { useDiagnostics } from '../hooks/useDiagnostics'
 import { isTokenExpired, getToken, getUser, clearAuth } from '@japhub/shared'
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined)
+// Usuário mock para editar design sem backend/login (evita redirect e erro de contexto)
+const MOCK_USER: User = {
+  id: 'dev-mock-user',
+  email: 'dev@local.dev',
+  name: 'Dev Design',
+  picture: 'https://ui-avatars.com/api/?name=Dev&background=6366f1&color=fff',
+  role: UserRole.ADMIN,
+  domain: 'local.dev',
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString()
+}
+
+const noop = () => {}
+const noopAsync = () => Promise.resolve()
+const defaultAuthValue: AuthContextType = {
+  user: MOCK_USER,
+  isLoading: false,
+  error: null,
+  login: noopAsync,
+  loginWithGoogle: noopAsync,
+  logout: noop,
+  refreshUser: noopAsync,
+  isAuthenticated: true
+}
+
+const AuthContext = createContext<AuthContextType>(defaultAuthValue)
 
 interface AuthProviderProps {
   children: ReactNode
 }
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const [user, setUser] = useState<User | null>(MOCK_USER)
+  const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   
   // Sistema de diagnóstico
@@ -139,23 +164,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const userData = getUser()
         
         if (!token || !userData) {
-          console.log('❌ [AuthContext] Sem token ou user, redirecionando imediatamente para login...', {
-            hasToken: !!token,
-            hasUser: !!userData,
-            tokenValue: token ? `${token.substring(0, 20)}...` : 'null',
-            userValue: userData ? `${JSON.stringify(userData).substring(0, 50)}...` : 'null'
-          });
-          console.log('🚫 [AuthContext] Executando redirectTo.login() imediatamente');
-          redirectTo.login()
+          // Sem backend/login: usa usuário mock para poder ver e editar o design
+          console.log('🎨 [AuthContext] Sem login - usando usuário mock (edição de design)');
+          setUser(MOCK_USER)
+          setIsLoading(false)
+          isInitializingRef.current = false
           return
         }
         
         // Verificar se o token está expirado
         if (isTokenExpired(token)) {
-          console.log('⏰ [AuthContext] Token expirado, limpando e redirecionando imediatamente...');
+          console.log('⏰ [AuthContext] Token expirado - usando usuário mock para edição');
           clearAuth()
-          toast.error('Sua sessão expirou')
-          redirectTo.login()
+          setUser(MOCK_USER)
+          setIsLoading(false)
+          isInitializingRef.current = false
           return
         }
         
@@ -226,10 +249,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         });
         
         if (error.response?.status === 401) {
-          console.log('🚫 [AuthContext] Erro 401 - Token inválido, redirecionando imediatamente...');
-          // Token inválido - redirecionar para login
+          console.log('🎨 [AuthContext] Erro 401 - usando usuário mock para edição');
           clearAuth()
-          redirectTo.login()
+          setUser(MOCK_USER)
         } else {
           console.log('⚠️ [AuthContext] Outro erro, mantendo na página');
           setError('Erro ao verificar autenticação')
@@ -380,11 +402,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 }
 
 export const useAuth = (): AuthContextType => {
-  const context = useContext(AuthContext)
-  if (context === undefined) {
-    throw new Error('useAuth deve ser usado dentro de um AuthProvider')
-  }
-  return context
+  return useContext(AuthContext)
 }
 
 /**

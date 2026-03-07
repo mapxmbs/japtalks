@@ -100,8 +100,8 @@ const SortableField: React.FC<SortableFieldProps> = ({
       {/* Drop indicator line */}
       {showDropIndicator && (
         <div className="relative h-1 -my-0.5 z-10">
-          <div className="absolute inset-x-0 top-0 h-0.5 bg-blue-500 rounded-full" />
-          <div className="absolute left-1/2 -translate-x-1/2 -top-2.5 px-2 py-0.5 bg-blue-500 text-white text-[10px] font-medium rounded-full whitespace-nowrap">
+          <div className="absolute inset-x-0 top-0 h-0.5 bg-japhub-gray-dark rounded-full" />
+          <div className="absolute left-1/2 -translate-x-1/2 -top-2.5 px-2 py-0.5 bg-japhub-gray-dark text-white text-[10px] font-medium rounded-full whitespace-nowrap">
             Inserir aqui
           </div>
         </div>
@@ -114,7 +114,7 @@ const SortableField: React.FC<SortableFieldProps> = ({
         className={`group relative transition-all duration-200 rounded-lg border bg-white ${
           isSelected
             ? 'border-blue-500 shadow-[0_0_0_1px_rgb(59,130,246)] bg-blue-50/30'
-            : 'border-gray-200 hover:border-gray-300'
+            : 'border-gray-200 hover:border-gray-200'
         } ${
           isDragging || isSortableDragging
             ? 'opacity-30 scale-[0.98]' 
@@ -132,7 +132,7 @@ const SortableField: React.FC<SortableFieldProps> = ({
             {...listeners}
             data-drag-handle
             className={`flex-shrink-0 flex flex-col items-center py-4 px-2 border-r transition-colors cursor-grab active:cursor-grabbing select-none ${
-              isSelected ? 'border-blue-200 bg-blue-50/50' : 'border-gray-100 bg-gray-50/50 group-hover:bg-gray-50'
+              isSelected ? 'border-gray-200 bg-blue-50/50' : 'border-gray-100 bg-japhub-gray-light/50 group-hover:bg-japhub-gray-light'
             }`}
             title="Arrastar para reordenar"
             style={{ userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none' }}
@@ -238,7 +238,7 @@ export const FormCanvas: React.FC<FormCanvasProps> = ({
               value={formTitle}
               onChange={(e) => onUpdateTitle?.(e.target.value)}
               placeholder="Título do formulário"
-              className="w-full text-lg font-semibold text-gray-900 bg-transparent border-0 border-b border-transparent hover:border-gray-200 focus:border-blue-500 px-0 py-1.5 focus:outline-none focus:ring-0 transition-colors placeholder:text-gray-300"
+              className="w-full text-lg font-semibold text-japhub-black bg-transparent border-0 border-b border-transparent hover:border-gray-200 focus:border-blue-500 px-0 py-1.5 focus:outline-none focus:ring-0 transition-colors placeholder:text-gray-300"
             />
             
             <textarea
@@ -246,11 +246,11 @@ export const FormCanvas: React.FC<FormCanvasProps> = ({
               onChange={(e) => onUpdateDescription?.(e.target.value)}
               placeholder="Adicione uma descrição..."
               rows={1}
-              className="w-full text-sm text-gray-600 bg-transparent border-0 border-b border-transparent hover:border-gray-200 focus:border-blue-500 px-0 py-1.5 mt-2 focus:outline-none focus:ring-0 transition-colors resize-none placeholder:text-gray-300"
+              className="w-full text-sm text-japhub-gray-medium bg-transparent border-0 border-b border-transparent hover:border-gray-200 focus:border-blue-500 px-0 py-1.5 mt-2 focus:outline-none focus:ring-0 transition-colors resize-none placeholder:text-gray-300"
             />
           </div>
           
-          <div className="px-5 py-2 bg-gray-50 border-t border-gray-100">
+          <div className="px-5 py-2 bg-japhub-gray-light border-t border-gray-100">
             <span className="text-[11px] text-gray-400">
               {fields.length} campo{fields.length !== 1 ? 's' : ''} adicionado{fields.length !== 1 ? 's' : ''}
             </span>
@@ -282,7 +282,7 @@ export const FormCanvas: React.FC<FormCanvasProps> = ({
                   <div className="w-14 h-14 rounded-xl bg-blue-100 flex items-center justify-center mb-4 animate-bounce">
                     <Plus className="h-7 w-7 text-blue-500" />
                   </div>
-                  <h3 className="text-base font-semibold text-blue-700 mb-1">
+                  <h3 className="text-base font-semibold text-japhub-gray-dark mb-1">
                     Solte aqui para adicionar
                   </h3>
                   <p className="text-sm text-blue-500">
@@ -291,10 +291,10 @@ export const FormCanvas: React.FC<FormCanvasProps> = ({
                 </>
               ) : (
                 <>
-                  <div className="w-14 h-14 rounded-xl bg-gray-100 flex items-center justify-center mb-4">
+                  <div className="w-14 h-14 rounded-xl bg-japhub-gray-light flex items-center justify-center mb-4">
                     <Plus className="h-7 w-7 text-gray-400" />
                   </div>
-                  <h3 className="text-base font-semibold text-gray-700 mb-1">
+                  <h3 className="text-base font-semibold text-japhub-gray-dark mb-1">
                     Nenhum campo adicionado
                   </h3>
                   <p className="text-sm text-gray-400 max-w-xs">
@@ -345,7 +345,7 @@ export const FormCanvas: React.FC<FormCanvasProps> = ({
               <span className="text-xs text-gray-400">
                 {fields.filter(f => f.required).length} obrigatório{fields.filter(f => f.required).length !== 1 ? 's' : ''} de {fields.length}
               </span>
-              <div className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg opacity-60 cursor-default">
+              <div className="px-4 py-2 bg-japhub-gray-dark text-white text-sm font-medium rounded-lg opacity-60 cursor-default">
                 Enviar Formulário
               </div>
             </div>

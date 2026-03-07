@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { useAuth } from '../contexts/AuthContext'
 import { GoogleAuth } from '../components/auth/GoogleAuth'
 import { Loading } from '../components/layout/Loading'
+import { icons } from '../config/icons'
 import toast from 'react-hot-toast'
 
 interface LoginFormData {
@@ -52,11 +53,11 @@ export const Login: React.FC = () => {
         <div className="card-elevated p-8 space-y-6 animate-fade-in">
           {/* Logo e Título */}
           <div className="text-center space-y-4">
-            <div className="w-20 h-20 mx-auto bg-primary-600 rounded-2xl flex items-center justify-center shadow-lg">
-              <img 
-                src="/logo-japura.png" 
-                alt="Japurá" 
-                className="w-12 h-12 object-contain" 
+            <div className="w-20 h-20 mx-auto bg-japhub-gray-dark rounded-2xl flex items-center justify-center shadow-lg overflow-hidden">
+              <img
+                src={icons.logoJapuraHorizontal}
+                alt="Japurá"
+                className="w-full max-w-[120px] h-10 object-contain object-center"
               />
             </div>
             <div>

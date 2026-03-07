@@ -15,28 +15,25 @@ interface QuickStatsProps {
 
 export const QuickStats: React.FC<QuickStatsProps> = ({ stats }) => {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
       <StatsCard
         icon={FileText}
         label="Total de Formulários"
         value={stats.totalForms}
         variant="neutral"
       />
-      
       <StatsCard
         icon={BarChart3}
         label="Total de Respostas"
         value={stats.totalSubmissions}
-        variant="success"
+        variant="neutral"
       />
-      
       <StatsCard
         icon={TrendingUp}
         label="Respostas Hoje"
         value={stats.responsesToday}
-        variant="info"
+        variant="neutral"
       />
-      
       <StatsCard
         icon={Clock}
         label="Pendentes"

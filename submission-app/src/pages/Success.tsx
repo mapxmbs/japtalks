@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { CheckCircle, Home, ExternalLink } from 'lucide-react'
 import { Header } from '../components/layout/Header'
@@ -13,13 +13,10 @@ interface SuccessState {
   redirectUrl?: string
 }
 
-const REDIRECT_DELAY_SECONDS = 5
-
 export const Success: React.FC = () => {
   const location = useLocation()
   const navigate = useNavigate()
   const { user, isAuthenticated } = useAuth()
-  const [countdown, setCountdown] = useState(REDIRECT_DELAY_SECONDS)
   
   const {
     formTitle,
@@ -32,23 +29,6 @@ export const Success: React.FC = () => {
 
   const title = successPageTitle || 'Formulário Enviado com Sucesso!'
   const message = successMessage || successPageDescription || 'Obrigado por enviar o formulário.'
-
-  useEffect(() => {
-    if (!redirectUrl) return
-
-    const timer = setInterval(() => {
-      setCountdown(prev => {
-        if (prev <= 1) {
-          clearInterval(timer)
-          window.location.href = redirectUrl
-          return 0
-        }
-        return prev - 1
-      })
-    }, 1000)
-
-    return () => clearInterval(timer)
-  }, [redirectUrl])
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -84,14 +64,14 @@ export const Success: React.FC = () => {
 
             {redirectUrl && (
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-                <p className="text-sm text-blue-800">
-                  Você será redirecionado em <strong>{countdown}</strong> segundo{countdown !== 1 ? 's' : ''}...
+                <p className="text-sm text-blue-800 mb-2">
+                  Você pode acessar o link abaixo quando quiser.
                 </p>
                 <a
                   href={redirectUrl}
-                  className="inline-flex items-center gap-1.5 mt-2 text-sm font-medium text-blue-600 hover:text-blue-800 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-800 transition-colors"
                 >
-                  Ir agora
+                  Ir para o link
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>

@@ -1,10 +1,7 @@
 /**
  * JapHub Design System - Design Tokens
- * Versão: 2.0
- * Atualizado em: Janeiro 2025
- * 
- * Sistema de tokens de design baseado na identidade visual JapHub
- * Paleta Híbrida: 95% tons de cinza + 5% acentos contextuais
+ * Alinhado ao Manual Rápido IDV 2025 (Japurá Pneus)
+ * Tipografia: Old Sans Black (títulos) + Inter (textos). Cores: #000, #3E3F40, #827f7f, #F0EFEE, #FFF.
  * 
  * IMPORTANTE: Use estes valores em style={{}} quando classes Tailwind customizadas
  * não estiverem funcionando corretamente.
@@ -257,9 +254,9 @@ export const zIndex = {
 export const getBackgroundColor = (variant: 'neutral' | 'success' | 'error' | 'info') => {
   const map = {
     neutral: 'bg-japhub-gray-dark',
-    success: 'bg-accent-success',
+    success: 'bg-japhub-gray-dark',
     error: 'bg-accent-error',
-    info: 'bg-accent-info',
+    info: 'bg-japhub-gray-dark',
   }
   return map[variant]
 }
@@ -283,9 +280,9 @@ export const getTextColor = (variant: 'neutral' | 'success' | 'error' | 'info') 
 export const getBadgeClasses = (variant: 'neutral' | 'success' | 'error' | 'info') => {
   const map = {
     neutral: 'bg-japhub-gray-dark text-japhub-white',
-    success: 'bg-accent-success text-white',
+    success: 'bg-japhub-gray-dark text-white',
     error: 'bg-accent-error text-white',
-    info: 'bg-accent-info text-white',
+    info: 'bg-japhub-gray-dark text-white',
   }
   return map[variant]
 }

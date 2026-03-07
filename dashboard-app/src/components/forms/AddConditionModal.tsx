@@ -176,14 +176,14 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
     if (isDisabled) {
       return (
         <input type="text" disabled placeholder="—"
-          className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md bg-gray-50 text-gray-400" />
+          className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md bg-japhub-gray-light text-gray-400" />
       );
     }
 
     if (selectedField && ['select', 'radio', 'checkbox'].includes(selectedField.type) && selectedField.options?.length) {
       return (
         <select value={rule.value} onChange={(e) => handleUpdateRule(rule.id, { value: e.target.value })}
-          className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+          className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500">
           <option value="">Selecione...</option>
           {selectedField.options.map((opt, i) => <option key={i} value={opt}>{opt}</option>)}
         </select>
@@ -193,20 +193,20 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
     if (selectedField?.type === 'date') {
       return (
         <input type="date" value={rule.value} onChange={(e) => handleUpdateRule(rule.id, { value: e.target.value })}
-          className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" />
+          className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500" />
       );
     }
 
     if (selectedField?.type === 'number' || selectedField?.type === 'rating') {
       return (
         <input type="number" value={rule.value} onChange={(e) => handleUpdateRule(rule.id, { value: e.target.value })}
-          placeholder="Número" className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" />
+          placeholder="Número" className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500" />
       );
     }
 
     return (
       <input type="text" value={rule.value} onChange={(e) => handleUpdateRule(rule.id, { value: e.target.value })}
-        placeholder="Valor" className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" />
+        placeholder="Valor" className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500" />
     );
   };
 
@@ -221,16 +221,16 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 flex-shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="p-2 bg-blue-50 rounded-lg">
-              <GitBranch className="h-4 w-4 text-blue-600" />
+              <GitBranch className="h-4 w-4 text-japhub-gray-dark" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-gray-900">
+              <h2 className="text-base font-semibold text-japhub-black">
                 {editingCondition ? 'Editar Condição' : 'Nova Condição'}
               </h2>
-              <p className="text-xs text-gray-500">Configure regras e ações condicionais</p>
+              <p className="text-xs text-japhub-gray-medium">Configure regras e ações condicionais</p>
             </div>
           </div>
-          <button onClick={handleClose} className="p-1.5 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
+          <button onClick={handleClose} className="p-1.5 rounded-md text-gray-400 hover:text-japhub-gray-medium hover:bg-japhub-gray-light transition-colors">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -238,14 +238,14 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {/* SE - Rules */}
-          <div className="border border-blue-200 rounded-xl overflow-hidden">
+          <div className="border border-gray-200 rounded-xl overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 bg-blue-50">
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 bg-blue-600 text-white text-[10px] font-bold rounded uppercase tracking-wider">Se</span>
-                <span className="text-xs text-blue-700 font-medium">Condições</span>
+                <span className="px-2 py-0.5 bg-japhub-gray-dark text-white text-[10px] font-bold rounded uppercase tracking-wider">Se</span>
+                <span className="text-xs text-japhub-gray-dark font-medium">Condições</span>
               </div>
               <button onClick={handleAddRule}
-                className="flex items-center gap-1 px-2.5 py-1 bg-blue-600 text-white rounded-md text-xs font-medium hover:bg-blue-700 transition-colors">
+                className="flex items-center gap-1 px-2.5 py-1 bg-japhub-gray-dark text-white rounded-md text-xs font-medium hover:bg-black transition-colors">
                 <Plus className="h-3 w-3" />
                 Regra
               </button>
@@ -260,14 +260,14 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
               ) : (
                 <>
                   {rules.map((rule, index) => (
-                    <div key={rule.id} className="bg-gray-50 rounded-lg p-3">
+                    <div key={rule.id} className="bg-japhub-gray-light rounded-lg p-3">
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 bg-blue-100 text-blue-700 rounded flex items-center justify-center text-[10px] font-bold">
+                          <span className="w-5 h-5 bg-blue-100 text-japhub-gray-dark rounded flex items-center justify-center text-[10px] font-bold">
                             {index + 1}
                           </span>
                           {index > 0 && (
-                            <span className="text-[10px] font-bold text-gray-500 uppercase">
+                            <span className="text-[10px] font-bold text-japhub-gray-medium uppercase">
                               {logic === 'AND' ? 'E' : 'OU'}
                             </span>
                           )}
@@ -280,22 +280,22 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
 
                       <div className="grid grid-cols-3 gap-2">
                         <div>
-                          <label className="block text-[10px] font-medium text-gray-500 mb-1">Campo</label>
+                          <label className="block text-[10px] font-medium text-japhub-gray-medium mb-1">Campo</label>
                           <select value={rule.field} onChange={(e) => handleUpdateRule(rule.id, { field: e.target.value })}
-                            className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                            className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500">
                             <option value="">Selecione...</option>
                             {fields.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
                           </select>
                         </div>
                         <div>
-                          <label className="block text-[10px] font-medium text-gray-500 mb-1">Operador</label>
+                          <label className="block text-[10px] font-medium text-japhub-gray-medium mb-1">Operador</label>
                           <select value={rule.operator} onChange={(e) => handleUpdateRule(rule.id, { operator: e.target.value })}
-                            className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                            className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500">
                             {operators.map(op => <option key={op.value} value={op.value}>{op.label}</option>)}
                           </select>
                         </div>
                         <div>
-                          <label className="block text-[10px] font-medium text-gray-500 mb-1">Valor</label>
+                          <label className="block text-[10px] font-medium text-japhub-gray-medium mb-1">Valor</label>
                           {renderValueInput(rule)}
                         </div>
                       </div>
@@ -305,17 +305,17 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
                   {/* Logic toggle */}
                   {rules.length > 1 && (
                     <div className="flex items-center justify-center gap-2 pt-1">
-                      <span className="text-xs text-gray-500">Combinar com:</span>
-                      <div className="flex bg-gray-100 rounded-md p-0.5">
+                      <span className="text-xs text-japhub-gray-medium">Combinar com:</span>
+                      <div className="flex bg-japhub-gray-light rounded-md p-0.5">
                         <button onClick={() => setLogic('AND')}
                           className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
-                            logic === 'AND' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'
+                            logic === 'AND' ? 'bg-white text-japhub-black shadow-sm' : 'text-japhub-gray-medium'
                           }`}>
                           E (AND)
                         </button>
                         <button onClick={() => setLogic('OR')}
                           className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
-                            logic === 'OR' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'
+                            logic === 'OR' ? 'bg-white text-japhub-black shadow-sm' : 'text-japhub-gray-medium'
                           }`}>
                           OU (OR)
                         </button>
@@ -349,7 +349,7 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
                 </div>
               ) : (
                 actions.map((action, index) => (
-                  <div key={index} className="bg-gray-50 rounded-lg p-3">
+                  <div key={index} className="bg-japhub-gray-light rounded-lg p-3">
                     <div className="flex items-center justify-between mb-2">
                       <span className="w-5 h-5 bg-emerald-100 text-emerald-700 rounded flex items-center justify-center text-[10px] font-bold">
                         {index + 1}
@@ -362,25 +362,25 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
 
                     <div className={`grid gap-2 ${action.type === 'set_value' ? 'grid-cols-3' : 'grid-cols-2'}`}>
                       <div>
-                        <label className="block text-[10px] font-medium text-gray-500 mb-1">Ação</label>
+                        <label className="block text-[10px] font-medium text-japhub-gray-medium mb-1">Ação</label>
                         <select value={action.type} onChange={(e) => handleUpdateAction(index, { type: e.target.value as any })}
-                          className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500">
+                          className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500">
                           {actionTypes.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[10px] font-medium text-gray-500 mb-1">Campo alvo</label>
+                        <label className="block text-[10px] font-medium text-japhub-gray-medium mb-1">Campo alvo</label>
                         <select value={action.targetField} onChange={(e) => handleUpdateAction(index, { targetField: e.target.value })}
-                          className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500">
+                          className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500">
                           <option value="">Selecione...</option>
                           {fields.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
                         </select>
                       </div>
                       {action.type === 'set_value' && (
                         <div>
-                          <label className="block text-[10px] font-medium text-gray-500 mb-1">Valor</label>
+                          <label className="block text-[10px] font-medium text-japhub-gray-medium mb-1">Valor</label>
                           <input type="text" value={action.value || ''} onChange={(e) => handleUpdateAction(index, { value: e.target.value })}
-                            placeholder="Valor" className="w-full px-2.5 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500" />
+                            placeholder="Valor" className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500" />
                         </div>
                       )}
                     </div>
@@ -392,20 +392,20 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
 
           {/* Preview */}
           {rules.length > 0 && actions.length > 0 && (
-            <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
-              <h4 className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+            <div className="bg-japhub-gray-light rounded-xl p-4 border border-gray-200">
+              <h4 className="text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-wider mb-2 flex items-center gap-1.5">
                 <GitBranch className="h-3 w-3" />
                 Preview
               </h4>
-              <div className="text-sm text-gray-700">
-                <span className="font-semibold text-blue-700">Se </span>
+              <div className="text-sm text-japhub-gray-dark">
+                <span className="font-semibold text-japhub-gray-dark">Se </span>
                 {rules.map((rule, i) => (
                   <span key={rule.id}>
-                    {i > 0 && <span className="font-bold text-gray-500"> {logic} </span>}
+                    {i > 0 && <span className="font-bold text-japhub-gray-medium"> {logic} </span>}
                     <span className="font-medium">{getFieldLabel(rule.field)}</span>{' '}
-                    <span className="text-gray-500">{getOperatorLabel(rule.operator)}</span>
+                    <span className="text-japhub-gray-medium">{getOperatorLabel(rule.operator)}</span>
                     {rule.value && rule.operator !== 'is_empty' && rule.operator !== 'is_not_empty' && (
-                      <span className="text-blue-600"> "{rule.value}"</span>
+                      <span className="text-japhub-gray-dark"> "{rule.value}"</span>
                     )}
                   </span>
                 ))}
@@ -417,7 +417,7 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
                     <span className="font-medium">{actionTypes.find(t => t.value === action.type)?.label}</span>{' '}
                     <span className="text-emerald-600 font-medium">{getFieldLabel(action.targetField)}</span>
                     {action.type === 'set_value' && action.value && (
-                      <span className="text-blue-600"> = "{action.value}"</span>
+                      <span className="text-japhub-gray-dark"> = "{action.value}"</span>
                     )}
                   </span>
                 ))}
@@ -427,8 +427,8 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-5 py-3 border-t border-gray-200 bg-gray-50 flex-shrink-0">
-          <div className="text-xs text-gray-500">
+        <div className="flex items-center justify-between px-5 py-3 border-t border-gray-200 bg-japhub-gray-light flex-shrink-0">
+          <div className="text-xs text-japhub-gray-medium">
             {isValid ? (
               <span className="text-emerald-600 font-medium">Pronto para salvar</span>
             ) : (
@@ -437,11 +437,11 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
           </div>
           <div className="flex items-center gap-2">
             <button onClick={handleClose}
-              className="px-3 py-1.5 text-sm text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors">
+              className="px-3 py-1.5 text-sm text-japhub-gray-dark bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors">
               Cancelar
             </button>
             <button onClick={handleSave} disabled={!isValid}
-              className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors font-medium">
+              className="px-4 py-1.5 text-sm bg-japhub-gray-dark text-white rounded-lg hover:bg-black disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors font-medium">
               {editingCondition ? 'Salvar Alterações' : 'Criar Condição'}
             </button>
           </div>

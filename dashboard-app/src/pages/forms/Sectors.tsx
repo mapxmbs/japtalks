@@ -228,12 +228,12 @@ export const Sectors: React.FC = () => {
                 }}
               />
             </div>
-            <label className="flex items-center gap-2 px-4 py-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition-all" style={{ borderColor: '#827F7F' }}>
+            <label className="flex items-center gap-2 px-4 py-3 border rounded-lg hover:bg-japhub-gray-light cursor-pointer transition-all" style={{ borderColor: '#827F7F' }}>
               <input
                 type="checkbox"
                 checked={showInactive}
                 onChange={(e) => setShowInactive(e.target.checked)}
-                className="rounded border-gray-300 focus:ring-2 focus:ring-opacity-20"
+                className="rounded border-gray-200 focus:ring-2 focus:ring-opacity-20"
                 style={{ accentColor: '#3E3F40' }}
               />
               <span className="text-sm font-medium" style={{ color: '#000000' }}>Mostrar inativos</span>
@@ -305,7 +305,7 @@ export const Sectors: React.FC = () => {
                     <div className="flex items-center space-x-1">
                       <button
                         onClick={() => setEditingSector(sector)}
-                        className="p-1.5 rounded-lg transition-colors hover:bg-gray-100"
+                        className="p-1.5 rounded-lg transition-colors hover:bg-japhub-gray-light"
                         style={{ color: '#2563EB' }}
                         title="Editar setor"
                       >
@@ -313,7 +313,7 @@ export const Sectors: React.FC = () => {
                       </button>
                       <button
                         onClick={() => handleToggleSector(sector.id)}
-                        className="p-1.5 rounded-lg transition-colors hover:bg-gray-100"
+                        className="p-1.5 rounded-lg transition-colors hover:bg-japhub-gray-light"
                         style={{ color: sector.isActive ? '#DC2626' : '#059669' }}
                         title={sector.isActive ? 'Desativar setor' : 'Ativar setor'}
                       >
@@ -321,7 +321,7 @@ export const Sectors: React.FC = () => {
                       </button>
                       <button
                         onClick={() => handleDeleteSector(sector.id, sector.name)}
-                        className="p-1.5 rounded-lg transition-colors hover:bg-gray-100"
+                        className="p-1.5 rounded-lg transition-colors hover:bg-japhub-gray-light"
                         style={{ color: '#DC2626' }}
                         title="Excluir setor"
                       >
@@ -414,10 +414,10 @@ const SectorModal: React.FC<SectorModalProps> = ({ sector, onClose, onSave, titl
       <div className="bg-white rounded-xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
         <div className="p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-gray-900">{title}</h2>
+            <h2 className="text-xl font-semibold text-japhub-black">{title}</h2>
             <button
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-600"
+              className="text-gray-400 hover:text-japhub-gray-medium"
             >
               <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -428,14 +428,14 @@ const SectorModal: React.FC<SectorModalProps> = ({ sector, onClose, onSave, titl
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Nome */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-japhub-gray-dark mb-1">
                 Nome do Setor *
               </label>
               <input
                 type="text"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
                 placeholder="Ex: Logística, Financeiro, Comercial"
                 required
               />
@@ -443,13 +443,13 @@ const SectorModal: React.FC<SectorModalProps> = ({ sector, onClose, onSave, titl
 
             {/* Descrição */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-japhub-gray-dark mb-1">
                 Descrição
               </label>
               <textarea
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
                 placeholder="Descrição opcional do setor"
                 rows={3}
               />
@@ -457,7 +457,7 @@ const SectorModal: React.FC<SectorModalProps> = ({ sector, onClose, onSave, titl
 
             {/* Cor */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-japhub-gray-dark mb-2">
                 Cor de Identificação
               </label>
               <div className="flex items-center space-x-2">
@@ -465,13 +465,13 @@ const SectorModal: React.FC<SectorModalProps> = ({ sector, onClose, onSave, titl
                   type="color"
                   value={formData.color}
                   onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                  className="h-10 w-16 border border-gray-300 rounded-lg cursor-pointer"
+                  className="h-10 w-16 border border-gray-200 rounded-lg cursor-pointer"
                 />
                 <input
                   type="text"
                   value={formData.color}
                   onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="flex-1 px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
                   placeholder="#3B82F6"
                 />
               </div>
@@ -492,27 +492,27 @@ const SectorModal: React.FC<SectorModalProps> = ({ sector, onClose, onSave, titl
 
             {/* Ícone */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-japhub-gray-dark mb-1">
                 Ícone (opcional)
               </label>
               <div className="flex items-center space-x-3">
-                <div className="h-12 w-12 rounded-lg flex items-center justify-center bg-gray-100 border border-gray-200 flex-shrink-0">
+                <div className="h-12 w-12 rounded-lg flex items-center justify-center bg-japhub-gray-light border border-gray-200 flex-shrink-0">
                   {formData.icon ? (
                     <span className="text-2xl leading-none">{formData.icon}</span>
                   ) : (
-                    <span className="font-semibold text-lg text-gray-600">{formData.name.charAt(0).toUpperCase() || '?'}</span>
+                    <span className="font-semibold text-lg text-japhub-gray-medium">{formData.name.charAt(0).toUpperCase() || '?'}</span>
                   )}
                 </div>
                 <input
                   type="text"
                   value={formData.icon}
                   onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
-                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="Ex: 🚚, 💰, 📊"
+                  className="flex-1 px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
+                  placeholder="Ex: ícone ou sigla"
                   maxLength={2}
                 />
               </div>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-japhub-gray-medium mt-1">
                 Adicione um emoji para identificar visualmente o setor. Use Windows + . para abrir o seletor de emojis.
               </p>
             </div>
@@ -522,7 +522,7 @@ const SectorModal: React.FC<SectorModalProps> = ({ sector, onClose, onSave, titl
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-lg transition-colors hover:bg-gray-100 border"
+                className="px-4 py-2 rounded-lg transition-colors hover:bg-japhub-gray-light border"
                 style={{ color: '#827F7F', borderColor: '#E5E7EB', backgroundColor: '#FFFFFF' }}
               >
                 Cancelar

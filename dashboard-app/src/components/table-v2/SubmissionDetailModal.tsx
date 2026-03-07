@@ -117,16 +117,16 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center flex-shrink-0">
-              <FileText className="w-5 h-5 text-gray-600" />
+            <div className="w-10 h-10 rounded-xl bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
+              <FileText className="w-5 h-5 text-japhub-gray-medium" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-semibold text-gray-900">Detalhes da Submissão</h2>
+              <h2 className="text-base font-semibold text-japhub-black">Detalhes da Submissão</h2>
               <p className="text-[12px] text-gray-400 font-mono truncate">{row.id}</p>
             </div>
           </div>
           <button
-            className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+            className="p-2 rounded-lg hover:bg-japhub-gray-light text-gray-400 hover:text-japhub-gray-medium transition-colors"
             onClick={onClose}
           >
             <X className="w-5 h-5" />
@@ -134,14 +134,14 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
         </div>
 
         {/* Meta info */}
-        <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
+        <div className="px-6 py-4 border-b border-gray-100 bg-japhub-gray-light/50">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             {/* Submitter */}
             <div className="flex items-start gap-2.5">
               <User className="w-4 h-4 text-gray-400 mt-0.5 flex-shrink-0" />
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Enviado por</p>
-                <p className="text-sm font-medium text-gray-800 truncate">{submitter}</p>
+                <p className="text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider mb-0.5">Enviado por</p>
+                <p className="text-sm font-medium text-japhub-black truncate">{submitter}</p>
                 {submitterEmail && (
                   <p className="text-[12px] text-gray-400 truncate">{submitterEmail}</p>
                 )}
@@ -152,8 +152,8 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
             <div className="flex items-start gap-2.5">
               <Calendar className="w-4 h-4 text-gray-400 mt-0.5 flex-shrink-0" />
               <div>
-                <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Data</p>
-                <p className="text-sm text-gray-800">{formatDate(submittedAt)}</p>
+                <p className="text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider mb-0.5">Data</p>
+                <p className="text-sm text-japhub-black">{formatDate(submittedAt)}</p>
               </div>
             </div>
 
@@ -162,7 +162,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
               <div className="flex items-start gap-2.5">
                 <Shield className="w-4 h-4 text-gray-400 mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Status</p>
+                  <p className="text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider mb-0.5">Status</p>
                   <span className={`inline-flex items-center gap-1.5 text-sm font-medium px-2.5 py-0.5 rounded-full border ${statusConfig.bg} ${statusConfig.cls}`}>
                     {statusConfig.icon}
                     {statusConfig.label}
@@ -175,17 +175,17 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
 
         {/* Data fields */}
         <div className="flex-1 overflow-y-auto px-6 py-4">
-          <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-3">Dados Enviados</p>
+          <p className="text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider mb-3">Dados Enviados</p>
           <div className="space-y-2">
             {dataColumns.map((col) => {
               const value = row[col.key]
               return (
-                <div key={col.id} className="flex items-start gap-3 px-4 py-3 rounded-xl bg-gray-50 border border-gray-100">
+                <div key={col.id} className="flex items-start gap-3 px-4 py-3 rounded-xl bg-japhub-gray-light border border-gray-100">
                   <div className="min-w-[120px] max-w-[160px] flex-shrink-0">
-                    <p className="text-[12px] font-semibold text-gray-500">{col.label}</p>
+                    <p className="text-[12px] font-semibold text-japhub-gray-medium">{col.label}</p>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-gray-800 break-words">{formatValue(value, col)}</p>
+                    <p className="text-sm text-japhub-black break-words">{formatValue(value, col)}</p>
                   </div>
                 </div>
               )
@@ -198,7 +198,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
 
         {/* Footer: actions */}
         {requiresApproval && canApprove && status === 'pending' && (
-          <div className="px-6 py-4 border-t border-gray-100 bg-gray-50/50 flex items-center justify-end gap-3">
+          <div className="px-6 py-4 border-t border-gray-100 bg-japhub-gray-light/50 flex items-center justify-end gap-3">
             <button
               className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50"
               onClick={() => handleAction('reject')}

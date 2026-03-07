@@ -66,7 +66,7 @@ export const FormBuilder: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center">
         <LoadingSpinner />
       </div>
     );
@@ -74,13 +74,13 @@ export const FormBuilder: React.FC = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center">
         <div className="text-center">
           <h2 className="text-xl font-semibold text-red-600 mb-2">Erro ao carregar formulário</h2>
-          <p className="text-gray-600 mb-4">{error}</p>
+          <p className="text-japhub-gray-medium mb-4">{error}</p>
           <button
             onClick={() => navigate('/forms/manage')}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+            className="px-4 py-2 bg-japhub-gray-dark text-white rounded hover:bg-black"
           >
             Voltar para Lista
           </button>
@@ -90,7 +90,7 @@ export const FormBuilder: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-japhub-gray-light">
       <FormBuilderComponent 
         initialForm={form || undefined}
         onSave={handleSave}

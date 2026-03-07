@@ -77,7 +77,7 @@ export const Modal: React.FC<ModalProps> = ({
                 stiffness: 300,
                 duration: 0.3
               }}
-              className={`relative w-full ${sizeClasses[size]} overflow-hidden rounded-3xl bg-gradient-to-br from-white via-white to-gray-50/50 shadow-2xl border border-gray-200/50`}
+              className={`relative w-full ${sizeClasses[size]} overflow-hidden rounded-3xl bg-gradient-to-br from-white via-white to-japhub-gray-light/50 shadow-2xl border border-gray-200/50`}
               style={{
                 boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05)'
               }}
@@ -87,14 +87,14 @@ export const Modal: React.FC<ModalProps> = ({
               aria-labelledby={title ? 'modal-title' : undefined}
             >
               {/* Decorative gradient corner */}
-              <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-blue-100/20 to-purple-100/20 rounded-full blur-3xl -z-0" />
+              <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-japhub-gray-light/40 to-japhub-gray-medium/10 rounded-full blur-3xl -z-0" />
               {/* Header */}
               {(title || showCloseButton) && (
-                <div className="relative z-10 flex items-center justify-between border-b border-gray-200/50 bg-gradient-to-r from-transparent to-gray-50/30 px-8 py-5">
+                <div className="relative z-10 flex items-center justify-between border-b border-gray-200/50 bg-gradient-to-r from-transparent to-japhub-gray-light/30 px-8 py-5">
                   {title && (
                     <motion.h3 
                       id="modal-title" 
-                      className="text-xl font-black bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 bg-clip-text text-transparent"
+                      className="text-xl font-extrabold text-japhub-black"
                       initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.1 }}
@@ -105,7 +105,7 @@ export const Modal: React.FC<ModalProps> = ({
                   {showCloseButton && (
                     <motion.button
                       onClick={onClose}
-                      className="text-gray-400 hover:text-gray-700 transition-colors p-2 rounded-xl hover:bg-gradient-to-br hover:from-gray-100 hover:to-gray-200"
+                      className="text-gray-400 hover:text-japhub-gray-dark transition-colors p-2 rounded-xl hover:bg-gradient-to-br hover:from-gray-100 hover:to-gray-200"
                       aria-label="Fechar modal"
                       whileHover={{ scale: 1.15, rotate: 90 }}
                       whileTap={{ scale: 0.9 }}
@@ -172,7 +172,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
       default:
         return {
           button: 'btn-primary',
-          icon: 'text-blue-600'
+          icon: 'text-japhub-gray-dark'
         }
     }
   }
@@ -187,7 +187,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
       size="sm"
     >
       <div className="space-y-4">
-        <p className="text-gray-600">{message}</p>
+        <p className="text-japhub-gray-medium">{message}</p>
         
         <div className="flex justify-end space-x-3">
           <button

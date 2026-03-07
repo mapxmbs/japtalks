@@ -28,12 +28,37 @@
   opacity: 0;
 }
 
+.animate-delay-200 {
+  animation-delay: 200ms;
+  opacity: 0;
+}
+
+.animate-delay-250 {
+  animation-delay: 250ms;
+  opacity: 0;
+}
+
 .animate-delay-300 {
   animation-delay: 300ms;
+  opacity: 0;
+}
+
+.animate-delay-350 {
+  animation-delay: 350ms;
+  opacity: 0;
+}
+
+.animate-delay-375 {
+  animation-delay: 375ms;
   opacity: 0;
 }
 
 .animate-delay-450 {
   animation-delay: 450ms;
   opacity: 0;
+}
+
+/* Login: placeholder (fundo branco = cinza escuro) */
+.login-form input::placeholder {
+  color: #827F7F;
 }
