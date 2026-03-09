@@ -416,6 +416,62 @@ export interface VehicleFineFormData {
   notes?: string | null
 }
 
+// ─── Routes ────────────────────────────────────────────────────────────────
+
+export type RouteStatus = 'planned' | 'in_progress' | 'completed' | 'cancelled'
+export type RouteStopStatus = 'pending' | 'completed' | 'skipped'
+
+export interface RouteStop {
+  id: string
+  routeId: string
+  sequence: number
+  clientName: string
+  address: string
+  lat?: number | null
+  lng?: number | null
+  plannedArrival?: string | null
+  actualArrival?: string | null
+  status: RouteStopStatus
+  receiptPhotoUrl?: string | null
+  notes?: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Route {
+  id: string
+  name: string
+  vehicleId?: string | null
+  driverId?: string | null
+  plannedDate: string
+  status: RouteStatus
+  notes?: string | null
+  createdById: string
+  createdAt: string
+  updatedAt: string
+  vehicle?: { id: string; plate: string; brand: string; model: string } | null
+  driver?: { id: string; name: string } | null
+  stops: RouteStop[]
+}
+
+export interface RouteFormData {
+  name: string
+  vehicleId?: string
+  driverId?: string
+  plannedDate: string
+  status?: RouteStatus
+  notes?: string
+  stops?: {
+    sequence: number
+    clientName: string
+    address: string
+    lat?: number
+    lng?: number
+    plannedArrival?: string
+    notes?: string
+  }[]
+}
+
 export interface ExtractedInvoiceItem {
   name: string
   quantity: number
@@ -433,3 +489,4 @@ export interface ExtractedMaintenanceData {
   maintenanceType?: 'PREVENTIVE' | 'CORRECTIVE' | 'INSPECTION' | 'OTHER'
   items?: ExtractedInvoiceItem[]
 }
+

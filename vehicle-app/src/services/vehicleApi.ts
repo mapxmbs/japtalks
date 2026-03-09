@@ -28,6 +28,9 @@ import type {
   Notification,
   VehicleFine,
   VehicleFineFormData,
+  Route,
+  RouteFormData,
+  RouteStop,
 } from '../types/vehicle';
 
 // Garantir que filesApi sempre tenha todas as funções (apiUrl.files pode ser versão antiga sem signedUrl)
@@ -2154,6 +2157,124 @@ export const finesApi = {
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.message || 'Erro ao excluir multa');
+  },
+};
+
+// ─── Routes API ─────────────────────────────────────────────────────────────
+
+export const routesApi = {
+  async list(params: {
+    vehicleId?: string;
+    driverId?: string;
+    status?: string;
+    from?: string;
+    to?: string;
+    page?: number;
+    limit?: number;
+  } = {}): Promise<{ data: Route[]; total: number; page: number; limit: number }> {
+    const qs = new URLSearchParams();
+    if (params.vehicleId) qs.set('vehicleId', params.vehicleId);
+    if (params.driverId) qs.set('driverId', params.driverId);
+    if (params.status) qs.set('status', params.status);
+    if (params.from) qs.set('from', params.from);
+    if (params.to) qs.set('to', params.to);
+    if (params.page !== undefined) qs.set('page', String(params.page));
+    if (params.limit !== undefined) qs.set('limit', String(params.limit));
+    const res = await fetch(`${apiUrl.build('/routes')}?${qs.toString()}`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao listar rotas');
+    return { data: json.data, total: json.total, page: json.page, limit: json.limit };
+  },
+
+  async get(id: string): Promise<Route> {
+    const res = await fetch(apiUrl.build(`/routes/${id}`), {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao buscar rota');
+    return json.data as Route;
+  },
+
+  async create(data: RouteFormData): Promise<Route> {
+    const res = await fetch(apiUrl.build('/routes'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(data),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao criar rota');
+    return json.data as Route;
+  },
+
+  async update(id: string, data: Partial<RouteFormData>): Promise<Route> {
+    const res = await fetch(apiUrl.build(`/routes/${id}`), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(data),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao atualizar rota');
+    return json.data as Route;
+  },
+
+  async delete(id: string): Promise<void> {
+    const res = await fetch(apiUrl.build(`/routes/${id}`), {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao excluir rota');
+  },
+
+  async addStop(routeId: string, stop: {
+    sequence: number;
+    clientName: string;
+    address: string;
+    lat?: number;
+    lng?: number;
+    plannedArrival?: string;
+    notes?: string;
+  }): Promise<RouteStop> {
+    const res = await fetch(apiUrl.build(`/routes/${routeId}/stops`), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(stop),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao adicionar parada');
+    return json.data as RouteStop;
+  },
+
+  async updateStop(routeId: string, stopId: string, data: Partial<RouteStop>): Promise<RouteStop> {
+    const res = await fetch(apiUrl.build(`/routes/${routeId}/stops/${stopId}`), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(data),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao atualizar parada');
+    return json.data as RouteStop;
+  },
+
+  async deleteStop(routeId: string, stopId: string): Promise<void> {
+    const res = await fetch(apiUrl.build(`/routes/${routeId}/stops/${stopId}`), {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao remover parada');
+  },
+
+  async reorderStops(routeId: string, order: { id: string; sequence: number }[]): Promise<void> {
+    const res = await fetch(apiUrl.build(`/routes/${routeId}/stops/reorder`), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify({ order }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao reordenar paradas');
   },
 };
 

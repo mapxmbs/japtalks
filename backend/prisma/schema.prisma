@@ -71,6 +71,7 @@ model User {
   tableShareLinksCreated     FormTableShareLink[]      @relation("TableShareLinkCreator")
   vehiclePermission          VehicleModulePermission?
   fuelEntriesCreated         FuelEntry[]               @relation("FuelEntryCreatedBy")
+  routesCreated              Route[]                   @relation("RouteCreator")
 
   @@map("users")
 }
@@ -976,6 +977,7 @@ model Vehicle {
   vehicleGroups     VehicleGroup[]
   vehicleDrivers    VehicleDriver[]
   fines             VehicleFine[]
+  routes            Route[]
 
   @@index([plate])
   @@index([departmentId])
@@ -1253,6 +1255,7 @@ model Driver {
   driverGroups   DriverGroup[]
   vehicleDrivers VehicleDriver[]
   fines          VehicleFine[]
+  routes         Route[]
 
   @@map("drivers")
 }
@@ -1278,6 +1281,52 @@ model VehicleFine {
   @@index([vehicleId])
   @@index([date])
   @@map("vehicle_fines")
+}
+
+// JapFleet: Gestão de Rotas e Entregas
+model Route {
+  id          String   @id @default(uuid())
+  name        String
+  vehicleId   String?  @map("vehicle_id")
+  driverId    String?  @map("driver_id")
+  plannedDate DateTime @map("planned_date")
+  status      String   @default("planned") // planned | in_progress | completed | cancelled
+  notes       String?
+  createdById String   @map("created_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  vehicle   Vehicle?    @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  driver    Driver?     @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  createdBy User        @relation("RouteCreator", fields: [createdById], references: [id])
+  stops     RouteStop[]
+
+  @@index([vehicleId])
+  @@index([plannedDate])
+  @@index([status])
+  @@map("routes")
+}
+
+model RouteStop {
+  id              String    @id @default(uuid())
+  routeId         String    @map("route_id")
+  sequence        Int
+  clientName      String    @map("client_name")
+  address         String
+  lat             Decimal?  @db.Decimal(10, 7)
+  lng             Decimal?  @db.Decimal(10, 7)
+  plannedArrival  DateTime? @map("planned_arrival")
+  actualArrival   DateTime? @map("actual_arrival")
+  status          String    @default("pending") // pending | completed | skipped
+  receiptPhotoUrl String?   @map("receipt_photo_url")
+  notes           String?
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  route Route @relation(fields: [routeId], references: [id], onDelete: Cascade)
+
+  @@index([routeId])
+  @@map("route_stops")
 }
 
 enum GroupType {

@@ -36,6 +36,7 @@ const BASE_JAPFLEET_ROUTES: Module['routes'] = [
   { to: '/japfleet/fuel', label: 'Combustível', description: 'Abastecimentos e Veloe Go' },
   { to: '/japfleet/map', label: 'Mapa', description: 'Localização dos veículos' },
   { to: '/japfleet/checklist', label: 'Checklist', description: 'Inspeções e verificações' },
+  { to: '/japfleet/routes', label: 'Rotas', description: 'Gestão de rotas e entregas' },
   { to: '/japfleet/reports', label: 'Relatórios', description: 'Financeiros e custos da frota' },
   { to: '/japfleet/permissions', label: 'Permissões', description: 'Gerenciar acessos da equipe' },
 ];
