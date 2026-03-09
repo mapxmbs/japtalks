@@ -501,6 +501,17 @@ export const vehicleApi = {
     return mapApiMaintenance(json.data, json.data.vehicle ? mapApiVehicle(json.data.vehicle) : undefined);
   },
 
+  async deleteMaintenance(id: string): Promise<void> {
+    const res = await fetch(apiUrl.maintenances.delete(id), {
+      method: 'DELETE',
+      headers: authHeader(),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Erro ao excluir manutenção');
+    }
+  },
+
   async getMaintenanceStats(vehicleId?: string): Promise<{ total: number; completed: number; totalCost: number }> {
     const url = vehicleId ? apiUrl.maintenances.stats(vehicleId) : apiUrl.maintenances.stats();
     const res = await fetch(url, { headers: authHeader() });
