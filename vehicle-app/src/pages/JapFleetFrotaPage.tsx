@@ -71,18 +71,33 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
 
   const loadStats = useCallback(async () => {
     try {
+      let groupVehicleIds: Set<string> | null = null;
+      if (groupId) {
+        const groupVehicles = await vehicleApi.listVehicles({ groupId, limit: 500 });
+        groupVehicleIds = new Set(groupVehicles.map((v) => v.id));
+      }
       const [maintenancesList, fuelStats, monthlyByVehicle] = await Promise.all([
         vehicleApi.listMaintenances({ limit: 200 }),
         vehicleApi.getFuelStats(),
         vehicleApi.getMonthlyFuelByVehicle(),
       ]);
-      setMaintenances(maintenancesList);
-      setMonthlyFuelCost(fuelStats.totalSpentMonth ?? 0);
-      setFuelByVehicleMap(new Map(monthlyByVehicle.map((x) => [x.vehicleId, x.amount])));
+      const fuelByVehicle = new Map(monthlyByVehicle.map((x) => [x.vehicleId, x.amount]));
+      if (groupVehicleIds && groupVehicleIds.size > 0) {
+        const filteredMaintenances = maintenancesList.filter((m) => groupVehicleIds!.has(m.vehicleId));
+        const groupFuelSum = monthlyByVehicle
+          .filter((x) => groupVehicleIds!.has(x.vehicleId))
+          .reduce((s, x) => s + x.amount, 0);
+        setMaintenances(filteredMaintenances);
+        setMonthlyFuelCost(groupFuelSum);
+      } else {
+        setMaintenances(maintenancesList);
+        setMonthlyFuelCost(fuelStats.totalSpentMonth ?? 0);
+      }
+      setFuelByVehicleMap(fuelByVehicle);
     } catch {
       // stats são secundários, não bloquear
     }
-  }, []);
+  }, [groupId]);
 
   const loadData = useCallback(async () => {
     await Promise.all([loadVehicles(), loadStats()]);
@@ -90,8 +105,7 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
 
   useEffect(() => {
     loadStats();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [loadStats]);
 
   useEffect(() => {
     loadVehicles();

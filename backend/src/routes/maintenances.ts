@@ -93,6 +93,7 @@ router.get('/', async (req: Request, res: Response) => {
       status: req.query['status'],
       startDate: req.query['startDate'],
       endDate: req.query['endDate'],
+      search: req.query['search'],
       sortBy: req.query['sortBy'],
       sortOrder: req.query['sortOrder'],
       sourceType: req.query['sourceType'],

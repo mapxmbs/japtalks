@@ -60,7 +60,7 @@ export const JapFleetReportsPage: React.FC = () => {
     try {
       const [summaryData, fuelStats] = await Promise.all([
         vehicleApi.getReportsSummary(filterFrom || undefined, filterTo || undefined),
-        vehicleApi.getFuelStats(),
+        vehicleApi.getFuelStats(undefined, filterFrom || undefined, filterTo || undefined),
       ]);
       setSummary(summaryData);
       setFuelRanking(fuelStats.vehicleRanking ?? []);

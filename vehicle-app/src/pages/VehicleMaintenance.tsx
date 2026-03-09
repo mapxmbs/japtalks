@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { MaintenanceKpiCards } from '@/components/maintenance/MaintenanceKpiCards';
 import { MaintenanceTable } from '@/components/maintenance/MaintenanceTable';
@@ -104,20 +104,27 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
     }).catch(() => setGroupVehicleIds(null));
   }, [groupId]);
 
+  const defaultPeriod = useMemo(() => {
+    const d = new Date();
+    return {
+      from: new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10),
+      to: d.toISOString().slice(0, 10),
+    };
+  }, []);
+
   const hasActiveFilters =
     filterVehicleId !== '' ||
-    filterFrom !== '' ||
-    filterTo !== '' ||
     filterType !== 'all' ||
-    groupId !== '';
+    groupId !== '' ||
+    filterFrom !== defaultPeriod.from ||
+    filterTo !== defaultPeriod.to;
 
   const handleClearFilters = () => {
     setFilterVehicleId('');
     setFilterType('all');
     setGroupId('');
-    const d = new Date();
-    setFilterFrom(new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10));
-    setFilterTo(d.toISOString().slice(0, 10));
+    setFilterFrom('');
+    setFilterTo('');
   };
 
   const filteredMaintenances = groupVehicleIds
