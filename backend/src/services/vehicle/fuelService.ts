@@ -84,9 +84,7 @@ export class FuelService {
 
   static async getStats(vehicleId?: string, from?: Date, to?: Date) {
     const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const startOfPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const endOfPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
+    const hasDateFilter = from != null || to != null;
 
     const baseWhere: { vehicleId?: string; refuelDate?: { gte?: Date; lte?: Date } } = vehicleId ? { vehicleId } : {};
     if (from || to) {
@@ -95,26 +93,46 @@ export class FuelService {
       if (to) baseWhere.refuelDate.lte = to;
     }
 
-    const monthWhere = vehicleId ? { vehicleId, refuelDate: { gte: startOfMonth } } : { refuelDate: { gte: startOfMonth } };
-    const prevMonthWhere = vehicleId ? { vehicleId, refuelDate: { gte: startOfPrevMonth, lte: endOfPrevMonth } } : { refuelDate: { gte: startOfPrevMonth, lte: endOfPrevMonth } };
+    let periodWhere: Record<string, unknown>;
+    let prevPeriodWhere: Record<string, unknown>;
 
-    const [totalLiters, totalAmount, count, monthAmount, monthLiters, prevMonthAmount, kmTraveledSum] = await Promise.all([
-      prisma.fuelEntry.aggregate({ where: baseWhere, _sum: { liters: true } }),
-      prisma.fuelEntry.aggregate({ where: baseWhere, _sum: { amount: true } }),
+    if (hasDateFilter) {
+      periodWhere = baseWhere;
+      const effectiveFrom = from ?? new Date(0);
+      const effectiveTo = to ?? now;
+      const periodMs = effectiveTo.getTime() - effectiveFrom.getTime();
+      const prevTo = new Date(effectiveFrom.getTime() - 1);
+      const prevFrom = new Date(effectiveFrom.getTime() - periodMs);
+      prevPeriodWhere = vehicleId
+        ? { vehicleId, refuelDate: { gte: prevFrom, lte: prevTo } }
+        : { refuelDate: { gte: prevFrom, lte: prevTo } };
+    } else {
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      const startOfPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const endOfPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
+      periodWhere = vehicleId
+        ? { vehicleId, refuelDate: { gte: startOfMonth } }
+        : { refuelDate: { gte: startOfMonth } };
+      prevPeriodWhere = vehicleId
+        ? { vehicleId, refuelDate: { gte: startOfPrevMonth, lte: endOfPrevMonth } }
+        : { refuelDate: { gte: startOfPrevMonth, lte: endOfPrevMonth } };
+    }
+
+    const [totalAgg, countVal, periodAmount, periodLiters, prevAmount, kmAgg] = await Promise.all([
+      prisma.fuelEntry.aggregate({ where: baseWhere, _sum: { liters: true, amount: true } }),
       prisma.fuelEntry.count({ where: baseWhere }),
-      prisma.fuelEntry.aggregate({ where: monthWhere, _sum: { amount: true } }),
-      prisma.fuelEntry.aggregate({ where: monthWhere, _sum: { liters: true } }),
-      prisma.fuelEntry.aggregate({ where: prevMonthWhere, _sum: { amount: true } }),
+      prisma.fuelEntry.aggregate({ where: periodWhere, _sum: { amount: true } }),
+      prisma.fuelEntry.aggregate({ where: periodWhere, _sum: { liters: true } }),
+      prisma.fuelEntry.aggregate({ where: prevPeriodWhere, _sum: { amount: true } }),
       prisma.fuelEntry.aggregate({ where: baseWhere, _sum: { kmTraveled: true } }),
     ]);
-    const totalKmTraveled = Number(kmTraveledSum._sum.kmTraveled ?? 0);
+    const totalKmTraveled = Number(kmAgg._sum.kmTraveled ?? 0);
 
-    // Gráfico mensal: se from/to definidos, meses no intervalo; senão últimos 6 meses
     const chartStart = from && to ? from : new Date(now.getFullYear(), now.getMonth() - 5, 1);
     const chartEnd = from && to ? to : now;
-    const chartWhere = { ...baseWhere, refuelDate: { gte: chartStart, lte: chartEnd } as { gte: Date; lte: Date } };
+    const vehFilter = vehicleId ? { vehicleId } : {};
     const monthlyEntries = await prisma.fuelEntry.findMany({
-      where: chartWhere,
+      where: { ...vehFilter, refuelDate: { gte: chartStart, lte: chartEnd } },
       select: { refuelDate: true, amount: true },
       orderBy: { refuelDate: 'asc' },
     });
@@ -135,16 +153,15 @@ export class FuelService {
       monthlyChart.push({ month: monthLabel, amount: Math.round(monthTotal * 100) / 100 });
     }
 
-    // Ranking de consumo por veículo (km/L)
     const vehicleRanking = await this.getVehicleConsumptionRanking(vehicleId, from, to);
 
     return {
-      totalLiters: Number(totalLiters._sum.liters ?? 0),
-      totalAmount: Number(totalAmount._sum.amount ?? 0),
-      count,
-      totalSpentMonth: Number(monthAmount._sum.amount ?? 0),
-      totalSpentPreviousMonth: Number(prevMonthAmount._sum.amount ?? 0),
-      totalVolumeMonth: Number(monthLiters._sum.liters ?? 0),
+      totalLiters: Number(totalAgg._sum.liters ?? 0),
+      totalAmount: Number(totalAgg._sum.amount ?? 0),
+      count: countVal,
+      totalSpentMonth: Number(periodAmount._sum.amount ?? 0),
+      totalSpentPreviousMonth: Number(prevAmount._sum.amount ?? 0),
+      totalVolumeMonth: Number(periodLiters._sum.liters ?? 0),
       totalKmTraveled: Math.round(totalKmTraveled * 100) / 100,
       monthlyChart,
       vehicleRanking,

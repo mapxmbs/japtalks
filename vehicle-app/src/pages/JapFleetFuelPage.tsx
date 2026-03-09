@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Plus, FileDown, ChevronDown, FileSpreadsheet } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '../components/ui/Button';
@@ -14,12 +14,20 @@ import { GroupSelector } from '../components/ui/GroupSelector';
 import { exportFuelReportPdf } from '../utils/exportFuelReportPdf';
 import { exportFuelReportCsv } from '../utils/exportFuelReportCsv';
 
-import type { FuelEntryFormData, FuelEntry, Vehicle } from '../types/vehicle';
+import type { FuelEntryFormData, FuelEntry, FuelStats, Vehicle } from '../types/vehicle';
 
 type FuelEntryRow = FuelEntry;
 type SourceFilter = 'all' | 'manual' | 'veloe';
 
+function getDefault30d() {
+  const today = new Date();
+  const from = new Date(today);
+  from.setDate(from.getDate() - 29);
+  return { from: from.toISOString().slice(0, 10), to: today.toISOString().slice(0, 10) };
+}
+
 export const JapFleetFuelPage: React.FC = () => {
+  const defaults = getDefault30d();
   const [entries, setEntries] = useState<FuelEntryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [exportLoading, setExportLoading] = useState(false);
@@ -30,41 +38,49 @@ export const JapFleetFuelPage: React.FC = () => {
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // Filter state
   const [filterVehicleId, setFilterVehicleId] = useState('');
-  const [filterFrom, setFilterFrom] = useState('');
-  const [filterTo, setFilterTo] = useState('');
+  const [filterFrom, setFilterFrom] = useState(defaults.from);
+  const [filterTo, setFilterTo] = useState(defaults.to);
   const [filterSource, setFilterSource] = useState<SourceFilter>('all');
   const [groupId, setGroupId] = useState('');
   const [groupVehicleIds, setGroupVehicleIds] = useState<Set<string> | null>(null);
   const [allVehicles, setAllVehicles] = useState<Vehicle[]>([]);
 
-  // Load vehicle list once for the selector
+  const [fuelStats, setFuelStats] = useState<FuelStats | null>(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+
   useEffect(() => {
     vehicleApi.listVehicles({ limit: 500 }).then(setAllVehicles).catch(() => undefined);
   }, []);
 
-  const fetchEntries = useCallback(async () => {
+  const fetchAll = useCallback(async () => {
+    const from = filterFrom || undefined;
+    const to = filterTo || undefined;
+    const vid = filterVehicleId || undefined;
+    const src = filterSource !== 'all' ? filterSource : undefined;
+
+    setLoading(true);
+    setStatsLoading(true);
     try {
-      setLoading(true);
-      const params: Parameters<typeof vehicleApi.listFuelEntries>[0] = { limit: 200 };
-      if (filterVehicleId) params.vehicleId = filterVehicleId;
-      if (filterFrom) params.from = filterFrom;
-      if (filterTo) params.to = filterTo;
-      if (filterSource !== 'all') params.source = filterSource;
-      const list = await vehicleApi.listFuelEntries(params);
+      const [list, stats] = await Promise.all([
+        vehicleApi.listFuelEntries({ limit: 200, vehicleId: vid, from, to, source: src }),
+        vehicleApi.getFuelStats(vid, from, to),
+      ]);
       setEntries(list);
+      setFuelStats(stats);
     } catch (e: any) {
       toast.error(e?.message || 'Erro ao carregar abastecimentos');
       setEntries([]);
+      setFuelStats(null);
     } finally {
       setLoading(false);
+      setStatsLoading(false);
     }
   }, [filterVehicleId, filterFrom, filterTo, filterSource]);
 
   useEffect(() => {
-    fetchEntries();
-  }, [fetchEntries, refreshKey]);
+    fetchAll();
+  }, [fetchAll, refreshKey]);
 
   useEffect(() => {
     if (!groupId) { setGroupVehicleIds(null); return; }
@@ -78,23 +94,21 @@ export const JapFleetFuelPage: React.FC = () => {
     : entries;
 
   const hasActiveFilters =
-    filterVehicleId !== '' || filterFrom !== '' || filterTo !== '' || filterSource !== 'all' || groupId !== '';
+    filterVehicleId !== '' || filterFrom !== defaults.from || filterTo !== defaults.to || filterSource !== 'all' || groupId !== '';
 
   const handleClearFilters = () => {
     setFilterVehicleId('');
     setFilterSource('all');
     setGroupId('');
-    // Reset period to 30d — FilterBar handles the dates via its own preset reset
     setFilterFrom('');
     setFilterTo('');
-    setRefreshKey((k) => k + 1);
   };
 
   const handleExportPdf = async () => {
     setExportMenuOpen(false);
     setExportLoading(true);
     try {
-      const stats = await vehicleApi.getFuelStats();
+      const stats = fuelStats ?? await vehicleApi.getFuelStats();
       await exportFuelReportPdf(stats, displayEntries);
       toast.success('Relatório exportado em PDF.');
     } catch (e: any) {
@@ -108,7 +122,7 @@ export const JapFleetFuelPage: React.FC = () => {
     setExportMenuOpen(false);
     setExportLoading(true);
     try {
-      const stats = await vehicleApi.getFuelStats();
+      const stats = fuelStats ?? await vehicleApi.getFuelStats();
       exportFuelReportCsv(stats, displayEntries);
       toast.success('Relatório exportado em planilha.');
     } catch (e: any) {
@@ -161,9 +175,10 @@ export const JapFleetFuelPage: React.FC = () => {
   const selectClass =
     'border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer';
 
+  const hasDateFilter = !!(filterFrom || filterTo);
+
   return (
     <div className="space-y-8">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-japhub-black">
@@ -216,7 +231,6 @@ export const JapFleetFuelPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Filter Bar */}
       <FilterBar
         period={{ from: filterFrom, to: filterTo }}
         onPeriodChange={(from, to) => { setFilterFrom(from); setFilterTo(to); }}
@@ -250,37 +264,32 @@ export const JapFleetFuelPage: React.FC = () => {
         }
       />
 
-      {/* KPI Cards */}
       <FuelKpiCards
+        stats={fuelStats}
+        loading={statsLoading}
+        hasDateFilter={hasDateFilter}
         onSynced={() => setRefreshKey((k) => k + 1)}
-        vehicleId={filterVehicleId || undefined}
-        from={filterFrom || undefined}
-        to={filterTo || undefined}
       />
 
-      {/* Chart + Vehicle Consumption — altura definida pelo gráfico; consumo se adequa */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:items-stretch">
         <div className="lg:col-span-2 lg:h-[26rem]">
           <FuelExpenseChart
-            vehicleId={filterVehicleId || undefined}
-            from={filterFrom || undefined}
-            to={filterTo || undefined}
+            chartData={fuelStats?.monthlyChart ?? []}
+            loading={statsLoading}
           />
         </div>
         <div className="lg:col-span-1 lg:min-h-0">
           <FuelVehicleConsumption
-            vehicleId={filterVehicleId || undefined}
-            from={filterFrom || undefined}
-            to={filterTo || undefined}
+            ranking={fuelStats?.vehicleRanking ?? []}
+            loading={statsLoading}
           />
         </div>
       </div>
 
-      {/* History Table */}
       <FuelHistoryTable
         entries={displayEntries}
         loading={loading}
-        onEntryDeleted={fetchEntries}
+        onEntryDeleted={fetchAll}
         onEditEntry={(entry) => { setEditingEntry(entry); setIsFormOpen(true); }}
       />
 
@@ -291,7 +300,6 @@ export const JapFleetFuelPage: React.FC = () => {
         onSuccess={() => setRefreshKey((k) => k + 1)}
       />
 
-      {/* Form Modal */}
       <FuelEntryForm
         isOpen={isFormOpen}
         onClose={() => { setIsFormOpen(false); setEditingEntry(null); }}

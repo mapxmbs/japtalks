@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Truck } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Modal } from '../ui/Modal';
-import { vehicleApi } from '../../services/vehicleApi';
 
 const INITIAL_VISIBLE = 4;
 
@@ -52,23 +51,12 @@ function VehicleRow({ vehicle }: { vehicle: VehicleRankingItem }) {
 }
 
 interface FuelVehicleConsumptionProps {
-  vehicleId?: string;
-  from?: string;
-  to?: string;
+  ranking: VehicleRankingItem[];
+  loading: boolean;
 }
 
-export const FuelVehicleConsumption: React.FC<FuelVehicleConsumptionProps> = ({ vehicleId, from, to }) => {
-  const [ranking, setRanking] = useState<VehicleRankingItem[]>([]);
-  const [loading, setLoading] = useState(true);
+export const FuelVehicleConsumption: React.FC<FuelVehicleConsumptionProps> = ({ ranking, loading }) => {
   const [allVehiclesModalOpen, setAllVehiclesModalOpen] = useState(false);
-
-  useEffect(() => {
-    vehicleApi
-      .getFuelStats(vehicleId, from, to)
-      .then((stats) => setRanking(stats.vehicleRanking))
-      .catch(() => setRanking([]))
-      .finally(() => setLoading(false));
-  }, [vehicleId, from, to]);
 
   const previewRanking = ranking.slice(0, INITIAL_VISIBLE);
 
