@@ -240,6 +240,7 @@ export const ListVehiclesSchema = z.object({
   limit: z.coerce.number().int().positive().max(500).default(20),
   search: z.string().max(100).optional(),
   departmentId: z.string().uuid().optional(),
+  groupId: z.string().uuid().optional(),
   isActive: z.coerce.boolean().optional(),
   sortBy: z.enum(['plate', 'brand', 'model', 'year', 'currentMileage', 'createdAt']).default('plate'),
   sortOrder: z.enum(['asc', 'desc']).default('asc'),

@@ -8,6 +8,7 @@ import { ReportsCostTrendChart } from '../components/reports/ReportsCostTrendCha
 import { ReportsExpenseDonut } from '../components/reports/ReportsExpenseDonut';
 import { ReportsFuelRanking } from '../components/reports/ReportsFuelRanking';
 import { ReportsVehicleTable } from '../components/reports/ReportsVehicleTable';
+import { ReportsProductivitySection } from '../components/reports/ReportsProductivitySection';
 import { VehicleDetailModal } from '../components/fleet/VehicleDetailModal';
 import { vehicleApi } from '../services/vehicleApi';
 import { exportReportsPdf } from '../utils/exportReportsPdf';
@@ -29,6 +30,8 @@ const EMPTY_SUMMARY: ReportsSummary = {
   checklistCompletionPct: null,
   avgMaintenanceDowntimeDays: null,
   avgConsumptionDeviation: null,
+  totalKmTraveled: 0,
+  vehicleProductivity: [],
 };
 
 const EMPTY_FUEL_RANKING: FuelStats['vehicleRanking'] = [];
@@ -205,6 +208,13 @@ export const JapFleetReportsPage: React.FC = () => {
 
       {/* ─── Fuel consumption ranking ────────────────────────────────────────── */}
       <ReportsFuelRanking data={fuelRanking} loading={loading} />
+
+      {/* ─── Fleet productivity ──────────────────────────────────────────────── */}
+      <ReportsProductivitySection
+        totalKmTraveled={summary.totalKmTraveled}
+        vehicleProductivity={summary.vehicleProductivity}
+        loading={loading}
+      />
 
       {/* ─── Vehicle cost table ──────────────────────────────────────────────── */}
       <ReportsVehicleTable

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { ImportWizard } from '@/components/import/ImportWizard';
 import { InvoiceImportModal } from '@/components/import/InvoiceImportModal';
 import { Plus, Search, FileSpreadsheet, FileText } from 'lucide-react';
+import { GroupSelector } from '@/components/ui/GroupSelector';
 import { Vehicle, Maintenance, MaintenanceFormData } from '@/types/vehicle';
 import toast from 'react-hot-toast';
 import { vehicleApi } from '@/services/vehicleApi';
@@ -49,6 +50,8 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
   });
   const [filterTo, setFilterTo] = useState(() => new Date().toISOString().slice(0, 10));
   const [filterType, setFilterType] = useState<MaintenanceTypeFilter>('all');
+  const [groupId, setGroupId] = useState('');
+  const [groupVehicleIds, setGroupVehicleIds] = useState<Set<string> | null>(null);
 
   useEffect(() => {
     const openTab = (location.state as { openTab?: SourceTab } | null)?.openTab;
@@ -94,19 +97,32 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
     loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (!groupId) { setGroupVehicleIds(null); return; }
+    vehicleApi.listVehicles({ groupId, limit: 500 }).then(vs => {
+      setGroupVehicleIds(new Set(vs.map(v => v.id)));
+    }).catch(() => setGroupVehicleIds(null));
+  }, [groupId]);
+
   const hasActiveFilters =
     filterVehicleId !== '' ||
     filterFrom !== '' ||
     filterTo !== '' ||
-    filterType !== 'all';
+    filterType !== 'all' ||
+    groupId !== '';
 
   const handleClearFilters = () => {
     setFilterVehicleId('');
     setFilterType('all');
+    setGroupId('');
     const d = new Date();
     setFilterFrom(new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10));
     setFilterTo(d.toISOString().slice(0, 10));
   };
+
+  const filteredMaintenances = groupVehicleIds
+    ? maintenances.filter(m => groupVehicleIds.has(m.vehicleId))
+    : maintenances;
 
   const handleSubmitMaintenance = async (data: MaintenanceFormData, existingId?: string) => {
     const maintenance = existingId
@@ -201,6 +217,7 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
         onClearFilters={handleClearFilters}
         extraFilters={
           <>
+            <GroupSelector value={groupId} onChange={setGroupId} />
             <select
               value={filterVehicleId}
               onChange={(e) => setFilterVehicleId(e.target.value)}
@@ -241,11 +258,11 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
       </div>
 
       {/* KPI Cards */}
-      <MaintenanceKpiCards vehicles={vehicles} maintenances={maintenances} />
+      <MaintenanceKpiCards vehicles={vehicles} maintenances={filteredMaintenances} />
 
       {/* Maintenance Table */}
       <MaintenanceTable
-        maintenances={maintenances}
+        maintenances={filteredMaintenances}
         vehicles={vehicles}
         searchTerm={searchTerm}
         loading={isLoading}

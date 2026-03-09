@@ -30,6 +30,7 @@ router.get('/', async (req: Request, res: Response) => {
       limit: req.query['limit'],
       search: req.query['search'],
       departmentId: req.query['departmentId'],
+      groupId: req.query['groupId'],
       isActive: req.query['isActive'],
       sortBy: req.query['sortBy'],
       sortOrder: req.query['sortOrder'],

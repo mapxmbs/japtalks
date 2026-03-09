@@ -7,6 +7,7 @@ import { MaintenanceForm } from '@/components/vehicles/MaintenanceForm';
 import { Button } from '@/components/ui/Button';
 import { ImportWizard } from '@/components/import/ImportWizard';
 import { Plus, Search, FileSpreadsheet } from 'lucide-react';
+import { GroupSelector } from '@/components/ui/GroupSelector';
 import { Vehicle, Maintenance, VehicleFormData, MaintenanceFormData } from '@/types/vehicle';
 import toast from 'react-hot-toast';
 import { vehicleApi } from '@/services/vehicleApi';
@@ -29,6 +30,7 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [groupId, setGroupId] = useState('');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [editingVehicle, setEditingVehicle] = useState<Vehicle | undefined>(undefined);
@@ -56,6 +58,7 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
         limit: 200,
         search: debouncedSearch || undefined,
         isActive: isActiveParam,
+        groupId: groupId || undefined,
       });
       setVehicles(vehiclesList);
     } catch (err: any) {
@@ -64,7 +67,7 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
     } finally {
       setIsLoading(false);
     }
-  }, [debouncedSearch, statusFilter]);
+  }, [debouncedSearch, statusFilter, groupId]);
 
   const loadStats = useCallback(async () => {
     try {
@@ -199,7 +202,8 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
             className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 text-sm shadow-sm transition"
           />
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3 items-center">
+          <GroupSelector value={groupId} onChange={setGroupId} />
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}

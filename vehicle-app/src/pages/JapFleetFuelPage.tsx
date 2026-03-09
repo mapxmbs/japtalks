@@ -10,6 +10,7 @@ import { FuelVehicleConsumption } from '../components/fuel/FuelVehicleConsumptio
 import { FuelHistoryTable } from '../components/fuel/FuelHistoryTable';
 import { FuelEntryForm } from '../components/fuel/FuelEntryForm';
 import { vehicleApi } from '../services/vehicleApi';
+import { GroupSelector } from '../components/ui/GroupSelector';
 import { exportFuelReportPdf } from '../utils/exportFuelReportPdf';
 import { exportFuelReportCsv } from '../utils/exportFuelReportCsv';
 
@@ -34,6 +35,8 @@ export const JapFleetFuelPage: React.FC = () => {
   const [filterFrom, setFilterFrom] = useState('');
   const [filterTo, setFilterTo] = useState('');
   const [filterSource, setFilterSource] = useState<SourceFilter>('all');
+  const [groupId, setGroupId] = useState('');
+  const [groupVehicleIds, setGroupVehicleIds] = useState<Set<string> | null>(null);
   const [allVehicles, setAllVehicles] = useState<Vehicle[]>([]);
 
   // Load vehicle list once for the selector
@@ -63,14 +66,24 @@ export const JapFleetFuelPage: React.FC = () => {
     fetchEntries();
   }, [fetchEntries, refreshKey]);
 
-  const displayEntries = entries;
+  useEffect(() => {
+    if (!groupId) { setGroupVehicleIds(null); return; }
+    vehicleApi.listVehicles({ groupId, limit: 500 }).then(vs => {
+      setGroupVehicleIds(new Set(vs.map(v => v.id)));
+    }).catch(() => setGroupVehicleIds(null));
+  }, [groupId]);
+
+  const displayEntries = groupVehicleIds
+    ? entries.filter(e => groupVehicleIds.has(e.vehicleId))
+    : entries;
 
   const hasActiveFilters =
-    filterVehicleId !== '' || filterFrom !== '' || filterTo !== '' || filterSource !== 'all';
+    filterVehicleId !== '' || filterFrom !== '' || filterTo !== '' || filterSource !== 'all' || groupId !== '';
 
   const handleClearFilters = () => {
     setFilterVehicleId('');
     setFilterSource('all');
+    setGroupId('');
     // Reset period to 30d — FilterBar handles the dates via its own preset reset
     setFilterFrom('');
     setFilterTo('');
@@ -211,6 +224,7 @@ export const JapFleetFuelPage: React.FC = () => {
         onClearFilters={handleClearFilters}
         extraFilters={
           <>
+            <GroupSelector value={groupId} onChange={setGroupId} />
             <select
               value={filterVehicleId}
               onChange={(e) => setFilterVehicleId(e.target.value)}

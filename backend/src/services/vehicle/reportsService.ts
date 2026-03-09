@@ -31,6 +31,16 @@ export interface ReportsVehicleRow {
   avgCostPerKm: number | null;
 }
 
+export interface ReportsVehicleProductivity {
+  vehicleId: string;
+  plate: string;
+  brand: string;
+  model: string;
+  totalKm: number;
+  activeDays: number;
+  utilizationPct: number | null;
+}
+
 export interface ReportsSummaryData {
   period: { from: string; to: string };
   totalCost: number;
@@ -47,6 +57,9 @@ export interface ReportsSummaryData {
   checklistCompletionPct: number | null;
   avgMaintenanceDowntimeDays: number | null;
   avgConsumptionDeviation: number | null;
+  // Productivity
+  totalKmTraveled: number;
+  vehicleProductivity: ReportsVehicleProductivity[];
 }
 
 function toN(v: unknown): number {
@@ -431,6 +444,63 @@ export class ReportsService {
         ? vehicleCostPerKms.reduce((s, v) => s + v, 0) / vehicleCostPerKms.length
         : null;
 
+    // ─── Productivity ─────────────────────────────────────────────────────────
+    const totalKmTraveled = fuelEntries
+      .filter(f => f.kmTraveled != null && Number(f.kmTraveled) > 0)
+      .reduce((s, f) => s + Number(f.kmTraveled), 0);
+
+    const periodDays = Math.max(
+      1,
+      Math.ceil((effectiveTo.getTime() - effectiveFrom.getTime()) / (1000 * 60 * 60 * 24)),
+    );
+
+    // Group km and active days by vehicle
+    type ProdAccum = {
+      vehicleId: string;
+      plate: string;
+      brand: string;
+      model: string;
+      totalKm: number;
+      activeDaysSet: Set<string>;
+    };
+    const prodMap = new Map<string, ProdAccum>();
+
+    for (const f of fuelEntries) {
+      if (!f.vehicle) continue;
+      const km = f.kmTraveled != null ? Number(f.kmTraveled) : 0;
+      const dayKey = new Date(f.refuelDate).toISOString().slice(0, 10);
+      const existing = prodMap.get(f.vehicleId);
+      if (existing) {
+        existing.totalKm += km;
+        existing.activeDaysSet.add(dayKey);
+      } else {
+        prodMap.set(f.vehicleId, {
+          vehicleId: f.vehicleId,
+          plate: f.vehicle.plate,
+          brand: f.vehicle.brand,
+          model: f.vehicle.model,
+          totalKm: km,
+          activeDaysSet: new Set([dayKey]),
+        });
+      }
+    }
+
+    const vehicleProductivity: ReportsVehicleProductivity[] = Array.from(prodMap.values())
+      .map(v => ({
+        vehicleId: v.vehicleId,
+        plate: v.plate,
+        brand: v.brand,
+        model: v.model,
+        totalKm: Math.round(v.totalKm),
+        activeDays: v.activeDaysSet.size,
+        utilizationPct:
+          periodDays > 0
+            ? Math.round((v.activeDaysSet.size / periodDays) * 1000) / 10
+            : null,
+      }))
+      .sort((a, b) => b.totalKm - a.totalKm)
+      .slice(0, 10);
+
     return {
       period: {
         from: effectiveFrom.toISOString(),
@@ -449,6 +519,8 @@ export class ReportsService {
       checklistCompletionPct,
       avgMaintenanceDowntimeDays,
       avgConsumptionDeviation,
+      totalKmTraveled: Math.round(totalKmTraveled),
+      vehicleProductivity,
     };
   }
 }

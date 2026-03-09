@@ -284,7 +284,7 @@ export class VehicleService {
    */
   static async listVehicles(params: ListVehiclesInput) {
     try {
-      const { page, limit, search, departmentId, isActive, sortBy, sortOrder } = params;
+      const { page, limit, search, departmentId, groupId, isActive, sortBy, sortOrder } = params;
       const skip = (page - 1) * limit;
 
       // Construir filtros
@@ -296,6 +296,10 @@ export class VehicleService {
 
       if (departmentId) {
         where.departmentId = departmentId;
+      }
+
+      if (groupId) {
+        where.vehicleGroups = { some: { groupId } };
       }
 
       if (search) {

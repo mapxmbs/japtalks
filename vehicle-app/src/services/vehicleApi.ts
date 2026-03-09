@@ -205,11 +205,12 @@ function mapApiPreventivePlan(raw: any): PreventivePlan {
 export const vehicleApi = {
   // ─── Vehicles ───────────────────────────────────────────────
 
-  async listVehicles(params?: { search?: string; page?: number; limit?: number; isActive?: boolean }): Promise<Vehicle[]> {
+  async listVehicles(params?: { search?: string; page?: number; limit?: number; isActive?: boolean; groupId?: string }): Promise<Vehicle[]> {
     const q = new URLSearchParams();
     if (params?.search) q.set('search', params.search);
     if (params?.page) q.set('page', String(params.page));
     if (params?.limit) q.set('limit', String(params.limit));
+    if (params?.groupId) q.set('groupId', params.groupId);
     if (params?.isActive !== undefined) q.set('isActive', String(params.isActive));
     else q.set('isActive', 'true');
     const res = await fetch(apiUrl.vehicles.list(q.toString()), { headers: authHeader() });

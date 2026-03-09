@@ -204,6 +204,16 @@ export interface ReportsExpenseDistribution {
   fines: number
 }
 
+export interface ReportsVehicleProductivity {
+  vehicleId: string
+  plate: string
+  brand: string
+  model: string
+  totalKm: number
+  activeDays: number
+  utilizationPct: number | null
+}
+
 export interface ReportsVehicleRow {
   vehicleId: string
   plate: string
@@ -236,6 +246,9 @@ export interface ReportsSummary {
   checklistCompletionPct: number | null
   avgMaintenanceDowntimeDays: number | null
   avgConsumptionDeviation: number | null
+  // Productivity
+  totalKmTraveled: number
+  vehicleProductivity: ReportsVehicleProductivity[]
 }
 
 export interface Alert {
