@@ -137,6 +137,20 @@ router.post('/', async (req: Request, res: Response) => {
     }
     const { name, vehicleId, driverId, plannedDate, status, notes, stops } = parsed.data;
 
+    const stopsData = stops && stops.length > 0
+      ? {
+          create: stops.map((s) => ({
+            sequence: s.sequence,
+            clientName: s.clientName,
+            address: s.address,
+            lat: s.lat ?? null,
+            lng: s.lng ?? null,
+            plannedArrival: s.plannedArrival ? new Date(s.plannedArrival) : null,
+            notes: s.notes ?? null,
+          })),
+        }
+      : null;
+
     const route = await prisma.route.create({
       data: {
         name,
@@ -146,19 +160,7 @@ router.post('/', async (req: Request, res: Response) => {
         status: status ?? 'planned',
         notes: notes ?? null,
         createdById: userId,
-        stops: stops && stops.length > 0
-          ? {
-              create: stops.map((s) => ({
-                sequence: s.sequence,
-                clientName: s.clientName,
-                address: s.address,
-                lat: s.lat ?? null,
-                lng: s.lng ?? null,
-                plannedArrival: s.plannedArrival ? new Date(s.plannedArrival) : null,
-                notes: s.notes ?? null,
-              })),
-            }
-          : undefined,
+        ...(stopsData ? { stops: stopsData } : {}),
       },
       include: {
         vehicle: { select: { id: true, plate: true, brand: true, model: true } },

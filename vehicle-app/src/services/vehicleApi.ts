@@ -420,7 +420,7 @@ export const vehicleApi = {
 
   // ─── Maintenances ──────────────────────────────────────────
 
-  async listMaintenances(params?: { vehicleId?: string; page?: number; limit?: number; sourceType?: 'registered' | 'requested'; maintenanceType?: string; startDate?: string; endDate?: string }): Promise<Maintenance[]> {
+  async listMaintenances(params?: { vehicleId?: string; page?: number; limit?: number; sourceType?: 'registered' | 'requested'; maintenanceType?: string; startDate?: string; endDate?: string; search?: string }): Promise<Maintenance[]> {
     const q = new URLSearchParams();
     if (params?.vehicleId) q.set('vehicleId', params.vehicleId);
     if (params?.page) q.set('page', String(params.page));
@@ -429,6 +429,7 @@ export const vehicleApi = {
     if (params?.maintenanceType) q.set('maintenanceType', params.maintenanceType);
     if (params?.startDate) q.set('startDate', params.startDate);
     if (params?.endDate) q.set('endDate', params.endDate);
+    if (params?.search) q.set('search', params.search);
     q.set('sortBy', 'completedDate');
     q.set('sortOrder', 'desc');
     const res = await fetch(apiUrl.maintenances.list(q.toString()), { headers: authHeader() });
@@ -516,6 +517,37 @@ export const vehicleApi = {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.message || 'Erro ao excluir manutenção');
     }
+  },
+
+  async updateMaintenance(id: string, data: { description?: string; serviceProvider?: string; totalCost?: number; mileageAtService?: number; completedDate?: string }): Promise<Maintenance> {
+    const res = await fetch(apiUrl.maintenances.update(id), {
+      method: 'PUT',
+      headers: authHeader(),
+      body: JSON.stringify(data),
+    });
+    const err = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(err.message || 'Erro ao atualizar manutenção');
+    return mapApiMaintenance(err.data, err.data?.vehicle ? mapApiVehicle(err.data.vehicle) : undefined);
+  },
+
+  async approveMaintenance(id: string): Promise<Maintenance> {
+    const res = await fetch(apiUrl.maintenances.approve(id), {
+      method: 'POST',
+      headers: authHeader(),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao aprovar manutenção');
+    return mapApiMaintenance(json.data, json.data?.vehicle ? mapApiVehicle(json.data.vehicle) : undefined);
+  },
+
+  async rejectMaintenance(id: string): Promise<Maintenance> {
+    const res = await fetch(apiUrl.maintenances.reject(id), {
+      method: 'POST',
+      headers: authHeader(),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao rejeitar manutenção');
+    return mapApiMaintenance(json.data, json.data?.vehicle ? mapApiVehicle(json.data.vehicle) : undefined);
   },
 
   async getMaintenanceStats(vehicleId?: string): Promise<{ total: number; completed: number; totalCost: number }> {
