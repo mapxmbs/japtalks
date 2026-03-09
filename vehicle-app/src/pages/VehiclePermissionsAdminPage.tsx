@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { ShieldCheck, User, Check, X, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiUrl, getToken } from '@japhub/shared';
@@ -273,7 +274,7 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
         </div>
       )}
 
-      {editUser && (
+      {editUser && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
             <div className="w-full flex-shrink-0 h-1 min-h-[4px] bg-neutral-200" aria-hidden="true" />
@@ -413,7 +414,8 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
