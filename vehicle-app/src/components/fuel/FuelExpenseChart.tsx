@@ -12,18 +12,24 @@ import { TrendingUp } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { vehicleApi } from '../../services/vehicleApi';
 
-export const FuelExpenseChart: React.FC = () => {
+interface FuelExpenseChartProps {
+  vehicleId?: string;
+  from?: string;
+  to?: string;
+}
+
+export const FuelExpenseChart: React.FC<FuelExpenseChartProps> = ({ vehicleId, from, to }) => {
   const [chartData, setChartData] = useState<Array<{ month: string; amount: number }>>([]);
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState<'6m' | '12m'>('6m');
 
   useEffect(() => {
     vehicleApi
-      .getFuelStats()
+      .getFuelStats(vehicleId, from, to)
       .then((stats) => setChartData(stats.monthlyChart))
       .catch(() => setChartData([]))
       .finally(() => setLoading(false));
-  }, []);
+  }, [vehicleId, from, to]);
 
   const displayData = period === '6m' ? chartData.slice(-6) : chartData;
 

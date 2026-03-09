@@ -950,8 +950,14 @@ export const vehicleApi = {
     }
   },
 
-  async getFuelStats(vehicleId?: string): Promise<FuelStats> {
-    const res = await fetch(apiUrl.fuelEntries.stats(vehicleId), { headers: authHeader() });
+  async getFuelStats(vehicleId?: string, from?: string, to?: string): Promise<FuelStats> {
+    const params = new URLSearchParams();
+    if (vehicleId) params.set('vehicleId', vehicleId);
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    const q = params.toString();
+    const url = apiUrl.build('/fuel-entries/stats') + (q ? `?${q}` : '');
+    const res = await fetch(url, { headers: authHeader() });
     const empty: FuelStats = {
       totalLiters: 0,
       totalAmount: 0,
@@ -959,6 +965,7 @@ export const vehicleApi = {
       totalSpentMonth: 0,
       totalSpentPreviousMonth: 0,
       totalVolumeMonth: 0,
+      totalKmTraveled: 0,
       monthlyChart: [],
       vehicleRanking: [],
     };
@@ -973,6 +980,7 @@ export const vehicleApi = {
       totalSpentMonth: toNum(d.totalSpentMonth),
       totalSpentPreviousMonth: toNum(d.totalSpentPreviousMonth),
       totalVolumeMonth: toNum(d.totalVolumeMonth),
+      totalKmTraveled: d.totalKmTraveled != null ? toNum(d.totalKmTraveled) : undefined,
       monthlyChart: Array.isArray(d.monthlyChart)
         ? d.monthlyChart.map((c: any) => ({ month: c.month, amount: toNum(c.amount) }))
         : [],

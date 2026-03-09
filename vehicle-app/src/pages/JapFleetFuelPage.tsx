@@ -251,15 +251,28 @@ export const JapFleetFuelPage: React.FC = () => {
       />
 
       {/* KPI Cards */}
-      <FuelKpiCards onSynced={() => setRefreshKey((k) => k + 1)} />
+      <FuelKpiCards
+        onSynced={() => setRefreshKey((k) => k + 1)}
+        vehicleId={filterVehicleId || undefined}
+        from={filterFrom || undefined}
+        to={filterTo || undefined}
+      />
 
       {/* Chart + Vehicle Consumption — altura definida pelo gráfico; consumo se adequa */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:items-stretch">
         <div className="lg:col-span-2 lg:h-[26rem]">
-          <FuelExpenseChart />
+          <FuelExpenseChart
+            vehicleId={filterVehicleId || undefined}
+            from={filterFrom || undefined}
+            to={filterTo || undefined}
+          />
         </div>
         <div className="lg:col-span-1 lg:min-h-0">
-          <FuelVehicleConsumption />
+          <FuelVehicleConsumption
+            vehicleId={filterVehicleId || undefined}
+            from={filterFrom || undefined}
+            to={filterTo || undefined}
+          />
         </div>
       </div>
 

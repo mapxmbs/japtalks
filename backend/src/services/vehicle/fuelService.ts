@@ -82,48 +82,61 @@ export class FuelService {
     return entries;
   }
 
-  static async getStats(vehicleId?: string) {
+  static async getStats(vehicleId?: string, from?: Date, to?: Date) {
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const startOfPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const endOfPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
 
-    const baseWhere = vehicleId ? { vehicleId } : {};
-    const monthWhere = { ...baseWhere, refuelDate: { gte: startOfMonth } };
-    const prevMonthWhere = { ...baseWhere, refuelDate: { gte: startOfPrevMonth, lte: endOfPrevMonth } };
+    const baseWhere: { vehicleId?: string; refuelDate?: { gte?: Date; lte?: Date } } = vehicleId ? { vehicleId } : {};
+    if (from || to) {
+      baseWhere.refuelDate = {};
+      if (from) baseWhere.refuelDate.gte = from;
+      if (to) baseWhere.refuelDate.lte = to;
+    }
 
-    const [totalLiters, totalAmount, count, monthAmount, monthLiters, prevMonthAmount] = await Promise.all([
+    const monthWhere = vehicleId ? { vehicleId, refuelDate: { gte: startOfMonth } } : { refuelDate: { gte: startOfMonth } };
+    const prevMonthWhere = vehicleId ? { vehicleId, refuelDate: { gte: startOfPrevMonth, lte: endOfPrevMonth } } : { refuelDate: { gte: startOfPrevMonth, lte: endOfPrevMonth } };
+
+    const [totalLiters, totalAmount, count, monthAmount, monthLiters, prevMonthAmount, kmTraveledSum] = await Promise.all([
       prisma.fuelEntry.aggregate({ where: baseWhere, _sum: { liters: true } }),
       prisma.fuelEntry.aggregate({ where: baseWhere, _sum: { amount: true } }),
       prisma.fuelEntry.count({ where: baseWhere }),
       prisma.fuelEntry.aggregate({ where: monthWhere, _sum: { amount: true } }),
       prisma.fuelEntry.aggregate({ where: monthWhere, _sum: { liters: true } }),
       prisma.fuelEntry.aggregate({ where: prevMonthWhere, _sum: { amount: true } }),
+      prisma.fuelEntry.aggregate({ where: baseWhere, _sum: { kmTraveled: true } }),
     ]);
+    const totalKmTraveled = Number(kmTraveledSum._sum.kmTraveled ?? 0);
 
-    // Gráfico mensal (últimos 6 meses)
-    const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+    // Gráfico mensal: se from/to definidos, meses no intervalo; senão últimos 6 meses
+    const chartStart = from && to ? from : new Date(now.getFullYear(), now.getMonth() - 5, 1);
+    const chartEnd = from && to ? to : now;
+    const chartWhere = { ...baseWhere, refuelDate: { gte: chartStart, lte: chartEnd } as { gte: Date; lte: Date } };
     const monthlyEntries = await prisma.fuelEntry.findMany({
-      where: { ...baseWhere, refuelDate: { gte: sixMonthsAgo } },
+      where: chartWhere,
       select: { refuelDate: true, amount: true },
       orderBy: { refuelDate: 'asc' },
     });
 
     const monthlyChart: Array<{ month: string; amount: number }> = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const start = new Date(chartStart.getFullYear(), chartStart.getMonth(), 1);
+    const end = new Date(chartEnd.getFullYear(), chartEnd.getMonth(), 1);
+    for (let d = new Date(start.getTime()); d <= end; d.setMonth(d.getMonth() + 1)) {
       const monthLabel = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
+      const y = d.getFullYear();
+      const m = d.getMonth();
       const monthTotal = monthlyEntries
         .filter((e) => {
           const ed = new Date(e.refuelDate);
-          return ed.getFullYear() === d.getFullYear() && ed.getMonth() === d.getMonth();
+          return ed.getFullYear() === y && ed.getMonth() === m;
         })
         .reduce((sum, e) => sum + Number(e.amount), 0);
       monthlyChart.push({ month: monthLabel, amount: Math.round(monthTotal * 100) / 100 });
     }
 
-    // Ranking de consumo por veículo (km/L) — top 5
-    const vehicleRanking = await this.getVehicleConsumptionRanking(vehicleId);
+    // Ranking de consumo por veículo (km/L)
+    const vehicleRanking = await this.getVehicleConsumptionRanking(vehicleId, from, to);
 
     return {
       totalLiters: Number(totalLiters._sum.liters ?? 0),
@@ -132,14 +145,20 @@ export class FuelService {
       totalSpentMonth: Number(monthAmount._sum.amount ?? 0),
       totalSpentPreviousMonth: Number(prevMonthAmount._sum.amount ?? 0),
       totalVolumeMonth: Number(monthLiters._sum.liters ?? 0),
+      totalKmTraveled: Math.round(totalKmTraveled * 100) / 100,
       monthlyChart,
       vehicleRanking,
     };
   }
 
-  static async getVehicleConsumptionRanking(vehicleId?: string) {
+  static async getVehicleConsumptionRanking(vehicleId?: string, from?: Date, to?: Date) {
     try {
-      const baseWhere = vehicleId ? { vehicleId } : {};
+      const baseWhere: { vehicleId?: string; refuelDate?: { gte?: Date; lte?: Date } } = vehicleId ? { vehicleId } : {};
+      if (from || to) {
+        baseWhere.refuelDate = {};
+        if (from) baseWhere.refuelDate.gte = from;
+        if (to) baseWhere.refuelDate.lte = to;
+      }
 
       const allEntries = await prisma.fuelEntry.findMany({
         where: baseWhere,

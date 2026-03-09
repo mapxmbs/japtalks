@@ -184,6 +184,8 @@ export interface FuelStats {
   totalSpentMonth: number
   totalSpentPreviousMonth: number
   totalVolumeMonth: number
+  /** Soma de kmTraveled no período (para consumo médio ponderado: totalKmTraveled / totalLiters) */
+  totalKmTraveled?: number
   monthlyChart: Array<{ month: string; amount: number }>
   vehicleRanking: Array<{ vehicleId: string; plate: string; model: string; kmPerLiter: number | null }>
 }

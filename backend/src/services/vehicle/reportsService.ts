@@ -147,7 +147,14 @@ export class ReportsService {
       lte: effectiveTo,
     };
 
-    const [maintenances, fuelEntries, fineEntries, alerts, vehicleCounts, checklistStats] = await Promise.all([
+    const periodMs = effectiveTo.getTime() - effectiveFrom.getTime();
+    const prevTo = new Date(effectiveFrom.getTime() - 1);
+    const prevFrom = new Date(prevTo.getTime() - periodMs);
+    const maintenanceDateWherePrev = { gte: prevFrom, lte: prevTo } as const;
+    const fuelDateWherePrev = { gte: prevFrom, lte: prevTo } as const;
+    const fineDateWherePrev = { gte: prevFrom, lte: prevTo } as const;
+
+    const [maintenances, fuelEntries, fineEntries, alerts, vehicleCounts, checklistStats, prevCostResult] = await Promise.all([
       prisma.maintenance.findMany({
         where: {
           OR: [
@@ -206,11 +213,53 @@ export class ReportsService {
         prisma.vehicle.count(),
         prisma.vehicle.count({ where: { isActive: true, inMaintenance: false } }),
       ]),
-      // Checklist assignment completion stats (within period or all time)
+      // Checklist assignment completion stats (no período: dueDate no intervalo)
       Promise.all([
-        prisma.checklistAssignment.count(),
-        prisma.checklistAssignment.count({ where: { status: 'COMPLETED' } }),
+        prisma.checklistAssignment.count({
+          where: {
+            OR: [
+              { dueDate: { gte: effectiveFrom, lte: effectiveTo } },
+              { dueDate: null, createdAt: { gte: effectiveFrom, lte: effectiveTo } },
+            ],
+          },
+        }),
+        prisma.checklistAssignment.count({
+          where: {
+            status: 'COMPLETED',
+            OR: [
+              { dueDate: { gte: effectiveFrom, lte: effectiveTo } },
+              { dueDate: null, createdAt: { gte: effectiveFrom, lte: effectiveTo } },
+            ],
+          },
+        }),
       ]),
+      // Custo do período anterior equivalente (para totalCostChangePercent)
+      (async () => {
+        const [maintPrev, fuelPrev, finesPrev] = await Promise.all([
+          prisma.maintenance.findMany({
+            where: {
+              OR: [
+                { completedDate: maintenanceDateWherePrev },
+                { completedDate: null, scheduledDate: maintenanceDateWherePrev },
+                { completedDate: null, scheduledDate: null, createdAt: maintenanceDateWherePrev },
+              ],
+            },
+            select: { totalCost: true },
+          }),
+          prisma.fuelEntry.findMany({
+            where: { refuelDate: fuelDateWherePrev },
+            select: { amount: true },
+          }),
+          prisma.vehicleFine.findMany({
+            where: { date: fineDateWherePrev },
+            select: { amount: true },
+          }),
+        ]);
+        const prevM = maintPrev.reduce((s, m) => s + toN(m.totalCost), 0);
+        const prevF = fuelPrev.reduce((s, f) => s + toN(f.amount), 0);
+        const prevFi = finesPrev.reduce((s, f) => s + toN(f.amount), 0);
+        return prevM + prevF + prevFi;
+      })(),
     ]);
 
     // ─── KPIs ────────────────────────────────────────────────────────────────
@@ -222,6 +271,12 @@ export class ReportsService {
     const activeAlertsCount = alerts.length;
     const dangerAlertsCount = alerts.filter(a => a.severity === 'danger').length;
     const maintenanceCount = maintenances.length;
+
+    const prevCost = prevCostResult;
+    const totalCostChangePercent =
+      prevCost > 0
+        ? Math.round(((totalCost - prevCost) / prevCost) * 1000) / 10
+        : null;
 
     // ─── Monthly trend ───────────────────────────────────────────────────────
     const months = getMonthsInRange(effectiveFrom, effectiveTo);
@@ -435,13 +490,13 @@ export class ReportsService {
         Math.round((sum / veloeEntriesWithDeviation.length) * 10) / 10;
     }
 
-    // Fleet avg cost/km
-    const vehicleCostPerKms = vehicleRanking
-      .map(v => v.avgCostPerKm)
-      .filter((v): v is number => v !== null);
+    // Fleet avg cost/km — média ponderada: totalCost / totalKmTraveled
+    const totalKmTraveledForAvg = fuelEntries
+      .filter(f => f.kmTraveled != null && Number(f.kmTraveled) > 0)
+      .reduce((s, f) => s + Number(f.kmTraveled), 0);
     const avgCostPerKm =
-      vehicleCostPerKms.length > 0
-        ? vehicleCostPerKms.reduce((s, v) => s + v, 0) / vehicleCostPerKms.length
+      totalKmTraveledForAvg > 0
+        ? Math.round((totalCost / totalKmTraveledForAvg) * 1000) / 1000
         : null;
 
     // ─── Productivity ─────────────────────────────────────────────────────────
@@ -507,7 +562,7 @@ export class ReportsService {
         to: effectiveTo.toISOString(),
       },
       totalCost,
-      totalCostChangePercent: null,
+      totalCostChangePercent,
       avgCostPerKm,
       activeAlertsCount,
       dangerAlertsCount,

@@ -36,7 +36,13 @@ router.get('/', async (req: Request, res: Response) => {
 router.get('/stats', async (req: Request, res: Response) => {
   try {
     const vehicleId = typeof req.query['vehicleId'] === 'string' ? req.query['vehicleId'] : undefined;
-    const stats = await FuelService.getStats(vehicleId);
+    const fromRaw = req.query['from'];
+    const toRaw = req.query['to'];
+    const from = typeof fromRaw === 'string' && fromRaw ? new Date(fromRaw) : undefined;
+    const to = typeof toRaw === 'string' && toRaw ? new Date(toRaw) : undefined;
+    const fromDate = from && !isNaN(from.getTime()) ? from : undefined;
+    const toDate = to && !isNaN(to.getTime()) ? to : undefined;
+    const stats = await FuelService.getStats(vehicleId, fromDate, toDate);
     return res.json({ success: true, data: stats });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message || 'Erro ao obter estatísticas' });

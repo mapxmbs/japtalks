@@ -51,18 +51,24 @@ function VehicleRow({ vehicle }: { vehicle: VehicleRankingItem }) {
   );
 }
 
-export const FuelVehicleConsumption: React.FC = () => {
+interface FuelVehicleConsumptionProps {
+  vehicleId?: string;
+  from?: string;
+  to?: string;
+}
+
+export const FuelVehicleConsumption: React.FC<FuelVehicleConsumptionProps> = ({ vehicleId, from, to }) => {
   const [ranking, setRanking] = useState<VehicleRankingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [allVehiclesModalOpen, setAllVehiclesModalOpen] = useState(false);
 
   useEffect(() => {
     vehicleApi
-      .getFuelStats()
+      .getFuelStats(vehicleId, from, to)
       .then((stats) => setRanking(stats.vehicleRanking))
       .catch(() => setRanking([]))
       .finally(() => setLoading(false));
-  }, []);
+  }, [vehicleId, from, to]);
 
   const previewRanking = ranking.slice(0, INITIAL_VISIBLE);
 

@@ -49,7 +49,12 @@ export const JapFleetRotasPage: React.FC<JapFleetRotasPageProps> = () => {
   const [editingRoute, setEditingRoute] = useState<Route | null>(null);
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
 
-  const hasActiveFilters = filterVehicleId !== '' || filterDriverId !== '' || filterStatus !== 'all';
+  const hasActiveFilters =
+    filterVehicleId !== '' ||
+    filterDriverId !== '' ||
+    filterStatus !== 'all' ||
+    filterFrom !== '' ||
+    filterTo !== '';
 
   const loadData = useCallback(async () => {
     setIsLoading(true);

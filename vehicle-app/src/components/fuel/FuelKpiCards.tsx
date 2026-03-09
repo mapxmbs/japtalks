@@ -7,9 +7,12 @@ import toast from 'react-hot-toast';
 
 interface FuelKpiCardsProps {
   onSynced?: () => void;
+  vehicleId?: string;
+  from?: string;
+  to?: string;
 }
 
-export const FuelKpiCards: React.FC<FuelKpiCardsProps> = ({ onSynced }) => {
+export const FuelKpiCards: React.FC<FuelKpiCardsProps> = ({ onSynced, vehicleId, from, to }) => {
   const [stats, setStats] = useState<FuelStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [veloeConfigured, setVeloeConfigured] = useState(false);
@@ -17,11 +20,13 @@ export const FuelKpiCards: React.FC<FuelKpiCardsProps> = ({ onSynced }) => {
 
   useEffect(() => {
     vehicleApi
-      .getFuelStats()
+      .getFuelStats(vehicleId, from, to)
       .then(setStats)
       .catch(() => setStats(null))
       .finally(() => setLoading(false));
+  }, [vehicleId, from, to]);
 
+  useEffect(() => {
     vehicleApi
       .getVeloeConfigured()
       .then(({ configured }) => setVeloeConfigured(configured));
