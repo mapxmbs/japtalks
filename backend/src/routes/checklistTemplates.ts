@@ -1,5 +1,6 @@
 import express, { Response } from 'express';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
+import { requirePermission } from '../middleware/authorize';
 import { ChecklistTemplateService } from '../services/vehicle/checklistTemplateService';
 import { logger } from '../utils/logger';
 
@@ -9,7 +10,7 @@ router.use(authenticateToken);
 const getUserId = (req: AuthRequest) => (req.user?.id as string) || '';
 
 // GET /api/checklist-templates
-router.get('/', async (req, res: Response) => {
+router.get('/', requirePermission('vehicle.checklist.view'), async (req, res: Response) => {
   try {
     const includeInactive = req.query['includeInactive'] === 'true';
     const data = await ChecklistTemplateService.listTemplates(includeInactive);
@@ -21,7 +22,7 @@ router.get('/', async (req, res: Response) => {
 });
 
 // GET /api/checklist-templates/:id
-router.get('/:id', async (req, res: Response) => {
+router.get('/:id', requirePermission('vehicle.checklist.view'), async (req, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id é obrigatório' });
@@ -35,7 +36,7 @@ router.get('/:id', async (req, res: Response) => {
 });
 
 // POST /api/checklist-templates
-router.post('/', async (req: AuthRequest, res: Response) => {
+router.post('/', requirePermission('vehicle.checklist.create'), async (req: AuthRequest, res: Response) => {
   try {
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
     if (!name) return res.status(400).json({ success: false, message: 'Nome do template é obrigatório' });
@@ -55,7 +56,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
 });
 
 // PUT /api/checklist-templates/:id
-router.put('/:id', async (req, res: Response) => {
+router.put('/:id', requirePermission('vehicle.checklist.edit'), async (req, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id é obrigatório' });
@@ -73,7 +74,7 @@ router.put('/:id', async (req, res: Response) => {
 });
 
 // DELETE /api/checklist-templates/:id
-router.delete('/:id', async (req, res: Response) => {
+router.delete('/:id', requirePermission('vehicle.checklist.delete'), async (req, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id é obrigatório' });
@@ -86,7 +87,7 @@ router.delete('/:id', async (req, res: Response) => {
 });
 
 // GET /api/checklist-templates/:templateId/sections
-router.get('/:templateId/sections', async (req, res: Response) => {
+router.get('/:templateId/sections', requirePermission('vehicle.checklist.view'), async (req, res: Response) => {
   try {
     const templateId = req.params['templateId'];
     if (!templateId) return res.status(400).json({ success: false, message: 'templateId é obrigatório' });
@@ -99,7 +100,7 @@ router.get('/:templateId/sections', async (req, res: Response) => {
 });
 
 // POST /api/checklist-templates/:templateId/sections
-router.post('/:templateId/sections', async (req, res: Response) => {
+router.post('/:templateId/sections', requirePermission('vehicle.checklist.create'), async (req, res: Response) => {
   try {
     const templateId = req.params['templateId'];
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
@@ -118,7 +119,7 @@ router.post('/:templateId/sections', async (req, res: Response) => {
 });
 
 // PUT /api/checklist-templates/sections/:sectionId
-router.put('/sections/:sectionId', async (req, res: Response) => {
+router.put('/sections/:sectionId', requirePermission('vehicle.checklist.edit'), async (req, res: Response) => {
   try {
     const sectionId = req.params['sectionId'];
     if (!sectionId) return res.status(400).json({ success: false, message: 'sectionId é obrigatório' });
@@ -136,7 +137,7 @@ router.put('/sections/:sectionId', async (req, res: Response) => {
 });
 
 // DELETE /api/checklist-templates/sections/:sectionId
-router.delete('/sections/:sectionId', async (req, res: Response) => {
+router.delete('/sections/:sectionId', requirePermission('vehicle.checklist.delete'), async (req, res: Response) => {
   try {
     const sectionId = req.params['sectionId'];
     if (!sectionId) return res.status(400).json({ success: false, message: 'sectionId é obrigatório' });
@@ -149,7 +150,7 @@ router.delete('/sections/:sectionId', async (req, res: Response) => {
 });
 
 // POST /api/checklist-templates/sections/:sectionId/items
-router.post('/sections/:sectionId/items', async (req, res: Response) => {
+router.post('/sections/:sectionId/items', requirePermission('vehicle.checklist.create'), async (req, res: Response) => {
   try {
     const sectionId = req.params['sectionId'];
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
@@ -169,7 +170,7 @@ router.post('/sections/:sectionId/items', async (req, res: Response) => {
 });
 
 // PUT /api/checklist-templates/items/:itemId
-router.put('/items/:itemId', async (req, res: Response) => {
+router.put('/items/:itemId', requirePermission('vehicle.checklist.edit'), async (req, res: Response) => {
   try {
     const itemId = req.params['itemId'];
     if (!itemId) return res.status(400).json({ success: false, message: 'itemId é obrigatório' });
@@ -188,7 +189,7 @@ router.put('/items/:itemId', async (req, res: Response) => {
 });
 
 // DELETE /api/checklist-templates/items/:itemId
-router.delete('/items/:itemId', async (req, res: Response) => {
+router.delete('/items/:itemId', requirePermission('vehicle.checklist.delete'), async (req, res: Response) => {
   try {
     const itemId = req.params['itemId'];
     if (!itemId) return res.status(400).json({ success: false, message: 'itemId é obrigatório' });

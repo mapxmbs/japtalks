@@ -1,14 +1,17 @@
 /**
  * Rotas de gerenciamento de permissões do módulo JapFleet.
- * GET    /api/vehicle-permissions/me          — permissões do usuário logado
+ * GET    /api/vehicle-permissions/me           — permissões do usuário logado
+ * GET    /api/vehicle-permissions/definitions  — catálogo de permissões (seções/ações) do módulo
+ * GET    /api/vehicle-permissions              — admin: listar todos os usuários com suas permissões
  * GET    /api/vehicle-permissions/:userId      — admin: permissões de um usuário
  * PATCH  /api/vehicle-permissions/:userId      — admin: atualizar permissões
  * POST   /api/vehicle-permissions/:userId/profile — admin: aplicar perfil pré-definido
- * GET    /api/vehicle-permissions              — admin: listar todos os usuários com suas permissões
  */
 import { Router, Response } from 'express';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
+import { requirePermission } from '../middleware/authorize';
 import { prisma } from '../lib/prisma';
+import { VEHICLE_PERMISSION_DEFINITIONS } from '../services/authorization/seedDefinitions';
 import {
   VehiclePermissionService,
   VehicleProfile,
@@ -17,6 +20,22 @@ import { logger } from '../utils/logger';
 
 const router = Router();
 router.use(authenticateToken);
+
+// ── GET /api/vehicle-permissions/definitions ───────────────────────────────────
+router.get('/definitions', async (_req: AuthRequest, res: Response) => {
+  try {
+    const list = VEHICLE_PERMISSION_DEFINITIONS.map(({ key, module: m, section, action, description }) => ({
+      key,
+      module: m,
+      section,
+      action,
+      description: description ?? undefined,
+    }));
+    return res.json({ success: true, data: list });
+  } catch (err: unknown) {
+    return res.status(500).json({ success: false, message: (err as Error).message });
+  }
+});
 
 // ── GET /api/vehicle-permissions/me ──────────────────────────────────────────
 router.get('/me', async (req: AuthRequest, res: Response) => {
@@ -32,7 +51,7 @@ router.get('/me', async (req: AuthRequest, res: Response) => {
 });
 
 // ── GET /api/vehicle-permissions — listar todos (admin) ───────────────────────
-router.get('/', async (req: AuthRequest, res: Response) => {
+router.get('/', requirePermission('vehicle.settings.manage'), async (req: AuthRequest, res: Response) => {
   const role = req.user?.role ?? 'user';
   if (!VehiclePermissionService.isAdmin(role)) {
     return res.status(403).json({ success: false, message: 'Acesso restrito a administradores' });
@@ -55,7 +74,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
 });
 
 // ── GET /api/vehicle-permissions/:userId ─────────────────────────────────────
-router.get('/:userId', async (req: AuthRequest, res: Response) => {
+router.get('/:userId', requirePermission('vehicle.settings.manage'), async (req: AuthRequest, res: Response) => {
   const requesterId = req.user?.id;
   const requesterRole = req.user?.role ?? 'user';
   const targetId = req.params['userId'] as string;
@@ -71,7 +90,7 @@ router.get('/:userId', async (req: AuthRequest, res: Response) => {
 });
 
 // ── PATCH /api/vehicle-permissions/:userId ────────────────────────────────────
-router.patch('/:userId', async (req: AuthRequest, res: Response) => {
+router.patch('/:userId', requirePermission('vehicle.settings.manage'), async (req: AuthRequest, res: Response) => {
   const requesterRole = req.user?.role ?? 'user';
   if (!VehiclePermissionService.isAdmin(requesterRole)) {
     return res.status(403).json({ success: false, message: 'Acesso restrito a administradores' });
@@ -87,7 +106,7 @@ router.patch('/:userId', async (req: AuthRequest, res: Response) => {
 });
 
 // ── POST /api/vehicle-permissions/:userId/profile ─────────────────────────────
-router.post('/:userId/profile', async (req: AuthRequest, res: Response) => {
+router.post('/:userId/profile', requirePermission('vehicle.settings.manage'), async (req: AuthRequest, res: Response) => {
   const requesterRole = req.user?.role ?? 'user';
   if (!VehiclePermissionService.isAdmin(requesterRole)) {
     return res.status(403).json({ success: false, message: 'Acesso restrito a administradores' });

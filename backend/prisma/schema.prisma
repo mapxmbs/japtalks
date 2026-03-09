@@ -72,6 +72,8 @@ model User {
   vehiclePermission          VehicleModulePermission?
   fuelEntriesCreated         FuelEntry[]               @relation("FuelEntryCreatedBy")
   routesCreated              Route[]                   @relation("RouteCreator")
+  permissionGroupMemberships PermissionGroupMembership[] @relation("UserPermissionGroupMemberships")
+  permissionGrantsAsPrincipal PermissionGrant[]        @relation("UserPermissionGrants")
 
   @@map("users")
 }
@@ -374,6 +376,113 @@ model VehicleModulePermission {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("vehicle_module_permissions")
+}
+
+// ===== SISTEMA DE PERMISSÕES DINÂMICAS (RBAC + ACL) =====
+
+model PermissionDefinition {
+  id          String   @id @default(uuid())
+  key         String   @unique // ex: vehicle.maintenance.view, vehicle.maintenance.delete
+  module      String   // ex: vehicle
+  section     String   // ex: maintenance, fleet
+  action      String   // view, create, edit, delete
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([module, section])
+  @@index([isActive])
+  @@map("permission_definitions")
+}
+
+model PermissionGroup {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  isSystem    Boolean  @default(false) @map("is_system")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  memberships PermissionGroupMembership[]
+  grants      PermissionGrant[]
+
+  @@index([isActive])
+  @@map("permission_groups")
+}
+
+model PermissionGroupMembership {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  groupId   String   @map("group_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user  User          @relation("UserPermissionGroupMemberships", fields: [userId], references: [id], onDelete: Cascade)
+  group PermissionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, groupId])
+  @@index([userId])
+  @@index([groupId])
+  @@map("permission_group_memberships")
+}
+
+enum GrantPrincipalType {
+  USER
+  GROUP
+}
+
+enum GrantEffect {
+  ALLOW
+  DENY
+}
+
+enum GrantScope {
+  GLOBAL
+  DEPARTMENT
+  RESOURCE
+}
+
+model PermissionGrant {
+  id             String            @id @default(uuid())
+  principalType  GrantPrincipalType @map("principal_type")
+  userId         String?           @map("user_id")   // quando principalType = USER
+  groupId        String?           @map("group_id") // quando principalType = GROUP
+  permissionKey  String            @map("permission_key")
+  effect         GrantEffect       @default(ALLOW)
+  scope          GrantScope       @default(GLOBAL) @map("scope")
+  scopeId        String?           @map("scope_id")   // department_id ou resource_id quando scope != GLOBAL
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  user  User?           @relation("UserPermissionGrants", fields: [userId], references: [id], onDelete: Cascade)
+  group PermissionGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([groupId])
+  @@index([permissionKey])
+  @@index([principalType, userId])
+  @@index([principalType, groupId])
+  @@map("permission_grants")
+}
+
+model PermissionAuditLog {
+  id             String   @id @default(uuid())
+  userId         String?  @map("user_id")   // quem fez a ação ou sobre quem foi a decisão
+  action         String   // grant_added, grant_removed, decision, etc.
+  permissionKey  String?  @map("permission_key")
+  principalType  String?  @map("principal_type")
+  principalId    String?  @map("principal_id")
+  effect         String?
+  resourceType   String?  @map("resource_type")
+  resourceId     String?  @map("resource_id")
+  details        Json?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([permissionKey])
+  @@index([createdAt])
+  @@map("permission_audit_logs")
 }
 
 enum PaymentRequestType {

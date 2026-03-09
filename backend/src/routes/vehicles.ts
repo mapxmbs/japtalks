@@ -1,6 +1,7 @@
 import express, { Request, Response } from 'express';
 import multer from 'multer';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
+import { requirePermission } from '../middleware/authorize';
 import { VehicleService } from '../services/vehicle/vehicleService';
 import { FileService } from '../services/fileService';
 import { logCreation } from '../utils/activityLog';
@@ -23,7 +24,7 @@ router.use(authenticateToken);
 const getUserId = (req: AuthRequest) => (req.user?.id as string) || '';
 
 // GET /api/vehicles - Listar veículos
-router.get('/', async (req: Request, res: Response) => {
+router.get('/', requirePermission('vehicle.fleet.view'), async (req: Request, res: Response) => {
   try {
     const parsed = ListVehiclesSchema.safeParse({
       page: req.query['page'],
@@ -48,7 +49,7 @@ router.get('/', async (req: Request, res: Response) => {
 });
 
 // GET /api/vehicles/stats/dashboard - Estatísticas do dashboard
-router.get('/stats/dashboard', async (_req: Request, res: Response) => {
+router.get('/stats/dashboard', requirePermission('vehicle.fleet.view'), async (_req: Request, res: Response) => {
   try {
     const stats = await VehicleService.getDashboardStats();
     return res.json({ success: true, data: stats });
@@ -58,7 +59,7 @@ router.get('/stats/dashboard', async (_req: Request, res: Response) => {
 });
 
 // GET /api/vehicles/alerts - Alertas da frota
-router.get('/alerts', async (_req: Request, res: Response) => {
+router.get('/alerts', requirePermission('vehicle.fleet.view'), async (_req: Request, res: Response) => {
   try {
     const alerts = await VehicleService.getAlerts();
     return res.json({ success: true, data: alerts });
@@ -68,7 +69,7 @@ router.get('/alerts', async (_req: Request, res: Response) => {
 });
 
 // POST /api/vehicles/alerts/generate - Gerar alertas manualmente
-router.post('/alerts/generate', async (_req: Request, res: Response) => {
+router.post('/alerts/generate', requirePermission('vehicle.fleet.edit'), async (_req: Request, res: Response) => {
   try {
     const { AlertService } = await import('../services/vehicle/alertService');
     const result = await AlertService.generateAlerts();
@@ -79,7 +80,7 @@ router.post('/alerts/generate', async (_req: Request, res: Response) => {
 });
 
 // POST /api/vehicles/alerts/:id/resolve - Marcar alerta como resolvido
-router.post('/alerts/:id/resolve', async (req: AuthRequest, res: Response) => {
+router.post('/alerts/:id/resolve', requirePermission('vehicle.fleet.edit'), async (req: AuthRequest, res: Response) => {
   try {
     const alertId = req.params['id'];
     if (!alertId) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
@@ -96,7 +97,7 @@ router.post('/alerts/:id/resolve', async (req: AuthRequest, res: Response) => {
 });
 
 // POST /api/vehicles/alerts/resolve-all - Marcar todos os alertas como resolvidos
-router.post('/alerts/resolve-all', async (req: AuthRequest, res: Response) => {
+router.post('/alerts/resolve-all', requirePermission('vehicle.fleet.edit'), async (req: AuthRequest, res: Response) => {
   try {
     const resolvedBy = getUserId(req);
     if (!resolvedBy) return res.status(401).json({ success: false, message: 'Usuário não autenticado' });
@@ -111,7 +112,7 @@ router.post('/alerts/resolve-all', async (req: AuthRequest, res: Response) => {
 });
 
 // DELETE /api/vehicles/alerts/:id - Deletar alerta
-router.delete('/alerts/:id', async (req: Request, res: Response) => {
+router.delete('/alerts/:id', requirePermission('vehicle.fleet.delete'), async (req: Request, res: Response) => {
   try {
     const alertId = req.params['id'];
     if (!alertId) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
@@ -126,7 +127,7 @@ router.delete('/alerts/:id', async (req: Request, res: Response) => {
 });
 
 // GET /api/vehicles/stats - Estatísticas
-router.get('/stats', async (_req: Request, res: Response) => {
+router.get('/stats', requirePermission('vehicle.fleet.view'), async (_req: Request, res: Response) => {
   try {
     const stats = await VehicleService.getVehicleStats();
     return res.json({ success: true, data: stats });
@@ -136,7 +137,7 @@ router.get('/stats', async (_req: Request, res: Response) => {
 });
 
 // GET /api/vehicles/stats/reports?from=YYYY-MM-DD&to=YYYY-MM-DD - Relatórios financeiros
-router.get('/stats/reports', async (req: Request, res: Response) => {
+router.get('/stats/reports', requirePermission('vehicle.reports.view'), async (req: Request, res: Response) => {
   try {
     const fromStr = req.query['from'] as string | undefined;
     const toStr = req.query['to'] as string | undefined;
@@ -165,7 +166,7 @@ router.get('/stats/reports', async (req: Request, res: Response) => {
 });
 
 // GET /api/vehicles/:id/location-link - Gerar/retornar token do link "Enviar localização" (frontend monta a URL)
-router.get('/:id/location-link', async (req: Request, res: Response) => {
+router.get('/:id/location-link', requirePermission('vehicle.fleet.view'), async (req: Request, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
@@ -180,7 +181,7 @@ router.get('/:id/location-link', async (req: Request, res: Response) => {
 });
 
 // POST /api/vehicles/:id/profile-photo - Enviar/trocar foto de perfil do veículo
-router.post('/:id/profile-photo', upload.single('file'), async (req: AuthRequest, res: Response) => {
+router.post('/:id/profile-photo', requirePermission('vehicle.fleet.edit'), upload.single('file'), async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
@@ -203,7 +204,7 @@ router.post('/:id/profile-photo', upload.single('file'), async (req: AuthRequest
 });
 
 // DELETE /api/vehicles/:id/profile-photo - Remover foto de perfil do veículo
-router.delete('/:id/profile-photo', async (req: Request, res: Response) => {
+router.delete('/:id/profile-photo', requirePermission('vehicle.fleet.edit'), async (req: Request, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
@@ -216,7 +217,7 @@ router.delete('/:id/profile-photo', async (req: Request, res: Response) => {
 });
 
 // GET /api/vehicles/:id - Buscar veículo por ID
-router.get('/:id', async (req: Request, res: Response) => {
+router.get('/:id', requirePermission('vehicle.fleet.view'), async (req: Request, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
@@ -229,7 +230,7 @@ router.get('/:id', async (req: Request, res: Response) => {
 });
 
 // POST /api/vehicles - Criar veículo
-router.post('/', async (req: AuthRequest, res: Response) => {
+router.post('/', requirePermission('vehicle.fleet.create'), async (req: AuthRequest, res: Response) => {
   try {
     const parsed = CreateVehicleSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -246,7 +247,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
 });
 
 // PUT /api/vehicles/:id - Atualizar veículo
-router.put('/:id', async (req: Request, res: Response) => {
+router.put('/:id', requirePermission('vehicle.fleet.edit'), async (req: Request, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
@@ -263,7 +264,7 @@ router.put('/:id', async (req: Request, res: Response) => {
 });
 
 // PATCH /api/vehicles/:id/mileage - Atualizar quilometragem
-router.patch('/:id/mileage', async (req: Request, res: Response) => {
+router.patch('/:id/mileage', requirePermission('vehicle.fleet.edit'), async (req: Request, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
@@ -280,7 +281,7 @@ router.patch('/:id/mileage', async (req: Request, res: Response) => {
 });
 
 // DELETE /api/vehicles/:id - Soft delete
-router.delete('/:id', async (req: Request, res: Response) => {
+router.delete('/:id', requirePermission('vehicle.fleet.delete'), async (req: Request, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });

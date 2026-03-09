@@ -358,7 +358,15 @@ export class MaintenanceService {
           endOfDay.setUTCHours(23, 59, 59, 999);
           dateFilter.lte = endOfDay;
         }
-        conditions.push({ createdAt: dateFilter });
+        // Usa a mesma hierarquia de data exibida no frontend (completedDate > scheduledDate > createdAt)
+        // para evitar incluir manutenção antiga importada recentemente no período atual.
+        conditions.push({
+          OR: [
+            { completedDate: dateFilter },
+            { completedDate: null, scheduledDate: dateFilter },
+            { completedDate: null, scheduledDate: null, createdAt: dateFilter },
+          ],
+        });
       }
 
       if (search) {

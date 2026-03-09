@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import multer from 'multer';
 import { authenticateToken } from '../middleware/auth';
+import { requirePermission } from '../middleware/authorize';
 import { logger } from '../utils/logger';
 import {
   importVehicles,
@@ -47,7 +48,7 @@ router.use(authenticateToken);
 
 // POST /api/vehicle-import/vehicles?dryRun=true
 // Auto-detecta formato: se for planilha FROTA (multi-sheet / cabeçalho com PLACA:), usa importFleet
-router.post('/vehicles', upload.single('file'), async (req, res: Response) => {
+router.post('/vehicles', requirePermission('vehicle.fleet.edit'), upload.single('file'), async (req, res: Response) => {
   try {
     if (!req.file?.buffer) {
       return res.status(400).json({ success: false, message: 'Arquivo não enviado' });
@@ -67,7 +68,7 @@ router.post('/vehicles', upload.single('file'), async (req, res: Response) => {
 });
 
 // POST /api/vehicle-import/fuel?dryRun=true
-router.post('/fuel', upload.single('file'), async (req, res: Response) => {
+router.post('/fuel', requirePermission('vehicle.fuel.create'), upload.single('file'), async (req, res: Response) => {
   try {
     if (!req.file?.buffer) {
       return res.status(400).json({ success: false, message: 'Arquivo não enviado' });
@@ -83,7 +84,7 @@ router.post('/fuel', upload.single('file'), async (req, res: Response) => {
 });
 
 // POST /api/vehicle-import/maintenances?dryRun=true
-router.post('/maintenances', upload.single('file'), async (req, res: Response) => {
+router.post('/maintenances', requirePermission('vehicle.maintenance.create'), upload.single('file'), async (req, res: Response) => {
   try {
     if (!req.file?.buffer) {
       return res.status(400).json({ success: false, message: 'Arquivo não enviado' });
@@ -99,7 +100,7 @@ router.post('/maintenances', upload.single('file'), async (req, res: Response) =
 
 // POST /api/vehicle-import/fleet?dryRun=true
 // Importa planilha FROTA (multi-sheet): veículos + histórico de manutenções
-router.post('/fleet', upload.single('file'), async (req, res: Response) => {
+router.post('/fleet', requirePermission('vehicle.fleet.edit'), upload.single('file'), async (req, res: Response) => {
   try {
     if (!req.file?.buffer) {
       return res.status(400).json({ success: false, message: 'Arquivo não enviado' });
@@ -115,7 +116,7 @@ router.post('/fleet', upload.single('file'), async (req, res: Response) => {
 
 // POST /api/vehicle-import/maintenance-from-invoice
 // Extrai dados de nota fiscal (PDF/imagem) — NÃO cria a manutenção
-router.post('/maintenance-from-invoice', invoiceUpload.single('file'), async (req, res: Response) => {
+router.post('/maintenance-from-invoice', requirePermission('vehicle.maintenance.create'), invoiceUpload.single('file'), async (req, res: Response) => {
   try {
     if (!req.file?.buffer) {
       return res.status(400).json({ success: false, message: 'Arquivo não enviado' });

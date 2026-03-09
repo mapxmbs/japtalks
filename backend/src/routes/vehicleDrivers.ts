@@ -1,5 +1,6 @@
 import express, { Response } from 'express';
 import { authenticateToken } from '../middleware/auth';
+import { requirePermission } from '../middleware/authorize';
 import { prisma } from '../lib/prisma';
 import { logger } from '../utils/logger';
 
@@ -7,7 +8,7 @@ const router = express.Router();
 router.use(authenticateToken);
 
 // GET /api/vehicle-drivers?vehicleId=&driverId=
-router.get('/', async (req, res: Response) => {
+router.get('/', requirePermission('vehicle.fleet.view'), async (req, res: Response) => {
   try {
     const vehicleId = typeof req.query['vehicleId'] === 'string' ? req.query['vehicleId'] : undefined;
     const driverId = typeof req.query['driverId'] === 'string' ? req.query['driverId'] : undefined;
@@ -29,7 +30,7 @@ router.get('/', async (req, res: Response) => {
 });
 
 // POST /api/vehicle-drivers
-router.post('/', async (req, res: Response) => {
+router.post('/', requirePermission('vehicle.fleet.edit'), async (req, res: Response) => {
   try {
     const vehicleId = req.body?.vehicleId;
     const driverId = req.body?.driverId;
@@ -51,7 +52,7 @@ router.post('/', async (req, res: Response) => {
 });
 
 // DELETE /api/vehicle-drivers/:id
-router.delete('/:id', async (req, res: Response) => {
+router.delete('/:id', requirePermission('vehicle.fleet.delete'), async (req, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id é obrigatório' });

@@ -33,6 +33,22 @@ const FULL_ACCESS: Omit<VehiclePermissionData, 'userId' | 'vehicleProfile'> = {
   canManageSettings: true,
 };
 
+/** Fail-closed: sem permissões quando API falha (exceto superadmin). */
+const NO_ACCESS: Omit<VehiclePermissionData, 'userId' | 'vehicleProfile'> = {
+  canViewFleet: false,
+  canEditFleet: false,
+  canViewMaintenance: false,
+  canManageMaintenance: false,
+  canViewFuel: false,
+  canManageFuel: false,
+  canViewReports: false,
+  canAccessChecklist: false,
+  canViewAllChecklists: false,
+  canManageChecklist: false,
+  canAccessMap: false,
+  canManageSettings: false,
+};
+
 let cachedPerms: VehiclePermissionData | null = null;
 let cacheExpiry = 0;
 const CACHE_TTL_MS = 2 * 60 * 1000; // 2 minutes
@@ -68,8 +84,8 @@ export const useVehiclePermissions = (userId?: string, userRole?: string) => {
       cacheExpiry = Date.now() + CACHE_TTL_MS;
       setPermissions(json.data);
     } catch {
-      // Fail-open: if request fails, grant full access to avoid blocking users
-      setPermissions({ userId: userId ?? '', vehicleProfile: 'gestor', ...FULL_ACCESS });
+      // Fail-closed: em erro de API não conceder acesso (superadmin já foi tratado acima)
+      setPermissions({ userId: userId ?? '', vehicleProfile: null, ...NO_ACCESS });
     } finally {
       setLoading(false);
     }

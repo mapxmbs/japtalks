@@ -1,5 +1,6 @@
 import express, { Response } from 'express';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
+import { requirePermission } from '../middleware/authorize';
 import { ChecklistService, type StepsData } from '../services/vehicle/checklistService';
 import { logger } from '../utils/logger';
 import { prisma } from '../lib/prisma';
@@ -11,7 +12,7 @@ router.use(authenticateToken);
 const getUserId = (req: AuthRequest) => (req.user?.id as string) || '';
 
 // GET /api/checklist/sections
-router.get('/sections', async (_req, res: Response) => {
+router.get('/sections', requirePermission('vehicle.checklist.view'), async (_req, res: Response) => {
   try {
     const data = await ChecklistService.listSections();
     return res.json({ success: true, data });
@@ -22,7 +23,7 @@ router.get('/sections', async (_req, res: Response) => {
 });
 
 // POST /api/checklist/sections
-router.post('/sections', async (req: AuthRequest, res: Response) => {
+router.post('/sections', requirePermission('vehicle.checklist.create'), async (req: AuthRequest, res: Response) => {
   try {
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
     if (!name) return res.status(400).json({ success: false, message: 'Nome da seção é obrigatório' });
@@ -35,7 +36,7 @@ router.post('/sections', async (req: AuthRequest, res: Response) => {
 });
 
 // POST /api/checklist/sections/:sectionId/items
-router.post('/sections/:sectionId/items', async (req: AuthRequest, res: Response) => {
+router.post('/sections/:sectionId/items', requirePermission('vehicle.checklist.create'), async (req: AuthRequest, res: Response) => {
   try {
     const sectionId = req.params['sectionId'];
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
@@ -50,7 +51,7 @@ router.post('/sections/:sectionId/items', async (req: AuthRequest, res: Response
 });
 
 // DELETE /api/checklist/items/:itemId
-router.delete('/items/:itemId', async (req, res: Response) => {
+router.delete('/items/:itemId', requirePermission('vehicle.checklist.delete'), async (req, res: Response) => {
   try {
     const itemId = req.params['itemId'];
     if (!itemId) return res.status(400).json({ success: false, message: 'itemId é obrigatório' });
@@ -63,7 +64,7 @@ router.delete('/items/:itemId', async (req, res: Response) => {
 });
 
 // DELETE /api/checklist/sections/:sectionId
-router.delete('/sections/:sectionId', async (req, res: Response) => {
+router.delete('/sections/:sectionId', requirePermission('vehicle.checklist.delete'), async (req, res: Response) => {
   try {
     const sectionId = req.params['sectionId'];
     if (!sectionId) return res.status(400).json({ success: false, message: 'sectionId é obrigatório' });
@@ -76,7 +77,7 @@ router.delete('/sections/:sectionId', async (req, res: Response) => {
 });
 
 // GET /api/checklist/executions
-router.get('/executions', async (req, res: Response) => {
+router.get('/executions', requirePermission('vehicle.checklist.view'), async (req, res: Response) => {
   try {
     const vehicleId = typeof req.query['vehicleId'] === 'string' ? req.query['vehicleId'] : undefined;
     const templateId = typeof req.query['templateId'] === 'string' ? req.query['templateId'] : undefined;
@@ -99,7 +100,7 @@ router.get('/executions', async (req, res: Response) => {
 });
 
 // GET /api/checklist/executions/:id
-router.get('/executions/:id', async (req, res: Response) => {
+router.get('/executions/:id', requirePermission('vehicle.checklist.view'), async (req, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id é obrigatório' });
@@ -113,7 +114,7 @@ router.get('/executions/:id', async (req, res: Response) => {
 });
 
 // POST /api/checklist/executions (create completed in one shot, as frontend does today)
-router.post('/executions', async (req: AuthRequest, res: Response) => {
+router.post('/executions', requirePermission('vehicle.checklist.create'), async (req: AuthRequest, res: Response) => {
   try {
     const userId = getUserId(req);
     const vehicleId = req.body?.vehicleId;
@@ -144,7 +145,7 @@ router.post('/executions', async (req: AuthRequest, res: Response) => {
 });
 
 // POST /api/checklist/executions/draft (create draft)
-router.post('/executions/draft', async (req: AuthRequest, res: Response) => {
+router.post('/executions/draft', requirePermission('vehicle.checklist.create'), async (req: AuthRequest, res: Response) => {
   try {
     const userId = getUserId(req);
     const vehicleId = req.body?.vehicleId;
@@ -163,7 +164,7 @@ router.post('/executions/draft', async (req: AuthRequest, res: Response) => {
 });
 
 // PATCH /api/checklist/executions/:id/steps-data — atualiza steps_data (ex.: evidenceFileId após upload de fotos de defeito)
-router.patch('/executions/:id/steps-data', async (req: AuthRequest, res: Response) => {
+router.patch('/executions/:id/steps-data', requirePermission('vehicle.checklist.edit'), async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id é obrigatório' });
@@ -180,7 +181,7 @@ router.patch('/executions/:id/steps-data', async (req: AuthRequest, res: Respons
 });
 
 // PUT /api/checklist/executions/:id (update draft)
-router.put('/executions/:id', async (req: AuthRequest, res: Response) => {
+router.put('/executions/:id', requirePermission('vehicle.checklist.edit'), async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id é obrigatório' });
@@ -201,7 +202,7 @@ router.put('/executions/:id', async (req: AuthRequest, res: Response) => {
 });
 
 // POST /api/checklist/executions/:id/complete
-router.post('/executions/:id/complete', async (req: AuthRequest, res: Response) => {
+router.post('/executions/:id/complete', requirePermission('vehicle.checklist.edit'), async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id é obrigatório' });
@@ -217,7 +218,7 @@ router.post('/executions/:id/complete', async (req: AuthRequest, res: Response) 
 });
 
 // PATCH /api/checklist/executions/:id/review (aprovar ou reprovar inspeção)
-router.patch('/executions/:id/review', async (req: AuthRequest, res: Response) => {
+router.patch('/executions/:id/review', requirePermission('vehicle.checklist.edit'), async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     const performedBy = getUserId(req);
@@ -242,7 +243,7 @@ router.patch('/executions/:id/review', async (req: AuthRequest, res: Response) =
 });
 
 // POST /api/checklist/executions/:id/create-maintenance
-router.post('/executions/:id/create-maintenance', async (req: AuthRequest, res: Response) => {
+router.post('/executions/:id/create-maintenance', requirePermission('vehicle.checklist.edit'), async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     const performedBy = getUserId(req);
@@ -267,7 +268,7 @@ router.post('/executions/:id/create-maintenance', async (req: AuthRequest, res: 
 });
 
 // GET /api/checklist/analytics — dashboard de aderência e compliance
-router.get('/analytics', async (req, res: Response) => {
+router.get('/analytics', requirePermission('vehicle.checklist.view_all'), async (req, res: Response) => {
   try {
     const days = req.query['days'] != null ? Math.min(Number(req.query['days']), 90) : 30;
     const vehicleId = typeof req.query['vehicleId'] === 'string' ? req.query['vehicleId'] : undefined;

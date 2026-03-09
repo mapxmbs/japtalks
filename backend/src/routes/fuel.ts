@@ -1,5 +1,6 @@
 import express, { Request, Response } from 'express';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
+import { requirePermission } from '../middleware/authorize';
 import { FuelService } from '../services/vehicle/fuelService';
 import { VeloeIntegration } from '../services/vehicle/veloeIntegration';
 import { VeloeTokenManager } from '../services/vehicle/veloeTokenManager';
@@ -13,7 +14,7 @@ router.use(authenticateToken);
 
 // ─── Abastecimentos CRUD ──────────────────────────────────────────────────────
 
-router.get('/', async (req: Request, res: Response) => {
+router.get('/', requirePermission('vehicle.fuel.view'), async (req: Request, res: Response) => {
   try {
     const parsed = ListFuelEntriesSchema.safeParse({
       vehicleId: req.query['vehicleId'],
@@ -33,7 +34,7 @@ router.get('/', async (req: Request, res: Response) => {
   }
 });
 
-router.get('/stats', async (req: Request, res: Response) => {
+router.get('/stats', requirePermission('vehicle.fuel.view'), async (req: Request, res: Response) => {
   try {
     const vehicleId = typeof req.query['vehicleId'] === 'string' ? req.query['vehicleId'] : undefined;
     const fromRaw = req.query['from'];
@@ -49,7 +50,7 @@ router.get('/stats', async (req: Request, res: Response) => {
   }
 });
 
-router.get('/monthly-by-vehicle', async (_req: Request, res: Response) => {
+router.get('/monthly-by-vehicle', requirePermission('vehicle.fuel.view'), async (_req: Request, res: Response) => {
   try {
     const data = await FuelService.getMonthlyAmountByVehicle();
     return res.json({ success: true, data });
@@ -58,7 +59,7 @@ router.get('/monthly-by-vehicle', async (_req: Request, res: Response) => {
   }
 });
 
-router.post('/', async (req: AuthRequest, res: Response) => {
+router.post('/', requirePermission('vehicle.fuel.create'), async (req: AuthRequest, res: Response) => {
   try {
     const parsed = CreateFuelEntrySchema.safeParse(req.body);
     if (!parsed.success) {
@@ -79,7 +80,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
   }
 });
 
-router.put('/:id', async (req: Request, res: Response) => {
+router.put('/:id', requirePermission('vehicle.fuel.edit'), async (req: Request, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
@@ -97,7 +98,7 @@ router.put('/:id', async (req: Request, res: Response) => {
   }
 });
 
-router.delete('/:id', async (req: Request, res: Response) => {
+router.delete('/:id', requirePermission('vehicle.fuel.delete'), async (req: Request, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
@@ -119,7 +120,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
  *   toDate    string  "YYYY-MM-DD"  (padrão: hoje)
  *   plates    string[]              (padrão: todos os veículos)
  */
-router.post('/veloe/sync', async (req: Request, res: Response) => {
+router.post('/veloe/sync', requirePermission('vehicle.fuel.edit'), async (req: Request, res: Response) => {
   try {
     const body = req.body ?? {};
 
@@ -160,7 +161,7 @@ router.post('/veloe/sync', async (req: Request, res: Response) => {
  * Retorna saldo e status dos cartões Veloe.
  * Query param opcional: plate (filtra por placa do veículo)
  */
-router.get('/veloe/status', async (req: Request, res: Response) => {
+router.get('/veloe/status', requirePermission('vehicle.fuel.view'), async (req: Request, res: Response) => {
   try {
     const plate = typeof req.query['plate'] === 'string' ? req.query['plate'] : undefined;
     const result = await VeloeIntegration.getCardStatus(plate);
@@ -174,7 +175,7 @@ router.get('/veloe/status', async (req: Request, res: Response) => {
  * GET /api/fuel/veloe/configured
  * Verifica se as credenciais Veloe estão configuradas no ambiente.
  */
-router.get('/veloe/configured', (_req: Request, res: Response) => {
+router.get('/veloe/configured', requirePermission('vehicle.fuel.view'), (_req: Request, res: Response) => {
   return res.json({
     success: true,
     data: {
@@ -191,7 +192,7 @@ router.get('/veloe/configured', (_req: Request, res: Response) => {
  * Bloqueia um cartão imediatamente.
  * Body: { branch: string (CNPJ), base: string }
  */
-router.post('/veloe/cards/:cardNumber/lock', async (req: Request, res: Response) => {
+router.post('/veloe/cards/:cardNumber/lock', requirePermission('vehicle.fuel.edit'), async (req: Request, res: Response) => {
   try {
     const cardNumber = req.params['cardNumber'] as string;
     const { branch, base } = req.body ?? {};
@@ -212,7 +213,7 @@ router.post('/veloe/cards/:cardNumber/lock', async (req: Request, res: Response)
  * Desbloqueia um cartão imediatamente.
  * Body: { branch: string (CNPJ), base: string }
  */
-router.post('/veloe/cards/:cardNumber/unlock', async (req: Request, res: Response) => {
+router.post('/veloe/cards/:cardNumber/unlock', requirePermission('vehicle.fuel.edit'), async (req: Request, res: Response) => {
   try {
     const cardNumber = req.params['cardNumber'] as string;
     const { branch, base } = req.body ?? {};
@@ -232,7 +233,7 @@ router.post('/veloe/cards/:cardNumber/unlock', async (req: Request, res: Respons
  * POST /api/fuel/veloe/import-vehicles
  * Importa veículos da Veloe e vincula por placa aos veículos do JapFleet.
  */
-router.post('/veloe/import-vehicles', async (_req: Request, res: Response) => {
+router.post('/veloe/import-vehicles', requirePermission('vehicle.fuel.edit'), async (_req: Request, res: Response) => {
   try {
     const result = await VeloeIntegration.importVehiclesFromVeloe();
     return res.json({ success: result.status !== 'error', data: result });

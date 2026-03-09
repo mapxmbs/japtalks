@@ -78,20 +78,21 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
       if (filterTo) maintenanceParams.endDate = filterTo;
       if (debouncedSearch) maintenanceParams.search = debouncedSearch;
 
-      const [vehiclesList, maintenancesList] = await Promise.all([
-        vehicleApi.listVehicles({ limit: 500 }),
-        vehicleApi.listMaintenances(maintenanceParams),
-      ]);
-      setVehicles(vehiclesList);
+      const maintenancesList = await vehicleApi.listMaintenances(maintenanceParams);
       setMaintenances(maintenancesList);
     } catch (err: any) {
       toast.error(err?.message || 'Erro ao carregar dados');
-      setVehicles([]);
       setMaintenances([]);
     } finally {
       setIsLoading(false);
     }
   }, [sourceTab, filterVehicleId, filterFrom, filterTo, filterType, debouncedSearch]);
+
+  useEffect(() => {
+    vehicleApi.listVehicles({ limit: 500 })
+      .then(setVehicles)
+      .catch(() => setVehicles([]));
+  }, []);
 
   useEffect(() => {
     loadData();

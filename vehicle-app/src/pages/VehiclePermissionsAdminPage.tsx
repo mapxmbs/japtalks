@@ -3,8 +3,17 @@ import { ShieldCheck, User, Check, X, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiUrl, getToken } from '@japhub/shared';
 import type { VehiclePermissionData } from '../hooks/useVehiclePermissions';
+import { PERMISSION_KEY_TO_FLAG } from '../utils/permissionKeysToFlags';
 
 type VehicleProfile = 'motorista' | 'mecanico' | 'gestor' | 'admin';
+
+interface PermissionDefinition {
+  key: string;
+  module: string;
+  section: string;
+  action: string;
+  description?: string;
+}
 
 interface UserWithPerms {
   id: string;
@@ -21,30 +30,39 @@ const PROFILES: { value: VehicleProfile; label: string; description: string }[] 
   { value: 'admin', label: 'Admin JapFleet', description: 'Acesso total + Permissões' },
 ];
 
-const FLAG_LABELS: { key: keyof VehiclePermissionData; label: string }[] = [
-  { key: 'canViewFleet', label: 'Ver frota' },
-  { key: 'canEditFleet', label: 'Editar frota' },
-  { key: 'canViewMaintenance', label: 'Ver manutenções' },
-  { key: 'canManageMaintenance', label: 'Gerenciar manutenções' },
-  { key: 'canViewFuel', label: 'Ver combustível' },
-  { key: 'canManageFuel', label: 'Gerenciar combustível' },
-  { key: 'canViewReports', label: 'Ver relatórios' },
-  { key: 'canAccessChecklist', label: 'Acessar checklist' },
-  { key: 'canViewAllChecklists', label: 'Ver todos os checklists' },
-  { key: 'canManageChecklist', label: 'Gerenciar checklist' },
-  { key: 'canAccessMap', label: 'Acessar mapa' },
-  { key: 'canManageSettings', label: 'Gerenciar permissões' },
-];
-
 const authHeaders = () => ({ Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' });
 
+function groupDefinitionsBySection(defs: PermissionDefinition[]): Map<string, PermissionDefinition[]> {
+  const map = new Map<string, PermissionDefinition[]>();
+  for (const d of defs) {
+    const list = map.get(d.section) ?? [];
+    list.push(d);
+    map.set(d.section, list);
+  }
+  for (const list of map.values()) {
+    list.sort((a, b) => a.action.localeCompare(b.action));
+  }
+  return map;
+}
+
 export const VehiclePermissionsAdminPage: React.FC = () => {
+  const [definitions, setDefinitions] = useState<PermissionDefinition[]>([]);
   const [users, setUsers] = useState<UserWithPerms[]>([]);
   const [loading, setLoading] = useState(true);
   const [editUser, setEditUser] = useState<UserWithPerms | null>(null);
   const [saving, setSaving] = useState(false);
   const [overrides, setOverrides] = useState<Partial<Record<keyof VehiclePermissionData, boolean>>>({});
   const [selectedProfile, setSelectedProfile] = useState<VehicleProfile>('gestor');
+
+  const loadDefinitions = useCallback(async () => {
+    try {
+      const res = await fetch(apiUrl.build('/api/vehicle-permissions/definitions'), { headers: authHeaders() });
+      const json = await res.json() as { success: boolean; data: PermissionDefinition[] };
+      setDefinitions(json.data ?? []);
+    } catch {
+      toast.error('Erro ao carregar catálogo de permissões');
+    }
+  }, []);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -59,12 +77,51 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => { loadUsers(); }, [loadUsers]);
+  useEffect(() => {
+    loadDefinitions();
+  }, [loadDefinitions]);
+
+  useEffect(() => {
+    loadUsers();
+  }, [loadUsers]);
 
   const openEdit = (user: UserWithPerms) => {
     setEditUser(user);
     setSelectedProfile((user.vehiclePermission?.vehicleProfile as VehicleProfile) ?? 'gestor');
     setOverrides({});
+  };
+
+  const profileFlagPreview = (profile: VehicleProfile): Record<string, boolean> => {
+    const base: Record<string, boolean> = {
+      canViewFleet: false, canEditFleet: false, canViewMaintenance: false, canManageMaintenance: false,
+      canViewFuel: false, canManageFuel: false, canViewReports: false, canAccessChecklist: true,
+      canViewAllChecklists: false, canManageChecklist: false, canAccessMap: false, canManageSettings: false,
+    };
+    if (profile === 'motorista') base['canAccessMap'] = true;
+    else if (profile === 'mecanico') {
+      base['canViewFleet'] = true; base['canViewMaintenance'] = true; base['canManageMaintenance'] = true;
+    } else if (profile === 'gestor') {
+      Object.keys(base).forEach((k) => { base[k] = k !== 'canManageSettings'; });
+      base['canManageSettings'] = false;
+    } else if (profile === 'admin') {
+      Object.keys(base).forEach((k) => { base[k] = true; });
+    }
+    return base;
+  };
+
+  const getEffectiveForFlag = (flag: keyof VehiclePermissionData): boolean => {
+    const profileBase = profileFlagPreview(selectedProfile)[flag];
+    return overrides[flag] !== undefined ? overrides[flag]! : profileBase;
+  };
+
+  const toggleOverrideForFlag = (flag: keyof VehiclePermissionData) => {
+    const current = getEffectiveForFlag(flag);
+    setOverrides((prev) => {
+      const next = { ...prev };
+      if (next[flag] === undefined) next[flag] = !current;
+      else delete next[flag];
+      return next;
+    });
   };
 
   const applyProfile = async () => {
@@ -80,43 +137,23 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
       toast.success('Perfil aplicado com sucesso');
       setEditUser(null);
       loadUsers();
-    } catch (e: any) {
-      toast.error(e.message ?? 'Erro');
+    } catch (e: unknown) {
+      toast.error((e as Error).message ?? 'Erro');
     } finally {
       setSaving(false);
     }
   };
 
-  const toggleOverride = (key: keyof VehiclePermissionData, currentValue: boolean) => {
-    setOverrides((prev) => {
-      const next = { ...prev };
-      if (next[key] === undefined) {
-        // Start override with opposite of current profile value
-        next[key] = !currentValue;
-      } else {
-        delete next[key];
-      }
-      return next;
-    });
-  };
-
-  const profileFlagPreview = (profile: VehicleProfile): Record<string, boolean> => {
-    const base: Record<string, boolean> = {
-      canViewFleet: false, canEditFleet: false, canViewMaintenance: false, canManageMaintenance: false,
-      canViewFuel: false, canManageFuel: false, canViewReports: false, canAccessChecklist: true,
-      canViewAllChecklists: false, canManageChecklist: false, canAccessMap: false, canManageSettings: false,
-    };
-    if (profile === 'motorista') {
-      base['canAccessMap'] = true;
-    } else if (profile === 'mecanico') {
-      base['canViewFleet'] = true; base['canViewMaintenance'] = true; base['canManageMaintenance'] = true;
-    } else if (profile === 'gestor') {
-      Object.keys(base).forEach((k) => { base[k] = k !== 'canManageSettings'; });
-      base['canManageSettings'] = false;
-    } else if (profile === 'admin') {
-      Object.keys(base).forEach((k) => { base[k] = true; });
-    }
-    return base;
+  const sectionsMap = groupDefinitionsBySection(definitions);
+  const sectionLabels: Record<string, string> = {
+    fleet: 'Frota',
+    maintenance: 'Manutenções',
+    fuel: 'Combustível',
+    checklist: 'Checklist',
+    reports: 'Relatórios',
+    map: 'Mapa',
+    settings: 'Permissões',
+    routes: 'Rotas',
   };
 
   return (
@@ -140,13 +177,12 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
               <tr>
                 <th className="text-left px-4 py-3 font-medium text-japhub-gray-medium">Usuário</th>
                 <th className="text-left px-4 py-3 font-medium text-japhub-gray-medium">Perfil</th>
-                <th className="text-left px-4 py-3 font-medium text-japhub-gray-medium hidden md:table-cell">Acesso chave</th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {users.map((u) => {
-                const profile = u.vehiclePermission?.vehicleProfile ?? 'gestor';
+                const profile = (u.vehiclePermission?.vehicleProfile ?? 'gestor') as VehicleProfile;
                 const profileInfo = PROFILES.find((p) => p.value === profile);
                 return (
                   <tr key={u.id} className="hover:bg-neutral-50">
@@ -166,24 +202,6 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
                         {profileInfo?.label ?? profile}
                       </span>
                     </td>
-                    <td className="px-4 py-3 hidden md:table-cell">
-                      <div className="flex flex-wrap gap-1">
-                        {FLAG_LABELS.slice(0, 4).map(({ key, label }) => {
-                          const hasAccess = u.vehiclePermission ? Boolean((u.vehiclePermission as any)[key]) : true;
-                          return (
-                            <span
-                              key={key}
-                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs ${
-                                hasAccess ? 'bg-green-50 text-green-700' : 'bg-neutral-100 text-neutral-400'
-                              }`}
-                            >
-                              {hasAccess ? <Check className="h-2.5 w-2.5" /> : <X className="h-2.5 w-2.5" />}
-                              {label}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    </td>
                     <td className="px-4 py-3 text-right">
                       <button
                         onClick={() => openEdit(u)}
@@ -200,10 +218,9 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
         </div>
       )}
 
-      {/* Edit modal */}
       {editUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-5 border-b border-neutral-200">
               <div>
                 <h2 className="font-semibold text-japhub-black">{editUser.name}</h2>
@@ -215,9 +232,8 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
             </div>
 
             <div className="p-5 space-y-5">
-              {/* Profile selector */}
               <div>
-                <p className="text-sm font-medium text-japhub-black mb-2">Perfil</p>
+                <p className="text-sm font-medium text-japhub-black mb-2">Perfil base</p>
                 <div className="grid grid-cols-2 gap-2">
                   {PROFILES.map((p) => (
                     <button
@@ -236,39 +252,46 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Permission overrides */}
               <div>
-                <p className="text-sm font-medium text-japhub-black mb-2 flex items-center gap-2">
-                  Overrides
-                  <span className="text-xs font-normal text-japhub-gray-medium">(clique para sobrescrever o perfil)</span>
+                <p className="text-sm font-medium text-japhub-black mb-2">
+                  Permissões por seção e ação
+                  <span className="text-xs font-normal text-japhub-gray-medium ml-2">(clique para sobrescrever o perfil)</span>
                 </p>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {FLAG_LABELS.map(({ key, label }) => {
-                    const profileValue = Boolean(profileFlagPreview(selectedProfile)[key]);
-                    const overrideValue = overrides[key];
-                    const effective = overrideValue !== undefined ? overrideValue : profileValue;
-                    const isOverridden = overrideValue !== undefined;
-                    return (
-                      <button
-                        key={key}
-                        onClick={() => toggleOverride(key, profileValue)}
-                        className={`flex items-center justify-between px-3 py-2 rounded-lg border text-xs transition-colors ${
-                          isOverridden
-                            ? 'border-amber-400 bg-amber-50'
-                            : effective
-                            ? 'border-green-200 bg-green-50'
-                            : 'border-neutral-200 bg-neutral-50'
-                        }`}
-                      >
-                        <span className={effective ? 'text-japhub-black' : 'text-neutral-400'}>{label}</span>
-                        {effective ? (
-                          <Check className="h-3 w-3 text-green-600" />
-                        ) : (
-                          <X className="h-3 w-3 text-neutral-400" />
-                        )}
-                      </button>
-                    );
-                  })}
+                <div className="space-y-4">
+                  {Array.from(sectionsMap.entries()).map(([section, defs]) => (
+                    <div key={section} className="border border-neutral-200 rounded-lg p-3">
+                      <div className="text-xs font-medium text-japhub-gray-dark mb-2">
+                        {sectionLabels[section] ?? section}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {defs.map((def) => {
+                          const flag = PERMISSION_KEY_TO_FLAG[def.key] as keyof VehiclePermissionData | undefined;
+                          if (!flag) return null;
+                          const effective = getEffectiveForFlag(flag);
+                          const isOverridden = overrides[flag] !== undefined;
+                          return (
+                            <button
+                              key={def.key}
+                              onClick={() => toggleOverrideForFlag(flag)}
+                              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs transition-colors ${
+                                isOverridden
+                                  ? 'border-amber-400 bg-amber-50'
+                                  : effective
+                                  ? 'border-green-200 bg-green-50'
+                                  : 'border-neutral-200 bg-neutral-50'
+                              }`}
+                              title={def.description}
+                            >
+                              <span className={effective ? 'text-japhub-black' : 'text-neutral-400'}>
+                                {def.description ?? def.action}
+                              </span>
+                              {effective ? <Check className="h-3 w-3 text-green-600 shrink-0" /> : <X className="h-3 w-3 text-neutral-400 shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>

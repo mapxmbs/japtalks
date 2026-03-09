@@ -1,5 +1,6 @@
 import express, { Request, Response } from 'express';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
+import { requirePermission } from '../middleware/authorize';
 import { MaintenanceService } from '../services/vehicle/maintenanceService';
 import { logCreation } from '../utils/activityLog';
 import {
@@ -43,7 +44,7 @@ function serializeMaintenance(maintenance: any) {
 }
 
 // GET /api/maintenances/stats/monthly-trend - Tendência mensal de custos (deve vir antes de /stats)
-router.get('/stats/monthly-trend', async (req: Request, res: Response) => {
+router.get('/stats/monthly-trend', requirePermission('vehicle.maintenance.view'), async (req: Request, res: Response) => {
   try {
     const months = Number(req.query['months']) || 6;
     const trend = await MaintenanceService.getMonthlyTrend(Math.min(months, 24));
@@ -54,7 +55,7 @@ router.get('/stats/monthly-trend', async (req: Request, res: Response) => {
 });
 
 // GET /api/maintenances/stats - Estatísticas (deve vir antes de /:id)
-router.get('/stats', async (req: Request, res: Response) => {
+router.get('/stats', requirePermission('vehicle.maintenance.view'), async (req: Request, res: Response) => {
   try {
     const vehicleId = typeof req.query['vehicleId'] === 'string' ? req.query['vehicleId'] : undefined;
     const stats = await MaintenanceService.getMaintenanceStats(vehicleId);
@@ -65,7 +66,7 @@ router.get('/stats', async (req: Request, res: Response) => {
 });
 
 // GET /api/maintenances/history/:vehicleId - Histórico de um veículo (deve vir antes de /:id)
-router.get('/history/:vehicleId', async (req: Request, res: Response) => {
+router.get('/history/:vehicleId', requirePermission('vehicle.maintenance.view'), async (req: Request, res: Response) => {
   try {
     const parsed = VehicleMaintenanceHistorySchema.safeParse({
       vehicleId: req.params['vehicleId'],
@@ -83,7 +84,7 @@ router.get('/history/:vehicleId', async (req: Request, res: Response) => {
 });
 
 // GET /api/maintenances - Listar manutenções (query: vehicleId, page, limit, etc.)
-router.get('/', async (req: Request, res: Response) => {
+router.get('/', requirePermission('vehicle.maintenance.view'), async (req: Request, res: Response) => {
   try {
     const parsed = ListMaintenancesSchema.safeParse({
       page: req.query['page'],
@@ -111,7 +112,7 @@ router.get('/', async (req: Request, res: Response) => {
 });
 
 // POST /api/maintenances/:id/approve - Aprovar manutenção solicitada (OS do checklist)
-router.post('/:id/approve', async (req: AuthRequest, res: Response) => {
+router.post('/:id/approve', requirePermission('vehicle.maintenance.edit'), async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
@@ -124,7 +125,7 @@ router.post('/:id/approve', async (req: AuthRequest, res: Response) => {
 });
 
 // POST /api/maintenances/:id/reject - Rejeitar manutenção solicitada (OS do checklist)
-router.post('/:id/reject', async (req: AuthRequest, res: Response) => {
+router.post('/:id/reject', requirePermission('vehicle.maintenance.edit'), async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
@@ -137,7 +138,7 @@ router.post('/:id/reject', async (req: AuthRequest, res: Response) => {
 });
 
 // GET /api/maintenances/:id - Buscar manutenção por ID
-router.get('/:id', async (req: Request, res: Response) => {
+router.get('/:id', requirePermission('vehicle.maintenance.view'), async (req: Request, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
@@ -150,7 +151,7 @@ router.get('/:id', async (req: Request, res: Response) => {
 });
 
 // POST /api/maintenances - Criar manutenção
-router.post('/', async (req: AuthRequest, res: Response) => {
+router.post('/', requirePermission('vehicle.maintenance.create'), async (req: AuthRequest, res: Response) => {
   try {
     const parsed = CreateMaintenanceSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -167,7 +168,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
 });
 
 // PUT /api/maintenances/:id - Atualizar manutenção
-router.put('/:id', async (req: Request, res: Response) => {
+router.put('/:id', requirePermission('vehicle.maintenance.edit'), async (req: Request, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
@@ -184,7 +185,7 @@ router.put('/:id', async (req: Request, res: Response) => {
 });
 
 // DELETE /api/maintenances/:id - Excluir manutenção (remove registro, itens, garantias e anexos)
-router.delete('/:id', async (req: Request, res: Response) => {
+router.delete('/:id', requirePermission('vehicle.maintenance.delete'), async (req: Request, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
@@ -200,7 +201,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
 // ─── Rotas de Garantias ────────────────────────────────────────────────
 
 // GET /api/maintenances/warranties/active - Listar garantias ativas (deve vir antes de /:id/warranties)
-router.get('/warranties/active', async (req: Request, res: Response) => {
+router.get('/warranties/active', requirePermission('vehicle.maintenance.view'), async (req: Request, res: Response) => {
   try {
     const vehicleId = typeof req.query['vehicleId'] === 'string' ? req.query['vehicleId'] : undefined;
     const warranties = await MaintenanceService.getActiveWarranties(vehicleId);
@@ -211,7 +212,7 @@ router.get('/warranties/active', async (req: Request, res: Response) => {
 });
 
 // GET /api/maintenances/:id/warranties - Listar garantias de uma manutenção
-router.get('/:id/warranties', async (req: Request, res: Response) => {
+router.get('/:id/warranties', requirePermission('vehicle.maintenance.view'), async (req: Request, res: Response) => {
   try {
     const maintenanceId = req.params['id'];
     if (!maintenanceId) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
@@ -224,7 +225,7 @@ router.get('/:id/warranties', async (req: Request, res: Response) => {
 });
 
 // POST /api/maintenances/:id/warranties - Criar garantia manualmente
-router.post('/:id/warranties', async (req: Request, res: Response) => {
+router.post('/:id/warranties', requirePermission('vehicle.maintenance.edit'), async (req: Request, res: Response) => {
   try {
     const maintenanceId = req.params['id'];
     if (!maintenanceId) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
@@ -244,7 +245,7 @@ router.post('/:id/warranties', async (req: Request, res: Response) => {
 });
 
 // PUT /api/maintenances/warranties/:id - Atualizar garantia
-router.put('/warranties/:id', async (req: Request, res: Response) => {
+router.put('/warranties/:id', requirePermission('vehicle.maintenance.edit'), async (req: Request, res: Response) => {
   try {
     const warrantyId = req.params['id'];
     if (!warrantyId) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
