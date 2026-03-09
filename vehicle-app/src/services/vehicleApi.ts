@@ -26,6 +26,8 @@ import type {
   VehicleDriver,
   Driver,
   Notification,
+  VehicleFine,
+  VehicleFineFormData,
 } from '../types/vehicle';
 
 // Garantir que filesApi sempre tenha todas as funções (apiUrl.files pode ser versão antiga sem signedUrl)
@@ -2085,6 +2087,73 @@ export const vehicleApi = {
         } : undefined,
       } : undefined,
     }));
+  },
+};
+
+// ─── Fines API ─────────────────────────────────────────────────────────────
+
+export const finesApi = {
+  async list(params: {
+    vehicleId?: string;
+    driverId?: string;
+    status?: string;
+    from?: string;
+    to?: string;
+    limit?: number;
+  } = {}): Promise<VehicleFine[]> {
+    const qs = new URLSearchParams();
+    if (params.vehicleId) qs.set('vehicleId', params.vehicleId);
+    if (params.driverId) qs.set('driverId', params.driverId);
+    if (params.status) qs.set('status', params.status);
+    if (params.from) qs.set('from', params.from);
+    if (params.to) qs.set('to', params.to);
+    if (params.limit !== undefined) qs.set('limit', String(params.limit));
+    const res = await fetch(`${apiUrl.build('/fines')}?${qs.toString()}`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao listar multas');
+    return json.data as VehicleFine[];
+  },
+
+  async getSummary(): Promise<{ pendingAmount: number; pendingCount: number; totalAmount: number; totalCount: number }> {
+    const res = await fetch(apiUrl.build('/fines/summary'), {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao buscar resumo de multas');
+    return json.data;
+  },
+
+  async create(data: VehicleFineFormData): Promise<VehicleFine> {
+    const res = await fetch(apiUrl.build('/fines'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(data),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao criar multa');
+    return json.data as VehicleFine;
+  },
+
+  async update(id: string, data: Partial<VehicleFineFormData>): Promise<VehicleFine> {
+    const res = await fetch(apiUrl.build(`/fines/${id}`), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(data),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao atualizar multa');
+    return json.data as VehicleFine;
+  },
+
+  async delete(id: string): Promise<void> {
+    const res = await fetch(apiUrl.build(`/fines/${id}`), {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao excluir multa');
   },
 };
 

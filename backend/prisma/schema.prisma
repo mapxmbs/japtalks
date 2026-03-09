@@ -975,6 +975,7 @@ model Vehicle {
   region            String?
   vehicleGroups     VehicleGroup[]
   vehicleDrivers    VehicleDriver[]
+  fines             VehicleFine[]
 
   @@index([plate])
   @@index([departmentId])
@@ -1251,8 +1252,32 @@ model Driver {
 
   driverGroups   DriverGroup[]
   vehicleDrivers VehicleDriver[]
+  fines          VehicleFine[]
 
   @@map("drivers")
+}
+
+// JapFleet: Multas e infrações de trânsito
+model VehicleFine {
+  id          String   @id @default(uuid())
+  vehicleId   String   @map("vehicle_id")
+  driverId    String?  @map("driver_id")
+  date        DateTime
+  description String
+  points      Int?
+  amount      Decimal  @db.Decimal(10, 2)
+  status      String   @default("pending") // pending | paid | contested
+  receiptUrl  String?  @map("receipt_url")
+  notes       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  driver  Driver? @relation(fields: [driverId], references: [id])
+
+  @@index([vehicleId])
+  @@index([date])
+  @@map("vehicle_fines")
 }
 
 enum GroupType {

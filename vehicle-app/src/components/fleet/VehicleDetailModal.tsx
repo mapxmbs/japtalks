@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Vehicle, Maintenance } from '@/types/vehicle';
+import { Vehicle, Maintenance, VehicleFine, VehicleFineFormData } from '@/types/vehicle';
 import { Modal } from '@/components/ui/Modal';
-import { Truck, Shield, AlertCircle, Paperclip, Upload, Download, Trash2, Eye, Camera } from 'lucide-react';
+import { Shield, AlertCircle, Paperclip, Upload, Download, Trash2, Eye, Camera, Plus, Pencil, FileWarning } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
-import { vehicleApi } from '@/services/vehicleApi';
+import { vehicleApi, finesApi } from '@/services/vehicleApi';
+import { FineForm } from '@/components/fines/FineForm';
 
 type AttachmentItem = { id: string; originalName: string; mimeType: string; size: number; createdAt: string };
 
@@ -67,12 +68,24 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
     warrantyDays: number;
   }>>([]);
   const [loadingWarranties, setLoadingWarranties] = useState(false);
+  const [fines, setFines] = useState<VehicleFine[]>([]);
+  const [loadingFines, setLoadingFines] = useState(false);
+  const [fineFormOpen, setFineFormOpen] = useState(false);
+  const [editingFine, setEditingFine] = useState<VehicleFine | null>(null);
   const [vehicleFiles, setVehicleFiles] = useState<AttachmentItem[]>([]);
   const [vehicleFilesLoading, setVehicleFilesLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [loadingViewId, setLoadingViewId] = useState<string | null>(null);
   const [loadingDownloadId, setLoadingDownloadId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const loadFines = (vehicleId: string) => {
+    setLoadingFines(true);
+    finesApi.list({ vehicleId })
+      .then(setFines)
+      .catch(() => setFines([]))
+      .finally(() => setLoadingFines(false));
+  };
 
   const loadVehicleFiles = (vehicleId: string) => {
     setVehicleFilesLoading(true);
@@ -97,9 +110,11 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
           setLoadingWarranties(false);
         });
       loadVehicleFiles(vehicle.id);
+      loadFines(vehicle.id);
     } else {
       setActiveWarranties([]);
       setVehicleFiles([]);
+      setFines([]);
     }
   }, [isOpen, vehicle?.id]);
 
@@ -129,6 +144,32 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
     } else {
       return { label: `Válida até ${format(end, 'dd/MM/yyyy')}`, color: 'text-green-600', bg: 'bg-green-50' };
     }
+  };
+
+  const FINE_STATUS_MAP = {
+    pending: { label: 'Pendente', bg: 'bg-yellow-100', text: 'text-yellow-800' },
+    paid: { label: 'Paga', bg: 'bg-green-100', text: 'text-green-800' },
+    contested: { label: 'Contestada', bg: 'bg-blue-100', text: 'text-blue-800' },
+  };
+
+  const handleFineSubmit = async (data: VehicleFineFormData, id?: string) => {
+    if (id) {
+      const updated = await finesApi.update(id, data);
+      setFines((prev) => prev.map((f) => (f.id === id ? updated : f)));
+      toast.success('Multa atualizada.');
+    } else {
+      const created = await finesApi.create(data);
+      setFines((prev) => [created, ...prev]);
+      toast.success('Multa adicionada.');
+    }
+    setEditingFine(null);
+  };
+
+  const handleDeleteFine = async (id: string) => {
+    if (!window.confirm('Excluir esta multa?')) return;
+    await finesApi.delete(id);
+    setFines((prev) => prev.filter((f) => f.id !== id));
+    toast.success('Multa removida.');
   };
 
   return (
@@ -395,6 +436,76 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
           </div>
         )}
 
+        {/* Multas e Infrações */}
+        {vehicle?.id && (
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <FileWarning className="w-4 h-4 text-gray-600" />
+                <div className="text-sm font-medium text-gray-700">Multas e Infrações</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => { setEditingFine(null); setFineFormOpen(true); }}
+                className="inline-flex items-center gap-1 text-xs font-medium text-green-600 hover:text-green-700"
+              >
+                <Plus className="w-3.5 h-3.5" /> Adicionar
+              </button>
+            </div>
+            {loadingFines ? (
+              <div className="text-sm text-gray-400">Carregando...</div>
+            ) : fines.length === 0 ? (
+              <div className="text-sm text-gray-400">Nenhuma multa registrada</div>
+            ) : (
+              <ul className="space-y-2">
+                {fines.map((fine) => {
+                  const st = FINE_STATUS_MAP[fine.status as keyof typeof FINE_STATUS_MAP] ?? FINE_STATUS_MAP.pending;
+                  return (
+                    <li
+                      key={fine.id}
+                      className="flex items-start justify-between gap-3 py-2 px-3 bg-gray-50 rounded-lg border border-gray-100"
+                    >
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-medium text-gray-900 truncate">{fine.description}</span>
+                          <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${st.bg} ${st.text}`}>
+                            {st.label}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3 mt-0.5 text-xs text-gray-500">
+                          <span>{format(new Date(fine.date.slice(0, 10) + 'T12:00:00'), 'dd/MM/yyyy')}</span>
+                          <span className="font-medium text-gray-700">
+                            R$ {Number(fine.amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                          </span>
+                          {fine.points ? <span>{fine.points} pts</span> : null}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => { setEditingFine(fine); setFineFormOpen(true); }}
+                          className="p-1.5 text-gray-400 hover:text-blue-600 rounded"
+                          title="Editar"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteFine(fine.id)}
+                          className="p-1.5 text-gray-400 hover:text-red-600 rounded"
+                          title="Excluir"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        )}
+
         <div className="pt-2 border-t border-gray-100">
           <Link
             to="/japfleet/maintenance"
@@ -404,6 +515,15 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
           </Link>
         </div>
       </div>
+
+      <FineForm
+        isOpen={fineFormOpen}
+        onClose={() => { setFineFormOpen(false); setEditingFine(null); }}
+        onSubmit={handleFineSubmit}
+        vehicles={vehicle ? [vehicle as Vehicle] : []}
+        defaultVehicleId={vehicle?.id}
+        initialFine={editingFine}
+      />
     </Modal>
   );
 };

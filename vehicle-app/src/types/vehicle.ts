@@ -385,6 +385,37 @@ export interface ChecklistExecution {
 }
 
 
+export type FineStatus = 'pending' | 'paid' | 'contested'
+
+export interface VehicleFine {
+  id: string
+  vehicleId: string
+  vehicle?: { id: string; plate: string; brand: string; model: string }
+  driverId?: string | null
+  driver?: { id: string; name: string } | null
+  date: string
+  description: string
+  points?: number | null
+  amount: number
+  status: FineStatus
+  receiptUrl?: string | null
+  notes?: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface VehicleFineFormData {
+  vehicleId: string
+  driverId?: string | null
+  date: string
+  description: string
+  points?: number | null
+  amount: number
+  status: FineStatus
+  receiptUrl?: string | null
+  notes?: string | null
+}
+
 export interface ExtractedInvoiceItem {
   name: string
   quantity: number

@@ -9,9 +9,10 @@ import {
   TrendingDown,
   AlertTriangle,
   CheckCircle,
+  FileWarning,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { vehicleApi } from '@/services/vehicleApi';
+import { vehicleApi, finesApi } from '@/services/vehicleApi';
 import type { DashboardStats, FuelStats } from '@/types/vehicle';
 import toast from 'react-hot-toast';
 
@@ -76,19 +77,22 @@ export const ResumoKpiCards: React.FC = () => {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [fuelStats, setFuelStats] = useState<FuelStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [finesSummary, setFinesSummary] = useState<{ pendingAmount: number; pendingCount: number } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
       try {
-        const [dashData, fuelData] = await Promise.all([
+        const [dashData, fuelData, finesData] = await Promise.all([
           vehicleApi.getDashboardStats(),
           vehicleApi.getFuelStats(),
+          finesApi.getSummary().catch(() => null),
         ]);
         if (!cancelled) {
           setStats(dashData);
           setFuelStats(fuelData);
+          setFinesSummary(finesData);
         }
       } catch {
         if (!cancelled) {
@@ -118,7 +122,7 @@ export const ResumoKpiCards: React.FC = () => {
   const totalExp = manutExp + combExp;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
       <KpiCard
         label="Total de Veículos"
         value={stats?.totalVehicles ?? 0}
@@ -178,6 +182,19 @@ export const ResumoKpiCards: React.FC = () => {
         ghostColor="text-green-500"
         loading={loading}
         to="/japfleet/maintenance"
+      />
+      <KpiCard
+        label="Multas Pendentes"
+        value={finesSummary ? finesSummary.pendingCount : 0}
+        indicator={finesSummary && finesSummary.pendingAmount > 0
+          ? `${fmtBRL(finesSummary.pendingAmount)} em aberto`
+          : 'Nenhuma multa pendente'}
+        indicatorColor={finesSummary && finesSummary.pendingCount > 0 ? 'text-red-500' : 'text-green-600'}
+        indicatorIcon={finesSummary && finesSummary.pendingCount > 0 ? AlertTriangle : CheckCircle}
+        ghostIcon={FileWarning}
+        ghostColor="text-red-500"
+        loading={loading}
+        to="/japfleet/fleet"
       />
     </div>
   );
