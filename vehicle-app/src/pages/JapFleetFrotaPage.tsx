@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { FleetKpiCards } from '@/components/fleet/FleetKpiCards';
 import { FleetGrid } from '@/components/fleet/FleetGrid';
 import { VehicleDetailModal } from '@/components/fleet/VehicleDetailModal';
@@ -27,43 +27,72 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
   const [fuelByVehicleMap, setFuelByVehicleMap] = useState<Map<string, number>>(new Map());
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [editingVehicle, setEditingVehicle] = useState<Vehicle | undefined>(undefined);
   const [detailVehicle, setDetailVehicle] = useState<Vehicle | null>(null);
   const [isMaintenanceFormOpen, setIsMaintenanceFormOpen] = useState(false);
   const [maintenanceFormVehicleId, setMaintenanceFormVehicleId] = useState<string | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
 
-  const loadData = useCallback(async () => {
+  // Debounce: atualiza debouncedSearch 400ms após o usuário parar de digitar
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => setDebouncedSearch(searchTerm), 400);
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, [searchTerm]);
+
+  const loadVehicles = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [vehiclesList, maintenancesList, fuelStats, monthlyByVehicle] = await Promise.all([
-        vehicleApi.listVehicles({ limit: 200 }),
+      // Mapear statusFilter para isActive do backend
+      const isActiveParam: boolean | undefined =
+        statusFilter === 'inactive' ? false :
+        statusFilter === 'all' ? undefined : true;
+
+      const vehiclesList = await vehicleApi.listVehicles({
+        limit: 200,
+        search: debouncedSearch || undefined,
+        isActive: isActiveParam,
+      });
+      setVehicles(vehiclesList);
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao carregar veículos');
+      setVehicles([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [debouncedSearch, statusFilter]);
+
+  const loadStats = useCallback(async () => {
+    try {
+      const [maintenancesList, fuelStats, monthlyByVehicle] = await Promise.all([
         vehicleApi.listMaintenances({ limit: 200 }),
         vehicleApi.getFuelStats(),
         vehicleApi.getMonthlyFuelByVehicle(),
       ]);
-      setVehicles(vehiclesList);
       setMaintenances(maintenancesList);
       setMonthlyFuelCost(fuelStats.totalSpentMonth ?? 0);
-      setFuelByVehicleMap(
-        new Map(monthlyByVehicle.map((x) => [x.vehicleId, x.amount]))
-      );
-    } catch (err: any) {
-      toast.error(err?.message || 'Erro ao carregar dados');
-      setVehicles([]);
-      setMaintenances([]);
-      setMonthlyFuelCost(0);
-      setFuelByVehicleMap(new Map());
-    } finally {
-      setIsLoading(false);
+      setFuelByVehicleMap(new Map(monthlyByVehicle.map((x) => [x.vehicleId, x.amount])));
+    } catch {
+      // stats são secundários, não bloquear
     }
   }, []);
 
+  const loadData = useCallback(async () => {
+    await Promise.all([loadVehicles(), loadStats()]);
+  }, [loadVehicles, loadStats]);
+
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    loadStats();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    loadVehicles();
+  }, [loadVehicles]);
 
   const maintenanceMap = useMemo(() => {
     const map = new Map<string, Maintenance>();

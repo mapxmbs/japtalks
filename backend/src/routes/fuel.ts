@@ -19,13 +19,14 @@ router.get('/', async (req: Request, res: Response) => {
       vehicleId: req.query['vehicleId'],
       from:      req.query['from'],
       to:        req.query['to'],
+      source:    req.query['source'],
       limit:     req.query['limit'],
       page:      req.query['page'],
     });
     if (!parsed.success) {
       return res.status(400).json({ success: false, message: 'Parâmetros inválidos', errors: parsed.error.flatten() });
     }
-    const entries = await FuelService.list(parsed.data.vehicleId, parsed.data.from, parsed.data.to, parsed.data.limit, parsed.data.page);
+    const entries = await FuelService.list(parsed.data.vehicleId, parsed.data.from, parsed.data.to, parsed.data.limit, parsed.data.page, parsed.data.source);
     return res.json({ success: true, data: entries });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message || 'Erro ao listar abastecimentos' });

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { MaintenanceKpiCards } from '@/components/maintenance/MaintenanceKpiCards';
 import { MaintenanceTable } from '@/components/maintenance/MaintenanceTable';
@@ -37,6 +37,8 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
   const [isInvoiceImportOpen, setIsInvoiceImportOpen] = useState(false);
   const [editingMaintenance, setEditingMaintenance] = useState<Maintenance | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   // Filter state — inicializa já com "Este mês" para evitar flash de "Personalizado"
@@ -53,6 +55,13 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
     if (openTab === 'requested') setSourceTab('requested');
   }, [location.state]);
 
+  // Debounce: 400ms após parar de digitar
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => setDebouncedSearch(searchTerm), 400);
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, [searchTerm]);
+
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -64,6 +73,7 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
       if (filterType !== 'all') maintenanceParams.maintenanceType = filterType;
       if (filterFrom) maintenanceParams.startDate = filterFrom;
       if (filterTo) maintenanceParams.endDate = filterTo;
+      if (debouncedSearch) maintenanceParams.search = debouncedSearch;
 
       const [vehiclesList, maintenancesList] = await Promise.all([
         vehicleApi.listVehicles({ limit: 500 }),
@@ -78,7 +88,7 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
     } finally {
       setIsLoading(false);
     }
-  }, [sourceTab, filterVehicleId, filterFrom, filterTo, filterType]);
+  }, [sourceTab, filterVehicleId, filterFrom, filterTo, filterType, debouncedSearch]);
 
   useEffect(() => {
     loadData();

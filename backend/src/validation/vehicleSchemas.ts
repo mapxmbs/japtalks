@@ -254,6 +254,7 @@ export const ListMaintenancesSchema = z.object({
   status: maintenanceStatusEnum.optional(),
   startDate: z.coerce.date().optional(),
   endDate: z.coerce.date().optional(),
+  search: z.string().max(100).optional(),
   sortBy: z.enum(['scheduledDate', 'completedDate', 'totalCost', 'createdAt']).default('createdAt'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
   sourceType: z.enum(['registered', 'requested']).optional(), // registered = não veio do checklist; requested = ordem de serviço
@@ -327,6 +328,7 @@ export const ListFuelEntriesSchema = z.object({
   vehicleId: z.string().uuid().optional(),
   from: z.coerce.date().optional(),
   to: z.coerce.date().optional(),
+  source: z.enum(['manual', 'veloe']).optional(),
   limit: z.coerce.number().int().positive().max(500).default(100),
   page: z.coerce.number().int().positive().default(1),
 });

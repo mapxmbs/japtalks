@@ -59,7 +59,7 @@ export class FuelService {
     return true;
   }
 
-  static async list(vehicleId?: string, from?: Date, to?: Date, limit = 100, page = 1) {
+  static async list(vehicleId?: string, from?: Date, to?: Date, limit = 100, page = 1, source?: string) {
     const where: any = {};
     if (vehicleId) where.vehicleId = vehicleId;
     if (from || to) {
@@ -67,6 +67,7 @@ export class FuelService {
       if (from) where.refuelDate.gte = from;
       if (to) where.refuelDate.lte = to;
     }
+    if (source) where.source = source;
     const skip = (page - 1) * limit;
     const entries = await prisma.fuelEntry.findMany({
       where,

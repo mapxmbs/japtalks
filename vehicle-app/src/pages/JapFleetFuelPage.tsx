@@ -48,6 +48,7 @@ export const JapFleetFuelPage: React.FC = () => {
       if (filterVehicleId) params.vehicleId = filterVehicleId;
       if (filterFrom) params.from = filterFrom;
       if (filterTo) params.to = filterTo;
+      if (filterSource !== 'all') params.source = filterSource;
       const list = await vehicleApi.listFuelEntries(params);
       setEntries(list);
     } catch (e: any) {
@@ -56,17 +57,13 @@ export const JapFleetFuelPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [filterVehicleId, filterFrom, filterTo]);
+  }, [filterVehicleId, filterFrom, filterTo, filterSource]);
 
   useEffect(() => {
     fetchEntries();
   }, [fetchEntries, refreshKey]);
 
-  // filterSource is applied client-side (API has no source param)
-  const displayEntries = useMemo(() => {
-    if (filterSource === 'all') return entries;
-    return entries.filter((e) => (e.source ?? 'manual') === filterSource);
-  }, [entries, filterSource]);
+  const displayEntries = entries;
 
   const hasActiveFilters =
     filterVehicleId !== '' || filterFrom !== '' || filterTo !== '' || filterSource !== 'all';

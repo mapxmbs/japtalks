@@ -3,6 +3,7 @@ import { Plus, ClipboardList, Settings } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
+import { FilterBar } from '../components/ui/FilterBar';
 import { ChecklistHistoryTable } from '../components/checklist/ChecklistHistoryTable';
 import { ChecklistWizard } from '../components/checklist/ChecklistWizard';
 import { ChecklistConfig } from '../components/checklist/ChecklistConfig';
@@ -12,29 +13,52 @@ import type { ChecklistSection, ChecklistTemplate, ChecklistExecution, Vehicle, 
 export const JapFleetChecklistPage: React.FC = () => {
   const [tab, setTab] = useState<'historico' | 'configuracoes'>('historico');
   const [filterReviewStatus, setFilterReviewStatus] = useState<ReviewStatus | ''>('');
+  const [filterVehicleId, setFilterVehicleId] = useState('');
+  const [filterTemplateId, setFilterTemplateId] = useState('');
+  const [filterFrom, setFilterFrom] = useState('');
+  const [filterTo, setFilterTo] = useState('');
   const [wizardSections, setWizardSections] = useState<ChecklistSection[]>([]);
   const [executions, setExecutions] = useState<ChecklistExecution[]>([]);
   const [loading, setLoading] = useState(true);
   const [isVehicleModalOpen, setIsVehicleModalOpen] = useState(false);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [templates, setTemplates] = useState<ChecklistTemplate[]>([]);
+  const [allTemplates, setAllTemplates] = useState<ChecklistTemplate[]>([]);
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
   const [selectedTemplate, setSelectedTemplate] = useState<ChecklistTemplate | null>(null);
   const [wizardVehicle, setWizardVehicle] = useState<Vehicle | null>(null);
   const [lastExecution, setLastExecution] = useState<ChecklistExecution | null>(null);
   const [confirming, setConfirming] = useState(false);
 
+  // Carregar veículos e templates para os filtros
+  useEffect(() => {
+    Promise.all([
+      vehicleApi.listVehicles({ limit: 500 }),
+      vehicleApi.listChecklistTemplates(false),
+    ]).then(([vList, tList]) => {
+      setVehicles(vList);
+      setAllTemplates(tList);
+    }).catch(() => undefined);
+  }, []);
+
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const execs = await vehicleApi.listChecklistExecutions({ limit: 50 });
+      const execs = await vehicleApi.listChecklistExecutions({
+        limit: 100,
+        vehicleId: filterVehicleId || undefined,
+        templateId: filterTemplateId || undefined,
+        reviewStatus: filterReviewStatus || undefined,
+        from: filterFrom || undefined,
+        to: filterTo || undefined,
+      });
       setExecutions(execs);
     } catch {
       // ignore
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [filterVehicleId, filterTemplateId, filterReviewStatus, filterFrom, filterTo]);
 
   useEffect(() => {
     fetchData();
@@ -90,10 +114,17 @@ export const JapFleetChecklistPage: React.FC = () => {
     fetchData();
   };
 
-  const filteredExecutions =
-    filterReviewStatus === ''
-      ? executions
-      : executions.filter((e) => e.reviewStatus === filterReviewStatus);
+  const filteredExecutions = executions;
+
+  const activeExtraCount = [filterVehicleId, filterTemplateId, filterReviewStatus].filter(Boolean).length;
+
+  const handleClearFilters = () => {
+    setFilterVehicleId('');
+    setFilterTemplateId('');
+    setFilterReviewStatus('');
+    setFilterFrom('');
+    setFilterTo('');
+  };
 
   return (
     <>
@@ -143,21 +174,49 @@ export const JapFleetChecklistPage: React.FC = () => {
 
         {/* Tab content */}
         {tab === 'historico' && (
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <label htmlFor="filter-review" className="text-sm text-neutral-600">Status da revisão:</label>
-              <select
-                id="filter-review"
-                value={filterReviewStatus}
-                onChange={(e) => setFilterReviewStatus((e.target.value || '') as ReviewStatus | '')}
-                className="rounded-lg border border-neutral-200 px-3 py-1.5 text-sm"
-              >
-                <option value="">Todos</option>
-                <option value="PENDING_REVIEW">Pendente revisão</option>
-                <option value="APPROVED">Aprovado</option>
-                <option value="REJECTED">Reprovado</option>
-              </select>
-            </div>
+          <div className="space-y-4">
+            <FilterBar
+              period={{ from: filterFrom, to: filterTo }}
+              onPeriodChange={(from, to) => { setFilterFrom(from); setFilterTo(to); }}
+              defaultPreset="month"
+              hasActiveFilters={activeExtraCount > 0 || filterFrom !== '' || filterTo !== ''}
+              onClearFilters={handleClearFilters}
+              activeExtraCount={activeExtraCount}
+              extraFilters={
+                <>
+                  <select
+                    value={filterVehicleId}
+                    onChange={(e) => setFilterVehicleId(e.target.value)}
+                    className="border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer"
+                  >
+                    <option value="">Todos os veículos</option>
+                    {vehicles.map((v) => (
+                      <option key={v.id} value={v.id}>{v.plate} — {v.brand} {v.model}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={filterTemplateId}
+                    onChange={(e) => setFilterTemplateId(e.target.value)}
+                    className="border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer"
+                  >
+                    <option value="">Todos os templates</option>
+                    {allTemplates.map((t) => (
+                      <option key={t.id} value={t.id}>{t.name}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={filterReviewStatus}
+                    onChange={(e) => setFilterReviewStatus((e.target.value || '') as ReviewStatus | '')}
+                    className="border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer"
+                  >
+                    <option value="">Todos os status</option>
+                    <option value="PENDING_REVIEW">Pendente revisão</option>
+                    <option value="APPROVED">Aprovado</option>
+                    <option value="REJECTED">Reprovado</option>
+                  </select>
+                </>
+              }
+            />
             <ChecklistHistoryTable executions={filteredExecutions} loading={loading} />
           </div>
         )}

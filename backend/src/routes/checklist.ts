@@ -78,9 +78,17 @@ router.delete('/sections/:sectionId', async (req, res: Response) => {
 router.get('/executions', async (req, res: Response) => {
   try {
     const vehicleId = typeof req.query['vehicleId'] === 'string' ? req.query['vehicleId'] : undefined;
+    const templateId = typeof req.query['templateId'] === 'string' ? req.query['templateId'] : undefined;
+    const reviewStatus = typeof req.query['reviewStatus'] === 'string' ? req.query['reviewStatus'] : undefined;
+    const from = typeof req.query['from'] === 'string' ? req.query['from'] : undefined;
+    const to = typeof req.query['to'] === 'string' ? req.query['to'] : undefined;
     const limit = req.query['limit'] != null ? Number(req.query['limit']) : 50;
-    const params: { vehicleId?: string; limit?: number } = { limit };
+    const params: { vehicleId?: string; templateId?: string; reviewStatus?: string; from?: string; to?: string; limit?: number } = { limit };
     if (vehicleId) params.vehicleId = vehicleId;
+    if (templateId) params.templateId = templateId;
+    if (reviewStatus) params.reviewStatus = reviewStatus;
+    if (from) params.from = from;
+    if (to) params.to = to;
     const data = await ChecklistService.listExecutions(params);
     return res.json({ success: true, data });
   } catch (error: any) {

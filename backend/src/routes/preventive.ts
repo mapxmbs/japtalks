@@ -10,7 +10,8 @@ router.use(authenticateToken);
 router.get('/', async (req: Request, res: Response) => {
   try {
     const vehicleId = typeof req.query['vehicleId'] === 'string' ? req.query['vehicleId'] : undefined;
-    const plans = await PreventiveService.list(vehicleId);
+    const search = typeof req.query['search'] === 'string' ? req.query['search'] : undefined;
+    const plans = await PreventiveService.list(vehicleId, search);
     return res.json({ success: true, data: plans });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message || 'Erro ao listar planos preventivos' });

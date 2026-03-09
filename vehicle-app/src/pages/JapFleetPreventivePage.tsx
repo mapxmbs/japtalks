@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getToken } from '@japhub/shared';
 import { apiUrl } from '@japhub/shared';
 import { CheckCircle, AlertTriangle, Search, Plus, Settings, Users } from 'lucide-react';
@@ -40,16 +40,38 @@ export const JapFleetPreventivePage: React.FC = () => {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<PreventivePlan | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isGeneralRuleFormOpen, setIsGeneralRuleFormOpen] = useState(false);
   const [editingGeneralRule, setEditingGeneralRule] = useState<PreventiveRule | null>(null);
   const [isManageServicesOpen, setIsManageServicesOpen] = useState(false);
+
+  // Debounce: 400ms
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => setDebouncedSearch(searchTerm), 400);
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, [searchTerm]);
+
+  const fetchPlans = useCallback(async () => {
+    try {
+      const plansData = await vehicleApi.listPreventivePlans(undefined, debouncedSearch || undefined);
+      setPlans(plansData);
+    } catch {
+      // ignore
+    }
+  }, [debouncedSearch]);
+
+  useEffect(() => {
+    fetchPlans();
+  }, [fetchPlans]);
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
     try {
       const token = getToken();
       const [plansData, rulesData, nextDueRes, alertsData] = await Promise.all([
-        vehicleApi.listPreventivePlans(),
+        vehicleApi.listPreventivePlans(undefined, debouncedSearch || undefined),
         vehicleApi.listPreventiveRules(),
         fetch(apiUrl.preventivePlans.nextDue(), { headers: { Authorization: `Bearer ${token}` } }),
         vehicleApi.getAlerts(),
@@ -77,24 +99,14 @@ export const JapFleetPreventivePage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [debouncedSearch]);
 
   useEffect(() => {
     fetchAll();
-  }, [fetchAll]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const filteredPlans = useMemo(() => {
-    if (!searchTerm) return plans;
-    const s = searchTerm.toLowerCase();
-    return plans.filter(
-      (p) =>
-        (p.service?.name ?? p.description).toLowerCase().includes(s) ||
-        p.description.toLowerCase().includes(s) ||
-        (p.vehicle?.plate.toLowerCase().includes(s) ?? false) ||
-        (p.vehicle?.brand.toLowerCase().includes(s) ?? false) ||
-        (p.vehicle?.model.toLowerCase().includes(s) ?? false)
-    );
-  }, [plans, searchTerm]);
+  const filteredPlans = plans;
 
   const activeCount = plans.filter((p) => p.isActive).length;
   // Mesma fonte do resumo geral: alertas não resolvidos (VehicleAlert)

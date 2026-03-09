@@ -81,10 +81,29 @@ export class ChecklistService {
     await this.prismaChecklist.checklistSection.delete({ where: { id: sectionId } });
   }
 
-  static async listExecutions(params: { vehicleId?: string; limit?: number; inspectionType?: InspectionTypeValue }) {
-    const limit = Math.min(params.limit ?? 50, 100);
-    const where: { vehicleId?: string } = {};
+  static async listExecutions(params: {
+    vehicleId?: string;
+    limit?: number;
+    inspectionType?: InspectionTypeValue;
+    templateId?: string;
+    reviewStatus?: string;
+    from?: string;
+    to?: string;
+  }) {
+    const limit = Math.min(params.limit ?? 50, 200);
+    const where: any = {};
     if (params.vehicleId) where.vehicleId = params.vehicleId;
+    if (params.reviewStatus) where.reviewStatus = params.reviewStatus;
+    if (params.templateId) where.templateId = params.templateId;
+    if (params.from || params.to) {
+      where.inspectedAt = {};
+      if (params.from) where.inspectedAt.gte = new Date(params.from);
+      if (params.to) {
+        const toDate = new Date(params.to);
+        toDate.setUTCHours(23, 59, 59, 999);
+        where.inspectedAt.lte = toDate;
+      }
+    }
     const list = await prisma.vehicleInspection.findMany({
       where,
       orderBy: { inspectedAt: 'desc' },

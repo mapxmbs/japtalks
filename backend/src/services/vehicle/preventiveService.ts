@@ -77,9 +77,24 @@ export class PreventiveService {
     });
   }
 
-  static async list(vehicleId?: string) {
+  static async list(vehicleId?: string, search?: string) {
     const where: Prisma.PreventivePlanWhereInput = { isActive: true };
     if (vehicleId) where.vehicleId = vehicleId;
+    if (search) {
+      const term = search.trim();
+      (where as any).AND = [
+        ...(Array.isArray((where as any).AND) ? (where as any).AND : []),
+        {
+          OR: [
+            { vehicle: { plate: { contains: term, mode: 'insensitive' } } },
+            { vehicle: { brand: { contains: term, mode: 'insensitive' } } },
+            { vehicle: { model: { contains: term, mode: 'insensitive' } } },
+            { service: { name: { contains: term, mode: 'insensitive' } } },
+            { description: { contains: term, mode: 'insensitive' } },
+          ],
+        },
+      ];
+    }
     return prisma.preventivePlan.findMany({
       where,
       include: {

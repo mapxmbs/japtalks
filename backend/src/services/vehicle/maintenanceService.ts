@@ -322,6 +322,7 @@ export class MaintenanceService {
         status,
         startDate,
         endDate,
+        search,
         sortBy,
         sortOrder,
         sourceType,
@@ -358,6 +359,19 @@ export class MaintenanceService {
           dateFilter.lte = endOfDay;
         }
         conditions.push({ createdAt: dateFilter });
+      }
+
+      if (search) {
+        const term = search.trim();
+        conditions.push({
+          OR: [
+            { vehicle: { plate: { contains: term, mode: 'insensitive' } } },
+            { vehicle: { brand: { contains: term, mode: 'insensitive' } } },
+            { vehicle: { model: { contains: term, mode: 'insensitive' } } },
+            { description: { contains: term, mode: 'insensitive' } },
+            { serviceProvider: { contains: term, mode: 'insensitive' } },
+          ],
+        });
       }
 
       const where: Prisma.MaintenanceWhereInput = conditions.length > 0 ? { AND: conditions } : {};

@@ -200,12 +200,13 @@ function mapApiPreventivePlan(raw: any): PreventivePlan {
 export const vehicleApi = {
   // ─── Vehicles ───────────────────────────────────────────────
 
-  async listVehicles(params?: { search?: string; page?: number; limit?: number }): Promise<Vehicle[]> {
+  async listVehicles(params?: { search?: string; page?: number; limit?: number; isActive?: boolean }): Promise<Vehicle[]> {
     const q = new URLSearchParams();
     if (params?.search) q.set('search', params.search);
     if (params?.page) q.set('page', String(params.page));
     if (params?.limit) q.set('limit', String(params.limit));
-    q.set('isActive', 'true');
+    if (params?.isActive !== undefined) q.set('isActive', String(params.isActive));
+    else q.set('isActive', 'true');
     const res = await fetch(apiUrl.vehicles.list(q.toString()), { headers: authHeader() });
     if (!res.ok) throw new Error('Erro ao listar veículos');
     const json = await res.json();
@@ -847,11 +848,12 @@ export const vehicleApi = {
 
   // ─── Fuel Entries ──────────────────────────────────────────
 
-  async listFuelEntries(params?: { vehicleId?: string; from?: string; to?: string; limit?: number }): Promise<FuelEntry[]> {
+  async listFuelEntries(params?: { vehicleId?: string; from?: string; to?: string; source?: string; limit?: number }): Promise<FuelEntry[]> {
     const q = new URLSearchParams();
     if (params?.vehicleId) q.set('vehicleId', params.vehicleId);
     if (params?.from) q.set('from', params.from);
     if (params?.to) q.set('to', params.to);
+    if (params?.source) q.set('source', params.source);
     if (params?.limit) q.set('limit', String(params.limit));
     const res = await fetch(apiUrl.fuelEntries.list(q.toString()), { headers: authHeader() });
     if (!res.ok) throw new Error('Erro ao listar abastecimentos');
@@ -983,8 +985,12 @@ export const vehicleApi = {
 
   // ─── Preventive Plans ─────────────────────────────────────
 
-  async listPreventivePlans(vehicleId?: string): Promise<PreventivePlan[]> {
-    const res = await fetch(apiUrl.preventivePlans.list(vehicleId), { headers: authHeader() });
+  async listPreventivePlans(vehicleId?: string, search?: string): Promise<PreventivePlan[]> {
+    const q = new URLSearchParams();
+    if (vehicleId) q.set('vehicleId', vehicleId);
+    if (search) q.set('search', search);
+    const qs = q.toString();
+    const res = await fetch(apiUrl.build(`/preventive-plans${qs ? `?${qs}` : ''}`), { headers: authHeader() });
     if (!res.ok) return [];
     const json = await res.json();
     if (!json.success || !Array.isArray(json.data)) return [];
@@ -1259,10 +1265,21 @@ export const vehicleApi = {
     }
   },
 
-  async listChecklistExecutions(params?: { vehicleId?: string; limit?: number }): Promise<ChecklistExecution[]> {
+  async listChecklistExecutions(params?: {
+    vehicleId?: string;
+    templateId?: string;
+    reviewStatus?: string;
+    from?: string;
+    to?: string;
+    limit?: number;
+  }): Promise<ChecklistExecution[]> {
     try {
       const q = new URLSearchParams();
       if (params?.vehicleId) q.set('vehicleId', params.vehicleId);
+      if (params?.templateId) q.set('templateId', params.templateId);
+      if (params?.reviewStatus) q.set('reviewStatus', params.reviewStatus);
+      if (params?.from) q.set('from', params.from);
+      if (params?.to) q.set('to', params.to);
       if (params?.limit) q.set('limit', String(params.limit));
       const qs = q.toString();
       const res = await fetch(apiUrl.build(`/checklist/executions${qs ? `?${qs}` : ''}`), { headers: authHeader() });
