@@ -13,6 +13,7 @@ const CATEGORIES = [
   { key: 'fuel' as const, label: 'Combustível', color: '#3b82f6' },
   { key: 'corrective' as const, label: 'Corretiva', color: '#ef4444' },
   { key: 'preventive' as const, label: 'Preventiva', color: '#10b981' },
+  { key: 'fines' as const, label: 'Multas', color: '#f97316' },
   { key: 'other' as const, label: 'Outros', color: '#9ca3af' },
 ];
 
@@ -44,7 +45,8 @@ export const ReportsExpenseDonut: React.FC<Props> = ({ distribution, loading }) 
     distribution.fuel +
     distribution.corrective +
     distribution.preventive +
-    distribution.other;
+    distribution.other +
+    (distribution.fines ?? 0);
 
   const pieData = CATEGORIES.map(cat => ({
     name: cat.label,

@@ -60,6 +60,7 @@ export function exportReportsCsv(
   lines.push(row('Combustível', fmtBRL(summary.expenseDistribution.fuel), pct(summary.expenseDistribution.fuel)));
   lines.push(row('Manutenção Corretiva', fmtBRL(summary.expenseDistribution.corrective), pct(summary.expenseDistribution.corrective)));
   lines.push(row('Manutenção Preventiva', fmtBRL(summary.expenseDistribution.preventive), pct(summary.expenseDistribution.preventive)));
+  lines.push(row('Multas', fmtBRL(summary.expenseDistribution.fines ?? 0), pct(summary.expenseDistribution.fines ?? 0)));
   lines.push(row('Outros', fmtBRL(summary.expenseDistribution.other), pct(summary.expenseDistribution.other)));
   lines.push('');
 
@@ -74,7 +75,7 @@ export function exportReportsCsv(
   // ─── Vehicle ranking ─────────────────────────────────────────────────────
   lines.push('VEÍCULOS MAIS CAROS (PERÍODO)');
   lines.push(
-    row('Placa', 'Marca', 'Modelo', 'Ano', 'Custo Total (R$)', 'Combustível (R$)', 'Manutenção (R$)', 'Custo/km', 'Manutenções', 'Problema Principal'),
+    row('Placa', 'Marca', 'Modelo', 'Ano', 'Custo Total (R$)', 'Combustível (R$)', 'Manutenção (R$)', 'Multas (R$)', 'Custo/km', 'Manutenções', 'Problema Principal'),
   );
   for (const v of summary.vehicleRanking) {
     lines.push(
@@ -86,6 +87,7 @@ export function exportReportsCsv(
         fmtBRL(v.totalCost),
         fmtBRL(v.fuelCost),
         fmtBRL(v.maintenanceCost),
+        fmtBRL(v.finesCost ?? 0),
         fmtNum(v.avgCostPerKm),
         String(v.maintenanceCount),
         v.mainProblem,

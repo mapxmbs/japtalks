@@ -4,6 +4,7 @@ export interface ReportsMonthlyCostPoint {
   month: string;
   fuel: number;
   maintenance: number;
+  fines: number;
   total: number;
 }
 
@@ -12,6 +13,7 @@ export interface ReportsExpenseDistribution {
   corrective: number;
   preventive: number;
   other: number;
+  fines: number;
 }
 
 export interface ReportsVehicleRow {
@@ -23,6 +25,7 @@ export interface ReportsVehicleRow {
   totalCost: number;
   fuelCost: number;
   maintenanceCost: number;
+  finesCost: number;
   mainProblem: string;
   maintenanceCount: number;
   avgCostPerKm: number | null;
@@ -126,7 +129,12 @@ export class ReportsService {
       lte: effectiveTo,
     };
 
-    const [maintenances, fuelEntries, alerts, vehicleCounts, checklistStats] = await Promise.all([
+    const fineDateWhere: { gte: Date; lte: Date } = {
+      gte: effectiveFrom,
+      lte: effectiveTo,
+    };
+
+    const [maintenances, fuelEntries, fineEntries, alerts, vehicleCounts, checklistStats] = await Promise.all([
       prisma.maintenance.findMany({
         where: {
           OR: [
@@ -165,6 +173,17 @@ export class ReportsService {
           },
         },
       }),
+      prisma.vehicleFine.findMany({
+        where: { date: fineDateWhere },
+        select: {
+          vehicleId: true,
+          amount: true,
+          date: true,
+          vehicle: {
+            select: { id: true, plate: true, brand: true, model: true, year: true },
+          },
+        },
+      }),
       prisma.vehicleAlert.findMany({
         where: { isResolved: false },
         select: { severity: true },
@@ -184,7 +203,8 @@ export class ReportsService {
     // ─── KPIs ────────────────────────────────────────────────────────────────
     const totalMaintenanceCost = maintenances.reduce((s, m) => s + toN(m.totalCost), 0);
     const totalFuelCost = fuelEntries.reduce((s, f) => s + toN(f.amount), 0);
-    const totalCost = totalMaintenanceCost + totalFuelCost;
+    const totalFinesCost = fineEntries.reduce((s, f) => s + toN(f.amount), 0);
+    const totalCost = totalMaintenanceCost + totalFuelCost + totalFinesCost;
 
     const activeAlertsCount = alerts.length;
     const dangerAlertsCount = alerts.filter(a => a.severity === 'danger').length;
@@ -208,7 +228,14 @@ export class ReportsService {
         })
         .reduce((s, e) => s + toN(e.totalCost), 0);
 
-      return { month: label, fuel, maintenance, total: fuel + maintenance };
+      const fines = fineEntries
+        .filter(e => {
+          const d = new Date(e.date);
+          return d >= start && d <= end;
+        })
+        .reduce((s, e) => s + toN(e.amount), 0);
+
+      return { month: label, fuel, maintenance, fines, total: fuel + maintenance + fines };
     });
 
     // ─── Expense distribution ────────────────────────────────────────────────
@@ -227,6 +254,7 @@ export class ReportsService {
       corrective,
       preventive,
       other,
+      fines: totalFinesCost,
     };
 
     // ─── Vehicle ranking ─────────────────────────────────────────────────────
@@ -238,6 +266,7 @@ export class ReportsService {
       year: number;
       maintenanceCost: number;
       fuelCost: number;
+      finesCost: number;
       maintenanceItems: Array<{ totalCost: number; type: string; description: string | null }>;
       fuelItems: FuelForCostCalc[];
       maintenanceCount: number;
@@ -265,6 +294,7 @@ export class ReportsService {
           year: m.vehicle.year,
           maintenanceCost: toN(m.totalCost),
           fuelCost: 0,
+          finesCost: 0,
           maintenanceItems: [{ totalCost: toN(m.totalCost), type: m.maintenanceType, description: m.description }],
           fuelItems: [],
           maintenanceCount: 1,
@@ -293,8 +323,31 @@ export class ReportsService {
           year: f.vehicle.year,
           maintenanceCost: 0,
           fuelCost: toN(f.amount),
+          finesCost: 0,
           maintenanceItems: [],
           fuelItems: [fuelItem],
+          maintenanceCount: 0,
+        });
+      }
+    }
+
+    for (const fine of fineEntries) {
+      if (!fine.vehicle) continue;
+      const existing = vehicleMap.get(fine.vehicleId);
+      if (existing) {
+        existing.finesCost += toN(fine.amount);
+      } else {
+        vehicleMap.set(fine.vehicleId, {
+          vehicleId: fine.vehicleId,
+          plate: fine.vehicle.plate,
+          brand: fine.vehicle.brand,
+          model: fine.vehicle.model,
+          year: fine.vehicle.year,
+          maintenanceCost: 0,
+          fuelCost: 0,
+          finesCost: toN(fine.amount),
+          maintenanceItems: [],
+          fuelItems: [],
           maintenanceCount: 0,
         });
       }
@@ -318,9 +371,10 @@ export class ReportsService {
           brand: v.brand,
           model: v.model,
           year: v.year,
-          totalCost: v.maintenanceCost + v.fuelCost,
+          totalCost: v.maintenanceCost + v.fuelCost + v.finesCost,
           fuelCost: v.fuelCost,
           maintenanceCost: v.maintenanceCost,
+          finesCost: v.finesCost,
           mainProblem,
           maintenanceCount: v.maintenanceCount,
           avgCostPerKm: calcCostPerKm(v.fuelItems),

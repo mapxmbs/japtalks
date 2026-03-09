@@ -23,7 +23,7 @@ const EMPTY_SUMMARY: ReportsSummary = {
   dangerAlertsCount: 0,
   maintenanceCount: 0,
   monthlyCosts: [],
-  expenseDistribution: { fuel: 0, corrective: 0, preventive: 0, other: 0 },
+  expenseDistribution: { fuel: 0, corrective: 0, preventive: 0, other: 0, fines: 0 },
   vehicleRanking: [],
   fleetAvailabilityPct: null,
   checklistCompletionPct: null,

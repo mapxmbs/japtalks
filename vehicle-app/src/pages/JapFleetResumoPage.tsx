@@ -4,6 +4,7 @@ import { ResumoKpiCards } from '../components/resumo/ResumoKpiCards';
 import { MaintenanceCostChart } from '../components/resumo/MaintenanceCostChart';
 import { FuelEfficiencyChart } from '../components/resumo/FuelEfficiencyChart';
 import { RecentAlerts } from '../components/resumo/RecentAlerts';
+import { PendenciasWidget } from '../components/resumo/PendenciasWidget';
 
 interface JapFleetResumoPageProps {
   user: { id: string; name?: string; email?: string };
@@ -25,8 +26,11 @@ export const JapFleetResumoPage: React.FC<JapFleetResumoPageProps> = () => {
         <FuelEfficiencyChart />
       </div>
 
-      {/* Recent Alerts */}
-      <RecentAlerts />
+      {/* Pendências + Recent Alerts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <PendenciasWidget />
+        <RecentAlerts />
+      </div>
     </div>
   );
 };

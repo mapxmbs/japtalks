@@ -9,7 +9,7 @@ interface Props {
   onViewVehicle?: (vehicleId: string) => void;
 }
 
-type SortKey = 'totalCost' | 'fuelCost' | 'maintenanceCost' | 'avgCostPerKm';
+type SortKey = 'totalCost' | 'fuelCost' | 'maintenanceCost' | 'finesCost' | 'avgCostPerKm';
 type SortDir = 'asc' | 'desc';
 
 const fmtBRL = (v: number) =>
@@ -87,6 +87,7 @@ export const ReportsVehicleTable: React.FC<Props> = ({ rows, loading, onViewVehi
                 <th className="px-4 py-3 text-right">Custo Total</th>
                 <th className="px-4 py-3 text-right">Combustível</th>
                 <th className="px-4 py-3 text-right">Manutenção</th>
+                <th className="px-4 py-3 text-right">Multas</th>
                 <th className="px-4 py-3 text-right">Custo/km</th>
                 <th className="px-4 py-3 text-left">Problema Principal</th>
               </tr>
@@ -94,7 +95,7 @@ export const ReportsVehicleTable: React.FC<Props> = ({ rows, loading, onViewVehi
             <tbody className="divide-y divide-gray-50">
               {Array.from({ length: 5 }).map((_, i) => (
                 <tr key={i}>
-                  {Array.from({ length: 6 }).map((_, j) => (
+                  {Array.from({ length: 7 }).map((_, j) => (
                     <td key={j} className="px-4 py-4">
                       <div className="h-4 bg-gray-100 animate-pulse rounded" />
                     </td>
@@ -124,6 +125,7 @@ export const ReportsVehicleTable: React.FC<Props> = ({ rows, loading, onViewVehi
                 <SortableHeader col="totalCost" label="Custo Total" />
                 <SortableHeader col="fuelCost" label="Combustível" />
                 <SortableHeader col="maintenanceCost" label="Manutenção" />
+                <SortableHeader col="finesCost" label="Multas" />
                 <SortableHeader col="avgCostPerKm" label="R$/km" />
                 <th className="px-4 py-3 text-left">Problema Principal</th>
                 {onViewVehicle && <th className="px-4 py-3 text-right">Ação</th>}
@@ -156,6 +158,11 @@ export const ReportsVehicleTable: React.FC<Props> = ({ rows, loading, onViewVehi
                   </td>
                   <td className="px-4 py-3 text-right text-gray-600 tabular-nums">
                     {fmtBRL(row.maintenanceCost)}
+                  </td>
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    <span className={row.finesCost > 0 ? 'text-orange-600 font-medium' : 'text-gray-400'}>
+                      {row.finesCost > 0 ? fmtBRL(row.finesCost) : '—'}
+                    </span>
                   </td>
                   <td className="px-4 py-3 text-right text-gray-600 tabular-nums">
                     {row.avgCostPerKm !== null

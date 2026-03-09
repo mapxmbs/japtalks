@@ -40,9 +40,9 @@ const CustomTooltip = ({ active, payload, label }: any) => {
           {entry.name}: {fmtBRL(entry.value ?? 0)}
         </p>
       ))}
-      {payload.length === 2 && (
+      {payload.length >= 2 && (
         <p style={{ color: '#D1D5DB', marginTop: 4, borderTop: '1px solid #374151', paddingTop: 4 }}>
-          Total: {fmtBRL((payload[0]?.value ?? 0) + (payload[1]?.value ?? 0))}
+          Total: {fmtBRL(payload.reduce((s: number, e: any) => s + (e.value ?? 0), 0))}
         </p>
       )}
     </div>
@@ -72,6 +72,10 @@ export const ReportsCostTrendChart: React.FC<Props> = ({ data, loading }) => {
                 <linearGradient id="reportsMaintGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#ef4444" stopOpacity={0.2} />
                   <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
+                </linearGradient>
+                <linearGradient id="reportsFinesGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#f97316" stopOpacity={0.2} />
+                  <stop offset="95%" stopColor="#f97316" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
@@ -111,12 +115,22 @@ export const ReportsCostTrendChart: React.FC<Props> = ({ data, loading }) => {
                 dot={false}
                 activeDot={{ r: 5, fill: '#ef4444', stroke: '#FFFFFF', strokeWidth: 2 }}
               />
+              <Area
+                type="monotone"
+                dataKey="fines"
+                name="Multas"
+                stroke="#f97316"
+                strokeWidth={2}
+                fill="url(#reportsFinesGrad)"
+                dot={false}
+                activeDot={{ r: 5, fill: '#f97316', stroke: '#FFFFFF', strokeWidth: 2 }}
+              />
             </AreaChart>
           </ResponsiveContainer>
         )}
       </div>
 
-      <div className="mt-3 flex items-center justify-center gap-6">
+      <div className="mt-3 flex items-center justify-center gap-6 flex-wrap">
         <div className="flex items-center gap-2">
           <span className="w-3 h-3 rounded-full bg-blue-500" />
           <span className="text-xs text-gray-500">Combustível</span>
@@ -124,6 +138,10 @@ export const ReportsCostTrendChart: React.FC<Props> = ({ data, loading }) => {
         <div className="flex items-center gap-2">
           <span className="w-3 h-3 rounded-full bg-red-500" />
           <span className="text-xs text-gray-500">Manutenção</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-3 h-3 rounded-full bg-orange-500" />
+          <span className="text-xs text-gray-500">Multas</span>
         </div>
       </div>
     </Card>

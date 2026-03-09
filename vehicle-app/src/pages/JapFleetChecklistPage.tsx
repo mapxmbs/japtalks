@@ -1,17 +1,18 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, ClipboardList, Settings } from 'lucide-react';
+import { Plus, ClipboardList, Settings, BarChart2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { FilterBar } from '../components/ui/FilterBar';
 import { ChecklistHistoryTable } from '../components/checklist/ChecklistHistoryTable';
+import { ChecklistAnalyticsTab } from '../components/checklist/ChecklistAnalyticsTab';
 import { ChecklistWizard } from '../components/checklist/ChecklistWizard';
 import { ChecklistConfig } from '../components/checklist/ChecklistConfig';
 import { vehicleApi } from '../services/vehicleApi';
 import type { ChecklistSection, ChecklistTemplate, ChecklistExecution, Vehicle, ReviewStatus } from '../types/vehicle';
 
 export const JapFleetChecklistPage: React.FC = () => {
-  const [tab, setTab] = useState<'historico' | 'configuracoes'>('historico');
+  const [tab, setTab] = useState<'historico' | 'analises' | 'configuracoes'>('historico');
   const [filterReviewStatus, setFilterReviewStatus] = useState<ReviewStatus | ''>('');
   const [filterVehicleId, setFilterVehicleId] = useState('');
   const [filterTemplateId, setFilterTemplateId] = useState('');
@@ -159,6 +160,18 @@ export const JapFleetChecklistPage: React.FC = () => {
             </button>
             <button
               type="button"
+              onClick={() => setTab('analises')}
+              className={`flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 transition-colors ${
+                tab === 'analises'
+                  ? 'border-gray-900 text-gray-900'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <BarChart2 className="w-4 h-4" />
+              Análises
+            </button>
+            <button
+              type="button"
               onClick={() => setTab('configuracoes')}
               className={`flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 transition-colors ${
                 tab === 'configuracoes'
@@ -220,6 +233,7 @@ export const JapFleetChecklistPage: React.FC = () => {
             <ChecklistHistoryTable executions={filteredExecutions} loading={loading} />
           </div>
         )}
+        {tab === 'analises' && <ChecklistAnalyticsTab vehicles={vehicles} />}
         {tab === 'configuracoes' && <ChecklistConfig />}
       </div>
 

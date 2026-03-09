@@ -1329,6 +1329,22 @@ export const vehicleApi = {
     }
   },
 
+  async getChecklistAnalytics(params?: { days?: number; vehicleId?: string }): Promise<{
+    period: { days: number; from: string };
+    overview: { total: number; approved: number; rejected: number; pendingReview: number; avgScore: number; assignmentComplianceRate: number | null };
+    dailyTrend: { date: string; count: number }[];
+    byTemplate: { templateId: string | null; templateName: string; total: number; approved: number; complianceRate: number }[];
+    topFailedItems: { name: string; count: number }[];
+  }> {
+    const q = new URLSearchParams();
+    if (params?.days !== undefined) q.set('days', String(params.days));
+    if (params?.vehicleId) q.set('vehicleId', params.vehicleId);
+    const res = await fetch(apiUrl.build(`/checklist/analytics${q.toString() ? `?${q}` : ''}`), { headers: authHeader() });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao buscar analytics de checklist');
+    return json.data;
+  },
+
   async createChecklistExecution(data: {
     vehicleId: string;
     driverName?: string;

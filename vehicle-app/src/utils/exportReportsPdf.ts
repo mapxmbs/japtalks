@@ -92,6 +92,7 @@ export async function exportReportsPdf(
       ['Combustível', fmtBRL(summary.expenseDistribution.fuel), pct(summary.expenseDistribution.fuel)],
       ['Manutenção Corretiva', fmtBRL(summary.expenseDistribution.corrective), pct(summary.expenseDistribution.corrective)],
       ['Manutenção Preventiva', fmtBRL(summary.expenseDistribution.preventive), pct(summary.expenseDistribution.preventive)],
+      ['Multas', fmtBRL(summary.expenseDistribution.fines ?? 0), pct(summary.expenseDistribution.fines ?? 0)],
       ['Outros', fmtBRL(summary.expenseDistribution.other), pct(summary.expenseDistribution.other)],
     ],
     margin: { left: margin, right: margin },
@@ -146,7 +147,7 @@ export async function exportReportsPdf(
 
     autoTable(doc, {
       startY: y,
-      head: [['Placa', 'Modelo', 'Ano', 'Custo Total', 'Combustível', 'Manutenção', 'R$/km', 'Manutenções', 'Problema']],
+      head: [['Placa', 'Modelo', 'Ano', 'Custo Total', 'Combustível', 'Manutenção', 'Multas', 'R$/km', 'Manutenções', 'Problema']],
       body: summary.vehicleRanking.map(v => [
         v.plate,
         `${v.brand} ${v.model}`,
@@ -154,6 +155,7 @@ export async function exportReportsPdf(
         fmtBRL(v.totalCost),
         fmtBRL(v.fuelCost),
         fmtBRL(v.maintenanceCost),
+        fmtBRL(v.finesCost ?? 0),
         fmtNum(v.avgCostPerKm),
         String(v.maintenanceCount),
         v.mainProblem,

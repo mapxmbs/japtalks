@@ -2,6 +2,7 @@ import express, { Response } from 'express';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { ChecklistService, type StepsData } from '../services/vehicle/checklistService';
 import { logger } from '../utils/logger';
+import { prisma } from '../lib/prisma';
 
 const router = express.Router();
 
@@ -262,6 +263,130 @@ router.post('/executions/:id/create-maintenance', async (req: AuthRequest, res: 
   } catch (error: any) {
     logger.error('Checklist createMaintenanceFromFailures:', error);
     return res.status(500).json({ success: false, message: error.message || 'Erro ao criar ordem de serviço' });
+  }
+});
+
+// GET /api/checklist/analytics — dashboard de aderência e compliance
+router.get('/analytics', async (req, res: Response) => {
+  try {
+    const days = req.query['days'] != null ? Math.min(Number(req.query['days']), 90) : 30;
+    const vehicleId = typeof req.query['vehicleId'] === 'string' ? req.query['vehicleId'] : undefined;
+
+    const since = new Date();
+    since.setDate(since.getDate() - days);
+    since.setHours(0, 0, 0, 0);
+
+    const baseWhere: Record<string, unknown> = {
+      status: 'COMPLETED',
+      completedAt: { gte: since },
+    };
+    if (vehicleId) baseWhere['vehicleId'] = vehicleId;
+
+    // 1. Execuções por dia (últimos N dias)
+    const executions = await prisma.vehicleInspection.findMany({
+      where: baseWhere,
+      select: {
+        completedAt: true,
+        reviewStatus: true,
+        score: true,
+        templateId: true,
+        template: { select: { id: true, name: true } },
+        stepsData: true,
+      },
+      orderBy: { completedAt: 'asc' },
+    });
+
+    // Daily count
+    const dailyMap: Record<string, number> = {};
+    for (let i = 0; i < days; i++) {
+      const d = new Date(since);
+      d.setDate(d.getDate() + i);
+      dailyMap[d.toISOString().slice(0, 10)] = 0;
+    }
+    for (const e of executions) {
+      if (!e.completedAt) continue;
+      const key = e.completedAt.toISOString().slice(0, 10);
+      if (key in dailyMap) dailyMap[key] = (dailyMap[key] ?? 0) + 1;
+    }
+    const dailyTrend = Object.entries(dailyMap).map(([date, count]) => ({ date, count }));
+
+    // 2. By template
+    const templateMap: Record<string, { name: string; total: number; approved: number }> = {};
+    for (const e of executions) {
+      const tid = e.templateId ?? '__sem_template__';
+      const tname = e.template?.name ?? 'Sem template';
+      if (!templateMap[tid]) templateMap[tid] = { name: tname, total: 0, approved: 0 };
+      templateMap[tid]!.total++;
+      if (e.reviewStatus === 'APPROVED') templateMap[tid]!.approved++;
+    }
+    const byTemplate = Object.entries(templateMap)
+      .map(([id, v]) => ({
+        templateId: id === '__sem_template__' ? null : id,
+        templateName: v.name,
+        total: v.total,
+        approved: v.approved,
+        complianceRate: v.total > 0 ? Math.round((v.approved / v.total) * 100) : 0,
+      }))
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 10);
+
+    // 3. Top failed items (from stepsData)
+    const failedItemMap: Record<string, { name: string; count: number }> = {};
+    for (const e of executions) {
+      const steps = e.stepsData as { items?: Array<{ name?: string; passed?: boolean | null }> } | null;
+      if (!steps?.items) continue;
+      for (const item of steps.items) {
+        if (item.passed === false && item.name) {
+          if (!failedItemMap[item.name]) failedItemMap[item.name] = { name: item.name, count: 0 };
+          failedItemMap[item.name]!.count++;
+        }
+      }
+    }
+    const topFailedItems = Object.values(failedItemMap)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10);
+
+    // 4. Overall compliance
+    const total = executions.length;
+    const approved = executions.filter((e) => e.reviewStatus === 'APPROVED').length;
+    const rejected = executions.filter((e) => e.reviewStatus === 'REJECTED').length;
+    const pendingReview = executions.filter((e) => e.reviewStatus === 'PENDING_REVIEW').length;
+    const avgScore = total > 0
+      ? Math.round(executions.reduce((sum, e) => sum + (e.score ? Number(e.score) : 0), 0) / total)
+      : 0;
+
+    // 5. Assignments compliance (atribuídas vs executadas)
+    const totalAssignments = await prisma.checklistAssignment.count({
+      where: {
+        ...(vehicleId ? { vehicleId } : {}),
+        dueDate: { gte: since },
+      },
+    });
+    const completedAssignments = await prisma.checklistAssignment.count({
+      where: {
+        ...(vehicleId ? { vehicleId } : {}),
+        dueDate: { gte: since },
+        status: 'COMPLETED',
+      },
+    });
+    const assignmentComplianceRate = totalAssignments > 0
+      ? Math.round((completedAssignments / totalAssignments) * 100)
+      : null;
+
+    return res.json({
+      success: true,
+      data: {
+        period: { days, from: since.toISOString().slice(0, 10) },
+        overview: { total, approved, rejected, pendingReview, avgScore, assignmentComplianceRate },
+        dailyTrend,
+        byTemplate,
+        topFailedItems,
+      },
+    });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Erro ao calcular analytics de checklist';
+    logger.error('Checklist analytics:', error);
+    return res.status(500).json({ success: false, message: msg });
   }
 });
 

@@ -188,6 +188,37 @@ export interface FuelStats {
   vehicleRanking: Array<{ vehicleId: string; plate: string; model: string; kmPerLiter: number | null }>
 }
 
+export interface ReportsMonthlyCostPoint {
+  month: string
+  fuel: number
+  maintenance: number
+  fines: number
+  total: number
+}
+
+export interface ReportsExpenseDistribution {
+  fuel: number
+  corrective: number
+  preventive: number
+  other: number
+  fines: number
+}
+
+export interface ReportsVehicleRow {
+  vehicleId: string
+  plate: string
+  brand: string
+  model: string
+  year: number
+  totalCost: number
+  fuelCost: number
+  maintenanceCost: number
+  finesCost: number
+  mainProblem: string
+  maintenanceCount: number
+  avgCostPerKm: number | null
+}
+
 /** Resumo financeiro para a página de Relatórios (período, totais, distribuição, ranking por veículo). */
 export interface ReportsSummary {
   period: { from: string; to: string }
@@ -197,21 +228,9 @@ export interface ReportsSummary {
   activeAlertsCount: number
   dangerAlertsCount: number
   maintenanceCount: number
-  monthlyCosts: Array<{ month: string; fuel: number; maintenance: number; total: number }>
-  expenseDistribution: { fuel: number; corrective: number; preventive: number; other: number }
-  vehicleRanking: Array<{
-    vehicleId: string
-    plate: string
-    brand: string
-    model: string
-    year: number
-    totalCost: number
-    fuelCost: number
-    maintenanceCost: number
-    mainProblem: string
-    maintenanceCount: number
-    avgCostPerKm: number | null
-  }>
+  monthlyCosts: ReportsMonthlyCostPoint[]
+  expenseDistribution: ReportsExpenseDistribution
+  vehicleRanking: ReportsVehicleRow[]
   // New KPIs
   fleetAvailabilityPct: number | null
   checklistCompletionPct: number | null
