@@ -137,7 +137,7 @@ export const RouteForm: React.FC<RouteFormProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+        <form id="route-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
           <div>
             <label className={labelClass}>Nome da rota *</label>
             <input
@@ -275,7 +275,7 @@ export const RouteForm: React.FC<RouteFormProps> = ({
 
         <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-100 shrink-0">
           <Button variant="outline" type="button" onClick={onClose}>Cancelar</Button>
-          <Button variant="success" type="submit" isLoading={isSubmitting} onClick={handleSubmit}>
+          <Button variant="success" type="submit" form="route-form" isLoading={isSubmitting}>
             {initialRoute ? 'Salvar alterações' : 'Criar rota'}
           </Button>
         </div>
