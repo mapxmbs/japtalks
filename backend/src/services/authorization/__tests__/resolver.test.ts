@@ -1,5 +1,5 @@
 /**
- * Testes do resolver de autorização (precedência mista, superadmin, deny, allow, legacy).
+ * Testes do resolver de autorização (precedência mista, roles privilegiados, deny, allow, legacy).
  */
 /// <reference types="jest" />
 import { authorize } from '../resolver';
@@ -39,13 +39,23 @@ describe('authorization resolver', () => {
     (resolveLegacyVehiclePermission as jest.Mock).mockResolvedValue(false);
   });
 
+  it('permite admin independente de grants', async () => {
+    const result = await authorize('vehicle.fleet.delete', {
+      ...baseContext,
+      role: 'admin',
+    });
+    expect(result.allowed).toBe(true);
+    expect(result.reason).toBe('role_override');
+    expect(prisma.permissionGrant.findMany).not.toHaveBeenCalled();
+  });
+
   it('permite superadmin independente de grants', async () => {
     const result = await authorize('vehicle.fleet.delete', {
       ...baseContext,
       role: 'superadmin',
     });
     expect(result.allowed).toBe(true);
-    expect(result.reason).toBe('superadmin');
+    expect(result.reason).toBe('role_override');
     expect(prisma.permissionGrant.findMany).not.toHaveBeenCalled();
   });
 

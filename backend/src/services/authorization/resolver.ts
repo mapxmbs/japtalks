@@ -9,6 +9,7 @@ const db = prisma as typeof prisma & {
   permissionGrant: { findMany: (args: { where: Record<string, unknown> }) => Promise<Array<{ effect: string; principalType: string; scope: string; scopeId: string | null }>> };
 };
 
+const ADMIN_ROLE = 'admin';
 const SUPERADMIN_ROLE = 'superadmin';
 
 /** Verifica se o escopo do grant aplica-se ao contexto */
@@ -42,10 +43,10 @@ export async function authorize(
 ): Promise<AuthorizeResult> {
   const audit = options?.audit !== false;
 
-  // 1) Superadmin pode forçar allow (override explícito)
-  if (context.role === SUPERADMIN_ROLE) {
-    if (audit) logPermissionDecision(context.userId, permissionKey, true, 'superadmin');
-    return { allowed: true, reason: 'superadmin', permissionKey };
+  // 1) Papéis privilegiados podem forçar allow (override explícito)
+  if (context.role === ADMIN_ROLE || context.role === SUPERADMIN_ROLE) {
+    if (audit) logPermissionDecision(context.userId, permissionKey, true, 'role_override');
+    return { allowed: true, reason: 'role_override', permissionKey };
   }
 
   const groupIds = context.groupIds ?? (await loadUserGroupIds(context.userId));

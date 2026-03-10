@@ -20,7 +20,7 @@ export interface AuthorizationContext {
 
 export interface AuthorizeResult {
   allowed: boolean;
-  reason?: 'superadmin' | 'allow_user' | 'allow_group' | 'deny_explicit' | 'default_deny' | 'legacy_fallback';
+  reason?: 'role_override' | 'allow_user' | 'allow_group' | 'deny_explicit' | 'default_deny' | 'legacy_fallback';
   /** Chave da permissão que foi avaliada */
   permissionKey: string;
 }
