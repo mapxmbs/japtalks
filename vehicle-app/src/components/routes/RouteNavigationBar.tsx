@@ -76,7 +76,7 @@ export function RouteNavigationBar({ route, onRouteUpdate, canManage = false }: 
   const displayShareUrl = shareUrl ?? (route.shareToken ? `${window.location.origin}/rotas/publica/${route.shareToken}` : null);
   const displayWhatsappUrl = whatsappUrl;
 
-  const hasNavigation = route.navigationUrl ?? (stopsWithCoords.length >= 1);
+  const hasNavigation = stopsWithCoords.length >= 1;
 
   return (
     <div style={{ padding: '12px 0', borderTop: '1px solid #e5e7eb' }}>
@@ -99,7 +99,7 @@ export function RouteNavigationBar({ route, onRouteUpdate, canManage = false }: 
         {/* Open in Google Maps */}
         {hasNavigation && (
           <a
-            href={route.navigationUrl ?? `https://www.google.com/maps/dir/${stopsWithCoords.map((s) => `${s.lat},${s.lng}`).join('/')}`}
+            href={`https://www.google.com/maps/dir/${stopsWithCoords.map((s) => `${s.lat},${s.lng}`).join('/')}`}
             target="_blank"
             rel="noopener noreferrer"
             style={{

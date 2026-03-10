@@ -293,10 +293,6 @@ router.post('/:id/optimize', requirePermission('vehicle.routes.manage'), async (
       .map((oid) => stopsWithCoords.find((s) => s.id === oid))
       .filter((s): s is NonNullable<typeof s> => s !== undefined);
 
-    const fullRouteUrl = RouteService.buildGoogleMapsUrl(
-      orderedStops.map((s) => ({ lat: Number(s.lat), lng: Number(s.lng), address: s.address }))
-    );
-
     await Promise.all(
       orderedStops.map((s) =>
         prisma.routeStop.update({
@@ -318,7 +314,6 @@ router.post('/:id/optimize', requirePermission('vehicle.routes.manage'), async (
         optimizedAt: new Date(),
         totalDistanceKm,
         totalDurationMin,
-        navigationUrl: fullRouteUrl,
       },
       include: {
         vehicle: { select: { id: true, plate: true, brand: true, model: true } },
