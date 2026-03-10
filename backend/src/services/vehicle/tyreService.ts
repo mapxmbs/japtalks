@@ -1,5 +1,5 @@
 import { Prisma, TyrePosition, TyreStatus } from '@prisma/client';
-import prisma from '../../lib/prisma';
+import { prisma } from '../../lib/prisma';
 import type {
   CreateTyreInput,
   UpdateTyreInput,
@@ -165,7 +165,7 @@ export class TyreService {
         data: {
           tyreId: id,
           vehicleId: tyre.vehicleId,
-          fromPosition: fromPosition ?? undefined,
+          fromPosition: fromPosition ?? null,
           toPosition: data.toPosition as TyrePosition,
           mileageAtEvent: new Prisma.Decimal(data.mileageNow),
           eventDate: new Date(),
@@ -355,7 +355,7 @@ export class TyreService {
 
   // ─── Rotations ─────────────────────────────────────────────────────────────
 
-  static async listRotations(params: { tyreId?: string; vehicleId?: string }) {
+  static async listRotations(params: { tyreId?: string | undefined; vehicleId?: string | undefined }) {
     const where: Prisma.TyreRotationWhereInput = {};
     if (params.tyreId) where.tyreId = params.tyreId;
     if (params.vehicleId) where.vehicleId = params.vehicleId;
