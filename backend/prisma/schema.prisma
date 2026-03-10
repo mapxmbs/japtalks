@@ -1805,6 +1805,8 @@ enum TyrePosition {
   REAR_RIGHT_INNER
   SPARE
   STOCK
+
+  @@map("tyre_position")
 }
 
 enum TyreStatus {
@@ -1812,6 +1814,8 @@ enum TyreStatus {
   WORN
   RETIRED
   STOCK
+
+  @@map("tyre_status")
 }
 
 model Tyre {
