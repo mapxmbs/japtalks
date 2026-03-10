@@ -51,7 +51,7 @@ export function JapFleetPneusPage({ user }: JapFleetPneusPageProps) {
       setTyres(tyresRes.data);
       setAlertTyres(alertsRes);
       setKpis(kpisRes);
-      setVehicles(vehiclesRes.data);
+      setVehicles(vehiclesRes);
     } catch (err) {
       console.error('Erro ao carregar pneus:', err);
     } finally {
