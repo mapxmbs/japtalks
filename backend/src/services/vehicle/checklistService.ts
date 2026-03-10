@@ -209,8 +209,8 @@ export class ChecklistService {
           `,
           ...values
         );
-        return rows.map((row) =>
-          mapInspectionToExecution({
+        return rows.map((row) => {
+          const inspection: InspectionForMapping = {
             id: row.id,
             vehicleId: row.vehicle_id,
             userId: row.user_id,
@@ -220,12 +220,20 @@ export class ChecklistService {
             completedAt: row.completed_at ? new Date(row.completed_at) : null,
             stepsData: row.steps_data,
             status: row.completed_at ? 'COMPLETED' : null,
-            vehicle: row.v_id && row.v_plate && row.v_brand && row.v_model
-              ? { id: row.v_id, plate: row.v_plate, brand: row.v_brand, model: row.v_model }
-              : undefined,
-            user: row.u_id && row.u_name ? { id: row.u_id, name: row.u_name } : undefined,
-          })
-        );
+          };
+          if (row.v_id && row.v_plate && row.v_brand && row.v_model) {
+            inspection.vehicle = {
+              id: row.v_id,
+              plate: row.v_plate,
+              brand: row.v_brand,
+              model: row.v_model,
+            };
+          }
+          if (row.u_id && row.u_name) {
+            inspection.user = { id: row.u_id, name: row.u_name };
+          }
+          return mapInspectionToExecution(inspection);
+        });
       }
       throw error;
     }
