@@ -16,6 +16,8 @@ export interface VehiclePermissionData {
   canManageChecklist: boolean;
   canAccessMap: boolean;
   canManageSettings: boolean;
+  canViewTyres: boolean;
+  canManageTyres: boolean;
 }
 
 const FULL_ACCESS: Omit<VehiclePermissionData, 'userId' | 'vehicleProfile'> = {
@@ -31,6 +33,8 @@ const FULL_ACCESS: Omit<VehiclePermissionData, 'userId' | 'vehicleProfile'> = {
   canManageChecklist: true,
   canAccessMap: true,
   canManageSettings: true,
+  canViewTyres: true,
+  canManageTyres: true,
 };
 
 /** Fail-closed: sem permissões quando API falha (exceto superadmin). */
@@ -47,6 +51,8 @@ const NO_ACCESS: Omit<VehiclePermissionData, 'userId' | 'vehicleProfile'> = {
   canManageChecklist: false,
   canAccessMap: false,
   canManageSettings: false,
+  canViewTyres: false,
+  canManageTyres: false,
 };
 
 let cachedPerms: VehiclePermissionData | null = null;

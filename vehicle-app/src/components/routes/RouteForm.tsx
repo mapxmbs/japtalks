@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Plus, Trash2, GripVertical } from 'lucide-react';
+import { X, Plus, Trash2, GripVertical, MapPin, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Route, RouteFormData, RouteStatus } from '@/types/vehicle';
 import { Vehicle, Driver } from '@/types/vehicle';
+import { routesApi } from '@/services/vehicleApi';
 
 interface StopInput {
   sequence: number;
@@ -11,6 +12,8 @@ interface StopInput {
   address: string;
   plannedArrival: string;
   notes: string;
+  lat?: number;
+  lng?: number;
 }
 
 interface RouteFormProps {
@@ -45,6 +48,7 @@ export const RouteForm: React.FC<RouteFormProps> = ({
   const [notes, setNotes] = useState('');
   const [stops, setStops] = useState<StopInput[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [geocodingIdx, setGeocodingIdx] = useState<number | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -94,6 +98,30 @@ export const RouteForm: React.FC<RouteFormProps> = ({
     setStops((prev) => prev.map((s, i) => (i === idx ? { ...s, [field]: value } : s)));
   };
 
+  const geocodeStop = async (idx: number) => {
+    const stop = stops[idx];
+    if (!stop?.address.trim()) return;
+    setGeocodingIdx(idx);
+    try {
+      // Use the backend geocode-stops endpoint on a temp route is not possible here.
+      // Use a direct Nominatim call from the frontend instead.
+      const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(stop.address)}&format=json&limit=1&countrycodes=br`;
+      const res = await fetch(url, { headers: { 'User-Agent': 'japfleet/1.0' } });
+      if (res.ok) {
+        const data = await res.json() as Array<{ lat: string; lon: string }>;
+        if (data.length > 0 && data[0]) {
+          const lat = parseFloat(data[0].lat);
+          const lng = parseFloat(data[0].lon);
+          setStops((prev) => prev.map((s, i) => (i === idx ? { ...s, lat, lng } : s)));
+        }
+      }
+    } catch {
+      // silently fail
+    } finally {
+      setGeocodingIdx(null);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -111,6 +139,8 @@ export const RouteForm: React.FC<RouteFormProps> = ({
             sequence: s.sequence,
             clientName: s.clientName.trim(),
             address: s.address.trim(),
+            lat: s.lat,
+            lng: s.lng,
             plannedArrival: s.plannedArrival ? new Date(s.plannedArrival).toISOString() : undefined,
             notes: s.notes || undefined,
           })),
@@ -240,13 +270,32 @@ export const RouteForm: React.FC<RouteFormProps> = ({
                     placeholder="Nome do cliente / destinatário"
                     className={inputClass}
                   />
-                  <input
-                    type="text"
-                    value={stop.address}
-                    onChange={(e) => updateStop(idx, 'address', e.target.value)}
-                    placeholder="Endereço completo"
-                    className={inputClass}
-                  />
+                  <div className="flex gap-2 items-start">
+                    <input
+                      type="text"
+                      value={stop.address}
+                      onChange={(e) => updateStop(idx, 'address', e.target.value)}
+                      placeholder="Endereço completo"
+                      className={inputClass}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => geocodeStop(idx)}
+                      disabled={geocodingIdx === idx || !stop.address.trim()}
+                      title="Geocodificar endereço"
+                      className="shrink-0 p-2 text-gray-500 hover:text-blue-600 disabled:opacity-40 border border-gray-300 rounded-lg"
+                    >
+                      {geocodingIdx === idx
+                        ? <Loader2 className="w-4 h-4 animate-spin" />
+                        : <MapPin className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  {stop.lat != null && stop.lng != null && (
+                    <p className="text-xs text-green-600 flex items-center gap-1 -mt-1">
+                      <MapPin className="w-3 h-3" />
+                      {stop.lat.toFixed(5)}, {stop.lng.toFixed(5)}
+                    </p>
+                  )}
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className="block text-xs text-gray-500 mb-0.5">Chegada prevista</label>

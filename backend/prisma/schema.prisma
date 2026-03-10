@@ -74,6 +74,8 @@ model User {
   routesCreated              Route[]                   @relation("RouteCreator")
   permissionGroupMemberships PermissionGroupMembership[] @relation("UserPermissionGroupMemberships")
   permissionGrantsAsPrincipal PermissionGrant[]        @relation("UserPermissionGrants")
+  tyresCreated               Tyre[]                    @relation("TyreCreator")
+  tyreRotationsPerformed     TyreRotation[]            @relation("TyreRotationPerformer")
 
   @@map("users")
 }
@@ -1087,6 +1089,8 @@ model Vehicle {
   vehicleDrivers    VehicleDriver[]
   fines             VehicleFine[]
   routes            Route[]
+  tyres             Tyre[]
+  tyreRotations     TyreRotation[]
 
   @@index([plate])
   @@index([departmentId])
@@ -1394,16 +1398,21 @@ model VehicleFine {
 
 // JapFleet: Gestão de Rotas e Entregas
 model Route {
-  id          String   @id @default(uuid())
-  name        String
-  vehicleId   String?  @map("vehicle_id")
-  driverId    String?  @map("driver_id")
-  plannedDate DateTime @map("planned_date")
-  status      String   @default("planned") // planned | in_progress | completed | cancelled
-  notes       String?
-  createdById String   @map("created_by_id")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id               String    @id @default(uuid())
+  name             String
+  vehicleId        String?   @map("vehicle_id")
+  driverId         String?   @map("driver_id")
+  plannedDate      DateTime  @map("planned_date")
+  status           String    @default("planned") // planned | in_progress | completed | cancelled
+  notes            String?
+  optimizedAt      DateTime? @map("optimized_at")
+  totalDistanceKm  Decimal?  @map("total_distance_km") @db.Decimal(10, 2)
+  totalDurationMin Int?      @map("total_duration_min")
+  shareToken       String?   @unique @map("share_token")
+  shareExpiresAt   DateTime? @map("share_expires_at")
+  createdById      String    @map("created_by_id")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
 
   vehicle   Vehicle?    @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
   driver    Driver?     @relation(fields: [driverId], references: [id], onDelete: SetNull)
@@ -1417,20 +1426,24 @@ model Route {
 }
 
 model RouteStop {
-  id              String    @id @default(uuid())
-  routeId         String    @map("route_id")
-  sequence        Int
-  clientName      String    @map("client_name")
-  address         String
-  lat             Decimal?  @db.Decimal(10, 7)
-  lng             Decimal?  @db.Decimal(10, 7)
-  plannedArrival  DateTime? @map("planned_arrival")
-  actualArrival   DateTime? @map("actual_arrival")
-  status          String    @default("pending") // pending | completed | skipped
-  receiptPhotoUrl String?   @map("receipt_photo_url")
-  notes           String?
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
+  id                  String    @id @default(uuid())
+  routeId             String    @map("route_id")
+  sequence            Int
+  clientName          String    @map("client_name")
+  address             String
+  lat                 Decimal?  @db.Decimal(10, 7)
+  lng                 Decimal?  @db.Decimal(10, 7)
+  plannedArrival      DateTime? @map("planned_arrival")
+  actualArrival       DateTime? @map("actual_arrival")
+  status              String    @default("pending") // pending | completed | skipped
+  receiptPhotoUrl     String?   @map("receipt_photo_url")
+  notes               String?
+  distanceFromPrevKm  Decimal?  @map("distance_from_prev_km") @db.Decimal(10, 2)
+  durationFromPrevMin Int?      @map("duration_from_prev_min")
+  googleMapsUrl       String?   @map("google_maps_url")
+  wazeUrl             String?   @map("waze_url")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
 
   route Route @relation(fields: [routeId], references: [id], onDelete: Cascade)
 
@@ -1777,4 +1790,78 @@ model FormTableShareLink {
   @@index([formId])
   @@index([tokenHash])
   @@map("form_table_share_links")
+}
+
+// ─── JapFleet: Controle de Pneus ─────────────────────────────────────────────
+
+enum TyrePosition {
+  FRONT_LEFT
+  FRONT_RIGHT
+  REAR_LEFT
+  REAR_RIGHT
+  REAR_LEFT_OUTER
+  REAR_LEFT_INNER
+  REAR_RIGHT_OUTER
+  REAR_RIGHT_INNER
+  SPARE
+  STOCK
+}
+
+enum TyreStatus {
+  ACTIVE
+  WORN
+  RETIRED
+  STOCK
+}
+
+model Tyre {
+  id               String        @id @default(uuid())
+  vehicleId        String?       @map("vehicle_id")
+  position         TyrePosition?
+  status           TyreStatus    @default(STOCK)
+  brand            String
+  model            String
+  size             String
+  dotCode          String?       @map("dot_code")
+  purchaseDate     DateTime?     @map("purchase_date")
+  purchaseCost     Decimal?      @map("purchase_cost") @db.Decimal(14, 2)
+  mileageAtInstall Decimal?      @map("mileage_at_install") @db.Decimal(10, 2)
+  mileageAtRetire  Decimal?      @map("mileage_at_retire") @db.Decimal(10, 2)
+  kmAlertThreshold Int?          @map("km_alert_threshold")
+  treadDepthMm     Decimal?      @map("tread_depth_mm") @db.Decimal(5, 2)
+  retiredReason    String?       @map("retired_reason")
+  notes            String?
+  createdById      String?       @map("created_by_id")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  vehicle   Vehicle?       @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  createdBy User?          @relation("TyreCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  rotations TyreRotation[]
+
+  @@index([vehicleId])
+  @@index([status])
+  @@map("tyres")
+}
+
+model TyreRotation {
+  id             String        @id @default(uuid())
+  tyreId         String        @map("tyre_id")
+  vehicleId      String        @map("vehicle_id")
+  fromPosition   TyrePosition? @map("from_position")
+  toPosition     TyrePosition? @map("to_position")
+  mileageAtEvent Decimal       @map("mileage_at_event") @db.Decimal(10, 2)
+  eventDate      DateTime      @map("event_date")
+  notes          String?
+  performedById  String?       @map("performed_by_id")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  tyre        Tyre    @relation(fields: [tyreId], references: [id], onDelete: Cascade)
+  vehicle     Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  performedBy User?   @relation("TyreRotationPerformer", fields: [performedById], references: [id], onDelete: SetNull)
+
+  @@index([tyreId])
+  @@index([vehicleId])
+  @@index([eventDate])
+  @@map("tyre_rotations")
 }

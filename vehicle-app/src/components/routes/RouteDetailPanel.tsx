@@ -1,11 +1,16 @@
-import React from 'react';
-import { X, Truck, User, MapPin, Clock, CheckCircle, Circle, XCircle } from 'lucide-react';
-import { Route, RouteStop } from '@/types/vehicle';
+import React, { useState } from 'react';
+import { X, Truck, User, MapPin, Clock, CheckCircle, Circle, XCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { Route, RouteStop, RouteVehiclePosition } from '@/types/vehicle';
 import { format } from 'date-fns';
+import { RouteMapView } from './RouteMapView';
+import { RouteNavigationBar } from './RouteNavigationBar';
 
 interface RouteDetailPanelProps {
   route: Route | null;
   onClose: () => void;
+  onRouteUpdate?: (updated: Route) => void;
+  vehiclePosition?: RouteVehiclePosition | null;
+  canManage?: boolean;
 }
 
 const ROUTE_STATUS_MAP = {
@@ -63,18 +68,48 @@ const StopItem: React.FC<{ stop: RouteStop; index: number }> = ({ stop, index })
             )}
           </div>
         )}
+        {/* Per-stop navigation links */}
+        {(stop.wazeUrl || stop.googleMapsUrl) && (
+          <div className="flex items-center gap-2 mt-1.5">
+            {stop.wazeUrl && (
+              <a href={stop.wazeUrl} target="_blank" rel="noopener noreferrer"
+                className="text-xs px-2 py-0.5 rounded bg-green-100 text-green-800 font-medium hover:bg-green-200">
+                Waze
+              </a>
+            )}
+            {stop.googleMapsUrl && (
+              <a href={stop.googleMapsUrl} target="_blank" rel="noopener noreferrer"
+                className="text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-medium hover:bg-blue-200">
+                Maps
+              </a>
+            )}
+          </div>
+        )}
         {stop.notes && <p className="text-xs text-gray-400 mt-1 italic">{stop.notes}</p>}
       </div>
     </div>
   );
 };
 
-export const RouteDetailPanel: React.FC<RouteDetailPanelProps> = ({ route, onClose }) => {
+export const RouteDetailPanel: React.FC<RouteDetailPanelProps> = ({
+  route,
+  onClose,
+  onRouteUpdate,
+  vehiclePosition,
+  canManage = false,
+}) => {
+  const [mapOpen, setMapOpen] = useState(true);
+
   if (!route) return null;
 
   const routeStatus = ROUTE_STATUS_MAP[route.status] ?? ROUTE_STATUS_MAP.planned;
   const completedStops = route.stops.filter((s) => s.status === 'completed').length;
   const totalStops = route.stops.length;
+  const stopsWithCoords = route.stops.filter((s) => s.lat != null && s.lng != null);
+
+  const handleRouteUpdate = (updated: Route) => {
+    onRouteUpdate?.(updated);
+  };
 
   return (
     <div className="fixed inset-y-0 right-0 z-40 w-full max-w-sm bg-white shadow-2xl flex flex-col border-l border-gray-200">
@@ -134,20 +169,53 @@ export const RouteDetailPanel: React.FC<RouteDetailPanelProps> = ({ route, onClo
         )}
       </div>
 
-      {/* Stops list */}
-      <div className="flex-1 overflow-y-auto px-5 py-4">
-        {route.stops.length === 0 ? (
-          <p className="text-sm text-gray-400 text-center py-8">Nenhuma parada cadastrada</p>
-        ) : (
-          <div>
-            {route.stops
-              .slice()
-              .sort((a, b) => a.sequence - b.sequence)
-              .map((stop, idx) => (
-                <StopItem key={stop.id} stop={stop} index={idx} />
-              ))}
+      <div className="flex-1 overflow-y-auto">
+        {/* Map section */}
+        {stopsWithCoords.length > 0 && (
+          <div className="border-b border-gray-100">
+            <button
+              onClick={() => setMapOpen((v) => !v)}
+              className="w-full flex items-center justify-between px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              <span>Mapa da rota</span>
+              {mapOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
+            {mapOpen && (
+              <div className="px-4 pb-3">
+                <RouteMapView
+                  route={route}
+                  vehiclePosition={vehiclePosition}
+                  height="240px"
+                />
+              </div>
+            )}
           </div>
         )}
+
+        {/* Navigation bar */}
+        <div className="px-5">
+          <RouteNavigationBar
+            route={route}
+            onRouteUpdate={handleRouteUpdate}
+            canManage={canManage}
+          />
+        </div>
+
+        {/* Stops list */}
+        <div className="px-5 py-2">
+          {route.stops.length === 0 ? (
+            <p className="text-sm text-gray-400 text-center py-8">Nenhuma parada cadastrada</p>
+          ) : (
+            <div>
+              {route.stops
+                .slice()
+                .sort((a, b) => a.sequence - b.sequence)
+                .map((stop, idx) => (
+                  <StopItem key={stop.id} stop={stop} index={idx} />
+                ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {route.notes && (

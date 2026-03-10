@@ -26,6 +26,7 @@ const ROUTE_PERMISSION_MAP: Record<string, keyof VehiclePermissionData | null> =
   '/japfleet/checklist': 'canAccessChecklist',
   '/japfleet/reports': 'canViewReports',
   '/japfleet/routes': 'canViewFleet',
+  '/japfleet/tyres': 'canViewTyres',
   '/japfleet/permissions': 'canManageSettings',
 };
 
@@ -38,6 +39,7 @@ const BASE_JAPFLEET_ROUTES: Module['routes'] = [
   { to: '/japfleet/map', label: 'Mapa', description: 'Localização dos veículos' },
   { to: '/japfleet/checklist', label: 'Checklist', description: 'Inspeções e verificações' },
   { to: '/japfleet/routes', label: 'Rotas', description: 'Gestão de rotas e entregas' },
+  { to: '/japfleet/tyres', label: 'Pneus', description: 'Controle do ciclo de vida dos pneus' },
   { to: '/japfleet/reports', label: 'Relatórios', description: 'Financeiros e custos da frota' },
   { to: '/japfleet/permissions', label: 'Permissões', description: 'Gerenciar acessos da equipe' },
 ];

@@ -21,6 +21,8 @@ const JapFleetChecklistPage = lazy(() => import('./pages/JapFleetChecklistPage')
 const JapFleetChecklistDetailPage = lazy(() => import('./pages/JapFleetChecklistDetailPage').then((m) => ({ default: m.JapFleetChecklistDetailPage })));
 const JapFleetReportsPage = lazy(() => import('./pages/JapFleetReportsPage').then((m) => ({ default: m.JapFleetReportsPage })));
 const JapFleetRotasPage = lazy(() => import('./pages/JapFleetRotasPage').then((m) => ({ default: m.JapFleetRotasPage })));
+const JapFleetPneusPage = lazy(() => import('./pages/JapFleetPneusPage').then((m) => ({ default: m.JapFleetPneusPage })));
+const JapFleetRotasPublicPage = lazy(() => import('./pages/JapFleetRotasPublicPage').then((m) => ({ default: m.JapFleetRotasPublicPage })));
 const VehiclePermissionsAdminPage = lazy(() => import('./pages/VehiclePermissionsAdminPage').then((m) => ({ default: m.VehiclePermissionsAdminPage })));
 
 const ScrollToTop = () => {
@@ -36,6 +38,7 @@ const App = () => {
   const { isReady, user, error } = useAuthGuard();
 
   const isPublicLocationPage = location.pathname === '/enviar-localizacao';
+  const isPublicRoutePage = location.pathname.startsWith('/rotas/publica/');
 
   if (isPublicLocationPage) {
     return (
@@ -44,6 +47,19 @@ const App = () => {
         <Routes>
           <Route path="/enviar-localizacao" element={<EnviarLocalizacaoPage />} />
         </Routes>
+      </>
+    );
+  }
+
+  if (isPublicRoutePage) {
+    return (
+      <>
+        <ScrollToTop />
+        <Suspense fallback={<LoadingView message="Carregando rota..." />}>
+          <Routes>
+            <Route path="/rotas/publica/:token" element={<JapFleetRotasPublicPage />} />
+          </Routes>
+        </Suspense>
       </>
     );
   }
@@ -80,6 +96,7 @@ const App = () => {
                   <Route path="/japfleet/checklist/:id" element={<ProtectedRoute permission="vehicle.checklist.view" fallbackTo="deny"><JapFleetChecklistDetailPage /></ProtectedRoute>} />
                   <Route path="/japfleet/reports" element={<ProtectedRoute permission="vehicle.reports.view" fallbackTo="deny"><JapFleetReportsPage /></ProtectedRoute>} />
                   <Route path="/japfleet/routes" element={<ProtectedRoute permission="vehicle.routes.view" fallbackTo="deny"><JapFleetRotasPage user={user} /></ProtectedRoute>} />
+                  <Route path="/japfleet/tyres" element={<ProtectedRoute permission="vehicle.tyres.view" fallbackTo="deny"><JapFleetPneusPage user={user} /></ProtectedRoute>} />
                   <Route path="/japfleet/permissions" element={<ProtectedRoute permission="vehicle.settings.manage" fallbackTo="deny"><VehiclePermissionsAdminPage /></ProtectedRoute>} />
                   <Route path="/japdistribution" element={<ComingSoonPage />} />
                   <Route path="/japdock" element={<ComingSoonPage />} />

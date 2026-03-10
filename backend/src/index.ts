@@ -49,6 +49,7 @@ import { vehicleImportRoutes } from './routes/vehicleImport';
 import { vehiclePermissionsRoutes } from './routes/vehiclePermissions';
 import { finesRoutes } from './routes/fines';
 import { routeRoutes } from './routes/routes';
+import { tyreRoutes } from './routes/tyres';
 import { prisma } from './lib/prisma';
 
 // Carregar variáveis de ambiente
@@ -234,6 +235,7 @@ app.use('/api/vehicle-import', vehicleImportRoutes); // Import de planilhas Exce
 app.use('/api/vehicle-permissions', vehiclePermissionsRoutes); // JapFleet - Permissões do módulo
 app.use('/api/fines', finesRoutes); // JapFleet - Multas e infrações
 app.use('/api/routes', routeRoutes); // JapFleet - Gestão de rotas e entregas
+app.use('/api/tyres', tyreRoutes);   // JapFleet - Controle de pneus
 
 // Rota de health check
 app.get('/api/health', (_req, res) => {

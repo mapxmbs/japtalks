@@ -1,4 +1,44 @@
 /**
+ * Forward geocoding: convert an address string to lat/lng coordinates.
+ * Uses Nominatim (free, no API key) by default.
+ * If GOOGLE_MAPS_API_KEY is set, uses Google Geocoding API instead.
+ * Returns null if address cannot be resolved.
+ */
+export async function forwardGeocode(address: string): Promise<{ lat: number; lng: number } | null> {
+  try {
+    const googleKey = process.env['GOOGLE_MAPS_API_KEY'];
+    if (googleKey) {
+      const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${googleKey}&region=br`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const data = await res.json() as {
+        status: string;
+        results: Array<{ geometry: { location: { lat: number; lng: number } } }>;
+      };
+      if (data.status === 'OK' && data.results.length > 0) {
+        const loc = data.results[0]?.geometry?.location;
+        if (loc) return { lat: loc.lat, lng: loc.lng };
+      }
+      return null;
+    }
+
+    // Fallback: Nominatim
+    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(address)}&format=json&limit=1&countrycodes=br`;
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'japfleet/1.0 (fleet management system)' },
+    });
+    if (!res.ok) return null;
+    const data = await res.json() as Array<{ lat: string; lon: string }>;
+    if (data.length === 0) return null;
+    const first = data[0];
+    if (!first) return null;
+    return { lat: parseFloat(first.lat), lng: parseFloat(first.lon) };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Reverse geocoding via Nominatim (OpenStreetMap) — free, no API key required.
  * Returns a human-readable address string or null on error.
  */

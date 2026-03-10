@@ -1,10 +1,13 @@
 import express, { Request, Response } from 'express';
-import { authenticateToken } from '../middleware/auth';
+import { authenticateToken, AuthRequest } from '../middleware/auth';
+import { requirePermission } from '../middleware/authorize';
 import { prisma } from '../lib/prisma';
 import { z } from 'zod';
+import { RouteService } from '../services/vehicle/routeService';
+import { CobliIntegration } from '../services/vehicle/cobliIntegration';
+import { forwardGeocode } from '../utils/geocoding';
 
 const router = express.Router();
-router.use(authenticateToken);
 
 // ─── Validation Schemas ──────────────────────────────────────────────────────
 
@@ -57,10 +60,29 @@ const ListRoutesSchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).optional(),
 });
 
-// ─── Routes ──────────────────────────────────────────────────────────────────
+// ─── PUBLIC route (no auth required) ─────────────────────────────────────────
+
+// GET /api/routes/public/:token — driver navigation page (no login needed)
+router.get('/public/:token', async (req: Request, res: Response) => {
+  try {
+    const token = req.params['token'] as string;
+    const route = await RouteService.verifyShareToken(token);
+    if (!route) {
+      return res.status(410).json({ success: false, message: 'Link expirado ou inválido' });
+    }
+    return res.json({ success: true, data: route });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Erro ao buscar rota';
+    return res.status(500).json({ success: false, message: msg });
+  }
+});
+
+// ─── Authenticated routes ─────────────────────────────────────────────────────
+
+router.use(authenticateToken);
 
 // GET /api/routes — list
-router.get('/', async (req: Request, res: Response) => {
+router.get('/', requirePermission('vehicle.routes.view'), async (req: Request, res: Response) => {
   try {
     const parsed = ListRoutesSchema.safeParse(req.query);
     if (!parsed.success) {
@@ -106,7 +128,7 @@ router.get('/', async (req: Request, res: Response) => {
 });
 
 // GET /api/routes/:id — detail
-router.get('/:id', async (req: Request, res: Response) => {
+router.get('/:id', requirePermission('vehicle.routes.view'), async (req: Request, res: Response) => {
   try {
     const id = req.params['id'] as string;
     const route = await prisma.route.findUnique({
@@ -126,9 +148,9 @@ router.get('/:id', async (req: Request, res: Response) => {
 });
 
 // POST /api/routes — create
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', requirePermission('vehicle.routes.manage'), async (req: Request, res: Response) => {
   try {
-    const userId = (req as Request & { user?: { id: string } }).user?.id;
+    const userId = (req as AuthRequest).user?.id;
     if (!userId) return res.status(401).json({ success: false, message: 'Não autenticado' });
 
     const parsed = CreateRouteSchema.safeParse(req.body);
@@ -177,7 +199,7 @@ router.post('/', async (req: Request, res: Response) => {
 });
 
 // PUT /api/routes/:id — update
-router.put('/:id', async (req: Request, res: Response) => {
+router.put('/:id', requirePermission('vehicle.routes.manage'), async (req: Request, res: Response) => {
   try {
     const id = req.params['id'] as string;
     const parsed = UpdateRouteSchema.safeParse(req.body);
@@ -212,7 +234,7 @@ router.put('/:id', async (req: Request, res: Response) => {
 });
 
 // DELETE /api/routes/:id
-router.delete('/:id', async (req: Request, res: Response) => {
+router.delete('/:id', requirePermission('vehicle.routes.manage'), async (req: Request, res: Response) => {
   try {
     const id = req.params['id'] as string;
     await prisma.route.delete({ where: { id } });
@@ -223,10 +245,259 @@ router.delete('/:id', async (req: Request, res: Response) => {
   }
 });
 
+// ─── Smart Route endpoints ────────────────────────────────────────────────────
+
+// POST /api/routes/:id/optimize — reorder stops by shortest path
+router.post('/:id/optimize', requirePermission('vehicle.routes.manage'), async (req: Request, res: Response) => {
+  try {
+    const id = req.params['id'] as string;
+    const route = await prisma.route.findUnique({
+      where: { id },
+      include: { stops: { orderBy: { sequence: 'asc' } } },
+    });
+    if (!route) return res.status(404).json({ success: false, message: 'Rota não encontrada' });
+
+    const stopsWithCoords = route.stops.filter(
+      (s) => s.lat !== null && s.lng !== null
+    );
+
+    if (stopsWithCoords.length < 2) {
+      return res.status(400).json({ success: false, message: 'São necessárias pelo menos 2 paradas com coordenadas para otimizar' });
+    }
+
+    const { orderedIds, legs } = await RouteService.optimizeStops(
+      stopsWithCoords.map((s) => ({ id: s.id, lat: Number(s.lat), lng: Number(s.lng) }))
+    );
+
+    // Update sequences and leg data
+    await Promise.all(
+      orderedIds.map((stopId, idx) => {
+        const leg = legs[idx - 1];
+        return prisma.routeStop.update({
+          where: { id: stopId },
+          data: {
+            sequence: idx + 1,
+            ...(leg ? {
+              distanceFromPrevKm: leg.distanceKm,
+              durationFromPrevMin: leg.durationMin,
+            } : {
+              distanceFromPrevKm: null,
+              durationFromPrevMin: null,
+            }),
+          },
+        });
+      })
+    );
+
+    // Build Google Maps URL + per-stop Waze/Maps URLs
+    const orderedStops = orderedIds
+      .map((oid) => stopsWithCoords.find((s) => s.id === oid))
+      .filter((s): s is NonNullable<typeof s> => s !== undefined);
+
+    const fullRouteUrl = RouteService.buildGoogleMapsUrl(
+      orderedStops.map((s) => ({ lat: Number(s.lat), lng: Number(s.lng), address: s.address }))
+    );
+
+    await Promise.all(
+      orderedStops.map((s) =>
+        prisma.routeStop.update({
+          where: { id: s.id },
+          data: {
+            googleMapsUrl: `https://www.google.com/maps/dir/?api=1&destination=${Number(s.lat)},${Number(s.lng)}&travelmode=driving`,
+            wazeUrl: RouteService.buildWazeUrl(Number(s.lat), Number(s.lng)),
+          },
+        })
+      )
+    );
+
+    const totalDistanceKm = legs.reduce((sum, l) => sum + l.distanceKm, 0);
+    const totalDurationMin = legs.reduce((sum, l) => sum + l.durationMin, 0);
+
+    const updatedRoute = await prisma.route.update({
+      where: { id },
+      data: {
+        optimizedAt: new Date(),
+        totalDistanceKm,
+        totalDurationMin,
+        navigationUrl: fullRouteUrl,
+      },
+      include: {
+        vehicle: { select: { id: true, plate: true, brand: true, model: true } },
+        driver: { select: { id: true, name: true } },
+        stops: { orderBy: { sequence: 'asc' } },
+      },
+    });
+
+    return res.json({ success: true, data: updatedRoute });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Erro ao otimizar rota';
+    return res.status(500).json({ success: false, message: msg });
+  }
+});
+
+// POST /api/routes/:id/geocode-stops — geocode stops missing coordinates
+router.post('/:id/geocode-stops', requirePermission('vehicle.routes.manage'), async (req: Request, res: Response) => {
+  try {
+    const id = req.params['id'] as string;
+    const route = await prisma.route.findUnique({
+      where: { id },
+      include: { stops: true },
+    });
+    if (!route) return res.status(404).json({ success: false, message: 'Rota não encontrada' });
+
+    const stopsToGeocode = route.stops.filter((s) => s.lat === null || s.lng === null);
+
+    let geocoded = 0;
+    let failed = 0;
+
+    await Promise.all(
+      stopsToGeocode.map(async (stop) => {
+        const coords = await forwardGeocode(stop.address);
+        if (coords) {
+          await prisma.routeStop.update({
+            where: { id: stop.id },
+            data: {
+              lat: coords.lat,
+              lng: coords.lng,
+              googleMapsUrl: `https://www.google.com/maps/dir/?api=1&destination=${coords.lat},${coords.lng}&travelmode=driving`,
+              wazeUrl: RouteService.buildWazeUrl(coords.lat, coords.lng),
+            },
+          });
+          geocoded++;
+        } else {
+          failed++;
+        }
+      })
+    );
+
+    return res.json({ success: true, data: { geocoded, failed } });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Erro ao geocodificar paradas';
+    return res.status(500).json({ success: false, message: msg });
+  }
+});
+
+// GET /api/routes/:id/navigation — get navigation URLs
+router.get('/:id/navigation', requirePermission('vehicle.routes.view'), async (req: Request, res: Response) => {
+  try {
+    const id = req.params['id'] as string;
+    const route = await prisma.route.findUnique({
+      where: { id },
+      include: { stops: { orderBy: { sequence: 'asc' } } },
+    });
+    if (!route) return res.status(404).json({ success: false, message: 'Rota não encontrada' });
+
+    const stopsWithCoords = route.stops.filter((s) => s.lat !== null && s.lng !== null);
+
+    const fullRouteUrl = RouteService.buildGoogleMapsUrl(
+      stopsWithCoords.map((s) => ({ lat: Number(s.lat), lng: Number(s.lng), address: s.address }))
+    );
+
+    const stops = route.stops.map((s) => ({
+      id: s.id,
+      googleMapsUrl: s.googleMapsUrl ?? (s.lat && s.lng
+        ? `https://www.google.com/maps/dir/?api=1&destination=${Number(s.lat)},${Number(s.lng)}&travelmode=driving`
+        : null),
+      wazeUrl: s.wazeUrl ?? (s.lat && s.lng
+        ? RouteService.buildWazeUrl(Number(s.lat), Number(s.lng))
+        : null),
+    }));
+
+    return res.json({ success: true, data: { fullRouteUrl, stops } });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Erro ao buscar navegação';
+    return res.status(500).json({ success: false, message: msg });
+  }
+});
+
+// POST /api/routes/:id/share — generate share link for driver
+router.post('/:id/share', requirePermission('vehicle.routes.manage'), async (req: Request, res: Response) => {
+  try {
+    const id = req.params['id'] as string;
+    const route = await prisma.route.findUnique({ where: { id } });
+    if (!route) return res.status(404).json({ success: false, message: 'Rota não encontrada' });
+
+    const { token, expiresAt } = RouteService.generateShareToken(route.plannedDate);
+
+    await prisma.route.update({
+      where: { id },
+      data: { shareToken: token, shareExpiresAt: expiresAt },
+    });
+
+    const baseUrl = process.env['VEHICLE_APP_URL'] ?? 'http://localhost:5178';
+    const shareUrl = `${baseUrl}/rotas/publica/${token}`;
+    const whatsappText = encodeURIComponent(`🗺️ Sua rota "${route.name}" está pronta! Acesse: ${shareUrl}`);
+    const whatsappUrl = `https://api.whatsapp.com/send?text=${whatsappText}`;
+
+    return res.json({ success: true, data: { shareToken: token, shareUrl, whatsappUrl, expiresAt } });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Erro ao compartilhar rota';
+    return res.status(500).json({ success: false, message: msg });
+  }
+});
+
+// DELETE /api/routes/:id/share — revoke share link
+router.delete('/:id/share', requirePermission('vehicle.routes.manage'), async (req: Request, res: Response) => {
+  try {
+    const id = req.params['id'] as string;
+    await prisma.route.update({
+      where: { id },
+      data: { shareToken: null, shareExpiresAt: null },
+    });
+    return res.json({ success: true });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Erro ao revogar compartilhamento';
+    return res.status(500).json({ success: false, message: msg });
+  }
+});
+
+// GET /api/routes/:id/vehicle-position — real-time vehicle position (Cobli or local)
+router.get('/:id/vehicle-position', requirePermission('vehicle.routes.view'), async (req: Request, res: Response) => {
+  try {
+    const id = req.params['id'] as string;
+    const route = await prisma.route.findUnique({ where: { id }, select: { vehicleId: true } });
+    if (!route || !route.vehicleId) {
+      return res.status(404).json({ success: false, message: 'Rota ou veículo não encontrado' });
+    }
+
+    // Try Cobli first
+    const cobliPos = await CobliIntegration.getVehiclePosition(route.vehicleId);
+    if (cobliPos) {
+      return res.json({
+        success: true,
+        data: { lat: cobliPos.lat, lng: cobliPos.lng, timestamp: cobliPos.timestamp, source: 'cobli' },
+      });
+    }
+
+    // Fallback: local VehicleLocation table
+    const location = await prisma.vehicleLocation.findFirst({
+      where: { vehicleId: route.vehicleId },
+      orderBy: { recordedAt: 'desc' },
+    });
+
+    if (!location) {
+      return res.json({ success: true, data: null });
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        lat: Number(location.lat),
+        lng: Number(location.lng),
+        timestamp: location.recordedAt,
+        source: 'local',
+      },
+    });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Erro ao buscar posição do veículo';
+    return res.status(500).json({ success: false, message: msg });
+  }
+});
+
 // ─── Stop sub-routes ─────────────────────────────────────────────────────────
 
 // POST /api/routes/:id/stops
-router.post('/:id/stops', async (req: Request, res: Response) => {
+router.post('/:id/stops', requirePermission('vehicle.routes.manage'), async (req: Request, res: Response) => {
   try {
     const routeId = req.params['id'] as string;
     const parsed = RouteStopSchema.safeParse(req.body);
@@ -255,7 +526,7 @@ router.post('/:id/stops', async (req: Request, res: Response) => {
 });
 
 // PUT /api/routes/:id/stops/:stopId
-router.put('/:id/stops/:stopId', async (req: Request, res: Response) => {
+router.put('/:id/stops/:stopId', requirePermission('vehicle.routes.manage'), async (req: Request, res: Response) => {
   try {
     const stopId = req.params['stopId'] as string;
     const parsed = UpdateStopSchema.safeParse(req.body);
@@ -285,7 +556,7 @@ router.put('/:id/stops/:stopId', async (req: Request, res: Response) => {
 });
 
 // DELETE /api/routes/:id/stops/:stopId
-router.delete('/:id/stops/:stopId', async (req: Request, res: Response) => {
+router.delete('/:id/stops/:stopId', requirePermission('vehicle.routes.manage'), async (req: Request, res: Response) => {
   try {
     const stopId = req.params['stopId'] as string;
     await prisma.routeStop.delete({ where: { id: stopId } });
@@ -297,7 +568,7 @@ router.delete('/:id/stops/:stopId', async (req: Request, res: Response) => {
 });
 
 // PUT /api/routes/:id/stops/reorder
-router.put('/:id/stops/reorder', async (req: Request, res: Response) => {
+router.put('/:id/stops/reorder', requirePermission('vehicle.routes.manage'), async (req: Request, res: Response) => {
   try {
     const parsed = ReorderStopsSchema.safeParse(req.body);
     if (!parsed.success) {

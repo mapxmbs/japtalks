@@ -468,6 +468,10 @@ export interface RouteStop {
   status: RouteStopStatus
   receiptPhotoUrl?: string | null
   notes?: string | null
+  distanceFromPrevKm?: number | null
+  durationFromPrevMin?: number | null
+  googleMapsUrl?: string | null
+  wazeUrl?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -480,12 +484,36 @@ export interface Route {
   plannedDate: string
   status: RouteStatus
   notes?: string | null
+  optimizedAt?: string | null
+  totalDistanceKm?: number | null
+  totalDurationMin?: number | null
+  shareToken?: string | null
+  shareExpiresAt?: string | null
   createdById: string
   createdAt: string
   updatedAt: string
   vehicle?: { id: string; plate: string; brand: string; model: string } | null
-  driver?: { id: string; name: string } | null
+  driver?: { id: string; name: string; phone?: string } | null
   stops: RouteStop[]
+}
+
+export interface RouteNavigationData {
+  fullRouteUrl: string
+  stops: Array<{ id: string; googleMapsUrl: string | null; wazeUrl: string | null }>
+}
+
+export interface RouteShareData {
+  shareToken: string
+  shareUrl: string
+  whatsappUrl: string
+  expiresAt: string
+}
+
+export interface RouteVehiclePosition {
+  lat: number
+  lng: number
+  timestamp: string
+  source: 'cobli' | 'local'
 }
 
 export interface RouteFormData {
@@ -522,5 +550,81 @@ export interface ExtractedMaintenanceData {
   description?: string
   maintenanceType?: 'PREVENTIVE' | 'CORRECTIVE' | 'INSPECTION' | 'OTHER'
   items?: ExtractedInvoiceItem[]
+}
+
+// ─── Pneus ──────────────────────────────────────────────────────────────────
+
+export type TyrePosition =
+  | 'FRONT_LEFT'
+  | 'FRONT_RIGHT'
+  | 'REAR_LEFT'
+  | 'REAR_RIGHT'
+  | 'REAR_LEFT_OUTER'
+  | 'REAR_LEFT_INNER'
+  | 'REAR_RIGHT_OUTER'
+  | 'REAR_RIGHT_INNER'
+  | 'SPARE'
+  | 'STOCK'
+
+export type TyreStatus = 'ACTIVE' | 'WORN' | 'RETIRED' | 'STOCK'
+
+export interface Tyre {
+  id: string
+  vehicleId?: string | null
+  vehicle?: { id: string; plate: string; brand: string; model: string } | null
+  position?: TyrePosition | null
+  status: TyreStatus
+  brand: string
+  model: string
+  size: string
+  dotCode?: string | null
+  purchaseDate?: string | null
+  purchaseCost?: number | null
+  mileageAtInstall?: number | null
+  mileageAtRetire?: number | null
+  kmAlertThreshold?: number | null
+  treadDepthMm?: number | null
+  retiredReason?: string | null
+  notes?: string | null
+  createdAt: string
+  updatedAt: string
+  rotations?: TyreRotation[]
+}
+
+export interface TyreRotation {
+  id: string
+  tyreId: string
+  vehicleId: string
+  fromPosition?: TyrePosition | null
+  toPosition?: TyrePosition | null
+  mileageAtEvent: number
+  eventDate: string
+  notes?: string | null
+  performedBy?: { id: string; name: string } | null
+  createdAt: string
+}
+
+export interface TyreDashboardKpis {
+  totalActive: number
+  totalStock: number
+  totalNeedingReplacement: number
+  avgKmPerTyre: number
+  totalCost: number
+  costByVehicle: Array<{ vehicleId: string; plate: string; cost: number }>
+}
+
+export interface TyreFormData {
+  vehicleId?: string
+  position?: TyrePosition
+  brand: string
+  model: string
+  size: string
+  dotCode?: string
+  purchaseDate?: string
+  purchaseCost?: number
+  mileageAtInstall?: number
+  kmAlertThreshold?: number
+  treadDepthMm?: number
+  notes?: string
 }
 

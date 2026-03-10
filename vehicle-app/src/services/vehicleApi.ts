@@ -31,6 +31,15 @@ import type {
   Route,
   RouteFormData,
   RouteStop,
+  RouteNavigationData,
+  RouteShareData,
+  RouteVehiclePosition,
+  Tyre,
+  TyreRotation,
+  TyreFormData,
+  TyrePosition,
+  TyreStatus,
+  TyreDashboardKpis,
 } from '../types/vehicle';
 
 // Garantir que filesApi sempre tenha todas as funções (apiUrl.files pode ser versão antiga sem signedUrl)
@@ -2332,6 +2341,208 @@ export const routesApi = {
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.message || 'Erro ao reordenar paradas');
+  },
+
+  async optimizeRoute(id: string): Promise<Route> {
+    const res = await fetch(apiUrl.build(`/routes/${id}/optimize`), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao otimizar rota');
+    return json.data as Route;
+  },
+
+  async geocodeStops(id: string): Promise<{ geocoded: number; failed: number }> {
+    const res = await fetch(apiUrl.build(`/routes/${id}/geocode-stops`), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao geocodificar paradas');
+    return json.data as { geocoded: number; failed: number };
+  },
+
+  async getNavigation(id: string): Promise<RouteNavigationData> {
+    const res = await fetch(apiUrl.build(`/routes/${id}/navigation`), {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao buscar navegação');
+    return json.data as RouteNavigationData;
+  },
+
+  async shareRoute(id: string): Promise<RouteShareData> {
+    const res = await fetch(apiUrl.build(`/routes/${id}/share`), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao compartilhar rota');
+    return json.data as RouteShareData;
+  },
+
+  async unshareRoute(id: string): Promise<void> {
+    const res = await fetch(apiUrl.build(`/routes/${id}/share`), {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao revogar compartilhamento');
+  },
+
+  async getPublicRoute(token: string): Promise<Route> {
+    const res = await fetch(apiUrl.build(`/routes/public/${token}`));
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Link inválido ou expirado');
+    return json.data as Route;
+  },
+
+  async getVehiclePosition(id: string): Promise<RouteVehiclePosition | null> {
+    const res = await fetch(apiUrl.build(`/routes/${id}/vehicle-position`), {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao buscar posição');
+    return json.data as RouteVehiclePosition | null;
+  },
+};
+
+export const tyresApi = {
+  async list(params: {
+    vehicleId?: string;
+    status?: TyreStatus;
+    position?: TyrePosition;
+    page?: number;
+    limit?: number;
+  } = {}): Promise<{ data: Tyre[]; total: number }> {
+    const qs = new URLSearchParams();
+    if (params.vehicleId) qs.set('vehicleId', params.vehicleId);
+    if (params.status) qs.set('status', params.status);
+    if (params.position) qs.set('position', params.position);
+    if (params.page !== undefined) qs.set('page', String(params.page));
+    if (params.limit !== undefined) qs.set('limit', String(params.limit));
+    const res = await fetch(`${apiUrl.build('/tyres')}?${qs.toString()}`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao listar pneus');
+    return { data: json.data, total: json.total };
+  },
+
+  async get(id: string): Promise<Tyre> {
+    const res = await fetch(apiUrl.build(`/tyres/${id}`), {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao buscar pneu');
+    return json.data as Tyre;
+  },
+
+  async create(data: TyreFormData): Promise<Tyre> {
+    const res = await fetch(apiUrl.build('/tyres'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(data),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao criar pneu');
+    return json.data as Tyre;
+  },
+
+  async update(id: string, data: Partial<TyreFormData> & { status?: TyreStatus; mileageAtRetire?: number; retiredReason?: string; treadDepthMm?: number }): Promise<Tyre> {
+    const res = await fetch(apiUrl.build(`/tyres/${id}`), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(data),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao atualizar pneu');
+    return json.data as Tyre;
+  },
+
+  async delete(id: string): Promise<void> {
+    const res = await fetch(apiUrl.build(`/tyres/${id}`), {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao excluir pneu');
+  },
+
+  async install(id: string, params: { vehicleId: string; position: TyrePosition; mileageNow: number }): Promise<Tyre> {
+    const res = await fetch(apiUrl.build(`/tyres/${id}/install`), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(params),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao instalar pneu');
+    return json.data as Tyre;
+  },
+
+  async rotate(id: string, params: { toPosition: TyrePosition; mileageNow: number; notes?: string }): Promise<TyreRotation> {
+    const res = await fetch(apiUrl.build(`/tyres/${id}/rotate`), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(params),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao registrar rotação');
+    return json.data as TyreRotation;
+  },
+
+  async retire(id: string, params: { mileageNow: number; reason: string }): Promise<Tyre> {
+    const res = await fetch(apiUrl.build(`/tyres/${id}/retire`), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(params),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao aposentar pneu');
+    return json.data as Tyre;
+  },
+
+  async getDashboard(vehicleId?: string): Promise<TyreDashboardKpis> {
+    const qs = vehicleId ? `?vehicleId=${vehicleId}` : '';
+    const res = await fetch(`${apiUrl.build('/tyres/dashboard')}${qs}`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao buscar KPIs de pneus');
+    return json.data as TyreDashboardKpis;
+  },
+
+  async getNeedingReplacement(vehicleId?: string): Promise<Tyre[]> {
+    const qs = vehicleId ? `?vehicleId=${vehicleId}` : '';
+    const res = await fetch(`${apiUrl.build('/tyres/needs-replacement')}${qs}`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao buscar pneus a substituir');
+    return json.data as Tyre[];
+  },
+
+  async listRotations(params: { tyreId?: string; vehicleId?: string } = {}): Promise<TyreRotation[]> {
+    const qs = new URLSearchParams();
+    if (params.tyreId) qs.set('tyreId', params.tyreId);
+    if (params.vehicleId) qs.set('vehicleId', params.vehicleId);
+    const res = await fetch(`${apiUrl.build('/tyres/rotations')}?${qs.toString()}`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao listar rotações');
+    return json.data as TyreRotation[];
+  },
+
+  async generateAlerts(): Promise<{ created: number }> {
+    const res = await fetch(apiUrl.build('/tyres/generate-alerts'), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao gerar alertas');
+    return json.data as { created: number };
   },
 };
 
