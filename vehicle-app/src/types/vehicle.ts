@@ -472,6 +472,8 @@ export interface RouteStop {
   durationFromPrevMin?: number | null
   googleMapsUrl?: string | null
   wazeUrl?: string | null
+  priority?: boolean
+  serviceTimeMin?: number
   createdAt: string
   updatedAt: string
 }
@@ -532,6 +534,42 @@ export interface RouteFormData {
     plannedArrival?: string
     notes?: string
   }[]
+}
+
+export interface AIRoutePreviewRequest {
+  vehicleId?: string
+  driverId?: string
+  plannedDate: string // ISO com horário (startTime)
+  stops: {
+    clientName: string
+    address: string
+    lat?: number
+    lng?: number
+    priority?: boolean
+    serviceTimeMin?: number
+    notes?: string
+  }[]
+}
+
+export interface AIRoutePreviewResult {
+  stops: AIRoutePreviewStop[]
+  totalDistanceKm: number
+  totalDurationMin: number
+}
+
+export interface AIRoutePreviewStop {
+  sequence: number
+  clientName: string
+  address: string
+  lat: number
+  lng: number
+  priority: boolean
+  serviceTimeMin: number
+  plannedArrival: string // ISO
+  distanceFromPrevKm: number
+  durationFromPrevMin: number
+  googleMapsUrl?: string
+  wazeUrl?: string
 }
 
 export interface ExtractedInvoiceItem {
