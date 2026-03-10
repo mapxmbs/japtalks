@@ -120,9 +120,12 @@ export class RouteService {
       if (data.code !== 'Ok' || !data.trips || !data.waypoints) throw new Error('OSRM invalid response');
 
       // Build ordered IDs from waypoint_index
+      // waypoints[i] corresponds to input stop i; waypoint_index is its position in the optimized trip.
+      // Sort by trip position (waypoint_index) and use the input index to look up the original stop.
       const waypointOrder = data.waypoints
-        .sort((a, b) => a.waypoint_index - b.waypoint_index)
-        .map((wp) => stops[wp.waypoint_index]?.id)
+        .map((wp, inputIdx) => ({ inputIdx, tripPos: wp.waypoint_index }))
+        .sort((a, b) => a.tripPos - b.tripPos)
+        .map(({ inputIdx }) => stops[inputIdx]?.id)
         .filter((id): id is string => id !== undefined);
 
       const trip = data.trips[0];
@@ -263,9 +266,7 @@ export class RouteService {
           lat = coords.lat;
           lng = coords.lng;
         } else {
-          // Cannot geocode — use 0,0 as fallback so the stop is still included
-          lat = 0;
-          lng = 0;
+          throw new Error(`Não foi possível geocodificar o endereço: "${stop.address}"`);
         }
       }
 
@@ -275,7 +276,7 @@ export class RouteService {
         lat,
         lng,
         priority: stop.priority ?? false,
-        serviceTimeMin: stop.serviceTimeMin ?? 15,
+        serviceTimeMin: stop.serviceTimeMin ?? 10,
         ...(stop.notes !== undefined ? { notes: stop.notes } : {}),
       });
     }
@@ -324,6 +325,14 @@ export class RouteService {
 
     // Track how many priority stops we've already placed at the front
     let priorityFrontCount = 0;
+
+    // Pre-scan: count priority stops already at the front from OSRM result
+    while (
+      priorityFrontCount < orderedStops.length &&
+      orderedStops[priorityFrontCount]?.priority
+    ) {
+      priorityFrontCount++;
+    }
 
     for (let i = 1; i < orderedStops.length; i++) {
       const stop = orderedStops[i]!;
@@ -377,12 +386,13 @@ export class RouteService {
     const etaTimes: Date[] = [];
 
     for (let i = 0; i < orderedStops.length; i++) {
-      const leg = legs[i];
-      const durationMs = (leg?.durationMin ?? 0) * 60000;
-
       if (i === 0) {
-        etaTimes.push(new Date(startTime.getTime() + durationMs));
+        // First stop: arrival = startTime (no travel before it)
+        etaTimes.push(new Date(startTime.getTime()));
       } else {
+        // legs[i-1] is the travel from stop i-1 to stop i
+        const leg = legs[i - 1];
+        const durationMs = (leg?.durationMin ?? 0) * 60000;
         const prevStop = orderedStops[i - 1]!;
         const serviceMs = prevStop.serviceTimeMin * 60000;
         etaTimes.push(new Date(etaTimes[i - 1]!.getTime() + serviceMs + durationMs));
@@ -394,7 +404,8 @@ export class RouteService {
     let totalDurationMin = 0;
 
     const resultStops: AIRoutePreviewStop[] = orderedStops.map((stop, i) => {
-      const leg = legs[i];
+      // legs[i-1] is the travel segment arriving at stop i (from stop i-1)
+      const leg = i === 0 ? undefined : legs[i - 1];
       const distKm = leg?.distanceKm ?? null;
       const durMin = leg?.durationMin ?? null;
 
