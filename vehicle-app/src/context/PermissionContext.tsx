@@ -27,6 +27,8 @@ const PERMISSION_KEY_TO_FLAG: Record<string, keyof VehiclePermissionData | null>
   'vehicle.routes.create': 'canEditFleet',
   'vehicle.routes.edit': 'canEditFleet',
   'vehicle.routes.delete': 'canEditFleet',
+  'vehicle.tyres.view': 'canViewTyres',
+  'vehicle.tyres.manage': 'canManageTyres',
 };
 
 type PermissionContextValue = {

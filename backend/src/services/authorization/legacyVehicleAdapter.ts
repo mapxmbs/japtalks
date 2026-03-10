@@ -29,6 +29,8 @@ const KEY_TO_LEGACY_FLAG: Record<string, keyof LegacyVehicleFlags> = {
   'vehicle.routes.create': 'canEditFleet',
   'vehicle.routes.edit': 'canEditFleet',
   'vehicle.routes.delete': 'canEditFleet',
+  'vehicle.tyres.view': 'canViewFleet',   // pneus: usa permissão de frota como base
+  'vehicle.tyres.manage': 'canEditFleet',
 };
 
 interface LegacyVehicleFlags {
