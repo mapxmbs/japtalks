@@ -29,17 +29,6 @@ const VEHICLE_INCLUDE = {
     },
     take: 5, // Últimas 5 manutenções
   },
-  profilePhoto: { select: { id: true } },
-} as Prisma.VehicleInclude;
-
-const VEHICLE_LIST_INCLUDE = {
-  department: {
-    select: {
-      id: true,
-      name: true,
-    },
-  },
-  profilePhoto: { select: { id: true } },
 } as Prisma.VehicleInclude;
 
 /** Busca in_maintenance do banco (raw) para não depender do cliente Prisma da raiz. */
@@ -325,7 +314,32 @@ export class VehicleService {
       const [vehicles, total] = await Promise.all([
         prisma.vehicle.findMany({
           where,
-          include: VEHICLE_LIST_INCLUDE,
+          // Seleção explícita para manter compatibilidade com bancos sem colunas novas.
+          // Evita quebrar em ambientes que ainda não aplicaram todas as migrations.
+          select: {
+            id: true,
+            plate: true,
+            brand: true,
+            model: true,
+            year: true,
+            color: true,
+            chassisNumber: true,
+            renavam: true,
+            fuelType: true,
+            currentMileage: true,
+            departmentId: true,
+            isActive: true,
+            inMaintenance: true,
+            notes: true,
+            createdAt: true,
+            updatedAt: true,
+            department: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
           orderBy,
           skip,
           take: limit,
