@@ -1,5 +1,46 @@
 import { v4 as uuidv4 } from 'uuid';
 import { prisma } from '../../lib/prisma';
+import { forwardGeocode } from '../../utils/geocoding';
+
+// ─── AI Route Planning Types ──────────────────────────────────────────────────
+
+export interface AIRoutePreviewRequestStop {
+  clientName: string;
+  address: string;
+  lat?: number;
+  lng?: number;
+  priority?: boolean;
+  serviceTimeMin?: number;
+  notes?: string;
+}
+
+export interface AIRoutePreviewRequest {
+  vehicleId?: string;
+  driverId?: string;
+  plannedDate: string; // ISO with time (startTime)
+  stops: AIRoutePreviewRequestStop[];
+}
+
+export interface AIRoutePreviewStop {
+  sequence: number;
+  clientName: string;
+  address: string;
+  lat: number;
+  lng: number;
+  priority: boolean;
+  serviceTimeMin: number;
+  plannedArrival: string; // ISO
+  distanceFromPrevKm: number | null;
+  durationFromPrevMin: number | null;
+  googleMapsUrl?: string;
+  wazeUrl?: string;
+}
+
+export interface AIRoutePreviewResult {
+  stops: AIRoutePreviewStop[];
+  totalDistanceKm: number;
+  totalDurationMin: number;
+}
 
 interface StopCoords {
   id: string;
@@ -69,7 +110,7 @@ export class RouteService {
     return RouteService.optimizeWithOsrm(stops);
   }
 
-  private static async optimizeWithOsrm(stops: StopCoords[]): Promise<OptimizeResult> {
+  protected static async optimizeWithOsrm(stops: StopCoords[]): Promise<OptimizeResult> {
     try {
       const coords = stops.map((s) => `${s.lng},${s.lat}`).join(';');
       const url = `https://router.project-osrm.org/trip/v1/driving/${coords}?roundtrip=false&source=first&destination=last&steps=false`;
@@ -189,5 +230,206 @@ export class RouteService {
     if (!route) return null;
     if (!route.shareExpiresAt || route.shareExpiresAt < new Date()) return null;
     return route;
+  }
+
+  /**
+   * AI-assisted route planning:
+   * 1. Geocodes stops missing coordinates
+   * 2. Optimizes order via OSRM
+   * 3. Pulls priority stops forward (if extra distance < 20%)
+   * 4. Calculates chained ETAs
+   * 5. Generates navigation URLs
+   */
+  static async aiPlanRoute(request: AIRoutePreviewRequest): Promise<AIRoutePreviewResult> {
+    // ── Step 1: Resolve coordinates for all stops ──────────────────────────────
+    interface ResolvedStop {
+      clientName: string;
+      address: string;
+      lat: number;
+      lng: number;
+      priority: boolean;
+      serviceTimeMin: number;
+      notes?: string;
+    }
+
+    const resolved: ResolvedStop[] = [];
+    for (const stop of request.stops) {
+      let lat = stop.lat;
+      let lng = stop.lng;
+
+      if (lat === undefined || lng === undefined) {
+        const coords = await forwardGeocode(stop.address);
+        if (coords) {
+          lat = coords.lat;
+          lng = coords.lng;
+        } else {
+          // Cannot geocode — use 0,0 as fallback so the stop is still included
+          lat = 0;
+          lng = 0;
+        }
+      }
+
+      resolved.push({
+        clientName: stop.clientName,
+        address: stop.address,
+        lat,
+        lng,
+        priority: stop.priority ?? false,
+        serviceTimeMin: stop.serviceTimeMin ?? 15,
+        ...(stop.notes !== undefined ? { notes: stop.notes } : {}),
+      });
+    }
+
+    if (resolved.length === 0) {
+      return { stops: [], totalDistanceKm: 0, totalDurationMin: 0 };
+    }
+
+    // ── Step 2: Optimize with OSRM ─────────────────────────────────────────────
+    const stopCoords: StopCoords[] = resolved.map((s, i) => ({
+      id: String(i),
+      lat: s.lat,
+      lng: s.lng,
+    }));
+
+    const optimized = await RouteService.optimizeWithOsrm(stopCoords);
+
+    // Build ordered stops array from OSRM result
+    let orderedStops: ResolvedStop[] = optimized.orderedIds
+      .map((id) => resolved[Number(id)])
+      .filter((s): s is ResolvedStop => s !== undefined);
+
+    // Preserve original if OSRM gave empty/incomplete result
+    if (orderedStops.length !== resolved.length) {
+      orderedStops = [...resolved];
+    }
+
+    let legs: OptimizeLeg[] = optimized.legs;
+
+    // ── Step 3: Priority pull-forward ──────────────────────────────────────────
+    // Helper: Euclidean distance between two stops
+    function euclidean(a: ResolvedStop, b: ResolvedStop): number {
+      const dLat = b.lat - a.lat;
+      const dLng = b.lng - a.lng;
+      return Math.sqrt(dLat * dLat + dLng * dLng);
+    }
+
+    // Sum all consecutive Euclidean distances for an array of stops
+    function totalEuclidean(stops: ResolvedStop[]): number {
+      let total = 0;
+      for (let i = 0; i < stops.length - 1; i++) {
+        total += euclidean(stops[i]!, stops[i + 1]!);
+      }
+      return total;
+    }
+
+    // Track how many priority stops we've already placed at the front
+    let priorityFrontCount = 0;
+
+    for (let i = 1; i < orderedStops.length; i++) {
+      const stop = orderedStops[i]!;
+      if (!stop.priority) continue;
+
+      // This stop is priority and not at front — try to pull it forward
+      const targetPos = priorityFrontCount; // insert right after other priority stops
+
+      if (i === targetPos) {
+        priorityFrontCount++;
+        continue;
+      }
+
+      const originalTotal = totalEuclidean(orderedStops);
+
+      // Build candidate order with stop moved to targetPos
+      const candidate = [...orderedStops];
+      candidate.splice(i, 1);
+      candidate.splice(targetPos, 0, stop);
+
+      const newTotal = totalEuclidean(candidate);
+
+      if (originalTotal === 0 || newTotal / originalTotal <= 1.20) {
+        orderedStops = candidate;
+        priorityFrontCount++;
+        // After reorder, restart scan from the new position (i stays, decrement handled by loop)
+        i = targetPos; // next iteration will be targetPos + 1
+      }
+    }
+
+    // After reorder, legs from OSRM are stale — rebuild Euclidean-based legs as approximation
+    // (OSRM legs were for original order; recalculate only if reorder happened)
+    // We use real OSRM legs if orderedIds match the final order, otherwise fall back to null legs
+    // For simplicity: if priority reorder changed the sequence, legs are reset and we use null
+    // The ETA calculation uses leg.durationMin, so we preserve OSRM legs only when order matches
+    const osrmIds = optimized.orderedIds;
+    const finalIds = orderedStops.map((_, idx) => {
+      // Map back to original resolved index
+      const origIdx = resolved.indexOf(orderedStops[idx]!);
+      return String(origIdx);
+    });
+
+    const orderChanged = osrmIds.join(',') !== finalIds.join(',');
+    if (orderChanged) {
+      // Rebuild legs as nulls — we don't have OSRM data for the new order
+      legs = [];
+    }
+
+    // ── Step 4: Calculate chained ETAs ────────────────────────────────────────
+    const startTime = new Date(request.plannedDate);
+    const etaTimes: Date[] = [];
+
+    for (let i = 0; i < orderedStops.length; i++) {
+      const leg = legs[i];
+      const durationMs = (leg?.durationMin ?? 0) * 60000;
+
+      if (i === 0) {
+        etaTimes.push(new Date(startTime.getTime() + durationMs));
+      } else {
+        const prevStop = orderedStops[i - 1]!;
+        const serviceMs = prevStop.serviceTimeMin * 60000;
+        etaTimes.push(new Date(etaTimes[i - 1]!.getTime() + serviceMs + durationMs));
+      }
+    }
+
+    // ── Step 5: Build result stops with navigation URLs ────────────────────────
+    let totalDistanceKm = 0;
+    let totalDurationMin = 0;
+
+    const resultStops: AIRoutePreviewStop[] = orderedStops.map((stop, i) => {
+      const leg = legs[i];
+      const distKm = leg?.distanceKm ?? null;
+      const durMin = leg?.durationMin ?? null;
+
+      if (distKm !== null) totalDistanceKm += distKm;
+      if (durMin !== null) totalDurationMin += durMin;
+
+      const wazeUrl = RouteService.buildWazeUrl(stop.lat, stop.lng);
+      const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${stop.lat},${stop.lng}&travelmode=driving`;
+
+      const result: AIRoutePreviewStop = {
+        sequence: i + 1,
+        clientName: stop.clientName,
+        address: stop.address,
+        lat: stop.lat,
+        lng: stop.lng,
+        priority: stop.priority,
+        serviceTimeMin: stop.serviceTimeMin,
+        plannedArrival: etaTimes[i]!.toISOString(),
+        distanceFromPrevKm: i === 0 ? null : distKm,
+        durationFromPrevMin: i === 0 ? null : durMin,
+        googleMapsUrl,
+        wazeUrl,
+      };
+
+      return result;
+    });
+
+    // Also add service time of all stops to total duration
+    const totalServiceMin = orderedStops.reduce((acc, s) => acc + s.serviceTimeMin, 0);
+    totalDurationMin += totalServiceMin;
+
+    return {
+      stops: resultStops,
+      totalDistanceKm: Math.round(totalDistanceKm * 100) / 100,
+      totalDurationMin,
+    };
   }
 }
