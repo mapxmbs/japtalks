@@ -513,7 +513,7 @@ export interface RouteVehiclePosition {
   lat: number
   lng: number
   timestamp: string
-  source: 'cobli' | 'local'
+  source: 'local'
 }
 
 export interface RouteFormData {

@@ -4,7 +4,6 @@ import { requirePermission } from '../middleware/authorize';
 import { prisma } from '../lib/prisma';
 import { z } from 'zod';
 import { RouteService } from '../services/vehicle/routeService';
-import { CobliIntegration } from '../services/vehicle/cobliIntegration';
 import { forwardGeocode } from '../utils/geocoding';
 
 const router = express.Router();
@@ -451,7 +450,7 @@ router.delete('/:id/share', requirePermission('vehicle.routes.manage'), async (r
   }
 });
 
-// GET /api/routes/:id/vehicle-position — real-time vehicle position (Cobli or local)
+// GET /api/routes/:id/vehicle-position — real-time vehicle position (local VehicleLocation table)
 router.get('/:id/vehicle-position', requirePermission('vehicle.routes.view'), async (req: Request, res: Response) => {
   try {
     const id = req.params['id'] as string;
@@ -460,16 +459,6 @@ router.get('/:id/vehicle-position', requirePermission('vehicle.routes.view'), as
       return res.status(404).json({ success: false, message: 'Rota ou veículo não encontrado' });
     }
 
-    // Try Cobli first
-    const cobliPos = await CobliIntegration.getVehiclePosition(route.vehicleId);
-    if (cobliPos) {
-      return res.json({
-        success: true,
-        data: { lat: cobliPos.lat, lng: cobliPos.lng, timestamp: cobliPos.timestamp, source: 'cobli' },
-      });
-    }
-
-    // Fallback: local VehicleLocation table
     const location = await prisma.vehicleLocation.findFirst({
       where: { vehicleId: route.vehicleId },
       orderBy: { recordedAt: 'desc' },
