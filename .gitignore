@@ -75,3 +75,5 @@ nul
 docs/deployment/GUIA_VARIAVEIS_AMBIENTE_VERCEL.mdd i s t / 
 
  
+# Git worktrees
+.worktrees/
