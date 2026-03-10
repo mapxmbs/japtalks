@@ -467,10 +467,19 @@ export class VehicleService {
   static async getAlerts() {
     try {
       const { AlertService } = await import('./alertService');
-      
-      // Gerar alertas antes de retornar
-      await AlertService.generateAlerts();
-      
+
+      // Gerar alertas antes de retornar.
+      // Se falhar por schema desatualizado (P2022/P2021), apenas loga e segue.
+      try {
+        await AlertService.generateAlerts();
+      } catch (genError: any) {
+        if (genError?.code === 'P2022' || genError?.code === 'P2021' || genError?.code === 'P2010') {
+          logger.warn('Geração de alertas ignorada por incompatibilidade de schema', { code: genError.code });
+        } else {
+          throw genError;
+        }
+      }
+
       // Buscar alertas não resolvidos
       const alerts = await AlertService.getUnresolvedAlerts();
       

@@ -22,14 +22,18 @@ function scopeMatches(scope: string, scopeId: string | null, context: Authorizat
 
 /**
  * Carrega IDs dos grupos do usuário (com cache por request opcional).
- * Aqui carregamos sempre do DB; o middleware pode cachear no req.
+ * Retorna [] se a tabela ainda não existir no banco (migrations pendentes).
  */
 async function loadUserGroupIds(userId: string): Promise<string[]> {
-  const memberships = await db.permissionGroupMembership.findMany({
-    where: { userId },
-    select: { groupId: true },
-  });
-  return memberships.map((m) => m.groupId);
+  try {
+    const memberships = await db.permissionGroupMembership.findMany({
+      where: { userId },
+      select: { groupId: true },
+    });
+    return memberships.map((m) => m.groupId);
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -128,14 +132,16 @@ export async function authorizeOrThrow(
 
 /**
  * Carrega contexto enriquecido do usuário (grupos) para uso em authorize.
- * Útil para evitar N+1 quando várias checagens são feitas na mesma request.
+ * Para papéis privilegiados (admin/superadmin) evita consulta desnecessária
+ * ao banco, pois authorize() retorna allow imediatamente para esses papéis.
  */
 export async function loadAuthorizationContext(
   userId: string,
   role: string,
   departmentId?: string | null
 ): Promise<AuthorizationContext> {
-  const groupIds = await loadUserGroupIds(userId);
+  const isPrivileged = role === ADMIN_ROLE || role === SUPERADMIN_ROLE;
+  const groupIds = isPrivileged ? [] : await loadUserGroupIds(userId);
   return {
     userId,
     role,
