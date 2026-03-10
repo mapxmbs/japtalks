@@ -33,23 +33,55 @@ export class ChecklistService {
   }
 
   static async listSections() {
-    const sections = await this.prismaChecklist.checklistSection.findMany({
-      orderBy: { order: 'asc' },
-      include: { items: { orderBy: { createdAt: 'asc' } } },
-    });
-    return sections.map((s: { id: string; name: string; order: number; isDefault: boolean; items: Array<{ id: string; sectionId: string; name: string; requiresPhoto: boolean; isDefault: boolean }> }) => ({
-      id: s.id,
-      name: s.name,
-      order: s.order,
-      isDefault: s.isDefault,
-      items: s.items.map((i: { id: string; sectionId: string; name: string; requiresPhoto: boolean; isDefault: boolean }) => ({
-        id: i.id,
-        sectionId: i.sectionId,
-        name: i.name,
-        requiresPhoto: i.requiresPhoto,
-        isDefault: i.isDefault,
-      })),
-    }));
+    try {
+      const sections = await this.prismaChecklist.checklistSection.findMany({
+        orderBy: { order: 'asc' },
+        include: { items: { orderBy: { createdAt: 'asc' } } },
+      });
+      return sections.map((s: { id: string; name: string; order: number; isDefault: boolean; items: Array<{ id: string; sectionId: string; name: string; requiresPhoto: boolean; isDefault: boolean }> }) => ({
+        id: s.id,
+        name: s.name,
+        order: s.order,
+        isDefault: s.isDefault,
+        items: s.items.map((i: { id: string; sectionId: string; name: string; requiresPhoto: boolean; isDefault: boolean }) => ({
+          id: i.id,
+          sectionId: i.sectionId,
+          name: i.name,
+          requiresPhoto: i.requiresPhoto,
+          isDefault: i.isDefault,
+        })),
+      }));
+    } catch (error: any) {
+      // Compatibilidade com bancos legados sem colunas novas (ex.: checklist_sections.template_id).
+      if (error?.code === 'P2022' || error?.code === 'P2021') {
+        const sections = await prisma.$queryRawUnsafe<Array<{ id: string; name: string; "order": number; is_default: boolean }>>(
+          'SELECT id::text AS id, name, "order", is_default FROM checklist_sections ORDER BY "order" ASC'
+        );
+        const items = await prisma.$queryRawUnsafe<Array<{ id: string; section_id: string; name: string; requires_photo: boolean; is_default: boolean }>>(
+          'SELECT id::text AS id, section_id::text AS section_id, name, requires_photo, is_default FROM checklist_template_items ORDER BY created_at ASC'
+        );
+        const itemsBySection = new Map<string, Array<{ id: string; sectionId: string; name: string; requiresPhoto: boolean; isDefault: boolean }>>();
+        for (const item of items) {
+          const current = itemsBySection.get(item.section_id) ?? [];
+          current.push({
+            id: item.id,
+            sectionId: item.section_id,
+            name: item.name,
+            requiresPhoto: Boolean(item.requires_photo),
+            isDefault: Boolean(item.is_default),
+          });
+          itemsBySection.set(item.section_id, current);
+        }
+        return sections.map((section) => ({
+          id: section.id,
+          name: section.name,
+          order: Number(section.order ?? 0),
+          isDefault: Boolean(section.is_default),
+          items: itemsBySection.get(section.id) ?? [],
+        }));
+      }
+      throw error;
+    }
   }
 
   static async createSection(name: string) {
@@ -104,16 +136,99 @@ export class ChecklistService {
         where.inspectedAt.lte = toDate;
       }
     }
-    const list = await prisma.vehicleInspection.findMany({
-      where,
-      orderBy: { inspectedAt: 'desc' },
-      take: limit,
-      include: {
-        vehicle: { select: { id: true, plate: true, brand: true, model: true } },
-        user: { select: { id: true, name: true } },
-      },
-    });
-    return list.map((e) => mapInspectionToExecution(e as InspectionForMapping));
+    try {
+      const list = await prisma.vehicleInspection.findMany({
+        where,
+        orderBy: { inspectedAt: 'desc' },
+        take: limit,
+        include: {
+          vehicle: { select: { id: true, plate: true, brand: true, model: true } },
+          user: { select: { id: true, name: true } },
+        },
+      });
+      return list.map((e) => mapInspectionToExecution(e as InspectionForMapping));
+    } catch (error: any) {
+      // Compatibilidade com bancos legados sem colunas novas (ex.: vehicle_inspections.template_id).
+      if (error?.code === 'P2022' || error?.code === 'P2021') {
+        const clauses: string[] = [];
+        const values: unknown[] = [];
+        if (params.vehicleId) {
+          values.push(params.vehicleId);
+          clauses.push(`vi.vehicle_id = $${values.length}`);
+        }
+        if (params.from) {
+          values.push(new Date(params.from));
+          clauses.push(`vi.inspected_at >= $${values.length}`);
+        }
+        if (params.to) {
+          const toDate = new Date(params.to);
+          toDate.setUTCHours(23, 59, 59, 999);
+          values.push(toDate);
+          clauses.push(`vi.inspected_at <= $${values.length}`);
+        }
+        values.push(limit);
+        const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
+        const rows = await prisma.$queryRawUnsafe<Array<{
+          id: string;
+          vehicle_id: string;
+          user_id: string;
+          inspected_at: Date;
+          notes: string | null;
+          score: string | number | null;
+          completed_at: Date | null;
+          steps_data: unknown;
+          v_id: string | null;
+          v_plate: string | null;
+          v_brand: string | null;
+          v_model: string | null;
+          u_id: string | null;
+          u_name: string | null;
+        }>>(
+          `
+            SELECT
+              vi.id::text AS id,
+              vi.vehicle_id::text AS vehicle_id,
+              vi.user_id::text AS user_id,
+              vi.inspected_at,
+              vi.notes,
+              vi.score,
+              vi.completed_at,
+              vi.steps_data,
+              v.id::text AS v_id,
+              v.plate AS v_plate,
+              v.brand AS v_brand,
+              v.model AS v_model,
+              u.id::text AS u_id,
+              u.name AS u_name
+            FROM vehicle_inspections vi
+            LEFT JOIN vehicles v ON v.id = vi.vehicle_id
+            LEFT JOIN users u ON u.id = vi.user_id
+            ${whereSql}
+            ORDER BY vi.inspected_at DESC
+            LIMIT $${values.length}
+          `,
+          ...values
+        );
+        return rows.map((row) =>
+          mapInspectionToExecution({
+            id: row.id,
+            vehicleId: row.vehicle_id,
+            userId: row.user_id,
+            inspectedAt: new Date(row.inspected_at),
+            notes: row.notes,
+            score: row.score != null ? new Prisma.Decimal(row.score) : null,
+            completedAt: row.completed_at ? new Date(row.completed_at) : null,
+            stepsData: row.steps_data,
+            status: row.completed_at ? 'COMPLETED' : null,
+            vehicle: row.v_id && row.v_plate && row.v_brand && row.v_model
+              ? { id: row.v_id, plate: row.v_plate, brand: row.v_brand, model: row.v_model }
+              : undefined,
+            user: row.u_id && row.u_name ? { id: row.u_id, name: row.u_name } : undefined,
+          })
+        );
+      }
+      throw error;
+    }
   }
 
   static async getExecution(id: string) {
