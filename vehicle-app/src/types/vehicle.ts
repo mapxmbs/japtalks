@@ -472,8 +472,8 @@ export interface RouteStop {
   durationFromPrevMin?: number | null
   googleMapsUrl?: string | null
   wazeUrl?: string | null
-  priority?: boolean
-  serviceTimeMin?: number
+  priority: boolean
+  serviceTimeMin: number
   createdAt: string
   updatedAt: string
 }
@@ -566,8 +566,8 @@ export interface AIRoutePreviewStop {
   priority: boolean
   serviceTimeMin: number
   plannedArrival: string // ISO
-  distanceFromPrevKm: number
-  durationFromPrevMin: number
+  distanceFromPrevKm: number | null
+  durationFromPrevMin: number | null
   googleMapsUrl?: string
   wazeUrl?: string
 }
