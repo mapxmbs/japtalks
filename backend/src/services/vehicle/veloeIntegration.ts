@@ -222,9 +222,26 @@ export class VeloeIntegration {
         }
 
         try {
+          // Build update object conditionally (exactOptionalPropertyTypes não aceita undefined)
+          const updateData: Record<string, string | null> = {
+            effectiveAverage:      effectiveAvg,
+            consumptionDeviation:  deviation,
+          };
+          const costPerKmVal = toDecimalSafe(rec.valueCostKmTraveled);
+          if (costPerKmVal != null) updateData['costPerKm'] = costPerKmVal;
+          const kmTraveledVal = toDecimalSafe(rec.kmTraveled);
+          if (kmTraveledVal != null) updateData['kmTraveled'] = kmTraveledVal;
+          const stdAvgVal = toDecimalSafe(rec.standardAverage);
+          if (stdAvgVal != null) updateData['standardAverage'] = stdAvgVal;
+          const odometerVal = toDecimalSafe(rec.odometer);
+          if (odometerVal != null) updateData['odometerKm'] = odometerVal;
+          if (rec.driverName && !rec.driverName.toLowerCase().includes('sem motorista')) {
+            updateData['driverName'] = rec.driverName;
+          }
+
           await prisma.fuelEntry.upsert({
             where:  { veloeAuthorization: rec.authorization },
-            update: {}, // se já existe, não altera nada
+            update: updateData,
             create: {
               vehicleId,
               refuelDate,
@@ -295,6 +312,57 @@ export class VeloeIntegration {
       logger.error('VeloeIntegration.syncFuelEntries: erro', { error: msg, status: error?.response?.status, detail });
       return { synced: 0, denied: 0, skipped: 0, status: 'error', message: `Erro na sincronização Veloe: ${msg} ${detail}` };
     }
+  }
+
+  /**
+   * Backfill: calcula effectiveAverage e consumptionDeviation para registros Veloe
+   * existentes que têm kmTraveled e liters mas nunca receberam os campos calculados.
+   */
+  static async backfillConsumptionData(): Promise<{ updated: number }> {
+    // Busca registros Veloe com dados suficientes mas sem effectiveAverage
+    const entries = await prisma.fuelEntry.findMany({
+      where: {
+        source: 'veloe',
+        effectiveAverage: { equals: null } as any, // eslint-disable-line @typescript-eslint/no-explicit-any
+        liters:     { gt: 0 },
+        kmTraveled: { gt: 0 },
+      },
+      select: {
+        id: true,
+        liters: true,
+        kmTraveled: true,
+        standardAverage: true,
+      },
+    });
+
+    let updated = 0;
+
+    for (const entry of entries) {
+      const litersVal = Number(entry.liters);
+      const kmVal     = Number(entry.kmTraveled);
+      if (litersVal <= 0 || kmVal <= 0) continue;
+
+      const eff = kmVal / litersVal;
+      const effectiveAverage = eff.toFixed(2);
+
+      let consumptionDeviation: string | null = null;
+      const stdAvg = entry.standardAverage ? Number(entry.standardAverage) : 0;
+      if (stdAvg > 0) {
+        consumptionDeviation = (((eff - stdAvg) / stdAvg) * 100).toFixed(2);
+      }
+
+      await prisma.fuelEntry.update({
+        where: { id: entry.id },
+        data: {
+          effectiveAverage,
+          consumptionDeviation,
+        },
+      });
+      updated++;
+    }
+
+    logger.info(`VeloeIntegration.backfillConsumptionData: ${updated} registros atualizados`);
+    return { updated };
   }
 
   /**

@@ -490,14 +490,14 @@ export class ReportsService {
         Math.round((sum / veloeEntriesWithDeviation.length) * 10) / 10;
     }
 
-    // Fleet avg cost/km — média ponderada: totalCost / totalKmTraveled
-    const totalKmTraveledForAvg = fuelEntries
-      .filter(f => f.kmTraveled != null && Number(f.kmTraveled) > 0)
-      .reduce((s, f) => s + Number(f.kmTraveled), 0);
-    const avgCostPerKm =
-      totalKmTraveledForAvg > 0
-        ? Math.round((totalCost / totalKmTraveledForAvg) * 1000) / 1000
-        : null;
+    // Fleet avg cost/km — usa mesma lógica por veículo (Veloe costPerKm ponderado, fallback odômetro)
+    const allFuelItems: FuelForCostCalc[] = fuelEntries.map(f => ({
+      odometerKm: f.odometerKm,
+      amount: f.amount,
+      costPerKm: f.costPerKm,
+      kmTraveled: f.kmTraveled,
+    }));
+    const avgCostPerKm = calcCostPerKm(allFuelItems);
 
     // ─── Productivity ─────────────────────────────────────────────────────────
     const totalKmTraveled = fuelEntries

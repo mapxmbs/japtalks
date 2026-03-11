@@ -143,6 +143,13 @@ router.post('/veloe/sync', requirePermission('vehicle.fuel.edit'), async (req: R
 
     const result = await VeloeIntegration.syncFuelEntries(syncOptions);
 
+    // Backfill: calcula effectiveAverage/consumptionDeviation em registros antigos
+    let backfilled = 0;
+    if (result.status === 'success') {
+      const bf = await VeloeIntegration.backfillConsumptionData().catch(() => ({ updated: 0 }));
+      backfilled = bf.updated;
+    }
+
     // Se sincronizou com sucesso, gera alertas de combustível
     if (result.status === 'success' && result.synced > 0) {
       await AlertService.generateFuelAlerts().catch(err =>
@@ -151,7 +158,7 @@ router.post('/veloe/sync', requirePermission('vehicle.fuel.edit'), async (req: R
       );
     }
 
-    return res.json({ success: result.status !== 'error', data: result });
+    return res.json({ success: result.status !== 'error', data: { ...result, backfilled } });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message || 'Erro ao sincronizar Veloe' });
   }
@@ -220,6 +227,19 @@ router.get('/veloe/cards-summary', requirePermission('vehicle.fuel.view'), async
     });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message || 'Erro ao consultar cartões' });
+  }
+});
+
+/**
+ * POST /api/fuel/veloe/backfill
+ * Recalcula effectiveAverage e consumptionDeviation para registros Veloe existentes.
+ */
+router.post('/veloe/backfill', requirePermission('vehicle.fuel.edit'), async (_req: Request, res: Response) => {
+  try {
+    const result = await VeloeIntegration.backfillConsumptionData();
+    return res.json({ success: true, data: result });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao executar backfill' });
   }
 });
 
