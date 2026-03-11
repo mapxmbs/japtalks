@@ -62,7 +62,7 @@ const ListRoutesSchema = z.object({
 const AIRoutePreviewSchema = z.object({
   vehicleId: z.string().uuid().optional(),
   driverId: z.string().uuid().optional(),
-  plannedDate: z.string().datetime(),
+  plannedDate: z.string().datetime({ offset: true }),
   stops: z.array(z.object({
     clientName: z.string().min(1),
     address: z.string().min(1),
@@ -173,7 +173,7 @@ router.post('/ai-preview', requirePermission('vehicle.routes.manage'), async (re
     return res.json({ success: true, data: result });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Erro ao gerar prévia de rota com IA';
-    return res.status(400).json({ success: false, message: msg });
+    return res.status(500).json({ success: false, message: msg });
   }
 });
 
