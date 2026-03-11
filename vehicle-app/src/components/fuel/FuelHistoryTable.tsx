@@ -117,22 +117,11 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                     <div className="text-sm font-medium text-gray-900">
                       {format(new Date(entry.refuelDate.slice(0, 10) + 'T12:00:00'), 'dd/MM/yy')}
                     </div>
-                    <div className="flex items-center gap-1 mt-0.5 flex-wrap">
-                      {entry.source === 'veloe' ? (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-100 text-indigo-700">
-                          Veloe
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-gray-100 text-gray-600">
-                          Manual
-                        </span>
-                      )}
-                      {entry.veloeStatus === 'NEGADA' && (
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-red-100 text-red-700">
-                          Negada
-                        </span>
-                      )}
-                    </div>
+                    {entry.veloeStatus === 'NEGADA' && (
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-red-100 text-red-700 mt-0.5">
+                        Negada
+                      </span>
+                    )}
                   </td>
 
                   {/* Veículo */}
@@ -211,11 +200,9 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                         {entry.createdByUser.name}
                       </span>
                     ) : entry.source === 'veloe' ? (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-100 text-indigo-700">
-                        Veloe
-                      </span>
+                      <span className="text-xs text-indigo-600 font-medium">Veloe</span>
                     ) : (
-                      <span className="text-xs text-gray-400">—</span>
+                      <span className="text-xs text-gray-400">Manual</span>
                     )}
                   </td>
 
