@@ -195,7 +195,7 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                           {entry.fuelType}
                         </span>
                       )}
-                      {entry.driverName && (
+                      {entry.driverName && !entry.driverName.toLowerCase().includes('sem motorista') && (
                         <span className="text-[10px] text-gray-400 truncate max-w-[120px]" title={entry.driverName}>
                           {entry.driverName}
                         </span>
@@ -209,6 +209,10 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                       <span className="inline-flex items-center gap-1 text-xs text-gray-700">
                         <User className="w-3.5 h-3.5 text-gray-400 shrink-0" />
                         {entry.createdByUser.name}
+                      </span>
+                    ) : entry.source === 'veloe' ? (
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-100 text-indigo-700">
+                        Veloe
                       </span>
                     ) : (
                       <span className="text-xs text-gray-400">—</span>

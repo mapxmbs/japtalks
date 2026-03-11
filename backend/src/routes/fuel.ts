@@ -205,7 +205,10 @@ router.get('/veloe/cards-summary', requirePermission('vehicle.fuel.view'), async
     });
 
     const totalBalance = cards.reduce((sum: number, c: typeof cards[number]) => sum + Number(c.veloeCardBalance ?? 0), 0);
-    const activeCount = cards.filter((c: typeof cards[number]) => c.veloeCardStatus === 'ATIVO').length;
+    const activeCount = cards.filter((c: typeof cards[number]) => {
+      const s = (c.veloeCardStatus ?? '').toLowerCase();
+      return s.includes('ativo') && !s.includes('bloq');
+    }).length;
 
     return res.json({
       success: true,

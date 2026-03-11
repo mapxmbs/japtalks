@@ -114,7 +114,7 @@ export class VeloeIntegration {
     }
 
     const now    = new Date();
-    const from   = options.fromDate ?? new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const from   = options.fromDate ?? new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
     const to     = options.toDate   ?? now;
     const contract = VeloeTokenManager.contract;
 
@@ -237,7 +237,7 @@ export class VeloeIntegration {
               gasStationName:        rec.supplyLocation    ?? null,
               gasStationAddress:     rec.gasStationAddress ?? null,
               driverDocument:        rec.registry          ?? null,
-              driverName:            rec.driverName        ?? null,
+              driverName:            rec.driverName && !rec.driverName.toLowerCase().includes('sem motorista') ? rec.driverName : null,
               pricePerLiter:         toDecimalSafe(rec.unitValue)              ?? null,
               standardAverage:       toDecimalSafe(rec.standardAverage)        ?? null,
               costPerKm:             toDecimalSafe(rec.valueCostKmTraveled)    ?? null,

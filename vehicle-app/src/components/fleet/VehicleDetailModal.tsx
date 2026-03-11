@@ -288,9 +288,9 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
                 <div className="text-xs text-gray-500 mb-0.5">Status</div>
                 <span
                   className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                    vehicle.veloeCardStatus === 'ATIVO'
+                    (vehicle.veloeCardStatus ?? '').toLowerCase().includes('ativo') && !(vehicle.veloeCardStatus ?? '').toLowerCase().includes('bloq')
                       ? 'bg-green-100 text-green-800'
-                      : vehicle.veloeCardStatus === 'BLOQUEADO'
+                      : (vehicle.veloeCardStatus ?? '').toLowerCase().includes('bloq')
                         ? 'bg-red-100 text-red-800'
                         : 'bg-gray-100 text-gray-800'
                   }`}
