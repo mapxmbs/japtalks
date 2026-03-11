@@ -164,13 +164,16 @@ router.post('/submissions', async (req, res) => {
       })
     }
 
-    // Verificar se usuário já submeteu este formulário (se não permitir múltiplas submissões)
+    // Normalizar submittedBy: usar null para envios anônimos (evita violação de FK com tabela users)
     const formSchema = form.formSchema as any
-    if (!formSchema?.settings?.allowMultipleSubmissions && submittedBy && submittedBy !== 'anonymous') {
+    const resolvedSubmittedBy = (submittedBy && submittedBy !== 'anonymous') ? String(submittedBy) : null
+
+    // Verificar se usuário já submeteu este formulário (se não permitir múltiplas submissões)
+    if (!formSchema?.settings?.allowMultipleSubmissions && resolvedSubmittedBy) {
       const existingSubmission = await prisma.formSubmission.findFirst({
         where: {
           formId,
-          submittedBy
+          submittedBy: resolvedSubmittedBy
         }
       })
       
@@ -182,11 +185,11 @@ router.post('/submissions', async (req, res) => {
       }
     }
 
-    // Criar submissão no banco
+    // Criar submissão no banco (submittedBy nullable para suporte a envios anônimos)
     const submission = await prisma.formSubmission.create({
       data: {
         formId,
-        submittedBy: submittedBy || 'anonymous',
+        submittedBy: resolvedSubmittedBy,
         submissionData,
         status: 'pending',
         isApproved: false

@@ -200,27 +200,47 @@ export const FormTableV2Page: React.FC = () => {
       setColumns((prev) =>
         prev.map((c) => (c.id === columnId ? { ...c, ...updates } : c))
       )
-      // Persistir opções/colorConfig no backend quando presentes
-      if (formId && (updates.options !== undefined || updates.colorConfig !== undefined)) {
-        try {
-          await tableV2Api.updateColumn(formId, columnId, updates as any)
-        } catch (err: any) {
-          toast.error('Erro ao salvar opções: ' + err.message)
-          // Reverter para dados do servidor em caso de erro
-          loadData()
+      // Persistir no backend qualquer mudança em colunas customizadas.
+      // Colunas de sistema (isSystem) não têm registro no banco — apenas state local.
+      const col = columns.find((c) => c.id === columnId)
+      if (formId && col?.isCustom) {
+        const PERSISTABLE_KEYS: (keyof TableColumn)[] = [
+          'label', 'visible', 'pinned', 'editable', 'options', 'colorConfig',
+        ]
+        const hasPersistableChange = PERSISTABLE_KEYS.some((k) => k in updates)
+        if (hasPersistableChange) {
+          try {
+            await tableV2Api.updateColumn(formId, columnId, updates as any)
+          } catch (err: any) {
+            toast.error('Erro ao salvar alteração na coluna: ' + err.message)
+            loadData()
+          }
         }
       }
     },
-    [formId, loadData]
+    [formId, loadData, columns]
   )
+
+  // Ref para debounce de persistência de largura (evita N chamadas por segundo durante drag)
+  const resizeDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const handleColumnResize = useCallback(
     (columnId: string, width: number) => {
       setColumns((prev) =>
         prev.map((c) => (c.id === columnId ? { ...c, width } : c))
       )
+      // Persiste no backend apenas para colunas customizadas, com debounce de 500ms
+      const col = columns.find((c) => c.id === columnId)
+      if (formId && col?.isCustom) {
+        if (resizeDebounceRef.current) clearTimeout(resizeDebounceRef.current)
+        resizeDebounceRef.current = setTimeout(() => {
+          tableV2Api.updateColumnWidth(formId, columnId, width).catch((err: any) => {
+            console.warn('Erro ao salvar largura da coluna:', err.message)
+          })
+        }, 500)
+      }
     },
-    []
+    [columns, formId]
   )
 
   const handleDeleteColumn = useCallback(
@@ -431,8 +451,10 @@ export const FormTableV2Page: React.FC = () => {
 
   const handleExportCSV = useCallback(() => {
     const visibleCols = columns.filter((c) => c.visible)
+    // Usa processedRows (com filtros/busca/sort aplicados) em vez de rows brutos
+    const exportRows = gridRef.current?.getProcessedRows() ?? rows
     const header = visibleCols.map((c) => `"${c.label.replace(/"/g, '""')}"`).join(',')
-    const csvRows = rows.map((row) =>
+    const csvRows = exportRows.map((row) =>
       visibleCols
         .map((col) => {
           const val = row[col.key]
@@ -453,8 +475,12 @@ export const FormTableV2Page: React.FC = () => {
     link.click()
     document.body.removeChild(link)
     URL.revokeObjectURL(url)
-    toast.success('CSV exportado com sucesso')
-  }, [columns, rows, meta])
+    const filtered = exportRows.length !== rows.length
+    toast.success(filtered
+      ? `CSV exportado: ${exportRows.length} linha(s) filtrada(s) de ${rows.length} total`
+      : `CSV exportado com sucesso (${exportRows.length} linha(s))`
+    )
+  }, [columns, rows, meta, gridRef])
 
   // ============================================================================
   // Views

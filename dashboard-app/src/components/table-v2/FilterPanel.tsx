@@ -108,7 +108,7 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
           const inputCls = 'px-2.5 py-1.5 text-[13px] border border-gray-200 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 focus:bg-white transition-all placeholder:text-gray-400'
 
           return (
-            <div key={idx} className="flex items-center gap-2 flex-wrap">
+            <div key={`${filter.columnId}-${filter.operator}-${idx}`} className="flex items-center gap-2 flex-wrap">
               {/* Coluna */}
               <select
                 className="px-2.5 py-1.5 text-[13px] border border-gray-200 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 focus:bg-white transition-all min-w-[130px]"

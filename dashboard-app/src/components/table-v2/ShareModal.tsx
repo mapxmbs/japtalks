@@ -49,6 +49,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
   const [newLinkRole, setNewLinkRole] = useState<string>('viewer')
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [creatingLink, setCreatingLink] = useState(false)
+  // Tokens ficam apenas em memória (sessão atual) — o DB só armazena o hash.
+  // Após fechar o modal ou recarregar a página os tokens são perdidos por design (segurança).
+  const [sessionTokens, setSessionTokens] = useState<Map<string, string>>(new Map())
 
   // Access state
   const [accessList, setAccessList] = useState<TableAccessDTO[]>([])
@@ -100,6 +103,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
     setCreatingLink(true)
     try {
       const link = await tableV2Api.createShareLink(formId, newLinkRole)
+      // Guardar token em estado local (apenas desta sessão — DB só armazena hash)
+      if (link.token) {
+        setSessionTokens((prev) => new Map(prev).set(link.id, link.token!))
+      }
       const shareUrl = `${window.location.origin}/t/${link.token}`
       await navigator.clipboard.writeText(shareUrl)
       setCopiedId(link.id)
@@ -329,22 +336,30 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
                               Copiado!
                             </span>
                           ) : (
-                            isActive && (
-                              <button
-                                className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
-                                title="Copiar link"
-                                onClick={async () => {
-                                  if (link.token) {
-                                    const url = `${window.location.origin}/t/${link.token}`
+                            isActive && (() => {
+                              const sessionToken = sessionTokens.get(link.id)
+                              return sessionToken ? (
+                                <button
+                                  className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+                                  title="Copiar link"
+                                  onClick={async () => {
+                                    const url = `${window.location.origin}/t/${sessionToken}`
                                     await navigator.clipboard.writeText(url).catch(() => {})
-                                  }
-                                  setCopiedId(link.id)
-                                  setTimeout(() => setCopiedId(null), 2000)
-                                }}
-                              >
-                                <Copy className="w-4 h-4" />
-                              </button>
-                            )
+                                    setCopiedId(link.id)
+                                    setTimeout(() => setCopiedId(null), 2000)
+                                  }}
+                                >
+                                  <Copy className="w-4 h-4" />
+                                </button>
+                              ) : (
+                                <span
+                                  className="text-[10px] text-gray-400 italic px-2 py-1"
+                                  title="Token disponível apenas no momento da criação. Crie um novo link para compartilhar."
+                                >
+                                  Token expirado da sessão
+                                </span>
+                              )
+                            })())
                           )}
                           {isActive && (
                             <button

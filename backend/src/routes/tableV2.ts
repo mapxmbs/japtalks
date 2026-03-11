@@ -291,8 +291,16 @@ router.patch(
 
       const updateData: any = {};
 
+      const VALID_STATUSES = ['pending', 'approved', 'rejected', 'draft'];
+
       if (Object.keys(systemFields).length > 0) {
         if (systemFields['status']) {
+          if (!VALID_STATUSES.includes(systemFields['status'])) {
+            return res.status(400).json({
+              success: false,
+              message: `Status inválido. Valores permitidos: ${VALID_STATUSES.join(', ')}`,
+            });
+          }
           updateData.status = systemFields['status'];
           if (systemFields['status'] === 'approved') {
             updateData.isApproved = true;
@@ -306,6 +314,8 @@ router.patch(
             updateData.isApproved = false;
             updateData.approvedAt = null;
             updateData.approvedBy = null;
+            updateData.rejectedAt = null;
+            updateData.rejectedBy = null;
           }
         }
       }
@@ -347,6 +357,29 @@ router.patch(
           })),
           skipDuplicates: false,
         });
+      }
+
+      // Notificar submitter sobre mudança de status via tabela (aprovação/rejeição manual)
+      const newStatus = systemFields['status'];
+      if ((newStatus === 'approved' || newStatus === 'rejected') && submission.submittedBy) {
+        const editorIdForNotif = (req as TableAuthRequest).user?.id || null;
+        const editorNameForNotif = (req as TableAuthRequest).user?.name || (req as TableAuthRequest).user?.email || 'Usuário';
+        (async () => {
+          try {
+            const { NotificationService } = await import('../services/notificationService');
+            const form = await prisma.form.findUnique({ where: { id: formId }, select: { title: true } });
+            const formTitle = form?.title || 'Formulário';
+            await NotificationService.notifySubmitterOfDecision(
+              submission.submittedBy!,
+              editorNameForNotif,
+              formTitle,
+              rowId,
+              newStatus === 'approved'
+            );
+          } catch (e: any) {
+            logger.warn('Erro ao notificar submitter após edição de status via tabela (não crítico):', { error: e?.message });
+          }
+        })();
       }
 
       return res.json({ success: true, data: { id: updated.id } });
@@ -737,7 +770,9 @@ router.get(
         id: l.id,
         formId: l.formId,
         role: l.role,
-        token: l.token, // retornado para admins poderem copiar o link
+        // token NÃO é armazenado em texto plano no DB (apenas tokenHash).
+        // O token é retornado apenas uma vez na criação (POST). O frontend
+        // deve guardar o token em estado local durante a sessão.
         createdByName: l.creator.name,
         expiresAt: l.expiresAt?.toISOString() || null,
         revokedAt: l.revokedAt?.toISOString() || null,

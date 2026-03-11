@@ -146,6 +146,8 @@ export interface DataGridV2Handle {
   copySelection: () => void
   pasteSelection: () => void
   clearSelection: () => void
+  /** Retorna as linhas após aplicação de filtros, busca e ordenação (para Export CSV correto) */
+  getProcessedRows: () => TableRow[]
 }
 
 // ============================================================================
@@ -1363,7 +1365,8 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
     copySelection: handleCopy,
     pasteSelection: handlePaste,
     clearSelection: deleteSelection,
-  }), [handleCopy, handlePaste, deleteSelection])
+    getProcessedRows: () => processedRows,
+  }), [handleCopy, handlePaste, deleteSelection, processedRows])
 
   // Fill Handle
   const { fillRange, onFillStart, onFillMove, onFillEnd } = useGridFillHandle({

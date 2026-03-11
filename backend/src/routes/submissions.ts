@@ -16,7 +16,7 @@ const router = Router();
  * Retorna null se autorizado, ou uma mensagem de erro se não autorizado.
  */
 function validateApprover(
-  submission: { submittedBy: string; form: { createdBy: string; formSchema: any } | null },
+  submission: { submittedBy: string | null; form: { createdBy: string; formSchema: any } | null },
   userId: string
 ): string | null {
   const formSchema = submission.form?.formSchema as any;
@@ -33,7 +33,7 @@ function validateApprover(
     return 'Você não está na lista de aprovadores deste formulário';
   }
 
-  if (!workflow.allowSelfApproval && submission.submittedBy === userId) {
+  if (!workflow.allowSelfApproval && submission.submittedBy !== null && submission.submittedBy === userId) {
     return 'Autoavaliação não é permitida neste formulário';
   }
 
@@ -826,29 +826,46 @@ router.post('/:id/approve', validateParams(ParamsSchema), authenticateToken, val
     
     const userName = (req as any).user.name || (req as any).user.email || 'Usuário';
     const { processApprovalAction } = await import('../services/approvalService');
-    const result = await processApprovalAction(id, userId, userName, 'approved', comments);
 
-    const updateData: any = {
-      approvalHistory: result.updatedHistory as any,
-      comments,
-    };
+    // Envolve o processamento e a persistência em transação SERIALIZABLE
+    // para evitar race condition em workflows multi-aprovação simultâneos.
+    const { result, updatedSubmission } = await prisma.$transaction(async (tx) => {
+      // Re-lê a submissão dentro da transação (garante leitura consistente sob Serializable)
+      const freshSubmission = await tx.formSubmission.findUnique({
+        where: { id },
+        select: { status: true, approvalHistory: true, submittedBy: true },
+      });
 
-    if (result.finalStatus === 'approved') {
-      updateData.status = 'approved';
-      updateData.isApproved = true;
-      updateData.approvedBy = userId;
-      updateData.approvedAt = new Date();
-    }
-
-    const updatedSubmission = await prisma.formSubmission.update({
-      where: { id },
-      data: updateData,
-      include: {
-        form: { select: { id: true, title: true, description: true } },
-        submitter: { select: { id: true, name: true, email: true } },
-        approver: { select: { id: true, name: true, email: true } }
+      if (!freshSubmission || freshSubmission.status !== 'pending') {
+        throw new Error('Submissão já foi processada por outro aprovador');
       }
-    });
+
+      const txResult = await processApprovalAction(id, userId, userName, 'approved', comments);
+
+      const updateData: any = {
+        approvalHistory: txResult.updatedHistory as any,
+        comments,
+      };
+
+      if (txResult.finalStatus === 'approved') {
+        updateData.status = 'approved';
+        updateData.isApproved = true;
+        updateData.approvedBy = userId;
+        updateData.approvedAt = new Date();
+      }
+
+      const txUpdated = await tx.formSubmission.update({
+        where: { id },
+        data: updateData,
+        include: {
+          form: { select: { id: true, title: true, description: true } },
+          submitter: { select: { id: true, name: true, email: true } },
+          approver: { select: { id: true, name: true, email: true } }
+        }
+      });
+
+      return { result: txResult, updatedSubmission: txUpdated };
+    }, { isolationLevel: 'Serializable' });
     
     logger.info('Ação de aprovação registrada', {
       submissionId: id,
@@ -871,7 +888,7 @@ router.post('/:id/approve', validateParams(ParamsSchema), authenticateToken, val
             logger.error('Erro ao executar integrações de aprovação (não crítico):', e);
           });
 
-          if (workflow?.notifySubmitter !== false) {
+          if (workflow?.notifySubmitter !== false && existingSubmission.submittedBy) {
             await NotificationService.notifySubmitterOfDecision(
               existingSubmission.submittedBy, userName, formTitle, id, true
             );
@@ -944,29 +961,45 @@ router.post('/:id/reject', validateParams(ParamsSchema), authenticateToken, vali
     
     const userName = (req as any).user.name || (req as any).user.email || 'Usuário';
     const { processApprovalAction } = await import('../services/approvalService');
-    const result = await processApprovalAction(id, userId, userName, 'rejected', comments);
 
-    const updateData: any = {
-      approvalHistory: result.updatedHistory as any,
-      comments,
-    };
+    // Envolve o processamento e a persistência em transação SERIALIZABLE
+    // para evitar race condition em workflows multi-rejeição simultâneos.
+    const { result, updatedSubmission } = await prisma.$transaction(async (tx) => {
+      const freshSubmission = await tx.formSubmission.findUnique({
+        where: { id },
+        select: { status: true, approvalHistory: true, submittedBy: true },
+      });
 
-    if (result.finalStatus === 'rejected') {
-      updateData.status = 'rejected';
-      updateData.isApproved = false;
-      updateData.rejectedBy = userId;
-      updateData.rejectedAt = new Date();
-    }
-
-    const updatedSubmission = await prisma.formSubmission.update({
-      where: { id },
-      data: updateData,
-      include: {
-        form: { select: { id: true, title: true, description: true } },
-        submitter: { select: { id: true, name: true, email: true } },
-        rejector: { select: { id: true, name: true, email: true } }
+      if (!freshSubmission || freshSubmission.status !== 'pending') {
+        throw new Error('Submissão já foi processada por outro aprovador');
       }
-    });
+
+      const txResult = await processApprovalAction(id, userId, userName, 'rejected', comments);
+
+      const updateData: any = {
+        approvalHistory: txResult.updatedHistory as any,
+        comments,
+      };
+
+      if (txResult.finalStatus === 'rejected') {
+        updateData.status = 'rejected';
+        updateData.isApproved = false;
+        updateData.rejectedBy = userId;
+        updateData.rejectedAt = new Date();
+      }
+
+      const txUpdated = await tx.formSubmission.update({
+        where: { id },
+        data: updateData,
+        include: {
+          form: { select: { id: true, title: true, description: true } },
+          submitter: { select: { id: true, name: true, email: true } },
+          rejector: { select: { id: true, name: true, email: true } }
+        }
+      });
+
+      return { result: txResult, updatedSubmission: txUpdated };
+    }, { isolationLevel: 'Serializable' });
     
     logger.info('Ação de rejeição registrada', {
       submissionId: id,
@@ -989,7 +1022,7 @@ router.post('/:id/reject', validateParams(ParamsSchema), authenticateToken, vali
             logger.error('Erro ao executar integrações de rejeição (não crítico):', e);
           });
 
-          if (workflow?.notifySubmitter !== false) {
+          if (workflow?.notifySubmitter !== false && existingSubmission.submittedBy) {
             await NotificationService.notifySubmitterOfDecision(
               existingSubmission.submittedBy, userName, formTitle, id, false
             );
