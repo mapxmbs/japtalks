@@ -17,8 +17,9 @@ function getPresetDates(preset: PeriodPreset): { from: string; to: string } {
     return { from: d.toISOString().slice(0, 10), to: toDate };
   }
   if (preset === 'month') {
-    const d = new Date(today.getFullYear(), today.getMonth(), 1);
-    return { from: d.toISOString().slice(0, 10), to: toDate };
+    const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+    const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+    return { from: firstDay.toISOString().slice(0, 10), to: lastDay.toISOString().slice(0, 10) };
   }
   if (preset === '3m') {
     const d = new Date(today);
