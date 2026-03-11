@@ -95,21 +95,27 @@ interface FuelForCostCalc {
 
 function calcCostPerKm(entries: FuelForCostCalc[]): number | null {
   // Priority 1: Veloe costPerKm weighted by kmTraveled
-  const veloeEntries = entries.filter(
-    e => e.costPerKm != null && e.kmTraveled != null && Number(e.kmTraveled) > 0,
-  );
+  // Filtra entradas com costPerKm em range razoável (R$ 0.10 - R$ 50/km)
+  const veloeEntries = entries.filter(e => {
+    if (e.costPerKm == null || e.kmTraveled == null) return false;
+    const cpk = Number(e.costPerKm);
+    const km = Number(e.kmTraveled);
+    return cpk >= 0.10 && cpk <= 50 && km > 0 && km <= 5000; // km <= 5000 por viagem
+  });
   if (veloeEntries.length >= 3) {
     const totalKm = veloeEntries.reduce((s, e) => s + Number(e.kmTraveled), 0);
     const totalCost = veloeEntries.reduce(
       (s, e) => s + Number(e.costPerKm) * Number(e.kmTraveled),
       0,
     );
-    return totalKm > 0 ? totalCost / totalKm : null;
+    const result = totalKm > 0 ? totalCost / totalKm : null;
+    // Sanidade final: resultado deve estar entre R$ 0.10 e R$ 50/km
+    if (result !== null && result >= 0.10 && result <= 50) return result;
   }
 
-  // Priority 2: Odometer delta
+  // Priority 2: Odometer delta (mais confiável quando dados Veloe são inconsistentes)
   const withOdometer = entries
-    .filter(e => e.odometerKm != null)
+    .filter(e => e.odometerKm != null && Number(e.odometerKm) > 0)
     .map(e => ({ km: Number(e.odometerKm), amount: Number(e.amount) }))
     .sort((a, b) => a.km - b.km);
 
@@ -123,7 +129,9 @@ function calcCostPerKm(entries: FuelForCostCalc[]): number | null {
   if (totalKm <= 0) return null;
 
   const relevantCost = withOdometer.slice(1).reduce((s, e) => s + e.amount, 0);
-  return relevantCost / totalKm;
+  const result = relevantCost / totalKm;
+  // Sanidade: resultado entre R$ 0.10 e R$ 50/km
+  return result >= 0.10 && result <= 50 ? result : null;
 }
 
 export class ReportsService {
