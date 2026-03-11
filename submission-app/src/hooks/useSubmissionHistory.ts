@@ -5,7 +5,7 @@
  * Cache: localStorage para persistência de filtros
  */
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { FormSubmission } from '../types/form'
 import { submissionHistoryApi, SubmissionFilters, PaginationParams } from '../services/submissionHistoryApi'
 import { useSubmissionCache } from './useSubmissionCache'
@@ -53,7 +53,7 @@ interface UseSubmissionHistoryActions {
   // Ações de dados
   fetchSubmissions: () => Promise<void>
   refreshSubmissions: () => Promise<void>
-  loadMore: () => Promise<void>
+  loadMore: () => void
   fetchStats: () => Promise<void>
   
   // Ações de filtros

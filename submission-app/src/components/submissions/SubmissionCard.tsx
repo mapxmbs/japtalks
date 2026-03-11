@@ -50,6 +50,14 @@ const statusConfig = {
     bgColor: 'bg-danger-50',
     textColor: 'text-danger-700',
     borderColor: 'border-danger-200'
+  },
+  draft: {
+    label: 'Rascunho',
+    icon: Clock,
+    color: '#6b7280',
+    bgColor: 'bg-gray-50',
+    textColor: 'text-gray-600',
+    borderColor: 'border-gray-200'
   }
 }
 
@@ -76,7 +84,7 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
     })
   }
 
-  const status = statusConfig[submission.status] || statusConfig.pending
+  const status = (statusConfig as Record<string, typeof statusConfig.pending>)[submission.status] || statusConfig.pending
   const StatusIcon = status.icon
 
   const getStatusActions = () => {
