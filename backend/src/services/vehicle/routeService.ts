@@ -377,8 +377,17 @@ export class RouteService {
 
     const orderChanged = osrmIds.join(',') !== finalIds.join(',');
     if (orderChanged) {
-      // Rebuild legs as nulls — we don't have OSRM data for the new order
-      legs = [];
+      // Re-run OSRM with the new stop order to get accurate legs data
+      try {
+        const reoptimized = await RouteService.optimizeWithOsrm(
+          orderedStops.map((s, i) => ({ id: String(i), lat: s.lat, lng: s.lng }))
+        );
+        // We only want the legs (travel times in sequence), not the reordering
+        legs = reoptimized.legs;
+      } catch {
+        // Fallback: no leg data — ETAs will use only serviceTimeMin
+        legs = [];
+      }
     }
 
     // ── Step 4: Calculate chained ETAs ────────────────────────────────────────
