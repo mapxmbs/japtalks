@@ -341,13 +341,7 @@ async function runVeloeSyncCron() {
 
     const { VeloeIntegration } = await import('./services/vehicle/veloeIntegration');
 
-    // 1) Import de veículos (auto-cadastra novos da Veloe ANTES do sync de abastecimentos)
-    const importResult = await VeloeIntegration.importVehiclesFromVeloe();
-    if (importResult.status === 'success' && (importResult.linked > 0 || importResult.created > 0)) {
-      logger.info(`veloeSyncCron: veículos — ${importResult.linked} vinculados, ${importResult.created} cadastrados`);
-    }
-
-    // 2) Sync abastecimentos (últimos 7 dias — janela curta para atualizações frequentes)
+    // 1) Sync abastecimentos (últimos 7 dias — janela curta para atualizações frequentes)
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
     const syncResult = await VeloeIntegration.syncFuelEntries({ fromDate: sevenDaysAgo });

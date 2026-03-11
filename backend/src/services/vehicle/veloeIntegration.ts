@@ -156,7 +156,7 @@ export class VeloeIntegration {
           const resp = await axios.post(
             `${baseUrl}/v1/supply-history-anp/contract/${contract}`,
             body,
-            { headers, timeout: 30_000 },
+            { headers, timeout: 60_000 },
           );
 
           const records: VeloeSupplyRecord[] = resp.data?.body ?? [];

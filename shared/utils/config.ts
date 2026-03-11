@@ -342,6 +342,7 @@ export const apiUrl = {
     veloeConfigured: () => apiUrl.build('/fuel-entries/veloe/configured'),
     veloeSync: () => apiUrl.build('/fuel-entries/veloe/sync'),
     veloeCardsSummary: () => apiUrl.build('/fuel-entries/veloe/cards-summary'),
+    veloeImportVehicles: () => apiUrl.build('/fuel-entries/veloe/import-vehicles'),
   },
   vehicleLocations: {
     latest: () => apiUrl.build('/vehicle-locations/latest'),

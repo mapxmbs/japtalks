@@ -46,7 +46,9 @@ export const FleetGrid: React.FC<FleetGridProps> = ({
       );
     }
 
-    if (statusFilter !== 'all') {
+    if (statusFilter === 'pending') {
+      filtered = filtered.filter((v) => v.year === 0 || v.brand === 'A definir');
+    } else if (statusFilter !== 'all') {
       filtered = filtered.filter((v) => v.status === statusFilter);
     }
 

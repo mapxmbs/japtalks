@@ -1044,6 +1044,16 @@ export const vehicleApi = {
     }
   },
 
+  async veloeImportVehicles(): Promise<{ linked: number; created: number; message: string }> {
+    const res = await fetch(apiUrl.fuelEntries.veloeImportVehicles(), {
+      method: 'POST',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+    });
+    const json = await res.json();
+    if (!json.success) throw new Error(json.message || 'Erro ao importar veículos da Veloe');
+    return json.data;
+  },
+
   async syncVeloe(): Promise<{ synced: number; skipped: number; status: string }> {
     const res = await fetch(apiUrl.fuelEntries.veloeSync(), {
       method: 'POST',

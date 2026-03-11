@@ -6,7 +6,7 @@ import { VehicleForm } from '@/components/vehicles/VehicleForm';
 import { MaintenanceForm } from '@/components/vehicles/MaintenanceForm';
 import { Button } from '@/components/ui/Button';
 import { ImportWizard } from '@/components/import/ImportWizard';
-import { Plus, Search, FileSpreadsheet } from 'lucide-react';
+import { Plus, Search, FileSpreadsheet, Download } from 'lucide-react';
 import { GroupSelector } from '@/components/ui/GroupSelector';
 import { Vehicle, Maintenance, VehicleFormData, MaintenanceFormData } from '@/types/vehicle';
 import toast from 'react-hot-toast';
@@ -38,6 +38,7 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
   const [isMaintenanceFormOpen, setIsMaintenanceFormOpen] = useState(false);
   const [maintenanceFormVehicleId, setMaintenanceFormVehicleId] = useState<string | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isVeloeImporting, setIsVeloeImporting] = useState(false);
 
   // Debounce: atualiza debouncedSearch 400ms após o usuário parar de digitar
   useEffect(() => {
@@ -183,6 +184,26 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
     return newMaintenance;
   };
 
+  const handleVeloeImport = async () => {
+    setIsVeloeImporting(true);
+    try {
+      const result = await vehicleApi.veloeImportVehicles();
+      const parts: string[] = [];
+      if (result.linked > 0) parts.push(`${result.linked} vinculado${result.linked !== 1 ? 's' : ''}`);
+      if (result.created > 0) parts.push(`${result.created} cadastrado${result.created !== 1 ? 's' : ''}`);
+      if (parts.length > 0) {
+        toast.success(`Veloe: ${parts.join(', ')}`);
+        loadData();
+      } else {
+        toast.success('Nenhum veículo novo encontrado na Veloe');
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'Erro ao importar da Veloe');
+    } finally {
+      setIsVeloeImporting(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-24">
@@ -227,7 +248,11 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
             <option value="active">Ativos</option>
             <option value="maintenance">Em Manutenção</option>
             <option value="inactive">Inativos</option>
+            <option value="pending">Dados pendentes</option>
           </select>
+          <Button variant="outline" icon={Download} onClick={handleVeloeImport} disabled={isVeloeImporting}>
+            {isVeloeImporting ? 'Importando...' : 'Importar Veloe'}
+          </Button>
           <Button variant="outline" icon={FileSpreadsheet} onClick={() => setIsImportOpen(true)}>
             Importar planilha
           </Button>

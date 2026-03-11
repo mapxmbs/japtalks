@@ -57,11 +57,12 @@ export const VehicleList: React.FC<VehicleListProps> = ({
                     </h3>
                     {getStatusBadge(vehicle.status)}
                     {vehicle.year === 0 || vehicle.brand === 'A definir' ? (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-yellow-100 text-yellow-700">
-                        Dados pendentes
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-50 text-amber-600 border border-amber-200">
+                        <span className="w-1.5 h-1.5 bg-amber-400 rounded-full" />
+                        Pendente
                       </span>
                     ) : vehicle.veloeLinkedAt ? (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-orange-100 text-orange-700">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-orange-50 text-orange-600 border border-orange-200">
                         Veloe
                       </span>
                     ) : null}
