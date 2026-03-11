@@ -72,6 +72,9 @@ const AIRoutePreviewSchema = z.object({
     serviceTimeMin: z.number().int().min(1).optional(),
     notes: z.string().optional(),
   })).min(1),
+  originAddress: z.string().min(1).optional(),
+  originLat: z.number().optional(),
+  originLng: z.number().optional(),
 });
 
 // ─── PUBLIC route (no auth required) ─────────────────────────────────────────
@@ -149,7 +152,7 @@ router.post('/ai-preview', requirePermission('vehicle.routes.manage'), async (re
       return res.status(400).json({ success: false, message: 'Dados inválidos', errors: parsed.error.flatten() });
     }
 
-    const { vehicleId, driverId, plannedDate, stops } = parsed.data;
+    const { vehicleId, driverId, plannedDate, stops, originAddress, originLat, originLng } = parsed.data;
 
     const request: import('../services/vehicle/routeService').AIRoutePreviewRequest = {
       plannedDate,
@@ -168,6 +171,9 @@ router.post('/ai-preview', requirePermission('vehicle.routes.manage'), async (re
     };
     if (vehicleId !== undefined) request.vehicleId = vehicleId;
     if (driverId !== undefined) request.driverId = driverId;
+    if (originAddress !== undefined) request.originAddress = originAddress;
+    if (originLat !== undefined) request.originLat = originLat;
+    if (originLng !== undefined) request.originLng = originLng;
 
     const result = await RouteService.aiPlanRoute(request);
     return res.json({ success: true, data: result });

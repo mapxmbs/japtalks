@@ -83,6 +83,12 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
 
+  // Origin (departure address)
+  const [originAddress, setOriginAddress] = useState('');
+  const [originLat, setOriginLat] = useState<number | undefined>();
+  const [originLng, setOriginLng] = useState<number | undefined>();
+  const [geocodingOrigin, setGeocodingOrigin] = useState(false);
+
   // Step 2 fields
   const [stops, setStops] = useState<WizardStop[]>([
     { id: crypto.randomUUID(), clientName: '', address: '', priority: false, serviceTimeMin: 10 },
@@ -143,6 +149,26 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
     }
   };
 
+  const geocodeOrigin = async () => {
+    if (!originAddress.trim()) return;
+    setGeocodingOrigin(true);
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(originAddress)}&format=json&limit=1&countrycodes=br`;
+      const res = await fetch(url, { headers: { 'User-Agent': 'japfleet/1.0' } });
+      if (res.ok) {
+        const data = (await res.json()) as Array<{ lat: string; lon: string }>;
+        if (data.length > 0 && data[0]) {
+          setOriginLat(parseFloat(data[0].lat));
+          setOriginLng(parseFloat(data[0].lon));
+        }
+      }
+    } catch {
+      // silently fail
+    } finally {
+      setGeocodingOrigin(false);
+    }
+  };
+
   const handleCalculate = async () => {
     setIsCalculating(true);
     setCalcError(null);
@@ -159,6 +185,10 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
           priority: s.priority,
           serviceTimeMin: s.serviceTimeMin,
         })),
+        ...(originAddress.trim() ? {
+          originAddress: originAddress.trim(),
+          ...(originLat !== undefined && originLng !== undefined ? { originLat, originLng } : {}),
+        } : {}),
       };
       const result = await routesApi.aiPreview(payload);
       setPreview(result);
@@ -332,6 +362,31 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
                   className={inputClass}
                 />
               </div>
+
+              <div>
+                <label className={labelClass}>Endereço de partida (opcional)</label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={originAddress}
+                    onChange={(e) => { setOriginAddress(e.target.value); setOriginLat(undefined); setOriginLng(undefined); }}
+                    onBlur={geocodeOrigin}
+                    placeholder="Ex: Av. Darcy Vargas, 654 - Chapada, Manaus"
+                    className={inputClass}
+                  />
+                  {geocodingOrigin && (
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                      <Loader2 className="w-4 h-4 text-blue-500 animate-spin" />
+                    </div>
+                  )}
+                  {originLat !== undefined && !geocodingOrigin && (
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                      <MapPin className="w-4 h-4 text-green-500" />
+                    </div>
+                  )}
+                </div>
+                <p className="text-xs text-gray-400 mt-1">O tempo de viagem até a primeira parada será incluído no ETA.</p>
+              </div>
             </>
           )}
 
@@ -447,7 +502,12 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
           {/* ─── STEP 3 ─── */}
           {step === 3 && preview && previewRoute && (
             <>
-              <RouteMapView route={previewRoute} height="260px" geometry={preview.routeGeometry} />
+              <RouteMapView
+                route={previewRoute}
+                height="260px"
+                geometry={preview.routeGeometry}
+                origin={preview.origin ? { lat: preview.origin.lat, lng: preview.origin.lng, address: preview.origin.address } : undefined}
+              />
 
               {/* Totals */}
               <div className="grid grid-cols-2 gap-3">
@@ -470,6 +530,17 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
               {/* Stops list */}
               <div className="space-y-2">
                 <h3 className="text-sm font-semibold text-gray-700">Ordem otimizada</h3>
+                {preview.origin && (
+                  <div className="flex items-start gap-3 border border-green-200 rounded-xl px-4 py-3 bg-green-50">
+                    <div className="w-7 h-7 rounded-full bg-green-600 flex items-center justify-center text-white text-xs font-bold shrink-0 mt-0.5">
+                      P
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <span className="text-sm font-medium text-green-800">Partida</span>
+                      <div className="text-xs text-green-700 mt-0.5 truncate">{preview.origin.address}</div>
+                    </div>
+                  </div>
+                )}
                 {preview.stops.map((s) => (
                   <div
                     key={s.sequence}

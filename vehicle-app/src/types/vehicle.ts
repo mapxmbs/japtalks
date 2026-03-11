@@ -553,6 +553,9 @@ export interface AIRoutePreviewRequest {
     serviceTimeMin?: number
     notes?: string
   }[]
+  originAddress?: string
+  originLat?: number
+  originLng?: number
 }
 
 export interface AIRoutePreviewResult {
@@ -560,6 +563,7 @@ export interface AIRoutePreviewResult {
   totalDistanceKm: number
   totalDurationMin: number
   routeGeometry: [number, number][]
+  origin?: { address: string; lat: number; lng: number }
 }
 
 export interface AIRoutePreviewStop {

@@ -81,20 +81,42 @@ function FitBounds({ positions }: { positions: [number, number][] }) {
   return null;
 }
 
+const createOriginIcon = () =>
+  L.divIcon({
+    className: '',
+    html: `<div style="
+      width:28px;height:28px;
+      background:#16a34a;
+      border:2px solid white;
+      border-radius:50%;
+      display:flex;align-items:center;justify-content:center;
+      box-shadow:0 2px 6px rgba(0,0,0,0.35);
+      color:white;font-size:10px;font-weight:700;font-family:sans-serif;
+    ">P</div>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+    popupAnchor: [0, -14],
+  });
+
 interface RouteMapViewProps {
   route: Route;
   vehiclePosition?: RouteVehiclePosition | null;
   onStopClick?: (stop: RouteStop) => void;
   height?: string;
   geometry?: [number, number][];
+  origin?: { lat: number; lng: number; address?: string };
 }
 
-export function RouteMapView({ route, vehiclePosition, onStopClick, height = '380px', geometry }: RouteMapViewProps) {
+export function RouteMapView({ route, vehiclePosition, onStopClick, height = '380px', geometry, origin }: RouteMapViewProps) {
   const stopsWithCoords = route.stops.filter(
     (s) => s.lat !== null && s.lat !== undefined && s.lng !== null && s.lng !== undefined
   );
 
   const positions: [number, number][] = stopsWithCoords.map((s) => [s.lat as number, s.lng as number]);
+
+  if (origin) {
+    positions.unshift([origin.lat, origin.lng]);
+  }
 
   if (vehiclePosition) {
     positions.push([vehiclePosition.lat, vehiclePosition.lng]);
@@ -187,6 +209,22 @@ export function RouteMapView({ route, vehiclePosition, onStopClick, height = '38
             </Popup>
           </Marker>
         ))}
+
+        {origin && (
+          <Marker
+            position={[origin.lat, origin.lng]}
+            icon={createOriginIcon()}
+          >
+            <Popup>
+              <div style={{ fontSize: 12 }}>
+                <div style={{ fontWeight: 600 }}>Ponto de partida</div>
+                {origin.address && (
+                  <div style={{ color: '#6b7280', marginTop: 2 }}>{origin.address}</div>
+                )}
+              </div>
+            </Popup>
+          </Marker>
+        )}
 
         {vehiclePosition && (
           <Marker

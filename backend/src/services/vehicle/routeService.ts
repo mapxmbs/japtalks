@@ -19,6 +19,9 @@ export interface AIRoutePreviewRequest {
   driverId?: string;
   plannedDate: string; // ISO with time (startTime)
   stops: AIRoutePreviewRequestStop[];
+  originAddress?: string;
+  originLat?: number;
+  originLng?: number;
 }
 
 export interface AIRoutePreviewStop {
@@ -41,6 +44,7 @@ export interface AIRoutePreviewResult {
   totalDistanceKm: number;
   totalDurationMin: number;
   routeGeometry: [number, number][];
+  origin?: { address: string; lat: number; lng: number };
 }
 
 interface StopCoords {
@@ -428,6 +432,29 @@ export class RouteService {
       return { stops: [], totalDistanceKm: 0, totalDurationMin: 0, routeGeometry: [] };
     }
 
+    // ── Step 1b: Resolve origin coordinates (if provided) ─────────────────────
+    let originCoords: { address: string; lat: number; lng: number } | undefined;
+    if (request.originAddress) {
+      let oLat = request.originLat;
+      let oLng = request.originLng;
+
+      if (oLat === undefined || oLng === undefined) {
+        let coords = await viaCepGeocode(request.originAddress);
+        if (!coords) coords = await cepGeocode(request.originAddress);
+        if (!coords) coords = await structuredGeocode(request.originAddress);
+        if (!coords) coords = await forwardGeocode(request.originAddress);
+        if (!coords) {
+          const simplified = request.originAddress.replace(/^[^,]+,\s*(?=(?:Av\.|Rua|R\.|Travessa|Tv\.|Alameda|Al\.|Estrada|Est\.|Rod\.|Rodovia|Praça|Pç\.|Beco|Via\s))/i, '');
+          if (simplified !== request.originAddress) coords = await forwardGeocode(simplified);
+        }
+        if (coords) { oLat = coords.lat; oLng = coords.lng; }
+      }
+
+      if (oLat !== undefined && oLng !== undefined) {
+        originCoords = { address: request.originAddress, lat: oLat, lng: oLng };
+      }
+    }
+
     // ── Step 2: Order stops via nearest-neighbor TSP (no external API) ────────
     const nnOrder = nearestNeighborOrder(resolved.map((s) => ({ lat: s.lat, lng: s.lng })));
     let orderedStops: ResolvedStop[] = nnOrder
@@ -501,7 +528,11 @@ export class RouteService {
     }
 
     // ── Step 3b: Get route legs + geometry via OSRM /route for the final order ─
-    const osrmResult = await getOsrmRoute(orderedStops.map((s) => ({ lat: s.lat, lng: s.lng })));
+    // Include origin as the first waypoint when available
+    const osrmWaypoints = originCoords
+      ? [originCoords, ...orderedStops.map((s) => ({ lat: s.lat, lng: s.lng }))]
+      : orderedStops.map((s) => ({ lat: s.lat, lng: s.lng }));
+    const osrmResult = await getOsrmRoute(osrmWaypoints);
     legs = osrmResult.legs;
     routeGeometry = osrmResult.geometry;
 
@@ -510,16 +541,30 @@ export class RouteService {
     const etaTimes: Date[] = [];
 
     for (let i = 0; i < orderedStops.length; i++) {
-      if (i === 0) {
-        // First stop: arrival = startTime (no travel before it)
-        etaTimes.push(new Date(startTime.getTime()));
+      if (originCoords) {
+        // With origin: legs[0] = origin→stop[0], legs[i] = stop[i-1]→stop[i]
+        const leg = legs[i];
+        if (i === 0) {
+          const durationMs = (leg?.durationMin ?? 0) * 60000;
+          etaTimes.push(new Date(startTime.getTime() + durationMs));
+        } else {
+          const durationMs = (leg?.durationMin ?? 0) * 60000;
+          const prevStop = orderedStops[i - 1]!;
+          const serviceMs = prevStop.serviceTimeMin * 60000;
+          etaTimes.push(new Date(etaTimes[i - 1]!.getTime() + serviceMs + durationMs));
+        }
       } else {
-        // legs[i-1] is the travel from stop i-1 to stop i
-        const leg = legs[i - 1];
-        const durationMs = (leg?.durationMin ?? 0) * 60000;
-        const prevStop = orderedStops[i - 1]!;
-        const serviceMs = prevStop.serviceTimeMin * 60000;
-        etaTimes.push(new Date(etaTimes[i - 1]!.getTime() + serviceMs + durationMs));
+        if (i === 0) {
+          // First stop: arrival = startTime (no travel before it)
+          etaTimes.push(new Date(startTime.getTime()));
+        } else {
+          // legs[i-1] is the travel from stop i-1 to stop i
+          const leg = legs[i - 1];
+          const durationMs = (leg?.durationMin ?? 0) * 60000;
+          const prevStop = orderedStops[i - 1]!;
+          const serviceMs = prevStop.serviceTimeMin * 60000;
+          etaTimes.push(new Date(etaTimes[i - 1]!.getTime() + serviceMs + durationMs));
+        }
       }
     }
 
@@ -528,8 +573,10 @@ export class RouteService {
     let totalDurationMin = 0;
 
     const resultStops: AIRoutePreviewStop[] = orderedStops.map((stop, i) => {
-      // legs[i-1] is the travel segment arriving at stop i (from stop i-1)
-      const leg = i === 0 ? undefined : legs[i - 1];
+      // With origin: legs[0]=origin→stop0, legs[i]=stop[i-1]→stop[i]
+      // Without origin: legs[i-1]=stop[i-1]→stop[i]
+      const legIdx = originCoords ? i : i - 1;
+      const leg = i === 0 && !originCoords ? undefined : legs[legIdx];
       const distKm = leg?.distanceKm ?? null;
       const durMin = leg?.durationMin ?? null;
 
@@ -548,8 +595,8 @@ export class RouteService {
         priority: stop.priority,
         serviceTimeMin: stop.serviceTimeMin,
         plannedArrival: etaTimes[i]!.toISOString(),
-        distanceFromPrevKm: i === 0 ? null : distKm,
-        durationFromPrevMin: i === 0 ? null : durMin,
+        distanceFromPrevKm: (i === 0 && !originCoords) ? null : distKm,
+        durationFromPrevMin: (i === 0 && !originCoords) ? null : durMin,
         googleMapsUrl,
         wazeUrl,
       };
@@ -561,11 +608,13 @@ export class RouteService {
     const totalServiceMin = orderedStops.reduce((acc, s) => acc + s.serviceTimeMin, 0);
     totalDurationMin += totalServiceMin;
 
-    return {
+    const result: AIRoutePreviewResult = {
       stops: resultStops,
       totalDistanceKm: Math.round(totalDistanceKm * 100) / 100,
       totalDurationMin,
       routeGeometry,
     };
+    if (originCoords) result.origin = originCoords;
+    return result;
   }
 }

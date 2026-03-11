@@ -56,7 +56,7 @@ export async function structuredGeocode(address: string): Promise<{ lat: number;
   let streetPart = address
     .replace(/^[^,]+,\s*(?=(?:Av\.|Rua|R\.|Travessa|Tv\.|Alameda|Al\.|Estrada|Est\.|Rod\.|Rodovia|Praça|Pç\.|Beco))/i, '')
     .split(/\s*-\s*/)[0]
-    ?.split(',').slice(0, 2).join(',')
+    ?.split(',').slice(0, 2).join(' ')
     .trim();
 
   if (!streetPart) return null;
