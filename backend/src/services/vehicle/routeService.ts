@@ -383,25 +383,20 @@ export class RouteService {
       let lng = stop.lng;
 
       if (lat === undefined || lng === undefined) {
-        // Attempt 1: ViaCEP → Nominatim (official Correios street name + number → most precise)
-        let coords = await viaCepGeocode(stop.address);
+        let coords: { lat: number; lng: number } | null = null;
 
-        // Attempt 2: CEP → Nominatim postalcode query
-        if (!coords) {
-          coords = await cepGeocode(stop.address);
-        }
-
-        // Attempt 3: structured Nominatim query (city + state + parsed street)
-        if (!coords) {
-          coords = await structuredGeocode(stop.address);
-        }
-
-        // Attempt 4: full address as free text
-        if (!coords) {
+        // When Google Maps API key is available, use it first (building-level precision)
+        if (process.env['GOOGLE_MAPS_API_KEY']) {
           coords = await forwardGeocode(stop.address);
         }
 
-        // Attempt 5: strip prefix before known street indicators (e.g. "Pq, Av." → "Av.")
+        // Fallback chain: ViaCEP+Nominatim → CEP postalcode → structured → free-text
+        if (!coords) coords = await viaCepGeocode(stop.address);
+        if (!coords) coords = await cepGeocode(stop.address);
+        if (!coords) coords = await structuredGeocode(stop.address);
+        if (!coords) coords = await forwardGeocode(stop.address);
+
+        // Last resort: strip leading label prefix (e.g. "Pq, Av." → "Av.")
         if (!coords) {
           const simplified = stop.address.replace(/^[^,]+,\s*(?=(?:Av\.|Rua|R\.|Travessa|Tv\.|Alameda|Al\.|Estrada|Est\.|Rod\.|Rodovia|Praça|Pç\.|Beco|Via\s))/i, '');
           if (simplified !== stop.address) {
@@ -439,7 +434,11 @@ export class RouteService {
       let oLng = request.originLng;
 
       if (oLat === undefined || oLng === undefined) {
-        let coords = await viaCepGeocode(request.originAddress);
+        let coords: { lat: number; lng: number } | null = null;
+        if (process.env['GOOGLE_MAPS_API_KEY']) {
+          coords = await forwardGeocode(request.originAddress);
+        }
+        if (!coords) coords = await viaCepGeocode(request.originAddress);
         if (!coords) coords = await cepGeocode(request.originAddress);
         if (!coords) coords = await structuredGeocode(request.originAddress);
         if (!coords) coords = await forwardGeocode(request.originAddress);
