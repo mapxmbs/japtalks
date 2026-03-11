@@ -34,6 +34,8 @@ import type {
   RouteNavigationData,
   RouteShareData,
   RouteVehiclePosition,
+  AIRoutePreviewRequest,
+  AIRoutePreviewResult,
   Tyre,
   TyreRotation,
   TyreFormData,
@@ -2405,6 +2407,17 @@ export const routesApi = {
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.message || 'Erro ao buscar posição');
     return json.data as RouteVehiclePosition | null;
+  },
+
+  async aiPreview(data: AIRoutePreviewRequest): Promise<AIRoutePreviewResult> {
+    const res = await fetch(apiUrl.build('/api/routes/ai-preview'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify(data),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'Erro ao gerar preview de rota com IA');
+    return json.data as AIRoutePreviewResult;
   },
 };
 
