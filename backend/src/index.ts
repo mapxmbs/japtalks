@@ -332,6 +332,43 @@ async function runChecklistCron() {
   }
 }
 
+// ── Cron: sync automático Veloe (roda a cada 6h) ────────────────────────────
+const VELOE_SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6h
+async function runVeloeSyncCron() {
+  try {
+    const { VeloeTokenManager } = await import('./services/vehicle/veloeTokenManager');
+    if (!VeloeTokenManager.isConfigured()) return; // pula se não tiver credenciais
+
+    const { VeloeIntegration } = await import('./services/vehicle/veloeIntegration');
+
+    // Sync abastecimentos (últimos 7 dias por padrão no cron — janela curta para atualizações frequentes)
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const syncResult = await VeloeIntegration.syncFuelEntries({ fromDate: sevenDaysAgo });
+    logger.info(`veloeSyncCron: sync concluído — ${syncResult.synced} novos, ${syncResult.skipped} ignorados`);
+
+    // Backfill registros antigos sem effectiveAverage
+    const backfill = await VeloeIntegration.backfillConsumptionData();
+    if (backfill.updated > 0) {
+      logger.info(`veloeSyncCron: backfill — ${backfill.updated} registros atualizados`);
+    }
+
+    // Atualizar status dos cartões
+    const cardResult = await VeloeIntegration.getCardStatus();
+    if (cardResult.status === 'success') {
+      logger.info(`veloeSyncCron: status dos cartões atualizado`);
+    }
+
+    // Gerar alertas de combustível se houve novos registros
+    if (syncResult.synced > 0) {
+      const { AlertService } = await import('./services/vehicle/alertService');
+      await AlertService.generateFuelAlerts().catch(() => {});
+    }
+  } catch (err) {
+    logger.warn('veloeSyncCron: erro ao sincronizar Veloe:', err);
+  }
+}
+
 // Inicializar servidor
 async function startServer() {
   try {
@@ -351,6 +388,12 @@ async function startServer() {
     setInterval(runChecklistCron, CHECKLIST_CRON_INTERVAL_MS);
     runChecklistCron().catch(() => {}); // primeira execução ao iniciar
     logger.info('⏰ Cron de checklist iniciado (intervalo: 6h)');
+
+    // Iniciar cron de sync Veloe
+    setInterval(runVeloeSyncCron, VELOE_SYNC_INTERVAL_MS);
+    // Aguarda 30s para o primeiro sync (dá tempo do servidor estabilizar)
+    setTimeout(() => runVeloeSyncCron().catch(() => {}), 30_000);
+    logger.info('⏰ Cron de sync Veloe iniciado (intervalo: 6h)');
 
     // Iniciar servidor
     const FRONTEND_URL = process.env['FRONTEND_URL'] || 'http://localhost:3000';
