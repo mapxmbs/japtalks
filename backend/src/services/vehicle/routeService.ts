@@ -261,7 +261,16 @@ export class RouteService {
       let lng = stop.lng;
 
       if (lat === undefined || lng === undefined) {
-        const coords = await forwardGeocode(stop.address);
+        let coords = await forwardGeocode(stop.address);
+
+        // Retry with simplified address: strip prefixes before known street indicators (e.g. "Pq, Av." → "Av.")
+        if (!coords) {
+          const simplified = stop.address.replace(/^[^,]+,\s*(?=(?:Av\.|Rua|R\.|Travessa|Tv\.|Alameda|Al\.|Estrada|Est\.|Rod\.|Rodovia|Praça|Pç\.|Beco|Via\s))/i, '');
+          if (simplified !== stop.address) {
+            coords = await forwardGeocode(simplified);
+          }
+        }
+
         if (coords) {
           lat = coords.lat;
           lng = coords.lng;
