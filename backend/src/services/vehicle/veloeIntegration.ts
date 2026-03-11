@@ -71,6 +71,22 @@ function toDecimalSafe(v: number | string | undefined | null): string | undefine
   return s;
 }
 
+export function normalizeVeloeBalance(value: unknown): string {
+  if (typeof value === 'string') {
+    return value.replace(/\./g, '').replace(',', '.');
+  }
+
+  if (typeof value === 'number') {
+    return String(value);
+  }
+
+  if (value === null || value === undefined) {
+    return '0';
+  }
+
+  return String(value);
+}
+
 // ─── Integração principal ─────────────────────────────────────────────────────
 
 export class VeloeIntegration {
@@ -332,11 +348,9 @@ export class VeloeIntegration {
       for (const card of cards) {
         if (!card.cardNumber || !card.licensePlate) continue;
         const cardNum = String(card.cardNumber);
-        const rawBalance = balances[cardNum] ?? card.balance ?? 0;
-        // Balance pode vir em formato BR ("2.029,51") — normaliza para decimal
-        const balanceStr = typeof rawBalance === 'string'
-          ? rawBalance.replace(/\./g, '').replace(',', '.')
-          : String(rawBalance);
+        // A API pode retornar saldo como string BR em alguns cenários.
+        const rawBalance: unknown = balances[cardNum] ?? card.balance ?? 0;
+        const balanceStr = normalizeVeloeBalance(rawBalance);
         await prisma.vehicle.updateMany({
           where: { plate: { equals: card.licensePlate, mode: 'insensitive' } },
           data: {

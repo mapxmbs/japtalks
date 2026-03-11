@@ -187,47 +187,12 @@ router.get('/veloe/configured', requirePermission('vehicle.fuel.view'), (_req: R
   });
 });
 
-/**
- * POST /api/fuel/veloe/cards/:cardNumber/lock
- * Bloqueia um cartão imediatamente.
- * Body: { branch: string (CNPJ), base: string }
- */
-router.post('/veloe/cards/:cardNumber/lock', requirePermission('vehicle.fuel.edit'), async (req: Request, res: Response) => {
-  try {
-    const cardNumber = req.params['cardNumber'] as string;
-    const { branch, base } = req.body ?? {};
-
-    if (!branch || !base) {
-      return res.status(400).json({ success: false, message: 'branch (CNPJ) e base são obrigatórios' });
-    }
-
-    const result = await VeloeIntegration.lockUnlockCard({ cardNumber, branch, base, operation: 'B' });
-    return res.json({ success: result.success, data: result });
-  } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message || 'Erro ao bloquear cartão' });
-  }
-});
-
-/**
- * POST /api/fuel/veloe/cards/:cardNumber/unlock
- * Desbloqueia um cartão imediatamente.
- * Body: { branch: string (CNPJ), base: string }
- */
-router.post('/veloe/cards/:cardNumber/unlock', requirePermission('vehicle.fuel.edit'), async (req: Request, res: Response) => {
-  try {
-    const cardNumber = req.params['cardNumber'] as string;
-    const { branch, base } = req.body ?? {};
-
-    if (!branch || !base) {
-      return res.status(400).json({ success: false, message: 'branch (CNPJ) e base são obrigatórios' });
-    }
-
-    const result = await VeloeIntegration.lockUnlockCard({ cardNumber, branch, base, operation: 'D' });
-    return res.json({ success: result.success, data: result });
-  } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message || 'Erro ao desbloquear cartão' });
-  }
-});
+// ⚠️ Endpoints de bloqueio/desbloqueio de cartão DESABILITADOS.
+// Motivo: integração opera com dados de produção; reabilitar somente
+// quando houver UI com confirmação explícita do usuário.
+//
+// router.post('/veloe/cards/:cardNumber/lock', ...)
+// router.post('/veloe/cards/:cardNumber/unlock', ...)
 
 /**
  * POST /api/fuel/veloe/import-vehicles
