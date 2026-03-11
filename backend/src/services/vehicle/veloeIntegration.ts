@@ -547,11 +547,11 @@ export class VeloeIntegration {
   static async importVehiclesFromVeloe(): Promise<{
     status: 'unavailable' | 'success' | 'error';
     linked: number;
-    notFound: number;
+    created: number;
     message: string;
   }> {
     if (!VeloeTokenManager.isConfigured()) {
-      return { status: 'unavailable', linked: 0, notFound: 0, message: 'Integração Veloe não configurada.' };
+      return { status: 'unavailable', linked: 0, created: 0, message: 'Integração Veloe não configurada.' };
     }
 
     try {
@@ -560,7 +560,8 @@ export class VeloeIntegration {
 
       const PAGE_SIZE = 200;
       let page        = 0;
-      let allVehicles: Array<{ plate?: string; status?: string; associatedDriverName?: string }> = [];
+      // Captura todos os campos que a API retornar (pode incluir vehicleModel, etc.)
+      let allVehicles: Array<Record<string, unknown>> = [];
 
       while (true) {
         const resp = await axios.get(`${baseUrl}/vehicles`, {
@@ -578,30 +579,74 @@ export class VeloeIntegration {
 
       logger.info(`VeloeIntegration.importVehiclesFromVeloe: ${allVehicles.length} veículos na Veloe`);
 
-      let linked   = 0;
-      let notFound = 0;
+      let linked  = 0;
+      let created = 0;
 
       for (const vv of allVehicles) {
-        if (!vv.plate) continue;
+        const plate = typeof vv['plate'] === 'string' ? vv['plate'].toUpperCase().replace(/[^A-Z0-9]/g, '') : null;
+        if (!plate) continue;
+
+        const status = typeof vv['status'] === 'string' ? vv['status'] : null;
+        const vehicleModel = typeof vv['vehicleModel'] === 'string' ? vv['vehicleModel'] : null;
+
+        // Tenta vincular a veículo existente
         const updated = await prisma.vehicle.updateMany({
-          where: { plate: { equals: vv.plate, mode: 'insensitive' } },
-          data:  { veloeCardStatus: vv.status ?? null, veloeLinkedAt: new Date() },
+          where: { plate: { equals: plate, mode: 'insensitive' } },
+          data:  { veloeCardStatus: status, veloeLinkedAt: new Date() },
         });
-        if (updated.count > 0) linked++;
-        else notFound++;
+
+        if (updated.count > 0) {
+          linked++;
+          continue;
+        }
+
+        // Veículo não existe no JapFleet — auto-cadastrar
+        try {
+          await prisma.vehicle.create({
+            data: {
+              plate,
+              brand: 'A definir',
+              model: vehicleModel ?? 'A definir',
+              year:  0,
+              veloeCardStatus: status,
+              veloeLinkedAt: new Date(),
+              notes: 'Cadastrado automaticamente via integração Veloe',
+              isActive: true,
+              inMaintenance: false,
+            },
+          });
+          created++;
+          logger.info(`VeloeIntegration: veículo ${plate} cadastrado automaticamente`);
+        } catch (createErr: any) {
+          // P2002 = unique constraint (placa já existe, race condition)
+          if (createErr?.code === 'P2002') {
+            logger.warn(`VeloeIntegration: placa ${plate} já existe (race condition), vinculando`);
+            await prisma.vehicle.updateMany({
+              where: { plate: { equals: plate, mode: 'insensitive' } },
+              data:  { veloeCardStatus: status, veloeLinkedAt: new Date() },
+            });
+            linked++;
+          } else {
+            logger.error(`VeloeIntegration: erro ao cadastrar veículo ${plate}`, { error: createErr?.message });
+          }
+        }
       }
 
+      const parts: string[] = [];
+      if (linked > 0) parts.push(`${linked} vinculado(s)`);
+      if (created > 0) parts.push(`${created} cadastrado(s) automaticamente`);
+
       return {
-        status:   'success',
+        status:  'success',
         linked,
-        notFound,
-        message:  `Importação concluída: ${linked} veículo(s) vinculado(s), ${notFound} não encontrado(s) no JapFleet.`,
+        created,
+        message: `Importação concluída: ${parts.join(', ') || 'nenhuma alteração'}.`,
       };
     } catch (error: any) {
       if (error?.response?.status === 401) VeloeTokenManager.invalidate('vehicle');
       const msg = error?.response?.data?.message ?? error?.message ?? 'Erro desconhecido';
       logger.error('VeloeIntegration.importVehiclesFromVeloe: erro', { error: msg });
-      return { status: 'error', linked: 0, notFound: 0, message: `Erro ao importar da Veloe: ${msg}` };
+      return { status: 'error', linked: 0, created: 0, message: `Erro ao importar da Veloe: ${msg}` };
     }
   }
 }

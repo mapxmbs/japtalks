@@ -83,11 +83,15 @@ export const FleetVehicleCard: React.FC<FleetVehicleCardProps> = ({
             </div>
           </div>
           <div className="flex items-center gap-1.5">
-            {vehicle.veloeLinkedAt && (
+            {vehicle.year === 0 || vehicle.brand === 'A definir' ? (
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-yellow-100 text-yellow-700">
+                Dados pendentes
+              </span>
+            ) : vehicle.veloeLinkedAt ? (
               <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-orange-100 text-orange-700">
                 Veloe
               </span>
-            )}
+            ) : null}
             <span
               className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusConfig.bg} ${statusConfig.text}`}
             >
