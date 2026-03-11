@@ -19,7 +19,7 @@ export function useJapReceiveConfig() {
       .getConfig()
       .then((res) => {
         if (!cancelled) {
-          setConfig(res.data);
+          setConfig(res.success && res.data ? res.data : null);
         }
       })
       .catch((err) => {

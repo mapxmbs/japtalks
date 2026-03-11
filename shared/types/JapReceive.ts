@@ -124,9 +124,15 @@ export interface SisproTituloDTO {
   externalId: string
   /** Número do título / documento */
   numeroTitulo: string
+  /** Número do documento para exibição (se diferente de numeroTitulo) */
+  numeroDocumento?: string
   parcela?: string
   filial?: string
   estabelecimento?: string
+  /** Nome da empresa (ex.: do Supabase nome_empresa / CD_EMPRESA → Nome_Empresa) */
+  nomeEmpresa?: string
+  /** Tipo do documento (ex: DUP, NF, BOLETO) */
+  tipoDocumento?: string
 
   cliente: JapReceiveClienteDTO
 

@@ -115,9 +115,9 @@ app.options('*', (req, res) => {
   res.sendStatus(200);
 });
 
-// Middleware para parsing
+// Middleware para parsing (limit 100mb para batch de títulos JAPReceive / integrações)
 app.use(express.json({ 
-  limit: '10mb',
+  limit: '100mb',
   verify: (_req, res, buf) => {
     // Verificar se o JSON é válido apenas se houver conteúdo
     if (buf.length === 0) {
@@ -141,7 +141,7 @@ app.use(express.json({
     }
   }
 }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '100mb' }));
 
 // Middleware de logging
 app.use((req, res, next) => {

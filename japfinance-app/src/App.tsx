@@ -12,11 +12,9 @@ import { AccountsPaidPage } from './modules/jappay/pages/AccountsPaidPage';
 import { SubscriptionsPage } from './modules/jappay/pages/SubscriptionsPage';
 import { DepartmentsPage } from './modules/cost-centers/pages/DepartmentsPage';
 import { DepartmentDetailPage } from './modules/cost-centers/pages/DepartmentDetailPage';
-import { JapReceiveAdminPage } from './modules/japreceive/pages/JapReceiveAdminPage';
 import { JapReceiveUserPage } from './modules/japreceive/pages/JapReceiveUserPage';
 import { JapReceiveLandingPage } from './modules/japreceive/pages/JapReceiveLandingPage';
-import { JapReceiveUserEntry } from './modules/japreceive/pages/JapReceiveUserEntry';
-import { JapReceiveAdminGuard, JapReceiveUserGuard, JapReceiveViewAsGuard } from './modules/japreceive/pages/JapReceiveRedirect';
+import { JapReceiveViewAsGuard } from './modules/japreceive/pages/JapReceiveRedirect';
 import { useAuthGuard } from './hooks/useAuthGuard';
 import { LoadingView } from './components/ui/LoadingView';
 import { AccessDenied } from './components/ui/AccessDenied';
@@ -54,7 +52,7 @@ const App = () => {
             element={<ModuleSelectorPage />}
           />
 
-          {/* JAPReceive - landing com sidebar única (9 itens) e Cobrança com 2 cards */}
+          {/* JAPReceive - página única: Dashboard, Títulos, Recebíveis, etc. iguais para todos; só Cobrança difere (Admin vs Cobrador) */}
           <Route
             path="/japreceive"
             element={
@@ -63,36 +61,9 @@ const App = () => {
               </ModulePermissionGuard>
             }
           />
-          <Route
-            path="/japreceive/admin"
-            element={
-              <ModulePermissionGuard requireAccess moduleName="japfinance">
-                <JapReceiveAdminGuard>
-                  <JapReceiveAdminPage />
-                </JapReceiveAdminGuard>
-              </ModulePermissionGuard>
-            }
-          />
-          <Route
-            path="/japreceive/user"
-            element={
-              <ModulePermissionGuard requireAccess moduleName="japfinance">
-                <JapReceiveUserGuard>
-                  <JapReceiveUserEntry />
-                </JapReceiveUserGuard>
-              </ModulePermissionGuard>
-            }
-          />
-          <Route
-            path="/japreceive/user/me"
-            element={
-              <ModulePermissionGuard requireAccess moduleName="japfinance">
-                <JapReceiveUserGuard>
-                  <JapReceiveUserPage />
-                </JapReceiveUserGuard>
-              </ModulePermissionGuard>
-            }
-          />
+          <Route path="/japreceive/admin" element={<Navigate to="/japreceive" replace />} />
+          <Route path="/japreceive/user" element={<Navigate to="/japreceive" replace />} />
+          <Route path="/japreceive/user/me" element={<Navigate to="/japreceive" replace />} />
           <Route
             path="/japreceive/user/:userId"
             element={

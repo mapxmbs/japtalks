@@ -3,6 +3,36 @@
  * Expandir conforme novos endpoints e integrações forem adicionados.
  */
 
+/** Item da listagem de títulos (tela Títulos / campo de cobrança) */
+export interface JapReceiveTituloListItem {
+  id: string;
+  externalId?: string | null;
+  valor: number;
+  vencimento: string;
+  status: string;
+  saldo: number;
+  diasAtraso?: number | null;
+  tipoDocumento?: string;
+  nomeEmpresa?: string;
+  estabelecimento?: string;
+  numeroDocumento?: string;
+  /** Documento do devedor (CPF/CNPJ). Ex-pessoa_2. */
+  doc?: string;
+  cliente: {
+    id: string;
+    nome: string;
+    doc: string | null;
+    externalId: string | null;
+  } | null;
+  contato?: {
+    email: string | null;
+    whatsapp: string | null;
+    telefone: string | null;
+    consentEmail: boolean;
+    consentWhatsapp: boolean;
+  } | null;
+}
+
 /** Resposta do health check do módulo */
 export interface JapReceiveHealthResponse {
   ok: boolean;
@@ -28,6 +58,19 @@ export interface JapReceiveConfigResponse {
   data: JapReceiveConfigData;
 }
 
+/** Foco do dia (admin define; usuário vê) */
+export interface FocoDiaData {
+  tipoCobranca?: string;
+  metaLigacoes?: number;
+  revisitasPendentes?: number;
+  acordosConfirmar?: number;
+}
+/** Item da agenda do dia */
+export interface AgendaDiaItem {
+  horario?: string;
+  atividade?: string;
+}
+
 /** Resumo de um cobrador (painel colaboradores) */
 export interface CobradorResumoItem {
   id: string;
@@ -43,6 +86,9 @@ export interface CobradorResumoItem {
   pendingTitles: number;
   notes: string;
   metaCumprida: boolean;
+  focoDia?: FocoDiaData;
+  agendaDia?: AgendaDiaItem[];
+  acoesAmanha?: string;
 }
 
 /** Desempenho mensal */
@@ -76,6 +122,10 @@ export interface CobradorDetalhe extends CobradorResumoItem {
 /** Estatísticas do dashboard admin (dados reais) */
 export interface JapReceiveDashboardStats {
   previsaoEntrada: number;
+  totalVencido?: number;
+  emCobrancaAtiva?: number;
+  emSerasa?: number;
+  emJuridicoValor?: number;
   totalTitulosAbertos: number;
   totalCobrancas: number;
   cobrancasPendentes: number;
@@ -101,6 +151,19 @@ export interface JapReceiveTarefaItem {
   } | null;
 }
 
+/** Item de cobrança semanal (título atribuído ao usuário logado) */
+export interface CobrancaSemanalItem {
+  id: string;
+  cliente: string;
+  empresa: string;
+  valor: number;
+  vencimento: string;
+  diasAtraso: number;
+  statusCobranca?: string;
+  estabelecimento?: string;
+  doc?: string;
+}
+
 /** Ligação reativa (cliente ligou) */
 export interface JapReceiveLigacaoReativaItem {
   id: string;
@@ -109,4 +172,56 @@ export interface JapReceiveLigacaoReativaItem {
   telefoneOrigem: string;
   status: string;
   dataInicio: string;
+}
+
+/** Item do histórico de cobrança (admin) */
+export interface JapReceiveHistoricoItem {
+  id: string;
+  cliente: string;
+  doc?: string;
+  valor: number;
+  vencimento: string;
+  diasAtraso: number;
+  empresa: string;
+  estabelecimento: string;
+  situacaoTitulo: 'normal' | 'spc';
+  statusCobranca: string;
+  cobrador: string;
+  cobradorId: string;
+  ultimaAcao: string;
+  dataUltimaAcao: string;
+  reguaAtual: string;
+  tentativasContato: number;
+  canalUltimoContato: string;
+}
+
+export interface JapReceiveSalvarHistoricoPayload {
+  tituloId: string;
+  statusCobranca: 'Em Andamento' | 'Pago' | 'Negativado' | 'Juridico' | 'Aguardando';
+  tipoCobranca?: string;
+  historico?: string;
+  valorRecuperado?: number;
+}
+
+/** Etapa da régua de cobrança (17 etapas) */
+export interface JapReceiveReguaEtapa {
+  code: string;
+  diaOffset: number;
+  tipo: string;
+  nome: string;
+  objetivo: string;
+}
+
+/** Resposta do click-to-call */
+export interface JapReceiveCallResponse {
+  success: boolean;
+  data?: { callId: string; dialNumber?: string };
+  message?: string;
+}
+
+/** Resposta do envio de mensagem */
+export interface JapReceiveSendMessageResponse {
+  success: boolean;
+  data?: { messageId: string };
+  message?: string;
 }

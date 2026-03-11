@@ -7,6 +7,10 @@ import { PrismaClient } from '@prisma/client';
 
 export interface TitulosForN8nFilters {
   limit?: number;
+  /** Paginação: página (1-based). Usado com pageSize. */
+  page?: number;
+  /** Paginação: itens por página. Usado com page. */
+  pageSize?: number;
   status?: string;
   diasMin?: number;
   diasMax?: number;
@@ -16,7 +20,11 @@ export async function listTitulosForN8n(
   prisma: PrismaClient,
   filters: TitulosForN8nFilters = {}
 ): Promise<{ items: unknown[]; total: number }> {
-  const limit = Math.min(Math.max(1, filters.limit ?? 100), 500);
+  const usePagination = filters.page != null && filters.pageSize != null && filters.page >= 1 && filters.pageSize >= 1;
+  const limit = usePagination
+    ? Math.min(Math.max(1, filters.pageSize!), 500)
+    : Math.min(Math.max(1, filters.limit ?? 100), 500);
+  const skip = usePagination ? (filters.page! - 1) * limit : 0;
   const where: {
     status?: string;
     diasAtraso?: { gte?: number; lte?: number };
@@ -34,6 +42,7 @@ export async function listTitulosForN8n(
   const [items, total] = await Promise.all([
     japTitulo.findMany({
       where,
+      skip,
       take: limit,
       orderBy: [{ vencimento: 'asc' }, { createdAt: 'desc' }],
       include: {
@@ -69,6 +78,11 @@ export async function listTitulosForN8n(
     status: string;
     saldo: unknown;
     diasAtraso: number | null;
+    tipoDocumento?: string | null;
+    estabelecimento?: string | null;
+    numeroDocumento?: string | null;
+    nomeEmpresa?: string | null;
+    doc?: string | null;
     cliente?: {
       id: string;
       nome: string;
@@ -93,6 +107,11 @@ export async function listTitulosForN8n(
       status: t.status,
       saldo: Number(t.saldo),
       diasAtraso: t.diasAtraso,
+      tipoDocumento: t.tipoDocumento ?? undefined,
+      estabelecimento: t.estabelecimento ?? undefined,
+      numeroDocumento: t.numeroDocumento ?? undefined,
+      nomeEmpresa: t.nomeEmpresa ?? undefined,
+      doc: t.doc ?? undefined,
       cliente: t.cliente
         ? {
             id: t.cliente.id,

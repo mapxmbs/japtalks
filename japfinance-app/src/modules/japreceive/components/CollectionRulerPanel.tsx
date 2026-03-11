@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   ArrowLeft,
   FileText,
@@ -29,6 +29,8 @@ import {
 import { Button } from '../../../components/ui/Button';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { JAPRECEIVE_PAGE_BG } from '../theme';
+import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
+import type { JapReceiveTituloListItem } from '../../../services/japreceive/types';
 
 interface CollectionRulerPanelProps {
   onBack: () => void;
@@ -42,7 +44,7 @@ type SituacaoTitulo = 'normal' | 'spc';
 interface ReguaTitulo {
   id: string;
   cliente: string;
-  cpfCnpj: string;
+  doc?: string;
   valor: number;
   vencimento: string;
   empresa: string;
@@ -63,9 +65,6 @@ const palette = {
   tabActive: 'bg-[#000000] text-white',
 };
 
-/** Dados vindos da API; inicial vazio até integração. */
-const EMPTY_TITULOS_REGUA: ReguaTitulo[] = [];
-
 const regrasInfo: Record<RegraAtual, { nome: string; descricao: string }> = {
   'D-7': { nome: 'D-7 - Lembrete Antecipado', descricao: 'Lembrete automático 7 dias antes do vencimento' },
   'D-3': { nome: 'D-3 - Lembrete de Proximidade', descricao: 'Alerta de vencimento próximo (3 dias)' },
@@ -83,20 +82,20 @@ interface CobrancaSemanal {
   valor: number;
   vencimento: string;
   diasAtraso: number;
+  statusCobranca?: string;
   telefone?: string;
   emissao?: string;
   situacaoTitulo?: 'normal' | 'spc';
   estabelecimento?: string;
-  cpfCnpj?: string;
+  doc?: string;
 }
-const EMPTY_COBRANCAS_SEMANAIS: CobrancaSemanal[] = [];
 
 // Mock Ligações Reativas (designer LigacoesReativasList)
 type StatusReativa = 'pendente' | 'atendido' | 'resolvido' | 'fila-espera';
 interface LigacaoReativa {
   id: string;
   cliente: string;
-  cpfCnpj?: string;
+  doc?: string;
   dataLigacao: string;
   tipoSolicitacao: string;
   status: StatusReativa;
@@ -130,7 +129,7 @@ interface CobradorCard {
 interface TituloAtribuir {
   id: string;
   cliente: string;
-  cpfCnpj: string;
+  doc?: string;
   valor: number;
   vencimento: string;
   diasAtraso: number;
@@ -141,15 +140,43 @@ interface TituloAtribuir {
   atribuido: boolean;
   cobradorId?: string;
 }
-const EMPTY_COBRADORES: CobradorCard[] = [];
 const EMPTY_TITULOS_DISPONIVEIS: TituloAtribuir[] = [];
+
+function resumoToCobradorCard(r: import('../../../services/japreceive/types').CobradorResumoItem): CobradorCard {
+  return {
+    id: r.id,
+    nome: r.name,
+    nivel: r.performanceLevel ?? '—',
+    cobrancasAtivas: r.pendingTitles ?? 0,
+    taxaSucesso: r.successRate ?? 0,
+    valorRecuperado: r.collected ?? 0,
+  };
+}
+
+function ligacaoReativaApiToLocal(l: import('../../../services/japreceive/types').JapReceiveLigacaoReativaItem): LigacaoReativa {
+  const statusMap: Record<string, StatusReativa> = {
+    PENDENTE: 'pendente',
+    EM_ATENDIMENTO: 'atendido',
+    CONCLUIDA: 'resolvido',
+    PERDIDA: 'fila-espera',
+  };
+  return {
+    id: l.id,
+    cliente: l.cliente,
+    doc: undefined,
+    dataLigacao: l.dataInicio,
+    tipoSolicitacao: 'outros',
+    status: statusMap[l.status] ?? 'pendente',
+    descricao: l.telefoneOrigem ? `Origem: ${l.telefoneOrigem}` : 'Ligação reativa',
+  };
+}
 
 // Mock Históricos – regras de negócio e interface do HistoricosInterface (designer)
 type StatusCobrancaHist = 'Em Andamento' | 'Pago' | 'Negativado' | 'Juridico' | 'Aguardando';
 interface HistoricoTitulo {
   id: string;
   cliente: string;
-  cpfCnpj: string;
+  doc?: string;
   valor: number;
   vencimento: string;
   diasAtraso: number;
@@ -165,7 +192,6 @@ interface HistoricoTitulo {
   tentativasContato: number;
   canalUltimoContato: string;
 }
-const EMPTY_HISTORICOS: HistoricoTitulo[] = [];
 const EMPTY_LIGACOES_REATIVAS: LigacaoReativa[] = [];
 
 function formatCurrency(value: number) {
@@ -182,9 +208,150 @@ function formatDateTimeBR(iso: string) {
 
 type TabValue = 'cobrancas-semanais' | 'ligacoes-reativas' | 'regua-automatica' | 'atribuir-titulos' | 'historicos';
 
+function apiTituloToReguaTitulo(item: JapReceiveTituloListItem): ReguaTitulo {
+  const venc = typeof item.vencimento === 'string' ? item.vencimento : new Date(item.vencimento).toISOString().slice(0, 10);
+  return {
+    id: item.id,
+    cliente: item.cliente?.nome ?? '—',
+    doc: item.doc ?? item.cliente?.doc ?? undefined,
+    valor: item.valor,
+    vencimento: venc,
+    empresa: item.nomeEmpresa ?? item.estabelecimento ?? '—',
+    estabelecimento: item.estabelecimento ?? '—',
+    regraAtual: 'D+1',
+    canalEnvio: 'WhatsApp',
+    statusEnvio: item.status === 'ABERTO' ? 'Pendente' : 'Enviado',
+    dataUltimoEnvio: '—',
+    situacaoTitulo: 'normal',
+  };
+}
+
+function apiTituloToTituloAtribuir(item: JapReceiveTituloListItem): TituloAtribuir {
+  const venc = typeof item.vencimento === 'string' ? item.vencimento : new Date(item.vencimento).toISOString().slice(0, 10);
+  return {
+    id: item.id,
+    cliente: item.cliente?.nome ?? '—',
+    doc: item.doc ?? item.cliente?.doc ?? undefined,
+    valor: item.valor,
+    vencimento: venc,
+    diasAtraso: item.diasAtraso ?? 0,
+    empresa: item.nomeEmpresa ?? item.estabelecimento ?? '—',
+    estabelecimento: item.estabelecimento ?? '—',
+    situacaoTitulo: 'normal',
+    regraCobranca: '—',
+    atribuido: false,
+  };
+}
+
 export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
-  const [titulos] = useState<ReguaTitulo[]>(EMPTY_TITULOS_REGUA);
+  const [titulos, setTitulos] = useState<ReguaTitulo[]>([]);
+  const [loadingTitulos, setLoadingTitulos] = useState(true);
   const [activeTab, setActiveTab] = useState<TabValue>('regua-automatica');
+
+  const [cobradores, setCobradores] = useState<CobradorCard[]>([]);
+  const [loadingCobradores, setLoadingCobradores] = useState(true);
+  const [cobrancasSemanais, setCobrancasSemanais] = useState<CobrancaSemanal[]>([]);
+  const [erroTitulos, setErroTitulos] = useState<string | null>(null);
+  const [erroCobradores, setErroCobradores] = useState<string | null>(null);
+  const [erroLigacoes, setErroLigacoes] = useState<string | null>(null);
+  const [erroHistoricos, setErroHistoricos] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setErroTitulos(null);
+    setLoadingTitulos(true);
+    japreceiveApi
+      .getTitulos({ page: 1, pageSize: 500 })
+      .then(({ items }) => {
+        if (cancelled) return;
+        setTitulos(items.map(apiTituloToReguaTitulo));
+        setTitulosAtribuir(items.map(apiTituloToTituloAtribuir));
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setTitulos([]);
+          setErroTitulos(err?.response?.data?.message || err?.message || 'Erro ao carregar títulos.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingTitulos(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  const [loadingCobrancasSemanais, setLoadingCobrancasSemanais] = useState(true);
+  const [erroCobrancasSemanais, setErroCobrancasSemanais] = useState<string | null>(null);
+
+  const fetchCobrancasSemanais = useCallback(() => {
+    setErroCobrancasSemanais(null);
+    setLoadingCobrancasSemanais(true);
+    japreceiveApi
+      .getCobrancasSemanais()
+      .then((list) => {
+        setCobrancasSemanais(list.map((c) => ({ ...c, situacaoTitulo: 'normal' as const })));
+      })
+      .catch((err) => {
+        setCobrancasSemanais([]);
+        setErroCobrancasSemanais(err?.response?.data?.message || err?.message || 'Erro ao carregar cobranças semanais.');
+      })
+      .finally(() => setLoadingCobrancasSemanais(false));
+  }, []);
+
+  useEffect(() => {
+    fetchCobrancasSemanais();
+  }, [fetchCobrancasSemanais]);
+
+  // Recarrega cobranças semanais ao abrir a aba, para garantir dados atualizados
+  useEffect(() => {
+    if (activeTab === 'cobrancas-semanais') {
+      fetchCobrancasSemanais();
+    }
+  }, [activeTab, fetchCobrancasSemanais]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setErroCobradores(null);
+    setLoadingCobradores(true);
+    japreceiveApi
+      .getCobradoresResumo()
+      .then((list) => {
+        if (!cancelled) setCobradores(Array.isArray(list) ? list.map(resumoToCobradorCard) : []);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setCobradores([]);
+          setErroCobradores(err?.response?.data?.message || err?.message || 'Erro ao carregar cobradores.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingCobradores(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  const [loadingLigacoes, setLoadingLigacoes] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    setErroLigacoes(null);
+    setLoadingLigacoes(true);
+    japreceiveApi
+      .getLigacoesReativas()
+      .then((list) => {
+        if (!cancelled) setLigacoesReativas(Array.isArray(list) ? list.map(ligacaoReativaApiToLocal) : []);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setLigacoesReativas([]);
+          setErroLigacoes(err?.response?.data?.message || err?.message || 'Erro ao carregar ligações.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingLigacoes(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
   const [filtroRegra, setFiltroRegra] = useState<string>('todos');
   const [filtroCanal, setFiltroCanal] = useState<string>('todos');
   const [filtroStatus, setFiltroStatus] = useState<string>('todos');
@@ -194,7 +361,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
   const titulosFiltrados = titulos.filter((titulo) => {
     const matchBusca = !busca.trim() ||
       titulo.cliente.toLowerCase().includes(busca.toLowerCase()) ||
-      titulo.cpfCnpj.includes(busca);
+      (titulo.doc ?? '').includes(busca);
     const matchRegra = filtroRegra === 'todos' || titulo.regraAtual === filtroRegra;
     const matchCanal = filtroCanal === 'todos' || titulo.canalEnvio === filtroCanal;
     const matchStatus = filtroStatus === 'todos' || titulo.statusEnvio === filtroStatus;
@@ -211,16 +378,15 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
   const [cobrancaModalTab, setCobrancaModalTab] = useState<'contato' | 'informacoes'>('contato');
   const [telefoneManual, setTelefoneManual] = useState('');
   const [mostrarAlertaTelefone, setMostrarAlertaTelefone] = useState(false);
+  const [showDialer, setShowDialer] = useState(false);
   const [exibirMaisDetalhes, setExibirMaisDetalhes] = useState(false);
   const [formCobranca, setFormCobranca] = useState({ telefoneAtualizado: '', tipoCobranca: '', situacao: '', valorRecuperado: '', dataCobranca: '', historico: '', dataPrevisao: '' });
-  const [formNovaLigacao, setFormNovaLigacao] = useState({ dataLigacao: '', nomeCliente: '', cpfCnpj: '', email: '', tipoSolicitacao: '', descricao: '' });
+  const [formNovaLigacao, setFormNovaLigacao] = useState({ dataLigacao: '', nomeCliente: '', doc: '', email: '', tipoSolicitacao: '', descricao: '' });
   const [resumoModalOpen, setResumoModalOpen] = useState(false);
   const [tipoResumo, setTipoResumo] = useState<'semanais' | 'resgatar' | 'realizadas' | 'pendentes' | null>(null);
 
-  const cobrancasSemanais = 0;
   const valorAResgatar = titulos.reduce((s, t) => s + t.valor, 0);
-  const cobrancasRealizadas = 12;
-  const cobrancasPendentes = titulos.filter((t) => t.statusEnvio === 'Pendente' || t.statusEnvio === 'Erro').length;
+  const cobrancasPendentes = cobrancasSemanais.length;
   const notificacoesReativas = ligacoesReativas.filter((l) => l.status === 'pendente' || l.status === 'fila-espera').length;
 
   const handleAbrirNovaLigacao = () => setModalNovaLigacaoOpen(true);
@@ -229,15 +395,27 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
     const nova: LigacaoReativa = {
       id: `L${Date.now()}`,
       cliente: formNovaLigacao.nomeCliente,
-      cpfCnpj: formNovaLigacao.cpfCnpj || undefined,
+      doc: formNovaLigacao.doc || undefined,
       dataLigacao: formNovaLigacao.dataLigacao ? new Date(formNovaLigacao.dataLigacao).toISOString() : new Date().toISOString(),
       tipoSolicitacao: formNovaLigacao.tipoSolicitacao,
       status: 'pendente',
       descricao: formNovaLigacao.descricao || 'Sem descrição.',
     };
     setLigacoesReativas((prev) => [nova, ...prev]);
-    setFormNovaLigacao({ dataLigacao: '', nomeCliente: '', cpfCnpj: '', email: '', tipoSolicitacao: '', descricao: '' });
+    setFormNovaLigacao({ dataLigacao: '', nomeCliente: '', doc: '', email: '', tipoSolicitacao: '', descricao: '' });
     setModalNovaLigacaoOpen(false);
+  };
+
+  const handleDialerKey = (value: string) => {
+    setTelefoneManual((prev) => prev + value);
+  };
+
+  const handleDialerBackspace = () => {
+    setTelefoneManual((prev) => prev.slice(0, -1));
+  };
+
+  const handleDialerClear = () => {
+    setTelefoneManual('');
   };
   const handleColocarNaFila = (id: string) => {
     setLigacoesReativas((prev) => prev.map((l) => (l.id === id ? { ...l, status: 'fila-espera' as StatusReativa } : l)));
@@ -256,15 +434,48 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
     setTelefoneManual('');
     setMostrarAlertaTelefone(false);
     setExibirMaisDetalhes(false);
-    setFormCobranca({ telefoneAtualizado: '', tipoCobranca: '', situacao: '', valorRecuperado: '', dataCobranca: '', historico: '', dataPrevisao: '' });
+    setFormCobranca({ telefoneAtualizado: '', tipoCobranca: '', situacao: 'Em Andamento', valorRecuperado: '', dataCobranca: '', historico: '', dataPrevisao: '' });
   };
-  const handleSalvarInformacoesCobranca = () => {
-    setModalCobrancaOpen(false);
-    setCobrancaSelecionada(null);
+  const handleSalvarInformacoesCobranca = async () => {
+    if (!cobrancaSelecionada) return;
+    try {
+      await japreceiveApi.postHistoricoCobranca({
+        tituloId: cobrancaSelecionada.id,
+        statusCobranca: (formCobranca.situacao as 'Em Andamento' | 'Pago' | 'Negativado' | 'Juridico' | 'Aguardando') || 'Em Andamento',
+        tipoCobranca: formCobranca.tipoCobranca || undefined,
+        historico: formCobranca.historico || undefined,
+        valorRecuperado: Number(formCobranca.valorRecuperado) > 0 ? Number(formCobranca.valorRecuperado) : undefined,
+      });
+      fetchCobrancasSemanais();
+      fetchHistoricos();
+      setModalCobrancaOpen(false);
+      setCobrancaSelecionada(null);
+    } catch (err: any) {
+      setErroHistoricos(err?.response?.data?.message || err?.message || 'Erro ao salvar histórico da cobrança.');
+    }
   };
 
   // Históricos – filtros e regras de negócio (HistoricosInterface)
-  const [historicos] = useState<HistoricoTitulo[]>(EMPTY_HISTORICOS);
+  const [historicos, setHistoricos] = useState<HistoricoTitulo[]>([]);
+  const [loadingHistoricos, setLoadingHistoricos] = useState(true);
+
+  const fetchHistoricos = useCallback((cobradorId?: string) => {
+    setErroHistoricos(null);
+    setLoadingHistoricos(true);
+    japreceiveApi
+      .getHistoricos(cobradorId && cobradorId !== 'todos' ? { cobradorId } : undefined)
+      .then((list) => setHistoricos(Array.isArray(list) ? (list as HistoricoTitulo[]) : []))
+      .catch((err) => {
+        setHistoricos([]);
+        setErroHistoricos(err?.response?.data?.message || err?.message || 'Erro ao carregar histórico.');
+      })
+      .finally(() => setLoadingHistoricos(false));
+  }, []);
+
+  useEffect(() => {
+    fetchHistoricos();
+  }, [fetchHistoricos]);
+
   const [buscaHist, setBuscaHist] = useState('');
   const [filtroStatusHist, setFiltroStatusHist] = useState<string>('todos');
   const [filtroCobradorHist, setFiltroCobradorHist] = useState<string>('todos');
@@ -274,12 +485,30 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
   const [dataInicioHist, setDataInicioHist] = useState('');
   const [dataFimHist, setDataFimHist] = useState('');
 
+  useEffect(() => {
+    if (activeTab === 'historicos') {
+      fetchHistoricos(filtroCobradorHist);
+    }
+  }, [activeTab, filtroCobradorHist, fetchHistoricos]);
+
+  // Mapeamento: opções do filtro (UI) → valores que vêm da API (status do título)
+  const statusHistFilterToApi: Record<string, string[]> = {
+    'Em Andamento': ['Em Andamento', 'ABERTO', 'PARCIAL'],
+    'Pago': ['Pago', 'PAGO'],
+    'Negativado': ['Negativado', 'CANCELADO'],
+    'Juridico': ['Juridico', 'Jurídico', 'RENEGOCIADO'],
+    'Aguardando': ['Aguardando'],
+  };
+
   const historicosFiltrados = historicos.filter((historico) => {
     const matchBusca = !buscaHist.trim() ||
       historico.cliente.toLowerCase().includes(buscaHist.toLowerCase()) ||
-      historico.cpfCnpj.includes(buscaHist);
-    const matchStatus = filtroStatusHist === 'todos' || historico.statusCobranca === filtroStatusHist;
-    const matchCobrador = filtroCobradorHist === 'todos' || historico.cobrador === filtroCobradorHist;
+      (historico.doc ?? '').includes(buscaHist);
+    const statusMatch =
+      filtroStatusHist === 'todos' ||
+      historico.statusCobranca === filtroStatusHist ||
+      (statusHistFilterToApi[filtroStatusHist]?.includes(historico.statusCobranca) ?? false);
+    const matchCobrador = filtroCobradorHist === 'todos' || historico.cobradorId === filtroCobradorHist;
     const matchSituacao = filtroSituacaoHist === 'todos' || historico.situacaoTitulo === filtroSituacaoHist;
     const matchRegua = filtroReguaHist === 'todos' || historico.reguaAtual === filtroReguaHist;
     let matchValor = true;
@@ -297,20 +526,58 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
       fim.setHours(23, 59, 59, 999);
       matchData = matchData && dataAcao <= fim;
     }
-    return matchBusca && matchStatus && matchCobrador && matchSituacao && matchRegua && matchValor && matchData;
+    return matchBusca && statusMatch && matchCobrador && matchSituacao && matchRegua && matchValor && matchData;
   });
 
-  const cobradoresHist = Array.from(new Set(historicos.map((h) => h.cobrador)));
+  const cobradoresHist = Array.from(
+    new Map(
+      historicos
+        .filter((h) => Boolean(h.cobradorId))
+        .map((h) => [h.cobradorId, { id: h.cobradorId, nome: h.cobrador }])
+    ).values()
+  );
+
+  const statusApiToLabel: Record<string, string> = {
+    'Em Andamento': 'Em Andamento',
+    'Pago': 'Pago',
+    'Negativado': 'Negativado',
+    'Juridico': 'Jurídico',
+    'Aguardando': 'Aguardando',
+    ABERTO: 'Em Andamento',
+    PARCIAL: 'Em Andamento',
+    PAGO: 'Pago',
+    CANCELADO: 'Negativado',
+    RENEGOCIADO: 'Jurídico',
+  };
+  const statusHistLabel = (status: string) => statusApiToLabel[status] || status;
+  const cobrancasRealizadas = historicos.filter((h) => ['Pago', 'Negativado', 'Juridico', 'PAGO', 'CANCELADO', 'RENEGOCIADO'].includes(h.statusCobranca)).length;
+  const historicosRecentes = [...historicos]
+    .sort((a, b) => new Date(b.dataUltimaAcao).getTime() - new Date(a.dataUltimaAcao).getTime())
+    .slice(0, 3);
+  const valorRecuperadoTotal = historicos
+    .filter((h) => ['Pago', 'PAGO'].includes(String(h.statusCobranca)))
+    .reduce((s, h) => s + h.valor, 0);
+  const valorEmNegociacao = historicos
+    .filter((h) => ['Em Andamento', 'ABERTO', 'PARCIAL', 'Aguardando'].includes(String(h.statusCobranca)))
+    .reduce((s, h) => s + h.valor, 0);
+  const valorPendenteTotal = cobrancasSemanais.reduce((s, c) => s + c.valor, 0);
+  const taxaSucessoReal = historicos.length > 0 ? Math.round((cobrancasRealizadas / historicos.length) * 100) : 0;
+  const valorMedioReal = cobrancasRealizadas > 0 ? valorRecuperadoTotal / cobrancasRealizadas : 0;
+  const urgenciaCritica = cobrancasSemanais.filter((c) => c.diasAtraso > 30);
+  const urgenciaAlta = cobrancasSemanais.filter((c) => c.diasAtraso >= 15 && c.diasAtraso <= 30);
+  const urgenciaMedia = cobrancasSemanais.filter((c) => c.diasAtraso > 0 && c.diasAtraso < 15);
 
   const getStatusColorHist = (status: string) => {
+    const label = statusHistLabel(status);
     const colors: Record<string, string> = {
       'Em Andamento': 'bg-blue-100 text-blue-800 border-blue-200',
       'Pago': 'bg-green-100 text-green-800 border-green-200',
       'Negativado': 'bg-red-100 text-red-800 border-red-200',
       'Juridico': 'bg-purple-100 text-purple-800 border-purple-200',
+      'Jurídico': 'bg-purple-100 text-purple-800 border-purple-200',
       'Aguardando': 'bg-yellow-100 text-yellow-800 border-yellow-200',
     };
-    return colors[status] || 'bg-[#F9FAFB] text-[#6B7280] border-[#E5E5E5]';
+    return colors[label] || colors[status] || 'bg-[#F9FAFB] text-[#6B7280] border-[#E5E5E5]';
   };
 
   const handleLimparFiltrosHist = () => {
@@ -335,7 +602,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
 
   const titulosDisponiveisAtrib = titulosAtribuir.filter((t) => !t.atribuido);
   const titulosFiltradosAtrib = titulosDisponiveisAtrib.filter((titulo) => {
-    const matchBusca = !buscaAtrib.trim() || titulo.cliente.toLowerCase().includes(buscaAtrib.toLowerCase()) || titulo.cpfCnpj.includes(buscaAtrib);
+    const matchBusca = !buscaAtrib.trim() || titulo.cliente.toLowerCase().includes(buscaAtrib.toLowerCase()) || (titulo.doc ?? '').includes(buscaAtrib);
     let matchValor = true;
     if (filtroValorAtrib === 'acima20k') matchValor = titulo.valor >= 20000;
     else if (filtroValorAtrib === 'abaixo20k') matchValor = titulo.valor < 20000;
@@ -351,12 +618,27 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
     if (titulosSelecionados.length === titulosFiltradosAtrib.length) setTitulosSelecionados([]);
     else setTitulosSelecionados(titulosFiltradosAtrib.map((t) => t.id));
   };
-  const handleAtribuirTitulos = () => {
+  const [mensagemAtribuicaoSucesso, setMensagemAtribuicaoSucesso] = useState<string | null>(null);
+  const [erroAtribuicao, setErroAtribuicao] = useState<string | null>(null);
+
+  const handleAtribuirTitulos = async () => {
     if (!cobradorSelecionado || titulosSelecionados.length === 0) return;
-    setTitulosAtribuir((prev) =>
-      prev.map((t) => (titulosSelecionados.includes(t.id) ? { ...t, atribuido: true, cobradorId: cobradorSelecionado.id } : t))
-    );
-    setTitulosSelecionados([]);
+    setErroAtribuicao(null);
+    setMensagemAtribuicaoSucesso(null);
+    try {
+      const { attributed } = await japreceiveApi.postAtribuirTitulos(cobradorSelecionado.id, titulosSelecionados);
+      setTitulosAtribuir((prev) =>
+        prev.map((t) => (titulosSelecionados.includes(t.id) ? { ...t, atribuido: true, cobradorId: cobradorSelecionado.id } : t))
+      );
+      setTitulosSelecionados([]);
+      setMensagemAtribuicaoSucesso(
+        `${attributed} título(s) atribuído(s) a ${cobradorSelecionado.nome}. Quando ${cobradorSelecionado.nome} acessar a aba Cobranças Semanais (com o login dele), os títulos aparecerão lá.`
+      );
+      fetchCobrancasSemanais();
+      setTimeout(() => setMensagemAtribuicaoSucesso(null), 8000);
+    } catch {
+      setErroAtribuicao('Erro ao salvar atribuição. Verifique a conexão e tente novamente.');
+    }
   };
   const handleVoltarCobrador = () => {
     setCobradorSelecionado(null);
@@ -425,7 +707,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             </div>
             <div className="flex-1 min-w-0">
               <p className={`text-xs sm:text-sm ${palette.muted}`}>Cobranças Semanais</p>
-              <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-[#000000] mt-1">{cobrancasSemanais}</p>
+              <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-[#000000] mt-1">{cobrancasSemanais.length}</p>
             </div>
           </div>
         </button>
@@ -533,10 +815,27 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
         <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
           <div className="mb-4 pb-3 border-b border-[#E5E5E5] bg-gradient-to-r from-[#F9FAFB] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
             <h2 className="text-lg sm:text-xl font-semibold text-[#000000]">Títulos para Cobrança</h2>
-            <p className="text-xs sm:text-sm text-[#6B7280] mt-1">Lista de clientes atribuídos para cobrança esta semana</p>
+            <p className="text-xs sm:text-sm text-[#6B7280] mt-1">
+              {cobrancasSemanais.length > 0
+                ? `${cobrancasSemanais.length} título(s) atribuído(s) a você para cobrança`
+                : 'Lista de clientes atribuídos para cobrança esta semana'}
+            </p>
           </div>
           <div className="space-y-3">
-            {EMPTY_COBRANCAS_SEMANAIS.map((c) => (
+            {erroCobrancasSemanais && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                {erroCobrancasSemanais}
+              </div>
+            )}
+            {loadingCobrancasSemanais ? (
+              <p className="text-[#6B7280] py-12 text-center">Carregando cobranças semanais...</p>
+            ) : cobrancasSemanais.length === 0 ? (
+              <div className="py-12 text-center space-y-2">
+                <p className="text-[#6B7280]">Nenhum título atribuído a você esta semana.</p>
+                <p className="text-sm text-[#6B7280]">Para aparecer aqui, o admin deve ir na aba <strong>Atribuir Títulos</strong>, escolher <strong>seu perfil</strong> como cobrador e atribuir os títulos. Cada cobrador vê só os títulos atribuídos a ele.</p>
+              </div>
+            ) : (
+            cobrancasSemanais.map((c) => (
               <div
                 key={c.id}
                 role="button"
@@ -570,7 +869,8 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                   </div>
                 </div>
               </div>
-            ))}
+            ))
+            )}
           </div>
         </div>
       )}
@@ -589,7 +889,17 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             </Button>
           </div>
           <div className="space-y-3">
-            {ligacoesReativas.map((ligacao) => (
+            {erroLigacoes && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                {erroLigacoes}
+              </div>
+            )}
+            {loadingLigacoes ? (
+              <p className="text-[#6B7280] py-12 text-center">Carregando ligações reativas...</p>
+            ) : ligacoesReativas.length === 0 ? (
+              <p className="text-[#6B7280] py-12 text-center">Nenhuma ligação reativa no momento.</p>
+            ) : (
+            ligacoesReativas.map((ligacao) => (
               <div
                 key={ligacao.id}
                 role="button"
@@ -605,7 +915,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1">
                       <h3 className="font-semibold text-[#000000]">{ligacao.cliente}</h3>
-                      {ligacao.cpfCnpj && <span className="text-xs text-[#6B7280]">• {ligacao.cpfCnpj}</span>}
+                      {ligacao.doc && <span className="text-xs text-[#6B7280]">• {ligacao.doc}</span>}
                     </div>
                     <p className="text-xs sm:text-sm text-[#6B7280] mt-1">
                       {new Date(ligacao.dataLigacao).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
@@ -618,7 +928,8 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                   {statusReativaMap[ligacao.status]?.label || ligacao.status}
                 </span>
               </div>
-            ))}
+            ))
+            )}
           </div>
         </div>
       )}
@@ -689,7 +1000,16 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
           </div>
 
           <div className="space-y-3">
-            {titulosFiltrados.length === 0 ? (
+            {erroTitulos && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                {erroTitulos}
+              </div>
+            )}
+            {loadingTitulos ? (
+              <div className="text-center py-12">
+                <p className="text-[#6B7280]">Carregando títulos...</p>
+              </div>
+            ) : titulosFiltrados.length === 0 ? (
               <div className="text-center py-12">
                 <p className="text-[#6B7280]">Nenhum título encontrado com os filtros aplicados</p>
               </div>
@@ -724,7 +1044,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                       )}
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-sm">
-                      <div><span className="text-[#6B7280]">CPF/CNPJ: </span><span className="text-[#000000] font-medium">{titulo.cpfCnpj}</span></div>
+                      <div><span className="text-[#6B7280]">CPF/CNPJ: </span><span className="text-[#000000] font-medium">{titulo.doc ?? '—'}</span></div>
                       <div><span className="text-[#6B7280]">Valor: </span><span className="text-[#000000] font-semibold">{formatCurrency(titulo.valor)}</span></div>
                       <div><span className="text-[#6B7280]">Vencimento: </span><span className="text-[#000000]">{formatDateBR(titulo.vencimento)}</span></div>
                       <div><span className="text-[#6B7280]">Último Envio: </span><span className="text-[#000000]">{formatDateTimeBR(titulo.dataUltimoEnvio)}</span></div>
@@ -782,7 +1102,17 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                 <p className="text-xs sm:text-sm text-[#6B7280] mt-1">Selecione um cobrador para atribuir títulos em lote</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {EMPTY_COBRADORES.map((cob) => (
+                {erroCobradores && (
+                  <div className="col-span-full rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                    {erroCobradores}
+                  </div>
+                )}
+                {loadingCobradores ? (
+                  <p className="text-[#6B7280] col-span-full py-8 text-center">Carregando cobradores...</p>
+                ) : cobradores.length === 0 ? (
+                  <p className="text-[#6B7280] col-span-full py-8 text-center">Nenhum cobrador encontrado.</p>
+                ) : (
+                cobradores.map((cob) => (
                   <div
                     key={cob.id}
                     role="button"
@@ -818,7 +1148,8 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                       Atribuir Títulos
                     </Button>
                   </div>
-                ))}
+                ))
+                )}
               </div>
             </>
           ) : (
@@ -827,7 +1158,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                 <div className="flex items-center justify-between mb-2">
                   <div>
                     <h2 className="text-lg sm:text-xl font-semibold text-[#000000]">Atribuir Títulos para {cobradorSelecionado.nome}</h2>
-                    <p className="text-xs sm:text-sm text-[#6B7280] mt-1">Selecione os títulos em lote para atribuição</p>
+                    <p className="text-xs sm:text-sm text-[#6B7280] mt-1">Selecione os títulos e o cobrador. Os títulos atribuídos aparecerão na aba Cobranças Semanais do cobrador escolhido quando ele fizer login.</p>
                   </div>
                   <Button variant="outline" size="sm" onClick={handleVoltarCobrador} className="border-[#E5E5E5] text-[#6B7280]">
                     <ArrowLeft className="size-4 mr-2" />
@@ -835,6 +1166,17 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                   </Button>
                 </div>
               </div>
+
+              {mensagemAtribuicaoSucesso && (
+                <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+                  {mensagemAtribuicaoSucesso}
+                </div>
+              )}
+              {erroAtribuicao && (
+                <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                  {erroAtribuicao}
+                </div>
+              )}
 
               {/* Filtros */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
@@ -902,7 +1244,16 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
 
               {/* Lista de títulos */}
               <div className="space-y-3">
-                {titulosFiltradosAtrib.length === 0 ? (
+                {erroTitulos && (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                    {erroTitulos}
+                  </div>
+                )}
+                {loadingTitulos ? (
+                  <div className="text-center py-12">
+                    <p className="text-[#6B7280]">Carregando títulos...</p>
+                  </div>
+                ) : titulosFiltradosAtrib.length === 0 ? (
                   <div className="text-center py-12">
                     <p className="text-[#6B7280]">Nenhum título disponível para atribuição</p>
                   </div>
@@ -937,7 +1288,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                             </span>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-sm">
-                            <div><span className="text-[#6B7280]">CPF/CNPJ: </span><span className="text-[#000000] font-medium">{titulo.cpfCnpj}</span></div>
+                            <div><span className="text-[#6B7280]">CPF/CNPJ: </span><span className="text-[#000000] font-medium">{titulo.doc ?? '—'}</span></div>
                             <div><span className="text-[#6B7280]">Valor: </span><span className="text-[#000000] font-semibold">{formatCurrency(titulo.valor)}</span></div>
                             <div><span className="text-[#6B7280]">Dias Atraso: </span><span className="text-red-600 font-semibold">{titulo.diasAtraso} dias</span></div>
                             <div><span className="text-[#6B7280]">Vencimento: </span><span className="text-[#000000]">{formatDateBR(titulo.vencimento)}</span></div>
@@ -1011,7 +1362,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             <select value={filtroCobradorHist} onChange={(e) => setFiltroCobradorHist(e.target.value)} className="px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm focus:ring-2 focus:ring-[#000000] text-[#000000]">
               <option value="todos">Todos os Cobradores</option>
               {cobradoresHist.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c.id} value={c.id}>{c.nome}</option>
               ))}
             </select>
             <select value={filtroSituacaoHist} onChange={(e) => setFiltroSituacaoHist(e.target.value)} className="px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm focus:ring-2 focus:ring-[#000000] text-[#000000]">
@@ -1059,7 +1410,16 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
 
           {/* Lista de históricos em cards */}
           <div className="space-y-3">
-            {historicosFiltrados.length === 0 ? (
+            {erroHistoricos && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 mb-4">
+                {erroHistoricos}
+              </div>
+            )}
+            {loadingHistoricos ? (
+              <div className="text-center py-12">
+                <p className="text-[#6B7280]">Carregando histórico...</p>
+              </div>
+            ) : historicosFiltrados.length === 0 ? (
               <div className="text-center py-12">
                 <p className="text-[#6B7280]">Nenhum histórico encontrado com os filtros aplicados</p>
               </div>
@@ -1071,7 +1431,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-semibold text-[#000000]">{historico.cliente}</h3>
                         <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${getStatusColorHist(historico.statusCobranca)}`}>
-                          {historico.statusCobranca}
+                          {statusHistLabel(historico.statusCobranca)}
                         </span>
                         <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${historico.situacaoTitulo === 'spc' ? 'bg-red-100 text-red-800 border-red-200' : 'bg-green-100 text-green-800 border-green-200'}`}>
                           {historico.situacaoTitulo === 'spc' ? 'SPC' : 'Normal'}
@@ -1081,7 +1441,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                         </span>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-sm">
-                        <div><span className="text-[#6B7280]">CPF/CNPJ: </span><span className="text-[#000000] font-medium">{historico.cpfCnpj}</span></div>
+                        <div><span className="text-[#6B7280]">CPF/CNPJ: </span><span className="text-[#000000] font-medium">{historico.doc ?? '—'}</span></div>
                         <div><span className="text-[#6B7280]">Valor: </span><span className="text-[#000000] font-semibold">{formatCurrency(historico.valor)}</span></div>
                         <div><span className="text-[#6B7280]">Dias Atraso: </span><span className="text-red-600 font-semibold">{historico.diasAtraso} dias</span></div>
                         <div><span className="text-[#6B7280]">Vencimento: </span><span className="text-[#000000]">{formatDateBR(historico.vencimento)}</span></div>
@@ -1123,19 +1483,19 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                 <p className="text-xs text-[#6B7280]">Total</p>
               </div>
               <div className="bg-[#F9FAFB] rounded-lg p-3">
-                <p className="text-2xl font-bold text-blue-600">{historicosFiltrados.filter((h) => h.statusCobranca === 'Em Andamento').length}</p>
+                <p className="text-2xl font-bold text-blue-600">{historicosFiltrados.filter((h) => ['ABERTO', 'PARCIAL'].includes(String(h.statusCobranca))).length}</p>
                 <p className="text-xs text-[#6B7280]">Em Andamento</p>
               </div>
               <div className="bg-[#F9FAFB] rounded-lg p-3">
-                <p className="text-2xl font-bold text-green-600">{historicosFiltrados.filter((h) => h.statusCobranca === 'Pago').length}</p>
+                <p className="text-2xl font-bold text-green-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'PAGO').length}</p>
                 <p className="text-xs text-[#6B7280]">Pagos</p>
               </div>
               <div className="bg-[#F9FAFB] rounded-lg p-3">
-                <p className="text-2xl font-bold text-red-600">{historicosFiltrados.filter((h) => h.statusCobranca === 'Negativado').length}</p>
+                <p className="text-2xl font-bold text-red-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'CANCELADO').length}</p>
                 <p className="text-xs text-[#6B7280]">Negativados</p>
               </div>
               <div className="bg-[#F9FAFB] rounded-lg p-3">
-                <p className="text-2xl font-bold text-purple-600">{historicosFiltrados.filter((h) => h.statusCobranca === 'Juridico').length}</p>
+                <p className="text-2xl font-bold text-purple-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'RENEGOCIADO').length}</p>
                 <p className="text-xs text-[#6B7280]">Jurídico</p>
               </div>
               <div className="bg-[#F9FAFB] rounded-lg p-3">
@@ -1173,10 +1533,10 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                     <p className="text-xs text-[#6B7280] mb-1">Nome do Cliente</p>
                     <p className="font-semibold text-[#000000]">{ligacaoSelecionada.cliente}</p>
                   </div>
-                  {ligacaoSelecionada.cpfCnpj && (
+                  {ligacaoSelecionada.doc && (
                     <div>
                       <p className="text-xs text-[#6B7280] mb-1">CPF/CNPJ</p>
-                      <p className="font-semibold text-[#000000]">{ligacaoSelecionada.cpfCnpj}</p>
+                      <p className="font-semibold text-[#000000]">{ligacaoSelecionada.doc}</p>
                     </div>
                   )}
                 </div>
@@ -1218,7 +1578,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
       {/* Modal: Registrar Nova Ligação (LigacoesReativasModal) */}
       <OverlayModal
         isOpen={modalNovaLigacaoOpen}
-        onClose={() => { setModalNovaLigacaoOpen(false); setFormNovaLigacao({ dataLigacao: '', nomeCliente: '', cpfCnpj: '', email: '', tipoSolicitacao: '', descricao: '' }); }}
+        onClose={() => { setModalNovaLigacaoOpen(false); setFormNovaLigacao({ dataLigacao: '', nomeCliente: '', doc: '', email: '', tipoSolicitacao: '', descricao: '' }); }}
         title="Registrar Ligação Reativa"
         description="Cliente entrou em contato. Preencha os dados abaixo para registrar a ligação."
         size="lg"
@@ -1241,7 +1601,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-xs sm:text-sm font-medium text-[#6B7280] block mb-1">CPF ou CNPJ</label>
-              <input type="text" placeholder="000.000.000-00" value={formNovaLigacao.cpfCnpj} onChange={(e) => setFormNovaLigacao((f) => ({ ...f, cpfCnpj: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm" />
+              <input type="text" placeholder="000.000.000-00" value={formNovaLigacao.doc} onChange={(e) => setFormNovaLigacao((f) => ({ ...f, doc: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm" />
             </div>
             <div>
               <label className="text-xs sm:text-sm font-medium text-[#6B7280] block mb-1">E-mail</label>
@@ -1283,7 +1643,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-lg p-4">
                     <p className="text-xs text-blue-600 font-medium mb-1">Total de Títulos</p>
-                    <p className="text-2xl font-bold text-blue-900">{cobrancasSemanais}</p>
+                    <p className="text-2xl font-bold text-blue-900">{cobrancasSemanais.length}</p>
                   </div>
                   <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg p-4">
                     <p className="text-xs text-green-600 font-medium mb-1">Realizadas</p>
@@ -1299,17 +1659,17 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm mb-1">
                       <span className="text-[#6B7280]">Taxa de Conclusão</span>
-                      <span className="font-semibold text-[#000000]">{cobrancasSemanais ? Math.round((cobrancasRealizadas / cobrancasSemanais) * 100) : 0}%</span>
+                      <span className="font-semibold text-[#000000]">{cobrancasSemanais.length ? Math.round((cobrancasRealizadas / cobrancasSemanais.length) * 100) : 0}%</span>
                     </div>
                     <div className="h-3 bg-[#E5E5E5] rounded-full overflow-hidden">
-                      <div className="h-full bg-[#000000] rounded-full transition-all" style={{ width: `${cobrancasSemanais ? (cobrancasRealizadas / cobrancasSemanais) * 100 : 0}%` }} />
+                      <div className="h-full bg-[#000000] rounded-full transition-all" style={{ width: `${cobrancasSemanais.length ? (cobrancasRealizadas / cobrancasSemanais.length) * 100 : 0}%` }} />
                     </div>
                   </div>
                 </div>
                 <div className="border-t border-[#E5E5E5] pt-4">
                   <h3 className="font-semibold text-[#000000] mb-3">Distribuição por Empresa</h3>
                   <div className="space-y-3">
-                    {EMPTY_COBRANCAS_SEMANAIS.map((c) => (
+                    {cobrancasSemanais.map((c) => (
                       <div key={c.id} className="flex items-center justify-between p-3 bg-[#F3F4F6] rounded-lg">
                         <div className="flex items-center gap-3">
                           <Building2 className="size-4 text-[#6B7280]" />
@@ -1331,7 +1691,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                   <div className="flex items-center justify-between mb-4">
                     <div>
                       <p className="text-sm text-purple-600 font-medium mb-1">Meta Semanal</p>
-                      <p className="text-3xl font-bold text-purple-900">{formatCurrency(1500000)}</p>
+                      <p className="text-3xl font-bold text-purple-900">{formatCurrency(valorAResgatar)}</p>
                     </div>
                     <DollarSign className="size-12 text-purple-400" />
                   </div>
@@ -1339,11 +1699,11 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <p className="text-xs text-purple-600 font-medium mb-1">Recuperado</p>
-                      <p className="text-xl font-bold text-purple-900">{formatCurrency(125000)}</p>
+                      <p className="text-xl font-bold text-purple-900">{formatCurrency(valorRecuperadoTotal)}</p>
                     </div>
                     <div>
                       <p className="text-xs text-purple-600 font-medium mb-1">Faltante</p>
-                      <p className="text-xl font-bold text-purple-900">{formatCurrency(1375000)}</p>
+                      <p className="text-xl font-bold text-purple-900">{formatCurrency(Math.max(valorAResgatar - valorRecuperadoTotal, 0))}</p>
                     </div>
                   </div>
                 </div>
@@ -1352,10 +1712,10 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm mb-1">
                       <span className="text-[#6B7280]">Percentual Atingido</span>
-                      <span className="font-semibold text-[#000000]">{((125000 / 1500000) * 100).toFixed(1)}%</span>
+                      <span className="font-semibold text-[#000000]">{(valorAResgatar > 0 ? (valorRecuperadoTotal / valorAResgatar) * 100 : 0).toFixed(1)}%</span>
                     </div>
                     <div className="h-3 bg-[#E5E5E5] rounded-full overflow-hidden">
-                      <div className="h-full bg-purple-600 rounded-full transition-all" style={{ width: `${(125000 / 1500000) * 100}%` }} />
+                      <div className="h-full bg-purple-600 rounded-full transition-all" style={{ width: `${valorAResgatar > 0 ? (valorRecuperadoTotal / valorAResgatar) * 100 : 0}%` }} />
                     </div>
                   </div>
                 </div>
@@ -1370,7 +1730,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                           <p className="text-xs text-green-600">Cobranças com êxito</p>
                         </div>
                       </div>
-                      <p className="font-semibold text-green-900">{formatCurrency(125000)}</p>
+                      <p className="font-semibold text-green-900">{formatCurrency(valorRecuperadoTotal)}</p>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
                       <div className="flex items-center gap-3">
@@ -1380,7 +1740,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                           <p className="text-xs text-yellow-600">Promessas de pagamento</p>
                         </div>
                       </div>
-                      <p className="font-semibold text-yellow-900">{formatCurrency(83400)}</p>
+                      <p className="font-semibold text-yellow-900">{formatCurrency(valorEmNegociacao)}</p>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-red-50 border border-red-200 rounded-lg">
                       <div className="flex items-center gap-3">
@@ -1390,7 +1750,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                           <p className="text-xs text-red-600">Aguardando contato</p>
                         </div>
                       </div>
-                      <p className="font-semibold text-red-900">{formatCurrency(208500)}</p>
+                      <p className="font-semibold text-red-900">{formatCurrency(valorPendenteTotal)}</p>
                     </div>
                   </div>
                 </div>
@@ -1410,18 +1770,18 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                 <div>
                   <h3 className="font-semibold text-[#000000] mb-3 flex items-center gap-2"><Calendar className="size-4" /> Histórico Recente</h3>
                   <div className="space-y-3">
-                    {[{ cliente: 'Supermercado ABC', valor: 15000, data: '2026-02-25', status: 'Pago' }, { cliente: 'Distribuidora XYZ', valor: 28500, data: '2026-02-24', status: 'Parcial' }, { cliente: 'Comercial 123', valor: 12300, data: '2026-02-23', status: 'Pago' }].map((item, idx) => (
-                      <div key={idx} className="flex items-center justify-between p-3 bg-[#F3F4F6] rounded-lg">
+                    {historicosRecentes.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between p-3 bg-[#F3F4F6] rounded-lg">
                         <div className="flex items-center gap-3 flex-1 min-w-0">
                           <User className="size-4 text-[#6B7280] flex-shrink-0" />
                           <div className="min-w-0">
                             <p className="font-medium text-[#000000] text-sm truncate">{item.cliente}</p>
-                            <p className="text-xs text-[#6B7280]">{formatDateBR(item.data)}</p>
+                            <p className="text-xs text-[#6B7280]">{formatDateBR(item.dataUltimaAcao)}</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-3">
                           <p className="font-semibold text-[#000000] text-sm">{formatCurrency(item.valor)}</p>
-                          <span className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-medium ${item.status === 'Pago' ? 'bg-green-100 text-green-800 border-green-200' : 'bg-blue-100 text-blue-800 border-blue-200'}`}>{item.status}</span>
+                          <span className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-medium ${statusHistLabel(item.statusCobranca) === 'Pago' ? 'bg-green-100 text-green-800 border-green-200' : 'bg-blue-100 text-blue-800 border-blue-200'}`}>{statusHistLabel(item.statusCobranca)}</span>
                         </div>
                       </div>
                     ))}
@@ -1432,11 +1792,11 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                   <div className="grid grid-cols-2 gap-4">
                     <div className="border border-[#E5E5E5] rounded-lg p-4">
                       <p className="text-xs text-[#6B7280] mb-1">Taxa de Sucesso</p>
-                      <p className="text-2xl font-bold text-green-600">75%</p>
+                      <p className="text-2xl font-bold text-green-600">{taxaSucessoReal}%</p>
                     </div>
                     <div className="border border-[#E5E5E5] rounded-lg p-4">
                       <p className="text-xs text-[#6B7280] mb-1">Valor Médio</p>
-                      <p className="text-2xl font-bold text-[#000000]">{formatCurrency(25000)}</p>
+                      <p className="text-2xl font-bold text-[#000000]">{formatCurrency(valorMedioReal)}</p>
                     </div>
                   </div>
                 </div>
@@ -1459,30 +1819,30 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                     <div className="p-4 bg-red-50 border-l-4 border-red-500 rounded-r-lg">
                       <div className="flex items-center justify-between mb-2">
                         <p className="font-semibold text-red-900">Crítico (&gt; 30 dias)</p>
-                        <span className="bg-red-600 text-white text-xs font-medium px-2 py-0.5 rounded">1 título</span>
+                        <span className="bg-red-600 text-white text-xs font-medium px-2 py-0.5 rounded">{urgenciaCritica.length} título(s)</span>
                       </div>
-                      <p className="text-sm text-red-700">Valor total: {formatCurrency(78900)}</p>
+                      <p className="text-sm text-red-700">Valor total: {formatCurrency(urgenciaCritica.reduce((s, c) => s + c.valor, 0))}</p>
                     </div>
                     <div className="p-4 bg-orange-50 border-l-4 border-orange-500 rounded-r-lg">
                       <div className="flex items-center justify-between mb-2">
                         <p className="font-semibold text-orange-900">Alto (15-30 dias)</p>
-                        <span className="bg-orange-600 text-white text-xs font-medium px-2 py-0.5 rounded">2 títulos</span>
+                        <span className="bg-orange-600 text-white text-xs font-medium px-2 py-0.5 rounded">{urgenciaAlta.length} título(s)</span>
                       </div>
-                      <p className="text-sm text-orange-700">Valor total: {formatCurrency(97100)}</p>
+                      <p className="text-sm text-orange-700">Valor total: {formatCurrency(urgenciaAlta.reduce((s, c) => s + c.valor, 0))}</p>
                     </div>
                     <div className="p-4 bg-yellow-50 border-l-4 border-yellow-500 rounded-r-lg">
                       <div className="flex items-center justify-between mb-2">
                         <p className="font-semibold text-yellow-900">Médio (7-14 dias)</p>
-                        <span className="bg-yellow-600 text-white text-xs font-medium px-2 py-0.5 rounded">1 título</span>
+                        <span className="bg-yellow-600 text-white text-xs font-medium px-2 py-0.5 rounded">{urgenciaMedia.length} título(s)</span>
                       </div>
-                      <p className="text-sm text-yellow-700">Valor total: {formatCurrency(32500)}</p>
+                      <p className="text-sm text-yellow-700">Valor total: {formatCurrency(urgenciaMedia.reduce((s, c) => s + c.valor, 0))}</p>
                     </div>
                   </div>
                 </div>
                 <div className="border-t border-[#E5E5E5] pt-4">
                   <h3 className="font-semibold text-[#000000] mb-3">Títulos Pendentes</h3>
                   <div className="space-y-3">
-                    {EMPTY_COBRANCAS_SEMANAIS.map((c) => (
+                    {cobrancasSemanais.map((c) => (
                       <div key={c.id} className="flex items-center justify-between p-3 bg-[#F3F4F6] rounded-lg">
                         <div className="flex items-center gap-3 flex-1 min-w-0">
                           <Building2 className="size-4 text-[#6B7280] flex-shrink-0" />
@@ -1521,58 +1881,143 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             </div>
 
             {cobrancaModalTab === 'contato' && (
-              <div className="space-y-4">
-                {mostrarAlertaTelefone && (
-                  <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
-                    <AlertCircle className="size-4 text-red-600 flex-shrink-0 mt-0.5" />
-                    <p className="text-sm text-red-800">Número de telefone não encontrado no sistema. Por favor, digite o número manualmente.</p>
-                  </div>
-                )}
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <Button className="flex-1 bg-[#000000] hover:bg-[#3F3F40] text-white" onClick={() => { if (!cobrancaSelecionada.telefone) setMostrarAlertaTelefone(true); else setMostrarAlertaTelefone(false); }}>
-                    <Phone className="size-4 mr-2" /> Ligar
-                  </Button>
-                  <Button className="flex-1 bg-[#3F3F40] hover:bg-[#000000] text-white" onClick={() => { if (!cobrancaSelecionada.telefone) setMostrarAlertaTelefone(true); else setMostrarAlertaTelefone(false); }}>
-                    <MessageSquare className="size-4 mr-2" /> WhatsApp
-                  </Button>
-                </div>
-                {cobrancaSelecionada.telefone ? (
-                  <div className="p-3 sm:p-4 bg-[#D1D5DB] rounded-lg">
-                    <label className="text-xs sm:text-sm text-[#4B5563]">Telefone do Cliente</label>
-                    <p className="text-base font-semibold text-[#000000] mt-1">{cobrancaSelecionada.telefone}</p>
-                  </div>
-                ) : (
-                  <div>
-                    <label className="text-xs sm:text-sm text-[#6B7280] block mb-1">Digite o Número Manualmente</label>
-                    <div className="flex gap-2">
-                      <input type="text" placeholder="(00) 00000-0000" value={telefoneManual} onChange={(e) => setTelefoneManual(e.target.value)} className="flex-1 px-4 py-2 rounded-lg border border-[#E5E5E5] text-sm" />
-                      <Button onClick={() => setMostrarAlertaTelefone(false)} className="bg-[#000000] hover:bg-[#3F3F40]">Discar</Button>
-                    </div>
-                  </div>
-                )}
-                <div className="p-3 sm:p-4 bg-[#D1D5DB] rounded-lg space-y-2">
-                  <h4 className="font-semibold text-sm text-[#000000]">Detalhes do Título</h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                    <div><span className="text-[#4B5563]">Cliente</span><p className="font-medium text-[#000000]">{cobrancaSelecionada.cliente}</p></div>
-                    <div><span className="text-[#4B5563]">Empresa</span><p className="font-medium text-[#000000]">{cobrancaSelecionada.empresa}</p></div>
-                    <div><span className="text-[#4B5563]">Valor</span><p className="font-medium text-[#000000]">{formatCurrency(cobrancaSelecionada.valor)}</p></div>
-                    <div><span className="text-[#4B5563]">Dias em Atraso</span><p className="font-medium text-red-600">{cobrancaSelecionada.diasAtraso} dias</p></div>
-                  </div>
-                  <Button type="button" variant="outline" size="sm" onClick={() => setExibirMaisDetalhes(!exibirMaisDetalhes)} className="w-full mt-2 text-[#000000] hover:bg-[#9CA3AF] border-[#E5E5E5]">
-                    {exibirMaisDetalhes ? <><ChevronUp className="size-4 mr-2" /> Exibir menos</> : <><ChevronDown className="size-4 mr-2" /> Exibir mais</>}
-                  </Button>
-                  {exibirMaisDetalhes && (
-                    <div className="mt-3 pt-3 border-t border-[#9CA3AF] max-h-48 overflow-y-auto">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                        {cobrancaSelecionada.emissao && <div><span className="text-[#4B5563]">Emissão</span><p className="font-medium text-[#000000]">{formatDateBR(cobrancaSelecionada.emissao)}</p></div>}
-                        <div><span className="text-[#4B5563]">Vencimento</span><p className="font-medium text-[#000000]">{formatDateBR(cobrancaSelecionada.vencimento)}</p></div>
-                        {cobrancaSelecionada.situacaoTitulo && <div><span className="text-[#4B5563]">Situação</span><p className={`font-medium ${cobrancaSelecionada.situacaoTitulo === 'spc' ? 'text-red-600' : 'text-green-600'}`}>{cobrancaSelecionada.situacaoTitulo === 'spc' ? 'SPC' : 'Normal'}</p></div>}
-                        {cobrancaSelecionada.estabelecimento && <div><span className="text-[#4B5563]">Estabelecimento</span><p className="font-medium text-[#000000]">{cobrancaSelecionada.estabelecimento}</p></div>}
-                        {cobrancaSelecionada.cpfCnpj && <div className="sm:col-span-2"><span className="text-[#4B5563]">CPF/CNPJ</span><p className="font-medium text-[#000000]">{cobrancaSelecionada.cpfCnpj}</p></div>}
-                      </div>
+              <div className="space-y-4 lg:flex lg:items-start lg:gap-4">
+                <div className="flex-1 space-y-4">
+                  {mostrarAlertaTelefone && (
+                    <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
+                      <AlertCircle className="size-4 text-red-600 flex-shrink-0 mt-0.5" />
+                      <p className="text-sm text-red-800">Número de telefone não encontrado no sistema. Por favor, digite o número manualmente.</p>
                     </div>
                   )}
+                  <div className="flex flex-col sm:flex-row gap-3">
+                  <Button
+                    className="flex-1 bg-[#000000] hover:bg-[#3F3F40] text-white"
+                    onClick={() => {
+                      if (!cobrancaSelecionada.telefone) {
+                        setMostrarAlertaTelefone(true);
+                      } else {
+                        setMostrarAlertaTelefone(false);
+                        // aqui continua o fluxo normal de ligação automática (GoTo) usando cobrancaSelecionada.telefone
+                      }
+                    }}
+                  >
+                    <Phone className="size-4 mr-2" /> Ligar
+                  </Button>
+                  <Button
+                    className="flex-1 bg-[#3F3F40] hover:bg-[#000000] text-white"
+                    onClick={() => {
+                      if (!cobrancaSelecionada.telefone) {
+                        setMostrarAlertaTelefone(true);
+                      } else {
+                        setMostrarAlertaTelefone(false);
+                        // fluxo para WhatsApp automático com cobrancaSelecionada.telefone
+                      }
+                    }}
+                  >
+                    <MessageSquare className="size-4 mr-2" /> WhatsApp
+                  </Button>
+                  <Button
+                    className="flex-1 bg-[#111827] hover:bg-[#000000] text-white"
+                    type="button"
+                    onClick={() => {
+                      setMostrarAlertaTelefone(false);
+                      setShowDialer(true);
+                    }}
+                  >
+                    Discar
+                  </Button>
+                  </div>
+                  {cobrancaSelecionada.telefone && (
+                    <div className="p-3 sm:p-4 bg-[#D1D5DB] rounded-lg">
+                      <label className="text-xs sm:text-sm text-[#4B5563]">Telefone do Cliente</label>
+                      <p className="text-base font-semibold text-[#000000] mt-1">{cobrancaSelecionada.telefone}</p>
+                    </div>
+                  )}
+                  <div className="p-3 sm:p-4 bg-[#D1D5DB] rounded-lg space-y-2">
+                    <h4 className="font-semibold text-sm text-[#000000]">Detalhes do Título</h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                      <div><span className="text-[#4B5563]">Cliente</span><p className="font-medium text-[#000000]">{cobrancaSelecionada.cliente}</p></div>
+                      <div><span className="text-[#4B5563]">Empresa</span><p className="font-medium text-[#000000]">{cobrancaSelecionada.empresa}</p></div>
+                      <div><span className="text-[#4B5563]">Valor</span><p className="font-medium text-[#000000]">{formatCurrency(cobrancaSelecionada.valor)}</p></div>
+                      <div><span className="text-[#4B5563]">Dias em Atraso</span><p className="font-medium text-red-600">{cobrancaSelecionada.diasAtraso} dias</p></div>
+                    </div>
+                    <Button type="button" variant="outline" size="sm" onClick={() => setExibirMaisDetalhes(!exibirMaisDetalhes)} className="w-full mt-2 text-[#000000] hover:bg-[#9CA3AF] border-[#E5E5E5]">
+                      {exibirMaisDetalhes ? <><ChevronUp className="size-4 mr-2" /> Exibir menos</> : <><ChevronDown className="size-4 mr-2" /> Exibir mais</>}
+                    </Button>
+                    {exibirMaisDetalhes && (
+                      <div className="mt-3 pt-3 border-t border-[#9CA3AF] max-h-48 overflow-y-auto">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                          {cobrancaSelecionada.emissao && <div><span className="text-[#4B5563]">Emissão</span><p className="font-medium text-[#000000]">{formatDateBR(cobrancaSelecionada.emissao)}</p></div>}
+                          <div><span className="text-[#4B5563]">Vencimento</span><p className="font-medium text-[#000000]">{formatDateBR(cobrancaSelecionada.vencimento)}</p></div>
+                          {cobrancaSelecionada.situacaoTitulo && <div><span className="text-[#4B5563]">Situação</span><p className={`font-medium ${cobrancaSelecionada.situacaoTitulo === 'spc' ? 'text-red-600' : 'text-green-600'}`}>{cobrancaSelecionada.situacaoTitulo === 'spc' ? 'SPC' : 'Normal'}</p></div>}
+                          {cobrancaSelecionada.estabelecimento && <div><span className="text-[#4B5563]">Estabelecimento</span><p className="font-medium text-[#000000]">{cobrancaSelecionada.estabelecimento}</p></div>}
+                          {cobrancaSelecionada.doc && <div className="sm:col-span-2"><span className="text-[#4B5563]">CPF/CNPJ</span><p className="font-medium text-[#000000]">{cobrancaSelecionada.doc}</p></div>}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
+
+                {showDialer && (
+                  <div className="mt-4 lg:mt-0 w-full max-w-xs lg:w-80 bg-[#D1D5DB] rounded-xl shadow-md p-3 sm:p-4 space-y-3">
+                    <div className="flex items-center justify-between mb-1">
+                      <div>
+                        <p className="text-xs sm:text-sm text-[#6B7280]">Número para discar</p>
+                        <p className="text-lg sm:text-xl font-semibold text-[#000000] mt-1">
+                          {telefoneManual || 'Digite o número'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className="ml-2 text-[#6B7280] hover:text-[#000000]"
+                        onClick={() => { setShowDialer(false); setTelefoneManual(''); }}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5 mb-2">
+                      {['1','2','3','4','5','6','7','8','9','*','0','#'].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          className="py-2 rounded-full bg-white border border-[#E5E5E5] text-base font-semibold text-[#000000] hover:bg-[#F3F4F6] transition-colors"
+                          onClick={() => handleDialerKey(n)}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex gap-2 mb-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="flex-1 border-[#E5E5E5] text-[#6B7280]"
+                        onClick={handleDialerBackspace}
+                      >
+                        Apagar
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="flex-1 border-[#E5E5E5] text-[#6B7280]"
+                        onClick={handleDialerClear}
+                      >
+                        Limpar
+                      </Button>
+                    </div>
+                    <Button
+                      type="button"
+                      className="w-full bg-[#111827] hover:bg-[#000000] text-white"
+                      onClick={() => {
+                        setMostrarAlertaTelefone(false);
+                        // aqui você pluga a integração real de chamada usando telefoneManual
+                      }}
+                    >
+                      <Phone className="size-4 mr-2" />
+                      Ligar para este número
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1596,10 +2041,11 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                     <label className="text-xs sm:text-sm text-[#6B7280] block mb-1">Situação</label>
                     <select value={formCobranca.situacao} onChange={(e) => setFormCobranca((f) => ({ ...f, situacao: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] text-sm">
                       <option value="">Selecione</option>
-                      <option value="com-exito">Com Êxito</option>
-                      <option value="sem-exito">Sem Êxito</option>
-                      <option value="em-negociacao">Em Negociação</option>
-                      <option value="promessa-pagamento">Promessa de Pagamento</option>
+                      <option value="Em Andamento">Em Andamento</option>
+                      <option value="Pago">Pago</option>
+                      <option value="Negativado">Negativado</option>
+                      <option value="Juridico">Jurídico</option>
+                      <option value="Aguardando">Aguardando</option>
                     </select>
                   </div>
                 </div>
@@ -1627,6 +2073,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
           </div>
         )}
       </OverlayModal>
+
     </div>
   );
 }

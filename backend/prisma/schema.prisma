@@ -1209,16 +1209,43 @@ model JapReceiveContatoCliente {
 }
 
 model JapReceiveTitulo {
-  id          String   @id @default(uuid())
-  clienteId   String   @map("cliente_id")
-  valor       Decimal  @db.Decimal(14, 2)
-  vencimento  DateTime
-  status      String   // ABERTO | PAGO | CANCELADO | RENEGOCIADO | PARCIAL
-  saldo       Decimal  @db.Decimal(14, 2)
-  diasAtraso  Int?     @map("dias_atraso") // calculado ou vindo do SISPRO
-  externalId  String?  @unique @map("external_id") // ID no SISPRO
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id                    String    @id @default(uuid())
+  clienteId             String    @map("cliente_id")
+  // --- Campos origem (mapeamento Supabase/SISPRO) ---
+  nomeEmpresa           String?   @map("nome_empresa")       // CD_EMPRESA -> Nome_Empresa
+  estabelecimento       String?   @map("estabelecimento")    // CD_ESTAB -> Estabelecimento
+  tipoDocumento        String?   @map("tipo_documento")     // CD_DOCUM_TIT -> Tipo_documento
+  numeroParcela        String?   @map("numero_parcela")     // CD_DOCUM_NR_TIT -> Numero_parcela
+  externalId            String?   @unique @map("external_id") // externalID -> ID
+  dataEmissao           DateTime? @map("data_emissao")      // DT_EMISSAO_DOC -> Data_Emissao
+  vencimentoOriginal    DateTime? @map("vencimento_original") // DT_VCTO_ORIG -> Vencimento_Original
+  vencimento            DateTime  @map("vencimento")        // DT_VCTO_ATUAL -> Vencimento_Atual
+  situacaoCobranca      String?   @map("situacao_cobranca") // CD_TIT_SIT_COBR -> Situacao_Cobranca
+  valorNominal          Decimal?  @map("valor_nominal")    @db.Decimal(14, 2) // VL_NOMINAL -> Valor_Nominal
+  valor                 Decimal   @db.Decimal(14, 2)        // VL_TITULO -> Valor_Titulo
+  saldo                 Decimal   @db.Decimal(14, 2)        // VS_TITULO -> Saldo_Titulo
+  dataLiquidacao        DateTime? @map("data_liquidacao")  // DT_LIQUIDACAO -> Data_Liquidacao
+  dataVctoConsiderado   DateTime? @map("data_vcto_considerado") // DT_VCTO_CONSIDERADO
+  diasAtraso            Int?      @map("dias_atraso")      // QT_DIA_VENCIDO_CALC -> Dias_Vencidos (exibição)
+  regraCobranca         String?   @map("regra_cobranca")    // REGRA_COBRANCA -> Regra_Cobrança
+  // --- Cliente/Pessoa (denormalizado na tabela para uso geral) ---
+  doc                   String?   @map("doc")              // ex-pessoa_2 / AN_CGC_CPF -> doc (CPF/CNPJ ou id)
+  fisicoJuridico        String?   @map("fisico_juridico")  // IN_F_J -> Fisico_Juridico
+  tipoPessoa            String?   @map("tipo_pessoa")      // TIPO_PESSOA -> Tipo_Pessoa
+  razaoSocial           String?   @map("razao_social")     // NM_DENOMINACAO -> Razão_Social
+  localEstab            String?   @map("local_estab")      // SC_ESTAB -> Local_Estab
+  endereco              String?   @map("endereco")         // AN_ENDERECO -> Endereço
+  numeroEndereco        String?   @map("numero_endereco")   // AN_NR_END -> Numero_Endereço
+  bairro                String?   @map("bairro")           // AN_BAIRRO -> Bairro
+  cep                   String?   @map("cep")              // AN_CEP -> Cep
+  localidade            String?   @map("localidade")       // OP_LOCALIDADE -> Localidade
+  telefone              String?   @map("telefone")         // TELEFONE -> Telefone
+  email                 String?   @map("email")             // EMAIL -> email
+  // --- Legado / compatibilidade ---
+  status                String    // ABERTO | PAGO | CANCELADO | RENEGOCIADO | PARCIAL (Situação)
+  numeroDocumento       String?   @map("numero_documento") // número do documento para exibição
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
 
   cliente          JapReceiveCliente          @relation(fields: [clienteId], references: [id], onDelete: Cascade)
   ciclos           JapReceiveCicloCobranca[]
@@ -1348,6 +1375,11 @@ model JapReceiveTituloAtribuicao {
   origem         String   // REGUA | ADMIN_MANUAL | REVISITA
   prioridade     Int      @default(0)
   statusFila     String   @map("status_fila") // PENDENTE | EM_ATENDIMENTO | CONCLUIDA | MOVIDO_REVISITA
+  /// Status da cobrança para este título na visão da atribuição
+  /// EM_ANDAMENTO | PAGO | NEGATIVADO | JURIDICO | AGUARDANDO
+  statusCobranca String?  @map("status_cobranca")
+  /// Usuário (admin) que fez a atribuição
+  atribuidoPorId String?  @map("atribuido_por_id")
   dataAtribuicao DateTime @default(now()) @map("data_atribuicao")
   dataConclusao  DateTime? @map("data_conclusao")
   createdAt      DateTime @default(now()) @map("created_at")
@@ -1383,17 +1415,52 @@ model JapReceiveLigacaoReativa {
   @@map("jap_receive_ligacoes_reativas")
 }
 
-/// Meta e notas do cobrador por período (admin)
+/// Meta, notas, foco do dia, agenda e ações do cobrador por período (admin define; usuário vê)
 model JapReceiveCobradorMeta {
-  id         String   @id @default(uuid())
-  userId     String   @map("user_id")
-  periodo    String   @map("periodo") // YYYY-MM
-  metaValor  Decimal  @db.Decimal(14, 2) @map("meta_valor")
-  notas      String?  @map("notas")
-  createdAt  DateTime @default(now()) @map("created_at")
-  updatedAt  DateTime @updatedAt @map("updated_at")
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  periodo      String   @map("periodo") // YYYY-MM
+  metaValor    Decimal  @db.Decimal(14, 2) @map("meta_valor")
+  notas        String?  @map("notas")
+  focoDia      Json?    @map("foco_dia")   // { tipoCobranca, metaLigacoes, revisitasPendentes, acordosConfirmar }
+  agendaDia    Json?    @map("agenda_dia") // [{ horario, atividade }]
+  acoesAmanha  String?  @map("acoes_amanha") @db.Text
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
   @@unique([userId, periodo])
   @@index([userId])
   @@map("jap_receive_cobrador_meta")
+}
+
+/// Mural de avisos do JAPReceive (admin cria; cobradores veem)
+model JapReceiveAviso {
+  id         String   @id @default(uuid())
+  title      String   @map("title")
+  content    String   @db.Text @map("content")
+  authorId   String   @map("author_id")
+  authorName String   @map("author_name") // Nome do admin que criou (exibição)
+  pinned     Boolean  @default(false) @map("pinned")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([createdAt])
+  @@map("jap_receive_aviso")
+}
+
+/// Notas do cobrador (criadas no NotasPanel); "Enviar ao supervisor" persiste e admin vê no detalhe do cobrador
+model JapReceiveNotaCobrador {
+  id         String    @id @default(uuid())
+  cobradorId String    @map("cobrador_id")
+  descricao  String    @db.Text @map("descricao")
+  data       String    @map("data")   // ex: "27/02/2026"
+  horario    String    @map("horario") // ex: "14:30"
+  status     String    @map("status")  // pendente | em_andamento | concluido | enviado
+  dataEnvio  DateTime? @map("data_envio") // preenchido quando status = enviado
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@index([cobradorId])
+  @@index([status])
+  @@map("jap_receive_nota_cobrador")
 }

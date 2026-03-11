@@ -40,6 +40,8 @@ interface JapReceiveSidebarProps {
   setActiveSection: (section: string) => void;
   /** 'admin' mostra "Admin / Administrador"; 'user' mostra nome do usuário / "Usuário" */
   variant: 'admin' | 'user';
+  /** IDs das seções que o usuário pode acessar (permissão por rota). Se não passar, mostra todos. Cobrança usa regra Admin/Cobrador no conteúdo. */
+  allowedSectionIds?: string[];
 }
 
 /**
@@ -51,12 +53,17 @@ export function JapReceiveSidebar({
   activeSection,
   setActiveSection,
   variant,
+  allowedSectionIds,
 }: JapReceiveSidebarProps) {
   const [isExpanded, setIsExpanded] = useState(true);
   const user = getUser();
   const displayName = variant === 'admin' ? 'Admin' : (user?.name ?? user?.email ?? 'Usuário').split(' ')[0] || 'Usuário';
   const displayRole = variant === 'admin' ? 'Administrador' : 'Usuário';
   const initial = (variant === 'admin' ? 'A' : displayName.charAt(0)).toUpperCase();
+
+  const menuItems = allowedSectionIds
+    ? JAPRECEIVE_MENU_ITEMS.filter((item) => allowedSectionIds.includes(item.id))
+    : JAPRECEIVE_MENU_ITEMS;
 
   return (
     <aside
@@ -94,7 +101,7 @@ export function JapReceiveSidebar({
 
       {/* Navegação */}
       <nav className="flex-1 p-4 space-y-1 overflow-y-auto scrollbar-aviso-card">
-        {JAPRECEIVE_MENU_ITEMS.map((item) => {
+        {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeSection === item.id;
           return (

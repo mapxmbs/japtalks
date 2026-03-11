@@ -21,7 +21,7 @@ import {
   LayoutDashboard,
 } from 'lucide-react';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
-import { AdminDashboard } from './AdminDashboard';
+import { AdminCollectionDashboard } from './AdminCollectionDashboard';
 import { CollaboratorsPanel } from './CollaboratorsPanel';
 import { RelatorioPanel } from './RelatorioPanel';
 import { NoticeBoard } from './NoticeBoard';
@@ -60,10 +60,10 @@ function resumoToCollectorData(r: import('../../../services/japreceive/types').C
     meta: r.meta,
     collected: r.collected,
     lastUpdate: '—',
-    focoDia: { ...defaultFocoDia },
-    agendaDia: [],
+    focoDia: r.focoDia ? { ...defaultFocoDia, ...r.focoDia } : { ...defaultFocoDia },
+    agendaDia: Array.isArray(r.agendaDia) ? r.agendaDia.map((a) => ({ ...a })) : [],
     pontosAtencao: r.notes || '—',
-    acoesAmanha: '—',
+    acoesAmanha: r.acoesAmanha ?? '—',
   };
 }
 
@@ -104,11 +104,12 @@ export function AdminCollectionPanel() {
     return () => { cancelled = true; };
   }, []);
 
-  // EPT - formulário "Para Todos"
-  const [eptTipoCobranca, setEptTipoCobranca] = useState('');
-  const [eptMetaLigacoes, setEptMetaLigacoes] = useState<number>(20);
+  // EPT - formulário "Para Todos" (mesmos campos do EPU)
+  const [eptFocoDia, setEptFocoDia] = useState({ tipoCobranca: '', metaLigacoes: 20, revisitasPendentes: 0, acordosConfirmar: 0 });
+  const [eptAgendaDia, setEptAgendaDia] = useState<Array<{ horario: string; atividade: string }>>([]);
   const [eptPontosAtencao, setEptPontosAtencao] = useState('');
   const [eptAcoesAmanha, setEptAcoesAmanha] = useState('');
+  const [eptMeta, setEptMeta] = useState<number>(0);
 
   // EPU - cobrador selecionado e formulário por usuário
   const [selectedCollector, setSelectedCollector] = useState<CollectorData | null>(null);
@@ -118,24 +119,51 @@ export function AdminCollectionPanel() {
   const [epuAcoesAmanha, setEpuAcoesAmanha] = useState('');
   const [epuMeta, setEpuMeta] = useState<number>(0);
 
-  const applyEPT = () => {
+  const addEptAgendaSlot = () => {
+    setEptAgendaDia((prev) => [...prev, { horario: '', atividade: '' }]);
+  };
+  const updateEptAgendaSlot = (idx: number, field: 'horario' | 'atividade', value: string) => {
+    setEptAgendaDia((prev) => prev.map((item, i) => (i === idx ? { ...item, [field]: value } : item)));
+  };
+  const removeEptAgendaSlot = (idx: number) => {
+    setEptAgendaDia((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const applyEPT = async () => {
+    const foco = { ...eptFocoDia };
+    const agenda = eptAgendaDia.map((a) => ({ ...a }));
+    const pontos = eptPontosAtencao;
+    const acoes = eptAcoesAmanha;
+    const metaVal = eptMeta;
     setCollectors((prev) =>
       prev.map((c) => ({
         ...c,
-        focoDia: {
-          ...c.focoDia,
-          tipoCobranca: eptTipoCobranca || c.focoDia.tipoCobranca,
-          metaLigacoes: eptMetaLigacoes ?? c.focoDia.metaLigacoes,
-        },
-        pontosAtencao: eptPontosAtencao || c.pontosAtencao,
-        acoesAmanha: eptAcoesAmanha || c.acoesAmanha,
+        focoDia: foco,
+        agendaDia: agenda,
+        pontosAtencao: pontos || c.pontosAtencao,
+        acoesAmanha: acoes || c.acoesAmanha,
+        meta: metaVal,
       }))
     );
+    for (const c of collectors) {
+      try {
+        await japreceiveApi.patchCobradorMeta(c.id, {
+          metaValor: metaVal,
+          notas: pontos || undefined,
+          focoDia: foco,
+          agendaDia: agenda,
+          acoesAmanha: acoes || undefined,
+        });
+      } catch {
+        // segue para próximo cobrador
+      }
+    }
     setShowEPTModal(false);
-    setEptTipoCobranca('');
-    setEptMetaLigacoes(20);
+    setEptFocoDia({ tipoCobranca: '', metaLigacoes: 20, revisitasPendentes: 0, acordosConfirmar: 0 });
+    setEptAgendaDia([]);
     setEptPontosAtencao('');
     setEptAcoesAmanha('');
+    setEptMeta(0);
   };
 
   const openEPUForCollector = (collector: CollectorData) => {
@@ -148,8 +176,19 @@ export function AdminCollectionPanel() {
     setShowEPUModal(true);
   };
 
-  const saveEPU = () => {
+  const saveEPU = async () => {
     if (!selectedCollector) return;
+    try {
+      await japreceiveApi.patchCobradorMeta(selectedCollector.id, {
+        metaValor: epuMeta,
+        notas: epuPontosAtencao || undefined,
+        focoDia: epuFocoDia,
+        agendaDia: epuAgendaDia,
+        acoesAmanha: epuAcoesAmanha || undefined,
+      });
+    } catch (e) {
+      // Erro já tratado pelo interceptor; manter estado local em caso de falha
+    }
     setCollectors((prev) =>
       prev.map((c) =>
         c.id === selectedCollector.id
@@ -247,7 +286,7 @@ export function AdminCollectionPanel() {
           <ArrowLeft className="w-5 h-5" />
           Voltar
         </button>
-        <AdminDashboard />
+        <AdminCollectionDashboard />
       </div>
     );
   }
@@ -273,7 +312,7 @@ export function AdminCollectionPanel() {
           <button
             type="button"
             onClick={() => setShowNoticeBoard(true)}
-            className="px-4 py-2.5 bg-gray-700 text-white rounded-lg hover:bg-gray-800 flex items-center gap-2 font-medium shadow-sm transition-colors"
+            className="px-4 py-2.5 bg-gray-800 text-white rounded-lg hover:bg-gray-900 flex items-center gap-2 font-medium shadow-sm transition-colors"
           >
             <Bell className="w-5 h-5" />
             Avisos
@@ -281,7 +320,7 @@ export function AdminCollectionPanel() {
           <button
             type="button"
             onClick={() => setShowEPTModal(true)}
-            className="px-4 py-2.5 bg-black text-white rounded-lg hover:bg-gray-900 flex items-center gap-2 font-medium shadow-sm transition-colors"
+            className="px-4 py-2.5 bg-gray-800 text-white rounded-lg hover:bg-gray-900 flex items-center gap-2 font-medium shadow-sm transition-colors"
           >
             <Users className="w-5 h-5" />
             EPT - Editar Para Todos
@@ -612,7 +651,7 @@ export function AdminCollectionPanel() {
         </div>
       )}
 
-      {/* Modal EPT - Editar Para Todos */}
+      {/* Modal EPT - Editar Para Todos (mesmo padrão visual do EPU) */}
       {showEPTModal && (
         <div
           className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4"
@@ -622,9 +661,9 @@ export function AdminCollectionPanel() {
             className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-blue-600 text-white p-6 rounded-t-xl sticky top-0">
+            <div className="bg-purple-600 text-white p-6 rounded-t-xl sticky top-0">
               <h2 className="text-2xl font-semibold">EPT - Editar Para Todos</h2>
-              <p className="text-blue-100 mt-1">Aplique configurações gerais para todos os cobradores</p>
+              <p className="text-purple-100 mt-1">Aplique configurações gerais para todos os cobradores</p>
             </div>
             <div className="p-6 space-y-6">
               <div>
@@ -634,49 +673,114 @@ export function AdminCollectionPanel() {
                     <label className="block text-sm font-medium text-gray-700 mb-2">Tipo de Cobrança</label>
                     <input
                       type="text"
-                      value={eptTipoCobranca}
-                      onChange={(e) => setEptTipoCobranca(e.target.value)}
+                      value={eptFocoDia.tipoCobranca}
+                      onChange={(e) => setEptFocoDia((f) => ({ ...f, tipoCobranca: e.target.value }))}
                       placeholder="Ex: Proativa"
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Meta de Ligações</label>
                     <input
                       type="number"
-                      value={eptMetaLigacoes}
-                      onChange={(e) => setEptMetaLigacoes(Number(e.target.value) || 0)}
+                      value={eptFocoDia.metaLigacoes}
+                      onChange={(e) => setEptFocoDia((f) => ({ ...f, metaLigacoes: Number(e.target.value) || 0 }))}
                       placeholder="Ex: 20"
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Revisitas Pendentes</label>
+                    <input
+                      type="number"
+                      value={eptFocoDia.revisitasPendentes}
+                      onChange={(e) => setEptFocoDia((f) => ({ ...f, revisitasPendentes: Number(e.target.value) || 0 }))}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Acordos a Confirmar</label>
+                    <input
+                      type="number"
+                      value={eptFocoDia.acordosConfirmar}
+                      onChange={(e) => setEptFocoDia((f) => ({ ...f, acordosConfirmar: Number(e.target.value) || 0 }))}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                     />
                   </div>
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Pontos de Atenção Gerais</label>
+                <h3 className="font-semibold text-lg text-gray-900 mb-3">Agenda do Dia (Para Todos)</h3>
+                <div className="space-y-3">
+                  {eptAgendaDia.map((item, idx) => (
+                    <div key={idx} className="grid grid-cols-[1fr_2fr_auto] gap-3 items-center">
+                      <input
+                        type="text"
+                        value={item.horario}
+                        onChange={(e) => updateEptAgendaSlot(idx, 'horario', e.target.value)}
+                        placeholder="Horário"
+                        className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      />
+                      <input
+                        type="text"
+                        value={item.atividade}
+                        onChange={(e) => updateEptAgendaSlot(idx, 'atividade', e.target.value)}
+                        placeholder="Atividade"
+                        className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeEptAgendaSlot(idx)}
+                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg"
+                        title="Remover"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={addEptAgendaSlot}
+                    className="text-purple-600 hover:text-purple-700 text-sm font-medium"
+                  >
+                    + Adicionar horário
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Pontos de Atenção / Gargalos</label>
                 <textarea
                   rows={3}
                   value={eptPontosAtencao}
                   onChange={(e) => setEptPontosAtencao(e.target.value)}
                   placeholder="Descreva situações gerais que todos devem observar..."
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-y"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-y"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Ações para Amanhã (Geral)</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Ações para Amanhã</label>
                 <textarea
                   rows={3}
                   value={eptAcoesAmanha}
                   onChange={(e) => setEptAcoesAmanha(e.target.value)}
                   placeholder="Planeje o foco geral do próximo dia..."
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-y"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-y"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Meta Mensal (R$) — aplicada a todos</label>
+                <input
+                  type="number"
+                  value={eptMeta}
+                  onChange={(e) => setEptMeta(Number(e.target.value) || 0)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                 />
               </div>
               <div className="flex gap-3 pt-4">
                 <button
                   type="button"
                   onClick={applyEPT}
-                  className="flex-1 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold flex items-center justify-center gap-2"
+                  className="flex-1 px-4 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 font-semibold flex items-center justify-center gap-2"
                 >
                   <CheckCircle className="w-5 h-5" />
                   Aplicar Para Todos
@@ -686,7 +790,7 @@ export function AdminCollectionPanel() {
                   onClick={() => setShowEPTModal(false)}
                   className="px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium"
                 >
-                  Cancelar
+                  Fechar
                 </button>
               </div>
             </div>

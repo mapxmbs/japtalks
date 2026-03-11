@@ -1,14 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Plus, Pin, Trash2, Bell, Clock, ChevronRight } from 'lucide-react';
-
-interface Notice {
-  id: number;
-  title: string;
-  content: string;
-  author: string;
-  date: string;
-  pinned: boolean;
-}
+import { japreceiveApi, type JapReceiveAvisoItem } from '../../../services/japreceive/japreceiveApi';
 
 interface UpdateHistoryEntry {
   id: string;
@@ -17,12 +9,7 @@ interface UpdateHistoryEntry {
   dateTime: string;
 }
 
-/** Dados vindos da API; inicial vazio até integração. */
-const EMPTY_NOTICES: Notice[] = [];
-
 const EMPTY_UPDATE_HISTORY: UpdateHistoryEntry[] = [];
-
-const LAST_UPDATE_DAYS_AGO = 2;
 
 interface NoticeBoardProps {
   /** Admin: Mural com criar/fixar/excluir. User: apenas leitura com histórico de atualizações. */
@@ -32,34 +19,68 @@ interface NoticeBoardProps {
 }
 
 export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
-  const [notices, setNotices] = useState(EMPTY_NOTICES);
+  const [notices, setNotices] = useState<JapReceiveAvisoItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [isAddingNotice, setIsAddingNotice] = useState(false);
   const [newNotice, setNewNotice] = useState({ title: '', content: '' });
+  const [saving, setSaving] = useState(false);
 
-  const handleAddNotice = () => {
-    if (newNotice.title && newNotice.content) {
-      const notice: Notice = {
-        id: Date.now(),
-        title: newNotice.title,
-        content: newNotice.content,
-        author: 'Admin',
-        date: new Date().toISOString().split('T')[0],
-        pinned: false,
-      };
-      setNotices([notice, ...notices]);
+  const fetchNotices = useCallback(async () => {
+    setLoading(true);
+    try {
+      const list = await japreceiveApi.getAvisos();
+      setNotices(list);
+    } catch {
+      setNotices([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchNotices();
+  }, [fetchNotices]);
+
+  const handleAddNotice = async () => {
+    if (!newNotice.title.trim() || !newNotice.content.trim() || saving) return;
+    setSaving(true);
+    try {
+      await japreceiveApi.postAviso({ title: newNotice.title.trim(), content: newNotice.content.trim() });
       setNewNotice({ title: '', content: '' });
       setIsAddingNotice(false);
+      await fetchNotices();
+    } catch {
+      // erro já tratado pelo interceptor
+    } finally {
+      setSaving(false);
     }
   };
 
-  const togglePin = (id: number) => {
-    setNotices(notices.map(notice =>
-      notice.id === id ? { ...notice, pinned: !notice.pinned } : notice
-    ));
+  const togglePin = async (id: string) => {
+    const notice = notices.find((n) => n.id === id);
+    if (!notice || saving) return;
+    setSaving(true);
+    try {
+      await japreceiveApi.patchAviso(id, { pinned: !notice.pinned });
+      await fetchNotices();
+    } catch {
+      // erro já tratado pelo interceptor
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const deleteNotice = (id: number) => {
-    setNotices(notices.filter(notice => notice.id !== id));
+  const deleteNotice = async (id: string) => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await japreceiveApi.deleteAviso(id);
+      await fetchNotices();
+    } catch {
+      // erro já tratado pelo interceptor
+    } finally {
+      setSaving(false);
+    }
   };
 
   const sortedNotices = [...notices].sort((a, b) => {
@@ -68,7 +89,14 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
     return 0;
   });
 
-  // ---------- Modo usuário: Avisos & Histórico de Atualizações (somente leitura) ----------
+  const lastUpdateDate = notices.length > 0
+    ? new Date(Math.max(...notices.map((n) => new Date(n.date).getTime())))
+    : null;
+  const lastUpdateDaysAgo = lastUpdateDate
+    ? Math.floor((Date.now() - lastUpdateDate.getTime()) / (24 * 60 * 60 * 1000))
+    : null;
+
+  // ---------- Modo usuário: Avisos (somente leitura) ----------
   if (mode === 'user') {
     return (
       <div className="p-0">
@@ -82,7 +110,11 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
               <h2 className="text-2xl font-semibold">Avisos & Histórico de Atualizações</h2>
               <div className="flex items-center gap-2 mt-2 text-white/95 text-sm">
                 <Clock className="w-4 h-4 shrink-0" />
-                Última atualização do Admin: {LAST_UPDATE_DAYS_AGO} dias atrás
+                {loading
+                  ? 'Carregando...'
+                  : lastUpdateDaysAgo != null
+                    ? `Última atualização do Admin: ${lastUpdateDaysAgo === 0 ? 'hoje' : lastUpdateDaysAgo === 1 ? '1 dia atrás' : `${lastUpdateDaysAgo} dias atrás`}`
+                    : 'Nenhum aviso publicado ainda'}
               </div>
             </div>
             {onClose && (
@@ -98,33 +130,65 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
           </div>
         </div>
 
-        {/* Alerta amarelo */}
-        <div className="rounded-b-xl border border-yellow-200 bg-amber-50 px-6 py-4 flex items-start gap-3">
-          <Bell className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-          <div>
-            <p className="font-semibold text-amber-900">Atenção!</p>
-            <p className="text-sm text-amber-800 mt-1">
-              Faz {LAST_UPDATE_DAYS_AGO} dias atrás desde a última atualização das regras. Considere revisar e atualizar as configurações.
-            </p>
+        {/* Alerta amarelo (só se há avisos e última atualização há mais de 2 dias) */}
+        {!loading && lastUpdateDaysAgo != null && lastUpdateDaysAgo > 2 && (
+          <div className="rounded-b-xl border border-yellow-200 bg-amber-50 px-6 py-4 flex items-start gap-3">
+            <Bell className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-amber-900">Atenção!</p>
+              <p className="text-sm text-amber-800 mt-1">
+                Faz {lastUpdateDaysAgo} dias desde a última atualização. Considere revisar as regras com o admin.
+              </p>
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* Histórico de Atualizações */}
+        {/* Lista de Avisos */}
         <div className="px-6 pb-6">
-          <h3 className="text-lg font-semibold text-gray-900 mt-8 mb-4">Histórico de Atualizações</h3>
-          <div className="space-y-4">
-            {EMPTY_UPDATE_HISTORY.map((entry) => (
-              <div
-                key={entry.id}
-                className="bg-white rounded-lg border border-gray-200 p-5 shadow-sm"
-              >
-                <p className="text-gray-900 font-medium">{entry.description}</p>
-                <p className="text-sm text-gray-500 mt-2">
-                  {entry.author} • {entry.dateTime}
-                </p>
+          <h3 className="text-lg font-semibold text-gray-900 mt-6 mb-4">Avisos</h3>
+          {loading ? (
+            <p className="text-gray-500">Carregando avisos...</p>
+          ) : sortedNotices.length === 0 ? (
+            <p className="text-gray-500">Nenhum aviso publicado ainda.</p>
+          ) : (
+            <div className="space-y-4">
+              {sortedNotices.map((notice) => (
+                <div
+                  key={notice.id}
+                  className={`bg-white rounded-lg border p-5 shadow-sm ${notice.pinned ? 'border-blue-300' : 'border-gray-200'}`}
+                >
+                  <div className="flex items-center gap-2 mb-2">
+                    {notice.pinned && <Pin className="w-5 h-5 text-blue-600 fill-blue-600 shrink-0" />}
+                    <h4 className="font-semibold text-gray-900">{notice.title}</h4>
+                  </div>
+                  <p className="text-gray-700 whitespace-pre-wrap">{notice.content}</p>
+                  <p className="text-sm text-gray-500 mt-2">
+                    {notice.author} • {new Date(notice.date).toLocaleDateString('pt-BR')}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Histórico de Atualizações (placeholder para futura integração) */}
+          {EMPTY_UPDATE_HISTORY.length > 0 && (
+            <>
+              <h3 className="text-lg font-semibold text-gray-900 mt-8 mb-4">Histórico de Atualizações</h3>
+              <div className="space-y-4">
+                {EMPTY_UPDATE_HISTORY.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="bg-white rounded-lg border border-gray-200 p-5 shadow-sm"
+                  >
+                    <p className="text-gray-900 font-medium">{entry.description}</p>
+                    <p className="text-sm text-gray-500 mt-2">
+                      {entry.author} • {entry.dateTime}
+                    </p>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </>
+          )}
         </div>
       </div>
     );
@@ -136,12 +200,13 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h2 className="text-3xl font-semibold text-gray-900">Mural de Avisos</h2>
-          <p className="text-gray-600 mt-2">Comunicados e informações importantes</p>
+          <p className="text-gray-600 mt-2">Comunicados e informações importantes (visíveis para todos os cobradores)</p>
         </div>
         <button
           type="button"
           onClick={() => setIsAddingNotice(true)}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
+          disabled={saving}
+          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2 disabled:opacity-50"
         >
           <Plus className="w-5 h-5" />
           Novo Aviso
@@ -173,8 +238,13 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
               />
             </div>
             <div className="flex gap-3">
-              <button type="button" onClick={handleAddNotice} className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-                Publicar
+              <button
+                type="button"
+                onClick={handleAddNotice}
+                disabled={saving || !newNotice.title.trim() || !newNotice.content.trim()}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+              >
+                {saving ? 'Publicando...' : 'Publicar'}
               </button>
               <button
                 type="button"
@@ -182,7 +252,8 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                   setIsAddingNotice(false);
                   setNewNotice({ title: '', content: '' });
                 }}
-                className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200"
+                disabled={saving}
+                className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 disabled:opacity-50"
               >
                 Cancelar
               </button>
@@ -192,42 +263,50 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
       )}
 
       <div className="space-y-4">
-        {sortedNotices.map((notice) => (
-          <div key={notice.id} className={`bg-white rounded-lg border p-6 ${notice.pinned ? 'border-blue-300 shadow-md' : 'border-gray-200'}`}>
-            <div className="flex items-start justify-between mb-3">
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2">
-                  {notice.pinned && <Pin className="w-5 h-5 text-blue-600 fill-blue-600" />}
-                  <h3 className="font-semibold text-lg text-gray-900">{notice.title}</h3>
+        {loading ? (
+          <p className="text-gray-500">Carregando avisos...</p>
+        ) : sortedNotices.length === 0 ? (
+          <p className="text-gray-500">Nenhum aviso. Clique em &quot;Novo Aviso&quot; para publicar.</p>
+        ) : (
+          sortedNotices.map((notice) => (
+            <div key={notice.id} className={`bg-white rounded-lg border p-6 ${notice.pinned ? 'border-blue-300 shadow-md' : 'border-gray-200'}`}>
+              <div className="flex items-start justify-between mb-3">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-2">
+                    {notice.pinned && <Pin className="w-5 h-5 text-blue-600 fill-blue-600" />}
+                    <h3 className="font-semibold text-lg text-gray-900">{notice.title}</h3>
+                  </div>
+                  <p className="text-gray-700 mb-3 whitespace-pre-wrap">{notice.content}</p>
+                  <div className="flex items-center gap-2 text-sm text-gray-500">
+                    <span className="font-medium">{notice.author}</span>
+                    <span>•</span>
+                    <span>{new Date(notice.date).toLocaleDateString('pt-BR')}</span>
+                  </div>
                 </div>
-                <p className="text-gray-700 mb-3">{notice.content}</p>
-                <div className="flex items-center gap-2 text-sm text-gray-500">
-                  <span className="font-medium">{notice.author}</span>
-                  <span>•</span>
-                  <span>{new Date(notice.date).toLocaleDateString('pt-BR')}</span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => togglePin(notice.id)}
+                    disabled={saving}
+                    className={`p-2 rounded-lg disabled:opacity-50 ${notice.pinned ? 'bg-blue-50 text-blue-600' : 'bg-gray-50 text-gray-600 hover:bg-gray-100'}`}
+                    title={notice.pinned ? 'Desafixar' : 'Fixar'}
+                  >
+                    <Pin className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteNotice(notice.id)}
+                    disabled={saving}
+                    className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 disabled:opacity-50"
+                    title="Excluir"
+                  >
+                    <Trash2 className="w-5 h-5" />
+                  </button>
                 </div>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => togglePin(notice.id)}
-                  className={`p-2 rounded-lg ${notice.pinned ? 'bg-blue-50 text-blue-600' : 'bg-gray-50 text-gray-600 hover:bg-gray-100'}`}
-                  title={notice.pinned ? 'Desafixar' : 'Fixar'}
-                >
-                  <Pin className="w-5 h-5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => deleteNotice(notice.id)}
-                  className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100"
-                  title="Excluir"
-                >
-                  <Trash2 className="w-5 h-5" />
-                </button>
               </div>
             </div>
-          </div>
-        ))}
+          ))
+        )}
       </div>
     </div>
   );

@@ -8,6 +8,7 @@ import {
   Calendar,
   Clock,
   DollarSign,
+  Download,
   Edit,
   Phone,
   PhoneIncoming,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { MonthlyPerformanceItem, SemanaMetaItem } from '../../../services/japreceive/types';
+import type { JapReceiveNotaItem } from '../../../services/japreceive/japreceiveApi';
 
 /** Compatível com CobradorResumoItem e CobradorDetalhe da API */
 export interface CollaboratorDetailData {
@@ -71,6 +73,8 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
   const [monthlyPerformance, setMonthlyPerformance] = useState<MonthlyPerformanceItem[]>([]);
   const [semanalPorMes, setSemanalPorMes] = useState<Record<string, SemanaMetaItem[]>>({});
   const [loadingDetalhe, setLoadingDetalhe] = useState(true);
+  const [notasEnviadas, setNotasEnviadas] = useState<JapReceiveNotaItem[]>([]);
+  const [loadingNotas, setLoadingNotas] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -79,6 +83,14 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
       setMonthlyPerformance(detalhe.monthlyPerformance ?? []);
       setSemanalPorMes(detalhe.semanalPorMes ?? {});
     }).catch(() => {}).finally(() => { if (!cancelled) setLoadingDetalhe(false); });
+    return () => { cancelled = true; };
+  }, [collaborator.id]);
+
+  useEffect(() => {
+    let cancelled = false;
+    japreceiveApi.getCobradorNotas(collaborator.id).then((list) => {
+      if (!cancelled) setNotasEnviadas(list);
+    }).catch(() => { if (!cancelled) setNotasEnviadas([]); }).finally(() => { if (!cancelled) setLoadingNotas(false); });
     return () => { cancelled = true; };
   }, [collaborator.id]);
 
@@ -193,22 +205,8 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
         </div>
       </div>
 
-      {/* Notas do Cobrador e Status da Meta */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <div className="bg-white rounded-xl border-2 border-gray-200 p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <StickyNote className="w-5 h-5 text-amber-600" />
-            Notas do Cobrador
-          </h2>
-          <div className="min-h-[100px] rounded-lg bg-amber-50 border border-amber-200 p-4">
-            {collaborator.notes ? (
-              <p className="text-gray-800 whitespace-pre-wrap">{collaborator.notes}</p>
-            ) : (
-              <p className="text-gray-500 italic">Nenhuma nota registrada para este cobrador.</p>
-            )}
-          </div>
-        </div>
-
+      {/* Status da Meta */}
+      <div className="mb-6">
         <div className="bg-white rounded-xl border-2 border-gray-200 p-6 shadow-sm">
           <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
             <Target className="w-5 h-5 text-gray-700" />
@@ -246,6 +244,31 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
             )}
           </div>
         </div>
+      </div>
+
+      {/* Notas enviadas ao supervisor (único bloco de notas — evita duplicar o amarelo) */}
+      <div className="bg-white rounded-xl border-2 border-gray-200 p-6 shadow-sm mb-6">
+        <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+          <StickyNote className="w-5 h-5 text-blue-600" />
+          Notas enviadas ao supervisor
+        </h2>
+        {loadingNotas ? (
+          <p className="text-gray-500">Carregando...</p>
+        ) : notasEnviadas.length === 0 ? (
+          <p className="text-gray-500 italic">Nenhuma nota enviada por este cobrador ainda.</p>
+        ) : (
+          <div className="space-y-3 max-h-[280px] overflow-y-auto">
+            {notasEnviadas.map((nota) => (
+              <div key={nota.id} className="rounded-lg border border-blue-200 bg-blue-50/50 p-4">
+                <p className="text-sm text-gray-800 whitespace-pre-wrap">{nota.descricao}</p>
+                <p className="text-xs text-gray-500 mt-2">
+                  {nota.data} {nota.horario}
+                  {nota.dataEnvio && <> • Enviado em {nota.dataEnvio}</>}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Regras de Desempenho */}

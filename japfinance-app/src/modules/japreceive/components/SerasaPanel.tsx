@@ -1,0 +1,578 @@
+import { useState } from 'react';
+import { ArrowLeft, AlertCircle, FileText, Download, Eye, CheckCircle, X, TrendingDown, UserX, RefreshCw, DollarSign, Clock, Ban, HandshakeIcon } from 'lucide-react';
+
+export interface SerasaPanelProps {
+  /** Opcional: navegar para outra seção (ex.: 'dashboard') */
+  onNavigate?: (section: string) => void;
+}
+
+interface TituloSerasa {
+  id: number;
+  cliente: string;
+  doc?: string;
+  valorOriginal: number;
+  saldoDevedor: number;
+  vencimento: string;
+  dataEntrada: string;
+  status: 'Em Hibernação' | 'Negativado' | 'Em Negociação' | 'Aguardando Retirada' | 'Retirado';
+  diasSerasa: number;
+  protocolo?: string;
+  temNegociacao: boolean;
+  observacoes?: string;
+}
+
+const mockTitulos: TituloSerasa[] = [
+  {
+    id: 1,
+    cliente: 'Bemol',
+    doc: '04.149.079/0001-34',
+    valorOriginal: 45000,
+    saldoDevedor: 45000,
+    vencimento: '09/02/2026',
+    dataEntrada: '20/02/2026',
+    status: 'Em Hibernação',
+    diasSerasa: 11,
+    temNegociacao: false
+  },
+  {
+    id: 2,
+    cliente: 'Magazine Luiza',
+    doc: '47.960.950/0001-21',
+    valorOriginal: 78900,
+    saldoDevedor: 78900,
+    vencimento: '04/02/2026',
+    dataEntrada: '15/02/2026',
+    status: 'Negativado',
+    diasSerasa: 16,
+    protocolo: 'SERASA-2026-001234',
+    temNegociacao: false
+  },
+  {
+    id: 3,
+    cliente: 'Carrefour',
+    doc: '45.543.915/0001-81',
+    valorOriginal: 98500,
+    saldoDevedor: 85000,
+    vencimento: '10/02/2026',
+    dataEntrada: '18/02/2026',
+    status: 'Em Negociação',
+    diasSerasa: 13,
+    protocolo: 'SERASA-2026-001235',
+    temNegociacao: true,
+    observacoes: 'Cliente propôs acordo de 12x'
+  },
+  {
+    id: 4,
+    cliente: 'Ambev',
+    doc: '07.526.557/0001-00',
+    valorOriginal: 125000,
+    saldoDevedor: 125000,
+    vencimento: '01/02/2026',
+    dataEntrada: '10/02/2026',
+    status: 'Negativado',
+    diasSerasa: 21,
+    protocolo: 'SERASA-2026-001230',
+    temNegociacao: false
+  },
+  {
+    id: 5,
+    cliente: 'Riachuelo',
+    doc: '33.200.056/0001-12',
+    valorOriginal: 32500,
+    saldoDevedor: 0,
+    vencimento: '14/02/2026',
+    dataEntrada: '25/02/2026',
+    status: 'Retirado',
+    diasSerasa: 5,
+    protocolo: 'SERASA-2026-001236',
+    temNegociacao: true,
+    observacoes: 'Pagamento realizado - aguardando retirada'
+  },
+];
+
+export function SerasaPanel({ onNavigate }: SerasaPanelProps) {
+  const [activeTab, setActiveTab] = useState<'hibernacao' | 'negativados'>('hibernacao');
+  const [selectedTitulo, setSelectedTitulo] = useState<TituloSerasa | null>(null);
+  const [showDetailModal, setShowDetailModal] = useState(false);
+  const [filterCliente, setFilterCliente] = useState('');
+  const [filterDoc, setFilterDoc] = useState('');
+  const [filterStatus, setFilterStatus] = useState('Todos');
+  const [filterNegociacao, setFilterNegociacao] = useState('Todos');
+
+  const emHibernacao = mockTitulos.filter(t => t.status === 'Em Hibernação').length;
+  const negativados = mockTitulos.filter(t => t.status === 'Negativado' || t.status === 'Em Negociação' || t.status === 'Aguardando Retirada').length;
+  const emNegociacao = mockTitulos.filter(t => t.temNegociacao).length;
+  const totalValor = mockTitulos.filter(t => t.status !== 'Retirado').reduce((sum, t) => sum + t.saldoDevedor, 0);
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'Em Hibernação':
+        return 'bg-yellow-100 text-yellow-800 border-yellow-300';
+      case 'Negativado':
+        return 'bg-red-100 text-red-800 border-red-300';
+      case 'Em Negociação':
+        return 'bg-purple-100 text-purple-800 border-purple-300';
+      case 'Aguardando Retirada':
+        return 'bg-blue-100 text-blue-800 border-blue-300';
+      case 'Retirado':
+        return 'bg-green-100 text-green-800 border-green-300';
+      default:
+        return 'bg-gray-100 text-gray-800 border-gray-300';
+    }
+  };
+
+  const filteredTitulos = mockTitulos.filter(titulo => {
+    const matchTab = activeTab === 'hibernacao' 
+      ? titulo.status === 'Em Hibernação'
+      : titulo.status !== 'Em Hibernação';
+    
+    const matchCliente = titulo.cliente.toLowerCase().includes(filterCliente.toLowerCase());
+    const matchDoc = (titulo.doc ?? '').includes(filterDoc);
+    const matchStatus = filterStatus === 'Todos' || titulo.status === filterStatus;
+    const matchNegociacao = filterNegociacao === 'Todos' || 
+      (filterNegociacao === 'Com Negociação' && titulo.temNegociacao) ||
+      (filterNegociacao === 'Sem Negociação' && !titulo.temNegociacao);
+    
+    return matchTab && matchCliente && matchDoc && matchStatus && matchNegociacao;
+  });
+
+  return (
+    <div className="min-h-screen bg-gray-100 p-4 sm:p-6 lg:p-8">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="mb-6">
+          {onNavigate && (
+            <button
+              onClick={() => onNavigate('dashboard')}
+              className="flex items-center gap-2 text-gray-500 hover:text-black mb-4 transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              <span className="text-sm font-medium">Voltar ao Dashboard</span>
+            </button>
+          )}
+          <div>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-black tracking-tight">SERASA - Fluxo Administrativo</h1>
+          </div>
+        </div>
+
+        {/* Summary Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-xs text-gray-500 mb-2">Em Hibernação</p>
+                <p className="text-3xl font-bold text-yellow-600">{emHibernacao}</p>
+                <p className="text-xs text-gray-500 mt-1">Aguardando negativação</p>
+              </div>
+              <div className="w-12 h-12 rounded-2xl bg-yellow-600 flex items-center justify-center">
+                <Clock className="w-6 h-6 text-white" />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-xs text-gray-500 mb-2">Negativados</p>
+                <p className="text-3xl font-bold text-red-600">{negativados}</p>
+                <p className="text-xs text-gray-500 mt-1">No Serasa/SPC</p>
+              </div>
+              <div className="w-12 h-12 rounded-2xl bg-red-600 flex items-center justify-center">
+                <UserX className="w-6 h-6 text-white" />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-xs text-gray-500 mb-2">Em Negociação</p>
+                <p className="text-3xl font-bold text-purple-600">{emNegociacao}</p>
+                <p className="text-xs text-gray-500 mt-1">Com proposta ativa</p>
+              </div>
+              <div className="w-12 h-12 rounded-2xl bg-purple-600 flex items-center justify-center">
+                <HandshakeIcon className="w-6 h-6 text-white" />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-xs text-gray-500 mb-2">Valor Total</p>
+                <p className="text-xl font-bold text-black">R$ {totalValor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+              </div>
+              <div className="w-12 h-12 rounded-2xl bg-black flex items-center justify-center">
+                <DollarSign className="w-6 h-6 text-white" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm mb-6">
+          <div className="border-b border-gray-200">
+            <div className="flex">
+              <button
+                onClick={() => setActiveTab('hibernacao')}
+                className={`flex-1 px-6 py-4 text-sm font-semibold transition-all ${
+                  activeTab === 'hibernacao'
+                    ? 'border-b-2 border-black text-black bg-gray-50'
+                    : 'text-gray-500 hover:text-black hover:bg-gray-50'
+                }`}
+              >
+                <div className="flex items-center justify-center gap-2">
+                  <Clock className="w-5 h-5" />
+                  <span>Hibernação ({emHibernacao})</span>
+                </div>
+                <p className="text-xs text-gray-500 mt-1">Títulos fora da régua, aguardando negativação</p>
+              </button>
+              <button
+                onClick={() => setActiveTab('negativados')}
+                className={`flex-1 px-6 py-4 text-sm font-semibold transition-all ${
+                  activeTab === 'negativados'
+                    ? 'border-b-2 border-black text-black bg-gray-50'
+                    : 'text-gray-500 hover:text-black hover:bg-gray-50'
+                }`}
+              >
+                <div className="flex items-center justify-center gap-2">
+                  <UserX className="w-5 h-5" />
+                  <span>Negativados ({negativados})</span>
+                </div>
+                <p className="text-xs text-gray-500 mt-1">Títulos já incluídos no Serasa/SPC</p>
+              </button>
+            </div>
+          </div>
+
+          {/* Filtros */}
+          <div className="p-6 bg-gray-50 border-b border-gray-200">
+            <h3 className="text-sm font-bold text-black mb-4">Filtros - SERASA</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+              <input
+                type="text"
+                placeholder="Nome do cliente"
+                value={filterCliente}
+                onChange={(e) => setFilterCliente(e.target.value)}
+                className="h-11 px-4 bg-white border border-gray-300 rounded-lg text-sm focus:border-gray-500 focus:ring-2 focus:ring-gray-200 transition-colors"
+              />
+              <input
+                type="text"
+                placeholder="CPF/CNPJ"
+                value={filterDoc}
+                onChange={(e) => setFilterDoc(e.target.value)}
+                className="h-11 px-4 bg-white border border-gray-300 rounded-lg text-sm focus:border-gray-500 focus:ring-2 focus:ring-gray-200 transition-colors"
+              />
+              <select
+                value={filterStatus}
+                onChange={(e) => setFilterStatus(e.target.value)}
+                className="h-11 px-4 bg-white border border-gray-300 rounded-lg text-sm focus:border-gray-500 focus:ring-2 focus:ring-gray-200 transition-colors"
+              >
+                <option>Todos</option>
+                <option>Em Hibernação</option>
+                <option>Negativado</option>
+                <option>Em Negociação</option>
+                <option>Aguardando Retirada</option>
+                <option>Retirado</option>
+              </select>
+              <select
+                value={filterNegociacao}
+                onChange={(e) => setFilterNegociacao(e.target.value)}
+                className="h-11 px-4 bg-white border border-gray-300 rounded-lg text-sm focus:border-gray-500 focus:ring-2 focus:ring-gray-200 transition-colors"
+              >
+                <option>Todos</option>
+                <option>Com Negociação</option>
+                <option>Sem Negociação</option>
+              </select>
+              <input
+                type="date"
+                placeholder="Data de entrada"
+                className="h-11 px-4 bg-white border border-gray-300 rounded-lg text-sm focus:border-gray-500 focus:ring-2 focus:ring-gray-200 transition-colors"
+              />
+            </div>
+          </div>
+
+          {/* Tabela */}
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 border-b border-gray-200">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Cliente</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Valor Original</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Saldo Devedor</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Vencimento</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Data Entrada</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Dias Serasa</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Protocolo</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Status</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Negociação</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Ações</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-200 bg-white">
+                {filteredTitulos.length === 0 ? (
+                  <tr>
+                    <td colSpan={10} className="px-6 py-12 text-center">
+                      <FileText className="w-12 h-12 text-gray-400 mx-auto mb-3" />
+                      <p className="text-sm text-gray-600">Nenhum título encontrado</p>
+                    </td>
+                  </tr>
+                ) : (
+                  filteredTitulos.map((titulo) => (
+                    <tr key={titulo.id} className="hover:bg-gray-50 transition-colors">
+                      <td className="px-6 py-4">
+                        <div>
+                          <p className="text-sm font-semibold text-black">{titulo.cliente}</p>
+                          <p className="text-xs text-gray-500">{titulo.doc}</p>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-sm font-bold text-black">
+                        R$ {titulo.valorOriginal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                      </td>
+                      <td className="px-6 py-4 text-sm font-bold text-red-600">
+                        R$ {titulo.saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-black">{titulo.vencimento}</td>
+                      <td className="px-6 py-4 text-sm text-black">{titulo.dataEntrada}</td>
+                      <td className="px-6 py-4">
+                        <span className={`px-2 py-1 text-xs font-bold rounded ${
+                          titulo.diasSerasa > 15 ? 'bg-red-100 text-red-800' :
+                          titulo.diasSerasa > 7 ? 'bg-yellow-100 text-yellow-800' :
+                          'bg-blue-100 text-blue-800'
+                        }`}>
+                          {titulo.diasSerasa} dias
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        {titulo.protocolo ? (
+                          <span className="text-xs font-mono text-gray-700">{titulo.protocolo}</span>
+                        ) : (
+                          <span className="text-xs text-gray-400">-</span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={`px-3 py-1 text-xs font-semibold rounded-md border ${getStatusColor(titulo.status)}`}>
+                          {titulo.status}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        {titulo.temNegociacao ? (
+                          <span className="flex items-center gap-1 text-xs font-semibold text-purple-700">
+                            <HandshakeIcon className="w-4 h-4" />
+                            Sim
+                          </span>
+                        ) : (
+                          <span className="text-xs text-gray-400">Não</span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4">
+                        <button
+                          onClick={() => {
+                            setSelectedTitulo(titulo);
+                            setShowDetailModal(true);
+                          }}
+                          className="p-2 bg-gradient-to-r from-black to-gray-800 hover:from-gray-800 hover:to-gray-600 rounded-lg transition-all duration-200 shadow-md"
+                          title="Visualizar"
+                        >
+                          <Eye className="w-4 h-4 text-white" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Credit Bureau Integration */}
+        <div className="bg-gradient-to-br from-gray-900 to-black rounded-2xl p-6 shadow-xl text-white">
+          <div className="flex items-start justify-between mb-4">
+            <div>
+              <h2 className="text-lg font-bold flex items-center gap-2">
+                <RefreshCw className="w-5 h-5" />
+                Credit Bureau Integration
+              </h2>
+              <p className="text-sm text-gray-400 mt-1">Integração automática com Serasa/SPC</p>
+            </div>
+            <div className="px-3 py-1 bg-green-600 rounded-md text-xs font-bold">
+              Conectado
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
+              <p className="text-xs text-gray-400 mb-1">Última Sincronização</p>
+              <p className="text-sm font-bold">03/03/2026 - 14:32</p>
+            </div>
+            <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
+              <p className="text-xs text-gray-400 mb-1">Status API</p>
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
+                <p className="text-sm font-bold">Operacional</p>
+              </div>
+            </div>
+            <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
+              <p className="text-xs text-gray-400 mb-1">Próxima Atualização</p>
+              <p className="text-sm font-bold">03/03/2026 - 18:00</p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex gap-3">
+            <button className="flex-1 px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-semibold transition-colors backdrop-blur-sm">
+              Sincronizar Agora
+            </button>
+            <button className="flex-1 px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-semibold transition-colors backdrop-blur-sm">
+              Ver Logs
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Modal Detalhes */}
+      {showDetailModal && selectedTitulo && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowDetailModal(false)}>
+          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+              <div>
+                <h2 className="text-xl font-bold text-black">Detalhes do Título em Serasa</h2>
+                <p className="text-sm text-gray-500">{selectedTitulo.cliente}</p>
+              </div>
+              <button onClick={() => setShowDetailModal(false)} className="text-gray-500 hover:text-black">
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-6">
+              {/* Status Badge */}
+              <div className="flex items-center justify-between">
+                <span className={`px-4 py-2 text-sm font-semibold rounded-lg border ${getStatusColor(selectedTitulo.status)}`}>
+                  {selectedTitulo.status}
+                </span>
+                <div className="text-right">
+                  <p className="text-xs text-gray-600">ID do Título</p>
+                  <p className="text-sm font-bold text-black">#{selectedTitulo.id}</p>
+                </div>
+              </div>
+
+              {/* Valores */}
+              <div className="bg-red-50 rounded-xl p-5 border border-red-200">
+                <h3 className="text-sm font-bold text-black mb-4">Informações Financeiras</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-xs text-gray-600 mb-1">Valor Original</p>
+                    <p className="text-xl font-bold text-black">R$ {selectedTitulo.valorOriginal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-600 mb-1">Saldo Devedor</p>
+                    <p className="text-xl font-bold text-red-600">R$ {selectedTitulo.saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Protocolo Serasa */}
+              {selectedTitulo.protocolo && (
+                <div className="border border-gray-200 rounded-xl p-5 bg-gray-50">
+                  <h3 className="text-sm font-bold text-black mb-3">Protocolo Serasa</h3>
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-sm font-bold text-black">{selectedTitulo.protocolo}</span>
+                    <button className="px-3 py-1 bg-black text-white rounded-lg text-xs font-semibold hover:bg-gray-800 transition-colors">
+                      Copiar
+                    </button>
+                  </div>
+                  <p className="text-xs text-gray-600 mt-2">Protocolo de inclusão no bureau de crédito</p>
+                </div>
+              )}
+
+              {/* Cronologia */}
+              <div className="border border-gray-200 rounded-xl p-5">
+                <h3 className="text-sm font-bold text-black mb-4">Cronologia</h3>
+                <div className="space-y-3">
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center flex-shrink-0">
+                      <TrendingDown className="w-4 h-4 text-white" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-semibold text-black">Entrada em Serasa</p>
+                      <p className="text-xs text-gray-600">{selectedTitulo.dataEntrada}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-full bg-yellow-600 flex items-center justify-center flex-shrink-0">
+                      <Ban className="w-4 h-4 text-white" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-semibold text-black">Saiu da Cobrança Ativa</p>
+                      <p className="text-xs text-gray-600">{selectedTitulo.dataEntrada}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-full bg-gray-400 flex items-center justify-center flex-shrink-0">
+                      <AlertCircle className="w-4 h-4 text-white" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-semibold text-black">Vencimento Original</p>
+                      <p className="text-xs text-gray-600">{selectedTitulo.vencimento}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Negociação */}
+              {selectedTitulo.temNegociacao && (
+                <div className="bg-purple-50 border border-purple-200 rounded-xl p-5">
+                  <div className="flex items-start gap-3">
+                    <HandshakeIcon className="w-5 h-5 text-purple-600 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="text-sm font-bold text-purple-900 mb-1">Negociação em Andamento</p>
+                      <p className="text-xs text-purple-800">{selectedTitulo.observacoes}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Informações Adicionais */}
+              <div className="border border-gray-200 rounded-xl p-5">
+                <h3 className="text-sm font-bold text-black mb-3">Informações Adicionais</h3>
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <p className="text-xs text-gray-600">CPF/CNPJ</p>
+                    <p className="font-medium text-black">{selectedTitulo.doc}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-600">Dias em Serasa</p>
+                    <p className="font-bold text-red-600">{selectedTitulo.diasSerasa} dias</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="px-6 py-4 border-t border-gray-200 flex gap-3 justify-end">
+              <button
+                onClick={() => setShowDetailModal(false)}
+                className="px-6 py-2.5 bg-transparent border border-gray-300 hover:bg-gray-50 hover:border-gray-500 text-black text-sm font-medium rounded-lg transition-all duration-200"
+              >
+                Fechar
+              </button>
+              {selectedTitulo.status === 'Em Negociação' && (
+                <button className="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
+                  <HandshakeIcon className="w-4 h-4" />
+                  Gerenciar Negociação
+                </button>
+              )}
+              {selectedTitulo.saldoDevedor === 0 && (
+                <button className="px-6 py-2.5 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4" />
+                  Solicitar Retirada
+                </button>
+              )}
+              <button className="px-6 py-2.5 bg-gradient-to-r from-black to-gray-800 hover:from-gray-800 hover:to-gray-600 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
+                <Download className="w-4 h-4" />
+                Baixar Comprovante
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

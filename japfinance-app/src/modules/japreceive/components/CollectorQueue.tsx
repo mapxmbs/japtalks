@@ -13,13 +13,14 @@ import {
   Clock,
   User,
   Building2,
+  History,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
 import { JAPRECEIVE_PAGE_BG } from '../theme';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
-import type { JapReceiveTarefaItem, JapReceiveLigacaoReativaItem } from '../../../services/japreceive/types';
+import type { CobrancaSemanalItem, JapReceiveHistoricoItem, JapReceiveLigacaoReativaItem } from '../../../services/japreceive/types';
 
 // --- Tipos (design Cobrança Manual Interface) ---
 export interface CobrancaFila {
@@ -33,13 +34,13 @@ export interface CobrancaFila {
   emissao?: string;
   situacaoTitulo?: 'normal' | 'spc';
   estabelecimento?: string;
-  cpfCnpj?: string;
+  doc?: string;
 }
 
 export interface LigacaoReativaFila {
   id: string;
   cliente: string;
-  cpfCnpj?: string;
+  doc?: string;
   dataLigacao: string;
   tipoSolicitacao: string;
   status: 'pendente' | 'atendido' | 'resolvido' | 'fila-espera';
@@ -59,18 +60,17 @@ const palette = {
   tabList: 'bg-white border border-[#E5E5E5]',
 };
 
-function tarefaToCobranca(t: JapReceiveTarefaItem): CobrancaFila {
-  const venc = t.titulo?.vencimento ? new Date(t.titulo.vencimento) : new Date();
-  const diasAtraso = Math.max(0, Math.floor((Date.now() - venc.getTime()) / (24 * 60 * 60 * 1000)));
+function cobrancaSemanalToFila(c: CobrancaSemanalItem): CobrancaFila {
   return {
-    id: t.tituloId ?? t.id,
-    cliente: t.titulo?.cliente?.nome ?? '—',
-    empresa: '—',
-    valor: t.titulo?.valor ?? 0,
-    vencimento: t.titulo?.vencimento ? new Date(t.titulo.vencimento).toISOString().slice(0, 10) : '',
-    diasAtraso,
-    telefone: t.titulo?.cliente?.contato?.telefone,
+    id: c.id,
+    cliente: c.cliente,
+    empresa: c.empresa,
+    valor: c.valor,
+    vencimento: c.vencimento,
+    diasAtraso: c.diasAtraso,
     situacaoTitulo: 'normal',
+    estabelecimento: c.estabelecimento,
+    doc: c.doc,
   };
 }
 
@@ -135,11 +135,15 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
   const [ligacoesReativas, setLigacoesReativas] = useState<LigacaoReativaFila[]>([]);
   const [loadingCobrancas, setLoadingCobrancas] = useState(true);
   const [loadingReativas, setLoadingReativas] = useState(true);
-  const [activeTab, setActiveTab] = useState<'cobrancas' | 'ligacoes'>('cobrancas');
+  const [historicos, setHistoricos] = useState<JapReceiveHistoricoItem[]>([]);
+  const [loadingHistoricos, setLoadingHistoricos] = useState(true);
+  const [erroHistoricos, setErroHistoricos] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'cobrancas' | 'ligacoes' | 'historico'>('cobrancas');
 
   useEffect(() => {
-    japreceiveApi.getTarefas()
-      .then((tarefas) => setCobrancas(tarefas.map(tarefaToCobranca)))
+    japreceiveApi
+      .getCobrancasSemanais()
+      .then((list) => setCobrancas(list.map(cobrancaSemanalToFila)))
       .catch(() => setCobrancas([]))
       .finally(() => setLoadingCobrancas(false));
   }, []);
@@ -150,6 +154,35 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
       .catch(() => setLigacoesReativas([]))
       .finally(() => setLoadingReativas(false));
   }, []);
+
+  useEffect(() => {
+    setErroHistoricos(null);
+    setLoadingHistoricos(true);
+    japreceiveApi
+      .getHistoricos()
+      .then((list) => setHistoricos(Array.isArray(list) ? list : []))
+      .catch((err) => {
+        setHistoricos([]);
+        setErroHistoricos(err?.response?.data?.message || err?.message || 'Erro ao carregar histórico.');
+      })
+      .finally(() => setLoadingHistoricos(false));
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'historico') {
+      setErroHistoricos(null);
+      setLoadingHistoricos(true);
+      japreceiveApi
+        .getHistoricos()
+        .then((list) => setHistoricos(Array.isArray(list) ? list : []))
+        .catch((err) => {
+          setHistoricos([]);
+          setErroHistoricos(err?.response?.data?.message || err?.message || 'Erro ao carregar histórico.');
+        })
+        .finally(() => setLoadingHistoricos(false));
+    }
+  }, [activeTab]);
+
   const [selectedCobranca, setSelectedCobranca] = useState<CobrancaFila | null>(null);
   const [selectedLigacao, setSelectedLigacao] = useState<LigacaoReativaFila | null>(null);
   const [resumoOpen, setResumoOpen] = useState(false);
@@ -158,6 +191,8 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
   const [cobrancaModalTab, setCobrancaModalTab] = useState<'contato' | 'informacoes'>('contato');
   const [exibirMaisDetalhes, setExibirMaisDetalhes] = useState(false);
   const [telefoneManual, setTelefoneManual] = useState('');
+  const [showDialer, setShowDialer] = useState(false);
+  const [mostrarAlertaTelefone, setMostrarAlertaTelefone] = useState(false);
   const [formCobranca, setFormCobranca] = useState({
     telefoneAtualizado: '',
     tipoCobranca: '',
@@ -170,14 +205,14 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
   const [formReativa, setFormReativa] = useState({
     dataLigacao: '',
     nomeCliente: '',
-    cpfCnpj: '',
+    doc: '',
     email: '',
     tipoSolicitacao: '',
     descricao: '',
   });
 
   const valorAResgatar = cobrancas.reduce((s, c) => s + c.valor, 0);
-  const cobrancasRealizadas = 12;
+  const cobrancasRealizadas = historicos.filter((h) => ['Pago', 'Negativado', 'Juridico', 'PAGO', 'CANCELADO', 'RENEGOCIADO'].includes(h.statusCobranca)).length;
   const cobrancasPendentes = cobrancas.length;
   const notificacoesReativas = ligacoesReativas.filter((l) => l.status === 'pendente').length;
 
@@ -186,12 +221,24 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
     setResumoOpen(true);
   };
 
+  const handleDialerKey = (value: string) => {
+    setTelefoneManual((prev) => prev + value);
+  };
+
+  const handleDialerBackspace = () => {
+    setTelefoneManual((prev) => prev.slice(0, -1));
+  };
+
+  const handleDialerClear = () => {
+    setTelefoneManual('');
+  };
+
   const handleSelectCobranca = (c: CobrancaFila) => {
     setSelectedCobranca(c);
     setFormCobranca({
       telefoneAtualizado: c.telefone ?? '',
       tipoCobranca: '',
-      situacao: '',
+      situacao: 'Em Andamento',
       valorRecuperado: '',
       dataCobranca: '',
       historico: '',
@@ -200,29 +247,45 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
     setCobrancaModalTab('contato');
     setExibirMaisDetalhes(false);
     setTelefoneManual('');
+    setShowDialer(false);
+    setMostrarAlertaTelefone(false);
   };
 
   const handleLigar = () => {
     const tel = selectedCobranca?.telefone || telefoneManual;
     if (!tel) {
-      toast.error('Número não encontrado. Digite o número manualmente.');
+      setMostrarAlertaTelefone(true);
       return;
     }
+    setMostrarAlertaTelefone(false);
     toast.success(`Conectando com ${selectedCobranca?.cliente}...`);
   };
 
   const handleWhatsApp = () => {
     const tel = selectedCobranca?.telefone || telefoneManual;
     if (!tel) {
-      toast.error('Número não encontrado. Digite o número manualmente.');
+      setMostrarAlertaTelefone(true);
       return;
     }
+    setMostrarAlertaTelefone(false);
     toast.success(`Enviando mensagem para ${selectedCobranca?.cliente}...`);
   };
 
-  const handleSalvarCobranca = () => {
-    toast.success('Informações salvas com sucesso.');
-    setSelectedCobranca(null);
+  const handleSalvarCobranca = async () => {
+    if (!selectedCobranca) return;
+    try {
+      await japreceiveApi.postHistoricoCobranca({
+        tituloId: selectedCobranca.id,
+        statusCobranca: (formCobranca.situacao as 'Em Andamento' | 'Pago' | 'Negativado' | 'Juridico' | 'Aguardando') || 'Em Andamento',
+        tipoCobranca: formCobranca.tipoCobranca || undefined,
+        historico: formCobranca.historico || undefined,
+        valorRecuperado: Number(formCobranca.valorRecuperado) > 0 ? Number(formCobranca.valorRecuperado) : undefined,
+      });
+      toast.success('Informações salvas com sucesso.');
+      setSelectedCobranca(null);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || 'Erro ao salvar histórico de cobrança.');
+    }
   };
 
   const handleRegistrarReativa = () => {
@@ -233,14 +296,14 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
     const nova: LigacaoReativaFila = {
       id: String(Date.now()),
       cliente: formReativa.nomeCliente,
-      cpfCnpj: formReativa.cpfCnpj || undefined,
+      doc: formReativa.doc || undefined,
       dataLigacao: formReativa.dataLigacao ? new Date(formReativa.dataLigacao).toISOString() : new Date().toISOString(),
       tipoSolicitacao: formReativa.tipoSolicitacao,
       status: 'pendente',
       descricao: formReativa.descricao || '',
     };
     setLigacoesReativas((prev) => [nova, ...prev]);
-    setFormReativa({ dataLigacao: '', nomeCliente: '', cpfCnpj: '', email: '', tipoSolicitacao: '', descricao: '' });
+    setFormReativa({ dataLigacao: '', nomeCliente: '', doc: '', email: '', tipoSolicitacao: '', descricao: '' });
     setRegistrarReativaOpen(false);
     toast.success('Ligação reativa registrada.');
   };
@@ -351,11 +414,11 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
       </div>
 
       {/* Tabs */}
-      <div className={`${palette.card} rounded-lg p-1 shadow-sm w-full grid grid-cols-2 mb-4`}>
+      <div className={`${palette.card} rounded-lg p-1 shadow-sm w-full grid grid-cols-3 mb-4`}>
         <button
           type="button"
           onClick={() => setActiveTab('cobrancas')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-md text-xs sm:text-sm font-medium transition-colors ${
+          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-md text-xs sm:text-sm font-medium transition-colors ${
             activeTab === 'cobrancas' ? palette.tabActive : 'text-[#6B7280] hover:bg-[#F3F4F6]'
           }`}
         >
@@ -366,7 +429,7 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
         <button
           type="button"
           onClick={() => setActiveTab('ligacoes')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-md text-xs sm:text-sm font-medium transition-colors relative ${
+          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-md text-xs sm:text-sm font-medium transition-colors relative ${
             activeTab === 'ligacoes' ? palette.tabActive : 'text-[#6B7280] hover:bg-[#F3F4F6]'
           }`}
         >
@@ -378,6 +441,17 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
               {notificacoesReativas}
             </span>
           )}
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('historico')}
+          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-md text-xs sm:text-sm font-medium transition-colors ${
+            activeTab === 'historico' ? palette.tabActive : 'text-[#6B7280] hover:bg-[#F3F4F6]'
+          }`}
+        >
+          <History className="size-3 sm:size-4" />
+          <span className="hidden sm:inline">Histórico</span>
+          <span className="sm:hidden">Histórico</span>
         </button>
       </div>
 
@@ -487,7 +561,7 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-col sm:flex-row sm:items-center gap-1 mb-1">
                         <h3 className="font-semibold text-sm sm:text-base text-[#000000] truncate">{ligacao.cliente}</h3>
-                        {ligacao.cpfCnpj && <span className="text-xs text-[#6B7280] truncate">• {ligacao.cpfCnpj}</span>}
+                        {ligacao.doc && <span className="text-xs text-[#6B7280] truncate">• {ligacao.doc}</span>}
                       </div>
                       <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs sm:text-sm text-[#6B7280]">
                         <span className="flex items-center gap-1">
@@ -507,6 +581,57 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Histórico de Cobranças */}
+      {activeTab === 'historico' && (
+        <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
+          <div className="mb-4 pb-3 border-b border-[#E5E5E5] bg-gradient-to-r from-[#F9FAFB] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+            <h2 className="text-lg sm:text-xl font-semibold text-[#000000]">Histórico de Cobranças</h2>
+            <p className="text-xs sm:text-sm text-[#6B7280] mt-1">Ações e interações dos títulos atribuídos a você</p>
+          </div>
+          <div className="space-y-3">
+            {erroHistoricos && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                {erroHistoricos}
+              </div>
+            )}
+            {loadingHistoricos ? (
+              <p className="text-[#6B7280] py-8 text-center">Carregando histórico...</p>
+            ) : historicos.length === 0 ? (
+              <p className="text-[#6B7280] py-8 text-center">Nenhum registro de histórico no momento.</p>
+            ) : (
+              historicos.map((h) => (
+                <div
+                  key={h.id}
+                  className="border border-[#E5E5E5] rounded-lg p-4 hover:shadow-md transition-shadow"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-[#000000] truncate">{h.cliente}</h3>
+                      <p className="text-xs sm:text-sm text-[#6B7280] mt-1">
+                        {h.empresa} {h.estabelecimento ? `• ${h.estabelecimento}` : ''}
+                      </p>
+                      <p className="text-xs text-[#6B7280] mt-1">{h.ultimaAcao}</p>
+                      <p className="text-xs text-[#6B7280] mt-0.5">
+                        {new Date(h.dataUltimaAcao).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
+                      <span className="font-semibold text-[#000000]">{formatCurrency(h.valor)}</span>
+                      <span className="inline-flex items-center rounded-md border border-[#E5E5E5] px-2 py-0.5 text-xs text-[#6B7280]">
+                        {h.statusCobranca}
+                      </span>
+                      {h.diasAtraso > 0 && (
+                        <span className="text-xs text-red-600 font-medium">{h.diasAtraso} dias atraso</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}
@@ -545,39 +670,42 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
               </button>
             </div>
             {cobrancaModalTab === 'contato' && (
-              <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <Button className={`flex-1 ${palette.primary}`} size="lg" onClick={handleLigar}>
-                    <Phone className="size-4 mr-2" />
-                    Ligar
-                  </Button>
-                  <Button className={`flex-1 bg-[#3F3F40] hover:bg-[#000000] text-white`} size="lg" onClick={handleWhatsApp}>
-                    <MessageSquare className="size-4 mr-2" />
-                    WhatsApp
-                  </Button>
-                </div>
-                {selectedCobranca.telefone ? (
-                  <div className={`p-3 sm:p-4 ${palette.inputBg} rounded-lg`}>
-                    <label className="text-xs sm:text-sm text-[#4B5563]">Telefone do Cliente</label>
-                    <p className="text-base sm:text-lg font-semibold text-[#000000] mt-1">{selectedCobranca.telefone}</p>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    <label className="text-xs sm:text-sm">Digite o Número Manualmente</label>
-                    <div className="flex flex-col sm:flex-row gap-2">
-                      <input
-                        type="text"
-                        placeholder="(00) 00000-0000"
-                        value={telefoneManual}
-                        onChange={(e) => setTelefoneManual(e.target.value)}
-                        className="flex-1 rounded-lg border border-[#E5E5E5] px-4 py-2 focus:ring-2 focus:ring-[#000000] focus:border-transparent"
-                      />
-                      <Button className={`${palette.primary} w-full sm:w-auto`} onClick={handleLigar}>
-                        Discar
-                      </Button>
+              <div className="space-y-4 lg:flex lg:items-start lg:gap-4">
+                <div className="flex-1 space-y-4">
+                  {mostrarAlertaTelefone && (
+                    <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
+                      <AlertCircle className="size-4 text-red-600 flex-shrink-0 mt-0.5" />
+                      <p className="text-sm text-red-800">
+                        Número de telefone não encontrado no sistema. Por favor, digite o número manualmente.
+                      </p>
                     </div>
+                  )}
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <Button className={`flex-1 ${palette.primary}`} size="lg" onClick={handleLigar}>
+                      <Phone className="size-4 mr-2" />
+                      Ligar
+                    </Button>
+                    <Button className="flex-1 bg-[#3F3F40] hover:bg-[#000000] text-white" size="lg" onClick={handleWhatsApp}>
+                      <MessageSquare className="size-4 mr-2" />
+                      WhatsApp
+                    </Button>
+                    <Button
+                      className="flex-1 bg-[#111827] hover:bg-[#000000] text-white"
+                      type="button"
+                      onClick={() => {
+                        setMostrarAlertaTelefone(false);
+                        setShowDialer(true);
+                      }}
+                    >
+                      Discar
+                    </Button>
                   </div>
-                )}
+                  {selectedCobranca.telefone && (
+                    <div className={`p-3 sm:p-4 ${palette.inputBg} rounded-lg`}>
+                      <label className="text-xs sm:text-sm text-[#4B5563]">Telefone do Cliente</label>
+                      <p className="text-base sm:text-lg font-semibold text-[#000000] mt-1">{selectedCobranca.telefone}</p>
+                    </div>
+                  )}
                 <div className={`p-3 sm:p-4 ${palette.inputBg} rounded-lg space-y-2`}>
                   <h4 className="font-semibold text-sm sm:text-base text-[#000000]">Detalhes do Título</h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-xs sm:text-sm">
@@ -634,16 +762,77 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                             <p className="text-[#000000] font-medium">{selectedCobranca.estabelecimento}</p>
                           </div>
                         )}
-                        {selectedCobranca.cpfCnpj && (
+                        {selectedCobranca.doc && (
                           <div className="sm:col-span-2">
                             <span className="text-[#4B5563]">CPF/CNPJ</span>
-                            <p className="text-[#000000] font-medium">{selectedCobranca.cpfCnpj}</p>
+                            <p className="text-[#000000] font-medium">{selectedCobranca.doc}</p>
                           </div>
                         )}
                       </div>
                     </div>
                   )}
                 </div>
+                </div>
+                {showDialer && (
+                  <div className="mt-4 lg:mt-0 w-full max-w-xs lg:w-80 bg-[#D1D5DB] rounded-xl shadow-md p-3 sm:p-4 space-y-3">
+                    <div className="flex items-center justify-between mb-1">
+                      <div>
+                        <p className="text-xs sm:text-sm text-[#6B7280]">Número para discar</p>
+                        <p className="text-lg sm:text-xl font-semibold text-[#000000] mt-1">
+                          {telefoneManual || 'Digite o número'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className="ml-2 text-[#6B7280] hover:text-[#000000]"
+                        onClick={() => { setShowDialer(false); setTelefoneManual(''); }}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5 mb-2">
+                      {['1','2','3','4','5','6','7','8','9','*','0','#'].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          className="py-2 rounded-full bg-white border border-[#E5E5E5] text-base font-semibold text-[#000000] hover:bg-[#F3F4F6] transition-colors"
+                          onClick={() => handleDialerKey(n)}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex gap-2 mb-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="flex-1 border-[#E5E5E5] text-[#6B7280]"
+                        onClick={handleDialerBackspace}
+                      >
+                        Apagar
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="flex-1 border-[#E5E5E5] text-[#6B7280]"
+                        onClick={handleDialerClear}
+                      >
+                        Limpar
+                      </Button>
+                    </div>
+                    <Button
+                      type="button"
+                      className="w-full bg-[#111827] hover:bg-[#000000] text-white"
+                      onClick={() => {
+                        setMostrarAlertaTelefone(false);
+                        // aqui você pluga a integração real de chamada usando telefoneManual
+                      }}
+                    >
+                      <Phone className="size-4 mr-2" />
+                      Ligar para este número
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
             {cobrancaModalTab === 'informacoes' && (
@@ -680,10 +869,11 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                       className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
                     >
                       <option value="">Selecione</option>
-                      <option value="com-exito">Com Êxito</option>
-                      <option value="sem-exito">Sem Êxito</option>
-                      <option value="em-negociacao">Em Negociação</option>
-                      <option value="promessa-pagamento">Promessa de Pagamento</option>
+                      <option value="Em Andamento">Em Andamento</option>
+                      <option value="Pago">Pago</option>
+                      <option value="Negativado">Negativado</option>
+                      <option value="Juridico">Jurídico</option>
+                      <option value="Aguardando">Aguardando</option>
                     </select>
                   </div>
                 </div>
@@ -760,10 +950,10 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                     <p className="text-xs text-[#6B7280] mb-1">Nome do Cliente</p>
                     <p className="font-semibold text-[#000000]">{selectedLigacao.cliente}</p>
                   </div>
-                  {selectedLigacao.cpfCnpj && (
+                  {selectedLigacao.doc && (
                     <div>
                       <p className="text-xs text-[#6B7280] mb-1">CPF/CNPJ</p>
-                      <p className="font-semibold text-[#000000]">{selectedLigacao.cpfCnpj}</p>
+                      <p className="font-semibold text-[#000000]">{selectedLigacao.doc}</p>
                     </div>
                   )}
                 </div>
@@ -854,8 +1044,8 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
               <input
                 type="text"
                 placeholder="000.000.000-00"
-                value={formReativa.cpfCnpj}
-                onChange={(e) => setFormReativa({ ...formReativa, cpfCnpj: e.target.value })}
+                value={formReativa.doc}
+                onChange={(e) => setFormReativa({ ...formReativa, doc: e.target.value })}
                 className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
               />
             </div>

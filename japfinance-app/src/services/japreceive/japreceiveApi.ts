@@ -75,8 +75,9 @@ export const japreceiveApi = {
 
   /** Resumo de todos os cobradores (meta, arrecadado, pendentes, notas) para o painel admin. */
   async getCobradoresResumo(signal?: AbortSignal): Promise<import('./types').CobradorResumoItem[]> {
-    const { data } = await api.get<{ success: boolean; data: import('./types').CobradorResumoItem[] }>(`${PREFIX}/cobradores/resumo`, { signal });
-    return data.success ? data.data : [];
+    const res = await api.get<{ success?: boolean; data?: import('./types').CobradorResumoItem[] }>(`${PREFIX}/cobradores/resumo`, { signal });
+    const data = res.data;
+    return data?.success && Array.isArray(data.data) ? data.data : [];
   },
 
   /** Detalhe de um cobrador (resumo + desempenho mensal + metas por semana por mês). Requer admin para ver outro cobrador. */
@@ -91,9 +92,41 @@ export const japreceiveApi = {
     return data.success ? data.data : null;
   },
 
-  /** Atualizar meta e/ou notas do cobrador no período. */
-  async patchCobradorMeta(cobradorId: string, payload: { periodo?: string; metaValor?: number; notas?: string }, signal?: AbortSignal): Promise<void> {
+  /** Atualizar meta, notas, foco do dia, agenda e ações do cobrador no período. */
+  async patchCobradorMeta(
+    cobradorId: string,
+    payload: {
+      periodo?: string;
+      metaValor?: number;
+      notas?: string;
+      focoDia?: import('./types').FocoDiaData;
+      agendaDia?: import('./types').AgendaDiaItem[];
+      acoesAmanha?: string;
+    },
+    signal?: AbortSignal
+  ): Promise<void> {
     await api.patch(`${PREFIX}/cobradores/${encodeURIComponent(cobradorId)}/meta`, payload, { signal });
+  },
+
+  /** Listagem de títulos (tela Títulos). Requer canAccessJapReceiveTitulos. */
+  async getTitulos(
+    params?: { page?: number; pageSize?: number; status?: string; diasMin?: number; diasMax?: number },
+    signal?: AbortSignal
+  ): Promise<{ items: import('./types').JapReceiveTituloListItem[]; total: number }> {
+    const searchParams = new URLSearchParams();
+    if (params?.page != null) searchParams.set('page', String(params.page));
+    if (params?.pageSize != null) searchParams.set('pageSize', String(params.pageSize));
+    if (params?.status) searchParams.set('status', params.status);
+    if (params?.diasMin != null) searchParams.set('diasMin', String(params.diasMin));
+    if (params?.diasMax != null) searchParams.set('diasMax', String(params.diasMax));
+    const qs = searchParams.toString();
+    const res = await api.get<{ success: boolean; data?: import('./types').JapReceiveTituloListItem[]; total?: number }>(
+      `${PREFIX}/titulos${qs ? `?${qs}` : ''}`,
+      { signal }
+    );
+    const data = res.data;
+    const items = data?.success && Array.isArray(data.data) ? data.data : [];
+    return { items, total: data?.total ?? items.length };
   },
 
   /** Estatísticas do dashboard admin. */
@@ -110,7 +143,137 @@ export const japreceiveApi = {
 
   /** Ligações reativas (cliente ligou) para o cobrador. */
   async getLigacoesReativas(signal?: AbortSignal): Promise<import('./types').JapReceiveLigacaoReativaItem[]> {
-    const { data } = await api.get<{ success: boolean; data: import('./types').JapReceiveLigacaoReativaItem[] }>(`${PREFIX}/ligacoes-reativas`, { signal });
+    const res = await api.get<{ success?: boolean; data?: import('./types').JapReceiveLigacaoReativaItem[] }>(`${PREFIX}/ligacoes-reativas`, { signal });
+    const data = res.data;
+    return data?.success && Array.isArray(data.data) ? data.data : [];
+  },
+
+  /** Atribui títulos a um cobrador (admin). */
+  async postAtribuirTitulos(cobradorId: string, tituloIds: string[], signal?: AbortSignal): Promise<{ attributed: number; total: number }> {
+    const res = await api.post<{ success: boolean; attributed?: number; total?: number }>(`${PREFIX}/titulos/atribuir`, { cobradorId, tituloIds }, { signal });
+    const data = res.data;
+    return { attributed: data?.attributed ?? 0, total: data?.total ?? tituloIds.length };
+  },
+
+  /** Cobranças semanais: títulos atribuídos ao usuário logado (para a aba Cobranças Semanais). */
+  async getCobrancasSemanais(signal?: AbortSignal): Promise<import('./types').CobrancaSemanalItem[]> {
+    const res = await api.get<{ success?: boolean; data?: import('./types').CobrancaSemanalItem[] }>(`${PREFIX}/cobrancas-semanais`, { signal });
+    const body = res.data;
+    const list = body && Array.isArray(body.data) ? body.data : [];
+    return list;
+  },
+
+  /** Histórico de cobrança (interações) para o admin. */
+  async getHistoricos(
+    params?: { cobradorId?: string },
+    signal?: AbortSignal
+  ): Promise<import('./types').JapReceiveHistoricoItem[]> {
+    const searchParams = new URLSearchParams();
+    if (params?.cobradorId) searchParams.set('cobradorId', params.cobradorId);
+    const qs = searchParams.toString();
+    const res = await api.get<{ success?: boolean; data?: import('./types').JapReceiveHistoricoItem[] }>(
+      `${PREFIX}/historicos${qs ? `?${qs}` : ''}`,
+      { signal }
+    );
+    const data = res.data;
+    return data?.success && Array.isArray(data.data) ? data.data : [];
+  },
+
+  /** Salva evolução da cobrança do título (cobrador). */
+  async postHistoricoCobranca(
+    payload: import('./types').JapReceiveSalvarHistoricoPayload,
+    signal?: AbortSignal
+  ): Promise<void> {
+    await api.post(`${PREFIX}/cobrancas/historico`, payload, { signal });
+  },
+
+  /** Configuração das 17 etapas da régua (para frontend). */
+  async getReguaEtapas(signal?: AbortSignal): Promise<import('./types').JapReceiveReguaEtapa[]> {
+    const { data } = await api.get<{ success: boolean; data: import('./types').JapReceiveReguaEtapa[] }>(`${PREFIX}/regua/etapas`, { signal });
+    return data.success ? data.data : [];
+  },
+
+  /** Click-to-call (GoTo): inicia ligação para o título. Body: { tituloId }. */
+  async postCall(tituloId: string, signal?: AbortSignal): Promise<import('./types').JapReceiveCallResponse> {
+    const { data } = await api.post<import('./types').JapReceiveCallResponse>(`${PREFIX}/actions/call`, { tituloId }, { signal });
+    return data;
+  },
+
+  /** Envio de mensagem (GoTo): WhatsApp ou SMS para o título. Body: { tituloId, canal?, texto? }. */
+  async postSendMessage(
+    tituloId: string,
+    options?: { canal?: 'WHATSAPP' | 'SMS'; texto?: string },
+    signal?: AbortSignal
+  ): Promise<import('./types').JapReceiveSendMessageResponse> {
+    const { data } = await api.post<import('./types').JapReceiveSendMessageResponse>(`${PREFIX}/actions/send-message`, { tituloId, ...options }, { signal });
+    return data;
+  },
+
+  /** Lista de avisos do mural (admin e cobradores). */
+  async getAvisos(signal?: AbortSignal): Promise<JapReceiveAvisoItem[]> {
+    const { data } = await api.get<{ success: boolean; data: JapReceiveAvisoItem[] }>(`${PREFIX}/avisos`, { signal });
+    return data.success ? data.data : [];
+  },
+
+  /** Criar aviso (apenas admin do módulo). */
+  async postAviso(payload: { title: string; content: string }, signal?: AbortSignal): Promise<JapReceiveAvisoItem> {
+    const { data } = await api.post<{ success: boolean; data: JapReceiveAvisoItem }>(`${PREFIX}/avisos`, payload, { signal });
+    return data.data;
+  },
+
+  /** Atualizar aviso (ex.: fixar). Apenas admin. */
+  async patchAviso(id: string, payload: { pinned: boolean }, signal?: AbortSignal): Promise<JapReceiveAvisoItem> {
+    const { data } = await api.patch<{ success: boolean; data: JapReceiveAvisoItem }>(`${PREFIX}/avisos/${encodeURIComponent(id)}`, payload, { signal });
+    return data.data;
+  },
+
+  /** Excluir aviso. Apenas admin. */
+  async deleteAviso(id: string, signal?: AbortSignal): Promise<void> {
+    await api.delete(`${PREFIX}/avisos/${encodeURIComponent(id)}`, { signal });
+  },
+
+  /** Lista de notas do cobrador logado (NotasPanel). */
+  async getNotas(signal?: AbortSignal): Promise<JapReceiveNotaItem[]> {
+    const { data } = await api.get<{ success: boolean; data: JapReceiveNotaItem[] }>(`${PREFIX}/notas`, { signal });
+    return data.success ? data.data : [];
+  },
+
+  /** Criar nota (cobrador). */
+  async postNota(payload: { data?: string; horario?: string; descricao: string; status?: string }, signal?: AbortSignal): Promise<JapReceiveNotaItem> {
+    const { data } = await api.post<{ success: boolean; data: JapReceiveNotaItem }>(`${PREFIX}/notas`, payload, { signal });
+    return data.data;
+  },
+
+  /** Atualizar status da nota (inclui "Enviar ao supervisor" com status enviado). */
+  async patchNota(id: string, payload: { status: string }, signal?: AbortSignal): Promise<JapReceiveNotaItem> {
+    const { data } = await api.patch<{ success: boolean; data: JapReceiveNotaItem }>(`${PREFIX}/notas/${encodeURIComponent(id)}`, payload, { signal });
+    return data.data;
+  },
+
+  /** Notas enviadas ao supervisor de um cobrador (admin). */
+  async getCobradorNotas(cobradorId: string, signal?: AbortSignal): Promise<JapReceiveNotaItem[]> {
+    const { data } = await api.get<{ success: boolean; data: JapReceiveNotaItem[] }>(`${PREFIX}/cobradores/${encodeURIComponent(cobradorId)}/notas`, { signal });
     return data.success ? data.data : [];
   },
 };
+
+/** Item do mural de avisos (resposta da API). */
+export interface JapReceiveAvisoItem {
+  id: string;
+  title: string;
+  content: string;
+  author: string;
+  date: string;
+  pinned: boolean;
+}
+
+/** Item de nota do cobrador (NotasPanel / admin). */
+export interface JapReceiveNotaItem {
+  id: string;
+  data: string;
+  horario: string;
+  descricao: string;
+  status: 'pendente' | 'em_andamento' | 'concluido' | 'enviado';
+  usuario: string;
+  dataEnvio?: string;
+}

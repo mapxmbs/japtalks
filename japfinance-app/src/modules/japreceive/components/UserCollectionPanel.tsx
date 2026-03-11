@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Eye, Users, FileText, Target, AlertTriangle, Clock, ArrowLeft, RotateCcw, StickyNote, LayoutDashboard } from 'lucide-react';
+import { Bell, Eye, Users, FileText, Target, AlertTriangle, Clock, ArrowLeft, RotateCcw, StickyNote, LayoutDashboard, Calendar, ListTodo } from 'lucide-react';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { CobradorDetalhe } from '../../../services/japreceive/types';
 import { CollectorQueue } from './CollectorQueue';
@@ -157,55 +157,61 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <div className="lg:col-span-2">
-          <div className="bg-gradient-to-br from-white to-blue-50 rounded-xl border-2 border-blue-200 p-8 shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex items-start justify-between mb-6">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-full bg-black flex items-center justify-center text-white font-semibold text-2xl shadow-md">
+          {/* Template inicial: só resumo, meta e foco do dia. Resto em "Visualizar Tudo". */}
+          <div className="bg-gradient-to-br from-white to-blue-50 rounded-xl border-2 border-blue-200 p-6 shadow-sm">
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-12 h-12 rounded-full bg-black flex items-center justify-center text-white font-semibold text-xl shrink-0">
                   {cobradorDetalhe.avatar}
                 </div>
-                <div>
-                  <h3 className="font-semibold text-2xl text-gray-900">{cobradorDetalhe.name}</h3>
-                  <p className="text-sm text-gray-600 mt-1">Meta do mês: R$ {cobradorDetalhe.meta.toLocaleString('pt-BR')} · Arrecadado: R$ {cobradorDetalhe.collected.toLocaleString('pt-BR')}</p>
+                <div className="min-w-0">
+                  <h3 className="font-semibold text-xl text-gray-900 truncate">{cobradorDetalhe.name}</h3>
+                  <p className="text-sm text-gray-600">Meta do mês: R$ {cobradorDetalhe.meta.toLocaleString('pt-BR')} · Arrecadado: R$ {cobradorDetalhe.collected.toLocaleString('pt-BR')}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                <button type="button" onClick={() => setShowNoticeBoard(true)} className="px-4 py-2.5 bg-black text-white rounded-lg hover:bg-gray-800 flex items-center gap-2 font-medium shadow-sm transition-colors">
-                  <Bell className="w-5 h-5" />
+              <div className="flex items-center gap-2 shrink-0">
+                <button type="button" onClick={() => setShowNoticeBoard(true)} className="px-3 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-900 flex items-center gap-1.5 text-sm font-medium">
+                  <Bell className="w-4 h-4" />
                   Avisos
                 </button>
-                <button type="button" onClick={() => setShowRulesModal(true)} className="px-5 py-2.5 bg-black text-white rounded-lg hover:bg-gray-800 flex items-center gap-2 font-medium shadow-sm transition-colors">
-                  <Eye className="w-5 h-5" />
+                <button type="button" onClick={() => setShowRulesModal(true)} className="px-3 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-900 flex items-center gap-1.5 text-sm font-medium">
+                  <Eye className="w-4 h-4" />
                   Visualizar Tudo
                 </button>
               </div>
             </div>
 
-            <div className="mb-6 bg-white rounded-lg p-5 shadow-sm">
-              <div className="flex justify-between items-center mb-3">
-                <span className="text-base font-semibold text-gray-700">Meta de Cobrança Mensal</span>
-                <span className="text-lg font-bold text-gray-900">{percentage.toFixed(0)}%</span>
+            <div className="mb-4 bg-white rounded-lg p-4 shadow-sm">
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-sm font-semibold text-gray-700">Meta de Cobrança Mensal</span>
+                <span className="text-base font-bold text-gray-900">{percentage.toFixed(0)}%</span>
               </div>
-              <div className="h-3 bg-gray-200 rounded-full overflow-hidden shadow-inner">
+              <div className="h-2.5 bg-gray-200 rounded-full overflow-hidden">
                 <div
                   className={`h-full transition-all duration-500 ${percentage >= 100 ? 'bg-gradient-to-r from-green-500 to-green-600' : percentage >= 70 ? 'bg-gradient-to-r from-blue-500 to-blue-600' : 'bg-gradient-to-r from-orange-500 to-orange-600'}`}
                   style={{ width: `${Math.min(percentage, 100)}%` }}
                 />
               </div>
-              <div className="flex justify-between mt-2">
-                <span className="text-sm font-medium text-gray-600">Arrecadado: R$ {cobradorDetalhe.collected.toLocaleString('pt-BR')}</span>
-                <span className="text-sm font-medium text-gray-600">Meta: R$ {cobradorDetalhe.meta.toLocaleString('pt-BR')}</span>
+              <div className="flex justify-between mt-1.5 text-xs text-gray-600">
+                <span>Arrecadado: R$ {cobradorDetalhe.collected.toLocaleString('pt-BR')}</span>
+                <span>Meta: R$ {cobradorDetalhe.meta.toLocaleString('pt-BR')}</span>
               </div>
             </div>
 
-            <div>
-              <h4 className="font-semibold text-lg text-gray-900 mb-4 flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5 text-orange-600" />
-                Pontos de Atenção / Gargalos
-              </h4>
-              <div className="bg-white rounded-lg p-5 shadow-sm">
-                <p className="text-base text-gray-700 leading-relaxed">{cobradorDetalhe.notes || '—'}</p>
+            {(cobradorDetalhe.focoDia && (cobradorDetalhe.focoDia.tipoCobranca || cobradorDetalhe.focoDia.metaLigacoes != null || cobradorDetalhe.focoDia.revisitasPendentes != null || cobradorDetalhe.focoDia.acordosConfirmar != null)) && (
+              <div className="rounded-lg border border-green-200 bg-green-50/80 p-3">
+                <h4 className="font-semibold text-sm text-gray-900 mb-2 flex items-center gap-2">
+                  <Target className="w-4 h-4 text-green-600" />
+                  Foco do Dia
+                </h4>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-gray-700">
+                  <span>Tipo de cobrança: {cobradorDetalhe.focoDia.tipoCobranca || '—'}</span>
+                  <span>Meta de ligações: {cobradorDetalhe.focoDia.metaLigacoes ?? 0} clientes</span>
+                  <span>Revisitas pendentes: {cobradorDetalhe.focoDia.revisitasPendentes ?? 0}</span>
+                  <span>Acordos a confirmar: {cobradorDetalhe.focoDia.acordosConfirmar ?? 0}</span>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
 
@@ -309,6 +315,21 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
                 </div>
               </div>
 
+              {(cobradorDetalhe.focoDia && (cobradorDetalhe.focoDia.tipoCobranca || cobradorDetalhe.focoDia.metaLigacoes != null || cobradorDetalhe.focoDia.revisitasPendentes != null || cobradorDetalhe.focoDia.acordosConfirmar != null)) && (
+                <div className="bg-gradient-to-br from-green-50 to-white rounded-xl border-2 border-green-200 p-6 shadow-md">
+                  <h3 className="font-semibold text-xl text-gray-900 mb-4 flex items-center gap-2">
+                    <Target className="w-6 h-6 text-green-600" />
+                    Foco do Dia
+                  </h3>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-gray-700">
+                    <div><span className="text-gray-600">Tipo de cobrança:</span> {cobradorDetalhe.focoDia.tipoCobranca || '—'}</div>
+                    <div><span className="text-gray-600">Meta de ligações:</span> {cobradorDetalhe.focoDia.metaLigacoes ?? 0} clientes</div>
+                    <div><span className="text-gray-600">Revisitas pendentes:</span> {cobradorDetalhe.focoDia.revisitasPendentes ?? 0}</div>
+                    <div><span className="text-gray-600">Acordos a confirmar:</span> {cobradorDetalhe.focoDia.acordosConfirmar ?? 0}</div>
+                  </div>
+                </div>
+              )}
+
               <div className="bg-gradient-to-br from-orange-50 to-white rounded-xl border-2 border-orange-200 p-6 shadow-md">
                 <h3 className="font-semibold text-xl text-gray-900 mb-4 flex items-center gap-2">
                   <AlertTriangle className="w-6 h-6 text-orange-600" />
@@ -318,6 +339,35 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
                   <p className="text-gray-700 leading-relaxed">{cobradorDetalhe.notes || '—'}</p>
                 </div>
               </div>
+
+              {Array.isArray(cobradorDetalhe.agendaDia) && cobradorDetalhe.agendaDia.length > 0 && (
+                <div className="bg-gradient-to-br from-amber-50 to-white rounded-xl border-2 border-amber-200 p-6 shadow-md">
+                  <h3 className="font-semibold text-xl text-gray-900 mb-4 flex items-center gap-2">
+                    <Calendar className="w-6 h-6 text-amber-600" />
+                    Agenda do Dia
+                  </h3>
+                  <ul className="space-y-2">
+                    {cobradorDetalhe.agendaDia.map((item, idx) => (
+                      <li key={idx} className="flex gap-3 bg-white rounded-lg p-3 border border-amber-200">
+                        <span className="font-medium shrink-0">{item.horario || '—'}</span>
+                        <span className="text-gray-700">{item.atividade || '—'}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {cobradorDetalhe.acoesAmanha != null && cobradorDetalhe.acoesAmanha.trim() !== '' && (
+                <div className="bg-gradient-to-br from-purple-50 to-white rounded-xl border-2 border-purple-200 p-6 shadow-md">
+                  <h3 className="font-semibold text-xl text-gray-900 mb-4 flex items-center gap-2">
+                    <ListTodo className="w-6 h-6 text-purple-600" />
+                    Ações para Amanhã
+                  </h3>
+                  <div className="bg-white rounded-lg p-4 border border-purple-200">
+                    <p className="text-gray-700 whitespace-pre-wrap leading-relaxed">{cobradorDetalhe.acoesAmanha}</p>
+                  </div>
+                </div>
+              )}
 
               <div className="mt-8 bg-gray-50 border border-gray-200 rounded-lg p-4">
                 <div className="flex items-center justify-between text-sm">

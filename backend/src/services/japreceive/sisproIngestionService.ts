@@ -66,6 +66,11 @@ export class SisproIngestionService {
       // 3) Upsert de título
       const saldo = t.saldo ?? t.valor;
       const vencimento = new Date(t.dataVencimento);
+      const payload = t as SisproTituloDTO & { numeroDocumento?: string; tipoDocumento?: string };
+      const numeroDocumento = payload.numeroDocumento ?? t.numeroTitulo;
+      const tipoDocumento = payload.tipoDocumento ?? null;
+      const estabelecimento = t.estabelecimento ?? null;
+      const nomeEmpresa = (t as SisproTituloDTO & { nomeEmpresa?: string }).nomeEmpresa?.trim() || null;
 
       await prisma.japReceiveTitulo.upsert({
         where: {
@@ -79,6 +84,10 @@ export class SisproIngestionService {
           saldo,
           diasAtraso: t.diasAtraso ?? null,
           externalId: t.externalId,
+          tipoDocumento,
+          estabelecimento,
+          nomeEmpresa,
+          numeroDocumento: numeroDocumento ?? null,
         },
         update: {
           clienteId: cliente.id,
@@ -87,6 +96,10 @@ export class SisproIngestionService {
           status: t.statusFinanceiro,
           saldo,
           diasAtraso: t.diasAtraso ?? null,
+          tipoDocumento,
+          estabelecimento,
+          nomeEmpresa,
+          numeroDocumento: numeroDocumento ?? null,
         },
       });
 

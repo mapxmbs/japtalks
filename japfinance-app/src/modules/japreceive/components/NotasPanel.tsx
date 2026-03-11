@@ -1,25 +1,15 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { ArrowLeft, Plus, Send, CheckCircle, Clock, AlertCircle, StickyNote, Calendar, User } from 'lucide-react';
-
-interface Nota {
-  id: number;
-  data: string;
-  horario: string;
-  descricao: string;
-  status: 'pendente' | 'em_andamento' | 'concluido' | 'enviado';
-  usuario: string;
-  dataEnvio?: string;
-}
+import { japreceiveApi, type JapReceiveNotaItem } from '../../../services/japreceive/japreceiveApi';
 
 interface NotasPanelProps {
   onBack: () => void;
 }
 
-/** Dados vindos da API; inicial vazio até integração. */
-const EMPTY_NOTAS: Nota[] = [];
-
 export function NotasPanel({ onBack }: NotasPanelProps) {
-  const [notas, setNotas] = useState<Nota[]>(EMPTY_NOTAS);
+  const [notas, setNotas] = useState<JapReceiveNotaItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newNota, setNewNota] = useState<{
     data: string;
@@ -33,45 +23,71 @@ export function NotasPanel({ onBack }: NotasPanelProps) {
     status: 'pendente',
   });
 
-  const handleAddNota = () => {
-    if (!newNota.descricao.trim()) return;
-    const nota: Nota = {
-      id: notas.length + 1,
-      data: newNota.data,
-      horario: newNota.horario,
-      descricao: newNota.descricao,
-      status: newNota.status,
-      usuario: 'João Silva',
-    };
-    setNotas([nota, ...notas]);
-    setNewNota({
-      data: new Date().toLocaleDateString('pt-BR'),
-      horario: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      descricao: '',
-      status: 'pendente',
-    });
-    setShowAddForm(false);
+  const fetchNotas = useCallback(async () => {
+    setLoading(true);
+    try {
+      const list = await japreceiveApi.getNotas();
+      setNotas(list);
+    } catch {
+      setNotas([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchNotas();
+  }, [fetchNotas]);
+
+  const handleAddNota = async () => {
+    if (!newNota.descricao.trim() || saving) return;
+    setSaving(true);
+    try {
+      await japreceiveApi.postNota({
+        data: newNota.data,
+        horario: newNota.horario,
+        descricao: newNota.descricao.trim(),
+        status: newNota.status,
+      });
+      setNewNota({
+        data: new Date().toLocaleDateString('pt-BR'),
+        horario: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+        descricao: '',
+        status: 'pendente',
+      });
+      setShowAddForm(false);
+      await fetchNotas();
+    } catch {
+      // erro tratado pelo interceptor
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleEnviarNota = (id: number) => {
-    setNotas(
-      notas.map((nota) =>
-        nota.id === id
-          ? {
-              ...nota,
-              status: 'enviado' as const,
-              dataEnvio:
-                new Date().toLocaleDateString('pt-BR') +
-                ' ' +
-                new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-            }
-          : nota
-      )
-    );
+  const handleEnviarNota = async (id: string) => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await japreceiveApi.patchNota(id, { status: 'enviado' });
+      await fetchNotas();
+    } catch {
+      // erro tratado pelo interceptor
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleUpdateStatus = (id: number, status: 'pendente' | 'em_andamento' | 'concluido') => {
-    setNotas(notas.map((nota) => (nota.id === id ? { ...nota, status } : nota)));
+  const handleUpdateStatus = async (id: string, status: 'pendente' | 'em_andamento' | 'concluido') => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await japreceiveApi.patchNota(id, { status });
+      await fetchNotas();
+    } catch {
+      // erro tratado pelo interceptor
+    } finally {
+      setSaving(false);
+    }
   };
 
   const getStatusRowBg = (status: string) => {
@@ -134,12 +150,15 @@ export function NotasPanel({ onBack }: NotasPanelProps) {
         </button>
         <div className="flex-1">
           <h2 className="text-3xl font-semibold text-gray-900">OUTROS ASSUNTOS</h2>
-          <p className="mt-2 text-gray-600">Usuário: João Silva • Registro de tarefas secundárias</p>
+          <p className="mt-2 text-gray-600">
+            {loading ? 'Carregando...' : `Usuário: ${notas[0]?.usuario ?? 'Cobrador'} • Registro de tarefas secundárias`}
+          </p>
         </div>
         <button
           type="button"
           onClick={() => setShowAddForm(!showAddForm)}
-          className="flex items-center gap-2 rounded-lg bg-black px-6 py-3 font-medium text-white shadow-lg transition-colors hover:bg-gray-800"
+          disabled={saving}
+          className="flex items-center gap-2 rounded-lg bg-black px-6 py-3 font-medium text-white shadow-lg transition-colors hover:bg-gray-800 disabled:opacity-50"
         >
           <Plus className="h-5 w-5" />
           Nova Nota
@@ -255,9 +274,10 @@ export function NotasPanel({ onBack }: NotasPanelProps) {
             <button
               type="button"
               onClick={handleAddNota}
-              className="rounded-lg bg-blue-600 px-6 py-2 font-medium text-white transition-colors hover:bg-blue-700"
+              disabled={saving || !newNota.descricao.trim()}
+              className="rounded-lg bg-blue-600 px-6 py-2 font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
             >
-              Adicionar Nota
+              {saving ? 'Salvando...' : 'Adicionar Nota'}
             </button>
           </div>
         </div>
@@ -267,7 +287,7 @@ export function NotasPanel({ onBack }: NotasPanelProps) {
         <div className="flex items-center gap-3 rounded-t-xl bg-black p-4 text-white">
           <User className="h-6 w-6" />
           <div>
-            <h3 className="text-xl font-semibold">Usuário: João Silva</h3>
+            <h3 className="text-xl font-semibold">{loading ? 'Carregando...' : `Usuário: ${notas[0]?.usuario ?? 'Cobrador'}`}</h3>
             <p className="text-sm text-gray-300">OUTROS ASSUNTOS</p>
           </div>
         </div>
@@ -283,7 +303,13 @@ export function NotasPanel({ onBack }: NotasPanelProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {notas.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-gray-500">
+                    Carregando notas...
+                  </td>
+                </tr>
+              ) : notas.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-8 text-center text-gray-500">
                     Nenhuma nota registrada. Clique em &quot;Nova Nota&quot; para começar.
@@ -301,7 +327,8 @@ export function NotasPanel({ onBack }: NotasPanelProps) {
                           <select
                             value={nota.status}
                             onChange={(e) => handleUpdateStatus(nota.id, e.target.value as 'pendente' | 'em_andamento' | 'concluido')}
-                            className="rounded-lg border border-gray-300 px-3 py-1 text-xs font-medium focus:border-transparent focus:ring-2 focus:ring-blue-500"
+                            disabled={saving}
+                            className="rounded-lg border border-gray-300 px-3 py-1 text-xs font-medium focus:border-transparent focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
                           >
                             <option value="pendente">Pendente</option>
                             <option value="em_andamento">Em Andamento</option>
@@ -317,8 +344,8 @@ export function NotasPanel({ onBack }: NotasPanelProps) {
                         <button
                           type="button"
                           onClick={() => handleEnviarNota(nota.id)}
+                          disabled={saving || nota.status === 'pendente'}
                           className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-green-700 disabled:opacity-50"
-                          disabled={nota.status === 'pendente'}
                         >
                           <Send className="h-4 w-4" />
                           Enviar ao Supervisor
