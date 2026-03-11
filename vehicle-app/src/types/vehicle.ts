@@ -563,6 +563,7 @@ export interface AIRoutePreviewResult {
   totalDistanceKm: number
   totalDurationMin: number
   routeGeometry: [number, number][]
+  legGeometries?: [number, number][][]
   origin?: { address: string; lat: number; lng: number }
 }
 

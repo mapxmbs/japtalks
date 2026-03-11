@@ -591,6 +591,7 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
                 route={previewRoute}
                 height="260px"
                 geometry={preview.routeGeometry}
+                legGeometries={preview.legGeometries}
                 origin={preview.origin ? { lat: preview.origin.lat, lng: preview.origin.lng, address: preview.origin.address } : undefined}
               />
 

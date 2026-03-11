@@ -98,16 +98,19 @@ const createOriginIcon = () =>
     popupAnchor: [0, -14],
   });
 
+const LEG_COLORS = ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316'];
+
 interface RouteMapViewProps {
   route: Route;
   vehiclePosition?: RouteVehiclePosition | null;
   onStopClick?: (stop: RouteStop) => void;
   height?: string;
   geometry?: [number, number][];
+  legGeometries?: [number, number][][];
   origin?: { lat: number; lng: number; address?: string };
 }
 
-export function RouteMapView({ route, vehiclePosition, onStopClick, height = '380px', geometry, origin }: RouteMapViewProps) {
+export function RouteMapView({ route, vehiclePosition, onStopClick, height = '380px', geometry, legGeometries, origin }: RouteMapViewProps) {
   const stopsWithCoords = route.stops.filter(
     (s) => s.lat !== null && s.lat !== undefined && s.lng !== null && s.lng !== undefined
   );
@@ -142,22 +145,36 @@ export function RouteMapView({ route, vehiclePosition, onStopClick, height = '38
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         />
 
-        {hasCoords && positions.length > 1 && geometry && geometry.length > 1 ? (
-          <Polyline
-            positions={geometry}
-            color="#3b82f6"
-            weight={4}
-            opacity={0.85}
-          />
-        ) : hasCoords && positions.length > 1 ? (
-          <Polyline
-            positions={stopsWithCoords.map((s) => [s.lat as number, s.lng as number])}
-            color="#3b82f6"
-            weight={3}
-            dashArray="8, 6"
-            opacity={0.8}
-          />
-        ) : null}
+        {legGeometries && legGeometries.length > 1
+          ? legGeometries.map((leg, i) =>
+              leg.length > 1 ? (
+                <Polyline
+                  key={i}
+                  positions={leg}
+                  color={LEG_COLORS[i % LEG_COLORS.length]}
+                  weight={4}
+                  opacity={0.9}
+                />
+              ) : null
+            )
+          : hasCoords && positions.length > 1 && geometry && geometry.length > 1
+          ? (
+            <Polyline
+              positions={geometry}
+              color="#3b82f6"
+              weight={4}
+              opacity={0.85}
+            />
+          ) : hasCoords && positions.length > 1
+          ? (
+            <Polyline
+              positions={stopsWithCoords.map((s) => [s.lat as number, s.lng as number])}
+              color="#3b82f6"
+              weight={3}
+              dashArray="8, 6"
+              opacity={0.8}
+            />
+          ) : null}
 
         {stopsWithCoords.map((stop) => (
           <Marker

@@ -44,6 +44,7 @@ export interface AIRoutePreviewResult {
   totalDistanceKm: number;
   totalDurationMin: number;
   routeGeometry: [number, number][];
+  legGeometries: [number, number][][];
   origin?: { address: string; lat: number; lng: number };
 }
 
@@ -162,7 +163,11 @@ function nearestNeighborOrder(stops: Array<{ lat: number; lng: number }>): numbe
 interface OsrmRouteResponse {
   code: string;
   routes?: Array<{
-    legs: Array<{ distance: number; duration: number }>;
+    legs: Array<{
+      distance: number;
+      duration: number;
+      steps?: Array<{ geometry?: string }>;
+    }>;
     geometry?: string;
   }>;
 }
@@ -172,8 +177,8 @@ interface OsrmRouteResponse {
  * Unlike /trip, /route does NOT reorder stops — it just computes the path.
  * Returns estimated legs (Euclidean × 1.3 at 40 km/h) and empty geometry if OSRM fails.
  */
-async function getOsrmRoute(stops: Array<{ lat: number; lng: number }>): Promise<{ legs: OptimizeLeg[]; geometry: [number, number][] }> {
-  if (stops.length <= 1) return { legs: [], geometry: [] };
+async function getOsrmRoute(stops: Array<{ lat: number; lng: number }>): Promise<{ legs: OptimizeLeg[]; geometry: [number, number][]; legGeometries: [number, number][][] }> {
+  if (stops.length <= 1) return { legs: [], geometry: [], legGeometries: [] };
 
   // Euclidean-based fallback (degrees → km: 1 degree ≈ 111 km)
   const fallbackLegs: OptimizeLeg[] = [];
@@ -190,7 +195,7 @@ async function getOsrmRoute(stops: Array<{ lat: number; lng: number }>): Promise
 
   try {
     const coords = stops.map((s) => `${s.lng},${s.lat}`).join(';');
-    const url = `https://router.project-osrm.org/route/v1/driving/${coords}?steps=false&geometries=polyline&overview=full`;
+    const url = `https://router.project-osrm.org/route/v1/driving/${coords}?steps=true&geometries=polyline&overview=full`;
     const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
     if (!res.ok) throw new Error(`OSRM /route HTTP ${res.status}`);
     const data = await res.json() as OsrmRouteResponse;
@@ -202,10 +207,17 @@ async function getOsrmRoute(stops: Array<{ lat: number; lng: number }>): Promise
       durationMin: Math.round(leg.duration / 60),
     }));
     const geometry: [number, number][] = route.geometry ? decodePolyline(route.geometry) : [];
-    return { legs, geometry };
+    const legGeometries: [number, number][][] = route.legs.map((leg) => {
+      const points: [number, number][] = [];
+      for (const step of leg.steps ?? []) {
+        if (step.geometry) points.push(...decodePolyline(step.geometry));
+      }
+      return points;
+    });
+    return { legs, geometry, legGeometries };
   } catch (err) {
     console.error('[getOsrmRoute] OSRM /route failed, using Euclidean fallback:', err);
-    return { legs: fallbackLegs, geometry: [] };
+    return { legs: fallbackLegs, geometry: [], legGeometries: [] };
   }
 }
 
@@ -424,7 +436,7 @@ export class RouteService {
     }
 
     if (resolved.length === 0) {
-      return { stops: [], totalDistanceKm: 0, totalDurationMin: 0, routeGeometry: [] };
+      return { stops: [], totalDistanceKm: 0, totalDurationMin: 0, routeGeometry: [], legGeometries: [] };
     }
 
     // ── Step 1b: Resolve origin coordinates (if provided) ─────────────────────
@@ -468,6 +480,7 @@ export class RouteService {
     // legs and geometry filled after Step 3 (post-priority-reorder)
     let legs: OptimizeLeg[] = [];
     let routeGeometry: [number, number][] = [];
+    let legGeometries: [number, number][][] = [];
 
     // ── Step 3: Priority pull-forward ──────────────────────────────────────────
     // Helper: Euclidean distance between two stops
@@ -534,6 +547,7 @@ export class RouteService {
     const osrmResult = await getOsrmRoute(osrmWaypoints);
     legs = osrmResult.legs;
     routeGeometry = osrmResult.geometry;
+    legGeometries = osrmResult.legGeometries;
 
     // ── Step 4: Calculate chained ETAs ────────────────────────────────────────
     const startTime = new Date(request.plannedDate);
@@ -612,6 +626,7 @@ export class RouteService {
       totalDistanceKm: Math.round(totalDistanceKm * 100) / 100,
       totalDurationMin,
       routeGeometry,
+      legGeometries,
     };
     if (originCoords) result.origin = originCoords;
     return result;
