@@ -86,6 +86,32 @@ export async function structuredGeocode(address: string): Promise<{ lat: number;
 }
 
 /**
+ * CEP-based geocoding for Brazilian addresses.
+ * Extracts the postal code (CEP) from the address string and queries Nominatim by postalcode.
+ * CEP identifies a specific street segment — most precise strategy for Brazilian addresses.
+ * Returns null if no CEP found or address cannot be resolved.
+ */
+export async function cepGeocode(address: string): Promise<{ lat: number; lng: number } | null> {
+  const cepMatch = address.match(/\b(\d{5})-?(\d{3})\b/);
+  if (!cepMatch) return null;
+  const cep = `${cepMatch[1]}-${cepMatch[2]}`;
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?postalcode=${encodeURIComponent(cep)}&countrycodes=BR&format=json&limit=1`;
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'japfleet/1.0 (fleet management system)' },
+    });
+    if (!res.ok) return null;
+    const data = await res.json() as Array<{ lat: string; lon: string }>;
+    if (data.length === 0) return null;
+    const first = data[0];
+    if (!first) return null;
+    return { lat: parseFloat(first.lat), lng: parseFloat(first.lon) };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Reverse geocoding via Nominatim (OpenStreetMap) — free, no API key required.
  * Returns a human-readable address string or null on error.
  */

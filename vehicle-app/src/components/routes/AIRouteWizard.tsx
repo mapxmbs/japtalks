@@ -447,7 +447,7 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
           {/* ─── STEP 3 ─── */}
           {step === 3 && preview && previewRoute && (
             <>
-              <RouteMapView route={previewRoute} height="260px" />
+              <RouteMapView route={previewRoute} height="260px" geometry={preview.routeGeometry} />
 
               {/* Totals */}
               <div className="grid grid-cols-2 gap-3">

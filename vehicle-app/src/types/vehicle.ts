@@ -559,6 +559,7 @@ export interface AIRoutePreviewResult {
   stops: AIRoutePreviewStop[]
   totalDistanceKm: number
   totalDurationMin: number
+  routeGeometry: [number, number][]
 }
 
 export interface AIRoutePreviewStop {

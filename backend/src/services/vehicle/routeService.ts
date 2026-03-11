@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { prisma } from '../../lib/prisma';
-import { forwardGeocode, structuredGeocode } from '../../utils/geocoding';
+import { cepGeocode, forwardGeocode, structuredGeocode } from '../../utils/geocoding';
 
 // ─── AI Route Planning Types ──────────────────────────────────────────────────
 
@@ -40,6 +40,7 @@ export interface AIRoutePreviewResult {
   stops: AIRoutePreviewStop[];
   totalDistanceKm: number;
   totalDurationMin: number;
+  routeGeometry: [number, number][];
 }
 
 interface StopCoords {
@@ -56,6 +57,7 @@ interface OptimizeLeg {
 interface OptimizeResult {
   orderedIds: string[];
   legs: OptimizeLeg[];
+  geometry: [number, number][];
 }
 
 interface NavigationStop {
@@ -70,6 +72,7 @@ interface OsrmTrip {
   legs: Array<{ distance: number; duration: number }>;
   distance: number;
   duration: number;
+  geometry?: string; // encoded polyline (when geometries=polyline is requested)
 }
 
 interface OsrmTripResponse {
@@ -91,6 +94,35 @@ interface GoogleDirectionsResponse {
   }>;
 }
 
+/** Decode Google Encoded Polyline format to [lat, lng] pairs. */
+function decodePolyline(encoded: string): [number, number][] {
+  const result: [number, number][] = [];
+  let index = 0;
+  let lat = 0;
+  let lng = 0;
+  while (index < encoded.length) {
+    let shift = 0;
+    let val = 0;
+    let b: number;
+    do {
+      b = encoded.charCodeAt(index++) - 63;
+      val |= (b & 0x1f) << shift;
+      shift += 5;
+    } while (b >= 0x20);
+    lat += (val & 1) ? ~(val >> 1) : val >> 1;
+    shift = 0;
+    val = 0;
+    do {
+      b = encoded.charCodeAt(index++) - 63;
+      val |= (b & 0x1f) << shift;
+      shift += 5;
+    } while (b >= 0x20);
+    lng += (val & 1) ? ~(val >> 1) : val >> 1;
+    result.push([lat / 1e5, lng / 1e5]);
+  }
+  return result;
+}
+
 export class RouteService {
   /**
    * Optimize stop order using OSRM (free, no key needed).
@@ -99,7 +131,7 @@ export class RouteService {
    */
   static async optimizeStops(stops: StopCoords[]): Promise<OptimizeResult> {
     if (stops.length <= 1) {
-      return { orderedIds: stops.map((s) => s.id), legs: [] };
+      return { orderedIds: stops.map((s) => s.id), legs: [], geometry: [] };
     }
 
     const googleKey = process.env['GOOGLE_MAPS_API_KEY'];
@@ -113,7 +145,7 @@ export class RouteService {
   protected static async optimizeWithOsrm(stops: StopCoords[]): Promise<OptimizeResult> {
     try {
       const coords = stops.map((s) => `${s.lng},${s.lat}`).join(';');
-      const url = `https://router.project-osrm.org/trip/v1/driving/${coords}?roundtrip=false&source=first&destination=last&steps=false`;
+      const url = `https://router.project-osrm.org/trip/v1/driving/${coords}?roundtrip=false&source=first&destination=last&steps=false&geometries=polyline`;
       const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
       if (!res.ok) throw new Error('OSRM error');
       const data = await res.json() as OsrmTripResponse;
@@ -136,10 +168,14 @@ export class RouteService {
           }))
         : [];
 
-      return { orderedIds: waypointOrder, legs };
+      const geometry: [number, number][] = trip?.geometry
+        ? decodePolyline(trip.geometry)
+        : [];
+
+      return { orderedIds: waypointOrder, legs, geometry };
     } catch {
       // Fallback: return original order with no leg data
-      return { orderedIds: stops.map((s) => s.id), legs: [] };
+      return { orderedIds: stops.map((s) => s.id), legs: [], geometry: [] };
     }
   }
 
@@ -170,7 +206,7 @@ export class RouteService {
         durationMin: Math.round(leg.duration.value / 60),
       }));
 
-      return { orderedIds, legs };
+      return { orderedIds, legs, geometry: [] };
     } catch {
       return RouteService.optimizeWithOsrm(stops);
     }
@@ -261,15 +297,20 @@ export class RouteService {
       let lng = stop.lng;
 
       if (lat === undefined || lng === undefined) {
-        // Attempt 1: structured query (most precise for Brazilian addresses)
-        let coords = await structuredGeocode(stop.address);
+        // Attempt 1: CEP-based (most precise — identifies exact street segment)
+        let coords = await cepGeocode(stop.address);
 
-        // Attempt 2: full address as free text
+        // Attempt 2: structured Nominatim query (city + state + street)
+        if (!coords) {
+          coords = await structuredGeocode(stop.address);
+        }
+
+        // Attempt 3: full address as free text
         if (!coords) {
           coords = await forwardGeocode(stop.address);
         }
 
-        // Attempt 3: strip prefix before known street indicators (e.g. "Pq, Av." → "Av.")
+        // Attempt 4: strip prefix before known street indicators (e.g. "Pq, Av." → "Av.")
         if (!coords) {
           const simplified = stop.address.replace(/^[^,]+,\s*(?=(?:Av\.|Rua|R\.|Travessa|Tv\.|Alameda|Al\.|Estrada|Est\.|Rod\.|Rodovia|Praça|Pç\.|Beco|Via\s))/i, '');
           if (simplified !== stop.address) {
@@ -297,7 +338,7 @@ export class RouteService {
     }
 
     if (resolved.length === 0) {
-      return { stops: [], totalDistanceKm: 0, totalDurationMin: 0 };
+      return { stops: [], totalDistanceKm: 0, totalDurationMin: 0, routeGeometry: [] };
     }
 
     // ── Step 2: Optimize with OSRM ─────────────────────────────────────────────
@@ -320,6 +361,7 @@ export class RouteService {
     }
 
     let legs: OptimizeLeg[] = optimized.legs;
+    let routeGeometry: [number, number][] = optimized.geometry;
 
     // ── Step 3: Priority pull-forward ──────────────────────────────────────────
     // Helper: Euclidean distance between two stops
@@ -392,16 +434,18 @@ export class RouteService {
 
     const orderChanged = osrmIds.join(',') !== finalIds.join(',');
     if (orderChanged) {
-      // Re-run OSRM with the new stop order to get accurate legs data
+      // Re-run OSRM with the new stop order to get accurate legs and geometry
       try {
         const reoptimized = await RouteService.optimizeWithOsrm(
           orderedStops.map((s, i) => ({ id: String(i), lat: s.lat, lng: s.lng }))
         );
-        // We only want the legs (travel times in sequence), not the reordering
+        // We only want the legs/geometry (travel times in sequence), not the reordering
         legs = reoptimized.legs;
+        routeGeometry = reoptimized.geometry;
       } catch {
-        // Fallback: no leg data — ETAs will use only serviceTimeMin
+        // Fallback: no leg/geometry data — ETAs will use only serviceTimeMin
         legs = [];
+        routeGeometry = [];
       }
     }
 
@@ -465,6 +509,7 @@ export class RouteService {
       stops: resultStops,
       totalDistanceKm: Math.round(totalDistanceKm * 100) / 100,
       totalDurationMin,
+      routeGeometry,
     };
   }
 }

@@ -86,9 +86,10 @@ interface RouteMapViewProps {
   vehiclePosition?: RouteVehiclePosition | null;
   onStopClick?: (stop: RouteStop) => void;
   height?: string;
+  geometry?: [number, number][];
 }
 
-export function RouteMapView({ route, vehiclePosition, onStopClick, height = '380px' }: RouteMapViewProps) {
+export function RouteMapView({ route, vehiclePosition, onStopClick, height = '380px', geometry }: RouteMapViewProps) {
   const stopsWithCoords = route.stops.filter(
     (s) => s.lat !== null && s.lat !== undefined && s.lng !== null && s.lng !== undefined
   );
@@ -115,7 +116,14 @@ export function RouteMapView({ route, vehiclePosition, onStopClick, height = '38
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         />
 
-        {hasCoords && positions.length > 1 && (
+        {hasCoords && positions.length > 1 && geometry && geometry.length > 1 ? (
+          <Polyline
+            positions={geometry}
+            color="#3b82f6"
+            weight={4}
+            opacity={0.85}
+          />
+        ) : hasCoords && positions.length > 1 ? (
           <Polyline
             positions={stopsWithCoords.map((s) => [s.lat as number, s.lng as number])}
             color="#3b82f6"
@@ -123,7 +131,7 @@ export function RouteMapView({ route, vehiclePosition, onStopClick, height = '38
             dashArray="8, 6"
             opacity={0.8}
           />
-        )}
+        ) : null}
 
         {stopsWithCoords.map((stop) => (
           <Marker
