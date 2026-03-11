@@ -1,6 +1,6 @@
 /**
  * FormTableV2Page - Página principal da tabela V2 dentro do dashboard-app.
- * Rota: /forms/:formId/table-v2
+ * Rota: /forms/:formId/table
  * Integra: grid, toolbar, filtros, detalhes, approve/reject, export CSV, share.
  */
 
@@ -399,7 +399,7 @@ export const FormTableV2Page: React.FC = () => {
 
   const handleBulkDelete = useCallback(async () => {
     if (!formId || selectedRowIds.size === 0) return
-    if (!window.confirm(`Limpar ${selectedRowIds.size} linha(s) selecionada(s)?`)) return
+    if (!window.confirm(`Apagar os dados de ${selectedRowIds.size} linha(s) selecionada(s)? Os campos editáveis serão esvaziados, mas as submissões permanecem no sistema.`)) return
     const ids = Array.from(selectedRowIds)
     try {
       const rowMap = new Map(rows.map((r) => [r.id, r]))
@@ -689,7 +689,7 @@ export const FormTableV2Page: React.FC = () => {
             filters={filters}
             sorts={sorts}
             onSortsChange={setSorts}
-            overlayActive={showFilters || showShare || showAddColumn || !!selectedColumnId}
+            overlayActive={showFilters || showShare || showAddColumn || !!selectedColumnId || !!contextMenu}
           />
         </div>
 

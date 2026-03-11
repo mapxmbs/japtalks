@@ -35,6 +35,8 @@ export interface SubmissionFilters {
   }
   formId?: string
   search?: string
+  sortBy?: string
+  sortOrder?: 'asc' | 'desc'
 }
 
 export interface PaginationParams {
@@ -51,6 +53,16 @@ export interface SubmissionHistoryResponse {
     totalPages: number
   }
   filters: SubmissionFilters
+}
+
+interface SubmissionsApiResponse {
+  submissions: FormSubmission[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+  }
 }
 
 class SubmissionHistoryApiService {
@@ -87,7 +99,6 @@ class SubmissionHistoryApiService {
     try {
       const queryParams = new URLSearchParams()
       
-      // Adicionar filtros à query
       if (filters.status && filters.status !== 'all') {
         queryParams.append('status', filters.status)
       }
@@ -108,36 +119,29 @@ class SubmissionHistoryApiService {
         queryParams.append('search', filters.search)
       }
       
-      // Adicionar paginação
-      if (pagination.page) {
-        queryParams.append('page', pagination.page.toString())
+      if (filters.sortBy) {
+        queryParams.append('sortBy', filters.sortBy)
       }
-      
-      if (pagination.limit) {
-        queryParams.append('limit', pagination.limit.toString())
+      if (filters.sortOrder) {
+        queryParams.append('sortOrder', filters.sortOrder)
       }
+
+      queryParams.append('page', (pagination.page || 1).toString())
+      queryParams.append('limit', (pagination.limit || 10).toString())
 
       const endpoint = `/public/submissions/user/${userId}?${queryParams.toString()}`
       
-      const response = await this.apiClient.get<FormSubmission[]>(endpoint, {
+      const response = await this.apiClient.get<SubmissionsApiResponse>(endpoint, {
         headers: this.getAuthHeaders()
       })
 
-      // Simular paginação no frontend (backend não implementa ainda)
-      const submissions = response || []
-      const page = pagination.page || 1
-      const limit = pagination.limit || 10
-      const startIndex = (page - 1) * limit
-      const endIndex = startIndex + limit
-      const paginatedSubmissions = submissions.slice(startIndex, endIndex)
-
       return {
-        submissions: paginatedSubmissions,
+        submissions: response.submissions || [],
         pagination: {
-          page,
-          limit,
-          total: submissions.length,
-          totalPages: Math.ceil(submissions.length / limit)
+          page: response.pagination.page,
+          limit: response.pagination.limit,
+          total: response.pagination.total,
+          totalPages: response.pagination.totalPages
         },
         filters
       }
@@ -232,14 +236,14 @@ class SubmissionHistoryApiService {
     lastMonth: number
   }> {
     try {
-      const response = await this.apiClient.get<FormSubmission[]>(
-        `/public/submissions/user/${userId}`,
+      const response = await this.apiClient.get<SubmissionsApiResponse>(
+        `/public/submissions/user/${userId}?limit=1000&page=1`,
         {
           headers: this.getAuthHeaders()
         }
       )
 
-      const submissions = response || []
+      const submissions = response.submissions || []
       const now = new Date()
       const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1)
       const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1)

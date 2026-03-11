@@ -119,6 +119,7 @@ export interface Form {
     rejected: number;
     unread: number;
     todaySubmissions: number;
+    requiresApproval?: boolean;
   };
 }
 

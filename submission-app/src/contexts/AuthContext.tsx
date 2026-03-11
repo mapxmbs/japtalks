@@ -96,8 +96,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const userData = getUser()
         
         if (!token || !userData) {
-          // Sem token - redirecionar para login único
-          redirectTo.login()
+          // Sem token - redirecionar para login preservando a URL de destino
+          redirectTo.loginWithRedirect(window.location.href)
           return
         }
         
@@ -105,7 +105,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         if (isTokenExpired(token)) {
           clearAuth()
           toast.error('Sua sessão expirou')
-          redirectTo.login()
+          redirectTo.loginWithRedirect(window.location.href)
           return
         }
         

@@ -196,13 +196,19 @@ export const InboxPage: React.FC = () => {
     try {
       await dashboardApi.approveSubmission(id, true, comments || undefined)
       toast.success('Submissão aprovada com sucesso!', { duration: 3000, position: 'top-right' })
-      // Atualização otimista: muda status localmente sem recarregar tudo
-      setSubmissions((prev) =>
-        prev.map((s) => (s.id === id ? { ...s, status: 'approved' as const, isApproved: true } : s))
-      )
-      setSelectedSubmission((prev) =>
-        prev?.id === id ? { ...prev, status: 'approved' as const, isApproved: true } : prev
-      )
+      const now = new Date().toISOString()
+      const approverObj = user ? { id: user.id, name: user.name, email: user.email } : undefined
+      const patch = {
+        status: 'approved' as const,
+        isApproved: true,
+        approvedBy: user?.id,
+        approvedAt: now,
+        reviewedAt: now,
+        comments,
+        approver: approverObj,
+      }
+      setSubmissions((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)))
+      setSelectedSubmission((prev) => prev?.id === id ? { ...prev, ...patch } : prev)
     } catch (error: any) {
       if (error.message?.includes('permissão') || error.message?.includes('aprovadores')) {
         showError(new ApiError({ message: error.message, userMessage: error.message, type: ErrorType.FORBIDDEN, timestamp: new Date().toISOString() }))
@@ -210,19 +216,25 @@ export const InboxPage: React.FC = () => {
         showError(error as any)
       }
     }
-  }, [])
+  }, [user])
 
   const handleReject = useCallback(async (id: string, comments?: string) => {
     try {
       await dashboardApi.approveSubmission(id, false, comments || undefined)
       toast.success('Submissão rejeitada', { duration: 3000, position: 'top-right' })
-      // Atualização otimista: muda status localmente sem recarregar tudo
-      setSubmissions((prev) =>
-        prev.map((s) => (s.id === id ? { ...s, status: 'rejected' as const, isApproved: false } : s))
-      )
-      setSelectedSubmission((prev) =>
-        prev?.id === id ? { ...prev, status: 'rejected' as const, isApproved: false } : prev
-      )
+      const now = new Date().toISOString()
+      const rejectorObj = user ? { id: user.id, name: user.name, email: user.email } : undefined
+      const patch = {
+        status: 'rejected' as const,
+        isApproved: false,
+        rejectedBy: user?.id,
+        rejectedAt: now,
+        reviewedAt: now,
+        comments,
+        rejector: rejectorObj,
+      }
+      setSubmissions((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)))
+      setSelectedSubmission((prev) => prev?.id === id ? { ...prev, ...patch } : prev)
     } catch (error: any) {
       if (error.message?.includes('permissão') || error.message?.includes('aprovadores')) {
         showError(new ApiError({ message: error.message, userMessage: error.message, type: ErrorType.FORBIDDEN, timestamp: new Date().toISOString() }))
@@ -230,7 +242,7 @@ export const InboxPage: React.FC = () => {
         showError(error as any)
       }
     }
-  }, [])
+  }, [user])
 
   const handleViewSubmission = useCallback(async (submission: FormSubmission) => {
     setSelectedSubmission(submission)
@@ -248,7 +260,7 @@ export const InboxPage: React.FC = () => {
     const unreadCount = submissions.filter((s) => s.isNew).length
     if (unreadCount === 0) return
     try {
-      await dashboardApi.markAllAsRead(user?.id || '')
+      await dashboardApi.markAllAsRead()
       setSubmissions((prev) => prev.map((s) => ({ ...s, isNew: false })))
       toast.success(`${unreadCount} marcada(s) como lida(s)`, { duration: 2000 })
     } catch (error) {
@@ -331,7 +343,8 @@ export const InboxPage: React.FC = () => {
   const handleSelectAll = useCallback(() => {
     setSelectedIds((prev) => {
       const allIds = filteredSubmissionsRef.current.map((s) => s.id)
-      return prev.size === allIds.length ? new Set() : new Set(allIds)
+      const allSelected = allIds.length > 0 && allIds.every((id) => prev.has(id))
+      return allSelected ? new Set() : new Set(allIds)
     })
   }, [])
 

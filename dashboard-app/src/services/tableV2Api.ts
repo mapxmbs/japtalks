@@ -144,7 +144,7 @@ export const tableV2Api = {
   /** Atualiza propriedades de uma coluna customizada (requer admin) */
   updateColumn: (formId: string, columnId: string, updates: Partial<TableColumnDTO>): Promise<TableColumnDTO> =>
     fetch(`${API_BASE.replace('/v2', '')}/forms/${formId}/columns/${columnId}`, {
-      method: 'PATCH',
+      method: 'PUT',
       headers: getAuthHeaders(),
       body: JSON.stringify(updates),
     }).then((r) => handleResponse<TableColumnDTO>(r)),

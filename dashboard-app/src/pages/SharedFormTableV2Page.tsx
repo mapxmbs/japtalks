@@ -4,7 +4,7 @@
  * Layout minimal com design polido e estados de autenticação.
  */
 
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import {
@@ -45,9 +45,17 @@ export const SharedFormTableV2Page: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true)
 
   // Grid state
+  const [searchInput, setSearchInput] = useState('')
   const [searchText, setSearchText] = useState('')
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [sorts, setSorts] = useState<SortState[]>([])
   const [filters, setFilters] = useState<ColumnFilter[]>([])
+
+  const handleSearchChange = useCallback((text: string) => {
+    setSearchInput(text)
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
+    searchTimerRef.current = setTimeout(() => setSearchText(text), 250)
+  }, [])
 
   const userRole = (resolveResult?.role || 'viewer') as TableRole
 
@@ -266,8 +274,8 @@ export const SharedFormTableV2Page: React.FC = () => {
 
       {/* Toolbar (minimal: sem share/views) */}
       <GridToolbar
-        searchText={searchText}
-        onSearchChange={setSearchText}
+        searchText={searchInput}
+        onSearchChange={handleSearchChange}
         userRole={userRole}
         selectionCount={0}
         views={[]}

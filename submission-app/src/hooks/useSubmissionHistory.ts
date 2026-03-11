@@ -186,7 +186,7 @@ export function useSubmissionHistory({
 
       const response = await submissionHistoryApi.getSubmissions(
         userId,
-        { ...filters, search: searchQuery || undefined },
+        { ...filters, search: searchQuery || undefined, sortBy: sortOption.field, sortOrder: sortOption.direction },
         { page: pagination.page, limit: pagination.limit }
       )
 
@@ -209,7 +209,7 @@ export function useSubmissionHistory({
       setIsRefreshing(false)
       setIsLoadingMore(false)
     }
-  }, [userId, filters, searchQuery, pagination.page, pagination.limit, saveToStorage])
+  }, [userId, filters, searchQuery, pagination.page, pagination.limit, sortOption.field, sortOption.direction, saveToStorage])
 
   // Buscar estatísticas
   const fetchStats = useCallback(async () => {
@@ -289,9 +289,18 @@ export function useSubmissionHistory({
     })
   }, [filters, saveToStorage])
 
+  // Refs para evitar stale closures e controlar fetch unificado
+  const fetchRef = useRef(fetchSubmissions)
+  const fetchStatsRef = useRef(fetchStats)
+  useEffect(() => { fetchRef.current = fetchSubmissions }, [fetchSubmissions])
+  useEffect(() => { fetchStatsRef.current = fetchStats }, [fetchStats])
+  const isFirstRenderRef = useRef(true)
+  const isLoadMoreRef = useRef(false)
+
   // Carregar mais (paginação infinita)
-  const loadMore = useCallback(async () => {
+  const loadMore = useCallback(() => {
     if (pagination.page < pagination.totalPages && !isLoadingMore) {
+      isLoadMoreRef.current = true
       setPagination(prev => ({ ...prev, page: prev.page + 1 }))
     }
   }, [pagination.page, pagination.totalPages, isLoadingMore])
@@ -336,20 +345,25 @@ export function useSubmissionHistory({
     }
   }, [userId, filters, cache])
 
-  // Auto-fetch inicial
+  // Effect unificado: mount, filtros, paginação e load more — evita double-fetch
   useEffect(() => {
-    if (autoFetch && userId) {
-      fetchSubmissions()
-      fetchStats()
-    }
-  }, [autoFetch, userId, fetchSubmissions, fetchStats])
+    if (!userId) return
 
-  // Re-fetch quando filtros ou paginação mudam
-  useEffect(() => {
-    if (userId && !isLoading) {
-      fetchSubmissions()
+    const isLoadMore = isLoadMoreRef.current
+    isLoadMoreRef.current = false
+
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false
+      if (autoFetch) {
+        fetchRef.current()
+        fetchStatsRef.current()
+      }
+      return
     }
-  }, [filters, searchQuery, pagination.page, pagination.limit])
+
+    fetchRef.current(false, isLoadMore)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, autoFetch, filters, searchQuery, pagination.page, pagination.limit])
 
   // Valores computados
   const hasMore = pagination.page < pagination.totalPages

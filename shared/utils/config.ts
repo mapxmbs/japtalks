@@ -151,6 +151,17 @@ export const redirectTo = {
   },
 
   /**
+   * Redireciona para login preservando a URL de destino.
+   * Após o login, o auth-app redirecionará de volta para `returnUrl`.
+   * @param returnUrl - URL completa para retornar após login
+   */
+  loginWithRedirect: (returnUrl: string): void => {
+    const url = new URL(`${APP_CONFIG.AUTH_URL}/login`);
+    url.searchParams.set('redirect', returnUrl);
+    window.location.href = url.toString();
+  },
+
+  /**
    * Redireciona para o seletor de aplicações
    * @param from - Opcional: nome do app de origem
    */

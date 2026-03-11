@@ -9,7 +9,7 @@
  */
 
 import React, { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useSubmissionHistory } from '../hooks/useSubmissionHistory'
 // Componentes da Fase 2
@@ -113,6 +113,7 @@ const StatsCard = ({ stats }: { stats: any }) => {
 
 export const SubmissionHistory: React.FC = () => {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [showFilters, setShowFilters] = useState(false)
   const [selectedSubmission, setSelectedSubmission] = useState<FormSubmission | null>(null)
   const [showDetails, setShowDetails] = useState(false)
@@ -132,6 +133,7 @@ export const SubmissionHistory: React.FC = () => {
     isLoadingMore,
     error,
     filters,
+    pagination,
     searchQuery,
     hasMore,
     isEmpty,
@@ -162,16 +164,6 @@ export const SubmissionHistory: React.FC = () => {
   const handleCloseDetails = () => {
     setShowDetails(false)
     setSelectedSubmission(null)
-  }
-
-  const handleResubmit = (submission: FormSubmission) => {
-    // Implementar lógica de reenvio
-    console.log('Reenviar submissão:', submission.id)
-  }
-
-  const handleDownload = (submission: FormSubmission) => {
-    // Implementar lógica de download
-    console.log('Download submissão:', submission.id)
   }
 
   // Handlers para novos componentes
@@ -422,8 +414,6 @@ export const SubmissionHistory: React.FC = () => {
               <SubmissionList
                 submissions={submissions}
                 onViewDetails={handleViewDetails}
-                onResubmit={handleResubmit}
-                onDownload={handleDownload}
                 isLoading={isLoading}
                 isLoadingMore={isLoadingMore}
                 variant="cards"
@@ -433,10 +423,10 @@ export const SubmissionHistory: React.FC = () => {
               {submissions.length > 0 && (
                 <div className="mt-8">
                   <Pagination
-                    currentPage={1}
-                    totalPages={Math.ceil(submissions.length / 10)}
-                    totalItems={submissions.length}
-                    itemsPerPage={10}
+                    currentPage={pagination.page}
+                    totalPages={pagination.totalPages}
+                    totalItems={pagination.total}
+                    itemsPerPage={pagination.limit}
                     onPageChange={goToPage}
                     onLoadMore={loadMore}
                     isLoading={isLoading}
@@ -470,8 +460,6 @@ export const SubmissionHistory: React.FC = () => {
             submission={selectedSubmission}
             isOpen={showDetails}
             onClose={handleCloseDetails}
-            onResubmit={handleResubmit}
-            onDownload={handleDownload}
           />
         )}
 
@@ -486,7 +474,7 @@ export const SubmissionHistory: React.FC = () => {
             console.log('Abrir modal de ordenação')
           }}
           onRefresh={refreshSubmissions}
-          onHome={() => window.location.href = '/'}
+          onHome={() => navigate('/')}
           isSearching={!!searchQuery}
           isFiltering={showFilters}
           isRefreshing={isRefreshing}

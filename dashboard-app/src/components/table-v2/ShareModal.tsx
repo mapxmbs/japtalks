@@ -161,12 +161,13 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
   if (!isOpen) return null
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" style={{ animation: 'fadeIn 150ms ease-out' }} />
+      <div
+        className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
+        style={{ animation: 'fadeIn 150ms ease-out' }}
+        onClick={onClose}
+      />
 
       {/* Modal */}
       <div
@@ -333,6 +334,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
                                 className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
                                 title="Copiar link"
                                 onClick={async () => {
+                                  if (link.token) {
+                                    const url = `${window.location.origin}/t/${link.token}`
+                                    await navigator.clipboard.writeText(url).catch(() => {})
+                                  }
                                   setCopiedId(link.id)
                                   setTimeout(() => setCopiedId(null), 2000)
                                 }}

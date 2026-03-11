@@ -3,6 +3,10 @@ import { authenticateToken } from '../middleware/auth';
 import { logger } from '../utils/logger';
 import { prisma } from '../lib/prisma';
 import { JotFormImporter } from '../services/jotform/jotformImporter';
+import { JotFormApiClient } from '../services/jotform/jotformApiClient';
+import { FieldMapper } from '../services/jotform/fieldMapper';
+import * as fs from 'fs';
+import * as path from 'path';
 
 const router = Router();
 
@@ -438,6 +442,133 @@ router.post('/import/batch', authenticateToken, async (req: Request, res: Respon
         userMessage: 'Erro ao importar formulários. Tente novamente mais tarde.',
         statusCode: 500
       }
+    });
+  }
+});
+
+/**
+ * GET /api/jotform/debug/:formId
+ * Captura o JSON bruto do JotForm para um formulário específico, salva em disco e retorna para análise.
+ * Útil para debugar problemas de mapeamento de campos (ex: campo vindo como "InsiraUma").
+ */
+router.get('/debug/:formId', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const { formId } = req.params;
+    const apiKey = (req.headers['x-jotform-apikey'] as string) || (req.query['apiKey'] as string);
+    const customDomain = (req.headers['x-jotform-domain'] as string) || (req.query['customDomain'] as string) || undefined;
+
+    if (!apiKey) {
+      return res.status(400).json({
+        success: false,
+        error: { message: 'API key do JotForm é obrigatória (header x-jotform-apikey ou query apiKey)' }
+      });
+    }
+
+    const apiClient = new JotFormApiClient(apiKey, customDomain);
+    const fid = formId as string;
+
+    // Buscar todos os dados brutos em paralelo
+    const [formRaw, questionsRaw, conditionsRaw, propertiesRaw] = await Promise.allSettled([
+      apiClient.getForm(fid),
+      apiClient.getQuestions(fid),
+      apiClient.getConditionalLogic(fid),
+      apiClient.getFormProperties(fid),
+    ]);
+
+    const form     = formRaw.status       === 'fulfilled' ? formRaw.value       : { error: (formRaw as PromiseRejectedResult).reason?.message };
+    const questions  = questionsRaw.status  === 'fulfilled' ? questionsRaw.value  : { error: (questionsRaw as PromiseRejectedResult).reason?.message };
+    const conditions = conditionsRaw.status === 'fulfilled' ? conditionsRaw.value : { error: (conditionsRaw as PromiseRejectedResult).reason?.message };
+    const properties = propertiesRaw.status === 'fulfilled' ? propertiesRaw.value : { error: (propertiesRaw as PromiseRejectedResult).reason?.message };
+
+    // Análise automática dos campos suspeitos
+    const GENERIC_NAME_PREFIXES = [
+      'insira', 'digite', 'selecione', 'escolha', 'preencha', 'informe',
+      'clique', 'marque', 'indique', 'escreva', 'coloque',
+      'enter', 'typea', 'typeyo', 'typehe', 'select', 'choose', 'input',
+      'write', 'click', 'pick', 'fill', 'please',
+    ];
+
+    const fieldAnalysis: any[] = [];
+    if (questionsRaw.status === 'fulfilled') {
+      const qs = questionsRaw.value as Record<string, any>;
+      for (const [qid, q] of Object.entries(qs)) {
+        const nameLower = (q.name || '').toLowerCase()
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const isGeneric = GENERIC_NAME_PREFIXES.some(p => nameLower.startsWith(p));
+        fieldAnalysis.push({
+          qid,
+          name: q.name,
+          text: q.text,
+          type: q.type,
+          isGenericName: isGeneric,
+          hasText: !!q.text,
+          hasLabel: !!q.label,
+          order: q.order,
+          required: q.required,
+          allKeys: Object.keys(q),
+        });
+      }
+      fieldAnalysis.sort((a, b) => Number(a.order || 999) - Number(b.order || 999));
+    }
+
+    const suspiciousFields = fieldAnalysis.filter(f => f.isGenericName);
+
+    let convertedFields: any[] = [];
+    let conversionWarnings: string[] = [];
+    let conversionError: string | undefined;
+
+    if (questionsRaw.status === 'fulfilled') {
+      try {
+        const result = FieldMapper.convertJotFormFields(questionsRaw.value as Record<string, any>);
+        convertedFields = result.fields;
+        conversionWarnings = result.warnings;
+      } catch (err: any) {
+        conversionError = err.message;
+      }
+    }
+
+    const debugData = {
+      capturedAt: new Date().toISOString(),
+      formId: fid,
+      form,
+      questions,
+      conditions,
+      properties,
+      fieldAnalysis,
+      suspiciousFields,
+      convertedFields,
+      conversionWarnings,
+      ...(conversionError ? { conversionError } : {}),
+    };
+
+    // Salvar arquivo de debug em disco
+    const debugDir = path.resolve(__dirname, '../../debug');
+    if (!fs.existsSync(debugDir)) fs.mkdirSync(debugDir, { recursive: true });
+
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const fileName = `jotform_debug_${fid}_${timestamp}.json`;
+    const filePath = path.join(debugDir, fileName);
+    fs.writeFileSync(filePath, JSON.stringify(debugData, null, 2), 'utf-8');
+
+    logger.info('Debug JotForm salvo em disco', { formId: fid, filePath, suspiciousFields: suspiciousFields.length });
+
+    return res.json({
+      success: true,
+      data: {
+        message: `JSON bruto salvo em: ${filePath}`,
+        formId: fid,
+        totalFields: fieldAnalysis.length,
+        suspiciousFields,
+        convertedFields,
+        conversionWarnings,
+        raw: debugData,
+      }
+    });
+  } catch (error: any) {
+    logger.error('Erro no endpoint de debug do JotForm:', error);
+    return res.status(500).json({
+      success: false,
+      error: { message: error.message || 'Erro interno do servidor' }
     });
   }
 });

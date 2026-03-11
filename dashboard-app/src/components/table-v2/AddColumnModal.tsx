@@ -4,7 +4,7 @@
  * Suporta colorConfig por opção para colunas do tipo select/radio.
  */
 
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
 import {
   X,
@@ -60,16 +60,16 @@ interface ColumnTypeOption {
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const COLOR_PRESETS: ColorPreset[] = [
-  { label: 'Cinza',    background: '#f3f4f6', text: '#374151', border: '#d1d5db' },
-  { label: 'Vermelho', background: '#fee2e2', text: '#b91c1c', border: '#fca5a5' },
-  { label: 'Laranja',  background: '#ffedd5', text: '#c2410c', border: '#fdba74' },
-  { label: 'Amarelo',  background: '#fef9c3', text: '#854d0e', border: '#fde047' },
-  { label: 'Verde',    background: '#dcfce7', text: '#15803d', border: '#86efac' },
-  { label: 'Teal',     background: '#ccfbf1', text: '#0f766e', border: '#5eead4' },
-  { label: 'Azul',     background: '#dbeafe', text: '#1d4ed8', border: '#93c5fd' },
-  { label: 'Índigo',   background: '#e0e7ff', text: '#4338ca', border: '#a5b4fc' },
-  { label: 'Roxo',     background: '#ede9fe', text: '#6d28d9', border: '#c4b5fd' },
-  { label: 'Rosa',     background: '#fce7f3', text: '#be185d', border: '#f9a8d4' },
+  { label: 'Cinza',    background: '#e2e8f0', text: '#475569', border: '#cbd5e1' },
+  { label: 'Vermelho', background: '#fecaca', text: '#dc2626', border: '#fca5a5' },
+  { label: 'Laranja',  background: '#fed7aa', text: '#ea580c', border: '#fdba74' },
+  { label: 'Amarelo',  background: '#fef08a', text: '#a16207', border: '#fde047' },
+  { label: 'Verde',    background: '#bbf7d0', text: '#15803d', border: '#86efac' },
+  { label: 'Teal',     background: '#99f6e4', text: '#0f766e', border: '#5eead4' },
+  { label: 'Azul',     background: '#bfdbfe', text: '#1d4ed8', border: '#93c5fd' },
+  { label: 'Índigo',   background: '#c7d2fe', text: '#4338ca', border: '#a5b4fc' },
+  { label: 'Roxo',     background: '#e9d5ff', text: '#7e22ce', border: '#d8b4fe' },
+  { label: 'Rosa',     background: '#fbcfe8', text: '#be185d', border: '#f9a8d4' },
 ]
 
 const COLUMN_TYPES: ColumnTypeOption[] = [
@@ -96,8 +96,8 @@ function makeId() {
   return Math.random().toString(36).slice(2)
 }
 
-function makeOption(color?: ColorPreset): OptionRow {
-  return { id: makeId(), label: '', color: color || COLOR_PRESETS[0] }
+function makeOption(index: number): OptionRow {
+  return { id: makeId(), label: '', color: COLOR_PRESETS[index % COLOR_PRESETS.length] }
 }
 
 // ─── ColorDot (seletor de cor inline) ────────────────────────────────────────
@@ -107,28 +107,43 @@ const ColorDot: React.FC<{
   onChange: (c: ColorPreset) => void
 }> = ({ selected, onChange }) => {
   const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
+  const btnRef = useRef<HTMLButtonElement>(null)
+  const popupRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    if (!open || !btnRef.current) return
+    const r = btnRef.current.getBoundingClientRect()
+    setPos({ top: r.bottom + 4, left: r.left })
+  }, [open])
 
   useEffect(() => {
     if (!open) return
     const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+      if (btnRef.current?.contains(e.target as Node)) return
+      if (popupRef.current?.contains(e.target as Node)) return
+      setOpen(false)
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [open])
 
   return (
-    <div className="relative flex-shrink-0" ref={ref}>
+    <div className="relative flex-shrink-0">
       <button
+        ref={btnRef}
         type="button"
         title="Escolher cor"
         onClick={() => setOpen((v) => !v)}
         className="w-6 h-6 rounded-full border-2 border-white shadow-md hover:scale-110 transition-transform focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-blue-400"
         style={{ backgroundColor: selected.background, borderColor: selected.border }}
       />
-      {open && (
-        <div className="absolute left-0 top-8 z-50 bg-white rounded-xl shadow-xl border border-gray-100 p-2 w-[148px]">
+      {open && pos && createPortal(
+        <div
+          ref={popupRef}
+          className="fixed bg-white rounded-xl shadow-xl border border-gray-100 p-2 w-[148px]"
+          style={{ top: pos.top, left: pos.left, zIndex: 10003 }}
+        >
           <div className="grid grid-cols-5 gap-1.5">
             {COLOR_PRESETS.map((c) => (
               <button
@@ -145,7 +160,8 @@ const ColorDot: React.FC<{
               />
             ))}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )
@@ -156,7 +172,7 @@ const ColorDot: React.FC<{
 export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose, onAdd }) => {
   const [colLabel, setColLabel] = useState('')
   const [type, setType] = useState<TableColumnType>('text')
-  const [options, setOptions] = useState<OptionRow[]>([makeOption(), makeOption()])
+  const [options, setOptions] = useState<OptionRow[]>([makeOption(0), makeOption(1)])
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const labelRef = useRef<HTMLInputElement>(null)
@@ -165,7 +181,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
     if (isOpen) {
       setColLabel('')
       setType('text')
-      setOptions([makeOption(), makeOption()])
+      setOptions([makeOption(0), makeOption(1)])
       setError(null)
       setIsSaving(false)
       setTimeout(() => labelRef.current?.focus(), 80)
@@ -175,8 +191,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
   const needsOptions = type === 'select' || type === 'radio'
 
   const addOption = () => {
-    const nextColor = COLOR_PRESETS[options.length % COLOR_PRESETS.length]
-    setOptions((prev) => [...prev, makeOption(nextColor)])
+    setOptions((prev) => [...prev, makeOption(prev.length)])
   }
 
   const removeOption = (id: string) => {

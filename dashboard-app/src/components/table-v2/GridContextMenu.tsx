@@ -129,7 +129,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
         position: 'fixed',
         left: adjustedX,
         top: adjustedY,
-        zIndex: 9999,
+        zIndex: 10002,
         animation: 'contextMenuIn 100ms ease-out',
       }}
     >

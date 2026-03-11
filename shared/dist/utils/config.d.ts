@@ -31,6 +31,12 @@ export declare const redirectTo: {
      */
     login: () => void;
     /**
+     * Redireciona para login preservando a URL de destino.
+     * Após o login, o auth-app redirecionará de volta para `returnUrl`.
+     * @param returnUrl - URL completa para retornar após login
+     */
+    loginWithRedirect: (returnUrl: string) => void;
+    /**
      * Redireciona para o seletor de aplicações
      * @param from - Opcional: nome do app de origem
      */

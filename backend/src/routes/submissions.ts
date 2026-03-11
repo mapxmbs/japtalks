@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
-import { authenticateToken, requirePermission, Permission } from '../middleware/auth';
+import { authenticateToken, Permission } from '../middleware/auth';
 import { validateBody, validateParams, validateQuery } from '../middleware/validation';
 import { CreateSubmissionSchema, UpdateSubmissionSchema, ApproveSubmissionSchema, RejectSubmissionSchema } from '../validation/schemas';
 import { SubmissionValidator } from '../services/submissionValidator';
@@ -153,19 +153,6 @@ router.get('/', validateQuery(QuerySchema), authenticateToken, async (req: Reque
 
     const viewedIds = new Set(viewedSubmissions.map(view => view.resourceId));
     
-    // Debug: Verificar se formSchema está sendo retornado
-    if (submissions.length > 0 && submissions[0]) {
-      const firstSub = submissions[0];
-      logger.info('🔍 [DEBUG] Primeira submissão:', {
-        id: firstSub.id,
-        formId: firstSub.formId,
-        hasForm: !!firstSub.form,
-        hasFormSchema: !!(firstSub.form as any)?.formSchema,
-        formSchemaType: typeof (firstSub.form as any)?.formSchema,
-        formSchemaKeys: (firstSub.form as any)?.formSchema ? Object.keys((firstSub.form as any).formSchema) : []
-      });
-    }
-    
     logger.info('Submissões listadas', {
       total,
       page: Number(page),
@@ -211,6 +198,120 @@ router.get('/', validateQuery(QuerySchema), authenticateToken, async (req: Reque
     });
   } catch (error) {
     logger.error('Erro ao listar submissões:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// GET /api/submissions/unread-count - Contador de não lidas
+router.get('/unread-count', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user?.id;
+    
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+    
+    const userRole = (req as any).user?.role;
+
+    // Filtrar apenas submissões acessíveis ao usuário
+    const submissionWhere: any = { status: { not: 'draft' } };
+    if (userRole !== 'admin') {
+      const userPermissions = await prisma.permission.findMany({
+        where: { userId },
+        select: { formId: true },
+      });
+      const allowedFormIds = userPermissions.map(p => p.formId);
+      submissionWhere.formId = { in: allowedFormIds };
+    }
+
+    const allSubmissions = await prisma.formSubmission.findMany({
+      where: submissionWhere,
+      select: { id: true }
+    });
+
+    // Buscar submissões já visualizadas pelo usuário
+    const viewedSubmissions = await prisma.activityLog.findMany({
+      where: {
+        resourceType: 'submission',
+        userId,
+        action: 'view',
+        resourceId: { in: allSubmissions.map(s => s.id) }
+      },
+      select: { resourceId: true }
+    });
+    
+    const viewedIds = new Set(viewedSubmissions.map(v => v.resourceId));
+    const unreadCount = allSubmissions.filter(s => !viewedIds.has(s.id)).length;
+    
+    return res.json({
+      success: true,
+      data: {
+        unreadCount,
+        total: allSubmissions.length
+      }
+    });
+  } catch (error) {
+    logger.error('Erro ao contar submissões não lidas:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+});
+
+// GET /api/submissions/selection - Carregar seleções do usuário
+router.get('/selection', authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const userId = (req as any).user.id;
+    
+    if (!userId) {
+      res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+      return;
+    }
+    
+    // Buscar seleções salvas
+    const selectionLog = await prisma.activityLog.findFirst({
+      where: {
+        userId,
+        action: 'selection_saved',
+        resourceType: 'inbox_preferences'
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    });
+    
+    if (!selectionLog || !selectionLog.details) {
+      res.json({
+        success: true,
+        data: {
+          selectedIds: [],
+          starredIds: []
+        }
+      });
+      return;
+    }
+    
+    const details = selectionLog.details as any;
+    
+    res.json({
+      success: true,
+      data: {
+        selectedIds: details.selectedIds || [],
+        starredIds: details.starredIds || []
+      }
+    });
+  } catch (error) {
+    logger.error('Erro ao carregar seleções:', error);
     res.status(500).json({
       success: false,
       message: 'Erro interno do servidor'
@@ -442,8 +543,6 @@ router.post('/', authenticateToken, validateBody(CreateSubmissionSchema), async 
       userId,
       fieldsCount: Object.keys(submissionData).length
     });
-    console.log('✅ [DEBUG] Submissão criada:', newSubmission.id);
-
     // Executar integrações e notificações de forma assíncrona
     (async () => {
       try {
@@ -490,7 +589,7 @@ router.post('/', authenticateToken, validateBody(CreateSubmissionSchema), async 
 });
 
 // PUT /api/submissions/:id
-router.put('/:id', validateParams(ParamsSchema), validateBody(UpdateSubmissionSchema), authenticateToken, async (req: Request, res: Response): Promise<void> => {
+router.put('/:id', validateParams(ParamsSchema), authenticateToken, validateBody(UpdateSubmissionSchema), async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
     
@@ -681,7 +780,7 @@ router.put('/:id', validateParams(ParamsSchema), validateBody(UpdateSubmissionSc
 });
 
 // POST /api/submissions/:id/approve
-router.post('/:id/approve', validateParams(ParamsSchema), authenticateToken, requirePermission(Permission.APPROVE_SUBMISSIONS), validateBody(ApproveSubmissionSchema), async (req: Request, res: Response): Promise<void> => {
+router.post('/:id/approve', validateParams(ParamsSchema), authenticateToken, validateBody(ApproveSubmissionSchema), async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
     
@@ -707,9 +806,14 @@ router.post('/:id/approve', validateParams(ParamsSchema), authenticateToken, req
     }
     
     if (existingSubmission.status !== 'pending') {
+      const statusLabel: Record<string, string> = {
+        approved: 'aprovada',
+        rejected: 'rejeitada',
+        draft: 'ainda em rascunho',
+      };
       res.status(400).json({
         success: false,
-        message: `Submissão já foi ${existingSubmission.status === 'approved' ? 'aprovada' : 'rejeitada'}`
+        message: `Não é possível aprovar: submissão ${statusLabel[existingSubmission.status] ?? `com status "${existingSubmission.status}"`}`
       });
       return;
     }
@@ -788,17 +892,13 @@ router.post('/:id/approve', validateParams(ParamsSchema), authenticateToken, req
     
     res.json({ success: true, data: updatedSubmission, message: result.message });
   } catch (error: any) {
-    if (error.message) {
-      res.status(400).json({ success: false, message: error.message });
-      return;
-    }
     logger.error('Erro ao aprovar submissão:', error);
-    res.status(500).json({ success: false, message: 'Erro interno do servidor' });
+    res.status(500).json({ success: false, message: error.message || 'Erro interno do servidor' });
   }
 });
 
 // POST /api/submissions/:id/reject
-router.post('/:id/reject', validateParams(ParamsSchema), authenticateToken, requirePermission(Permission.REJECT_SUBMISSIONS), validateBody(RejectSubmissionSchema), async (req: Request, res: Response): Promise<void> => {
+router.post('/:id/reject', validateParams(ParamsSchema), authenticateToken, validateBody(RejectSubmissionSchema), async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
     
@@ -824,9 +924,14 @@ router.post('/:id/reject', validateParams(ParamsSchema), authenticateToken, requ
     }
     
     if (existingSubmission.status !== 'pending') {
+      const statusLabel: Record<string, string> = {
+        approved: 'aprovada',
+        rejected: 'rejeitada',
+        draft: 'ainda em rascunho',
+      };
       res.status(400).json({
         success: false,
-        message: `Submissão já foi ${existingSubmission.status === 'approved' ? 'aprovada' : 'rejeitada'}`
+        message: `Não é possível rejeitar: submissão ${statusLabel[existingSubmission.status] ?? `com status "${existingSubmission.status}"`}`
       });
       return;
     }
@@ -897,12 +1002,8 @@ router.post('/:id/reject', validateParams(ParamsSchema), authenticateToken, requ
     
     res.json({ success: true, data: updatedSubmission, message: result.message });
   } catch (error: any) {
-    if (error.message) {
-      res.status(400).json({ success: false, message: error.message });
-      return;
-    }
     logger.error('Erro ao rejeitar submissão:', error);
-    res.status(500).json({ success: false, message: 'Erro interno do servidor' });
+    res.status(500).json({ success: false, message: error.message || 'Erro interno do servidor' });
   }
 });
 
@@ -1063,53 +1164,6 @@ router.post('/:id/mark-read', authenticateToken, async (req: Request, res: Respo
   }
 });
 
-// GET /api/submissions/unread-count - Contador de não lidas
-router.get('/unread-count', authenticateToken, async (req: Request, res: Response) => {
-  try {
-    const userId = (req as any).user?.id;
-    
-    if (!userId) {
-      return res.status(401).json({
-        success: false,
-        message: 'Usuário não autenticado'
-      });
-    }
-    
-    // Buscar todas as submissões
-    const allSubmissions = await prisma.formSubmission.findMany({
-      select: { id: true }
-    });
-    
-    // Buscar submissões visualizadas pelo usuário
-    const viewedSubmissions = await prisma.activityLog.findMany({
-      where: {
-        resourceType: 'submission',
-        userId,
-        action: 'view',
-        resourceId: { in: allSubmissions.map(s => s.id) }
-      },
-      select: { resourceId: true }
-    });
-    
-    const viewedIds = new Set(viewedSubmissions.map(v => v.resourceId));
-    const unreadCount = allSubmissions.filter(s => !viewedIds.has(s.id)).length;
-    
-    return res.json({
-      success: true,
-      data: {
-        unreadCount,
-        total: allSubmissions.length
-      }
-    });
-  } catch (error) {
-    logger.error('Erro ao contar submissões não lidas:', error);
-    return res.status(500).json({
-      success: false,
-      message: 'Erro interno do servidor'
-    });
-  }
-});
-
 // POST /api/submissions/mark-all-read - Marcar todas como lidas
 router.post('/mark-all-read', authenticateToken, async (req: Request, res: Response) => {
   try {
@@ -1122,11 +1176,23 @@ router.post('/mark-all-read', authenticateToken, async (req: Request, res: Respo
       });
     }
     
-    // Buscar todas as submissões
+    const userRole = (req as any).user?.role;
+
+    // Filtrar apenas submissões acessíveis ao usuário
+    const submissionWhere: any = { status: { not: 'draft' } };
+    if (userRole !== 'admin') {
+      const userPermissions = await prisma.permission.findMany({
+        where: { userId },
+        select: { formId: true },
+      });
+      submissionWhere.formId = { in: userPermissions.map(p => p.formId) };
+    }
+
     const allSubmissions = await prisma.formSubmission.findMany({
+      where: submissionWhere,
       select: { id: true, formId: true }
     });
-    
+
     // Buscar submissões já visualizadas
     const viewedSubmissions = await prisma.activityLog.findMany({
       where: {
@@ -1140,26 +1206,24 @@ router.post('/mark-all-read', authenticateToken, async (req: Request, res: Respo
     
     const viewedIds = new Set(viewedSubmissions.map(v => v.resourceId));
     
-    // Marcar todas as não visualizadas
-    let markedCount = 0;
+    // Marcar todas as não visualizadas em uma única operação
+    const unreadSubmissions = allSubmissions.filter(s => !viewedIds.has(s.id));
+    const markedCount = unreadSubmissions.length;
     const userIdString: string | null = userId ? String(userId) : null;
-    for (const submission of allSubmissions) {
-      if (!viewedIds.has(submission.id)) {
-        await prisma.activityLog.create({
-          data: {
-            userId: userIdString,
-            action: 'view',
-            resourceType: 'submission',
-            resourceId: submission.id,
-            details: {
-              formId: submission.formId
-            },
-            ipAddress: req.ip || null,
-            userAgent: req.get('User-Agent') || null
-          }
-        });
-        markedCount++;
-      }
+
+    if (markedCount > 0) {
+      await prisma.activityLog.createMany({
+        data: unreadSubmissions.map(submission => ({
+          userId: userIdString,
+          action: 'view',
+          resourceType: 'submission',
+          resourceId: submission.id,
+          details: { formId: submission.formId },
+          ipAddress: req.ip || null,
+          userAgent: req.get('User-Agent') || null
+        })),
+        skipDuplicates: true,
+      });
     }
     
     logger.info('✅ Todas submissões marcadas como lidas:', {
@@ -1187,58 +1251,73 @@ router.get('/:submissionId/history', authenticateToken, async (req: Request, res
     const { submissionId } = req.params;
     
     if (!submissionId) {
-      return res.status(400).json({
-        success: false,
-        message: 'submissionId é obrigatório'
-      });
+      return res.status(400).json({ success: false, message: 'submissionId é obrigatório' });
     }
     
-    // Buscar logs de atividade relacionados à submissão
     const history = await prisma.activityLog.findMany({
-      where: {
-        resourceType: 'submission',
-        resourceId: submissionId
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true
-          }
-        }
-      },
-      orderBy: {
-        createdAt: 'desc'
-      }
+      where: { resourceType: 'submission', resourceId: submissionId },
+      include: { user: { select: { id: true, name: true, email: true } } },
+      orderBy: { createdAt: 'desc' }
     });
     
-    // Mapear para formato esperado pelo frontend
     const mappedHistory = history.map(log => ({
       id: log.id,
       submissionId: log.resourceId,
       formId: (log.details as any)?.formId || null,
       userId: log.userId || '',
-      userName: (log as any).user?.name || 'Sistema',
+      userName: (log as any).user?.name || (log.details as any)?.editorName || 'Sistema',
       action: log.action,
       entityType: 'submission' as const,
-      fieldChanged: (log.details as any)?.fieldChanged,
+      field: (log.details as any)?.field || (log.details as any)?.fieldChanged,
       oldValue: (log.details as any)?.oldValue,
       newValue: (log.details as any)?.newValue,
+      editorName: (log.details as any)?.editorName,
       timestamp: log.createdAt.toISOString(),
       metadata: log.details as any
     }));
     
-    return res.json({
-      success: true,
-      data: mappedHistory
-    });
+    return res.json({ success: true, data: mappedHistory });
   } catch (error) {
     logger.error('Erro ao buscar histórico de submissão:', error);
-    return res.status(500).json({
-      success: false,
-      message: 'Erro interno do servidor'
+    return res.status(500).json({ success: false, message: 'Erro interno do servidor' });
+  }
+});
+
+// GET /api/submissions/:submissionId/changes - Apenas edições de campos feitas via tabela
+router.get('/:submissionId/changes', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const { submissionId } = req.params;
+    if (!submissionId) {
+      return res.status(400).json({ success: false, message: 'submissionId é obrigatório' });
+    }
+
+    const logs = await prisma.activityLog.findMany({
+      where: {
+        resourceType: 'submission',
+        resourceId: submissionId,
+        action: 'field_edit',
+      },
+      include: { user: { select: { id: true, name: true, email: true } } },
+      orderBy: { createdAt: 'desc' },
     });
+
+    const changes = logs.map(log => {
+      const d = (log.details as any) || {};
+      return {
+        id: log.id,
+        field: d.field ?? null,
+        oldValue: d.oldValue ?? null,
+        newValue: d.newValue ?? null,
+        changedBy: (log as any).user?.name || d.editorName || 'Usuário',
+        changedById: log.userId,
+        changedAt: log.createdAt.toISOString(),
+      };
+    });
+
+    return res.json({ success: true, data: changes });
+  } catch (error) {
+    logger.error('Erro ao buscar alterações de submissão:', error);
+    return res.status(500).json({ success: false, message: 'Erro interno do servidor' });
   }
 });
 
@@ -1542,60 +1621,6 @@ router.post('/selection', authenticateToken, async (req: Request, res: Response)
     });
   } catch (error) {
     logger.error('Erro ao salvar seleções:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Erro interno do servidor'
-    });
-  }
-});
-
-// GET /api/submissions/selection - Carregar seleções do usuário
-router.get('/selection', authenticateToken, async (req: Request, res: Response): Promise<void> => {
-  try {
-    const userId = (req as any).user.id;
-    
-    if (!userId) {
-      res.status(401).json({
-        success: false,
-        message: 'Usuário não autenticado'
-      });
-      return;
-    }
-    
-    // Buscar seleções salvas
-    const selectionLog = await prisma.activityLog.findFirst({
-      where: {
-        userId,
-        action: 'selection_saved',
-        resourceType: 'inbox_preferences'
-      },
-      orderBy: {
-        createdAt: 'desc'
-      }
-    });
-    
-    if (!selectionLog || !selectionLog.details) {
-      res.json({
-        success: true,
-        data: {
-          selectedIds: [],
-          starredIds: []
-        }
-      });
-      return;
-    }
-    
-    const details = selectionLog.details as any;
-    
-    res.json({
-      success: true,
-      data: {
-        selectedIds: details.selectedIds || [],
-        starredIds: details.starredIds || []
-      }
-    });
-  } catch (error) {
-    logger.error('Erro ao carregar seleções:', error);
     res.status(500).json({
       success: false,
       message: 'Erro interno do servidor'

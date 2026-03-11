@@ -12,7 +12,7 @@ import { ConfirmModal } from '../../components/ui/Modal';
 import { Form } from '../../types/form';
 import { formService } from '../../services/formService';
 import { sectorService, Sector } from '../../services/sectorService';
-import { formStatsService, FormStats } from '../../services/formStatsService';
+import { FormStats } from '../../services/formStatsService';
 import { Sidebar } from '../../components/dashboard/Sidebar';
 import { StatsCard } from '../../components/ui/StatsCard';
 import { useAuth } from '../../contexts/AuthContext';
@@ -260,9 +260,7 @@ export const ManageForms: React.FC = () => {
   /* ── Estado dos dados ───────────────────────────────────────────────── */
   const [formsData, setFormsData] = useState<Form[]>([]);
   const [sectors, setSectors] = useState<Sector[]>([]);
-  const [formsStats, setFormsStats] = useState<Record<string, FormStats>>({});
   const [isLoading, setIsLoading] = useState(true);
-  const [statsLoading, setStatsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isDuplicating, setIsDuplicating] = useState(false);
 
@@ -296,7 +294,7 @@ export const ManageForms: React.FC = () => {
     isRefetchingRef.current = true;
     try {
       const [formsList, sectorsList] = await Promise.all([
-        formService.getForms(),
+        formService.getForms(true),
         sectorService.getSectors().catch(() => [] as Sector[]),
       ]);
       setFormsData(formsList);
@@ -317,15 +315,6 @@ export const ManageForms: React.FC = () => {
     };
     load();
   }, [refetchForms]);
-
-  useEffect(() => {
-    if (formsData.length === 0) return;
-    const ids = formsData.map(f => f.id);
-    setStatsLoading(true);
-    formStatsService.getMultipleFormStats(ids)
-      .then(setFormsStats)
-      .finally(() => setStatsLoading(false));
-  }, [formsData]);
 
   /* ── Stats de cabeçalho ─────────────────────────────────────────────── */
   const forms = formsData;
@@ -360,12 +349,12 @@ export const ManageForms: React.FC = () => {
       } else if (sortKey === 'createdAt') {
         cmp = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
       } else if (sortKey === 'total') {
-        const sa = formsStats[a.id]?.total ?? 0;
-        const sb = formsStats[b.id]?.total ?? 0;
+        const sa = a.stats?.total ?? 0;
+        const sb = b.stats?.total ?? 0;
         cmp = sa - sb;
       } else if (sortKey === 'pending') {
-        const sa = formsStats[a.id]?.pending ?? 0;
-        const sb = formsStats[b.id]?.pending ?? 0;
+        const sa = a.stats?.pending ?? 0;
+        const sb = b.stats?.pending ?? 0;
         cmp = sa - sb;
       }
       return sortDir === 'asc' ? cmp : -cmp;
@@ -466,7 +455,21 @@ export const ManageForms: React.FC = () => {
       toast.error('Adicione campos ao formulário antes de visualizar');
       return;
     }
-    window.open(`${APP_CONFIG.SUBMISSION_URL}/form/${formId}`, '_blank', 'noopener,noreferrer');
+
+    // Passa o token atual via ?auth= para o submission-app não exigir novo login
+    const token = localStorage.getItem('japhub_token');
+    const userStr = localStorage.getItem('japhub_user');
+    const refreshToken = localStorage.getItem('japhub_refresh_token');
+
+    const baseUrl = `${APP_CONFIG.SUBMISSION_URL}/form/${formId}`;
+
+    if (token && userStr) {
+      const params = new URLSearchParams({ token, user: userStr });
+      if (refreshToken) params.set('refreshToken', refreshToken);
+      window.open(`${baseUrl}?auth=${encodeURIComponent(params.toString())}`, '_blank', 'noopener,noreferrer');
+    } else {
+      window.open(baseUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   const handleCopyLink = (formId: string, isPublished: boolean, hasFields: boolean) => {
@@ -564,11 +567,24 @@ export const ManageForms: React.FC = () => {
   };
 
   /* ── Stats helper ───────────────────────────────────────────────────── */
-  const getStats = (formId: string): FormStats =>
-    formsStats[formId] ?? {
+  const getStats = (formId: string): FormStats => {
+    const form = forms.find(f => f.id === formId);
+    if (form?.stats) {
+      return {
+        total: form.stats.total,
+        pending: form.stats.pending,
+        approved: form.stats.approved,
+        rejected: form.stats.rejected,
+        unread: form.stats.unread,
+        todaySubmissions: form.stats.todaySubmissions,
+        requiresApproval: form.stats.requiresApproval ?? false,
+      };
+    }
+    return {
       total: 0, pending: 0, approved: 0, rejected: 0,
       unread: 0, todaySubmissions: 0, requiresApproval: false,
     };
+  };
 
   /* ── Props compartilhadas dos sub-componentes ───────────────────────── */
   const viewProps: ViewProps = {
@@ -759,7 +775,6 @@ export const ManageForms: React.FC = () => {
                         de{' '}
                         <span className="font-bold text-japhub-black">{forms.length}</span>{' '}
                         formulário{forms.length !== 1 ? 's' : ''}
-                        {statsLoading && <span className="ml-2 text-gray-400">(carregando stats...)</span>}
                       </p>
                       {filteredForms.length > 0 && viewMode === 'list' && (
                         <button

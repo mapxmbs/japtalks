@@ -97,12 +97,13 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
   }
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" style={{ animation: 'fadeIn 150ms ease-out' }} />
+      <div
+        className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
+        style={{ animation: 'fadeIn 150ms ease-out' }}
+        onClick={onClose}
+      />
 
       {/* Modal */}
       <div

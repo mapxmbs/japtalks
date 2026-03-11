@@ -300,8 +300,8 @@ router.patch(
             updateData.approvedBy = (req as TableAuthRequest).user?.id;
           } else if (systemFields['status'] === 'rejected') {
             updateData.isApproved = false;
-            updateData.approvedAt = new Date();
-            updateData.approvedBy = (req as TableAuthRequest).user?.id;
+            updateData.rejectedAt = new Date();
+            updateData.rejectedBy = (req as TableAuthRequest).user?.id;
           } else if (systemFields['status'] === 'pending') {
             updateData.isApproved = false;
             updateData.approvedAt = null;
@@ -310,15 +310,44 @@ router.patch(
         }
       }
 
+      const currentData = (submission.submissionData as Record<string, any>) || {};
+
       if (Object.keys(dataFields).length > 0) {
-        const current = (submission.submissionData as Record<string, any>) || {};
-        updateData.submissionData = { ...current, ...dataFields };
+        updateData.submissionData = { ...currentData, ...dataFields };
       }
 
       const updated = await prisma.formSubmission.update({
         where: { id: rowId },
         data: updateData,
       });
+
+      // Registrar cada campo alterado no activityLog para histórico do inbox
+      const editorId = (req as TableAuthRequest).user?.id || null;
+      const editorName = (req as TableAuthRequest).user?.name || (req as TableAuthRequest).user?.email || 'Usuário';
+      const changedDataFields = Object.keys(dataFields);
+      const changedSystemFields = Object.keys(systemFields);
+      const allChangedKeys = [...changedDataFields, ...changedSystemFields];
+
+      if (allChangedKeys.length > 0) {
+        await prisma.activityLog.createMany({
+          data: allChangedKeys.map((key) => ({
+            userId: editorId,
+            action: 'field_edit',
+            resourceType: 'submission',
+            resourceId: rowId,
+            details: {
+              formId,
+              field: key,
+              oldValue: key === 'status' ? submission.status : (currentData[key] ?? null),
+              newValue: key === 'status' ? systemFields[key] : dataFields[key],
+              editorName,
+            },
+            ipAddress: req.ip || null,
+            userAgent: req.get('User-Agent') || null,
+          })),
+          skipDuplicates: false,
+        });
+      }
 
       return res.json({ success: true, data: { id: updated.id } });
     } catch (error: any) {
@@ -708,6 +737,7 @@ router.get(
         id: l.id,
         formId: l.formId,
         role: l.role,
+        token: l.token, // retornado para admins poderem copiar o link
         createdByName: l.creator.name,
         expiresAt: l.expiresAt?.toISOString() || null,
         revokedAt: l.revokedAt?.toISOString() || null,

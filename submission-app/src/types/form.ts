@@ -106,21 +106,34 @@ export interface FormSubmission {
   formId: string;
   submittedBy: string;
   submissionData: Record<string, any>;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pending' | 'approved' | 'rejected' | 'draft';
   isApproved: boolean;
   approvedBy?: string;
   approvedAt?: string;
   rejectedBy?: string;
   rejectedAt?: string;
   comments?: string;
+  reviewNotes?: string;
+  submittedAt?: string;
+  reviewedAt?: string;
+  isNew?: boolean;
+  isTableInsert?: boolean;
+  approvalHistory?: Array<{
+    step: number;
+    approverId: string;
+    approverName?: string;
+    action: 'approved' | 'rejected';
+    comment?: string;
+    timestamp: string;
+  }>;
   createdAt: string;
   updatedAt: string;
-  form: {
+  form?: {
     id: string;
     title: string;
     description?: string;
   };
-  submitter: {
+  submitter?: {
     id: string;
     name: string;
     email: string;

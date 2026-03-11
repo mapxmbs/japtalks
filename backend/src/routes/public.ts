@@ -215,32 +215,23 @@ router.post('/submissions', async (req, res) => {
       submittedBy: submittedBy || 'anonymous',
       fieldsCount: Object.keys(submissionData).length
     });
-    console.log('[DEBUG] Submissão criada (pública):', submission.id);
 
     // Executar integrações de forma assíncrona (não bloquear resposta)
     logger.info('Iniciando execução de integrações (pública)', {
       submissionId: submission.id,
       formId: submission.formId
     });
-    console.log('[DEBUG] Iniciando execução de integrações para formId:', submission.formId);
     
     // Usar import dinâmico para evitar dependência circular
     (async () => {
       try {
-        console.log('[DEBUG] Importando IntegrationService...');
         const { IntegrationService } = await import('../services/integrations/integrationService');
-        console.log('[DEBUG] IntegrationService importado com sucesso');
         logger.info('IntegrationService importado com sucesso (pública)');
-        
-        console.log('[DEBUG] Executando executeSubmissionIntegrations...');
         await IntegrationService.executeSubmissionIntegrations(submission);
-        
-        console.log('[DEBUG] Execução de integrações concluída (pública)');
         logger.info('Execução de integrações concluída (pública)', {
           submissionId: submission.id
         });
       } catch (error: any) {
-        console.error('[DEBUG] Erro ao executar integrações (pública):', error);
         logger.error('Erro ao executar integrações (não crítico - pública):', {
           submissionId: submission.id,
           error: error.message,
@@ -312,14 +303,42 @@ router.get('/submissions/:id', async (req, res) => {
 router.get('/submissions/user/:userId', async (req, res) => {
   try {
     const { userId } = req.params
-    const { page = 1, limit = 10 } = req.query
-    
+    const { page = 1, limit = 10, status, startDate, endDate, formId, search, sortBy, sortOrder } = req.query
+
     const skip = (Number(page) - 1) * Number(limit)
     const take = Number(limit)
-    
+
+    const where: any = {
+      submittedBy: userId,
+      status: { not: 'draft' }
+    }
+
+    if (status && status !== 'all') {
+      where.status = status
+    }
+
+    if (startDate || endDate) {
+      where.createdAt = {}
+      if (startDate) where.createdAt.gte = new Date(startDate as string)
+      if (endDate) where.createdAt.lte = new Date(endDate as string)
+    }
+
+    if (formId) {
+      where.formId = formId
+    }
+
+    if (search) {
+      where.form = {
+        title: {
+          contains: search as string,
+          mode: 'insensitive'
+        }
+      }
+    }
+
     const [submissions, total] = await Promise.all([
       prisma.formSubmission.findMany({
-        where: { submittedBy: userId },
+        where,
         skip,
         take,
         include: {
@@ -339,20 +358,24 @@ router.get('/submissions/user/:userId', async (req, res) => {
           }
         },
         orderBy: {
-          createdAt: 'desc'
+          [(['createdAt', 'updatedAt', 'status'].includes(sortBy as string) ? sortBy as string : 'createdAt')]: sortOrder === 'asc' ? 'asc' : 'desc'
         }
       }),
-      prisma.formSubmission.count({ where: { submittedBy: userId } })
+      prisma.formSubmission.count({ where })
     ])
+
+    const totalPages = Math.ceil(total / Number(limit))
 
     return res.json({
       success: true,
-      data: submissions,
-      pagination: {
-        page: Number(page),
-        limit: Number(limit),
-        total,
-        pages: Math.ceil(total / Number(limit))
+      data: {
+        submissions,
+        pagination: {
+          page: Number(page),
+          limit: Number(limit),
+          total,
+          totalPages
+        }
       }
     })
   } catch (error) {
