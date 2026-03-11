@@ -341,6 +341,7 @@ export const apiUrl = {
     delete: (id: string) => apiUrl.build(`/fuel-entries/${id}`),
     veloeConfigured: () => apiUrl.build('/fuel-entries/veloe/configured'),
     veloeSync: () => apiUrl.build('/fuel-entries/veloe/sync'),
+    veloeCardsSummary: () => apiUrl.build('/fuel-entries/veloe/cards-summary'),
   },
   vehicleLocations: {
     latest: () => apiUrl.build('/vehicle-locations/latest'),

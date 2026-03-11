@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Vehicle, Maintenance, VehicleFine, VehicleFineFormData } from '@/types/vehicle';
 import { Modal } from '@/components/ui/Modal';
-import { Shield, AlertCircle, Paperclip, Upload, Download, Trash2, Eye, Camera, Plus, Pencil, FileWarning } from 'lucide-react';
+import { Shield, AlertCircle, Paperclip, Upload, Download, Trash2, Eye, Camera, Plus, Pencil, FileWarning, CreditCard } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import { vehicleApi, finesApi } from '@/services/vehicleApi';
@@ -267,6 +267,54 @@ export const VehicleDetailModal: React.FC<VehicleDetailModalProps> = ({
             </div>
           ) : null}
         </div>
+
+        {/* Veloe */}
+        {vehicle.veloeLinkedAt ? (
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <CreditCard className="w-4 h-4 text-gray-600" />
+              <div className="text-sm font-medium text-gray-700">Veloe</div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="bg-gray-50 p-3 rounded-lg">
+                <div className="text-xs text-gray-500 mb-0.5">Cartão</div>
+                <div className="text-sm font-semibold text-gray-900">
+                  {vehicle.veloeCardNumber
+                    ? `****${vehicle.veloeCardNumber.slice(-4)}`
+                    : '-'}
+                </div>
+              </div>
+              <div className="bg-gray-50 p-3 rounded-lg">
+                <div className="text-xs text-gray-500 mb-0.5">Status</div>
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                    vehicle.veloeCardStatus === 'ATIVO'
+                      ? 'bg-green-100 text-green-800'
+                      : vehicle.veloeCardStatus === 'BLOQUEADO'
+                        ? 'bg-red-100 text-red-800'
+                        : 'bg-gray-100 text-gray-800'
+                  }`}
+                >
+                  {vehicle.veloeCardStatus ?? '-'}
+                </span>
+              </div>
+              <div className="bg-gray-50 p-3 rounded-lg">
+                <div className="text-xs text-gray-500 mb-0.5">Saldo</div>
+                <div className="text-sm font-semibold text-gray-900">
+                  {vehicle.veloeCardBalance != null
+                    ? `R$ ${Number(vehicle.veloeCardBalance).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
+                    : '-'}
+                </div>
+              </div>
+              <div className="bg-gray-50 p-3 rounded-lg">
+                <div className="text-xs text-gray-500 mb-0.5">Vinculado em</div>
+                <div className="text-sm font-semibold text-gray-900">
+                  {format(new Date(vehicle.veloeLinkedAt), 'dd/MM/yyyy')}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         {vehicle.notes ? (
           <div>

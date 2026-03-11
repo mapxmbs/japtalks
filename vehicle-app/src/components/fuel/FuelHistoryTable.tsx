@@ -157,11 +157,21 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                     <Badge variant="info">
                       {Number(entry.liters).toLocaleString('pt-BR')} L
                     </Badge>
+                    {entry.pricePerLiter != null && (
+                      <div className="text-[10px] text-gray-400 mt-0.5">
+                        R$ {Number(entry.pricePerLiter).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}/L
+                      </div>
+                    )}
                   </td>
 
                   {/* Valor */}
                   <td className="px-3 py-3 whitespace-nowrap text-center text-sm font-medium text-gray-900">
                     {formatCurrency(Number(entry.amount))}
+                    {entry.costPerKm != null && (
+                      <div className="text-[10px] text-gray-400 mt-0.5 font-normal">
+                        R$ {Number(entry.costPerKm).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}/km
+                      </div>
+                    )}
                   </td>
 
                   {/* KM */}
@@ -169,16 +179,28 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                     {entry.odometerKm
                       ? `${Number(entry.odometerKm).toLocaleString('pt-BR')} km`
                       : '-'}
+                    {entry.kmTraveled != null && Number(entry.kmTraveled) > 0 && (
+                      <div className="text-[10px] text-gray-400 mt-0.5">
+                        +{Number(entry.kmTraveled).toLocaleString('pt-BR')} km
+                      </div>
+                    )}
                   </td>
 
                   {/* Posto */}
                   <td className="px-3 py-3 whitespace-nowrap">
                     <div className="text-sm text-gray-700">{stationLabel(entry)}</div>
-                    {entry.fuelType && (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-700 mt-0.5">
-                        {entry.fuelType}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1 mt-0.5 flex-wrap">
+                      {entry.fuelType && (
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-700">
+                          {entry.fuelType}
+                        </span>
+                      )}
+                      {entry.driverName && (
+                        <span className="text-[10px] text-gray-400 truncate max-w-[120px]" title={entry.driverName}>
+                          {entry.driverName}
+                        </span>
+                      )}
+                    </div>
                   </td>
 
                   {/* Cadastrado por */}

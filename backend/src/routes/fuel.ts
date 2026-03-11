@@ -7,6 +7,7 @@ import { VeloeTokenManager } from '../services/vehicle/veloeTokenManager';
 import { AlertService } from '../services/vehicle/alertService';
 import { CreateFuelEntrySchema, ListFuelEntriesSchema } from '../validation/vehicleSchemas';
 import { logCreation } from '../utils/activityLog';
+import { prisma } from '../lib/prisma';
 
 const router = express.Router();
 
@@ -185,6 +186,38 @@ router.get('/veloe/configured', requirePermission('vehicle.fuel.view'), (_req: R
       hasContract:     Boolean(process.env['VELOE_CONTRACT_ID']),
     },
   });
+});
+
+/**
+ * GET /api/fuel/veloe/cards-summary
+ * Resumo dos cartões Veloe (dados do banco, sem chamar API externa).
+ */
+router.get('/veloe/cards-summary', requirePermission('vehicle.fuel.view'), async (_req: Request, res: Response) => {
+  try {
+    const cards = await prisma.vehicle.findMany({
+      where: { veloeCardNumber: { not: null } },
+      select: {
+        veloeCardNumber: true,
+        veloeCardBalance: true,
+        veloeCardStatus: true,
+        plate: true,
+      },
+    });
+
+    const totalBalance = cards.reduce((sum: number, c: typeof cards[number]) => sum + Number(c.veloeCardBalance ?? 0), 0);
+    const activeCount = cards.filter((c: typeof cards[number]) => c.veloeCardStatus === 'ATIVO').length;
+
+    return res.json({
+      success: true,
+      data: {
+        totalCards: cards.length,
+        activeCards: activeCount,
+        totalBalance,
+      },
+    });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao consultar cartões' });
+  }
 });
 
 // ⚠️ Endpoints de bloqueio/desbloqueio de cartão DESABILITADOS.

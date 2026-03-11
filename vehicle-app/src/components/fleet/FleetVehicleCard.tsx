@@ -82,12 +82,19 @@ export const FleetVehicleCard: React.FC<FleetVehicleCardProps> = ({
               </p>
             </div>
           </div>
-          <span
-            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusConfig.bg} ${statusConfig.text}`}
-          >
-            <span className={`w-1.5 h-1.5 ${statusConfig.dot} rounded-full mr-1.5`} />
-            {statusConfig.label}
-          </span>
+          <div className="flex items-center gap-1.5">
+            {vehicle.veloeLinkedAt && (
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-orange-100 text-orange-700">
+                Veloe
+              </span>
+            )}
+            <span
+              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusConfig.bg} ${statusConfig.text}`}
+            >
+              <span className={`w-1.5 h-1.5 ${statusConfig.dot} rounded-full mr-1.5`} />
+              {statusConfig.label}
+            </span>
+          </div>
         </div>
 
         {/* Info Boxes */}

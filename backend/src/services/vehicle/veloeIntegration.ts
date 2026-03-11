@@ -205,9 +205,21 @@ export class VeloeIntegration {
 
         const refuelDate = parseVeloeDate(rec.transactionDate) ?? new Date();
 
-        // supply-history-anp não retorna effectiveAverage — só standardAverage.
-        // consumptionDeviation não pode ser calculado sem o km/L real.
-        // Será populado futuramente quando disponível via outro endpoint.
+        // Calcular consumo efetivo (km/L) a partir de kmTraveled e liters
+        const litersVal = Number(toDecimalSafe(rec.amountLiters) ?? 0);
+        const kmVal     = Number(toDecimalSafe(rec.kmTraveled) ?? 0);
+        const stdAvg    = Number(toDecimalSafe(rec.standardAverage) ?? 0);
+
+        let effectiveAvg: string | null = null;
+        let deviation: string | null = null;
+
+        if (kmVal > 0 && litersVal > 0) {
+          const eff = kmVal / litersVal;
+          effectiveAvg = eff.toFixed(2);
+          if (stdAvg > 0) {
+            deviation = (((eff - stdAvg) / stdAvg) * 100).toFixed(2);
+          }
+        }
 
         try {
           await prisma.fuelEntry.upsert({
@@ -216,23 +228,25 @@ export class VeloeIntegration {
             create: {
               vehicleId,
               refuelDate,
-              liters:             toDecimalSafe(rec.amountLiters) ?? '0',
-              amount:             toDecimalSafe(rec.stockedValue) ?? '0',
-              source:             'veloe',
-              veloeAuthorization: rec.authorization,
-              veloeCardId:        rec.card != null ? String(rec.card) : null,
-              fuelType:           rec.fuelType          ?? null,
-              gasStationName:     rec.supplyLocation    ?? null,
-              gasStationAddress:  rec.gasStationAddress ?? null,
-              driverDocument:     rec.registry          ?? null,
-              driverName:         rec.driverName        ?? null,
-              pricePerLiter:      toDecimalSafe(rec.unitValue)              ?? null,
-              standardAverage:    toDecimalSafe(rec.standardAverage)        ?? null,
-              costPerKm:          toDecimalSafe(rec.valueCostKmTraveled)    ?? null,
-              veloeStatus:        isApproved ? 'APROVADA' : 'NEGADA',
-              odometerKm:         toDecimalSafe(rec.odometer)               ?? null,
-              kmTraveled:         toDecimalSafe(rec.kmTraveled)             ?? null,
-              stationName:        rec.supplyLocation                        ?? null,
+              liters:                toDecimalSafe(rec.amountLiters) ?? '0',
+              amount:                toDecimalSafe(rec.stockedValue) ?? '0',
+              source:                'veloe',
+              veloeAuthorization:    rec.authorization,
+              veloeCardId:           rec.card != null ? String(rec.card) : null,
+              fuelType:              rec.fuelType          ?? null,
+              gasStationName:        rec.supplyLocation    ?? null,
+              gasStationAddress:     rec.gasStationAddress ?? null,
+              driverDocument:        rec.registry          ?? null,
+              driverName:            rec.driverName        ?? null,
+              pricePerLiter:         toDecimalSafe(rec.unitValue)              ?? null,
+              standardAverage:       toDecimalSafe(rec.standardAverage)        ?? null,
+              costPerKm:             toDecimalSafe(rec.valueCostKmTraveled)    ?? null,
+              effectiveAverage:      effectiveAvg,
+              consumptionDeviation:  deviation,
+              veloeStatus:           isApproved ? 'APROVADA' : 'NEGADA',
+              odometerKm:            toDecimalSafe(rec.odometer)               ?? null,
+              kmTraveled:            toDecimalSafe(rec.kmTraveled)             ?? null,
+              stationName:           rec.supplyLocation                        ?? null,
             },
           });
 

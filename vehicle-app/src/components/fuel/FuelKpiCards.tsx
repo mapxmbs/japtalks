@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { DollarSign, Fuel, Zap, Droplets, RefreshCw } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { DollarSign, Fuel, Zap, Droplets, RefreshCw, CreditCard } from 'lucide-react';
 import { StatsCard } from '../ui/StatsCard';
 import { vehicleApi } from '../../services/vehicleApi';
 import type { FuelStats } from '../../types/vehicle';
@@ -16,10 +16,16 @@ export const FuelKpiCards: React.FC<FuelKpiCardsProps> = ({ stats, loading, hasD
   const [veloeConfigured, setVeloeConfigured] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [veloeChecked, setVeloeChecked] = useState(false);
+  const [cardsSummary, setCardsSummary] = useState<{ totalCards: number; activeCards: number; totalBalance: number } | null>(null);
 
   if (!veloeChecked) {
     setVeloeChecked(true);
-    vehicleApi.getVeloeConfigured().then(({ configured }) => setVeloeConfigured(configured)).catch(() => {});
+    vehicleApi.getVeloeConfigured().then(({ configured }) => {
+      setVeloeConfigured(configured);
+      if (configured) {
+        vehicleApi.getVeloeCardsSummary().then(setCardsSummary).catch(() => {});
+      }
+    }).catch(() => {});
   }
 
   const handleSync = async () => {
@@ -104,14 +110,24 @@ export const FuelKpiCards: React.FC<FuelKpiCardsProps> = ({ stats, loading, hasD
 
           {veloeConfigured ? (
             <>
-              <p className="text-lg font-bold text-gray-900 mt-1">Configurada</p>
-              <div className="flex items-center gap-2 mt-1 mb-3">
+              <div className="flex items-center gap-2 mt-1 mb-2">
                 <span className="relative flex h-2.5 w-2.5">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500" />
                 </span>
                 <span className="text-xs font-medium text-green-600">Ativa</span>
               </div>
+              {cardsSummary && cardsSummary.totalCards > 0 && (
+                <div className="flex items-center gap-2 mb-2">
+                  <CreditCard className="w-3.5 h-3.5 text-indigo-400" />
+                  <span className="text-sm font-bold text-gray-900">
+                    R$ {cardsSummary.totalBalance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  </span>
+                  <span className="text-[10px] text-gray-400">
+                    {cardsSummary.activeCards}/{cardsSummary.totalCards} ativos
+                  </span>
+                </div>
+              )}
               <button
                 onClick={handleSync}
                 disabled={syncing}

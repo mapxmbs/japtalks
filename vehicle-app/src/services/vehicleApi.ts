@@ -106,6 +106,10 @@ function mapApiVehicle(raw: any): Vehicle {
     department: raw.department ?? undefined,
     notes: raw.notes ?? undefined,
     status: raw.isActive === false ? 'inactive' : (raw.inMaintenance ? 'maintenance' : 'active'),
+    veloeCardNumber: raw.veloeCardNumber ?? undefined,
+    veloeCardBalance: raw.veloeCardBalance != null ? Number(raw.veloeCardBalance) : undefined,
+    veloeCardStatus: raw.veloeCardStatus ?? undefined,
+    veloeLinkedAt: raw.veloeLinkedAt ?? undefined,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
   };
@@ -1026,6 +1030,17 @@ export const vehicleApi = {
       return { configured: json.data?.configured === true };
     } catch {
       return { configured: false };
+    }
+  },
+
+  async getVeloeCardsSummary(): Promise<{ totalCards: number; activeCards: number; totalBalance: number }> {
+    try {
+      const res = await fetch(apiUrl.fuelEntries.veloeCardsSummary(), { headers: authHeader() });
+      if (!res.ok) return { totalCards: 0, activeCards: 0, totalBalance: 0 };
+      const json = await res.json();
+      return json.data ?? { totalCards: 0, activeCards: 0, totalBalance: 0 };
+    } catch {
+      return { totalCards: 0, activeCards: 0, totalBalance: 0 };
     }
   },
 

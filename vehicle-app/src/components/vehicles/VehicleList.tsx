@@ -56,6 +56,11 @@ export const VehicleList: React.FC<VehicleListProps> = ({
                       {vehicle.plate}
                     </h3>
                     {getStatusBadge(vehicle.status)}
+                    {vehicle.veloeLinkedAt && (
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-orange-100 text-orange-700">
+                        Veloe
+                      </span>
+                    )}
                   </div>
                   <p className="text-sm text-gray-600 mb-1">
                     {vehicle.brand} {vehicle.model} {vehicle.year}

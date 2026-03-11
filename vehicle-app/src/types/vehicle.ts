@@ -18,6 +18,10 @@ export interface Vehicle {
   region?: string
   profilePhotoId?: string | null
   createdByUser?: { id: string; name: string }
+  veloeCardNumber?: string | null
+  veloeCardBalance?: number | null
+  veloeCardStatus?: string | null
+  veloeLinkedAt?: string | null
   createdAt: string
   updatedAt: string
 }
