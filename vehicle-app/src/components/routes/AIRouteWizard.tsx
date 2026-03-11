@@ -196,7 +196,6 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
       };
       const route = await routesApi.create(data);
       onSaved(route);
-      onClose();
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Erro ao salvar rota');
     } finally {
@@ -231,7 +230,7 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
   const STEP_LABELS = ['Configuração', 'Paradas', 'Preview IA'];
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
+    <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/40">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[92vh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
