@@ -533,6 +533,10 @@ export interface RouteFormData {
     lng?: number
     plannedArrival?: string
     notes?: string
+    priority?: boolean
+    serviceTimeMin?: number
+    distanceFromPrevKm?: number | null
+    durationFromPrevMin?: number | null
   }[]
 }
 

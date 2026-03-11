@@ -19,6 +19,7 @@ interface AIRouteWizardProps {
 }
 
 interface WizardStop {
+  id: string;
   clientName: string;
   address: string;
   lat?: number;
@@ -84,7 +85,7 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
 
   // Step 2 fields
   const [stops, setStops] = useState<WizardStop[]>([
-    { clientName: '', address: '', priority: false, serviceTimeMin: 10 },
+    { id: crypto.randomUUID(), clientName: '', address: '', priority: false, serviceTimeMin: 10 },
   ]);
   const [geocodingIdx, setGeocodingIdx] = useState<number | null>(null);
   const [isCalculating, setIsCalculating] = useState(false);
@@ -108,7 +109,7 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
   const addStop = () => {
     setStops((prev) => [
       ...prev,
-      { clientName: '', address: '', priority: false, serviceTimeMin: 10 },
+      { id: crypto.randomUUID(), clientName: '', address: '', priority: false, serviceTimeMin: 10 },
     ]);
   };
 
@@ -193,8 +194,7 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
           durationFromPrevMin: s.durationFromPrevMin,
         })),
       };
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const route = await routesApi.create(data as any);
+      const route = await routesApi.create(data);
       onSaved(route);
       onClose();
     } catch (err) {
@@ -354,7 +354,7 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
 
               <div className="space-y-3">
                 {stops.map((stop, idx) => (
-                  <div key={idx} className="border border-gray-200 rounded-xl p-4 space-y-3 bg-gray-50">
+                  <div key={stop.id} className="border border-gray-200 rounded-xl p-4 space-y-3 bg-gray-50">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
                         Parada {idx + 1}
