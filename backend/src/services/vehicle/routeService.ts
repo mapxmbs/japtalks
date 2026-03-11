@@ -357,7 +357,7 @@ export class RouteService {
       },
     });
     if (!route || route.stops.length < 2) return { geometry: [], legGeometries: [] };
-    const stops = route.stops.map((s) => ({ lat: s.lat as number, lng: s.lng as number }));
+    const stops = route.stops.map((s) => ({ lat: Number(s.lat), lng: Number(s.lng) }));
     const result = await getOsrmRoute(stops);
     return { geometry: result.geometry, legGeometries: result.legGeometries };
   }
