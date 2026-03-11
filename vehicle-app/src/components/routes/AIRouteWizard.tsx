@@ -24,8 +24,49 @@ interface WizardStop {
   address: string;
   lat?: number;
   lng?: number;
+  /** 'pin' = extracted from URL/coords (precise); 'found' = Nominatim found (UX only, not sent to backend) */
+  geoStatus?: 'pin' | 'found';
   priority: boolean;
   serviceTimeMin: number;
+}
+
+/**
+ * Try to extract lat/lng from a Google Maps URL or a raw "lat,lng" string.
+ * Returns null if the input doesn't look like either.
+ */
+function extractCoordsFromInput(input: string): { lat: number; lng: number } | null {
+  const trimmed = input.trim();
+
+  // Google Maps place coords: !3d-3.12345!4d-60.12345 (highest precision)
+  const placeMatch = trimmed.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  if (placeMatch?.[1] && placeMatch?.[2]) {
+    return { lat: parseFloat(placeMatch[1]), lng: parseFloat(placeMatch[2]) };
+  }
+
+  // Google Maps @lat,lng (map view)
+  const atMatch = trimmed.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+  if (atMatch?.[1] && atMatch?.[2]) {
+    return { lat: parseFloat(atMatch[1]), lng: parseFloat(atMatch[2]) };
+  }
+
+  // maps?q=lat,lng
+  const qMatch = trimmed.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/);
+  if (qMatch?.[1] && qMatch?.[2]) {
+    return { lat: parseFloat(qMatch[1]), lng: parseFloat(qMatch[2]) };
+  }
+
+  // Plain "lat, lng" or "lat lng"
+  const plainMatch = trimmed.match(/^(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)$/);
+  if (plainMatch?.[1] && plainMatch?.[2]) {
+    const lat = parseFloat(plainMatch[1]);
+    const lng = parseFloat(plainMatch[2]);
+    // Sanity check: valid lat/lng range
+    if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+      return { lat, lng };
+    }
+  }
+
+  return null;
 }
 
 const inputClass =
@@ -88,10 +129,11 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
   const [originLat, setOriginLat] = useState<number | undefined>();
   const [originLng, setOriginLng] = useState<number | undefined>();
   const [geocodingOrigin, setGeocodingOrigin] = useState(false);
+  const [originGeoStatus, setOriginGeoStatus] = useState<'pin' | 'found' | undefined>();
 
   // Step 2 fields
   const [stops, setStops] = useState<WizardStop[]>([
-    { id: crypto.randomUUID(), clientName: '', address: '', priority: false, serviceTimeMin: 10 },
+    { id: crypto.randomUUID(), clientName: '', address: '', priority: false, serviceTimeMin: 10, geoStatus: undefined },
   ]);
   const [geocodingIdx, setGeocodingIdx] = useState<number | null>(null);
   const [isCalculating, setIsCalculating] = useState(false);
@@ -115,7 +157,7 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
   const addStop = () => {
     setStops((prev) => [
       ...prev,
-      { id: crypto.randomUUID(), clientName: '', address: '', priority: false, serviceTimeMin: 10 },
+      { id: crypto.randomUUID(), clientName: '', address: '', priority: false, serviceTimeMin: 10, geoStatus: undefined },
     ]);
   };
 
@@ -130,17 +172,33 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
   const geocodeStop = async (idx: number) => {
     const stop = stops[idx];
     if (!stop?.address.trim()) return;
+
+    // 1. Try to extract coords from a Google Maps URL or "lat,lng" string
+    const pinCoords = extractCoordsFromInput(stop.address.trim());
+    if (pinCoords) {
+      setStops((prev) =>
+        prev.map((s, i) =>
+          i === idx ? { ...s, lat: pinCoords.lat, lng: pinCoords.lng, geoStatus: 'pin' } : s
+        )
+      );
+      return;
+    }
+
+    // 2. Regular text address — call Nominatim for UX indicator only.
+    //    Do NOT set lat/lng so the backend runs its full geocoding chain.
     setGeocodingIdx(idx);
     try {
       const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(stop.address)}&format=json&limit=1&countrycodes=br`;
       const res = await fetch(url, { headers: { 'User-Agent': 'japfleet/1.0' } });
       if (res.ok) {
         const data = (await res.json()) as Array<{ lat: string; lon: string }>;
-        if (data.length > 0 && data[0]) {
-          const lat = parseFloat(data[0].lat);
-          const lng = parseFloat(data[0].lon);
-          setStops((prev) => prev.map((s, i) => (i === idx ? { ...s, lat, lng } : s)));
-        }
+        const found = data.length > 0;
+        // Only update geoStatus (UX indicator). lat/lng intentionally NOT set.
+        setStops((prev) =>
+          prev.map((s, i) =>
+            i === idx ? { ...s, lat: undefined, lng: undefined, geoStatus: found ? 'found' : undefined } : s
+          )
+        );
       }
     } catch {
       // silently fail
@@ -151,16 +209,29 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
 
   const geocodeOrigin = async () => {
     if (!originAddress.trim()) return;
+
+    // 1. Try to extract coords from a Google Maps URL or "lat,lng" string
+    const pinCoords = extractCoordsFromInput(originAddress.trim());
+    if (pinCoords) {
+      setOriginLat(pinCoords.lat);
+      setOriginLng(pinCoords.lng);
+      setOriginGeoStatus('pin');
+      return;
+    }
+
+    // 2. Regular text address — Nominatim for UX only; coords intentionally not pinned
+    //    (backend will run full geocoding chain via originAddress string)
     setGeocodingOrigin(true);
     try {
       const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(originAddress)}&format=json&limit=1&countrycodes=br`;
       const res = await fetch(url, { headers: { 'User-Agent': 'japfleet/1.0' } });
       if (res.ok) {
         const data = (await res.json()) as Array<{ lat: string; lon: string }>;
-        if (data.length > 0 && data[0]) {
-          setOriginLat(parseFloat(data[0].lat));
-          setOriginLng(parseFloat(data[0].lon));
-        }
+        const found = data.length > 0;
+        // Only update UX status; do NOT set lat/lng
+        setOriginLat(undefined);
+        setOriginLng(undefined);
+        setOriginGeoStatus(found ? 'found' : undefined);
       }
     } catch {
       // silently fail
@@ -369,7 +440,7 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
                   <input
                     type="text"
                     value={originAddress}
-                    onChange={(e) => { setOriginAddress(e.target.value); setOriginLat(undefined); setOriginLng(undefined); }}
+                    onChange={(e) => { setOriginAddress(e.target.value); setOriginLat(undefined); setOriginLng(undefined); setOriginGeoStatus(undefined); }}
                     onBlur={geocodeOrigin}
                     placeholder="Ex: Av. Darcy Vargas, 654 - Chapada, Manaus"
                     className={inputClass}
@@ -379,8 +450,13 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
                       <Loader2 className="w-4 h-4 text-blue-500 animate-spin" />
                     </div>
                   )}
-                  {originLat !== undefined && !geocodingOrigin && (
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                  {!geocodingOrigin && originGeoStatus === 'pin' && (
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2" title="Coordenadas extraídas">
+                      <MapPin className="w-4 h-4 text-blue-500" />
+                    </div>
+                  )}
+                  {!geocodingOrigin && originGeoStatus === 'found' && (
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2" title="Endereço encontrado">
                       <MapPin className="w-4 h-4 text-green-500" />
                     </div>
                   )}
@@ -440,7 +516,10 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
                         <input
                           type="text"
                           value={stop.address}
-                          onChange={(e) => updateStop(idx, 'address', e.target.value)}
+                          onChange={(e) => {
+                            updateStop(idx, 'address', e.target.value);
+                            setStops((prev) => prev.map((s, i) => i === idx ? { ...s, lat: undefined, lng: undefined, geoStatus: undefined } : s));
+                          }}
                           onBlur={() => geocodeStop(idx)}
                           placeholder="Rua, número, cidade"
                           className={inputClass}
@@ -450,12 +529,18 @@ export const AIRouteWizard: React.FC<AIRouteWizardProps> = ({ onClose, onSaved }
                             <Loader2 className="w-4 h-4 text-blue-500 animate-spin" />
                           </div>
                         )}
-                        {stop.lat !== undefined && geocodingIdx !== idx && (
-                          <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                        {geocodingIdx !== idx && stop.geoStatus === 'pin' && (
+                          <div className="absolute right-3 top-1/2 -translate-y-1/2" title="Coordenadas extraídas">
+                            <MapPin className="w-4 h-4 text-blue-500" />
+                          </div>
+                        )}
+                        {geocodingIdx !== idx && stop.geoStatus === 'found' && (
+                          <div className="absolute right-3 top-1/2 -translate-y-1/2" title="Endereço encontrado">
                             <MapPin className="w-4 h-4 text-green-500" />
                           </div>
                         )}
                       </div>
+                      <p className="text-xs text-gray-400 mt-1">Cole o link do Google Maps para precisão máxima.</p>
                     </div>
 
                     <div className="flex items-center gap-4">

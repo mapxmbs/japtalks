@@ -85,10 +85,33 @@ export async function structuredGeocode(address: string): Promise<{ lat: number;
   }
 }
 
+/** Helper: query Nominatim with structured or free-text params. */
+async function nominatimQuery(
+  query: URLSearchParams | string,
+  signal?: AbortSignal,
+): Promise<{ lat: number; lng: number } | null> {
+  try {
+    const qs = typeof query === 'string'
+      ? `q=${encodeURIComponent(query)}&format=json&limit=1&countrycodes=br`
+      : query.toString();
+    const init: RequestInit = { headers: { 'User-Agent': 'japfleet/1.0 (fleet management system)' } };
+    if (signal) init.signal = signal;
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?${qs}`, init);
+    if (!res.ok) return null;
+    const data = await res.json() as Array<{ lat: string; lon: string }>;
+    if (data.length === 0) return null;
+    const first = data[0];
+    if (!first) return null;
+    return { lat: parseFloat(first.lat), lng: parseFloat(first.lon) };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * ViaCEP + Nominatim geocoding — most precise strategy for Brazilian addresses with CEP.
  * Uses the official Brazilian postal database (ViaCEP) to get the canonical street name,
- * then queries Nominatim with the normalized street + extracted house number.
+ * then tries 4 Nominatim strategies in cascade (structured/free-text × with/without number).
  * Returns null if no CEP found, ViaCEP fails, or Nominatim cannot resolve.
  */
 export async function viaCepGeocode(address: string): Promise<{ lat: number; lng: number } | null> {
@@ -108,29 +131,39 @@ export async function viaCepGeocode(address: string): Promise<{ lat: number; lng
     };
     if (viaCepData.erro || !viaCepData.logradouro || !viaCepData.localidade || !viaCepData.uf) return null;
 
+    const logradouro = viaCepData.logradouro;
+    const city = viaCepData.localidade;
+    const state = viaCepData.uf;
+
     // Extract house number from original address: first number after a comma
     const numberMatch = address.match(/,\s*(\d+)/);
     const number = numberMatch?.[1] ?? '';
-    const street = number ? `${viaCepData.logradouro} ${number}` : viaCepData.logradouro;
 
-    const params = new URLSearchParams({
-      street,
-      city: viaCepData.localidade,
-      state: viaCepData.uf,
-      country: 'BR',
-      format: 'json',
-      limit: '1',
-    });
-    const nominatimRes = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, {
-      headers: { 'User-Agent': 'japfleet/1.0 (fleet management system)' },
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!nominatimRes.ok) return null;
-    const nominatimData = await nominatimRes.json() as Array<{ lat: string; lon: string }>;
-    if (nominatimData.length === 0) return null;
-    const first = nominatimData[0];
-    if (!first) return null;
-    return { lat: parseFloat(first.lat), lng: parseFloat(first.lon) };
+    const signal = AbortSignal.timeout(5000);
+
+    // Strategy 1: structured Nominatim WITH house number
+    if (number) {
+      const coords = await nominatimQuery(new URLSearchParams({
+        street: `${logradouro} ${number}`, city, state, country: 'BR', format: 'json', limit: '1',
+      }), signal);
+      if (coords) return coords;
+    }
+
+    // Strategy 2: structured Nominatim WITHOUT house number
+    const coords2 = await nominatimQuery(new URLSearchParams({
+      street: logradouro, city, state, country: 'BR', format: 'json', limit: '1',
+    }), signal);
+    if (coords2) return coords2;
+
+    // Strategy 3: free-text Nominatim WITH house number
+    if (number) {
+      const coords3 = await nominatimQuery(`${logradouro}, ${number}, ${city}, ${state}, Brasil`, signal);
+      if (coords3) return coords3;
+    }
+
+    // Strategy 4: free-text Nominatim WITHOUT house number
+    const coords4 = await nominatimQuery(`${logradouro}, ${city}, ${state}, Brasil`, signal);
+    return coords4;
   } catch {
     return null;
   }
