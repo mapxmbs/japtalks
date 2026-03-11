@@ -86,6 +86,57 @@ export async function structuredGeocode(address: string): Promise<{ lat: number;
 }
 
 /**
+ * ViaCEP + Nominatim geocoding — most precise strategy for Brazilian addresses with CEP.
+ * Uses the official Brazilian postal database (ViaCEP) to get the canonical street name,
+ * then queries Nominatim with the normalized street + extracted house number.
+ * Returns null if no CEP found, ViaCEP fails, or Nominatim cannot resolve.
+ */
+export async function viaCepGeocode(address: string): Promise<{ lat: number; lng: number } | null> {
+  const cepMatch = address.match(/\b(\d{5})-?(\d{3})\b/);
+  if (!cepMatch) return null;
+  const cep = `${cepMatch[1]}${cepMatch[2]}`;
+  try {
+    const viaCepRes = await fetch(`https://viacep.com.br/ws/${cep}/json/`, {
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!viaCepRes.ok) return null;
+    const viaCepData = await viaCepRes.json() as {
+      erro?: boolean;
+      logradouro?: string;
+      localidade?: string;
+      uf?: string;
+    };
+    if (viaCepData.erro || !viaCepData.logradouro || !viaCepData.localidade || !viaCepData.uf) return null;
+
+    // Extract house number from original address: first number after a comma
+    const numberMatch = address.match(/,\s*(\d+)/);
+    const number = numberMatch?.[1] ?? '';
+    const street = number ? `${viaCepData.logradouro} ${number}` : viaCepData.logradouro;
+
+    const params = new URLSearchParams({
+      street,
+      city: viaCepData.localidade,
+      state: viaCepData.uf,
+      country: 'BR',
+      format: 'json',
+      limit: '1',
+    });
+    const nominatimRes = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, {
+      headers: { 'User-Agent': 'japfleet/1.0 (fleet management system)' },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!nominatimRes.ok) return null;
+    const nominatimData = await nominatimRes.json() as Array<{ lat: string; lon: string }>;
+    if (nominatimData.length === 0) return null;
+    const first = nominatimData[0];
+    if (!first) return null;
+    return { lat: parseFloat(first.lat), lng: parseFloat(first.lon) };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * CEP-based geocoding for Brazilian addresses.
  * Extracts the postal code (CEP) from the address string and queries Nominatim by postalcode.
  * CEP identifies a specific street segment — most precise strategy for Brazilian addresses.

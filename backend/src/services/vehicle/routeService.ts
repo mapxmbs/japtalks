@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { prisma } from '../../lib/prisma';
-import { cepGeocode, forwardGeocode, structuredGeocode } from '../../utils/geocoding';
+import { cepGeocode, forwardGeocode, structuredGeocode, viaCepGeocode } from '../../utils/geocoding';
 
 // ─── AI Route Planning Types ──────────────────────────────────────────────────
 
@@ -121,6 +121,88 @@ function decodePolyline(encoded: string): [number, number][] {
     result.push([lat / 1e5, lng / 1e5]);
   }
   return result;
+}
+
+/**
+ * Nearest-neighbor greedy TSP: returns indices of stops in visit order.
+ * Starts from stop 0, always moves to the closest unvisited stop.
+ * No external API — always available as fallback.
+ */
+function nearestNeighborOrder(stops: Array<{ lat: number; lng: number }>): number[] {
+  if (stops.length <= 1) return stops.map((_, i) => i);
+  const visited = new Array(stops.length).fill(false) as boolean[];
+  const order: number[] = [0];
+  visited[0] = true;
+  for (let step = 1; step < stops.length; step++) {
+    const last = order[order.length - 1]!;
+    let nearestIdx = -1;
+    let nearestDist = Infinity;
+    for (let j = 0; j < stops.length; j++) {
+      if (visited[j]) continue;
+      const dLat = stops[j]!.lat - stops[last]!.lat;
+      const dLng = stops[j]!.lng - stops[last]!.lng;
+      const dist = Math.sqrt(dLat * dLat + dLng * dLng);
+      if (dist < nearestDist) {
+        nearestDist = dist;
+        nearestIdx = j;
+      }
+    }
+    if (nearestIdx !== -1) {
+      visited[nearestIdx] = true;
+      order.push(nearestIdx);
+    }
+  }
+  return order;
+}
+
+interface OsrmRouteResponse {
+  code: string;
+  routes?: Array<{
+    legs: Array<{ distance: number; duration: number }>;
+    geometry?: string;
+  }>;
+}
+
+/**
+ * Get route geometry and leg times for a fixed-order list of stops using OSRM /route endpoint.
+ * Unlike /trip, /route does NOT reorder stops — it just computes the path.
+ * Returns estimated legs (Euclidean × 1.3 at 40 km/h) and empty geometry if OSRM fails.
+ */
+async function getOsrmRoute(stops: Array<{ lat: number; lng: number }>): Promise<{ legs: OptimizeLeg[]; geometry: [number, number][] }> {
+  if (stops.length <= 1) return { legs: [], geometry: [] };
+
+  // Euclidean-based fallback (degrees → km: 1 degree ≈ 111 km)
+  const fallbackLegs: OptimizeLeg[] = [];
+  for (let i = 0; i < stops.length - 1; i++) {
+    const a = stops[i]!;
+    const b = stops[i + 1]!;
+    const dLat = (b.lat - a.lat) * 111;
+    const dLng = (b.lng - a.lng) * 111 * Math.cos((a.lat * Math.PI) / 180);
+    const euclideanKm = Math.sqrt(dLat * dLat + dLng * dLng);
+    const distKm = Math.round(euclideanKm * 1.3 * 100) / 100; // road factor 1.3
+    const durationMin = Math.round((distKm / 40) * 60); // avg 40 km/h city
+    fallbackLegs.push({ distanceKm: distKm, durationMin });
+  }
+
+  try {
+    const coords = stops.map((s) => `${s.lng},${s.lat}`).join(';');
+    const url = `https://router.project-osrm.org/route/v1/driving/${coords}?steps=false&geometries=polyline&overview=full`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
+    if (!res.ok) throw new Error(`OSRM /route HTTP ${res.status}`);
+    const data = await res.json() as OsrmRouteResponse;
+    if (data.code !== 'Ok' || !data.routes?.[0]) throw new Error('OSRM /route invalid response');
+
+    const route = data.routes[0]!;
+    const legs: OptimizeLeg[] = route.legs.map((leg) => ({
+      distanceKm: Math.round((leg.distance / 1000) * 100) / 100,
+      durationMin: Math.round(leg.duration / 60),
+    }));
+    const geometry: [number, number][] = route.geometry ? decodePolyline(route.geometry) : [];
+    return { legs, geometry };
+  } catch (err) {
+    console.error('[getOsrmRoute] OSRM /route failed, using Euclidean fallback:', err);
+    return { legs: fallbackLegs, geometry: [] };
+  }
 }
 
 export class RouteService {
@@ -297,20 +379,25 @@ export class RouteService {
       let lng = stop.lng;
 
       if (lat === undefined || lng === undefined) {
-        // Attempt 1: CEP-based (most precise — identifies exact street segment)
-        let coords = await cepGeocode(stop.address);
+        // Attempt 1: ViaCEP → Nominatim (official Correios street name + number → most precise)
+        let coords = await viaCepGeocode(stop.address);
 
-        // Attempt 2: structured Nominatim query (city + state + street)
+        // Attempt 2: CEP → Nominatim postalcode query
+        if (!coords) {
+          coords = await cepGeocode(stop.address);
+        }
+
+        // Attempt 3: structured Nominatim query (city + state + parsed street)
         if (!coords) {
           coords = await structuredGeocode(stop.address);
         }
 
-        // Attempt 3: full address as free text
+        // Attempt 4: full address as free text
         if (!coords) {
           coords = await forwardGeocode(stop.address);
         }
 
-        // Attempt 4: strip prefix before known street indicators (e.g. "Pq, Av." → "Av.")
+        // Attempt 5: strip prefix before known street indicators (e.g. "Pq, Av." → "Av.")
         if (!coords) {
           const simplified = stop.address.replace(/^[^,]+,\s*(?=(?:Av\.|Rua|R\.|Travessa|Tv\.|Alameda|Al\.|Estrada|Est\.|Rod\.|Rodovia|Praça|Pç\.|Beco|Via\s))/i, '');
           if (simplified !== stop.address) {
@@ -341,27 +428,20 @@ export class RouteService {
       return { stops: [], totalDistanceKm: 0, totalDurationMin: 0, routeGeometry: [] };
     }
 
-    // ── Step 2: Optimize with OSRM ─────────────────────────────────────────────
-    const stopCoords: StopCoords[] = resolved.map((s, i) => ({
-      id: String(i),
-      lat: s.lat,
-      lng: s.lng,
-    }));
-
-    const optimized = await RouteService.optimizeWithOsrm(stopCoords);
-
-    // Build ordered stops array from OSRM result
-    let orderedStops: ResolvedStop[] = optimized.orderedIds
-      .map((id) => resolved[Number(id)])
+    // ── Step 2: Order stops via nearest-neighbor TSP (no external API) ────────
+    const nnOrder = nearestNeighborOrder(resolved.map((s) => ({ lat: s.lat, lng: s.lng })));
+    let orderedStops: ResolvedStop[] = nnOrder
+      .map((idx) => resolved[idx])
       .filter((s): s is ResolvedStop => s !== undefined);
 
-    // Preserve original if OSRM gave empty/incomplete result
+    // Preserve original if algorithm gave incomplete result
     if (orderedStops.length !== resolved.length) {
       orderedStops = [...resolved];
     }
 
-    let legs: OptimizeLeg[] = optimized.legs;
-    let routeGeometry: [number, number][] = optimized.geometry;
+    // legs and geometry filled after Step 3 (post-priority-reorder)
+    let legs: OptimizeLeg[] = [];
+    let routeGeometry: [number, number][] = [];
 
     // ── Step 3: Priority pull-forward ──────────────────────────────────────────
     // Helper: Euclidean distance between two stops
@@ -420,34 +500,10 @@ export class RouteService {
       }
     }
 
-    // After reorder, legs from OSRM are stale — rebuild Euclidean-based legs as approximation
-    // (OSRM legs were for original order; recalculate only if reorder happened)
-    // We use real OSRM legs if orderedIds match the final order, otherwise fall back to null legs
-    // For simplicity: if priority reorder changed the sequence, legs are reset and we use null
-    // The ETA calculation uses leg.durationMin, so we preserve OSRM legs only when order matches
-    const osrmIds = optimized.orderedIds;
-    const finalIds = orderedStops.map((_, idx) => {
-      // Map back to original resolved index
-      const origIdx = resolved.indexOf(orderedStops[idx]!);
-      return String(origIdx);
-    });
-
-    const orderChanged = osrmIds.join(',') !== finalIds.join(',');
-    if (orderChanged) {
-      // Re-run OSRM with the new stop order to get accurate legs and geometry
-      try {
-        const reoptimized = await RouteService.optimizeWithOsrm(
-          orderedStops.map((s, i) => ({ id: String(i), lat: s.lat, lng: s.lng }))
-        );
-        // We only want the legs/geometry (travel times in sequence), not the reordering
-        legs = reoptimized.legs;
-        routeGeometry = reoptimized.geometry;
-      } catch {
-        // Fallback: no leg/geometry data — ETAs will use only serviceTimeMin
-        legs = [];
-        routeGeometry = [];
-      }
-    }
+    // ── Step 3b: Get route legs + geometry via OSRM /route for the final order ─
+    const osrmResult = await getOsrmRoute(orderedStops.map((s) => ({ lat: s.lat, lng: s.lng })));
+    legs = osrmResult.legs;
+    routeGeometry = osrmResult.geometry;
 
     // ── Step 4: Calculate chained ETAs ────────────────────────────────────────
     const startTime = new Date(request.plannedDate);
