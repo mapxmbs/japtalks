@@ -215,9 +215,12 @@ export class VeloeIntegration {
 
         if (kmVal > 0 && litersVal > 0) {
           const eff = kmVal / litersVal;
-          effectiveAvg = eff.toFixed(2);
-          if (stdAvg > 0) {
-            deviation = (((eff - stdAvg) / stdAvg) * 100).toFixed(2);
+          // Sanidade: consumo entre 0.5 e 30 km/L (abaixo ou acima = dado inválido/odômetro no campo errado)
+          if (eff >= 0.5 && eff <= 30) {
+            effectiveAvg = eff.toFixed(2);
+            if (stdAvg >= 0.5 && stdAvg <= 30) {
+              deviation = (((eff - stdAvg) / stdAvg) * 100).toFixed(2);
+            }
           }
         }
 
@@ -317,8 +320,29 @@ export class VeloeIntegration {
   /**
    * Backfill: calcula effectiveAverage e consumptionDeviation para registros Veloe
    * existentes que têm kmTraveled e liters mas nunca receberam os campos calculados.
+   * Também limpa valores absurdos de backfills anteriores sem validação.
    */
   static async backfillConsumptionData(): Promise<{ updated: number }> {
+    // Primeiro: limpar registros com effectiveAverage fora do range válido (0.5-30 km/L)
+    const badEntries = await prisma.fuelEntry.findMany({
+      where: {
+        source: 'veloe',
+        effectiveAverage: { not: { equals: null } as any }, // eslint-disable-line @typescript-eslint/no-explicit-any
+        OR: [
+          { effectiveAverage: { lt: 0.5 } },
+          { effectiveAverage: { gt: 30 } },
+        ],
+      },
+      select: { id: true },
+    });
+    if (badEntries.length > 0) {
+      await prisma.fuelEntry.updateMany({
+        where: { id: { in: badEntries.map(e => e.id) } },
+        data: { effectiveAverage: null, consumptionDeviation: null },
+      });
+      logger.info(`VeloeIntegration.backfill: limpou ${badEntries.length} registros com valores fora do range`);
+    }
+
     // Busca registros Veloe com dados suficientes mas sem effectiveAverage
     const entries = await prisma.fuelEntry.findMany({
       where: {
@@ -343,11 +367,14 @@ export class VeloeIntegration {
       if (litersVal <= 0 || kmVal <= 0) continue;
 
       const eff = kmVal / litersVal;
+      // Sanidade: consumo entre 0.5 e 30 km/L
+      if (eff < 0.5 || eff > 30) continue;
+
       const effectiveAverage = eff.toFixed(2);
 
       let consumptionDeviation: string | null = null;
       const stdAvg = entry.standardAverage ? Number(entry.standardAverage) : 0;
-      if (stdAvg > 0) {
+      if (stdAvg >= 0.5 && stdAvg <= 30) {
         consumptionDeviation = (((eff - stdAvg) / stdAvg) * 100).toFixed(2);
       }
 
