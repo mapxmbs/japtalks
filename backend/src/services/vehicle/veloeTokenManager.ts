@@ -89,12 +89,18 @@ export class VeloeTokenManager {
         url,
         {},
         {
-          headers: {
-            'x-ibm-client-id':     this.clientId,
-            'x-ibm-client-secret': this.clientSecret,
-            'ClientId':            this.clientId,
-            'Content-Type':        'application/json',
-          },
+          headers: api === 'partner-card'
+            ? {
+                'client_id':     this.clientId,
+                'client_secret': this.clientSecret,
+                'Content-Type':  'application/json',
+              }
+            : {
+                'x-ibm-client-id':     this.clientId,
+                'x-ibm-client-secret': this.clientSecret,
+                'ClientId':            this.clientId,
+                'Content-Type':        'application/json',
+              },
           timeout: 10_000,
         },
       );
@@ -127,6 +133,17 @@ export class VeloeTokenManager {
    */
   static async getHeaders(api: VeloeApiType): Promise<Record<string, string>> {
     const token = await this.getToken(api);
+
+    if (api === 'partner-card') {
+      return {
+        'client_id':     this.clientId,
+        'client_secret': this.clientSecret,
+        'authorization': `Bearer ${token}`,
+        'Content-Type':  'application/json',
+        'contract':      this.contract,
+      };
+    }
+
     return {
       'x-ibm-client-id':     this.clientId,
       'x-ibm-client-secret': this.clientSecret,

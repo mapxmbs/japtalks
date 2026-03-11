@@ -63,13 +63,12 @@ function errMsg(err: unknown): string {
 async function tryLogin(env: string, api: ApiType): Promise<{ token: string; env: string } | null> {
   const url = loginUrl(env, api);
   try {
+    const headers = api === 'partner-card'
+      ? { 'client_id': CLIENT_ID, 'client_secret': CLIENT_SECRET, 'Content-Type': 'application/json' }
+      : { 'x-ibm-client-id': CLIENT_ID, 'x-ibm-client-secret': CLIENT_SECRET, 'ClientId': CLIENT_ID, 'Content-Type': 'application/json' };
+
     const resp = await axios.post(url, {}, {
-      headers: {
-        'x-ibm-client-id':     CLIENT_ID,
-        'x-ibm-client-secret': CLIENT_SECRET,
-        'ClientId':            CLIENT_ID,
-        'Content-Type':        'application/json',
-      },
+      headers,
       timeout: 30_000,
     });
 
@@ -99,7 +98,16 @@ async function login(api: ApiType): Promise<{ token: string; env: string } | nul
 
 // ─── Chamadas de teste ─────────────────────────────────────────────────────────
 
-function authHeaders(token: string): Record<string, string> {
+function authHeaders(token: string, api?: ApiType): Record<string, string> {
+  if (api === 'partner-card') {
+    return {
+      'client_id':     CLIENT_ID,
+      'client_secret': CLIENT_SECRET,
+      'authorization': `Bearer ${token}`,
+      'Content-Type':  'application/json',
+      'contract':      CONTRACT,
+    };
+  }
   return {
     'x-ibm-client-id':     CLIENT_ID,
     'x-ibm-client-secret': CLIENT_SECRET,
@@ -179,7 +187,7 @@ async function testPartnerCard(token: string, env: string) {
   const url = `${baseUrl(env, 'partner-card')}/v1/scheduled-consult-cards`;
   try {
     const resp = await axios.post(url, { pageSize: 1, pageNumber: 0 }, {
-      headers: authHeaders(token),
+      headers: authHeaders(token, 'partner-card'),
       timeout: 30_000,
     });
     const body = resp.data?.body ?? resp.data;
