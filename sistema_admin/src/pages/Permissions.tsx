@@ -292,6 +292,7 @@ export const Permissions: React.FC = () => {
       jappayActive,
       japfinanceDepts,
       jappayDepts,
+      formsCount: 0,
     };
   }, [permissionDetails, modulePermissions]);
 
