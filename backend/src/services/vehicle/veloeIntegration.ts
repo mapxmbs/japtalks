@@ -418,7 +418,7 @@ export class VeloeIntegration {
       let allVehicles: Array<{ plate?: string; status?: string; associatedDriverName?: string }> = [];
 
       while (true) {
-        const resp = await axios.get(`${baseUrl}/vehicle/vehicles`, {
+        const resp = await axios.get(`${baseUrl}/vehicles`, {
           headers,
           params: { pageSize: PAGE_SIZE, pageNumber: page },
           timeout: 15_000,

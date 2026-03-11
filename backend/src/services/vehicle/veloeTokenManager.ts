@@ -25,7 +25,7 @@ const LOGIN_PATHS: Record<VeloeApiType, string> = {
   'fuel-supply-data':     '/login',
   'account-transactions': '/v1/login',
   'partner-card':         '/v1/login',
-  'vehicle':              '/vehicle/login',
+  'vehicle':              '/login',
 };
 
 // 5 minutos de margem antes de expirar
@@ -92,6 +92,7 @@ export class VeloeTokenManager {
           headers: {
             'x-ibm-client-id':     this.clientId,
             'x-ibm-client-secret': this.clientSecret,
+            'ClientId':            this.clientId,
             'Content-Type':        'application/json',
           },
           timeout: 10_000,
@@ -129,8 +130,10 @@ export class VeloeTokenManager {
     return {
       'x-ibm-client-id':     this.clientId,
       'x-ibm-client-secret': this.clientSecret,
+      'ClientId':            this.clientId,
       'Authorization':       `Bearer ${token}`,
       'Content-Type':        'application/json',
+      'contract':            this.contract,
     };
   }
 
