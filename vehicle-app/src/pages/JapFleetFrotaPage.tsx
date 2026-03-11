@@ -226,23 +226,23 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
       </div>
 
       {/* Search + Actions */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div className="relative w-full md:w-96">
-          <Search className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
+        <div className="relative w-full lg:w-72">
+          <Search className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
           <input
             type="text"
-            placeholder="Buscar veículo por placa, marca ou modelo..."
+            placeholder="Buscar placa, marca ou modelo..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 text-sm shadow-sm transition"
+            className="block w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 text-sm shadow-sm transition"
           />
         </div>
-        <div className="flex flex-wrap gap-3 items-center">
+        <div className="flex flex-wrap lg:flex-nowrap gap-2 items-center">
           <GroupSelector value={groupId} onChange={setGroupId} />
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-white border border-gray-300 text-gray-700 py-2.5 pl-3 pr-8 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer shadow-sm"
+            className="bg-white border border-gray-300 text-gray-700 py-2 pl-3 pr-7 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer shadow-sm"
           >
             <option value="all">Todos os status</option>
             <option value="active">Ativos</option>
@@ -251,10 +251,10 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
             <option value="pending">Dados pendentes</option>
           </select>
           <Button variant="outline" icon={Download} onClick={handleVeloeImport} disabled={isVeloeImporting}>
-            {isVeloeImporting ? 'Importando...' : 'Importar Veloe'}
+            {isVeloeImporting ? 'Importando...' : 'Veloe'}
           </Button>
           <Button variant="outline" icon={FileSpreadsheet} onClick={() => setIsImportOpen(true)}>
-            Importar planilha
+            Planilha
           </Button>
           <Button variant="success" icon={Plus} onClick={openNewForm}>
             Novo Veículo
