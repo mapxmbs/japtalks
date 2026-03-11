@@ -104,11 +104,16 @@ export const RouteDetailPanel: React.FC<RouteDetailPanelProps> = ({
     geometry: [number, number][];
     legGeometries: [number, number][][];
   } | null>(null);
+  const [geometryLoading, setGeometryLoading] = useState(false);
 
   useEffect(() => {
     if (!route?.id) return;
     setRouteGeometry(null);
-    routesApi.getGeometry(route.id).then(setRouteGeometry).catch(() => {});
+    setGeometryLoading(true);
+    routesApi.getGeometry(route.id)
+      .then(setRouteGeometry)
+      .catch(() => {})
+      .finally(() => setGeometryLoading(false));
   }, [route?.id]);
 
   if (!route) return null;
@@ -197,13 +202,19 @@ export const RouteDetailPanel: React.FC<RouteDetailPanelProps> = ({
             </button>
             {mapOpen && (
               <div className="px-4 pb-3">
-                <RouteMapView
-                  route={route}
-                  vehiclePosition={vehiclePosition}
-                  height="240px"
-                  geometry={routeGeometry?.geometry}
-                  legGeometries={routeGeometry?.legGeometries}
-                />
+                {geometryLoading ? (
+                  <div className="flex items-center justify-center bg-gray-50 rounded-lg" style={{ height: '240px' }}>
+                    <div className="w-6 h-6 border-2 border-gray-200 border-t-blue-500 rounded-full animate-spin" />
+                  </div>
+                ) : (
+                  <RouteMapView
+                    route={route}
+                    vehiclePosition={vehiclePosition}
+                    height="240px"
+                    geometry={routeGeometry?.geometry}
+                    legGeometries={routeGeometry?.legGeometries}
+                  />
+                )}
               </div>
             )}
           </div>
