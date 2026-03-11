@@ -10,12 +10,12 @@ interface VeloeSupplyRecord {
   vehicleModel?:      string;
   driverName?:        string;
   registry?:          string; // CPF (sem formatação)
-  card?:              string; // número do cartão
+  card?:              string | number; // número do cartão
   fuelType?:          string;
-  amountLiters?:      number;
-  unitValue?:         number; // R$/L
-  stockedValue?:      number; // valor total
-  cardBalance?:       number;
+  amountLiters?:      number | string; // pode vir como "46,22" (formato BR)
+  unitValue?:         number | string; // R$/L
+  stockedValue?:      number | string; // valor total
+  cardBalance?:       number | string;
   transactionDate?:   string; // dd/MM/yyyy HH:mm:ss
   authorization?:     string; // código único da transação
   transactionStatus?: string; // Aprovada | Negada
@@ -23,11 +23,11 @@ interface VeloeSupplyRecord {
   ecContractee?:      string; // CNPJ do posto
   gasStationAddress?: string;
   network?:           string;
-  odometer?:          number;
-  kmTraveled?:        number;
-  standardAverage?:   number; // km/L esperado
-  valueCostKmTraveled?: number; // custo/km
-  ipa?:               number; // índice de preço ANP
+  odometer?:          number | string;
+  kmTraveled?:        number | string;
+  standardAverage?:   number | string; // km/L esperado
+  valueCostKmTraveled?: number | string; // custo/km
+  ipa?:               number | string; // índice de preço ANP
   branchName?:        string;
   baseCode?:          string;
   merchantState?:     string;
@@ -61,9 +61,14 @@ function parseVeloeDate(raw: string | undefined): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
-function toDecimalSafe(v: number | undefined | null): string | undefined {
-  if (v === undefined || v === null) return undefined;
-  return String(v);
+function toDecimalSafe(v: number | string | undefined | null): string | undefined {
+  if (v === undefined || v === null || v === '') return undefined;
+  // Normaliza formato BR (ex: "46,22" → "46.22", "1.234,56" → "1234.56")
+  const s = String(v);
+  if (s.includes(',')) {
+    return s.replace(/\./g, '').replace(',', '.');
+  }
+  return s;
 }
 
 // ─── Integração principal ─────────────────────────────────────────────────────
@@ -110,35 +115,43 @@ export class VeloeIntegration {
       const headers  = await VeloeTokenManager.getHeaders('fuel-supply-data');
       const baseUrl  = VeloeTokenManager.baseUrl('fuel-supply-data');
 
-      // Busca em páginas de 100 registros
+      // API limita consultas a no máximo 7 dias por request — divide em janelas
+      const MAX_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
       const PAGE_SIZE = 100;
-      let page        = 0;
       let allRecords: VeloeSupplyRecord[] = [];
 
-      while (true) {
-        const body: Record<string, unknown> = {
-          startDate: fmt(from),
-          endDate:   fmt(to),
-          pageSize:  PAGE_SIZE,
-          pageNumber: page,
-        };
+      let windowStart = from;
+      while (windowStart < to) {
+        const windowEnd = new Date(Math.min(windowStart.getTime() + MAX_WINDOW_MS, to.getTime()));
+        let page = 0;
 
-        if (options.plates && options.plates.length > 0) {
-          body['vehiclePlates'] = options.plates;
+        while (true) {
+          const body: Record<string, unknown> = {
+            startDate:  fmt(windowStart),
+            endDate:    fmt(windowEnd),
+            pageSize:   PAGE_SIZE,
+            pageNumber: page,
+          };
+
+          if (options.plates && options.plates.length > 0) {
+            body['vehiclePlates'] = options.plates;
+          }
+
+          const resp = await axios.post(
+            `${baseUrl}/v1/supply-history-anp/contract/${contract}`,
+            body,
+            { headers, timeout: 30_000 },
+          );
+
+          const records: VeloeSupplyRecord[] = resp.data?.body ?? [];
+          if (!Array.isArray(records) || records.length === 0) break;
+
+          allRecords = allRecords.concat(records);
+          if (records.length < PAGE_SIZE) break;
+          page++;
         }
 
-        const resp = await axios.post(
-          `${baseUrl}/v1/supply-history-anp/contract/${contract}`,
-          body,
-          { headers, timeout: 30_000 },
-        );
-
-        const records: VeloeSupplyRecord[] = resp.data?.body ?? [];
-        if (!Array.isArray(records) || records.length === 0) break;
-
-        allRecords = allRecords.concat(records);
-        if (records.length < PAGE_SIZE) break;
-        page++;
+        windowStart = new Date(windowEnd.getTime() + 24 * 60 * 60 * 1000); // próximo dia
       }
 
       logger.info(`VeloeIntegration: ${allRecords.length} registros recebidos da Veloe`);
@@ -187,11 +200,11 @@ export class VeloeIntegration {
             create: {
               vehicleId,
               refuelDate,
-              liters:             rec.amountLiters !== undefined ? String(rec.amountLiters) : '0',
-              amount:             rec.stockedValue !== undefined ? String(rec.stockedValue) : '0',
+              liters:             toDecimalSafe(rec.amountLiters) ?? '0',
+              amount:             toDecimalSafe(rec.stockedValue) ?? '0',
               source:             'veloe',
               veloeAuthorization: rec.authorization,
-              veloeCardId:        rec.card             ?? null,
+              veloeCardId:        rec.card != null ? String(rec.card) : null,
               fuelType:           rec.fuelType          ?? null,
               gasStationName:     rec.supplyLocation    ?? null,
               gasStationAddress:  rec.gasStationAddress ?? null,
@@ -208,16 +221,17 @@ export class VeloeIntegration {
           });
 
           // Atualiza odômetro do veículo se maior que o atual
-          if (rec.odometer) {
+          const odometerNum = rec.odometer ? Number(toDecimalSafe(rec.odometer)) : null;
+          if (odometerNum && !isNaN(odometerNum)) {
             await prisma.vehicle.updateMany({
               where: {
                 id: vehicleId,
                 OR: [
                   { currentMileage: null },
-                  { currentMileage: { lt: rec.odometer } },
+                  { currentMileage: { lt: odometerNum } },
                 ],
               },
-              data: { currentMileage: String(rec.odometer) },
+              data: { currentMileage: String(odometerNum) },
             });
           }
 
@@ -245,9 +259,11 @@ export class VeloeIntegration {
       if (error?.response?.status === 401) {
         VeloeTokenManager.invalidate('fuel-supply-data');
       }
-      const msg = error?.response?.data?.message ?? error?.message ?? 'Erro desconhecido';
-      logger.error('VeloeIntegration.syncFuelEntries: erro', { error: msg });
-      return { synced: 0, denied: 0, skipped: 0, status: 'error', message: `Erro na sincronização Veloe: ${msg}` };
+      const respData = error?.response?.data;
+      const msg = respData?.message ?? error?.message ?? 'Erro desconhecido';
+      const detail = typeof respData === 'object' ? JSON.stringify(respData) : String(respData ?? '');
+      logger.error('VeloeIntegration.syncFuelEntries: erro', { error: msg, status: error?.response?.status, detail });
+      return { synced: 0, denied: 0, skipped: 0, status: 'error', message: `Erro na sincronização Veloe: ${msg} ${detail}` };
     }
   }
 
@@ -293,7 +309,7 @@ export class VeloeIntegration {
       }
 
       // Busca saldo em tempo real para os cartões encontrados
-      const cardNumbers = cards.map(c => c.cardNumber).filter(Boolean) as string[];
+      const cardNumbers = cards.map(c => String(c.cardNumber)).filter(Boolean);
       let balances: Record<string, number> = {};
 
       if (cardNumbers.length > 0) {
@@ -305,7 +321,7 @@ export class VeloeIntegration {
           );
           const balData: Array<{ cardNumber: string; cardBalance: number }> = balResp.data?.body ?? [];
           for (const b of balData) {
-            if (b.cardNumber) balances[b.cardNumber] = b.cardBalance ?? 0;
+            if (b.cardNumber) balances[String(b.cardNumber)] = b.cardBalance ?? 0;
           }
         } catch (balErr: any) {
           logger.warn('VeloeIntegration.getCardStatus: falha ao buscar saldo online, usando dados da listagem', { error: balErr?.message });
@@ -315,12 +331,17 @@ export class VeloeIntegration {
       // Atualiza saldo/status no banco para os veículos vinculados
       for (const card of cards) {
         if (!card.cardNumber || !card.licensePlate) continue;
-        const balance = balances[card.cardNumber] ?? card.balance ?? 0;
+        const cardNum = String(card.cardNumber);
+        const rawBalance = balances[cardNum] ?? card.balance ?? 0;
+        // Balance pode vir em formato BR ("2.029,51") — normaliza para decimal
+        const balanceStr = typeof rawBalance === 'string'
+          ? rawBalance.replace(/\./g, '').replace(',', '.')
+          : String(rawBalance);
         await prisma.vehicle.updateMany({
           where: { plate: { equals: card.licensePlate, mode: 'insensitive' } },
           data: {
-            veloeCardNumber: card.cardNumber,
-            veloeCardBalance: String(balance),
+            veloeCardNumber:  cardNum,
+            veloeCardBalance: balanceStr,
             veloeCardStatus:  card.status ?? null,
             veloeLinkedAt:    new Date(),
           },
@@ -331,9 +352,10 @@ export class VeloeIntegration {
         status:  'success',
         message: `${cards.length} cartão(ões) encontrado(s).`,
         cards: cards.map(c => {
+          const num = String(c.cardNumber ?? '');
           const card: { cardNumber: string; balance: number; limit: number; status: string; licensePlate?: string; driverName?: string } = {
-            cardNumber: c.cardNumber ?? '',
-            balance:    balances[c.cardNumber ?? ''] ?? c.balance ?? 0,
+            cardNumber: num,
+            balance:    balances[num] ?? c.balance ?? 0,
             limit:      c.limit    ?? 0,
             status:     c.status   ?? 'DESCONHECIDO',
           };
