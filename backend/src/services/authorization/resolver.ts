@@ -56,24 +56,31 @@ export async function authorize(
   const groupIds = context.groupIds ?? (await loadUserGroupIds(context.userId));
 
   // Carregar todos os grants aplicáveis (usuário + grupos), filtrando por escopo
-  const [userGrants, groupGrants] = await Promise.all([
-    db.permissionGrant.findMany({
-      where: {
-        principalType: 'USER',
-        userId: context.userId,
-        permissionKey,
-      },
-    }),
-    groupIds.length > 0
-      ? db.permissionGrant.findMany({
-          where: {
-            principalType: 'GROUP',
-            groupId: { in: groupIds },
-            permissionKey,
-          },
-        })
-      : Promise.resolve([]),
-  ]);
+  // Envolto em try/catch pois a tabela permissionGrant pode não existir ainda (migrations pendentes)
+  let userGrants: Array<{ effect: string; principalType: string; scope: string; scopeId: string | null }> = [];
+  let groupGrants: Array<{ effect: string; principalType: string; scope: string; scopeId: string | null }> = [];
+  try {
+    [userGrants, groupGrants] = await Promise.all([
+      db.permissionGrant.findMany({
+        where: {
+          principalType: 'USER',
+          userId: context.userId,
+          permissionKey,
+        },
+      }),
+      groupIds.length > 0
+        ? db.permissionGrant.findMany({
+            where: {
+              principalType: 'GROUP',
+              groupId: { in: groupIds },
+              permissionKey,
+            },
+          })
+        : Promise.resolve([]),
+    ]);
+  } catch {
+    // Tabela não existe ainda — sem grants explícitos, continua para fallback legado
+  }
 
   const allGrants = [...userGrants, ...groupGrants].filter((g) =>
     scopeMatches(g.scope, g.scopeId, context)
