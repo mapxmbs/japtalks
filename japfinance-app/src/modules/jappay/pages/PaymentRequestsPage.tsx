@@ -1108,11 +1108,10 @@ export const PaymentRequestsPage = () => {
         const costCenter = costCenters.find((cc) => cc.code === payload.costCenter);
         const shouldHideExpenseUnit = costCenter?.metadata?.hideExpenseUnit;
         
-        // Para ISS, unidade de despesa não é obrigatória no formulário principal (é selecionada na aba de guias)
+        // Para ISS (qualquer tipo, incluindo genérico), unidade de despesa não é obrigatória no
+        // formulário principal pois é selecionada individualmente em cada guia
         const itemNormalizedForExpUnit = payload.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-        const hasISSForExpUnit = /\bISS\b/.test(itemNormalizedForExpUnit);
-        const isISSForExpUnit = (hasISSForExpUnit && itemNormalizedForExpUnit.includes('PROPRIO')) ||
-                                (hasISSForExpUnit && itemNormalizedForExpUnit.includes('RETIDO'));
+        const isISSForExpUnit = /\bISS\b/.test(itemNormalizedForExpUnit);
         
         if (!shouldHideExpenseUnit && !isISSForExpUnit && !payload.expenseUnitId) {
           toast.error('Unidade da despesa é obrigatória');
