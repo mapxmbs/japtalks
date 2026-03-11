@@ -39,6 +39,53 @@ export async function forwardGeocode(address: string): Promise<{ lat: number; ln
 }
 
 /**
+ * Structured geocoding for Brazilian addresses using Nominatim's structured query.
+ * Parses "Logradouro, 123 - Bairro, Cidade - UF, CEP" and queries by parts.
+ * Returns null if format is unrecognized or address cannot be resolved.
+ */
+export async function structuredGeocode(address: string): Promise<{ lat: number; lng: number } | null> {
+  // Extract city and state: "Manaus - AM" or "Manaus, AM"
+  const cityStateMatch = address.match(/,\s*([^,\-]+?)\s*[-–]\s*([A-Z]{2})\s*(?:,|$)/);
+  if (!cityStateMatch) return null;
+  const city = cityStateMatch[1]?.trim();
+  const state = cityStateMatch[2]?.trim();
+  if (!city || !state) return null;
+
+  // Extract street+number: everything before the first " - " or second comma
+  // Strip leading label prefix (e.g. "Pq, ")
+  let streetPart = address
+    .replace(/^[^,]+,\s*(?=(?:Av\.|Rua|R\.|Travessa|Tv\.|Alameda|Al\.|Estrada|Est\.|Rod\.|Rodovia|Praça|Pç\.|Beco))/i, '')
+    .split(/\s*-\s*/)[0]
+    ?.split(',').slice(0, 2).join(',')
+    .trim();
+
+  if (!streetPart) return null;
+
+  try {
+    const params = new URLSearchParams({
+      street: streetPart,
+      city,
+      state,
+      country: 'BR',
+      format: 'json',
+      limit: '1',
+    });
+    const url = `https://nominatim.openstreetmap.org/search?${params.toString()}`;
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'japfleet/1.0 (fleet management system)' },
+    });
+    if (!res.ok) return null;
+    const data = await res.json() as Array<{ lat: string; lon: string }>;
+    if (data.length === 0) return null;
+    const first = data[0];
+    if (!first) return null;
+    return { lat: parseFloat(first.lat), lng: parseFloat(first.lon) };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Reverse geocoding via Nominatim (OpenStreetMap) — free, no API key required.
  * Returns a human-readable address string or null on error.
  */

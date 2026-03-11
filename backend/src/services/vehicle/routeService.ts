@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { prisma } from '../../lib/prisma';
-import { forwardGeocode } from '../../utils/geocoding';
+import { forwardGeocode, structuredGeocode } from '../../utils/geocoding';
 
 // ─── AI Route Planning Types ──────────────────────────────────────────────────
 
@@ -261,24 +261,19 @@ export class RouteService {
       let lng = stop.lng;
 
       if (lat === undefined || lng === undefined) {
-        let coords = await forwardGeocode(stop.address);
+        // Attempt 1: structured query (most precise for Brazilian addresses)
+        let coords = await structuredGeocode(stop.address);
 
-        // Retry 1: strip prefix before known street indicators (e.g. "Pq, Av." → "Av.")
+        // Attempt 2: full address as free text
+        if (!coords) {
+          coords = await forwardGeocode(stop.address);
+        }
+
+        // Attempt 3: strip prefix before known street indicators (e.g. "Pq, Av." → "Av.")
         if (!coords) {
           const simplified = stop.address.replace(/^[^,]+,\s*(?=(?:Av\.|Rua|R\.|Travessa|Tv\.|Alameda|Al\.|Estrada|Est\.|Rod\.|Rodovia|Praça|Pç\.|Beco|Via\s))/i, '');
           if (simplified !== stop.address) {
             coords = await forwardGeocode(simplified);
-          }
-        }
-
-        // Retry 2: extract "logradouro, número, cidade, estado" stripping neighborhood/CEP
-        // e.g. "Av. X, 100 - Bairro, Manaus - AM, 69000-000" → "Av. X, 100, Manaus, AM"
-        if (!coords) {
-          const cityState = stop.address.match(/,\s*([^,]+?)\s*-\s*([A-Z]{2})\s*(?:,|$)/);
-          const streetNum = stop.address.replace(/^[^,]*,\s*/,'').split(/\s*-\s*/)[0];
-          if (cityState && streetNum) {
-            const minimal = `${streetNum.trim()}, ${cityState[1]?.trim()}, ${cityState[2]?.trim()}, Brasil`;
-            coords = await forwardGeocode(minimal);
           }
         }
 
