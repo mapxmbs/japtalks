@@ -963,7 +963,9 @@ export const PaymentRequestsPage = () => {
       
       if (issGuias.length > 0) {
         const tipoISS = isISSProprioDraft ? 'ISS Próprio' : 'ISS Retido';
-        const guiasDetalhes = issGuias.map((g, i) => {
+        // Ordenar por vencimento para coincidir com a numeração das parcelas no banco
+        const issGuiasSortedDraft = [...issGuias].sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+        const guiasDetalhes = issGuiasSortedDraft.map((g, i) => {
           const mesLabel = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'][g.competenciaMes];
           const venc = g.vencimento ? new Date(g.vencimento + 'T12:00:00').toLocaleDateString('pt-BR') : 'N/D';
           const pessoaTipoLabel = isISSProprioDraft && g.pessoaTipo ? (g.pessoaTipo === 'PF' ? ' (PF)' : ' (PJ)') : '';
@@ -988,9 +990,10 @@ export const PaymentRequestsPage = () => {
         ? issGuias.reduce((min, g) => (!min || g.vencimento < min) ? g.vencimento : min, '')
         : undefined;
 
-      // Criar parcelas a partir das guias (ordenadas por vencimento para validação do backend)
+      // Criar parcelas a partir das guias (mesma lista já ordenada por vencimento)
+      const issGuiasSortedDraftForInstallments = [...issGuias].sort((a, b) => a.vencimento.localeCompare(b.vencimento));
       const installments = issGuias.length > 0
-        ? [...issGuias].sort((a, b) => a.vencimento.localeCompare(b.vencimento)).map((guia, index) => ({
+        ? issGuiasSortedDraftForInstallments.map((guia, index) => ({
             installmentNumber: index + 1,
             amount: guia.valor,
             dueDate: guia.vencimento ? new Date(guia.vencimento + 'T12:00:00').toISOString() : new Date().toISOString(),
@@ -1310,9 +1313,10 @@ export const PaymentRequestsPage = () => {
         }
       }
 
-      // Para ISS, criar parcelas automáticas a partir das guias (ordenadas por vencimento)
+      // Para ISS, criar parcelas automáticas a partir das guias (mesma lista já ordenada por vencimento acima)
       if (isISSItem && issGuias.length > 0) {
-        finalInstallments = [...issGuias].sort((a, b) => a.vencimento.localeCompare(b.vencimento)).map((guia, index) => ({
+        const issGuiasSortedForInstallments = [...issGuias].sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+        finalInstallments = issGuiasSortedForInstallments.map((guia, index) => ({
           installmentNumber: index + 1,
           amount: guia.valor,
           dueDate: localDateStringToISO(guia.vencimento),
@@ -1345,8 +1349,9 @@ export const PaymentRequestsPage = () => {
       
       if (isISSItem && issGuias.length > 0) {
         const tipoISS = isISSProprio ? 'ISS Próprio' : 'ISS Retido';
-        
-        const guiasDetalhes = issGuias.map((g, i) => {
+        // Ordenar por vencimento para coincidir com a numeração das parcelas no banco
+        const issGuiasSortedFinal = [...issGuias].sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+        const guiasDetalhes = issGuiasSortedFinal.map((g, i) => {
           const mesLabel = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'][g.competenciaMes];
           const venc = g.vencimento ? new Date(g.vencimento + 'T12:00:00').toLocaleDateString('pt-BR') : 'N/D';
           const pessoaTipoLabel = isISSProprio && g.pessoaTipo ? (g.pessoaTipo === 'PF' ? ' (PF)' : ' (PJ)') : '';

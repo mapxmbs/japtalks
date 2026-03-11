@@ -169,7 +169,18 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         documentNumber: request.documentNumber || '',
         physicalPersonName: request.physicalPersonName || '',
         cpf: formattedCpf,
-        description: request.description || '',
+        description: (() => {
+        // Para ISS, a descrição armazenada contém o bloco completo de guias.
+        // Extraímos apenas a seção "Observações" (se existir) para o campo de texto,
+        // evitando que o bloco de guias seja duplicado na próxima vez que o usuário salvar.
+        const rawDesc = request.description || '';
+        const itemNormCheck = (request.item || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        if (/\bISS\b/.test(itemNormCheck)) {
+          const obsMatch = rawDesc.match(/Observa[çc][oõ]es:\n([\s\S]+)$/);
+          return obsMatch ? obsMatch[1].trim() : '';
+        }
+        return rawDesc;
+      })(),
         budgetRequired: request.budgetRequired ?? true,
         departmentId: departmentId,
         item: request.item || '',
@@ -527,9 +538,10 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
           issDueDate = new Date(issDueDate + 'T12:00:00').toISOString();
         }
         
-        // Reconstruir descrição
+        // Reconstruir descrição — ordenar por vencimento para coincidir com a numeração das parcelas no banco
         const tipoISSLabel = issType === 'ISS_PROPRIO' ? 'ISS Próprio' : 'ISS Retido';
-        const guiasDetalhes = issGuias.map((g, i) => {
+        const issGuiasSorted = [...issGuias].sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+        const guiasDetalhes = issGuiasSorted.map((g, i) => {
           const mesLabel = MESES_LABELS_EDIT[g.competenciaMes] || 'N/D';
           const venc = g.vencimento ? new Date(g.vencimento + 'T12:00:00').toLocaleDateString('pt-BR') : 'N/D';
           const pessoaTipoLabel = issType === 'ISS_PROPRIO' && g.pessoaTipo ? (g.pessoaTipo === 'PF' ? ' (PF)' : ' (PJ)') : '';
@@ -541,8 +553,8 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
         const userDescription = payload.description || '';
         issDescription = `${tipoISSLabel}\n\nGuias (${issGuias.length}) - Cada guia é uma parcela com vencimento próprio:\n${guiasDetalhes}${userDescription ? `\n\nObservações:\n${userDescription}` : ''}`;
         
-        // Parcelas: cada guia vira uma parcela (ordenadas por vencimento)
-        issInstallments = [...issGuias].sort((a, b) => a.vencimento.localeCompare(b.vencimento)).map((guia, index) => ({
+        // Parcelas: usa a mesma lista já ordenada por vencimento (issGuiasSorted)
+        issInstallments = issGuiasSorted.map((guia, index) => ({
           installmentNumber: index + 1,
           amount: guia.valor,
           dueDate: new Date(guia.vencimento + 'T12:00:00').toISOString(),
