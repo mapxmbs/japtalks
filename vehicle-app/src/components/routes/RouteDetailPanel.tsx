@@ -26,7 +26,7 @@ const STOP_STATUS_MAP = {
   skipped: { icon: XCircle, color: 'text-red-400', label: 'Pulada' },
 };
 
-const StopItem: React.FC<{ stop: RouteStop; index: number; fullWazeUrl?: string | null; fullGoogleMapsUrl?: string | null }> = ({ stop, index, fullWazeUrl, fullGoogleMapsUrl }) => {
+const StopItem: React.FC<{ stop: RouteStop; index: number; fullGoogleMapsUrl?: string | null }> = ({ stop, index, fullGoogleMapsUrl }) => {
   const statusConfig = STOP_STATUS_MAP[stop.status] ?? STOP_STATUS_MAP.pending;
   const StatusIcon = statusConfig.icon;
 
@@ -68,11 +68,11 @@ const StopItem: React.FC<{ stop: RouteStop; index: number; fullWazeUrl?: string 
             )}
           </div>
         )}
-        {/* Full-route navigation links */}
-        {(fullWazeUrl || fullGoogleMapsUrl) && (
+        {/* Navigation links */}
+        {(stop.wazeUrl || fullGoogleMapsUrl) && (
           <div className="flex items-center gap-2 mt-1.5">
-            {fullWazeUrl && (
-              <a href={fullWazeUrl} target="_blank" rel="noopener noreferrer"
+            {stop.wazeUrl && (
+              <a href={stop.wazeUrl} target="_blank" rel="noopener noreferrer"
                 className="text-xs px-2 py-0.5 rounded bg-green-100 text-green-800 font-medium hover:bg-green-200">
                 Waze
               </a>
@@ -110,17 +110,6 @@ export const RouteDetailPanel: React.FC<RouteDetailPanelProps> = ({
   const fullGoogleMapsUrl = stopsWithCoords.length > 0
     ? `https://www.google.com/maps/dir/${stopsWithCoords.map(s => `${s.lat},${s.lng}`).join('/')}`
     : null;
-
-  const fullWazeUrl = (() => {
-    if (stopsWithCoords.length === 0) return null;
-    if (stopsWithCoords.length === 1)
-      return `https://waze.com/ul?ll=${stopsWithCoords[0]!.lat},${stopsWithCoords[0]!.lng}&navigate=yes`;
-    const first = stopsWithCoords[0]!;
-    const last = stopsWithCoords[stopsWithCoords.length - 1]!;
-    const vias = stopsWithCoords.slice(1, -1).map(s => `via=ll.${s.lat},${s.lng}`).join('&');
-    const base = `https://www.waze.com/livemap/directions?from=ll.${first.lat},${first.lng}`;
-    return vias ? `${base}&${vias}&to=ll.${last.lat},${last.lng}` : `${base}&to=ll.${last.lat},${last.lng}`;
-  })();
 
   const handleRouteUpdate = (updated: Route) => {
     onRouteUpdate?.(updated);
@@ -226,7 +215,7 @@ export const RouteDetailPanel: React.FC<RouteDetailPanelProps> = ({
                 .slice()
                 .sort((a, b) => a.sequence - b.sequence)
                 .map((stop, idx) => (
-                  <StopItem key={stop.id} stop={stop} index={idx} fullWazeUrl={fullWazeUrl} fullGoogleMapsUrl={fullGoogleMapsUrl} />
+                  <StopItem key={stop.id} stop={stop} index={idx} fullGoogleMapsUrl={fullGoogleMapsUrl} />
                 ))}
             </div>
           )}

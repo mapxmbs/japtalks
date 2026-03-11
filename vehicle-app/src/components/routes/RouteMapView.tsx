@@ -116,17 +116,6 @@ export function RouteMapView({ route, vehiclePosition, onStopClick, height = '38
     ? `https://www.google.com/maps/dir/${stopsWithCoords.map(s => `${s.lat},${s.lng}`).join('/')}`
     : null;
 
-  const fullWazeUrl = (() => {
-    if (stopsWithCoords.length === 0) return null;
-    if (stopsWithCoords.length === 1)
-      return `https://waze.com/ul?ll=${stopsWithCoords[0]!.lat},${stopsWithCoords[0]!.lng}&navigate=yes`;
-    const first = stopsWithCoords[0]!;
-    const last = stopsWithCoords[stopsWithCoords.length - 1]!;
-    const vias = stopsWithCoords.slice(1, -1).map(s => `via=ll.${s.lat},${s.lng}`).join('&');
-    const base = `https://www.waze.com/livemap/directions?from=ll.${first.lat},${first.lng}`;
-    return vias ? `${base}&${vias}&to=ll.${last.lat},${last.lng}` : `${base}&to=ll.${last.lat},${last.lng}`;
-  })();
-
   const positions: [number, number][] = stopsWithCoords.map((s) => [s.lat as number, s.lng as number]);
 
   if (origin) {
@@ -183,9 +172,9 @@ export function RouteMapView({ route, vehiclePosition, onStopClick, height = '38
                   {stop.sequence}. {stop.clientName}
                 </div>
                 <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 8 }}>{stop.address}</div>
-                {fullWazeUrl && (
+                {stop.wazeUrl && (
                   <a
-                    href={fullWazeUrl}
+                    href={stop.wazeUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{
