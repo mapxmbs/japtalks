@@ -59,6 +59,21 @@ const ListRoutesSchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).optional(),
 });
 
+const AIRoutePreviewSchema = z.object({
+  vehicleId: z.string().uuid().optional(),
+  driverId: z.string().uuid().optional(),
+  plannedDate: z.string().datetime(),
+  stops: z.array(z.object({
+    clientName: z.string().min(1),
+    address: z.string().min(1),
+    lat: z.number().optional(),
+    lng: z.number().optional(),
+    priority: z.boolean().optional(),
+    serviceTimeMin: z.number().int().min(1).optional(),
+    notes: z.string().optional(),
+  })).min(1),
+});
+
 // ─── PUBLIC route (no auth required) ─────────────────────────────────────────
 
 // GET /api/routes/public/:token — driver navigation page (no login needed)
@@ -123,6 +138,42 @@ router.get('/', requirePermission('vehicle.routes.view'), async (req: Request, r
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Erro ao listar rotas';
     return res.status(500).json({ success: false, message: msg });
+  }
+});
+
+// POST /api/routes/ai-preview — AI route planning preview (must be before /:id routes)
+router.post('/ai-preview', requirePermission('vehicle.routes.manage'), async (req: Request, res: Response) => {
+  try {
+    const parsed = AIRoutePreviewSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ success: false, message: 'Dados inválidos', errors: parsed.error.flatten() });
+    }
+
+    const { vehicleId, driverId, plannedDate, stops } = parsed.data;
+
+    const request: import('../services/vehicle/routeService').AIRoutePreviewRequest = {
+      plannedDate,
+      stops: stops.map((s) => {
+        const stop: import('../services/vehicle/routeService').AIRoutePreviewRequestStop = {
+          clientName: s.clientName,
+          address: s.address,
+        };
+        if (s.lat !== undefined) stop.lat = s.lat;
+        if (s.lng !== undefined) stop.lng = s.lng;
+        if (s.priority !== undefined) stop.priority = s.priority;
+        if (s.serviceTimeMin !== undefined) stop.serviceTimeMin = s.serviceTimeMin;
+        if (s.notes !== undefined) stop.notes = s.notes;
+        return stop;
+      }),
+    };
+    if (vehicleId !== undefined) request.vehicleId = vehicleId;
+    if (driverId !== undefined) request.driverId = driverId;
+
+    const result = await RouteService.aiPlanRoute(request);
+    return res.json({ success: true, data: result });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Erro ao gerar prévia de rota com IA';
+    return res.status(400).json({ success: false, message: msg });
   }
 });
 
