@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Loader2 } from 'lucide-react';
 import type { TyrePosition } from '@/types/vehicle';
 import { Button } from '@/components/ui/Button';
-import { POSITION_LABELS } from './TyrePositionBadge';
+import { POSITION_LABELS, BASIC_POSITIONS } from './TyrePositionBadge';
 
 interface TyreRotationFormProps {
   isOpen: boolean;
@@ -13,7 +13,7 @@ interface TyreRotationFormProps {
   currentPosition?: TyrePosition | null;
 }
 
-const POSITIONS = Object.entries(POSITION_LABELS) as [TyrePosition, string][];
+const POSITIONS = BASIC_POSITIONS.map((p) => [p, POSITION_LABELS[p]] as [TyrePosition, string]);
 
 export function TyreRotationForm({ isOpen, onClose, onSubmit, tyreName, currentPosition }: TyreRotationFormProps) {
   const [toPosition, setToPosition] = useState<TyrePosition | ''>('');

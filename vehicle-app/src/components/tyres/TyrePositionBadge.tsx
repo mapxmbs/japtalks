@@ -51,4 +51,9 @@ export function TyrePositionBadge({ position, short = false }: TyrePositionBadge
   );
 }
 
-export { POSITION_LABELS, POSITION_SHORT };
+/** Posições básicas (4 rodas + estepe) — sem rodagem dupla */
+const BASIC_POSITIONS: TyrePosition[] = [
+  'FRONT_LEFT', 'FRONT_RIGHT', 'REAR_LEFT', 'REAR_RIGHT', 'SPARE',
+];
+
+export { POSITION_LABELS, POSITION_SHORT, BASIC_POSITIONS };
