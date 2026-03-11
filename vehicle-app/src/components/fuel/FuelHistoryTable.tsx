@@ -104,7 +104,7 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                 <th className="px-3 py-3 text-center whitespace-nowrap">Valor (R$)</th>
                 <th className="px-3 py-3 text-center whitespace-nowrap">KM</th>
                 <th className="px-3 py-3 whitespace-nowrap">Posto / Fonte</th>
-                <th className="px-3 py-3 whitespace-nowrap">Cadastrado por</th>
+                <th className="px-3 py-3 text-center whitespace-nowrap">Cadastrado por</th>
                 <th className="px-3 py-3 text-center whitespace-nowrap">Anexos</th>
                 <th className="px-3 py-3 text-center whitespace-nowrap">Ações</th>
               </tr>
@@ -193,16 +193,16 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                   </td>
 
                   {/* Cadastrado por */}
-                  <td className="px-3 py-3 whitespace-nowrap">
+                  <td className="px-3 py-3 whitespace-nowrap text-center">
                     {entry.createdByUser?.name ? (
-                      <span className="inline-flex items-center gap-1 text-xs text-gray-700">
+                      <span className="inline-flex items-center justify-center gap-1 text-sm text-gray-700">
                         <User className="w-3.5 h-3.5 text-gray-400 shrink-0" />
                         {entry.createdByUser.name}
                       </span>
                     ) : entry.source === 'veloe' ? (
-                      <span className="text-xs text-indigo-600 font-medium">Veloe</span>
+                      <span className="text-sm text-indigo-600 font-medium">Veloe</span>
                     ) : (
-                      <span className="text-xs text-gray-400">Manual</span>
+                      <span className="text-sm text-gray-400">Manual</span>
                     )}
                   </td>
 
