@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Plus, MapPin, Truck, User, ChevronRight } from 'lucide-react';
+import { Plus, MapPin, Truck, User, ChevronRight, Zap, Route as RouteIcon, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { RouteForm } from '@/components/routes/RouteForm';
 import { RouteDetailPanel } from '@/components/routes/RouteDetailPanel';
+import { AIRouteWizard } from '@/components/routes/AIRouteWizard';
 import { Route, RouteFormData, RouteStatus } from '@/types/vehicle';
 import { Vehicle, Driver } from '@/types/vehicle';
 import { routesApi, vehicleApi } from '@/services/vehicleApi';
@@ -45,7 +46,9 @@ export const JapFleetRotasPage: React.FC<JapFleetRotasPageProps> = () => {
   });
   const [filterTo, setFilterTo] = useState(() => new Date().toISOString().slice(0, 10));
 
+  const [isTypePickerOpen, setIsTypePickerOpen] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [editingRoute, setEditingRoute] = useState<Route | null>(null);
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
 
@@ -127,7 +130,7 @@ export const JapFleetRotasPage: React.FC<JapFleetRotasPageProps> = () => {
           <h1 className="text-2xl font-bold text-gray-900">Rotas e Atividades</h1>
           <p className="text-sm text-gray-500 mt-1">Planeje e monitore rotas de entrega e serviços.</p>
         </div>
-        <Button variant="success" icon={Plus} onClick={() => { setEditingRoute(null); setIsFormOpen(true); }}>
+        <Button variant="success" icon={Plus} onClick={() => { setEditingRoute(null); setIsTypePickerOpen(true); }}>
           Criar rota
         </Button>
       </div>
@@ -274,6 +277,89 @@ export const JapFleetRotasPage: React.FC<JapFleetRotasPageProps> = () => {
           </tbody>
         </table>
       </div>
+
+      {/* Route Type Picker Modal */}
+      {isTypePickerOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-black/40"
+            onClick={() => setIsTypePickerOpen(false)}
+          />
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6">
+              <h2 className="text-lg font-bold text-gray-900 mb-1">Escolha um tipo</h2>
+              <p className="text-sm text-gray-500 mb-6">Como você quer criar esta rota?</p>
+              <div className="grid grid-cols-1 gap-3">
+                {/* Atividades sem rota */}
+                <button
+                  type="button"
+                  className="flex items-center gap-4 p-4 rounded-xl border border-gray-200 hover:border-blue-400 hover:bg-blue-50 transition-colors text-left group"
+                  onClick={() => {
+                    setIsTypePickerOpen(false);
+                    toast('Em breve: vincular atividades sem rota.', { icon: '📋' });
+                  }}
+                >
+                  <span className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
+                    <Calendar className="w-5 h-5 text-blue-600" />
+                  </span>
+                  <div>
+                    <p className="font-semibold text-gray-900 group-hover:text-blue-700">Atividades sem rota</p>
+                    <p className="text-xs text-gray-500">Associe ordens de serviço e visitas a uma nova rota.</p>
+                  </div>
+                </button>
+
+                {/* Rota manual */}
+                <button
+                  type="button"
+                  className="flex items-center gap-4 p-4 rounded-xl border border-gray-200 hover:border-green-400 hover:bg-green-50 transition-colors text-left group"
+                  onClick={() => {
+                    setIsTypePickerOpen(false);
+                    setIsFormOpen(true);
+                  }}
+                >
+                  <span className="flex-shrink-0 w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
+                    <RouteIcon className="w-5 h-5 text-green-600" />
+                  </span>
+                  <div>
+                    <p className="font-semibold text-gray-900 group-hover:text-green-700">Rota manual</p>
+                    <p className="text-xs text-gray-500">Defina as paradas manualmente, na ordem que preferir.</p>
+                  </div>
+                </button>
+
+                {/* Rota otimizada */}
+                <button
+                  type="button"
+                  className="flex items-center gap-4 p-4 rounded-xl border border-gray-200 hover:border-purple-400 hover:bg-purple-50 transition-colors text-left group"
+                  onClick={() => {
+                    setIsTypePickerOpen(false);
+                    setIsWizardOpen(true);
+                  }}
+                >
+                  <span className="flex-shrink-0 w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center">
+                    <Zap className="w-5 h-5 text-purple-600" />
+                  </span>
+                  <div>
+                    <p className="font-semibold text-gray-900 group-hover:text-purple-700">Rota otimizada</p>
+                    <p className="text-xs text-gray-500">Use IA para ordenar paradas e minimizar distância.</p>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* AI Route Wizard */}
+      {isWizardOpen && (
+        <AIRouteWizard
+          onClose={() => setIsWizardOpen(false)}
+          onSaved={(route) => {
+            setIsWizardOpen(false);
+            setRoutes((prev) => [route, ...prev]);
+            toast.success('Rota otimizada criada com sucesso.');
+          }}
+        />
+      )}
 
       {/* Route Form */}
       <RouteForm
