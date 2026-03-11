@@ -45,7 +45,10 @@ export const JapFleetRotasPage: React.FC<JapFleetRotasPageProps> = () => {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10);
   });
-  const [filterTo, setFilterTo] = useState(() => new Date().toISOString().slice(0, 10));
+  const [filterTo, setFilterTo] = useState(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10);
+  });
 
   const [isTypePickerOpen, setIsTypePickerOpen] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -148,7 +151,7 @@ export const JapFleetRotasPage: React.FC<JapFleetRotasPageProps> = () => {
           setFilterStatus('all');
           const d = new Date();
           setFilterFrom(new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10));
-          setFilterTo(d.toISOString().slice(0, 10));
+          setFilterTo(new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10));
         }}
         extraFilters={
           <>
