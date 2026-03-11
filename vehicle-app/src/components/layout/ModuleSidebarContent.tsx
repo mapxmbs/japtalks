@@ -19,7 +19,7 @@ interface ModuleSidebarContentProps {
   onNavigate?: () => void;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
-  user: { id: string; name?: string; email?: string; picture?: string; slackNotify?: boolean; slackUserId?: string | null } | null;
+  user: { id: string; name?: string; email?: string; picture?: string } | null;
 }
 
 const getInitials = (name?: string) => {
