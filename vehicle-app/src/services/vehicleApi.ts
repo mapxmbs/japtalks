@@ -2409,6 +2409,14 @@ export const routesApi = {
     return json.data as RouteVehiclePosition | null;
   },
 
+  async getGeometry(id: string): Promise<{ geometry: [number, number][]; legGeometries: [number, number][][] }> {
+    const res = await fetch(apiUrl.build(`/routes/${id}/geometry`), {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    if (!res.ok) return { geometry: [], legGeometries: [] };
+    return res.json() as Promise<{ geometry: [number, number][]; legGeometries: [number, number][][] }>;
+  },
+
   async aiPreview(data: AIRoutePreviewRequest): Promise<AIRoutePreviewResult> {
     const res = await fetch(apiUrl.build('/api/routes/ai-preview'), {
       method: 'POST',

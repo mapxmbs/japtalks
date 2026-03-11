@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Truck, User, MapPin, Clock, CheckCircle, Circle, XCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import { Route, RouteStop, RouteVehiclePosition } from '@/types/vehicle';
 import { format } from 'date-fns';
 import { RouteMapView } from './RouteMapView';
 import { RouteNavigationBar } from './RouteNavigationBar';
+import { routesApi } from '@/services/vehicleApi';
 
 interface RouteDetailPanelProps {
   route: Route | null;
@@ -99,6 +100,16 @@ export const RouteDetailPanel: React.FC<RouteDetailPanelProps> = ({
   canManage = false,
 }) => {
   const [mapOpen, setMapOpen] = useState(true);
+  const [routeGeometry, setRouteGeometry] = useState<{
+    geometry: [number, number][];
+    legGeometries: [number, number][][];
+  } | null>(null);
+
+  useEffect(() => {
+    if (!route?.id) return;
+    setRouteGeometry(null);
+    routesApi.getGeometry(route.id).then(setRouteGeometry).catch(() => {});
+  }, [route?.id]);
 
   if (!route) return null;
 
@@ -190,6 +201,8 @@ export const RouteDetailPanel: React.FC<RouteDetailPanelProps> = ({
                   route={route}
                   vehiclePosition={vehiclePosition}
                   height="240px"
+                  geometry={routeGeometry?.geometry}
+                  legGeometries={routeGeometry?.legGeometries}
                 />
               </div>
             )}

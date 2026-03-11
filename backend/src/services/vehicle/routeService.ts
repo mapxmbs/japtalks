@@ -342,6 +342,27 @@ export class RouteService {
   }
 
   /**
+   * Compute OSRM geometry for a saved route's stops.
+   * Used by the GET /routes/:id/geometry endpoint to render colored leg polylines in the detail map.
+   */
+  static async getRouteGeometry(routeId: string): Promise<{ geometry: [number, number][]; legGeometries: [number, number][][] }> {
+    const route = await prisma.route.findUnique({
+      where: { id: routeId },
+      select: {
+        stops: {
+          where: { lat: { not: null }, lng: { not: null } },
+          orderBy: { sequence: 'asc' },
+          select: { lat: true, lng: true },
+        },
+      },
+    });
+    if (!route || route.stops.length < 2) return { geometry: [], legGeometries: [] };
+    const stops = route.stops.map((s) => ({ lat: s.lat as number, lng: s.lng as number }));
+    const result = await getOsrmRoute(stops);
+    return { geometry: result.geometry, legGeometries: result.legGeometries };
+  }
+
+  /**
    * Generate a share token for a route.
    * Token expires at plannedDate + 24 hours.
    */

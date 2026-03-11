@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Plus, MapPin, Truck, User, ChevronRight, Zap, Route as RouteIcon, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { FilterBar } from '@/components/ui/FilterBar';
@@ -372,7 +373,7 @@ export const JapFleetRotasPage: React.FC<JapFleetRotasPageProps> = () => {
       />
 
       {/* Detail Panel */}
-      {selectedRoute && (
+      {selectedRoute && createPortal(
         <>
           <div
             className="fixed inset-0 z-30 bg-black/10"
@@ -382,7 +383,8 @@ export const JapFleetRotasPage: React.FC<JapFleetRotasPageProps> = () => {
             route={selectedRoute}
             onClose={() => setSelectedRoute(null)}
           />
-        </>
+        </>,
+        document.body
       )}
     </div>
   );

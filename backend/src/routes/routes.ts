@@ -461,6 +461,18 @@ router.get('/:id/navigation', requirePermission('vehicle.routes.view'), async (r
   }
 });
 
+// GET /api/routes/:id/geometry — compute OSRM geometry for saved route
+router.get('/:id/geometry', requirePermission('vehicle.routes.view'), async (req: Request, res: Response) => {
+  try {
+    const id = req.params['id'] as string;
+    const result = await RouteService.getRouteGeometry(id);
+    return res.json(result);
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : 'Erro ao calcular geometria';
+    return res.status(500).json({ error: msg });
+  }
+});
+
 // POST /api/routes/:id/share — generate share link for driver
 router.post('/:id/share', requirePermission('vehicle.routes.manage'), async (req: Request, res: Response) => {
   try {
