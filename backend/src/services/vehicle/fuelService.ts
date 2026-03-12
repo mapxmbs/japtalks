@@ -231,7 +231,12 @@ export class FuelService {
         });
 
         // Estratégia A: kmTraveled por entrada (Veloe ou computado de odômetro)
-        const withKm = enriched.filter(e => e.kmTraveled != null && e.kmTraveled > 0);
+        // Filtrar outliers: se kmTraveled/liters > 50 km/L, o dado é inválido
+        // (ex: Veloe gravando odômetro como kmTraveled)
+        const withKm = enriched.filter(e =>
+          e.kmTraveled != null && e.kmTraveled > 0 && e.liters > 0
+          && (e.kmTraveled / e.liters) <= 50,
+        );
         if (withKm.length >= 2) {
           const totalKm = withKm.reduce((s, e) => s + e.kmTraveled!, 0);
           const totalLiters = withKm.reduce((s, e) => s + e.liters, 0);
