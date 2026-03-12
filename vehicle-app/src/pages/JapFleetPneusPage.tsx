@@ -5,7 +5,7 @@ import { tyresApi, vehicleApi } from '@/services/vehicleApi';
 import { TyreFormModal } from '@/components/tyres/TyreFormModal';
 import { TyreDetailPanel } from '@/components/tyres/TyreDetailPanel';
 import { TyreDiagram } from '@/components/tyres/TyreDiagram';
-import { TyrePositionBadge, POSITION_LABELS, isDualRearVehicle } from '@/components/tyres/TyrePositionBadge';
+import { TyrePositionBadge, POSITION_LABELS } from '@/components/tyres/TyrePositionBadge';
 import type { TyrePosition } from '@/types/vehicle';
 
 interface JapFleetPneusPageProps {
@@ -308,7 +308,6 @@ export function JapFleetPneusPage({ user }: JapFleetPneusPageProps) {
           onEdit={handleEdit}
           vehicles={vehicles}
           canManage={canManage}
-          hasDualRear={isDualRearVehicle(tyres, selectedTyre.vehicleId)}
         />
       )}
     </div>

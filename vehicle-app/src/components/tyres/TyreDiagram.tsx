@@ -71,15 +71,7 @@ interface TyreDiagramProps {
 export function TyreDiagram({ tyres, onPositionClick }: TyreDiagramProps) {
   const tyreByPosition = new Map(tyres.filter((t) => t.position).map((t) => [t.position!, t]));
 
-  const hasDualRear = tyres.some(
-    (t) =>
-      t.position === 'REAR_LEFT_OUTER' ||
-      t.position === 'REAR_LEFT_INNER' ||
-      t.position === 'REAR_RIGHT_OUTER' ||
-      t.position === 'REAR_RIGHT_INNER'
-  );
-
-  // Layout constants
+  // Layout constants — always dual-rear (padronizado)
   const W = 180;
   const centerX = W / 2;
   const bodyLeft = 55;
@@ -110,28 +102,19 @@ export function TyreDiagram({ tyres, onPositionClick }: TyreDiagramProps) {
 
   const totalH = spareY + 30;
 
-  const rearPositions: { pos: TyrePosition; x: number; y: number }[] = hasDualRear
-    ? [
-        { pos: 'REAR_LEFT_OUTER', x: dualOuterLeftX, y: rearAxleY },
-        { pos: 'REAR_LEFT_INNER', x: dualInnerLeftX, y: rearAxleY },
-        { pos: 'REAR_RIGHT_INNER', x: dualInnerRightX, y: rearAxleY },
-        { pos: 'REAR_RIGHT_OUTER', x: dualOuterRightX, y: rearAxleY },
-      ]
-    : [
-        { pos: 'REAR_LEFT', x: wheelLeftX, y: rearAxleY },
-        { pos: 'REAR_RIGHT', x: wheelRightX, y: rearAxleY },
-      ];
-
   const allPositions: { pos: TyrePosition; x: number; y: number }[] = [
     { pos: 'FRONT_LEFT', x: wheelLeftX, y: frontAxleY },
     { pos: 'FRONT_RIGHT', x: wheelRightX, y: frontAxleY },
-    ...rearPositions,
+    { pos: 'REAR_LEFT_OUTER', x: dualOuterLeftX, y: rearAxleY },
+    { pos: 'REAR_LEFT_INNER', x: dualInnerLeftX, y: rearAxleY },
+    { pos: 'REAR_RIGHT_INNER', x: dualInnerRightX, y: rearAxleY },
+    { pos: 'REAR_RIGHT_OUTER', x: dualOuterRightX, y: rearAxleY },
     { pos: 'SPARE', x: centerX, y: spareY },
   ];
 
-  // Axle endpoints
-  const axleLeftEnd = hasDualRear ? dualOuterLeftX : wheelLeftX;
-  const axleRightEnd = hasDualRear ? dualOuterRightX : wheelRightX;
+  // Axle endpoints — always dual
+  const axleLeftEnd = dualOuterLeftX;
+  const axleRightEnd = dualOuterRightX;
 
   return (
     <div style={{ display: 'inline-block' }}>

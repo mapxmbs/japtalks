@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Loader2 } from 'lucide-react';
 import type { TyrePosition } from '@/types/vehicle';
 import { Button } from '@/components/ui/Button';
-import { POSITION_LABELS, BASIC_POSITIONS, DUAL_REAR_POSITIONS } from './TyrePositionBadge';
+import { POSITION_LABELS, STANDARD_POSITIONS } from './TyrePositionBadge';
 
 interface TyreRotationFormProps {
   isOpen: boolean;
@@ -11,16 +11,15 @@ interface TyreRotationFormProps {
   onSubmit: (params: { toPosition: TyrePosition; mileageNow: number; notes?: string }) => Promise<void>;
   tyreName: string;
   currentPosition?: TyrePosition | null;
-  hasDualRear?: boolean;
 }
 
-export function TyreRotationForm({ isOpen, onClose, onSubmit, tyreName, currentPosition, hasDualRear }: TyreRotationFormProps) {
+export function TyreRotationForm({ isOpen, onClose, onSubmit, tyreName, currentPosition }: TyreRotationFormProps) {
   const [toPosition, setToPosition] = useState<TyrePosition | ''>('');
   const [mileageNow, setMileageNow] = useState('');
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const positions = (hasDualRear ? DUAL_REAR_POSITIONS : BASIC_POSITIONS)
+  const positions = STANDARD_POSITIONS
     .map((p) => [p, POSITION_LABELS[p]] as [TyrePosition, string]);
 
   if (!isOpen) return null;

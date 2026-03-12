@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Loader2 } from 'lucide-react';
 import type { TyrePosition, Vehicle } from '@/types/vehicle';
 import { Button } from '@/components/ui/Button';
-import { POSITION_LABELS, ALL_INSTALLABLE_POSITIONS } from './TyrePositionBadge';
+import { POSITION_LABELS, STANDARD_POSITIONS } from './TyrePositionBadge';
 
 interface TyreInstallFormProps {
   isOpen: boolean;
@@ -21,7 +21,7 @@ export function TyreInstallForm({ isOpen, onClose, onSubmit, vehicles, tyreName 
 
   if (!isOpen) return null;
 
-  const positions = ALL_INSTALLABLE_POSITIONS.map((p) => [p, POSITION_LABELS[p]] as [TyrePosition, string]);
+  const positions = STANDARD_POSITIONS.map((p) => [p, POSITION_LABELS[p]] as [TyrePosition, string]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

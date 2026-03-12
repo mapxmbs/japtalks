@@ -23,10 +23,9 @@ interface TyreDetailPanelProps {
   onEdit: (tyre: Tyre) => void;
   vehicles?: Vehicle[];
   canManage?: boolean;
-  hasDualRear?: boolean;
 }
 
-export function TyreDetailPanel({ tyre, onClose, onTyreUpdate, onEdit, vehicles = [], canManage = false, hasDualRear = false }: TyreDetailPanelProps) {
+export function TyreDetailPanel({ tyre, onClose, onTyreUpdate, onEdit, vehicles = [], canManage = false }: TyreDetailPanelProps) {
   const [installOpen, setInstallOpen] = useState(false);
   const [rotateOpen, setRotateOpen] = useState(false);
   const [retireOpen, setRetireOpen] = useState(false);
@@ -208,7 +207,6 @@ export function TyreDetailPanel({ tyre, onClose, onTyreUpdate, onEdit, vehicles 
         onSubmit={handleRotate}
         tyreName={tyreName}
         currentPosition={tyre.position}
-        hasDualRear={hasDualRear}
       />
       <TyreRetireForm
         isOpen={retireOpen}
