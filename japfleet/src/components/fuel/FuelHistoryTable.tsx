@@ -203,7 +203,19 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                         {entry.createdByUser.name}
                       </span>
                     ) : entry.source === 'veloe' ? (
-                      <span className="text-sm text-indigo-600 font-medium">Veloe</span>
+                      <div className="text-center">
+                        <span className="text-sm text-indigo-600 font-medium">Veloe</span>
+                        {entry.driverName && !entry.driverName.toLowerCase().includes('sem motorista') && (
+                          <div className="text-[11px] text-gray-600 mt-0.5 font-medium" title={entry.driverDocument ? `CPF: ${entry.driverDocument}` : undefined}>
+                            {entry.driverName}
+                          </div>
+                        )}
+                        {entry.driverDocument && (
+                          <div className="text-[10px] text-gray-400 mt-0.5">
+                            CPF: {entry.driverDocument}
+                          </div>
+                        )}
+                      </div>
                     ) : (
                       <span className="text-sm text-gray-400">Manual</span>
                     )}
