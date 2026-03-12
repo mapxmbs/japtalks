@@ -376,6 +376,39 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
           {(field.type === 'select' || field.type === 'checkbox' || field.type === 'radio') && (
             <CollapsibleSection title="Opções" icon={List} defaultOpen={true}>
               <div className="space-y-2">
+                {/* Usar pesquisa com dropdown — não exibir para campos Sim/Não */}
+                {(() => {
+                  const opts = field.options || [];
+                  const isYesNo = opts.length === 2 &&
+                    opts.some(o => /^sim$/i.test(String(o).trim())) &&
+                    opts.some(o => /^n[aã]o$/i.test(String(o).trim()));
+                  if (isYesNo) return null;
+                  return (
+                    <label className="flex items-center justify-between p-2.5 bg-japhub-gray-light rounded-lg cursor-pointer hover:bg-japhub-gray-light transition-colors mb-3">
+                      <div className="flex items-center gap-2">
+                        <List className="h-3.5 w-3.5 text-japhub-gray-medium" />
+                        <div>
+                          <span className="text-xs font-medium text-japhub-gray-dark block">Pesquisa com dropdown</span>
+                          <span className="text-[10px] text-gray-400">
+                            Ao clicar, exibe lista e barra de pesquisa em vez de lista estática
+                          </span>
+                        </div>
+                      </div>
+                      <div className="relative">
+                        <input
+                          type="checkbox"
+                          checked={field.properties?.useSearchDropdown !== false}
+                          onChange={(e) => handleUpdate({
+                            properties: { ...field.properties, useSearchDropdown: e.target.checked }
+                          })}
+                          className="sr-only peer"
+                        />
+                        <div className="w-8 h-[18px] bg-gray-300 rounded-full peer-checked:bg-japhub-gray-dark transition-colors"></div>
+                        <div className="absolute top-[1px] left-[1px] w-4 h-4 bg-white rounded-full shadow-sm peer-checked:translate-x-[14px] transition-transform"></div>
+                      </div>
+                    </label>
+                  );
+                })()}
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-[11px] text-japhub-gray-medium">
                     {(field.options || []).length} opç{(field.options || []).length === 1 ? 'ão' : 'ões'}

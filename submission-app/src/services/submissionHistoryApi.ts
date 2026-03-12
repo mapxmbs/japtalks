@@ -123,8 +123,18 @@ class SubmissionHistoryApiService {
         headers: this.getAuthHeaders()
       })
 
-      // Simular paginação no frontend (backend não implementa ainda)
-      const submissions = response || []
+      // Lista retornada (backend pode ou não filtrar por status; garantimos filtro no frontend)
+      let submissions: FormSubmission[] = Array.isArray(response) ? response : []
+      if (filters.status && filters.status !== 'all') {
+        if (filters.status === 'pending') {
+          // Pendente = qualquer uma que não seja aprovada nem rejeitada (evita total ≠ soma dos cards)
+          submissions = submissions.filter(s => s.status !== 'approved' && s.status !== 'rejected')
+        } else {
+          submissions = submissions.filter(s => s.status === filters.status)
+        }
+      }
+
+      // Paginação no frontend
       const page = pagination.page || 1
       const limit = pagination.limit || 10
       const startIndex = (page - 1) * limit
@@ -245,11 +255,17 @@ class SubmissionHistoryApiService {
       const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1)
       const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0)
 
+      // Contagens por status — garantir que pending + approved + rejected = total
+      // Qualquer valor que não seja 'approved' ou 'rejected' conta como pendente
+      const approved = submissions.filter(s => s.status === 'approved').length
+      const rejected = submissions.filter(s => s.status === 'rejected').length
+      const pending = submissions.length - approved - rejected
+
       return {
         total: submissions.length,
-        pending: submissions.filter(s => s.status === 'pending').length,
-        approved: submissions.filter(s => s.status === 'approved').length,
-        rejected: submissions.filter(s => s.status === 'rejected').length,
+        pending: pending >= 0 ? pending : 0,
+        approved,
+        rejected,
         thisMonth: submissions.filter(s => new Date(s.createdAt) >= thisMonth).length,
         lastMonth: submissions.filter(s => 
           new Date(s.createdAt) >= lastMonth && 

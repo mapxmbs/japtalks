@@ -115,7 +115,7 @@ export const SharedFormTableV2Page: React.FC = () => {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="w-14 h-14 rounded-2xl bg-white shadow-lg shadow-gray-200/50 flex items-center justify-center">
             <Loader2 className="w-7 h-7 text-blue-500 animate-spin" />
@@ -132,7 +132,7 @@ export const SharedFormTableV2Page: React.FC = () => {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center p-4">
         <div
           className="bg-white rounded-2xl shadow-xl shadow-gray-200/50 p-8 sm:p-10 max-w-md w-full text-center border border-gray-100"
           style={{ animation: 'fadeInUp 300ms ease-out' }}
@@ -173,7 +173,7 @@ export const SharedFormTableV2Page: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <div className="relative">
             <div className="w-16 h-16 rounded-2xl bg-white shadow-lg shadow-gray-200/50 flex items-center justify-center">
@@ -198,7 +198,7 @@ export const SharedFormTableV2Page: React.FC = () => {
 
   if (resolveError) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center p-4">
         <div
           className="bg-white rounded-2xl shadow-xl shadow-gray-200/50 p-8 sm:p-10 max-w-md w-full text-center border border-gray-100"
           style={{ animation: 'fadeInUp 300ms ease-out' }}

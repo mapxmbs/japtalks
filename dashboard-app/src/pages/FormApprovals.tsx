@@ -7,12 +7,14 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePermissions } from '../contexts/PermissionContext';
-import { Sidebar } from '../components/dashboard/Sidebar';
 import { ErrorToast, useErrorToast } from '@japhub/shared';
 import { PageTransition, LoadingState, StatsCardSkeletonGrid, ListSkeleton } from '../components/ui';
+import { DashboardLayout } from '../components/layout/DashboardLayout';
+import { DashboardPageHeader } from '../components/layout/DashboardPageHeader';
 import { SearchBar } from '../components/ui/SearchBar';
 import ApprovalConfigModal from '../components/ApprovalConfigModal';
 import { requiresApproval } from '../utils/approvalHelpers';
+import { CheckCircle } from 'lucide-react';
 
 interface Form {
   id: string;
@@ -145,34 +147,15 @@ export const FormApprovals: React.FC = () => {
 
   return (
     <PageTransition>
-      <div className="min-h-screen bg-japhub-gray-light">
-        <div className="flex">
-          <Sidebar user={user} />
-        
-        <div className="flex-1">
-          {/* Header */}
-          <div className="border-b bg-white border-gray-200">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-              <div className="flex items-center gap-4">
-                <div className="h-16 w-16 rounded-2xl flex items-center justify-center shadow-lg bg-gray-800">
-                  <svg className="h-8 w-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
-                <div>
-                  <h1 className="text-3xl font-bold text-japhub-black">
-                    Workflows de Formulários
-                  </h1>
-                  <p className="text-sm mt-1 text-japhub-gray-medium">
-                    Configure quais formulários precisam de aprovação e defina os aprovadores
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
+      <DashboardLayout user={user}>
+        <DashboardPageHeader
+          icon={CheckCircle}
+          title="Sistemas de Aprovação"
+          description="Configure quais formulários precisam de aprovação e defina os aprovadores"
+        />
 
           {/* Content */}
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="space-y-6">
             {loading ? (
               <>
                 {/* Search and Filters Skeleton */}
@@ -351,9 +334,9 @@ export const FormApprovals: React.FC = () => {
             ) : (
               <div className="grid grid-cols-1 gap-6">
                 {filteredForms.map((form) => (
-                  <div 
+                  <div
                     key={form.id}
-                    className="rounded-lg shadow-md hover:shadow-lg transition-all duration-200 border overflow-hidden bg-white border-gray-200"
+                    className="rounded-2xl shadow-md border border-gray-200 bg-white overflow-hidden hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300"
                   >
                     <div className="p-6">
                       <div className="flex items-start justify-between">
@@ -440,8 +423,7 @@ export const FormApprovals: React.FC = () => {
               </>
             )}
           </div>
-        </div>
-      </div>
+      </DashboardLayout>
 
       {/* Modal de Configuração */}
       {selectedForm && (
@@ -455,13 +437,7 @@ export const FormApprovals: React.FC = () => {
       )}
 
       {/* Error Toast */}
-      {errorToast && (
-        <ErrorToast
-          error={errorToast}
-          onDismiss={dismissError}
-        />
-      )}
-      </div>
+      <ErrorToast error={errorToast} onDismiss={dismissError} />
     </PageTransition>
   );
 };

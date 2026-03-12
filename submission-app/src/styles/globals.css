@@ -592,6 +592,11 @@
   outline-style: solid !important;
 }
 
+/* Com modal aberto, a área principal não rola para evitar “tela dividida” */
+body.modal-open [data-main-content] {
+  overflow: hidden !important;
+}
+
 /* ========================================
    SCROLLBAR UTILITIES
    ======================================== */

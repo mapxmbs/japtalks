@@ -48,18 +48,6 @@ const SubmissionCardComponent: React.FC<SubmissionCardProps> = ({
     }
   }
 
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'approved':
-        return <CheckCircle className="w-5 h-5 text-green-600" />
-      case 'rejected':
-        return <XCircle className="w-5 h-5 text-red-600" />
-      case 'pending':
-      default:
-        return <Clock className="w-5 h-5 text-yellow-600" />
-    }
-  }
-
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'approved':
@@ -92,12 +80,14 @@ const SubmissionCardComponent: React.FC<SubmissionCardProps> = ({
   const showApprovalActions = submission.status === 'pending' && requiresApproval
 
   return (
-    <div className="card p-6 hover:shadow-md transition-shadow">
+    <div className="rounded-2xl border border-gray-200 bg-white shadow-sm p-6 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
       <div className="flex items-start justify-between">
         <div className="flex-1">
-          <div className="flex items-center space-x-3 mb-3">
-            {getStatusIcon(submission.status)}
-            <h3 className="text-lg font-medium text-japhub-black">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-10 h-10 rounded-xl bg-japhub-gray-dark flex items-center justify-center flex-shrink-0">
+              <FileText className="w-5 h-5 text-white" strokeWidth={2} />
+            </div>
+            <h3 className="text-lg font-bold text-japhub-black tracking-tight">
               {submission.form?.title || 'N/A'}
             </h3>
             <span className={`badge ${getStatusColor(submission.status)}`}>

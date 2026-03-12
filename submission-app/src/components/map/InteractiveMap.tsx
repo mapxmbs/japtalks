@@ -1,14 +1,14 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { icons } from '../../config/icons'
 
-/** Posições aproximadas de cada estado no mapa (Norte do Brasil), em % do tamanho do mapa */
+/** Posições das bolinhas em % da área do mapa (Norte do Brasil), para ficarem em cima de cada estado */
 const STATE_POSITIONS: Record<string, { left: string; top: string }> = {
-  AC: { left: '15%', top: '70%' },  // Acre — oeste
-  AP: { left: '82%', top: '28%' },  // Amapá — nordeste
-  AM: { left: '48%', top: '45%' },  // Amazonas — centro
-  PA: { left: '70%', top: '55%' },  // Pará — leste
-  RO: { left: '28%', top: '78%' }, // Rondônia — sudoeste
-  RR: { left: '50%', top: '18%' }, // Roraima — norte
+  AC: { left: '18%', top: '78%' },   // Acre — oeste, sul
+  AP: { left: '78%', top: '26%' },   // Amapá — leste, norte
+  AM: { left: '42%', top: '52%' },   // Amazonas — centro
+  PA: { left: '68%', top: '58%' },   // Pará — leste
+  RO: { left: '36%', top: '82%' },  // Rondônia — centro-sul
+  RR: { left: '48%', top: '14%' },   // Roraima — norte
 }
 
 interface StateInfo {
@@ -30,6 +30,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const stateRefsMap = useRef<Record<string, HTMLButtonElement | null>>({})
+  const [imgError, setImgError] = useState(false)
 
   useEffect(() => {
     if (!selectedState) return
@@ -42,44 +43,67 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   return (
     <div
       ref={containerRef}
-      className="flex justify-center overflow-auto rounded-xl border border-gray-200 bg-white/80 shadow-sm"
-      style={{ maxHeight: 'min(420px, 50vh)' }}
+      className="relative flex justify-center overflow-auto rounded-xl border border-gray-200 bg-white shadow-sm"
+      style={{ maxHeight: 'min(420px, 50vh)', minHeight: '280px' }}
     >
-      <div className="relative inline-block min-w-0">
-        <img
-          src={icons.mapaComLigacoes}
-          alt="Mapa da região Norte — clique na sigla do estado para selecionar"
-          className="max-w-md w-full h-auto object-contain opacity-90 block"
-          draggable={false}
-        />
-        {/* Overlay: áreas clicáveis com sigla visível (AC, AM, etc.) */}
-        <div className="absolute inset-0 pointer-events-none [&>*]:pointer-events-auto">
-          {states.map((state) => {
-            const pos = STATE_POSITIONS[state.id]
-            if (!pos) return null
-            const isSelected = selectedState === state.id
-            return (
-              <button
-                key={state.id}
-                ref={(el) => { stateRefsMap.current[state.id] = el }}
-                type="button"
-                onClick={() => onSelectState(state.id)}
-                title={`${state.name} (${state.id}) — Clique para selecionar`}
-                aria-label={`Selecionar ${state.name} (${state.id})`}
-                className="absolute flex items-center justify-center w-[14%] min-w-[48px] aspect-square rounded-full cursor-pointer transform -translate-x-1/2 -translate-y-1/2 transition-all duration-200 border-2 font-bold text-sm text-japhub-black hover:scale-110 hover:border-japhub-gray-dark hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-japhub-gray-dark"
-                style={{
-                  left: pos.left,
-                  top: pos.top,
-                  backgroundColor: isSelected ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.85)',
-                  borderColor: isSelected ? '#3E3F40' : 'rgba(62,63,64,0.4)',
-                  boxShadow: '0 1px 4px rgba(0,0,0,0.15)',
-                }}
-              >
-                {state.id}
-              </button>
-            )
-          })}
-        </div>
+      {/* Textura repetição logo lateral no fundo do mapa (padrão JAPHub) */}
+      <div
+        className="absolute inset-0 pointer-events-none rounded-xl"
+        style={{
+          backgroundImage: `url(${icons.repeticaoLogoLateral})`,
+          backgroundRepeat: 'repeat',
+          backgroundSize: '72px',
+          opacity: 0.07,
+        }}
+        aria-hidden
+      />
+      <div className="relative z-10 inline-block min-w-0 w-full" style={{ minHeight: '260px' }}>
+        {imgError ? (
+          <div className="flex flex-col items-center justify-center w-full min-h-[260px] text-japhub-gray-medium text-sm p-6 text-center">
+            <p className="mb-2">Mapa não carregou. Use os cards acima para selecionar o estado.</p>
+            <p className="text-xs">No mapa, cada sigla indica o estado; clique nela para selecionar.</p>
+          </div>
+        ) : (
+          <>
+            <div className="relative max-w-md w-full mx-auto">
+              <img
+                src={icons.mapaComLigacoes}
+                alt="Mapa da região Norte — clique na sigla do estado para selecionar"
+                className="w-full h-auto object-contain opacity-90 block"
+                draggable={false}
+                onError={() => setImgError(true)}
+              />
+              {/* Overlay: bolinhas posicionadas em cima de cada estado no mapa */}
+              <div className="absolute inset-0 pointer-events-none [&>*]:pointer-events-auto">
+                {states.map((state) => {
+                  const pos = STATE_POSITIONS[state.id]
+                  if (!pos) return null
+                  const isSelected = selectedState === state.id
+                  return (
+                    <button
+                      key={state.id}
+                      ref={(el) => { stateRefsMap.current[state.id] = el }}
+                      type="button"
+                      onClick={() => onSelectState(state.id)}
+                      title={`${state.name} (${state.id}) — Clique para selecionar`}
+                      aria-label={`Selecionar ${state.name} (${state.id})`}
+                      className="absolute flex items-center justify-center w-[6%] min-w-[26px] max-w-[32px] aspect-square rounded-full cursor-pointer transform -translate-x-1/2 -translate-y-1/2 transition-all duration-200 border font-semibold text-[10px] leading-none tracking-tight text-japhub-black hover:scale-110 focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-japhub-gray-dark/40"
+                      style={{
+                        left: pos.left,
+                        top: pos.top,
+                        backgroundColor: isSelected ? '#fff' : 'rgba(255,255,255,0.92)',
+                        borderColor: isSelected ? 'rgba(62,63,64,0.35)' : 'rgba(62,63,64,0.18)',
+                        boxShadow: isSelected ? '0 1px 3px rgba(0,0,0,0.08)' : '0 1px 2px rgba(0,0,0,0.06)',
+                      }}
+                    >
+                      {state.id}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   )

@@ -3,6 +3,8 @@ import React from 'react'
 interface CardProps {
   children: React.ReactNode
   className?: string
+  /** Fundo do card: 'white' (padrão) ou 'gray' (blocos de informação com contraste) */
+  background?: 'white' | 'gray'
   hover?: boolean
   interactive?: boolean
   elevated?: boolean
@@ -15,6 +17,7 @@ interface CardProps {
 export const Card: React.FC<CardProps> = ({
   children,
   className = '',
+  background = 'white',
   hover = false,
   interactive = false,
   elevated = false,
@@ -23,7 +26,8 @@ export const Card: React.FC<CardProps> = ({
   padding = 'md',
   onClick
 }) => {
-  const baseClasses = 'rounded-xl bg-white transition-all duration-200'
+  const bgClass = background === 'gray' ? 'bg-japhub-gray-light' : 'bg-white'
+  const baseClasses = `rounded-xl ${bgClass} transition-all duration-200`
   
   const borderClasses = bordered ? 'border border-neutral-200' : ''
   

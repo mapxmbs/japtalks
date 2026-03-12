@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Fundo cinza clarinho desde o primeiro paint (telas de transição ao entrar no app) */
+html { min-height: 100%; }
+body, #root {
+  background-color: #F0EFEE;
+  min-height: 100vh;
+}
+
 /* Animação Fade-in + Slide-up */
 @keyframes fadeInUp {
   from {

@@ -90,14 +90,14 @@ const InboxItemComponent: React.FC<InboxItemProps> = ({
 
   return (
     <div
-      className={`group relative px-3 py-3 cursor-pointer transition-colors ${
+      className={`group relative px-3 py-3 cursor-pointer transition-all duration-200 rounded-xl shadow-sm ${
         isActive
-          ? 'bg-blue-50/80 border-l-2 border-l-blue-600'
+          ? 'bg-blue-50/80 border-l-4 border-l-blue-600 hover:shadow-md hover:-translate-y-0.5'
           : isSelected
-          ? 'bg-blue-50/50 border-l-2 border-l-blue-400'
+          ? 'bg-blue-50/50 border-l-4 border-l-blue-400 hover:shadow-md hover:-translate-y-0.5'
           : isNew
-          ? 'bg-blue-50/30 border-l-2 border-l-blue-500 hover:bg-japhub-gray-light'
-          : 'border-l-2 border-l-transparent hover:bg-japhub-gray-light'
+          ? 'bg-blue-50/30 border-l-4 border-l-blue-500 hover:bg-japhub-gray-light hover:shadow-md hover:-translate-y-0.5'
+          : 'border-l-4 border-l-transparent hover:bg-japhub-gray-light hover:shadow-md hover:-translate-y-0.5'
       }`}
       onClick={onClick}
     >

@@ -21,7 +21,7 @@ export const Login: React.FC = () => {
 
   return (
     <PageTransition>
-    <div className="min-h-screen bg-gradient-to-br from-japhub-gray-light via-white to-japhub-gray-light flex items-center justify-center p-4">
+    <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Card de Login Moderno */}
         <div className="card-elevated p-8 space-y-6 animate-fade-in">

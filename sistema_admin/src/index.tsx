@@ -10,9 +10,11 @@ const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement
 );
 
+// Basename: CRA só expõe REACT_APP_* no cliente; usar REACT_APP_BASE_PATH quando atrás do proxy
+const basename = (process.env.REACT_APP_BASE_PATH || process.env.PUBLIC_URL || '').replace(/\/$/, '');
 root.render(
   <React.StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={basename}>
       <App />
       <Toaster
         position="top-right"

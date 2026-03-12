@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { LoadingSpinner } from '../ui/LoadingSpinner';
+import { TransitionOverlay } from '../layout/TransitionOverlay';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -16,11 +16,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   const location = useLocation();
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <LoadingSpinner size="lg" text="Verificando autenticação..." />
-      </div>
-    );
+    return <TransitionOverlay />;
   }
 
   if (!isAuthenticated) {

@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../contexts/AuthContext'
-import { Sidebar } from '../components/dashboard/Sidebar'
 import { HeroSection } from '../components/dashboard/HeroSection'
 import { NavigationCards } from '../components/dashboard/NavigationCards'
 import { QuickStats } from '../components/dashboard/QuickStats'
 import { ErrorToast, useErrorToast } from '@japhub/shared'
-import { PageTransition, LoadingState, StatsCardSkeletonGrid } from '../components/ui'
+import { PageTransition, StatsCardSkeletonGrid } from '../components/ui'
+import { DashboardLayout } from '../components/layout/DashboardLayout'
 import { dashboardApi } from '../services/dashboardApi'
 
 export const MainDashboard: React.FC = () => {
@@ -31,17 +31,15 @@ export const MainDashboard: React.FC = () => {
   const loadDashboardData = async () => {
     try {
       setIsLoading(true)
-      const [statsData] = await Promise.all([
-        dashboardApi.getStats()
-      ])
-      
+      const statsData = await dashboardApi.getStats() as any
+      const overview = statsData?.overview ?? statsData
       setStats({
-        totalForms: statsData.totalForms || 0,
-        totalSubmissions: statsData.totalSubmissions || 0,
-        responsesToday: statsData.approvedToday || 0,
-        pendingReviews: statsData.pendingApprovals || 0,
-        approvedRecent: statsData.approvedToday || 0,
-        newToday: Math.floor(Math.random() * 10)
+        totalForms: Number(statsData.totalForms ?? overview?.totalForms ?? 0),
+        totalSubmissions: Number(statsData.totalSubmissions ?? overview?.totalSubmissions ?? 0),
+        responsesToday: Number(statsData.responsesToday ?? statsData.approvedToday ?? overview?.approvedSubmissions ?? 0),
+        pendingReviews: Number(statsData.pendingApprovals ?? overview?.pendingSubmissions ?? 0),
+        approvedRecent: Number(statsData.approvedToday ?? overview?.approvedSubmissions ?? 0),
+        newToday: Number(statsData.newToday ?? statsData.responsesToday ?? 0)
       })
     } catch (error) {
       showError(error as any)
@@ -52,14 +50,9 @@ export const MainDashboard: React.FC = () => {
 
   return (
     <PageTransition>
-    <div className="min-h-screen bg-japhub-gray-light">
-      <div className="flex">
-        <Sidebar user={user} />
-        <div className="flex-1 flex flex-col min-w-0">
-          <main className="flex-1 overflow-y-auto">
-            <div className="p-6 lg:p-8 xl:p-10">
-              <div className="max-w-7xl mx-auto space-y-8">
-                  {isLoading ? (
+      <DashboardLayout user={user} fullHeight>
+        <div className="space-y-8">
+          {isLoading ? (
                     <>
                       {/* Hero Section Skeleton */}
                       <div className="relative">
@@ -105,13 +98,9 @@ export const MainDashboard: React.FC = () => {
                 <NavigationCards stats={stats} />
                     </>
                   )}
-              </div>
-            </div>
-          </main>
         </div>
-      </div>
+      </DashboardLayout>
       <ErrorToast error={errorToast} onDismiss={dismissError} />
-    </div>
     </PageTransition>
   )
 }

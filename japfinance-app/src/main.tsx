@@ -5,8 +5,11 @@ import { Toaster } from 'react-hot-toast';
 import App from './App';
 import './styles/global.css';
 
+const basename = typeof import.meta.env?.BASE_URL === 'string' ? import.meta.env.BASE_URL.replace(/\/$/, '') : '';
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <BrowserRouter
+    basename={basename}
     future={{
       v7_startTransition: true,
       v7_relativeSplatPath: true,

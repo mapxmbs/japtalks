@@ -7,6 +7,7 @@ import { InboxItem } from '../components/inbox/InboxItem'
 import { SubmissionDetails } from '../components/inbox/SubmissionDetails'
 import { ApprovalModal, ApprovalModalMode } from '../components/inbox/ApprovalModal'
 import { LoadingSpinner, ErrorToast, useErrorToast, ApiError, ErrorType } from '@japhub/shared'
+import { DashboardLayout } from '../components/layout/DashboardLayout'
 import { FormSubmission } from '../types/form'
 import { dashboardApi } from '../services/dashboardApi'
 import { requiresApproval } from '../utils/approvalHelpers'
@@ -408,14 +409,17 @@ export const InboxPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#FAFAF9' }}>
-        <LoadingSpinner />
-      </div>
+      <DashboardLayout user={user} fullWidthContent>
+        <div className="min-h-screen flex items-center justify-center bg-japhub-gray-light">
+          <LoadingSpinner />
+        </div>
+      </DashboardLayout>
     )
   }
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#FAFAF9' }}>
+    <DashboardLayout user={user} fullWidthContent>
+      <div className="min-h-screen flex flex-col bg-japhub-gray-light">
       {/* ── Top Bar ──────────────────────────────────────── */}
       <header className="bg-white border-b border-gray-200/80 px-4 lg:px-6 flex-shrink-0">
         <div className="flex items-center justify-between h-14">
@@ -429,15 +433,15 @@ export const InboxPage: React.FC = () => {
             </button>
             <div className="h-5 w-px bg-gray-200" />
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center shadow-sm">
-                <Inbox className="w-3.5 h-3.5 text-white" />
+              <div className="w-10 h-10 rounded-xl bg-japhub-gray-dark flex items-center justify-center shadow-sm">
+                <Inbox className="w-5 h-5 text-white" strokeWidth={2} />
               </div>
               <div>
-                <h1 className="text-sm font-semibold text-japhub-black leading-tight">
+                <h1 className="text-sm font-bold text-japhub-black leading-tight tracking-tight">
                   {formId && selectedForm ? selectedForm.title : 'Caixa de Envios'}
                 </h1>
                 {formId && selectedForm && (
-                  <p className="text-[11px] text-gray-400 leading-tight">Visualizar formulário</p>
+                  <p className="text-[11px] text-japhub-gray-medium leading-tight">Visualizar formulário</p>
                 )}
               </div>
             </div>
@@ -671,7 +675,7 @@ export const InboxPage: React.FC = () => {
           ) : (
             <div className="flex-1 flex items-center justify-center">
               <div className="text-center px-8">
-                <div className="w-20 h-20 rounded-2xl bg-white border border-gray-200 flex items-center justify-center mx-auto mb-5 shadow-sm">
+                <div className="w-20 h-20 rounded-2xl bg-white border border-gray-200 shadow-sm flex items-center justify-center mx-auto mb-5 transition-all duration-200 hover:shadow-md">
                   <Eye className="w-8 h-8 text-gray-300" />
                 </div>
                 <h3 className="text-base font-semibold text-japhub-gray-dark mb-2">
@@ -701,7 +705,8 @@ export const InboxPage: React.FC = () => {
         onClose={() => !isApproving && setApprovalModal(null)}
         isLoading={isApproving}
       />
-    </div>
+      </div>
+    </DashboardLayout>
   )
 }
 

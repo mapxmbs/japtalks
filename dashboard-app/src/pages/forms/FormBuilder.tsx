@@ -4,11 +4,14 @@ import { FormBuilder as FormBuilderComponent } from '../../components/forms/Form
 import { Form } from '../../types/form';
 import { LoadingSpinner } from '@japhub/shared';
 import { formService } from '../../services/formService';
+import { useAuth } from '../../contexts/AuthContext';
+import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import toast from 'react-hot-toast';
 
 export const FormBuilder: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [form, setForm] = useState<Form | null>(null);
   const [loading, setLoading] = useState(false);
@@ -66,38 +69,44 @@ export const FormBuilder: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center">
-        <LoadingSpinner />
-      </div>
+      <DashboardLayout user={user} fullWidthContent>
+        <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center">
+          <LoadingSpinner />
+        </div>
+      </DashboardLayout>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-xl font-semibold text-red-600 mb-2">Erro ao carregar formulário</h2>
-          <p className="text-japhub-gray-medium mb-4">{error}</p>
-          <button
-            onClick={() => navigate('/forms/manage')}
-            className="px-4 py-2 bg-japhub-gray-dark text-white rounded hover:bg-black"
-          >
-            Voltar para Lista
-          </button>
+      <DashboardLayout user={user} fullWidthContent>
+        <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center">
+          <div className="text-center">
+            <h2 className="text-xl font-semibold text-red-600 mb-2">Erro ao carregar formulário</h2>
+            <p className="text-japhub-gray-medium mb-4">{error}</p>
+            <button
+              onClick={() => navigate('/forms/manage')}
+              className="px-4 py-2 bg-japhub-gray-dark text-white rounded-xl hover:bg-japhub-black"
+            >
+              Voltar para Lista
+            </button>
+          </div>
         </div>
-      </div>
+      </DashboardLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-japhub-gray-light">
-      <FormBuilderComponent 
-        initialForm={form || undefined}
-        onSave={handleSave}
-        onBack={handleBack}
-        initialTab={initialTab as any}
-      />
-    </div>
+    <DashboardLayout user={user} fullWidthContent>
+      <div className="min-h-screen bg-japhub-gray-light">
+        <FormBuilderComponent 
+          initialForm={form || undefined}
+          onSave={handleSave}
+          onBack={handleBack}
+          initialTab={initialTab as any}
+        />
+      </div>
+    </DashboardLayout>
   );
 };
 

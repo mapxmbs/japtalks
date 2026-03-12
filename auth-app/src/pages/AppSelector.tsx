@@ -1,11 +1,37 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Settings, BarChart3, FileText, LogOut, Loader2, CreditCard } from 'lucide-react'
+import { Settings, BarChart3, FileText, CreditCard, Lock } from 'lucide-react'
 import axios from 'axios'
 import toast from 'react-hot-toast'
-import confetti from 'canvas-confetti'
 import { APP_CONFIG, apiUrl } from '@japhub/shared'
 import { icons } from '../config/icons'
+import { Sidebar } from '../components/layout/Sidebar'
+import { PerfilModal } from '../components/modals/PerfilModal'
+import { FeedbackModal } from '../components/modals/FeedbackModal'
+import { SobreModal } from '../components/modals/SobreModal'
+import { SuporteModal } from '../components/modals/SuporteModal'
+
+const RECENT_ACTIVITY_KEY = 'japhub_recent_activity'
+const MAX_RECENT = 10
+
+function getRecentActivity(): Array<{ label: string; date: string }> {
+  try {
+    const raw = localStorage.getItem(RECENT_ACTIVITY_KEY)
+    if (!raw) return []
+    const arr = JSON.parse(raw)
+    return Array.isArray(arr) ? arr.slice(0, MAX_RECENT) : []
+  } catch {
+    return []
+  }
+}
+
+function pushRecentActivity(label: string) {
+  try {
+    const list = getRecentActivity()
+    const next = [{ label, date: new Date().toLocaleString('pt-BR') }, ...list.filter((i) => i.label !== label)].slice(0, MAX_RECENT)
+    localStorage.setItem(RECENT_ACTIVITY_KEY, JSON.stringify(next))
+  } catch {}
+}
 
 interface AppAccess {
   frontend: boolean
@@ -22,7 +48,7 @@ const APP_NAMES: Record<string, string> = {
   japfinance: 'JAPFinance'
 }
 
-/** Card de módulo — ícone em container visível (bg-gray-100, ícone gray-800) */
+/** Card de módulo — ícone em container visível (bg-gray-100, ícone gray-800), sem textura */
 const AppCard: React.FC<{
   icon: React.ReactNode
   title: string
@@ -32,26 +58,54 @@ const AppCard: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className="w-full flex flex-col items-center text-center p-7 rounded-2xl bg-white border border-gray-200 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-200"
+    className="w-full flex flex-col items-center text-center p-5 rounded-2xl bg-white border border-gray-200 shadow-sm hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300 cursor-pointer focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2"
   >
-    <div className="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center mb-4 shrink-0">
-      {icon}
+    <div className="w-full flex flex-col items-center">
+      <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center mb-3 shrink-0">
+        {icon}
+      </div>
+      <h3 className="text-sm font-semibold text-japhub-black mb-0.5 leading-tight">
+        {title}
+      </h3>
+      <p className="text-xs text-japhub-gray-medium leading-snug line-clamp-2">
+        {description}
+      </p>
     </div>
-    <h3 className="text-base font-semibold text-japhub-black mb-1">
-      {title}
-    </h3>
-    <p className="text-sm text-japhub-gray-medium">
-      {description}
-    </p>
   </button>
+)
+
+/** Card de módulo em breve — cadeado, sem clique, sem textura */
+const LockedModuleCard: React.FC<{ title: string }> = ({ title }) => (
+  <div
+    className="w-full flex flex-col items-center text-center p-5 rounded-2xl bg-white border border-gray-200 shadow-sm opacity-90 cursor-not-allowed"
+    aria-disabled
+  >
+    <div className="w-full flex flex-col items-center">
+      <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center mb-3 shrink-0">
+        <Lock className="w-5 h-5 text-japhub-gray-medium" />
+      </div>
+      <h3 className="text-sm font-semibold text-japhub-black mb-0.5 leading-tight">
+        {title}
+      </h3>
+      <p className="text-xs text-japhub-gray-medium">
+        Em breve
+      </p>
+    </div>
+  </div>
 )
 
 export const AppSelector: React.FC = () => {
   const [access, setAccess] = useState<AppAccess | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [isRedirecting, setIsRedirecting] = useState(false)
   const [user, setUser] = useState<any>(null)
   const [fromApp, setFromApp] = useState<string | null>(null)
   const [showBreadcrumb, setShowBreadcrumb] = useState(true)
+  const [modalPerfil, setModalPerfil] = useState(false)
+  const [modalFeedback, setModalFeedback] = useState(false)
+  const [modalSobre, setModalSobre] = useState(false)
+  const [modalSuporte, setModalSuporte] = useState(false)
+  const [recentActivity, setRecentActivity] = useState<Array<{ label: string; date: string }>>([])
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -101,41 +155,9 @@ export const AppSelector: React.FC = () => {
     loadUserAndAccess()
   }, [navigate])
 
-  // Função para obter saudação baseada na hora do dia
-  const getGreeting = () => {
-    const hour = new Date().getHours()
-    if (hour >= 5 && hour < 12) return 'Bom dia'
-    if (hour >= 12 && hour < 18) return 'Boa tarde'
-    return 'Boa noite'
-  }
-
-  const handleAppClick = (app: 'frontend' | 'dashboard' | 'submission' | 'japfinance', event: React.MouseEvent<HTMLButtonElement>) => {
-    // Cores do confetti baseadas no app
-    const colors = {
-      frontend: ['#3E3F40', '#827F7F', '#000000'],
-      dashboard: ['#2563EB', '#1E40AF', '#3B82F6'],
-      submission: ['#059669', '#065F46', '#10B981'],
-      japfinance: ['#C00074', '#8E3B72', '#099268']
-    }
-    
-    // Capturar a posição do card clicado
-    const rect = event.currentTarget.getBoundingClientRect()
-    const x = (rect.left + rect.width / 2) / window.innerWidth
-    const y = (rect.top + rect.height / 2) / window.innerHeight
-    
-    // Confetti sutil e elegante a partir do card clicado
-    confetti({
-      particleCount: 50,
-      spread: 70,
-      origin: { x, y },
-      colors: colors[app],
-      ticks: 200,
-      gravity: 1,
-      decay: 0.94,
-      startVelocity: 30
-    })
-    
-    // Passar token, refresh token e user via URL
+  const handleAppClick = (app: 'frontend' | 'dashboard' | 'submission' | 'japfinance', _event: React.MouseEvent<HTMLButtonElement>) => {
+    pushRecentActivity(APP_NAMES[app] || app)
+    // Passar token, refresh token e user via URL (payload em base64 evita quebra com & no JSON do user)
     const token = localStorage.getItem('japhub_token')
     const refreshToken = localStorage.getItem('japhub_refresh_token')
     const userStr = localStorage.getItem('japhub_user')
@@ -146,29 +168,45 @@ export const AppSelector: React.FC = () => {
       return
     }
     
-    const params = new URLSearchParams({
-      token: token,
-      user: userStr
+    const payload = JSON.stringify({
+      token,
+      user: userStr,
+      ...(refreshToken ? { refreshToken } : {})
     })
+    const authParam = typeof btoa !== 'undefined'
+      ? btoa(unescape(encodeURIComponent(payload)))
+      : encodeURIComponent(payload)
     
-    // Adicionar refresh token se existir
-    if (refreshToken) {
-      params.set('refreshToken', refreshToken)
-    }
-    
-    // Mapeamento de URLs dos apps
-    const appUrls: Record<string, string> = {
-      frontend: APP_CONFIG.FRONTEND_URL,
-      dashboard: APP_CONFIG.DASHBOARD_URL,
-      submission: APP_CONFIG.SUBMISSION_URL,
-      japfinance: APP_CONFIG.JAPFINANCE_URL,
-    }
-    
-    // Aguardar animação do confetti e redirecionar
-    setTimeout(() => {
-      const finalUrl = `${appUrls[app]}?auth=${encodeURIComponent(params.toString())}`
-      window.location.href = finalUrl
-    }, 300)
+    // Em desenvolvimento (localhost), usar sempre URLs completas por porta para os cards funcionarem sem proxy
+    const isLocal = typeof window !== 'undefined' && /localhost|127\.0\.0\.1|^http:\/\/192\./.test(window.location.origin)
+    const base = isLocal ? 'http://localhost' : ''
+    // Modo unificado quando estiver na porta do proxy (5175): manter mesma origem para /dashboard/, /submission/, etc.
+    const isUnified = typeof window !== 'undefined' && window.location.port === '5175'
+    const appUrls: Record<string, string> = isUnified
+      ? {
+          frontend: '/admin/',
+          dashboard: '/dashboard/',
+          submission: '/submission/',
+          japfinance: '/japfinance/',
+        }
+      : {
+          frontend: (isLocal ? `${base}:3000` : APP_CONFIG.FRONTEND_URL) || 'http://localhost:3000',
+          dashboard: (isLocal ? `${base}:5173` : APP_CONFIG.DASHBOARD_URL) || 'http://localhost:5173',
+          submission: (isLocal ? `${base}:5174` : APP_CONFIG.SUBMISSION_URL) || 'http://localhost:5174',
+          japfinance: (isLocal ? `${base}:5176` : APP_CONFIG.JAPFINANCE_URL) || 'http://localhost:5176',
+        }
+
+    const finalUrl = isUnified
+      ? `${window.location.origin}${appUrls[app]}?auth=${encodeURIComponent(authParam)}`
+      : `${appUrls[app].replace(/\/$/, '')}?auth=${encodeURIComponent(authParam)}`
+
+    // Mostrar tela de transição (cubinho) antes do redirect
+    setIsRedirecting(true)
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        window.location.href = finalUrl
+      }, 150)
+    })
   }
 
   const handleLogout = () => {
@@ -178,15 +216,25 @@ export const AppSelector: React.FC = () => {
     toast.success('Logout realizado com sucesso')
   }
 
-  if (isLoading) {
+  if (isLoading || isRedirecting) {
     return (
       <div className="min-h-screen flex items-center justify-center font-sans antialiased bg-japhub-gray-light">
         <div className="text-center">
-          <Loader2 className="w-12 h-12 animate-spin text-japhub-gray-dark mx-auto mb-4" />
-          <p className="text-japhub-gray-medium font-medium">Carregando aplicativos...</p>
+          <img
+            src={icons.logoJaphub}
+            alt=""
+            className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin"
+            aria-hidden
+          />
+          <p className="text-japhub-gray-dark text-sm font-medium">Carregando</p>
         </div>
       </div>
     )
+  }
+
+  const openPerfil = () => {
+    setRecentActivity(getRecentActivity())
+    setModalPerfil(true)
   }
 
   const hasAnyAccess = !!access && (
@@ -197,65 +245,62 @@ export const AppSelector: React.FC = () => {
   )
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden font-sans antialiased bg-japhub-gray-light">
-      {/* Header único — bloco cinza escuro ampliado: saudação à esquerda, só botão Sair à direita */}
-      <header
-        className="flex-shrink-0 relative min-h-[180px] flex items-start justify-between gap-6"
-        style={{ backgroundColor: '#3E3F40' }}
-      >
-        {/* Textura Japurabilidade */}
-        <div
-          className="absolute inset-0 pointer-events-none"
+    <div className="flex h-screen overflow-hidden font-sans antialiased" style={{ backgroundColor: '#F0EFEE' }}>
+      <Sidebar
+        user={user}
+        onLogout={handleLogout}
+        onPerfil={openPerfil}
+        onFeedback={() => setModalFeedback(true)}
+        onSobre={() => setModalSobre(true)}
+        onSuporte={() => setModalSuporte(true)}
+      />
+      <PerfilModal
+        isOpen={modalPerfil}
+        onClose={() => setModalPerfil(false)}
+        user={user}
+        recentActivity={recentActivity}
+      />
+      <FeedbackModal
+        isOpen={modalFeedback}
+        onClose={() => setModalFeedback(false)}
+        userName={user?.name}
+        userEmail={user?.email}
+      />
+      <SobreModal isOpen={modalSobre} onClose={() => setModalSobre(false)} />
+      <SuporteModal
+        isOpen={modalSuporte}
+        onClose={() => setModalSuporte(false)}
+        userName={user?.name}
+        userEmail={user?.email}
+      />
+      <div className="flex-1 flex flex-col min-w-0 min-h-0">
+        {/* Faixa cinza com textura Japurabilidade */}
+        <header
+          className="flex-shrink-0 relative min-h-[56px]"
+          style={{ backgroundColor: '#3E3F40' }}
           aria-hidden
-          style={{
-            backgroundImage: `url(${icons.circuloJapurabilidade})`,
-            backgroundRepeat: 'repeat',
-            backgroundSize: '420px',
-            opacity: 0.08,
-          }}
-        />
-        <div className="relative z-10 flex-1 max-w-6xl mx-auto px-6 sm:px-8 flex items-start justify-between gap-6 w-full">
-          {/* Esquerda: saudação mais pra cima e mais pra esquerda */}
-          <div className="pt-6 sm:pt-8 pb-8 text-left">
-            <p className="text-[10px] font-semibold text-white/70 uppercase tracking-widest mb-2">
-              Plataforma JAPHub
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight mb-2">
-              {getGreeting()}, {user?.name?.split(' ')[0] || 'Usuário'}
-            </h2>
-            <p className="text-sm text-white/80">
-              Selecione um módulo para continuar
-            </p>
-          </div>
-          {/* Direita: somente ícone/botão Sair */}
-          <div className="pt-6 sm:pt-8 flex-shrink-0">
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="flex items-center justify-center w-11 h-11 rounded-xl border border-white/30 text-white hover:bg-white/10 transition-colors"
-              aria-label="Sair"
-              title="Sair"
-            >
-              <LogOut className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main — seção de módulos */}
-      <main className="flex-1 overflow-y-auto">
-        {/* Seção dos módulos — fundo cinza leve */}
-        <div className="bg-japhub-gray-light">
-          <div className="max-w-6xl mx-auto w-full px-6 sm:px-8 py-10">
-            <h3 className="text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-widest mb-6">
+        >
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              backgroundImage: `url(${icons.circuloJapurabilidade})`,
+              backgroundRepeat: 'repeat',
+              backgroundSize: '420px',
+              opacity: 0.08,
+            }}
+          />
+        </header>
+        <main className="flex-1 min-h-0 overflow-y-auto" style={{ backgroundColor: '#F0EFEE' }}>
+          <div className="w-full px-6 sm:px-8 py-8">
+            <h3 className="text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-widest mb-5">
               Seus módulos
             </h3>
 
-            {/* Grid de módulos */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+              {/* Admin do Sistema em primeiro */}
               {access?.frontend && (
                 <AppCard
-                  icon={<Settings className="w-6 h-6 text-gray-800" />}
+                  icon={<Settings className="w-5 h-5 text-gray-800" />}
                   title="Admin do Sistema"
                   description="Usuários, permissões e configurações do sistema"
                   onClick={(e) => handleAppClick('frontend', e)}
@@ -263,7 +308,7 @@ export const AppSelector: React.FC = () => {
               )}
               {access?.dashboard && (
                 <AppCard
-                  icon={<BarChart3 className="w-6 h-6 text-gray-800" />}
+                  icon={<BarChart3 className="w-5 h-5 text-gray-800" />}
                   title="JAPForm Interno"
                   description="Criar, gerenciar e aprovar formulários"
                   onClick={(e) => handleAppClick('dashboard', e)}
@@ -271,7 +316,7 @@ export const AppSelector: React.FC = () => {
               )}
               {access?.japfinance && (
                 <AppCard
-                  icon={<CreditCard className="w-6 h-6 text-gray-800" />}
+                  icon={<CreditCard className="w-5 h-5 text-gray-800" />}
                   title="JAPFinance"
                   description="Contas a pagar, compliance e dashboard financeiro"
                   onClick={(e) => handleAppClick('japfinance', e)}
@@ -279,47 +324,57 @@ export const AppSelector: React.FC = () => {
               )}
               {access?.submission && (
                 <AppCard
-                  icon={<FileText className="w-6 h-6 text-gray-800" />}
+                  icon={<FileText className="w-5 h-5 text-gray-800" />}
                   title="JAPForm"
                   description="Preencher e enviar formulários"
                   onClick={(e) => handleAppClick('submission', e)}
                 />
               )}
+              {!access?.frontend && (
+                <LockedModuleCard title="Admin do Sistema" />
+              )}
+              {!access?.dashboard && (
+                <LockedModuleCard title="JAPForm Interno" />
+              )}
+              {!access?.japfinance && (
+                <LockedModuleCard title="JAPFinance" />
+              )}
+              {['JAPLog', 'JAPLicit', 'JAPContabilidade', 'JAPFiscal', 'JAPDP', 'JAPRH', 'JAPMarketing', 'JAPInfra', 'JAPCompras', 'JAPTI'].map((name) => (
+                <LockedModuleCard key={name} title={name} />
+              ))}
             </div>
 
-          {/* Sem acesso */}
-          {access && !hasAnyAccess && (
-            <section className="mt-10 rounded-2xl bg-white border border-gray-200 shadow-sm p-8 text-center">
-              <div className="w-16 h-16 rounded-2xl mx-auto mb-5 flex items-center justify-center bg-japhub-gray-light border border-gray-200">
-                <Settings className="w-8 h-8 text-japhub-gray-medium" />
-              </div>
-              <h2 className="text-xl font-bold text-japhub-black mb-2">
-                Sem acesso aos módulos
-              </h2>
-              <p className="text-sm text-japhub-gray-medium mb-6 max-w-sm mx-auto">
-                Entre em contato com o administrador para solicitar acesso.
-              </p>
-              <a
-                href="mailto:admin@japura.com.br"
-                className="inline-flex px-6 py-3 rounded-xl text-sm font-semibold bg-japhub-gray-dark text-japhub-white hover:bg-japhub-black transition-colors shadow-sm"
-              >
-                Solicitar acesso
-              </a>
-            </section>
-          )}
+            {access && !hasAnyAccess && (
+              <section className="mt-10 rounded-2xl bg-white border border-gray-200 shadow-sm p-8 text-center">
+                <div className="w-16 h-16 rounded-2xl mx-auto mb-5 flex items-center justify-center bg-japhub-gray-light border border-gray-200">
+                  <Settings className="w-8 h-8 text-japhub-gray-medium" />
+                </div>
+                <h2 className="text-xl font-bold text-japhub-black mb-2">
+                  Sem acesso aos módulos
+                </h2>
+                <p className="text-sm text-japhub-gray-medium mb-6 max-w-sm mx-auto">
+                  Entre em contato com o administrador para solicitar acesso.
+                </p>
+                <a
+                  href="mailto:admin@japura.com.br"
+                  className="inline-flex px-6 py-3 rounded-xl text-sm font-semibold bg-japhub-gray-dark text-japhub-white hover:bg-japhub-black transition-colors shadow-sm"
+                >
+                  Solicitar acesso
+                </a>
+              </section>
+            )}
           </div>
-        </div>
-      </main>
+        </main>
 
-      {/* Footer — sempre no final da tela */}
-      <footer className="flex-shrink-0 py-6 flex justify-center bg-[#E0DFDE] border-t border-gray-200">
-        <img
-          src={icons.arosPlus1975}
-          alt=""
-          className="h-8 w-auto object-contain opacity-70"
-          aria-hidden
-        />
-      </footer>
+        <footer className="flex-shrink-0 py-6 flex justify-center border-t border-gray-200/60" style={{ backgroundColor: '#F0EFEE' }}>
+          <img
+            src={icons.arosPlus1975}
+            alt=""
+            className="h-8 w-auto object-contain opacity-70"
+            aria-hidden
+          />
+        </footer>
+      </div>
     </div>
   )
 }

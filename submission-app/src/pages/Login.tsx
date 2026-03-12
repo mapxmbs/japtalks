@@ -47,7 +47,7 @@ export const Login: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-neutral-50 via-white to-neutral-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Card de Login Moderno */}
         <div className="card-elevated p-8 space-y-6 animate-fade-in">

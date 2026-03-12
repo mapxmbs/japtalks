@@ -112,10 +112,10 @@ export const Login: React.FC = () => {
         </div>
       </div>
 
-      {/* Painel direito — login (fundo branco) */}
+      {/* Painel direito — login (fundo cinza clarinho #F0EFEE) */}
       <div
-        className="w-full lg:w-[50%] xl:w-[45%] flex flex-col items-center justify-center min-h-screen px-8 py-10 sm:px-12 sm:py-12 relative"
-        style={{ backgroundColor: '#ffffff' }}
+        className="w-full lg:w-[50%] xl:w-[45%] flex flex-col items-center justify-center min-h-screen px-8 py-10 sm:px-12 sm:py-12 relative bg-japhub-gray-light"
+        style={{ backgroundColor: '#F0EFEE' }}
       >
         <div className="w-full max-w-[440px] relative z-10">
           {/* Ícone JAP 1973 + formulário (sem JAPHUB/cubinho) */}

@@ -1,0 +1,21 @@
+/**
+ * JAPHub UI - Base styles (optional import for apps)
+ * Design tokens are applied via Tailwind; this file provides CSS variables if needed.
+ */
+:root {
+  --japhub-black: #000000;
+  --japhub-gray-dark: #3E3F40;
+  --japhub-gray-medium: #827F7F;
+  --japhub-gray-light: #F0EFEE;
+  --japhub-white: #FFFFFF;
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 300ms;
+  --motion-page: 250ms;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-full: 999px;
+}

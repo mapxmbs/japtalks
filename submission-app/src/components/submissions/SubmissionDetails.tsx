@@ -34,6 +34,7 @@ interface SubmissionDetailsProps {
   onResubmit?: (submission: FormSubmission) => void
   onCancel?: (submission: FormSubmission) => void
   onDownload?: (submission: FormSubmission) => void
+  isDownloadingPdf?: boolean
   formFields?: Array<{
     id: string
     type: FormFieldType
@@ -53,6 +54,7 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
   onResubmit,
   onCancel,
   onDownload,
+  isDownloadingPdf = false,
   formFields = [],
   className = '',
   variant = 'modal'
@@ -76,7 +78,7 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
       case 'rejected':
         return <XCircle className="w-5 h-5 text-red-500" />
       case 'pending':
-        return <Clock className="w-5 h-5 text-yellow-500" />
+        return <Clock className="w-5 h-5 text-japhub-gray-dark" />
       default:
         return <FileText className="w-5 h-5 text-gray-500" />
     }
@@ -157,21 +159,21 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
 
   const renderDetailsTab = () => (
     <div className="space-y-6">
-      {/* Informações básicas */}
-      <Card className="p-6">
-        <h3 className="text-lg font-medium text-gray-900 mb-4">Informações da Submissão</h3>
+      {/* Informações básicas — fundo cinza para contraste com o branco do modal */}
+      <Card background="gray" className="p-6 border border-gray-200">
+        <h3 className="text-lg font-medium text-japhub-black mb-4">Informações da Submissão</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-4">
             <div>
-              <label className="text-sm font-medium text-gray-500">ID da Submissão</label>
-              <p className="text-sm text-gray-900 font-mono">{submission.id}</p>
+              <label className="text-sm font-medium text-japhub-gray-medium">ID da Submissão</label>
+              <p className="text-sm text-japhub-black font-mono">{submission.id}</p>
             </div>
             <div>
-              <label className="text-sm font-medium text-gray-500">Formulário</label>
-              <p className="text-sm text-gray-900">{submission.form?.title ?? `Formulário ${submission.formId}`}</p>
+              <label className="text-sm font-medium text-japhub-gray-medium">Formulário</label>
+              <p className="text-sm text-japhub-black">{submission.form?.title ?? `Formulário ${submission.formId}`}</p>
             </div>
             <div>
-              <label className="text-sm font-medium text-gray-500">Status</label>
+              <label className="text-sm font-medium text-japhub-gray-medium">Status</label>
               <div className="mt-1">
                 <SubmissionStatusWithInfo
                   status={submission.status}
@@ -188,23 +190,23 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
           
           <div className="space-y-4">
             <div>
-              <label className="text-sm font-medium text-gray-500">Data de Envio</label>
-              <p className="text-sm text-gray-900">{formatDate(submission.createdAt)}</p>
+              <label className="text-sm font-medium text-japhub-gray-medium">Data de Envio</label>
+              <p className="text-sm text-japhub-black">{formatDate(submission.createdAt)}</p>
             </div>
             <div>
-              <label className="text-sm font-medium text-gray-500">Última Atualização</label>
-              <p className="text-sm text-gray-900">{formatDate(submission.updatedAt)}</p>
+              <label className="text-sm font-medium text-japhub-gray-medium">Última Atualização</label>
+              <p className="text-sm text-japhub-black">{formatDate(submission.updatedAt)}</p>
             </div>
             <div>
-              <label className="text-sm font-medium text-gray-500">Submetido por</label>
-              <p className="text-sm text-gray-900">{submission.submitter?.name ?? '—'}</p>
-              <p className="text-xs text-gray-500">{submission.submitter?.email ?? '—'}</p>
+              <label className="text-sm font-medium text-japhub-gray-medium">Submetido por</label>
+              <p className="text-sm text-japhub-black">{submission.submitter?.name ?? '—'}</p>
+              <p className="text-xs text-japhub-gray-medium">{submission.submitter?.email ?? '—'}</p>
             </div>
           </div>
         </div>
       </Card>
 
-      {/* Aprovação/Rejeição */}
+      {/* Aprovação/Rejeição — bloco branco para intercalar */}
       {(submission.status === 'approved' || submission.status === 'rejected') && (
         <Card className="p-6">
           <h3 className="text-lg font-medium text-gray-900 mb-4">
@@ -242,8 +244,8 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
   )
 
   const renderResponsesTab = () => (
-    <Card className="p-6">
-      <h3 className="text-lg font-medium text-gray-900 mb-4">Respostas do Formulário</h3>
+    <Card background="gray" className="p-6 border border-gray-200">
+      <h3 className="text-lg font-medium text-japhub-black mb-4">Respostas do Formulário</h3>
       <SubmissionResponses
         responses={submission.submissionData}
         formFields={formFields}
@@ -253,8 +255,8 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
   )
 
   const renderHistoryTab = () => (
-    <Card className="p-6">
-      <h3 className="text-lg font-medium text-gray-900 mb-4">Histórico de Alterações</h3>
+    <Card background="gray" className="p-6 border border-gray-200">
+      <h3 className="text-lg font-medium text-japhub-black mb-4">Histórico de Alterações</h3>
       <div className="space-y-4">
         {/* Criação */}
         <div className="flex items-start space-x-3">
@@ -275,8 +277,8 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
         {submission.updatedAt !== submission.createdAt && (
           <div className="flex items-start space-x-3">
             <div className="flex-shrink-0">
-              <div className="w-8 h-8 bg-yellow-100 rounded-full flex items-center justify-center">
-                <Clock className="w-4 h-4 text-yellow-600" />
+              <div className="w-8 h-8 bg-japhub-gray-light rounded-full flex items-center justify-center">
+                <Clock className="w-4 h-4 text-japhub-gray-dark" />
               </div>
             </div>
             <div className="flex-1 min-w-0">
@@ -350,10 +352,11 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
           <Button
             variant="outline"
             onClick={() => onDownload(submission)}
-            className="flex items-center justify-center space-x-2 w-full sm:w-auto"
+            disabled={isDownloadingPdf}
+            className="flex items-center justify-center space-x-2 w-full sm:w-auto disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <Download className="w-4 h-4" />
-            <span>Download PDF</span>
+            <span>{isDownloadingPdf ? 'Gerando PDF…' : 'Download PDF'}</span>
           </Button>
         )}
       </div>
@@ -375,7 +378,7 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
 
   if (variant === 'page') {
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-japhub-gray-light">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="mb-6">
             <Button

@@ -4,6 +4,23 @@ import { formatCPF, formatCNPJ, formatPhone, formatCEP } from '../../utils/valid
 import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation } from 'lucide-react'
 import { fileUploadService, UploadedFile } from '../../services/fileUploadService'
 import toast from 'react-hot-toast'
+import { SearchableSelect } from './SearchableSelect'
+
+/** Detecta se o campo é do tipo Sim/Não (não deve usar dropdown de pesquisa) */
+function isYesNoField(field: FormFieldInterface): boolean {
+  const opts = field.options || []
+  return (
+    opts.length === 2 &&
+    opts.some((o) => /^sim$/i.test(String(o).trim())) &&
+    opts.some((o) => /^n[aã]o$/i.test(String(o).trim()))
+  )
+}
+
+/** Deve exibir como pesquisa com dropdown? (padrão sim, exceto Sim/Não e se desligado no dashboard) */
+function shouldUseSearchDropdown(field: FormFieldInterface): boolean {
+  if (isYesNoField(field)) return false
+  return field.properties?.useSearchDropdown !== false
+}
 
 interface FormFieldProps {
   field: FormFieldInterface
@@ -230,6 +247,21 @@ export const FormField: React.FC<FormFieldProps> = ({
         )
 
       case 'select':
+        if (shouldUseSearchDropdown(field) && (field.options?.length ?? 0) > 0) {
+          return (
+            <SearchableSelect
+              id={field.id}
+              options={field.options || []}
+              value={value ?? ''}
+              onChange={(v) => {
+                onChange(v)
+                if (onValidate) onValidate(field.id, v)
+              }}
+              placeholder={field.placeholder || 'Selecione uma opção'}
+              required={field.required}
+            />
+          )
+        }
         return (
           <select
             id={field.id}
@@ -249,6 +281,21 @@ export const FormField: React.FC<FormFieldProps> = ({
         )
 
       case 'radio':
+        if (shouldUseSearchDropdown(field) && (field.options?.length ?? 0) > 0) {
+          return (
+            <SearchableSelect
+              id={field.id}
+              options={field.options || []}
+              value={value ?? ''}
+              onChange={(v) => {
+                onChange(v)
+                if (onValidate) onValidate(field.id, v)
+              }}
+              placeholder={field.placeholder || 'Pesquisar e selecionar...'}
+              required={field.required}
+            />
+          )
+        }
         return (
           <div className="space-y-3">
             {field.options?.map((option, index) => {
@@ -289,6 +336,23 @@ export const FormField: React.FC<FormFieldProps> = ({
         )
 
       case 'checkbox':
+        if (shouldUseSearchDropdown(field) && (field.options?.length ?? 0) > 0) {
+          return (
+            <SearchableSelect
+              id={field.id}
+              options={field.options || []}
+              value={Array.isArray(value) ? value : []}
+              onChange={(v) => {
+                const arr = Array.isArray(v) ? v : [v]
+                onChange(arr)
+                if (onValidate) onValidate(field.id, arr)
+              }}
+              multiple
+              placeholder={field.placeholder || 'Pesquisar e selecionar...'}
+              required={field.required}
+            />
+          )
+        }
         return (
           <div className="space-y-2">
             {field.options?.map((option, index) => {

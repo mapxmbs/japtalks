@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { Settings, BarChart3, FileText, LogOut, Loader2, CreditCard } from 'lucide-react'
 import axios from 'axios'
 import toast from 'react-hot-toast'
-import confetti from 'canvas-confetti'
 import { APP_CONFIG, apiUrl } from '@japhub/shared'
 import { icons } from '../config/icons'
 
@@ -110,31 +109,6 @@ export const AppSelector: React.FC = () => {
   }
 
   const handleAppClick = (app: 'frontend' | 'dashboard' | 'submission' | 'japfinance', event: React.MouseEvent<HTMLButtonElement>) => {
-    // Cores do confetti baseadas no app
-    const colors = {
-      frontend: ['#3E3F40', '#827F7F', '#000000'],
-      dashboard: ['#2563EB', '#1E40AF', '#3B82F6'],
-      submission: ['#059669', '#065F46', '#10B981'],
-      japfinance: ['#C00074', '#8E3B72', '#099268']
-    }
-    
-    // Capturar a posição do card clicado
-    const rect = event.currentTarget.getBoundingClientRect()
-    const x = (rect.left + rect.width / 2) / window.innerWidth
-    const y = (rect.top + rect.height / 2) / window.innerHeight
-    
-    // Confetti sutil e elegante a partir do card clicado
-    confetti({
-      particleCount: 50,
-      spread: 70,
-      origin: { x, y },
-      colors: colors[app],
-      ticks: 200,
-      gravity: 1,
-      decay: 0.94,
-      startVelocity: 30
-    })
-    
     // Passar token, refresh token e user via URL
     const token = localStorage.getItem('japhub_token')
     const refreshToken = localStorage.getItem('japhub_refresh_token')
@@ -163,12 +137,9 @@ export const AppSelector: React.FC = () => {
       submission: APP_CONFIG.SUBMISSION_URL,
       japfinance: APP_CONFIG.JAPFINANCE_URL,
     }
-    
-    // Aguardar animação do confetti e redirecionar
-    setTimeout(() => {
-      const finalUrl = `${appUrls[app]}?auth=${encodeURIComponent(params.toString())}`
-      window.location.href = finalUrl
-    }, 300)
+
+    const finalUrl = `${appUrls[app]}?auth=${encodeURIComponent(params.toString())}`
+    window.location.href = finalUrl
   }
 
   const handleLogout = () => {

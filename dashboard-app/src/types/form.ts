@@ -70,6 +70,8 @@ export interface FormField {
     sortAlphabetically?: boolean;
     minSelections?: number;
     maxSelections?: number;
+    /** Exibir como campo de pesquisa com dropdown em vez de lista estática (padrão: true, exceto Sim/Não) */
+    useSearchDropdown?: boolean;
     // Geolocation specific
     autoCapture?: boolean;
     allowManualInput?: boolean;

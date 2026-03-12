@@ -51,10 +51,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 }) => {
   return (
     <motion.div 
-      className={`relative overflow-hidden bg-gradient-to-br from-white via-japhub-gray-light/30 to-white rounded-3xl shadow-xl border border-gray-200/50 p-16 text-center ${className}`}
-      style={{
-        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
-      }}
+      className={`relative overflow-hidden bg-gradient-to-br from-white via-japhub-gray-light/30 to-white rounded-2xl border border-gray-200 shadow-sm p-16 text-center transition-all duration-300 hover:shadow-lg hover:-translate-y-1 ${className}`}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}

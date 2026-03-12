@@ -36,8 +36,8 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(MOCK_USER)
-  const [isLoading, setIsLoading] = useState(false)
+  const [user, setUser] = useState<User | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
   const location = useLocation()
   const pathnameRef = useRef(location.pathname)
   pathnameRef.current = location.pathname
@@ -96,12 +96,34 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const authParam = urlParams.get('auth')
         
         if (authParam) {
-          // Decodificar parâmetros de autenticação
-          const authData = new URLSearchParams(decodeURIComponent(authParam))
-          const urlToken = authData.get('token')
-          const urlUser = authData.get('user')
-          const urlRefreshToken = authData.get('refreshToken')
-          
+          let urlToken: string | null = null
+          let urlUser: string | null = null
+          let urlRefreshToken: string | null = null
+
+          // Auth-app envia payload como base64(JSON); submission-app pode receber também query string
+          try {
+            const decoded = decodeURIComponent(authParam)
+            if (decoded.startsWith('{') || /^[A-Za-z0-9+/]+=*$/.test(authParam)) {
+              const raw = /^[A-Za-z0-9+/]+=*$/.test(authParam)
+                ? decodeURIComponent(escape(typeof atob !== 'undefined' ? atob(authParam) : ''))
+                : decoded
+              const parsed = JSON.parse(raw) as { token?: string; user?: string; refreshToken?: string }
+              urlToken = parsed.token ?? null
+              urlUser = typeof parsed.user === 'string' ? parsed.user : (parsed.user ? JSON.stringify(parsed.user) : null)
+              urlRefreshToken = parsed.refreshToken ?? null
+            } else {
+              const authData = new URLSearchParams(decoded)
+              urlToken = authData.get('token')
+              urlUser = authData.get('user')
+              urlRefreshToken = authData.get('refreshToken')
+            }
+          } catch (_) {
+            const authData = new URLSearchParams(decodeURIComponent(authParam))
+            urlToken = authData.get('token')
+            urlUser = authData.get('user')
+            urlRefreshToken = authData.get('refreshToken')
+          }
+
           if (urlToken && urlUser) {
             // Salvar no localStorage local
             localStorage.setItem('japhub_token', urlToken)

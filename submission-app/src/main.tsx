@@ -5,9 +5,11 @@ import { Toaster } from 'react-hot-toast'
 import App from './App.tsx'
 import './styles/globals.css'
 
+const basename = typeof import.meta.env.BASE_URL === 'string' ? import.meta.env.BASE_URL.replace(/\/$/, '') : ''
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={basename}>
       <App />
       <Toaster 
         position="top-right"

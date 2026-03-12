@@ -6,6 +6,23 @@ import { logger } from '../utils/logger';
 
 const router = express.Router();
 
+// Cache em memória para GET /user/:userId/apps (reduz chamadas repetidas do frontend)
+const APPS_CACHE_TTL_MS = 60 * 1000; // 1 minuto
+const appsCache = new Map<string, { data: object; expiresAt: number }>();
+
+function getCachedApps(userId: string): object | null {
+  const entry = appsCache.get(userId);
+  if (!entry || Date.now() > entry.expiresAt) {
+    if (entry) appsCache.delete(userId);
+    return null;
+  }
+  return entry.data;
+}
+
+function setCachedApps(userId: string, data: object): void {
+  appsCache.set(userId, { data, expiresAt: Date.now() + APPS_CACHE_TTL_MS });
+}
+
 // GET /api/permissions/user/:userId/apps - Listar apps acessíveis
 // OTIMIZADO: Usa select específico e verifica role antes de buscar appAccess
 router.get('/user/:userId/apps', authenticateToken, async (req: Request, res: Response) => {
@@ -21,7 +38,13 @@ router.get('/user/:userId/apps', authenticateToken, async (req: Request, res: Re
     
     const userIdString = userId as string;
     
-    logger.info('🔐 [BACKEND] Verificando permissões para userId:', userIdString);
+    // Retorno do cache para reduzir carga e logs repetidos
+    const cached = getCachedApps(userIdString);
+    if (cached) {
+      return res.json({ success: true, data: cached });
+    }
+    
+    logger.info('🔐 [BACKEND] Verificando permissões para userId:', { userId: userIdString });
     
     // OTIMIZAÇÃO: Buscar apenas role primeiro (query mais leve)
     const user = await prisma.user.findUnique({
@@ -41,15 +64,17 @@ router.get('/user/:userId/apps', authenticateToken, async (req: Request, res: Re
     
     // Admin tem acesso total - retornar imediatamente sem buscar appAccess
     if (user.role === 'admin') {
+      const access = {
+        frontend: true,
+        dashboard: true,
+        submission: true,
+        japfinance: true
+      };
+      setCachedApps(userIdString, access);
       logger.info('✅ [BACKEND] Usuário admin detectado, concedendo acesso total');
       return res.json({
         success: true,
-        data: {
-          frontend: true,
-          dashboard: true,
-          submission: true,
-          japfinance: true
-        }
+        data: access
       });
     }
     
@@ -74,6 +99,7 @@ router.get('/user/:userId/apps', authenticateToken, async (req: Request, res: Re
       japfinance: accessMap.has('japfinance')
     };
     
+    setCachedApps(userIdString, access);
     return res.json({ success: true, data: access });
   } catch (error) {
     logger.error('Erro ao buscar permissões de apps:', error);

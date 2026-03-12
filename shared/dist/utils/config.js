@@ -53,6 +53,15 @@ const getDefaultApiBase = () => {
         origin.startsWith('http://192.') ||
         origin.startsWith('http://10.') ||
         origin.startsWith('http://172.');
+    // Quando acessando pelo proxy único (porta 5175), API na mesma origem
+    if (isBrowser && origin) {
+        try {
+            const url = new URL(origin);
+            if (url.port === '5175')
+                return `${origin}/api`;
+        }
+        catch (_) { }
+    }
     // Se estamos em um domínio público, usar sempre o backend real
     if (isBrowser && origin && !isLocal) {
         return PROD_BACKEND_API;
@@ -68,6 +77,14 @@ const getServiceUrl = (viteKey, craKey, localhostFallback, prodFallback) => {
     const envValue = getEnvVar(viteKey, craKey, '');
     if (envValue)
         return envValue;
+    if (typeof window !== 'undefined') {
+        const origin = window.location.origin || '';
+        try {
+            if (new URL(origin).port === '5175')
+                return origin;
+        }
+        catch (_) { }
+    }
     if (typeof window !== 'undefined') {
         const origin = window.location.origin || '';
         const isLocal = origin.includes('localhost') ||

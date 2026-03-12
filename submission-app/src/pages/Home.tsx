@@ -1,20 +1,13 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { useSector } from '../contexts/SectorContext'
 import { AppLayout } from '../components/layout/AppLayout'
 import { AccessibilityMenu } from '../components/ui/AccessibilityMenu'
 import { Form } from '../types/form'
 import {
   Search,
   FileText,
-  Building2,
-  Users,
-  DollarSign,
-  Truck,
-  Settings,
-  ClipboardList,
-  Megaphone,
-  FolderOpen,
   Lock,
   Inbox,
   X,
@@ -22,35 +15,19 @@ import {
   ChevronUp,
 } from 'lucide-react'
 import { useGetWithConfig } from '../hooks/useApiWithConfig'
-import { MOCK_FORMS, MOCK_SECTORS, MOCK_STATES } from '../data/mockData'
+import { MOCK_FORMS, MOCK_STATES } from '../data/mockData'
 import { icons } from '../config/icons'
 import { InteractiveMap } from '../components/map/InteractiveMap'
-
-const getSectorIcon = (sectorName: string): React.ElementType => {
-  const iconMap: Record<string, React.ElementType> = {
-    'rh': Users,
-    'recursos humanos': Users,
-    'departamento pessoal': Users,
-    'financeiro': DollarSign,
-    'financas': DollarSign,
-    'logistica': Truck,
-    'logística': Truck,
-    'infraestrutura': Settings,
-    'inovacao': ClipboardList,
-    'inovação': ClipboardList,
-    'marketing': Megaphone,
-    'comercial': Building2,
-    'vendas': Building2,
-  }
-  return iconMap[sectorName.toLowerCase().trim()] || FolderOpen
-}
+import { Loading } from '../components/layout/Loading'
+import { getSectorIcon } from '../utils/sectorIcons'
 
 const LOADING_MAX_MS = 3500
 
 const STATE_PARAM = 'state'
 
 export const Home: React.FC = () => {
-  const { user } = useAuth()
+  const { user, isLoading: authLoading } = useAuth()
+  const { sectors, selectedSectorId } = useSector()
   const [searchParams, setSearchParams] = useSearchParams()
   const [searchTerm, setSearchTerm] = useState('')
   const [loadingTimedOut, setLoadingTimedOut] = useState(false)
@@ -59,20 +36,22 @@ export const Home: React.FC = () => {
     const q = searchParams.get(STATE_PARAM)
     return q && MOCK_STATES.some((s) => s.id === q) ? q : null
   })
-  /** Quais setores estão com a lista expandida (id -> true) */
+  /** Quais setores estão com a lista expandida (id -> true); só usado quando não há setor selecionado na sidebar */
   const [expandedSectors, setExpandedSectors] = useState<Record<string, boolean>>({})
 
   const { data: formsData, loading: formsLoading, error: formsError } = useGetWithConfig<Form[]>('/public/forms', { immediate: true })
-  const { data: sectorsData, loading: sectorsLoading, error: sectorsError } = useGetWithConfig<any[]>('/public/sectors', { immediate: true })
 
-  const apiLoading = formsLoading.isLoading || sectorsLoading.isLoading
-  const apiFailed = formsError.hasError || sectorsError.hasError
+  const apiLoading = formsLoading.isLoading
+  const apiFailed = formsError.hasError
   const useMockData = loadingTimedOut || apiFailed
 
   const forms = (formsData && formsData.length > 0) ? formsData : (useMockData ? MOCK_FORMS : [])
-  const sectors = (sectorsData && sectorsData.length > 0) ? sectorsData : (useMockData ? MOCK_SECTORS : [])
 
   const isLoading = apiLoading && !loadingTimedOut && !apiFailed
+
+  // Mostrar skeleton só quando já temos estado selecionado e estamos carregando formulários/setores.
+  // Sem estado selecionado, mostramos a tela de "Selecione o Estado" na hora, sem delay.
+  const showFullPageSkeleton = isLoading && selectedState !== null
 
   // Sincronizar selectedState com a URL para que persista ao remontar (ex.: após atualização do AuthContext)
   const setSelectedState = useCallback((stateId: string | null) => {
@@ -105,62 +84,39 @@ export const Home: React.FC = () => {
     )
   }, [forms, searchTerm])
 
-  /** Setores exibidos: cada um com sua lista de formulários. Sem opção "Geral". */
+  /** Setores exibidos: cada um com sua lista de formulários. Se há setor selecionado na sidebar, só esse setor. */
   const displayedSectors = useMemo(() => {
-    return sectors
-      .map((sector: any) => ({
+    const base = sectors
+      .map((sector: { id: string; name: string; description?: string; [k: string]: unknown }) => ({
         ...sector,
         forms: filteredForms.filter((form: Form) => form.sector?.id === sector.id),
       }))
-      .filter((sector: any) => sector.forms.length > 0)
-  }, [sectors, filteredForms])
+    if (selectedSectorId) return base.filter((s: { id: string }) => s.id === selectedSectorId)
+    return base.filter((sector: { forms: Form[] }) => sector.forms.length > 0)
+  }, [sectors, filteredForms, selectedSectorId])
 
   const toggleSector = useCallback((sectorId: string) => {
     setExpandedSectors((prev) => ({ ...prev, [sectorId]: !prev[sectorId] }))
   }, [])
 
-  // ── Skeleton (só por pouco tempo; após timeout ou erro mostramos a página) ──
-  if (isLoading) {
+  // Tela de transição até o usuário/permissões estarem prontos (evita "Olá" e Admin aparecerem com delay)
+  if (authLoading) {
+    return <Loading />
+  }
+
+  // ── Tela de carregamento (cubo JAPHub girando) quando há estado selecionado e ainda carregando formulários/setores ──
+  if (showFullPageSkeleton) {
     return (
       <AppLayout user={user}>
-        <div className="flex-1 overflow-auto">
-          <div className="relative min-h-full bg-japhub-gray-light">
-            <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(62,63,64,0.03)_0%,transparent_50%),linear-gradient(225deg,rgba(240,239,238,0.8)_0%,transparent_50%)]" />
-            <div className="relative p-6 lg:p-8">
-              <div className="max-w-4xl">
-                <div className="h-10 w-56 bg-white/80 rounded-xl animate-pulse mb-6" />
-                <div className="h-5 w-80 bg-white/60 rounded animate-pulse mb-8" />
-                <div className="h-12 w-full max-w-xl bg-white rounded-xl border border-gray-200 animate-pulse mb-6" />
-                <div className="h-5 w-40 bg-white/60 rounded animate-pulse mb-8" />
-              </div>
-              <div className="space-y-6">
-                {[1, 2].map(i => (
-                  <div key={i} className="rounded-2xl bg-white/90 border border-gray-200 overflow-hidden shadow-sm">
-                    <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50/80">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-gray-200 animate-pulse" />
-                        <div className="space-y-2">
-                          <div className="h-5 w-24 bg-gray-200 rounded animate-pulse" />
-                          <div className="h-3 w-32 bg-gray-100 rounded animate-pulse" />
-                        </div>
-                      </div>
-                      <div className="h-6 w-20 bg-gray-100 rounded-lg animate-pulse" />
-                    </div>
-                    <div className="divide-y divide-gray-100">
-                      {[1, 2].map(j => (
-                        <div key={j} className="px-5 py-4 flex items-center gap-4">
-                          <div className="w-12 h-12 bg-gray-100 rounded-xl animate-pulse flex-shrink-0" />
-                          <div className="flex-1 space-y-2">
-                            <div className="h-4 w-3/4 bg-gray-200 rounded animate-pulse" />
-                            <div className="h-3 w-1/2 bg-gray-100 rounded animate-pulse" />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+        <div className="flex-1 flex items-center justify-center bg-japhub-gray-light min-h-full">
+          <div className="text-center">
+            <img
+              src={icons.logoJaphub}
+              alt=""
+              className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin"
+              aria-hidden
+            />
+            <p className="text-japhub-gray-dark text-sm font-medium">Carregando</p>
           </div>
         </div>
       </AppLayout>
@@ -170,8 +126,9 @@ export const Home: React.FC = () => {
   // ── Page ───────────────────────────────────────────────────────────────────
   const totalFormsCount = filteredForms.length
   const userName = user?.name?.split(' ')[0] || 'Usuário'
-  const showStateSelector = useMockData && selectedState === null
-  const showSectors = !useMockData || selectedState !== null
+  // Sem estado selecionado: mostrar seletor de estado na hora (tela inicial). Com estado: mostrar setores/formulários.
+  const showStateSelector = selectedState === null
+  const showSectors = selectedState !== null
 
   return (
     <AppLayout user={user}>
@@ -201,16 +158,19 @@ export const Home: React.FC = () => {
                 <img
                   src={icons.circuloJapurabilidade}
                   alt="Japurá"
-                  className="w-12 h-12 flex-shrink-0 object-contain"
+                  className="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 object-contain"
                 />
                 <div>
-                  <h1 className="text-2xl sm:text-3xl font-bold text-japhub-black tracking-tight">
-                    Olá, {userName}
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                    <span className="text-japhub-gray-dark">Olá,</span>{' '}
+                    <span className="text-japhub-gray-medium">{userName.split(' ')[0]}</span>
                   </h1>
                   <p className="text-base text-japhub-gray-medium mt-0.5">
                     {showStateSelector
                       ? 'Selecione seu estado para ver os formulários disponíveis.'
-                      : 'Escolha um setor e depois o formulário para preencher e enviar.'}
+                      : selectedSectorId
+                        ? 'Formulários do setor selecionado. Escolha um para preencher.'
+                        : 'Escolha um setor na barra lateral e depois o formulário para preencher e enviar.'}
                   </p>
                 </div>
               </div>
@@ -247,14 +207,6 @@ export const Home: React.FC = () => {
                 <p className="mt-2 text-center text-xs text-japhub-gray-medium">
                   No mapa, cada sigla indica o estado; clique nela para selecionar.
                 </p>
-                <div className="mt-8 flex justify-center">
-                  <img
-                    src={icons.sloganHorizontal}
-                    alt=""
-                    className="max-w-xs w-full h-auto opacity-80"
-                    aria-hidden
-                  />
-                </div>
               </section>
             )}
 
@@ -333,46 +285,64 @@ export const Home: React.FC = () => {
                 )}
 
                 <div className="space-y-4">
-                  {displayedSectors.map((sector: any, sectorIndex: number) => {
-                    const SectorIcon = getSectorIcon(sector.name)
-                    const isExpanded = expandedSectors[sector.id] ?? false
+                  {displayedSectors.map((sector: { id: string; name: string; description?: string; forms: Form[] }, sectorIndex: number) => {
+                    const SectorIcon = getSectorIcon(sector)
+                    /** Com setor selecionado na sidebar, mostramos direto a lista de formulários (sem expandir). Senão, cards expansíveis. */
+                    const isExpanded = selectedSectorId ? true : (expandedSectors[sector.id] ?? false)
                     return (
                       <section
                         key={sector.id}
-                        className="animate-fade-in rounded-2xl bg-white/90 border border-gray-200 shadow-sm overflow-hidden backdrop-blur-sm"
+                        className="animate-fade-in rounded-2xl bg-white/90 border border-gray-200 shadow-sm overflow-hidden backdrop-blur-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
                         style={{ animationDelay: `${sectorIndex * 50}ms` }}
                       >
-                        <button
-                          type="button"
-                          onClick={() => toggleSector(sector.id)}
-                          className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left hover:bg-gray-50/80 transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-japhub-gray-dark/20"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
+                        {!selectedSectorId ? (
+                          <button
+                            type="button"
+                            onClick={() => toggleSector(sector.id)}
+                            className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left hover:bg-gray-50/80 transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-japhub-gray-dark/20"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-10 h-10 rounded-xl bg-japhub-gray-dark flex items-center justify-center flex-shrink-0 shadow-sm">
+                                <SectorIcon className="w-5 h-5 text-white" />
+                              </div>
+                              <div className="min-w-0">
+                                <h2 className="text-lg font-bold text-japhub-black">
+                                  {sector.name}
+                                </h2>
+                                {sector.description && (
+                                  <p className="text-sm text-japhub-gray-medium mt-0.5">
+                                    {sector.description}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-3 flex-shrink-0">
+                              <span className="text-xs font-semibold text-japhub-gray-medium bg-white border border-gray-200 px-3 py-1.5 rounded-lg">
+                                {sector.forms.length} {sector.forms.length === 1 ? 'formulário' : 'formulários'}
+                              </span>
+                              {isExpanded ? (
+                                <ChevronUp className="w-5 h-5 text-japhub-gray-dark" aria-hidden />
+                              ) : (
+                                <ChevronDown className="w-5 h-5 text-japhub-gray-dark" aria-hidden />
+                              )}
+                            </div>
+                          </button>
+                        ) : (
+                          <div className="flex items-center gap-3 px-5 py-4 border-b border-gray-100">
                             <div className="w-10 h-10 rounded-xl bg-japhub-gray-dark flex items-center justify-center flex-shrink-0 shadow-sm">
                               <SectorIcon className="w-5 h-5 text-white" />
                             </div>
                             <div className="min-w-0">
-                              <h2 className="text-lg font-bold text-japhub-black">
-                                {sector.name}
-                              </h2>
+                              <h2 className="text-lg font-bold text-japhub-black">{sector.name}</h2>
                               {sector.description && (
-                                <p className="text-sm text-japhub-gray-medium mt-0.5">
-                                  {sector.description}
-                                </p>
+                                <p className="text-sm text-japhub-gray-medium mt-0.5">{sector.description}</p>
                               )}
                             </div>
-                          </div>
-                          <div className="flex items-center gap-3 flex-shrink-0">
-                            <span className="text-xs font-semibold text-japhub-gray-medium bg-white border border-gray-200 px-3 py-1.5 rounded-lg">
+                            <span className="text-xs font-semibold text-japhub-gray-medium bg-white border border-gray-200 px-3 py-1.5 rounded-lg ml-auto">
                               {sector.forms.length} {sector.forms.length === 1 ? 'formulário' : 'formulários'}
                             </span>
-                            {isExpanded ? (
-                              <ChevronUp className="w-5 h-5 text-japhub-gray-dark" aria-hidden />
-                            ) : (
-                              <ChevronDown className="w-5 h-5 text-japhub-gray-dark" aria-hidden />
-                            )}
                           </div>
-                        </button>
+                        )}
 
                         {isExpanded && (
                           <div className="border-t border-gray-100 divide-y divide-gray-100">
@@ -381,7 +351,7 @@ export const Home: React.FC = () => {
                                 key={form.id}
                                 to={`/form/${form.id}`}
                                 state={{ fromState: selectedState ?? undefined }}
-                                className="group flex items-center gap-4 px-5 py-4 hover:bg-japhub-gray-light/50 transition-colors duration-150"
+                                className="group flex items-center gap-4 px-5 py-4 hover:bg-japhub-gray-light/50 hover:-translate-y-0.5 hover:shadow-md transition-all duration-300 rounded-xl mx-2 my-1"
                               >
                                 <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center flex-shrink-0 group-hover:bg-japhub-gray-dark transition-colors duration-200 border border-gray-200/80">
                                   <FileText className="w-6 h-6 text-japhub-gray-dark group-hover:text-white transition-colors duration-200" />

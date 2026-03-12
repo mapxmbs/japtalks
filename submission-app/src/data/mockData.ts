@@ -51,16 +51,18 @@ export const MOCK_STATES = [
   { id: 'RR', name: 'Roraima' },
 ]
 
-/** Setores (sem Geral) */
+/** Setores (sem Geral) — inclui diretórios principais como no print (BOA VISTA, Financeiro, etc.) */
 export const MOCK_SECTORS = [
+  { id: 'boa-vista', name: 'BOA VISTA', description: 'BOA VISTA', color: '#3E3F40', icon: 'folder' },
+  { id: 'financeiro', name: 'Financeiro', description: 'Financeiro', color: '#3E3F40', icon: 'dollar' },
+  { id: 'infraestrutura', name: 'Infraestrutura', description: 'Infraestrutura', color: '#3E3F40', icon: 'settings' },
+  { id: 'logistica', name: 'Logística', description: 'Logística', color: '#3E3F40', icon: 'truck' },
+  { id: 'tecnologia', name: 'Tecnologia', description: 'Tecnologia', color: '#3E3F40', icon: 'folder' },
   { id: 'recursos-humanos', name: 'Recursos Humanos', description: 'RH', color: '#3E3F40', icon: 'users' },
   { id: 'departamento-pessoal', name: 'Departamento Pessoal', description: 'DP', color: '#3E3F40', icon: 'users' },
-  { id: 'logistica', name: 'Logística', description: 'Logística', color: '#3E3F40', icon: 'truck' },
-  { id: 'infraestrutura', name: 'Infraestrutura', description: 'Infraestrutura', color: '#3E3F40', icon: 'settings' },
   { id: 'inovacao', name: 'Inovação', description: 'Inovação', color: '#3E3F40', icon: 'clipboard' },
   { id: 'marketing', name: 'Marketing', description: 'Marketing', color: '#3E3F40', icon: 'megaphone' },
   { id: 'comercial', name: 'Comercial', description: 'Comercial', color: '#3E3F40', icon: 'building' },
-  { id: 'financeiro', name: 'Financeiro', description: 'Financeiro', color: '#3E3F40', icon: 'dollar' },
 ]
 
 /** Formulários por setor — dados fictícios */
@@ -111,6 +113,8 @@ const formsFinanceiro = [
   'Prestação de contas',
   'Solicitação de orçamento',
 ]
+const formsBoaVista = ['Solicitação BOA VISTA', 'Cadastro geral']
+const formsTecnologia = ['Solicitação de acesso', 'Suporte TI']
 
 function buildFormsForSector(
   sector: (typeof MOCK_SECTORS)[0],
@@ -122,15 +126,19 @@ function buildFormsForSector(
   )
 }
 
+const sectorById = (id: string) => MOCK_SECTORS.find((s) => s.id === id)!
+
 export const MOCK_FORMS: Form[] = [
-  ...buildFormsForSector(MOCK_SECTORS[0], formsRH, 'rh'),
-  ...buildFormsForSector(MOCK_SECTORS[1], formsDP, 'dp'),
-  ...buildFormsForSector(MOCK_SECTORS[2], formsLogistica, 'log'),
-  ...buildFormsForSector(MOCK_SECTORS[3], formsInfra, 'infra'),
-  ...buildFormsForSector(MOCK_SECTORS[4], formsInovacao, 'inov'),
-  ...buildFormsForSector(MOCK_SECTORS[5], formsMarketing, 'mkt'),
-  ...buildFormsForSector(MOCK_SECTORS[6], formsComercial, 'com'),
-  ...buildFormsForSector(MOCK_SECTORS[7], formsFinanceiro, 'fin'),
+  ...buildFormsForSector(sectorById('boa-vista'), formsBoaVista, 'bv'),
+  ...buildFormsForSector(sectorById('financeiro'), formsFinanceiro, 'fin'),
+  ...buildFormsForSector(sectorById('infraestrutura'), formsInfra, 'infra'),
+  ...buildFormsForSector(sectorById('logistica'), formsLogistica, 'log'),
+  ...buildFormsForSector(sectorById('tecnologia'), formsTecnologia, 'tec'),
+  ...buildFormsForSector(sectorById('recursos-humanos'), formsRH, 'rh'),
+  ...buildFormsForSector(sectorById('departamento-pessoal'), formsDP, 'dp'),
+  ...buildFormsForSector(sectorById('inovacao'), formsInovacao, 'inov'),
+  ...buildFormsForSector(sectorById('marketing'), formsMarketing, 'mkt'),
+  ...buildFormsForSector(sectorById('comercial'), formsComercial, 'com'),
 ]
 
 export const MOCK_FORM_IDS = MOCK_FORMS.map((f) => f.id)

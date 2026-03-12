@@ -105,13 +105,34 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           console.log('🔑 [AuthContext] authParam raw:', authParam);
           console.log('🔑 [AuthContext] authParam decoded:', decodeURIComponent(authParam));
           
-          // Decodificar parâmetros de autenticação
-          const authData = new URLSearchParams(decodeURIComponent(authParam))
-          console.log('🔑 [AuthContext] authData entries:', Array.from(authData.entries()));
-          
-          const urlToken = authData.get('token')
-          const urlUser = authData.get('user')
-          const urlRefreshToken = authData.get('refreshToken')
+          let urlToken: string | null = null
+          let urlUser: string | null = null
+          let urlRefreshToken: string | null = null
+          try {
+            const decoded = decodeURIComponent(authParam)
+            // Suporte a payload em base64 (auth-app envia JSON em base64)
+            if (/^[A-Za-z0-9+/=]+$/.test(decoded) && decoded.length > 50) {
+              try {
+                const payload = JSON.parse(decodeURIComponent(escape(atob(decoded))))
+                urlToken = payload.token ?? null
+                urlUser = typeof payload.user === 'string' ? payload.user : (payload.user ? JSON.stringify(payload.user) : null)
+                urlRefreshToken = payload.refreshToken ?? null
+              } catch {
+                // Não é base64 JSON, continuar com parse antigo
+              }
+            }
+            if (!urlToken || !urlUser) {
+              const authData = new URLSearchParams(decoded)
+              urlToken = authData.get('token')
+              urlUser = authData.get('user')
+              urlRefreshToken = authData.get('refreshToken')
+            }
+          } catch {
+            const authData = new URLSearchParams(decodeURIComponent(authParam))
+            urlToken = authData.get('token')
+            urlUser = authData.get('user')
+            urlRefreshToken = authData.get('refreshToken')
+          }
           
           console.log('🔑 [AuthContext] Dados decodificados:', {
             hasToken: !!urlToken,
@@ -120,12 +141,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             tokenPreview: urlToken ? `${urlToken.substring(0, 20)}...` : 'null',
             userPreview: urlUser ? `${urlUser.substring(0, 50)}...` : 'null'
           });
-          
-          // Logs detalhados para debugging
-          console.log('🔑 [AuthContext] urlToken length:', urlToken ? urlToken.length : 0);
-          console.log('🔑 [AuthContext] urlUser length:', urlUser ? urlUser.length : 0);
-          console.log('🔑 [AuthContext] urlToken starts with:', urlToken ? urlToken.substring(0, 10) : 'null');
-          console.log('🔑 [AuthContext] urlUser starts with:', urlUser ? urlUser.substring(0, 10) : 'null');
           
           if (urlToken && urlUser) {
             // Salvar no localStorage local
@@ -217,7 +232,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                 fullResponse: response.data
               });
               
-              if (!response.data.success || !response.data.data.dashboard) {
+              if (!response.data.success || !response.data?.data?.dashboard) {
                 console.log('❌ [AuthContext] Sem permissão para acessar o Dashboard');
                 toast.error('Você não tem permissão para acessar o Dashboard')
                 setTimeout(() => redirectTo.apps(), 2000)
@@ -256,9 +271,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           console.log('⚠️ [AuthContext] Outro erro, mantendo na página');
           setError('Erro ao verificar autenticação')
           toast.error('Erro ao verificar permissões')
+          setUser(null)
         }
         
-        setUser(null)
       } finally {
         setIsLoading(false)
         isInitializingRef.current = false;

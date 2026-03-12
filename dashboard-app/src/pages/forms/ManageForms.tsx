@@ -14,6 +14,8 @@ import { formService } from '../../services/formService';
 import { sectorService, Sector } from '../../services/sectorService';
 import { formStatsService, FormStats } from '../../services/formStatsService';
 import { Sidebar } from '../../components/dashboard/Sidebar';
+import { DashboardLayout } from '../../components/layout/DashboardLayout';
+import { DashboardPageHeader } from '../../components/layout/DashboardPageHeader';
 import { StatsCard } from '../../components/ui/StatsCard';
 import { useAuth } from '../../contexts/AuthContext';
 import { APP_CONFIG } from '@japhub/shared';
@@ -588,61 +590,39 @@ export const ManageForms: React.FC = () => {
   /* ─────────────────────────────────────────────────────────────────── */
   return (
     <PageTransition>
-      <div className="min-h-screen bg-japhub-gray-light">
-        <div className="flex">
-          <Sidebar user={user} />
-
-          <div className="flex-1 flex flex-col min-w-0">
-            <main className="flex-1 overflow-y-auto">
-              <div className="p-6 lg:p-8 xl:p-10">
-                <div className="max-w-7xl mx-auto space-y-6">
-
-                  {/* ── Header ─────────────────────────────────────── */}
-                  <div className="bg-white rounded-3xl border-2 border-gray-200 shadow-sm overflow-hidden">
-                    <div className="h-1 bg-gradient-to-r from-japhub-gray-dark via-gray-500 to-gray-400" />
-                    <div className="p-8">
-                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-                        <div className="flex items-center gap-4">
-                          <div className="w-14 h-14 rounded-2xl bg-japhub-gray-dark flex items-center justify-center shadow-lg flex-shrink-0">
-                            <FileText className="w-7 h-7 text-white" />
-                          </div>
-                          <div>
-                            <h1 className="text-2xl lg:text-3xl font-extrabold text-japhub-black leading-tight">
-                              Gerenciar Formulários
-                            </h1>
-                            <p className="text-sm text-japhub-gray-medium mt-0.5">
-                              Crie, publique e acompanhe seus formulários
-                            </p>
-                          </div>
-                        </div>
-                        <Link
-                          to="/forms/builder/new"
-                          className="btn-primary px-5 py-2.5 flex items-center gap-2 self-start sm:self-auto"
-                        >
-                          <Plus className="w-4 h-4" />
-                          <span>Novo Formulário</span>
-                        </Link>
-                      </div>
-
-                      {isLoading ? (
-                        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-                          {Array.from({ length: 4 }).map((_, i) => (
-                            <div key={i} className="h-28 bg-japhub-gray-light rounded-2xl animate-pulse" />
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-                          <StatsCard icon={FileText} label="Total" value={totalForms} variant="neutral" index={0} />
-                          <StatsCard icon={CheckCircle} label="Publicados" value={publishedCount} variant="success" index={1} />
-                          <StatsCard icon={Clock} label="Rascunhos" value={draftCount} variant="neutral" index={2} />
-                          <StatsCard icon={AlertCircle} label="Sem campos" value={emptyCount} variant="error" index={3} />
-                        </div>
-                      )}
-                    </div>
-                  </div>
+      <DashboardLayout user={user}>
+        <DashboardPageHeader
+          icon={FileText}
+          title="Gerenciar Formulários"
+          description="Crie, publique e acompanhe seus formulários"
+          action={
+            <Link
+              to="/forms/builder/new"
+              className="btn-primary px-5 py-2.5 flex items-center gap-2 self-start sm:self-auto"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Novo Formulário</span>
+            </Link>
+          }
+        >
+          {isLoading ? (
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-28 bg-japhub-gray-light rounded-2xl animate-pulse" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+              <StatsCard icon={FileText} label="Total" value={totalForms} variant="neutral" index={0} />
+              <StatsCard icon={CheckCircle} label="Publicados" value={publishedCount} variant="success" index={1} />
+              <StatsCard icon={Clock} label="Rascunhos" value={draftCount} variant="neutral" index={2} />
+              <StatsCard icon={AlertCircle} label="Sem campos" value={emptyCount} variant="error" index={3} />
+            </div>
+          )}
+        </DashboardPageHeader>
 
                   {/* ── Toolbar ────────────────────────────────────── */}
-                  <div className="bg-white rounded-2xl border-2 border-gray-200 shadow-sm p-5 space-y-4">
+                  <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4 transition-all duration-200 hover:shadow-md">
                     {/* Search */}
                     <div className="relative">
                       <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-japhub-gray-medium pointer-events-none" />
@@ -798,12 +778,7 @@ export const ManageForms: React.FC = () => {
                     <GridView {...viewProps} />
                   )}
 
-                </div>
-              </div>
-            </main>
-          </div>
-        </div>
-      </div>
+      </DashboardLayout>
 
       {/* ── Modal de confirmação global ─────────────────────────────────── */}
       <ConfirmModal
@@ -825,7 +800,7 @@ const EmptyFormsState: React.FC = () => (
   <motion.div
     initial={{ opacity: 0, y: 16 }}
     animate={{ opacity: 1, y: 0 }}
-    className="bg-white rounded-2xl border-2 border-dashed border-gray-200 p-16 text-center"
+    className="bg-white rounded-2xl border border-gray-200 shadow-sm p-16 text-center hover:shadow-md transition-all duration-200"
   >
     <div className="w-20 h-20 mx-auto mb-6 bg-japhub-gray-light rounded-2xl flex items-center justify-center border-2 border-gray-200">
       <FileText className="w-10 h-10 text-gray-300" />
@@ -845,7 +820,7 @@ const NoResultsState: React.FC<{ onClear: () => void }> = ({ onClear }) => (
   <motion.div
     initial={{ opacity: 0, y: 16 }}
     animate={{ opacity: 1, y: 0 }}
-    className="bg-white rounded-2xl border-2 border-gray-200 p-16 text-center shadow-sm"
+    className="bg-white rounded-2xl border border-gray-200 shadow-sm p-16 text-center hover:shadow-md transition-all duration-200"
   >
     <div className="w-20 h-20 mx-auto mb-6 bg-japhub-gray-light rounded-2xl flex items-center justify-center border-2 border-gray-200">
       <Search className="w-10 h-10 text-gray-300" />
@@ -892,10 +867,10 @@ const ListView: React.FC<ViewProps> = ({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: idx * 0.03, duration: 0.22 }}
-          className={`group bg-white rounded-2xl border-2 transition-all duration-200 ${
+          className={`group bg-white rounded-2xl border border-gray-200 transition-all duration-300 cursor-pointer hover:shadow-lg hover:-translate-y-1 ${
             isSelected
               ? 'border-japhub-gray-dark shadow-md'
-              : 'border-gray-200 hover:border-gray-200 hover:shadow-md'
+              : 'hover:shadow-md'
           }`}
         >
           <div className="p-5 flex items-center gap-4">
@@ -1025,7 +1000,7 @@ const GridView: React.FC<ViewProps> = ({
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: idx * 0.04, duration: 0.22 }}
-          className="bg-white rounded-2xl border-2 border-gray-200 hover:border-gray-200 hover:shadow-lg transition-all duration-200 flex flex-col overflow-hidden"
+          className="bg-white rounded-2xl border border-gray-200 flex flex-col overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300 cursor-pointer"
         >
           <div className={`h-1.5 ${form.isPublished ? 'bg-gradient-to-r from-emerald-400 to-emerald-600' : 'bg-gray-200'}`} />
 

@@ -5,9 +5,12 @@ import { Toaster } from 'react-hot-toast'
 import App from './App.tsx'
 import './styles/simple.css'
 
+// Basename para quando o app roda em /dashboard-app/ (dev:embedded ou build embutido)
+const basename = typeof import.meta.env.BASE_URL === 'string' ? import.meta.env.BASE_URL.replace(/\/$/, '') : ''
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   // StrictMode desabilitado temporariamente para evitar dupla execução em desenvolvimento
-  <BrowserRouter>
+  <BrowserRouter basename={basename}>
     <App />
     <Toaster
       position="top-right"

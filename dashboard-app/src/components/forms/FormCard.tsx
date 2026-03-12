@@ -89,29 +89,22 @@ export const FormCard: React.FC<FormCardProps> = ({ form }) => {
 
   return (
     <div
-      className="relative bg-white rounded-lg shadow-md hover:shadow-xl transition-all duration-200 border-2 cursor-pointer group"
-      style={{ borderColor: '#827F7F30' }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = '#2563EB'
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = '#827F7F30'
-      }}
+      className="relative bg-white rounded-2xl shadow-sm border border-gray-200 cursor-pointer group hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
     >
       <div className="p-4">
         {/* Layout em Lista Horizontal */}
         <div className="flex items-center gap-4">
-          {/* Ícone */}
+          {/* Ícone — padrão dashboard: caixa cinza escura */}
           <div 
-            className="flex-shrink-0 w-12 h-12 rounded-lg flex items-center justify-center shadow-md"
-            style={{ backgroundColor: form.requiresApproval ? '#059669' : '#3E3F40' }}
+            className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center shadow-sm bg-japhub-gray-dark"
+            style={form.requiresApproval ? { backgroundColor: '#059669' } : undefined}
           >
-            <FileText className="w-6 h-6 text-white" />
+            <FileText className="w-5 h-5 text-white" strokeWidth={2} />
           </div>
 
           {/* Nome do Formulário */}
           <div className="flex-1 min-w-0">
-            <h3 className="text-base font-semibold line-clamp-1 mb-1" style={{ color: '#000000' }}>
+            <h3 className="text-base font-bold text-japhub-black line-clamp-1 mb-1 tracking-tight">
               {form.title}
             </h3>
             <div className="flex items-center gap-3">
@@ -132,26 +125,26 @@ export const FormCard: React.FC<FormCardProps> = ({ form }) => {
 
           {/* Número de Envios */}
           <div className="flex-shrink-0 text-center px-4">
-            <div className="text-2xl font-bold" style={{ color: '#000000' }}>{stats.total}</div>
-            <div className="text-xs" style={{ color: '#827F7F' }}>envios</div>
+            <div className="text-2xl font-bold text-japhub-black tabular-nums">{stats.total}</div>
+            <div className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">envios</div>
           </div>
 
           {/* Data de Criação */}
-          <div className="flex-shrink-0 text-center px-4 border-l" style={{ borderColor: '#827F7F30' }}>
-            <div className="flex items-center gap-1.5 text-sm" style={{ color: '#827F7F' }}>
-              <Calendar className="w-4 h-4" />
+          <div className="flex-shrink-0 text-center px-4 border-l border-gray-200">
+            <div className="flex items-center gap-1.5 text-sm font-medium text-japhub-gray-medium">
+              <Calendar className="w-4 h-4" strokeWidth={2} />
               <span>{formatDate(form.createdAt)}</span>
             </div>
           </div>
 
           {/* Botões de Ação */}
-          <div className="flex-shrink-0 flex items-center gap-2 border-l pl-4" style={{ borderColor: '#827F7F30' }}>
+          <div className="flex-shrink-0 flex items-center gap-2 border-l border-gray-200 pl-4">
             <button
               onClick={(e) => {
                 e.stopPropagation()
                 handleViewInbox(e)
               }}
-              className="relative flex items-center justify-center gap-2 h-10 px-4 rounded-lg shadow-sm text-sm font-semibold transition-all duration-200 border-2 bg-white"
+              className="relative flex items-center justify-center gap-2 h-10 px-4 rounded-xl border-2 border-gray-200 bg-white text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
               style={{
                 borderColor: stats.unread > 0 ? '#2563EB50' : '#827F7F30',
                 color: stats.unread > 0 ? '#2563EB' : '#827F7F',
@@ -170,7 +163,7 @@ export const FormCard: React.FC<FormCardProps> = ({ form }) => {
                 e.currentTarget.style.borderColor = stats.unread > 0 ? '#2563EB50' : '#827F7F30'
               }}
             >
-              <Inbox className="w-4 h-4" />
+              <Inbox className="w-4 h-4" strokeWidth={2} />
               <span>Inbox</span>
               {stats.unread > 0 && (
                 <span 
@@ -190,23 +183,9 @@ export const FormCard: React.FC<FormCardProps> = ({ form }) => {
                 e.stopPropagation()
                 handleViewTable(e)
               }}
-              className="flex items-center justify-center gap-2 h-10 px-4 border-2 rounded-lg shadow-sm text-sm font-semibold bg-white transition-all duration-200"
-              style={{
-                borderColor: '#827F7F30',
-                color: '#827F7F',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#F0EFEE'
-                e.currentTarget.style.borderColor = '#3E3F40'
-                e.currentTarget.style.color = '#000000'
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#FFFFFF'
-                e.currentTarget.style.borderColor = '#827F7F30'
-                e.currentTarget.style.color = '#827F7F'
-              }}
+              className="flex items-center justify-center gap-2 h-10 px-4 border-2 border-gray-200 rounded-xl shadow-sm text-sm font-semibold bg-white text-japhub-gray-medium transition-all duration-200 hover:bg-japhub-gray-light hover:border-japhub-gray-dark hover:text-japhub-black hover:shadow-md hover:-translate-y-0.5"
             >
-              <Table className="w-4 h-4" />
+              <Table className="w-4 h-4" strokeWidth={2} />
               <span>Tabela</span>
             </button>
           </div>

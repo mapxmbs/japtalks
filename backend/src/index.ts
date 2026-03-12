@@ -35,6 +35,7 @@ import { integrationRoutes } from './routes/integrations';
 import { integrationOAuthRoutes } from './routes/integrations-oauth';
 import jotformRoutes from './routes/jotform';
 import { tableV2Routes } from './routes/tableV2';
+import homeContactRoutes from './routes/homeContact';
 import { prisma } from './lib/prisma';
 
 const app = express();
@@ -201,6 +202,7 @@ app.use('/api/integrations', integrationRoutes); // Form Integrations
 app.use('/api/integrations/oauth', integrationOAuthRoutes); // Integration OAuth
 app.use('/api/jotform', jotformRoutes); // JotForm Migration
 app.use('/api/v2', tableV2Routes); // Tabela V2
+app.use('/api/home', homeContactRoutes); // Feedback e Suporte da home
 
 // Rota de health check
 app.get('/api/health', (_req, res) => {

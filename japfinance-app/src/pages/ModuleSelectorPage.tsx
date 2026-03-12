@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { Wallet, Building2, CreditCard, ArrowLeft } from 'lucide-react';
 import { useModuleSidebar } from '../hooks/useModuleSidebar';
 import { redirectTo } from '@japhub/shared';
-import confetti from 'canvas-confetti';
 
 const MODULE_ICONS: Record<string, React.ComponentType<any>> = {
   jappay: Wallet,
@@ -32,38 +31,12 @@ export const ModuleSelectorPage: React.FC = () => {
   const navigate = useNavigate();
   const { filteredModules, getFirstAvailableRoute, isLoading } = useModuleSidebar();
 
-  const handleModuleClick = (moduleId: string, event: React.MouseEvent<HTMLButtonElement>) => {
-    // Cores do confetti baseadas no módulo
-    const colors = {
-      jappay: ['#C00074', '#8E3B72', '#099268'],
-      'cost-centers': ['#2563EB', '#1E40AF', '#3B82F6'],
-    };
-
-    // Capturar a posição do card clicado
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = (rect.left + rect.width / 2) / window.innerWidth;
-    const y = (rect.top + rect.height / 2) / window.innerHeight;
-
-    // Confetti sutil e elegante a partir do card clicado
-    confetti({
-      particleCount: 50,
-      spread: 70,
-      origin: { x, y },
-      colors: colors[moduleId as keyof typeof colors] || colors.jappay,
-      ticks: 200,
-      gravity: 1,
-      decay: 0.94,
-      startVelocity: 30,
-    });
-
+  const handleModuleClick = (moduleId: string) => {
     // Navegar para a primeira rota disponível do módulo
     const firstRoute = getFirstAvailableRoute(
       filteredModules.find((m) => m.id === moduleId)!
     );
-    
-    setTimeout(() => {
-      navigate(firstRoute);
-    }, 300);
+    navigate(firstRoute);
   };
 
   const handleReturnToApps = () => {
@@ -73,8 +46,8 @@ export const ModuleSelectorPage: React.FC = () => {
   if (isLoading) {
     return (
       <div
-        className="min-h-screen flex items-center justify-center"
-        style={{ background: 'linear-gradient(135deg, #F0EFEE 0%, #FFFFFF 100%)' }}
+        className="min-h-screen flex items-center justify-center bg-japhub-gray-light"
+        style={{ backgroundColor: '#F0EFEE' }}
       >
         <div className="text-center">
           <p className="text-lg font-medium" style={{ color: '#827F7F' }}>
@@ -88,8 +61,8 @@ export const ModuleSelectorPage: React.FC = () => {
   if (filteredModules.length === 0) {
     return (
       <div
-        className="min-h-screen p-8"
-        style={{ background: 'linear-gradient(135deg, #F0EFEE 0%, #FFFFFF 100%)' }}
+        className="min-h-screen p-8 bg-japhub-gray-light"
+        style={{ backgroundColor: '#F0EFEE' }}
       >
         <div className="max-w-6xl mx-auto">
           <div
@@ -118,8 +91,8 @@ export const ModuleSelectorPage: React.FC = () => {
 
   return (
     <div
-      className="min-h-screen p-8"
-      style={{ background: 'linear-gradient(135deg, #F0EFEE 0%, #FFFFFF 100%)' }}
+      className="min-h-screen p-8 bg-japhub-gray-light"
+      style={{ backgroundColor: '#F0EFEE' }}
     >
       <div className="max-w-6xl mx-auto">
         {/* Breadcrumb - Voltar para apps */}
@@ -161,7 +134,7 @@ export const ModuleSelectorPage: React.FC = () => {
             return (
               <button
                 key={module.id}
-                onClick={(e) => handleModuleClick(module.id, e)}
+                onClick={(e) => handleModuleClick(module.id)}
                 className="relative bg-white rounded-2xl shadow-lg p-8 text-center transition-all duration-200 hover:shadow-2xl hover:-translate-y-1 group animate-fade-in-up flex flex-col items-center"
                 style={{
                   border: `1px solid ${colors.border}`,

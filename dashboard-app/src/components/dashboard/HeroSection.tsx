@@ -17,30 +17,30 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ user, stats }) => {
 
   return (
     <div className="relative">
-      <div className="relative bg-japhub-white rounded-xl border border-gray-200 p-6 lg:p-8">
+      <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6 lg:p-8">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-          <div className="flex items-center gap-5">
-            <div className="w-12 h-12 rounded-lg bg-japhub-gray-dark flex items-center justify-center flex-shrink-0">
-              <LayoutGrid className="w-6 h-6 text-white" />
+          <div className="flex items-center gap-4">
+            <div className="w-10 h-10 rounded-xl bg-japhub-gray-dark flex items-center justify-center flex-shrink-0">
+              <LayoutGrid className="w-5 h-5 text-white" strokeWidth={2} />
             </div>
             <div>
-              <h1 className="text-2xl lg:text-3xl font-semibold text-japhub-black mb-1">
+              <h1 className="text-2xl sm:text-3xl font-bold text-japhub-black tracking-tight mb-0.5">
                 Olá, <span className="text-japhub-gray-dark">{firstName}</span>
               </h1>
-              <p className="text-sm text-japhub-gray-medium">
+              <p className="text-base text-japhub-gray-medium">
                 Centro de controle de formulários
               </p>
             </div>
           </div>
 
           <div className="flex gap-4">
-            <div className="bg-japhub-gray-light rounded-lg px-5 py-4 border border-gray-200 min-w-[120px]">
-              <div className="text-2xl font-semibold text-japhub-black tabular-nums">{stats.totalForms}</div>
-              <div className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Formulários</div>
+            <div className="bg-japhub-gray-light rounded-xl px-5 py-4 border border-gray-200 min-w-[120px]">
+              <div className="text-2xl font-bold text-japhub-black tabular-nums">{stats.totalForms}</div>
+              <div className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Formulários</div>
             </div>
-            <div className="bg-japhub-gray-light rounded-lg px-5 py-4 border border-gray-200 min-w-[120px]">
-              <div className="text-2xl font-semibold text-japhub-black tabular-nums">{stats.totalSubmissions}</div>
-              <div className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Respostas</div>
+            <div className="bg-japhub-gray-light rounded-xl px-5 py-4 border border-gray-200 min-w-[120px]">
+              <div className="text-2xl font-bold text-japhub-black tabular-nums">{stats.totalSubmissions}</div>
+              <div className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Respostas</div>
             </div>
           </div>
         </div>

@@ -48,6 +48,8 @@ export interface FormField {
     hidden?: boolean;
     readOnly?: boolean;
     className?: string;
+    /** Exibir como campo de pesquisa com dropdown (padrão: true para opções, exceto Sim/Não) */
+    useSearchDropdown?: boolean;
     // Time/DateTime specific
     includeTime?: boolean;
     timeFormat?: '12' | '24';

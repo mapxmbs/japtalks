@@ -34,6 +34,7 @@ import { ShareModal } from '../components/table-v2/ShareModal'
 import { SubmissionDetailModal } from '../components/table-v2/SubmissionDetailModal'
 import { AddColumnModal } from '../components/table-v2/AddColumnModal'
 import { useTableViews } from '../components/table-v2/hooks/useTableViews'
+import { DashboardLayout } from '../components/layout/DashboardLayout'
 
 const ROLE_BADGE: Record<string, { label: string; cls: string }> = {
   admin: { label: 'Admin', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
@@ -570,52 +571,56 @@ export const FormTableV2Page: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="relative">
-            <div className="w-16 h-16 rounded-2xl bg-white shadow-lg shadow-gray-200/50 flex items-center justify-center">
-              <Table2 className="w-8 h-8 text-blue-500" />
+      <DashboardLayout user={user} fullWidthContent>
+        <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center">
+          <div className="flex flex-col items-center gap-4">
+            <div className="relative">
+              <div className="w-16 h-16 rounded-2xl bg-white shadow-lg shadow-gray-200/50 flex items-center justify-center">
+                <Table2 className="w-8 h-8 text-blue-500" />
+              </div>
+              <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-japhub-gray-dark flex items-center justify-center shadow-sm">
+                <Loader2 className="w-4 h-4 text-white animate-spin" />
+              </div>
             </div>
-            <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-japhub-gray-dark flex items-center justify-center shadow-sm">
-              <Loader2 className="w-4 h-4 text-white animate-spin" />
+            <div className="text-center">
+              <p className="text-sm font-medium text-japhub-gray-dark">Carregando tabela...</p>
+              <p className="text-[12px] text-gray-400 mt-1">Buscando dados e permissões</p>
             </div>
-          </div>
-          <div className="text-center">
-            <p className="text-sm font-medium text-japhub-gray-dark">Carregando tabela...</p>
-            <p className="text-[12px] text-gray-400 mt-1">Buscando dados e permissões</p>
           </div>
         </div>
-      </div>
+      </DashboardLayout>
     )
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-xl shadow-gray-200/50 p-8 max-w-md w-full text-center border border-gray-100">
-          <div className="w-16 h-16 rounded-2xl bg-red-50 flex items-center justify-center mx-auto mb-5">
-            <AlertTriangle className="w-8 h-8 text-red-500" />
-          </div>
-          <h2 className="text-lg font-semibold text-japhub-black mb-2">Erro ao carregar</h2>
-          <p className="text-sm text-japhub-gray-medium mb-6">{error}</p>
-          <div className="flex items-center justify-center gap-3">
-            <button
-              onClick={handleNavForms}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-japhub-gray-dark bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Voltar
-            </button>
-            <button
-              onClick={loadData}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-japhub-gray-dark rounded-lg hover:bg-black transition-colors shadow-sm shadow-blue-200"
-            >
-              <RefreshCw className="w-4 h-4" />
-              Tentar novamente
-            </button>
+      <DashboardLayout user={user} fullWidthContent>
+        <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl shadow-gray-200/50 p-8 max-w-md w-full text-center border border-gray-100">
+            <div className="w-16 h-16 rounded-2xl bg-red-50 flex items-center justify-center mx-auto mb-5">
+              <AlertTriangle className="w-8 h-8 text-red-500" />
+            </div>
+            <h2 className="text-lg font-semibold text-japhub-black mb-2">Erro ao carregar</h2>
+            <p className="text-sm text-japhub-gray-medium mb-6">{error}</p>
+            <div className="flex items-center justify-center gap-3">
+              <button
+                onClick={handleNavForms}
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-japhub-gray-dark bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Voltar
+              </button>
+              <button
+                onClick={loadData}
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-japhub-gray-dark rounded-lg hover:bg-black transition-colors shadow-sm shadow-blue-200"
+              >
+                <RefreshCw className="w-4 h-4" />
+                Tentar novamente
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      </DashboardLayout>
     )
   }
 
@@ -624,6 +629,7 @@ export const FormTableV2Page: React.FC = () => {
   // ============================================================================
 
   return (
+    <DashboardLayout user={user} fullWidthContent>
     <div className="h-screen flex flex-col bg-japhub-gray-light overflow-hidden">
       {/* Unified toolbar (header + tools) */}
       <GridToolbar
@@ -758,5 +764,6 @@ export const FormTableV2Page: React.FC = () => {
         onAdd={handleAddColumn}
       />
     </div>
+    </DashboardLayout>
   )
 }

@@ -107,14 +107,12 @@ export const FormFill: React.FC = () => {
           navigate('/login')
           return
         }
+        // Não preencher campos com rascunho automaticamente: formulário deve abrir sempre vazio
+        // até que o usuário clique e selecione. Rascunho continua sendo salvo em background.
         if (isAuthenticated) {
           try {
             const draft = await formApi.getDraft(id)
-            if (draft?.submissionData) {
-              setFormData(draft.submissionData as Record<string, any>)
-              setDraftId(draft.id)
-              toast.success('Rascunho carregado', { duration: 2000 })
-            }
+            if (draft?.id) setDraftId(draft.id)
           } catch {
             // rascunho não encontrado é normal
           }
@@ -187,6 +185,7 @@ export const FormFill: React.FC = () => {
         state: {
           formTitle: form.title,
           submissionId: result.id,
+          submissionCreatedAt: result.createdAt,
           successPageTitle: form.formSchema.settings.successPageTitle,
           successMessage: form.formSchema.settings.successMessage,
           successPageDescription: form.formSchema.settings.successPageDescription,
@@ -201,16 +200,12 @@ export const FormFill: React.FC = () => {
     }
   }
 
-  const scrollToSubmit = () => {
-    submitSectionRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }
-
   if (isLoading) {
     return (
       <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center font-sans">
         <div className="text-center">
-          <img src={icons.logoJaphub} alt="JAPHub" className="w-14 h-14 mx-auto mb-6 opacity-90 animate-spin" aria-hidden />
-          <p className="text-japhub-gray-dark mt-6 text-sm font-medium">Carregando formulário...</p>
+          <img src={icons.logoJaphub} alt="JAPHub" className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin" aria-hidden />
+          <p className="text-japhub-gray-dark text-sm font-medium">Carregando</p>
         </div>
       </div>
     )
@@ -366,15 +361,6 @@ export const FormFill: React.FC = () => {
               </p>
             )}
             <div className="flex gap-3 ml-auto">
-              {visibleFields.length > 5 && (
-                <button
-                  type="button"
-                  onClick={scrollToSubmit}
-                  className="px-4 py-2.5 rounded-lg border border-japhub-gray-medium/30 text-japhub-gray-dark text-sm font-medium hover:bg-japhub-gray-light transition-colors"
-                >
-                  Ir para envio
-                </button>
-              )}
               <button
                 type="button"
                 onClick={handleSubmit}

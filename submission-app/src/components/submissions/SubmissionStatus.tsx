@@ -1,6 +1,6 @@
 /**
  * Componente de status reutilizável
- * Badges: Pending (amarelo), Approved (verde), Rejected (vermelho)
+ * Badges: Pending (paleta JAPHub), Approved (verde), Rejected (vermelho)
  * Ícones: Clock, CheckCircle, XCircle
  * Tooltip com informações adicionais
  */
@@ -23,12 +23,12 @@ interface SubmissionStatusProps {
 const statusConfig = {
   pending: {
     label: 'Pendente',
-    color: 'yellow',
+    color: 'gray',
     icon: Clock,
-    bgColor: 'bg-yellow-100',
-    textColor: 'text-yellow-800',
-    borderColor: 'border-yellow-200',
-    iconColor: 'text-yellow-600'
+    bgColor: 'bg-japhub-gray-light',
+    textColor: 'text-japhub-gray-dark',
+    borderColor: 'border-gray-200',
+    iconColor: 'text-japhub-gray-dark'
   },
   approved: {
     label: 'Aprovado',

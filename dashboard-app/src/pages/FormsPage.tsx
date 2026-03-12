@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { usePermissions } from '../contexts/PermissionContext'
-import { Sidebar } from '../components/dashboard/Sidebar'
 import { FormCard } from '../components/forms/FormCard'
 import { FormCardSkeletonGrid } from '../components/forms/FormCardSkeleton'
 import { ErrorToast, useErrorToast } from '@japhub/shared'
@@ -12,7 +11,9 @@ import { SearchBar } from '../components/ui/SearchBar'
 import { FilterTabs } from '../components/ui/FilterTabs'
 import { EmptyState } from '../components/ui/EmptyState'
 import { PageTransition, StatsCardSkeletonGrid } from '../components/ui'
-import { 
+import { DashboardLayout } from '../components/layout/DashboardLayout'
+import { DashboardPageHeader } from '../components/layout/DashboardPageHeader'
+import {
   Clock,
   CheckCircle,
   FileText,
@@ -158,72 +159,55 @@ export const FormsPage: React.FC = () => {
 
   return (
     <PageTransition>
-      <div className="min-h-screen" style={{ backgroundColor: '#F0EFEE' }}>
-        <div className="flex">
-          <Sidebar user={user} />
-          <div className="flex-1 flex flex-col">
-            <main className="flex-1 p-4 md:p-8">
-              <div className="max-w-7xl mx-auto">
-                {/* Header */}
-                <div className="mb-8">
-                  <div className="mb-6">
-                    <h1 className="font-display text-2xl lg:text-3xl text-japhub-black mb-1">
-                      Meus Formulários
-                    </h1>
-                    <p className="text-sm text-japhub-gray-medium">
-                      Gerencie todos os seus formulários e submissões
-                    </p>
-                  </div>
+      <DashboardLayout user={user}>
+        <DashboardPageHeader
+          icon={FileText}
+          title="Meus Formulários"
+          description="Gerencie todos os seus formulários e submissões"
+        >
+          {isLoading ? (
+            <StatsCardSkeletonGrid count={4} />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <StatsCard
+                icon={FileText}
+                label="Formulários"
+                value={overallStats.totalForms}
+                variant="neutral"
+              />
+              <StatsCard
+                icon={TrendingUp}
+                label="Submissões"
+                value={overallStats.totalSubmissions}
+                variant="success"
+              />
+              <StatsCard
+                icon={Clock}
+                label="Pendentes"
+                value={overallStats.totalPending}
+                variant="neutral"
+              />
+              <StatsCard
+                icon={CheckCircle}
+                label="Com Aprovação"
+                value={overallStats.formsWithApproval}
+                variant="success"
+              />
+            </div>
+          )}
+        </DashboardPageHeader>
 
-                  {/* Estatísticas Rápidas - Usando StatsCard */}
-                  {isLoading ? (
-                    <StatsCardSkeletonGrid count={4} />
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                      <StatsCard
-                        icon={FileText}
-                        label="Formulários"
-                        value={overallStats.totalForms}
-                        variant="neutral"
-                      />
-                      
-                      <StatsCard
-                        icon={TrendingUp}
-                        label="Submissões"
-                        value={overallStats.totalSubmissions}
-                        variant="success"
-                      />
-                      
-                      <StatsCard
-                        icon={Clock}
-                        label="Pendentes"
-                        value={overallStats.totalPending}
-                        variant="neutral"
-                      />
-                      
-                      <StatsCard
-                        icon={CheckCircle}
-                        label="Com Aprovação"
-                        value={overallStats.formsWithApproval}
-                        variant="success"
-                      />
-                    </div>
-                  )}
-                </div>
+        <div className="mb-6">
+          <SearchBar
+            value={searchTerm}
+            onChange={setSearchTerm}
+            placeholder="Buscar formulários por título ou descrição..."
+          />
+        </div>
 
-              {/* Search Bar - Usando SearchBar Component */}
-              <div className="mb-6">
-                <SearchBar
-                  value={searchTerm}
-                  onChange={setSearchTerm}
-                  placeholder="Buscar formulários por título ou descrição..."
-                />
-              </div>
-
-              {/* Filter Tabs - Usando FilterTabs Component */}
-              <div className="mb-6">
-                <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-                  <FilterTabs
+        <div className="mb-6">
+          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+            <FilterTabs
                     tabs={[
                       { 
                         id: 'all', 
@@ -252,11 +236,7 @@ export const FormsPage: React.FC = () => {
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as SortBy)}
-                    className="px-3 py-2 text-sm border focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark rounded-lg bg-white transition-all"
-                    style={{ 
-                      borderColor: '#827F7F50',
-                      color: '#000000'
-                    }}
+                    className="px-3 py-2 text-sm border border-gray-200 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark rounded-lg bg-white text-japhub-black transition-all"
                   >
                     <option value="recent">Mais Recentes</option>
                     <option value="name">Nome (A-Z)</option>
@@ -267,9 +247,9 @@ export const FormsPage: React.FC = () => {
 
                 {/* Contador */}
                 {!isLoading && (
-                  <div className="mt-4 text-sm" style={{ color: '#827F7F' }}>
-                    Exibindo <span className="font-semibold" style={{ color: '#000000' }}>{filteredAndSortedForms.length}</span> de{' '}
-                    <span className="font-semibold" style={{ color: '#000000' }}>{forms.length}</span> formulário(s)
+                  <div className="mt-4 text-sm text-japhub-gray-medium">
+                    Exibindo <span className="font-semibold text-japhub-black">{filteredAndSortedForms.length}</span> de{' '}
+                    <span className="font-semibold text-japhub-black">{forms.length}</span> formulário(s)
                   </div>
                 )}
               </div>
@@ -280,7 +260,6 @@ export const FormsPage: React.FC = () => {
                   <FormCardSkeletonGrid count={6} />
                 </div>
               ) : filteredAndSortedForms.length === 0 ? (
-                // Empty State - Usando EmptyState Component
                 <EmptyState
                   icon={FileText}
                   title="Nenhum formulário encontrado"
@@ -297,12 +276,8 @@ export const FormsPage: React.FC = () => {
                   ))}
                 </div>
               )}
-              </div>
-            </main>
-          </div>
-        </div>
-        <ErrorToast error={errorToast} onDismiss={dismissError} />
-      </div>
+      </DashboardLayout>
+      <ErrorToast error={errorToast} onDismiss={dismissError} />
     </PageTransition>
   )
 }
