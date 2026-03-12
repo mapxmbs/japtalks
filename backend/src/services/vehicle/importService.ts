@@ -435,9 +435,9 @@ export async function parseFuelBuffer(buffer: Buffer): Promise<ParsedFuelEntry[]
 
 async function findDuplicateFuelEntry(
   vehicleId: string, refuelDate: Date, amount: number, liters: number,
-): Promise<boolean> {
+): Promise<{ id: string; odometerKm: unknown; fuelType: string | null; pricePerLiter: unknown } | null> {
   const dayMs = 86_400_000;
-  const existing = await prisma.fuelEntry.findFirst({
+  return prisma.fuelEntry.findFirst({
     where: {
       vehicleId,
       refuelDate: { gte: new Date(refuelDate.getTime() - dayMs), lte: new Date(refuelDate.getTime() + dayMs) },
@@ -446,9 +446,8 @@ async function findDuplicateFuelEntry(
         { liters: { gte: liters * 0.95, lte: liters * 1.05 } },
       ],
     },
-    select: { id: true },
+    select: { id: true, odometerKm: true, fuelType: true, pricePerLiter: true },
   });
-  return existing !== null;
 }
 
 export async function importFuelEntries(
@@ -476,10 +475,20 @@ export async function importFuelEntries(
     }
 
     // Check for duplicates (same vehicle + similar date + similar amount/liters)
-    const isDuplicate = await findDuplicateFuelEntry(
+    const existing = await findDuplicateFuelEntry(
       vehicleId, row.refuelDate!, row.amount!, row.liters!,
     );
-    if (isDuplicate) {
+    if (existing) {
+      // Enriquecer duplicata com campos que estavam faltando
+      const enrichData: Record<string, unknown> = {};
+      if (existing.odometerKm == null && row.odometerKm != null) enrichData['odometerKm'] = row.odometerKm;
+      if (!existing.fuelType && row.fuelType) enrichData['fuelType'] = row.fuelType;
+      if (existing.pricePerLiter == null && row.pricePerLiter != null) enrichData['pricePerLiter'] = row.pricePerLiter;
+
+      if (Object.keys(enrichData).length > 0 && !dryRun) {
+        await prisma.fuelEntry.update({ where: { id: existing.id }, data: enrichData });
+      }
+
       result.skipped++;
       result.preview?.push({
         rowIndex: row.rowIndex,
@@ -489,9 +498,13 @@ export async function importFuelEntries(
           litros: row.liters,
           valor: row.amount,
         },
-        warnings: [],
+        warnings: Object.keys(enrichData).length > 0
+          ? [`Campos atualizados: ${Object.keys(enrichData).join(', ')}`]
+          : [],
         willSkip: true,
-        skipReason: 'Abastecimento similar já existe (possível duplicata)',
+        skipReason: Object.keys(enrichData).length > 0
+          ? 'Duplicata enriquecida com dados faltantes'
+          : 'Abastecimento similar já existe (possível duplicata)',
       });
       continue;
     }
@@ -535,8 +548,8 @@ export async function importFuelEntries(
     }
   }
 
-  // Backfill kmTraveled para entradas com odometerKm dos veículos importados
-  if (!dryRun && result.imported > 0) {
+  // Backfill kmTraveled para entradas com odometerKm dos veículos importados/enriquecidos
+  if (!dryRun) {
     const vehicleIds = [...new Set(rows
       .filter(r => !r.error && r.odometerKm != null)
       .map(r => plateToId.get(r.plate))
