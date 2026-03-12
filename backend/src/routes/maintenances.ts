@@ -137,6 +137,38 @@ router.post('/:id/reject', requirePermission('vehicle.maintenance.edit'), async 
   }
 });
 
+// ─── Rotas de Garantias (ANTES de /:id para não serem capturadas pelo wildcard) ───
+
+// GET /api/maintenances/warranties/active - Listar garantias ativas
+router.get('/warranties/active', requirePermission('vehicle.maintenance.view'), async (req: Request, res: Response) => {
+  try {
+    const vehicleId = typeof req.query['vehicleId'] === 'string' ? req.query['vehicleId'] : undefined;
+    const warranties = await MaintenanceService.getActiveWarranties(vehicleId);
+    return res.json({ success: true, data: warranties });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao listar garantias ativas' });
+  }
+});
+
+// PUT /api/maintenances/warranties/:id - Atualizar garantia
+router.put('/warranties/:id', requirePermission('vehicle.maintenance.edit'), async (req: Request, res: Response) => {
+  try {
+    const warrantyId = req.params['id'];
+    if (!warrantyId) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
+    const parsed = UpdateWarrantySchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ success: false, message: 'Dados inválidos', errors: parsed.error.flatten() });
+    }
+    const warranty = await MaintenanceService.updateWarranty(warrantyId, parsed.data);
+    return res.json({ success: true, data: warranty });
+  } catch (error: any) {
+    if (error.message === 'Garantia não encontrada') return res.status(404).json({ success: false, message: error.message });
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao atualizar garantia' });
+  }
+});
+
+// ─── Rotas com /:id (wildcard) ────────────────────────────────────────
+
 // GET /api/maintenances/:id - Buscar manutenção por ID
 router.get('/:id', requirePermission('vehicle.maintenance.view'), async (req: Request, res: Response) => {
   try {
@@ -198,19 +230,6 @@ router.delete('/:id', requirePermission('vehicle.maintenance.delete'), async (re
   }
 });
 
-// ─── Rotas de Garantias ────────────────────────────────────────────────
-
-// GET /api/maintenances/warranties/active - Listar garantias ativas (deve vir antes de /:id/warranties)
-router.get('/warranties/active', requirePermission('vehicle.maintenance.view'), async (req: Request, res: Response) => {
-  try {
-    const vehicleId = typeof req.query['vehicleId'] === 'string' ? req.query['vehicleId'] : undefined;
-    const warranties = await MaintenanceService.getActiveWarranties(vehicleId);
-    return res.json({ success: true, data: warranties });
-  } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message || 'Erro ao listar garantias ativas' });
-  }
-});
-
 // GET /api/maintenances/:id/warranties - Listar garantias de uma manutenção
 router.get('/:id/warranties', requirePermission('vehicle.maintenance.view'), async (req: Request, res: Response) => {
   try {
@@ -241,23 +260,6 @@ router.post('/:id/warranties', requirePermission('vehicle.maintenance.edit'), as
   } catch (error: any) {
     if (error.message === 'Manutenção não encontrada') return res.status(404).json({ success: false, message: error.message });
     return res.status(500).json({ success: false, message: error.message || 'Erro ao criar garantia' });
-  }
-});
-
-// PUT /api/maintenances/warranties/:id - Atualizar garantia
-router.put('/warranties/:id', requirePermission('vehicle.maintenance.edit'), async (req: Request, res: Response) => {
-  try {
-    const warrantyId = req.params['id'];
-    if (!warrantyId) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
-    const parsed = UpdateWarrantySchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ success: false, message: 'Dados inválidos', errors: parsed.error.flatten() });
-    }
-    const warranty = await MaintenanceService.updateWarranty(warrantyId, parsed.data);
-    return res.json({ success: true, data: warranty });
-  } catch (error: any) {
-    if (error.message === 'Garantia não encontrada') return res.status(404).json({ success: false, message: error.message });
-    return res.status(500).json({ success: false, message: error.message || 'Erro ao atualizar garantia' });
   }
 });
 
