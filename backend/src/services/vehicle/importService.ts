@@ -561,8 +561,8 @@ async function backfillKmTraveled(vehicleIds: string[]): Promise<number> {
     orderBy: [{ vehicleId: 'asc' }, { refuelDate: 'asc' }],
   });
 
-  let updated = 0;
-  let prevByVehicle = new Map<string, { odometerKm: number }>();
+  const updates: { id: string; kmTraveled: number }[] = [];
+  const prevByVehicle = new Map<string, { odometerKm: number }>();
 
   for (const e of entries) {
     const odo = Number(e.odometerKm);
@@ -571,18 +571,20 @@ async function backfillKmTraveled(vehicleIds: string[]): Promise<number> {
     if (prev != null && (e.kmTraveled == null || Number(e.kmTraveled) === 0)) {
       const delta = odo - prev.odometerKm;
       if (delta > 0 && delta < 10000) {
-        await prisma.fuelEntry.update({
-          where: { id: e.id },
-          data: { kmTraveled: delta },
-        });
-        updated++;
+        updates.push({ id: e.id, kmTraveled: delta });
       }
     }
 
     prevByVehicle.set(e.vehicleId, { odometerKm: odo });
   }
 
-  return updated;
+  if (updates.length > 0) {
+    await prisma.$transaction(
+      updates.map(u => prisma.fuelEntry.update({ where: { id: u.id }, data: { kmTraveled: u.kmTraveled } })),
+    );
+  }
+
+  return updates.length;
 }
 
 // ─────────────── Maintenance Import ─────────────────────────────────────────
