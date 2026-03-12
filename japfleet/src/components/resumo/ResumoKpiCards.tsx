@@ -108,13 +108,9 @@ export const ResumoKpiCards: React.FC = () => {
     return () => { cancelled = true; };
   }, []);
 
-  // Consumo médio: média ponderada por litros (totalKmTraveled / totalLiters) quando disponível; senão média simples dos veículos
+  // Consumo médio: média simples dos veículos com dados (já filtrados de outliers pelo ranking)
   const avgKmPerLiter = (() => {
-    if (!fuelStats) return 0;
-    const totalL = fuelStats.totalLiters ?? 0;
-    const totalKm = fuelStats.totalKmTraveled ?? 0;
-    if (totalL > 0 && totalKm > 0) return Math.round((totalKm / totalL) * 100) / 100;
-    if (!fuelStats.vehicleRanking.length) return 0;
+    if (!fuelStats?.vehicleRanking.length) return 0;
     const withData = fuelStats.vehicleRanking.filter(v => v.kmPerLiter !== null);
     if (withData.length === 0) return 0;
     return Math.round((withData.reduce((sum, v) => sum + v.kmPerLiter!, 0) / withData.length) * 100) / 100;
