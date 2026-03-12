@@ -133,12 +133,13 @@ export async function exportFuelReportPdf(stats: FuelStats, entries: FuelEntry[]
         stationLabel(e),
         e.gasStationAddress ?? '',
         e.source === 'veloe' ? 'Veloe' : 'Manual',
+        e.veloeStatus === 'NEGADA' ? 'Negada' : e.veloeStatus ?? '',
       ];
     });
 
     autoTable(doc, {
       startY: y,
-      head: [['Data', 'Veículo', 'Litros', 'Valor', 'Comb.', 'KM', 'Consumo', 'Motorista', 'Posto', 'Endereço', 'Fonte']],
+      head: [['Data', 'Veículo', 'Litros', 'Valor', 'Comb.', 'KM', 'Consumo', 'Motorista', 'Posto', 'Endereço', 'Fonte', 'Status']],
       body: rows,
       margin: { left: margin, right: margin },
       theme: 'striped',
@@ -152,6 +153,7 @@ export async function exportFuelReportPdf(stats: FuelStats, entries: FuelEntry[]
         5: { halign: 'right', cellWidth: 20 },
         6: { halign: 'right', cellWidth: 18 },
         10: { cellWidth: 14 },
+        11: { cellWidth: 16 },
       },
     });
   }
