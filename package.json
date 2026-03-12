@@ -26,7 +26,7 @@
     "test:backend": "cd backend && npm test",
     "test:japfleet": "npm run test:japfleet:backend && npm run test:japfleet:frontend",
     "test:japfleet:backend": "cd backend && npm run test:japfleet",
-    "test:japfleet:frontend": "cd vehicle-app && npx vitest run"
+    "test:japfleet:frontend": "cd japfleet && npx vitest run"
   },
   "keywords": [
     "japhub",

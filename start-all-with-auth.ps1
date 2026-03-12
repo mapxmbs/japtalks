@@ -2,7 +2,7 @@
 # Executa em modo background, mantendo uma única janela do PowerShell
 
 Write-Host "==================================" -ForegroundColor Cyan
-Write-Host "Iniciando JAPHub com Auth-App, JAPFinance e Vehicle" -ForegroundColor Cyan
+Write-Host "Iniciando JAPHub com Auth-App, JAPFinance e JAPFleet" -ForegroundColor Cyan
 Write-Host "==================================" -ForegroundColor Cyan
 Write-Host ""
 
@@ -89,13 +89,13 @@ Start-Process powershell -ArgumentList @(
 
 Start-Sleep -Seconds 2
 
-# Vehicle App (porta 5177)
-Write-Host "[7/7] Vehicle App (porta 5177)..." -ForegroundColor Cyan
-$vehiclePath = Join-Path $scriptPath "vehicle-app"
+# JAPFleet App (porta 5177)
+Write-Host "[7/7] JAPFleet App (porta 5177)..." -ForegroundColor Cyan
+$vehiclePath = Join-Path $scriptPath "japfleet"
 Start-Process powershell -ArgumentList @(
     "-NoExit",
     "-Command",
-    "cd '$vehiclePath'; Write-Host 'Vehicle App rodando em http://localhost:5177' -ForegroundColor DarkYellow; npm run dev"
+    "cd '$vehiclePath'; Write-Host 'JAPFleet rodando em http://localhost:5177' -ForegroundColor DarkYellow; npm run dev"
 )
 
 Write-Host ""
@@ -109,7 +109,7 @@ Write-Host "  Frontend Admin: http://localhost:3000" -ForegroundColor Blue
 Write-Host "  Dashboard:      http://localhost:5173" -ForegroundColor Yellow
 Write-Host "  Submissions:    http://localhost:5174" -ForegroundColor Green
 Write-Host "  JAPFinance:     http://localhost:5176" -ForegroundColor DarkCyan
-Write-Host "  Vehicle:        http://localhost:5177" -ForegroundColor DarkYellow
+Write-Host "  JAPFleet:       http://localhost:5177" -ForegroundColor DarkYellow
 Write-Host "  Backend API:    http://localhost:3001" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "IMPORTANTE: Comece acessando http://localhost:5175 (Login Unico)" -ForegroundColor Yellow
