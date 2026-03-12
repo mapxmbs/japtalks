@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Loader2 } from 'lucide-react';
 import type { Tyre, TyreFormData, TyrePosition, Vehicle } from '@/types/vehicle';
 import { Button } from '@/components/ui/Button';
-import { POSITION_LABELS, BASIC_POSITIONS } from './TyrePositionBadge';
+import { POSITION_LABELS, ALL_INSTALLABLE_POSITIONS } from './TyrePositionBadge';
 
 interface TyreFormModalProps {
   isOpen: boolean;
@@ -13,7 +13,7 @@ interface TyreFormModalProps {
   vehicles?: Vehicle[];
 }
 
-const POSITIONS = BASIC_POSITIONS.map((p) => [p, POSITION_LABELS[p]] as [TyrePosition, string]);
+const POSITIONS = ALL_INSTALLABLE_POSITIONS.map((p) => [p, POSITION_LABELS[p]] as [TyrePosition, string]);
 
 export function TyreFormModal({ isOpen, onClose, onSubmit, initialTyre, vehicles = [] }: TyreFormModalProps) {
   const [brand, setBrand] = useState('');

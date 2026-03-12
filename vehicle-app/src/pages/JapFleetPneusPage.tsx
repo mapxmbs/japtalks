@@ -5,7 +5,7 @@ import { tyresApi, vehicleApi } from '@/services/vehicleApi';
 import { TyreFormModal } from '@/components/tyres/TyreFormModal';
 import { TyreDetailPanel } from '@/components/tyres/TyreDetailPanel';
 import { TyreDiagram } from '@/components/tyres/TyreDiagram';
-import { TyrePositionBadge } from '@/components/tyres/TyrePositionBadge';
+import { TyrePositionBadge, POSITION_LABELS, isDualRearVehicle } from '@/components/tyres/TyrePositionBadge';
 import type { TyrePosition } from '@/types/vehicle';
 
 interface JapFleetPneusPageProps {
@@ -279,7 +279,7 @@ export function JapFleetPneusPage({ user }: JapFleetPneusPageProps) {
                     <div style={{ fontWeight: 600, fontSize: 14 }}>{t.brand} {t.model} {t.size}</div>
                     <div style={{ fontSize: 12, color: '#6b7280' }}>
                       {t.vehicle?.plate ?? 'Sem veículo'}
-                      {t.position ? ` · ${t.position}` : ''}
+                      {t.position ? ` · ${POSITION_LABELS[t.position] ?? t.position}` : ''}
                       {t.treadDepthMm != null && Number(t.treadDepthMm) <= 1.6 ? ' · ⚠️ Sulco crítico' : ''}
                     </div>
                   </div>
@@ -308,12 +308,7 @@ export function JapFleetPneusPage({ user }: JapFleetPneusPageProps) {
           onEdit={handleEdit}
           vehicles={vehicles}
           canManage={canManage}
-          hasDualRear={selectedTyre.vehicleId != null && tyres.some(
-            (t) => t.vehicleId === selectedTyre.vehicleId && (
-              t.position === 'REAR_LEFT_OUTER' || t.position === 'REAR_LEFT_INNER' ||
-              t.position === 'REAR_RIGHT_OUTER' || t.position === 'REAR_RIGHT_INNER'
-            )
-          )}
+          hasDualRear={isDualRearVehicle(tyres, selectedTyre.vehicleId)}
         />
       )}
     </div>

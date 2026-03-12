@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Loader2 } from 'lucide-react';
 import type { TyrePosition, Vehicle } from '@/types/vehicle';
 import { Button } from '@/components/ui/Button';
-import { POSITION_LABELS, BASIC_POSITIONS } from './TyrePositionBadge';
+import { POSITION_LABELS, ALL_INSTALLABLE_POSITIONS } from './TyrePositionBadge';
 
 interface TyreInstallFormProps {
   isOpen: boolean;
@@ -13,8 +13,6 @@ interface TyreInstallFormProps {
   tyreName: string;
 }
 
-const POSITIONS = BASIC_POSITIONS.map((p) => [p, POSITION_LABELS[p]] as [TyrePosition, string]);
-
 export function TyreInstallForm({ isOpen, onClose, onSubmit, vehicles, tyreName }: TyreInstallFormProps) {
   const [vehicleId, setVehicleId] = useState('');
   const [position, setPosition] = useState<TyrePosition | ''>('');
@@ -22,6 +20,8 @@ export function TyreInstallForm({ isOpen, onClose, onSubmit, vehicles, tyreName 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
+
+  const positions = ALL_INSTALLABLE_POSITIONS.map((p) => [p, POSITION_LABELS[p]] as [TyrePosition, string]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,7 +52,7 @@ export function TyreInstallForm({ isOpen, onClose, onSubmit, vehicles, tyreName 
         <form onSubmit={handleSubmit} className="px-5 py-4 space-y-3">
           <div>
             <label className={lbl}>Veículo *</label>
-            <select value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} required className={inp}>
+            <select value={vehicleId} onChange={(e) => { setVehicleId(e.target.value); setPosition(''); }} required className={inp}>
               <option value="">Selecionar veículo...</option>
               {vehicles.map((v) => (
                 <option key={v.id} value={v.id}>{v.plate} — {v.brand} {v.model}</option>
@@ -63,7 +63,7 @@ export function TyreInstallForm({ isOpen, onClose, onSubmit, vehicles, tyreName 
             <label className={lbl}>Posição *</label>
             <select value={position} onChange={(e) => setPosition(e.target.value as TyrePosition)} required className={inp}>
               <option value="">Selecionar posição...</option>
-              {POSITIONS.filter(([p]) => p !== 'STOCK').map(([pos, label]) => (
+              {positions.map(([pos, label]) => (
                 <option key={pos} value={pos}>{label}</option>
               ))}
             </select>

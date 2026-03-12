@@ -63,4 +63,23 @@ const DUAL_REAR_POSITIONS: TyrePosition[] = [
   'SPARE',
 ];
 
-export { POSITION_LABELS, POSITION_SHORT, BASIC_POSITIONS, DUAL_REAR_POSITIONS };
+/** Todas as posições instaláveis (sem STOCK) */
+const ALL_INSTALLABLE_POSITIONS: TyrePosition[] = [
+  'FRONT_LEFT', 'FRONT_RIGHT',
+  'REAR_LEFT', 'REAR_RIGHT',
+  'REAR_LEFT_OUTER', 'REAR_LEFT_INNER', 'REAR_RIGHT_INNER', 'REAR_RIGHT_OUTER',
+  'SPARE',
+];
+
+/** Detecta se um veículo usa rodagem dupla com base nos pneus instalados */
+function isDualRearVehicle(tyres: Array<{ vehicleId?: string | null; position?: TyrePosition | null }>, vehicleId: string | null | undefined): boolean {
+  if (!vehicleId) return false;
+  return tyres.some(
+    (t) => t.vehicleId === vehicleId && (
+      t.position === 'REAR_LEFT_OUTER' || t.position === 'REAR_LEFT_INNER' ||
+      t.position === 'REAR_RIGHT_OUTER' || t.position === 'REAR_RIGHT_INNER'
+    )
+  );
+}
+
+export { POSITION_LABELS, POSITION_SHORT, BASIC_POSITIONS, DUAL_REAR_POSITIONS, ALL_INSTALLABLE_POSITIONS, isDualRearVehicle };
