@@ -14,6 +14,12 @@ const fmtNum = (v: number | undefined | null, decimals = 2) =>
 const fmtCurrency = (v: number | undefined | null) =>
   v != null ? Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : null;
 
+const maskCard = (v: string | undefined | null) =>
+  v ? `****${v.slice(-4)}` : null;
+
+const maskCpf = (v: string | undefined | null) =>
+  v ? v.replace(/^.{3}\.?.{3}\.?/, '***.***.') : null;
+
 function Section({ icon: Icon, title, children }: { icon: React.ElementType; title: string; children: React.ReactNode }) {
   return (
     <div className="py-3">
@@ -122,8 +128,8 @@ export const FuelEntryDetailModal: React.FC<Props> = ({ entry, onClose }) => {
           {(hasDriver || entry.driverDocument || entry.veloeCardId) && (
             <Section icon={UserCircle} title="Motorista">
               <Row label="Nome" value={hasDriver ? entry.driverName : null} />
-              <Row label="CPF" value={entry.driverDocument || null} />
-              <Row label="Cartão Veloe" value={entry.veloeCardId || null} />
+              <Row label="CPF" value={maskCpf(entry.driverDocument)} />
+              <Row label="Cartão Veloe" value={maskCard(entry.veloeCardId)} />
             </Section>
           )}
 

@@ -71,7 +71,7 @@ export function exportFuelReportCsv(stats: FuelStats, entries: FuelEntry[]): voi
       stationLabel(e),
       e.gasStationAddress ?? '',
       e.driverName ?? '',
-      e.driverDocument ?? '',
+      e.driverDocument ? e.driverDocument.replace(/^.{3}\.?.{3}\.?/, '***.***.') : '',
       e.source === 'veloe' ? 'Veloe' : 'Manual',
       e.veloeStatus ?? '',
       cadastradoPor,
