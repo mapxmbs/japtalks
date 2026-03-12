@@ -58,8 +58,9 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
   const submitterEmail = row['submitter.email'] || row['_submitterEmail'] || row['submitterEmail'] || ''
   const submittedAt = row['submittedAt'] || row['_submittedAt'] || row['createdAt']
 
-  // Colunas de dados (excluir sistema)
-  const dataColumns = columns.filter((c) => !c.isSystem && c.visible)
+  // Colunas de dados (excluir sistema) — inclui colunas ocultas da grade pois o
+  // modal de detalhe deve exibir todos os campos da submissão, não apenas os visíveis.
+  const dataColumns = columns.filter((c) => !c.isSystem)
 
   const handleAction = async (action: 'approve' | 'reject') => {
     setActionLoading(action)
@@ -97,12 +98,13 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
   }
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" style={{ animation: 'fadeIn 150ms ease-out' }} />
+      <div
+        className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
+        style={{ animation: 'fadeIn 150ms ease-out' }}
+        onClick={onClose}
+      />
 
       {/* Modal */}
       <div

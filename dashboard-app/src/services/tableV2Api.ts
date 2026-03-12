@@ -5,6 +5,8 @@
 import { apiUrl } from '@japhub/shared'
 
 const API_BASE = apiUrl.build('/v2')
+// Base sem versão — usada para endpoints de recursos não-versionados (/forms, /submissions)
+const API_BASE_V1 = apiUrl.build('')
 
 function getAuthHeaders(shareToken?: string): HeadersInit {
   const token = localStorage.getItem('japhub_token')
@@ -135,7 +137,7 @@ export const tableV2Api = {
 
   /** Adiciona coluna customizada (requer admin) */
   createColumn: (formId: string, column: Partial<TableColumnDTO>): Promise<TableColumnDTO> =>
-    fetch(`${API_BASE.replace('/v2', '')}/forms/${formId}/columns`, {
+    fetch(`${API_BASE_V1}/forms/${formId}/columns`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(column),
@@ -143,15 +145,23 @@ export const tableV2Api = {
 
   /** Atualiza propriedades de uma coluna customizada (requer admin) */
   updateColumn: (formId: string, columnId: string, updates: Partial<TableColumnDTO>): Promise<TableColumnDTO> =>
-    fetch(`${API_BASE.replace('/v2', '')}/forms/${formId}/columns/${columnId}`, {
-      method: 'PATCH',
+    fetch(`${API_BASE_V1}/forms/${formId}/columns/${columnId}`, {
+      method: 'PUT',
       headers: getAuthHeaders(),
       body: JSON.stringify(updates),
     }).then((r) => handleResponse<TableColumnDTO>(r)),
 
+  /** Atualiza largura de uma coluna customizada */
+  updateColumnWidth: (formId: string, columnId: string, width: number): Promise<void> =>
+    fetch(`${API_BASE_V1}/forms/${formId}/columns/${columnId}/width`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ width }),
+    }).then((r) => handleResponse<void>(r)),
+
   /** Remove coluna customizada (requer admin) */
   deleteColumn: (formId: string, columnId: string): Promise<void> =>
-    fetch(`${API_BASE.replace('/v2', '')}/forms/${formId}/columns/${columnId}`, {
+    fetch(`${API_BASE_V1}/forms/${formId}/columns/${columnId}`, {
       method: 'DELETE',
       headers: getAuthHeaders(),
     }).then((r) => handleResponse<void>(r)),
@@ -245,7 +255,7 @@ export const tableV2Api = {
     submissionId: string,
     comments?: string
   ): Promise<{ id: string; status: string }> =>
-    fetch(`${API_BASE.replace('/v2', '')}/submissions/${submissionId}/approve`, {
+    fetch(`${API_BASE_V1}/submissions/${submissionId}/approve`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify({ comments }),
@@ -262,7 +272,7 @@ export const tableV2Api = {
     submissionId: string,
     comments?: string
   ): Promise<{ id: string; status: string }> =>
-    fetch(`${API_BASE.replace('/v2', '')}/submissions/${submissionId}/reject`, {
+    fetch(`${API_BASE_V1}/submissions/${submissionId}/reject`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify({ comments }),
@@ -278,7 +288,7 @@ export const tableV2Api = {
   ): Promise<{ succeeded: string[]; failed: { id: string; error: string }[] }> => {
     const results = await Promise.allSettled(
       submissionIds.map((id) =>
-        fetch(`${API_BASE.replace('/v2', '')}/submissions/${id}/approve`, {
+        fetch(`${API_BASE_V1}/submissions/${id}/approve`, {
           method: 'POST',
           headers: getAuthHeaders(),
           body: JSON.stringify({ comments }),
@@ -313,7 +323,7 @@ export const tableV2Api = {
   ): Promise<{ succeeded: string[]; failed: { id: string; error: string }[] }> => {
     const results = await Promise.allSettled(
       submissionIds.map((id) =>
-        fetch(`${API_BASE.replace('/v2', '')}/submissions/${id}/reject`, {
+        fetch(`${API_BASE_V1}/submissions/${id}/reject`, {
           method: 'POST',
           headers: getAuthHeaders(),
           body: JSON.stringify({ comments }),

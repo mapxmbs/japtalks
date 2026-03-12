@@ -128,10 +128,10 @@ class FormApiService {
 
   async getUserSubmissions(userId: string): Promise<FormSubmission[]> {
     try {
-      const response = await this.apiClient.get<FormSubmission[]>(`/public/submissions/user/${userId}`, {
+      const response = await this.apiClient.get<{ submissions: FormSubmission[]; pagination: any }>(`/public/submissions/user/${userId}`, {
         headers: this.getAuthHeaders()
       })
-      return response || []
+      return response?.submissions || []
     } catch (error) {
       const apiError = this.errorHandler.handle(error, `/public/submissions/user/${userId}`)
       console.error('Erro ao buscar submissões do usuário:', apiError)

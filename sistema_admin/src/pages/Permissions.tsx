@@ -10,8 +10,6 @@ import {
   ChevronUp,
   Building2,
   Wallet,
-  FileText,
-  Search,
   AlertCircle
 } from 'lucide-react';
 import axios from 'axios';
@@ -27,18 +25,6 @@ interface AppAccess {
   japfinance: boolean;
 }
 
-interface FormPermission {
-  formId: string;
-  canView: boolean;
-}
-
-interface Form {
-  id: string;
-  title: string;
-  description?: string;
-  isPublished: boolean;
-  isActive: boolean;
-}
 
 const ALLOWED_SECTORS = [
   'Inovação',
@@ -87,7 +73,6 @@ interface Department {
 
 interface PermissionDetails {
   apps: AppAccess;
-  formPermissions: FormPermission[];
 }
 
 export const Permissions: React.FC = () => {
@@ -98,25 +83,21 @@ export const Permissions: React.FC = () => {
     japfinance: ModulePermission | null;
     jappay: ModulePermission | null;
   }>({ japfinance: null, jappay: null });
-  const [forms, setForms] = useState<Form[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   
   // Estados de loading
   const [isLoadingUsers, setIsLoadingUsers] = useState(true);
   const [isLoadingPermissions, setIsLoadingPermissions] = useState(false);
-  const [isLoadingForms, setIsLoadingForms] = useState(false);
   const [isLoadingDepartments, setIsLoadingDepartments] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   
   // Estados de UI
   const [searchTerm, setSearchTerm] = useState('');
-  const [formSearchTerm, setFormSearchTerm] = useState('');
   const [selectedModule, setSelectedModule] = useState<'japfinance' | 'jappay'>('japfinance');
   
   // Estados de seções colapsáveis
   const [isAppsExpanded, setIsAppsExpanded] = useState(true);
   const [isModulesExpanded, setIsModulesExpanded] = useState(true);
-  const [isFormsExpanded, setIsFormsExpanded] = useState(true);
 
   // Carregar usuários
   useEffect(() => {
@@ -141,28 +122,6 @@ export const Permissions: React.FC = () => {
     };
 
     loadUsers();
-  }, []);
-
-  // Carregar formulários
-  useEffect(() => {
-    const loadForms = async () => {
-      try {
-        setIsLoadingForms(true);
-        const response = await axios.get(buildApiUrl('/forms?limit=1000&isActive=true'), {
-          headers: getAuthHeaders(),
-        });
-
-        if (response.data?.success) {
-          setForms(response.data.data || []);
-        }
-      } catch (error: any) {
-        console.error('Erro ao carregar formulários:', error);
-      } finally {
-        setIsLoadingForms(false);
-      }
-    };
-
-    loadForms();
   }, []);
 
   // Carregar departamentos
@@ -317,31 +276,11 @@ export const Permissions: React.FC = () => {
     return users.find((u) => u.id === selectedUserId);
   }, [users, selectedUserId]);
 
-  const filteredForms = useMemo(() => {
-    if (!formSearchTerm) return forms;
-    const normalized = formSearchTerm.toLowerCase();
-    return forms.filter((form) =>
-      form.title.toLowerCase().includes(normalized) ||
-      form.description?.toLowerCase().includes(normalized)
-    );
-  }, [forms, formSearchTerm]);
-
-  // Criar mapa de permissões de formulários
-  const formPermissionsMap = useMemo(() => {
-    if (!permissionDetails) return new Map<string, boolean>();
-    const map = new Map<string, boolean>();
-    permissionDetails.formPermissions.forEach((fp) => {
-      map.set(fp.formId, fp.canView);
-    });
-    return map;
-  }, [permissionDetails]);
-
   // Calcular resumo
   const summary = useMemo(() => {
     if (!permissionDetails) return null;
     
     const appsCount = Object.values(permissionDetails.apps).filter(Boolean).length;
-    const formsCount = permissionDetails.formPermissions.filter((fp) => fp.canView).length;
     const japfinanceActive = modulePermissions.japfinance?.canAccess || false;
     const jappayActive = modulePermissions.jappay?.canAccess || false;
     const japfinanceDepts = modulePermissions.japfinance?.departmentIds?.length || 0;
@@ -349,11 +288,11 @@ export const Permissions: React.FC = () => {
 
     return {
       appsCount,
-      formsCount,
       japfinanceActive,
       jappayActive,
       japfinanceDepts,
       jappayDepts,
+      formsCount: 0,
     };
   }, [permissionDetails, modulePermissions]);
 
@@ -368,28 +307,6 @@ export const Permissions: React.FC = () => {
               ...prev.apps,
               [appName]: !prev.apps[appName],
             },
-          }
-        : prev
-    );
-  };
-
-  const handleToggleForm = (formId: string) => {
-    if (!permissionDetails) return;
-
-    const currentMap = new Map(formPermissionsMap);
-    const currentValue = currentMap.get(formId) || false;
-    currentMap.set(formId, !currentValue);
-
-    const newFormPermissions: FormPermission[] = Array.from(currentMap.entries()).map(([id, canView]) => ({
-      formId: id,
-      canView,
-    }));
-
-    setPermissionDetails((prev) =>
-      prev
-        ? {
-            ...prev,
-            formPermissions: newFormPermissions,
           }
         : prev
     );
@@ -479,13 +396,11 @@ export const Permissions: React.FC = () => {
     try {
       setIsSaving(true);
 
-      // Salvar apps e formulários
       await axios.post(
         `${API_BASE_URL}/permissions/batch`,
         {
           userId: selectedUserId,
           apps: permissionDetails.apps,
-          formPermissions: permissionDetails.formPermissions,
         },
         {
           headers: {
@@ -1404,120 +1319,6 @@ export const Permissions: React.FC = () => {
                   )}
                 </section>
 
-                {/* 3. Formulários do JAPForm Interno */}
-                <section className="border border-gray-200 rounded-lg overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => setIsFormsExpanded(!isFormsExpanded)}
-                    className="w-full flex items-center justify-between p-4 bg-gray-50 hover:bg-gray-100 transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <h3 className="text-sm font-semibold text-slate-700 uppercase tracking-wide">
-                        3. Formulários do JAPForm Interno
-                      </h3>
-                      <span className="inline-flex items-center rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                        {summary?.formsCount || 0} selecionados
-                      </span>
-                    </div>
-                    {isFormsExpanded ? (
-                      <ChevronUp className="h-5 w-5 text-slate-500" />
-                    ) : (
-                      <ChevronDown className="h-5 w-5 text-slate-500" />
-                    )}
-                  </button>
-
-                  {isFormsExpanded && (
-                    <div className="p-4 space-y-4">
-                      {/* Validação: Avisar se formulários selecionados sem acesso ao app */}
-                      {summary && summary.formsCount > 0 && !permissionDetails.apps.dashboard && (
-                        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3 flex items-start gap-2">
-                          <AlertCircle className="h-4 w-4 text-yellow-600 mt-0.5" />
-                          <div className="flex-1">
-                            <p className="text-xs font-medium text-yellow-800">
-                              Formulários selecionados, mas acesso ao JAPForm Interno está desativado.
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleApp('dashboard')}
-                              className="text-xs text-yellow-700 underline mt-1"
-                            >
-                              Ativar acesso ao app
-                            </button>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Busca de Formulários */}
-                      <div className="relative">
-                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
-                        <input
-                          type="text"
-                          placeholder="Buscar formulários..."
-                          value={formSearchTerm}
-                          onChange={(e) => setFormSearchTerm(e.target.value)}
-                          className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300"
-                        />
-                      </div>
-
-                      {/* Lista de Formulários */}
-                      {isLoadingForms ? (
-                        <div className="flex items-center justify-center py-8">
-                          <LoadingSpinner />
-                        </div>
-                      ) : filteredForms.length === 0 ? (
-                        <div className="rounded-lg border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
-                          {formSearchTerm
-                            ? 'Nenhum formulário encontrado para a busca.'
-                            : 'Nenhum formulário cadastrado.'}
-                        </div>
-                      ) : (
-                        <div className="max-h-96 overflow-y-auto space-y-2">
-                          {filteredForms.map((form) => {
-                            const hasAccess = formPermissionsMap.get(form.id) || false;
-                            return (
-                              <label
-                                key={form.id}
-                                className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
-                                  hasAccess
-                                    ? 'border-slate-900 bg-slate-900/5'
-                                    : 'border-gray-200 hover:border-slate-300'
-                                }`}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={hasAccess}
-                                  onChange={() => handleToggleForm(form.id)}
-                                  className="rounded border-gray-300 text-slate-900 focus:ring-slate-500"
-                                />
-                                <div className="flex-1">
-                                  <div className="flex items-center gap-2">
-                                    <FileText className="h-4 w-4 text-slate-400" />
-                                    <p className="text-sm font-medium text-slate-900">{form.title}</p>
-                                  </div>
-                                  {form.description && (
-                                    <p className="text-xs text-slate-500 mt-1">{form.description}</p>
-                                  )}
-                                  <div className="flex items-center gap-2 mt-1">
-                                    {form.isPublished && (
-                                      <span className="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">
-                                        Publicado
-                                      </span>
-                                    )}
-                                    {!form.isActive && (
-                                      <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
-                                        Inativo
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                              </label>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </section>
               </div>
             )}
           </div>

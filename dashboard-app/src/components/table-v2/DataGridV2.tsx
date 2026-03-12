@@ -96,31 +96,19 @@ const MIN_COL_WIDTH = 60
 const DEFAULT_COL_WIDTH = 180
 
 /** Paleta automática para opções sem colorConfig definido */
+// Paleta estilo JotForm/Airtable: cores mais vibrantes (nível 200 do Tailwind)
+// Mesma paleta e ordem do COLOR_PRESETS do GridPropertiesPanel
 const OPTION_COLORS: { background: string; text: string }[] = [
-  { background: '#dbeafe', text: '#1d4ed8' }, // azul
-  { background: '#dcfce7', text: '#15803d' }, // verde
-  { background: '#fce7f3', text: '#be185d' }, // rosa
-  { background: '#ffedd5', text: '#c2410c' }, // laranja
-  { background: '#ede9fe', text: '#6d28d9' }, // roxo
-  { background: '#ccfbf1', text: '#0f766e' }, // teal
-  { background: '#fef9c3', text: '#854d0e' }, // amarelo
-  { background: '#fee2e2', text: '#b91c1c' }, // vermelho
-  { background: '#e0e7ff', text: '#4338ca' }, // índigo
-  { background: '#fdf4ff', text: '#a21caf' }, // fúcsia
-  { background: '#fff1f2', text: '#be123c' }, // rosa-escuro
-  { background: '#f0fdf4', text: '#166534' }, // verde-escuro
-  { background: '#eff6ff', text: '#1e40af' }, // azul-escuro
-  { background: '#fefce8', text: '#713f12' }, // âmbar
-  { background: '#f0fdfa', text: '#134e4a' }, // ciano
-  { background: '#fdf2f8', text: '#9d174d' }, // pink
-  { background: '#fff7ed', text: '#9a3412' }, // laranja-escuro
-  { background: '#f5f3ff', text: '#5b21b6' }, // violeta
-  { background: '#ecfdf5', text: '#065f46' }, // esmeralda
-  { background: '#fffbeb', text: '#92400e' }, // amarelo-escuro
-  { background: '#fef2f2', text: '#991b1b' }, // vermelho-escuro
-  { background: '#eef2ff', text: '#3730a3' }, // azul-índigo
-  { background: '#f8fafc', text: '#334155' }, // slate
-  { background: '#f0f9ff', text: '#0c4a6e' }, // sky
+  { background: '#e2e8f0', text: '#475569' }, // cinza
+  { background: '#fecaca', text: '#dc2626' }, // vermelho
+  { background: '#fed7aa', text: '#ea580c' }, // laranja
+  { background: '#fef08a', text: '#a16207' }, // amarelo
+  { background: '#bbf7d0', text: '#15803d' }, // verde
+  { background: '#99f6e4', text: '#0f766e' }, // teal
+  { background: '#bfdbfe', text: '#1d4ed8' }, // azul
+  { background: '#c7d2fe', text: '#4338ca' }, // índigo
+  { background: '#e9d5ff', text: '#7e22ce' }, // roxo
+  { background: '#fbcfe8', text: '#be185d' }, // rosa
 ]
 
 // ============================================================================
@@ -158,6 +146,8 @@ export interface DataGridV2Handle {
   copySelection: () => void
   pasteSelection: () => void
   clearSelection: () => void
+  /** Retorna as linhas após aplicação de filtros, busca e ordenação (para Export CSV correto) */
+  getProcessedRows: () => TableRow[]
 }
 
 // ============================================================================
@@ -214,7 +204,7 @@ const FilePopover = React.memo<{
   return createPortal(
     <div
       data-file-popover
-      className="fixed bg-white border border-gray-200 rounded-xl shadow-xl shadow-gray-300/30 z-[9999] w-80"
+      className="fixed bg-white border border-gray-200 rounded-xl shadow-xl shadow-gray-300/30 z-[10001] w-80"
       style={{ top, bottom, left: anchorRect.left }}
     >
       <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-100">
@@ -446,14 +436,14 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
     if (col.colorConfig?.[String(value)]) {
       const cc = col.colorConfig[String(value)]
       return (
-        <span className="inline-flex items-center px-3 py-0.5 rounded-md text-[12px] font-bold whitespace-nowrap"
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
           style={{ backgroundColor: cc.background, color: cc.text }}>
           {s.label}
         </span>
       )
     }
     return (
-      <span className="inline-flex items-center px-3 py-0.5 rounded-md text-[12px] font-bold whitespace-nowrap"
+      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
         style={{ backgroundColor: s.bg, color: s.text }}>
         {s.label}
       </span>
@@ -505,7 +495,7 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
     if (col.colorConfig?.[String(value)]) {
       const cc = col.colorConfig[String(value)]
       return (
-        <span className="inline-flex items-center px-3 py-0.5 rounded-md text-[12px] font-bold whitespace-nowrap"
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
           style={{ backgroundColor: cc.background, color: cc.text }}>
           {String(value)}
         </span>
@@ -516,7 +506,7 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
       const auto = OPTION_COLORS[optIdx % OPTION_COLORS.length]
       return (
         <span
-          className="inline-flex items-center px-3 py-0.5 rounded-md text-[12px] font-bold whitespace-nowrap"
+          className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
           style={{ backgroundColor: auto.background, color: auto.text }}
         >
           {String(value)}
@@ -597,11 +587,11 @@ const SelectEditor = React.memo<SelectEditorProps>(({ col, rowId, editValue, onD
 
   return (
     <>
-      {/* Badge visível na célula — idêntico ao CellDisplay mas com anel de foco */}
+      {/* Badge visível na célula */}
       <span
         ref={triggerRef}
         data-select-editor
-        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ring-2 ring-blue-500 ring-offset-1 cursor-pointer"
+        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold cursor-pointer"
         style={{ backgroundColor: triggerStyle.background, color: triggerStyle.color }}
       >
         {editValue || 'Selecionar'}
@@ -612,7 +602,7 @@ const SelectEditor = React.memo<SelectEditorProps>(({ col, rowId, editValue, onD
       {dropdownPos && createPortal(
         <div
           data-select-editor
-          className="fixed bg-white border border-gray-200 rounded-xl shadow-xl shadow-gray-300/30 py-1.5 px-1.5 z-[9999]"
+          className="fixed bg-white border border-gray-200 rounded-xl shadow-xl shadow-gray-300/30 py-1.5 px-1.5 z-[10001] overflow-hidden"
           style={{ top: dropdownPos.top, left: dropdownPos.left, minWidth: Math.max(dropdownPos.width, 160) }}
         >
           {/* Limpar valor */}
@@ -698,15 +688,12 @@ const ExpandedTextPortal = React.memo<{ children: React.ReactNode; onClick?: () 
     const ro = new ResizeObserver(measure)
     resizeTargets.forEach(t => ro.observe(t))
 
-    let rafId: number
-    const poll = () => { measure(); rafId = requestAnimationFrame(poll) }
-    rafId = requestAnimationFrame(poll)
+    measure()
 
     return () => {
       scrollables.forEach(t => t.removeEventListener('scroll', measure))
       window.removeEventListener('resize', measure)
       ro.disconnect()
-      cancelAnimationFrame(rafId)
     }
   }, [measure])
 
@@ -1378,7 +1365,8 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
     copySelection: handleCopy,
     pasteSelection: handlePaste,
     clearSelection: deleteSelection,
-  }), [handleCopy, handlePaste, deleteSelection])
+    getProcessedRows: () => processedRows,
+  }), [handleCopy, handlePaste, deleteSelection, processedRows])
 
   // Fill Handle
   const { fillRange, onFillStart, onFillMove, onFillEnd } = useGridFillHandle({

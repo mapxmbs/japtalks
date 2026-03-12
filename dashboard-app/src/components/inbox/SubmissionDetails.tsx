@@ -1,8 +1,9 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, useState, useEffect, useCallback } from 'react'
 import { FormSubmission, ApprovalHistoryEntry } from '../../types/form'
 import { mapSubmissionDataToLabels, MappedField } from '../../utils/fieldMapping'
 import { requiresApproval } from '../../utils/approvalHelpers'
 import { SubmissionAttachments } from './SubmissionAttachments'
+import { dashboardApi, FieldChange } from '../../services/dashboardApi'
 import {
   Clock,
   CheckCircle,
@@ -12,6 +13,11 @@ import {
   FileText,
   MessageSquare,
   Shield,
+  History,
+  ArrowRight,
+  Loader2,
+  X,
+  PenLine,
 } from 'lucide-react'
 
 interface SubmissionDetailsProps {
@@ -68,6 +74,110 @@ function isDateValue(val: any) {
   }
 }
 
+// ── FieldChangesModal ─────────────────────────────────────────────────────────
+
+const FieldChangesModal: React.FC<{
+  submissionId: string
+  onClose: () => void
+  formSchema?: any
+}> = ({ submissionId, onClose, formSchema }) => {
+  const [changes, setChanges] = useState<FieldChange[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    setLoading(true)
+    dashboardApi.getSubmissionChanges(submissionId)
+      .then(setChanges)
+      .finally(() => setLoading(false))
+  }, [submissionId])
+
+  // Mapeia key do campo para label legível usando o formSchema
+  const fieldLabel = useCallback((key: string): string => {
+    const fields: any[] = formSchema?.fields ?? []
+    const found = fields.find((f: any) => f.name === key || f.key === key || f.id === key)
+    return found?.label || found?.name || key
+  }, [formSchema])
+
+  const formatValue = (val: any): string => {
+    if (val === null || val === undefined || val === '') return '—'
+    if (typeof val === 'boolean') return val ? 'Sim' : 'Não'
+    if (typeof val === 'object') return JSON.stringify(val)
+    return String(val)
+  }
+
+  const formatDate = (iso: string) =>
+    new Date(iso).toLocaleString('pt-BR', {
+      day: '2-digit', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit',
+    })
+
+  return (
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center">
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 max-h-[80vh] flex flex-col overflow-hidden">
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-violet-50 flex items-center justify-center">
+              <History className="w-4 h-4 text-violet-600" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-gray-900">Histórico de alterações</h3>
+              <p className="text-[11px] text-gray-400">Edições feitas na tabela após o envio</p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto">
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-5 h-5 text-gray-400 animate-spin" />
+            </div>
+          ) : changes.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
+              <PenLine className="w-8 h-8 text-gray-200 mb-3" />
+              <p className="text-sm font-medium text-gray-500">Nenhuma alteração registrada</p>
+              <p className="text-xs text-gray-400 mt-1">Edições feitas na tabela aparecerão aqui</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-50">
+              {changes.map((change) => (
+                <div key={change.id} className="px-5 py-3.5 hover:bg-gray-50/50 transition-colors">
+                  <div className="flex items-start justify-between gap-3 mb-1.5">
+                    <span className="text-xs font-semibold text-gray-700 bg-gray-100 px-2 py-0.5 rounded-md">
+                      {fieldLabel(change.field)}
+                    </span>
+                    <span className="text-[11px] text-gray-400 flex-shrink-0">{formatDate(change.changedAt)}</span>
+                  </div>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="text-xs text-gray-500 bg-red-50 px-2 py-0.5 rounded line-through max-w-[160px] truncate" title={formatValue(change.oldValue)}>
+                      {formatValue(change.oldValue)}
+                    </span>
+                    <ArrowRight className="w-3 h-3 text-gray-300 flex-shrink-0" />
+                    <span className="text-xs text-gray-800 bg-emerald-50 px-2 py-0.5 rounded max-w-[160px] truncate font-medium" title={formatValue(change.newValue)}>
+                      {formatValue(change.newValue)}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-gray-400 mt-1.5">por {change.changedBy}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ── Main ──────────────────────────────────────────────────────────────────────
+
 export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
   submission,
   currentUserEmail,
@@ -76,6 +186,7 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
   onBack,
   showBackButton = false,
 }) => {
+  const [showChanges, setShowChanges] = useState(false)
   const needsApproval = requiresApproval(submission.form)
 
   const { dataFields, fileFields } = useMemo(() => {
@@ -113,24 +224,34 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
             <span className="text-xs text-gray-400 font-mono">#{submission.id.slice(0, 8)}</span>
           </div>
 
-          {submission.status === 'pending' && needsApproval && (
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => onReject(submission.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors"
-              >
-                <XCircle className="w-3.5 h-3.5" />
-                Rejeitar
-              </button>
-              <button
-                onClick={() => onApprove(submission.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition-colors"
-              >
-                <CheckCircle className="w-3.5 h-3.5" />
-                Aprovar
-              </button>
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowChanges(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-violet-700 bg-violet-50 hover:bg-violet-100 border border-violet-200 rounded-lg transition-colors"
+              title="Ver alterações feitas na tabela"
+            >
+              <History className="w-3.5 h-3.5" />
+              Histórico
+            </button>
+            {submission.status === 'pending' && needsApproval && (
+              <>
+                <button
+                  onClick={() => onReject(submission.id)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors"
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                  Rejeitar
+                </button>
+                <button
+                  onClick={() => onApprove(submission.id)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition-colors"
+                >
+                  <CheckCircle className="w-3.5 h-3.5" />
+                  Aprovar
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Submission title area */}
@@ -206,6 +327,15 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
           {needsApproval && <ReviewSection submission={submission} />}
         </div>
       </div>
+
+      {/* Modal de histórico de alterações */}
+      {showChanges && (
+        <FieldChangesModal
+          submissionId={submission.id}
+          formSchema={submission.form?.formSchema}
+          onClose={() => setShowChanges(false)}
+        />
+      )}
     </div>
   )
 }

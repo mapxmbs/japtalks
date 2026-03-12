@@ -8,7 +8,7 @@
 import React from 'react'
 import { Clock, CheckCircle, XCircle, AlertCircle } from 'lucide-react'
 
-export type SubmissionStatusType = 'pending' | 'approved' | 'rejected'
+export type SubmissionStatusType = 'pending' | 'approved' | 'rejected' | 'draft'
 
 interface SubmissionStatusProps {
   status: SubmissionStatusType
@@ -47,6 +47,15 @@ const statusConfig = {
     textColor: 'text-red-800',
     borderColor: 'border-red-200',
     iconColor: 'text-red-600'
+  },
+  draft: {
+    label: 'Rascunho',
+    color: 'gray',
+    icon: AlertCircle,
+    bgColor: 'bg-gray-100',
+    textColor: 'text-gray-700',
+    borderColor: 'border-gray-200',
+    iconColor: 'text-gray-500'
   }
 }
 

@@ -253,6 +253,11 @@ class DashboardApiService {
     }
 
     const result = await response.json()
+    if (!result.success) {
+      const error = new Error(result.message || 'Erro ao carregar submissões')
+      ;(error as any).status = response.status
+      throw error
+    }
     const submissions: FormSubmission[] = result.data ?? []
     const pagination = result.pagination ?? {}
     const total: number = pagination.total ?? submissions.length
@@ -338,10 +343,8 @@ class DashboardApiService {
    * Busca contador de submissões não lidas
    * Nota: O userId não é necessário como parâmetro, pois o backend obtém do token de autenticação
    */
-  async getUnreadCount(userId: string): Promise<number> {
+  async getUnreadCount(): Promise<number> {
     try {
-      // O backend obtém o userId do token de autenticação, então não precisamos enviá-lo na query
-      // O backend retorna { success: true, data: { unreadCount, total } }
       const result = await this.makeRequest<{ unreadCount: number; total: number }>('/submissions/unread-count');
       return result.unreadCount || 0;
     } catch (error) {
@@ -350,16 +353,30 @@ class DashboardApiService {
     }
   }
 
-  /**
-   * Marca todas as submissões como lidas
-   * Nota: O userId não é necessário como parâmetro, pois o backend obtém do token de autenticação
-   */
-  async markAllAsRead(userId: string): Promise<void> {
-    // O backend obtém o userId do token de autenticação, então não precisamos enviá-lo no body
+  async markAllAsRead(): Promise<void> {
     return this.makeRequest<void>('/submissions/mark-all-read', {
       method: 'POST'
     });
   }
+
+  async getSubmissionChanges(submissionId: string): Promise<FieldChange[]> {
+    try {
+      const result = await this.makeRequest<FieldChange[]>(`/submissions/${submissionId}/changes`);
+      return result ?? [];
+    } catch {
+      return [];
+    }
+  }
+}
+
+export interface FieldChange {
+  id: string;
+  field: string;
+  oldValue: any;
+  newValue: any;
+  changedBy: string;
+  changedById: string | null;
+  changedAt: string;
 }
 
 export const dashboardApi = new DashboardApiService()

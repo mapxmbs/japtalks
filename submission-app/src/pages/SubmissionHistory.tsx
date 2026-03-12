@@ -110,6 +110,7 @@ export const SubmissionHistory: React.FC = () => {
     isLoadingMore,
     error,
     filters,
+    pagination,
     searchQuery,
     hasMore,
     isEmpty,
@@ -144,7 +145,6 @@ export const SubmissionHistory: React.FC = () => {
   }
 
   const handleResubmit = (submission: FormSubmission) => {
-    // Implementar lógica de reenvio
     console.log('Reenviar submissão:', submission.id)
   }
 
@@ -442,8 +442,6 @@ export const SubmissionHistory: React.FC = () => {
               <SubmissionList
                 submissions={submissions}
                 onViewDetails={handleViewDetails}
-                onResubmit={handleResubmit}
-                onDownload={handleDownload}
                 isLoading={isLoading}
                 isLoadingMore={isLoadingMore}
                 variant="cards"
@@ -453,10 +451,10 @@ export const SubmissionHistory: React.FC = () => {
               {submissions.length > 0 && (
                 <div className="mt-8">
                   <Pagination
-                    currentPage={1}
-                    totalPages={Math.ceil(submissions.length / 10)}
-                    totalItems={submissions.length}
-                    itemsPerPage={10}
+                    currentPage={pagination.page}
+                    totalPages={pagination.totalPages}
+                    totalItems={pagination.total}
+                    itemsPerPage={pagination.limit}
                     onPageChange={goToPage}
                     onLoadMore={loadMore}
                     isLoading={isLoading}
@@ -510,7 +508,7 @@ export const SubmissionHistory: React.FC = () => {
             console.log('Abrir modal de ordenação')
           }}
           onRefresh={refreshSubmissions}
-          onHome={() => window.location.href = '/'}
+          onHome={() => navigate('/')}
           isSearching={!!searchQuery}
           isFiltering={showFilters}
           isRefreshing={isRefreshing}

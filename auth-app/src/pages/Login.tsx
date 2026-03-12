@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { GoogleLogin } from '@react-oauth/google'
 import { Mail, Lock, Loader2, ArrowRight, Eye, EyeOff } from 'lucide-react'
 import axios from 'axios'
@@ -14,9 +14,36 @@ export const Login: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const navigate = useNavigate()
-
+  const [searchParams] = useSearchParams()
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
   const isGoogleAuthEnabled = !!googleClientId
+
+  /**
+   * Após login bem-sucedido, se houver ?redirect= na URL, redireciona de volta
+   * para o destino original passando o token via ?auth= (mesmo mecanismo do AppSelector).
+   * Caso contrário, vai para o seletor de apps.
+   */
+  const redirectAfterLogin = (token: string, refreshToken: string, user: object) => {
+    const redirectUrl = searchParams.get('redirect')
+
+    if (redirectUrl) {
+      try {
+        const params = new URLSearchParams({
+          token,
+          user: JSON.stringify(user),
+          ...(refreshToken ? { refreshToken } : {})
+        })
+        const destination = new URL(redirectUrl)
+        destination.searchParams.set('auth', encodeURIComponent(params.toString()))
+        window.location.href = destination.toString()
+        return
+      } catch {
+        // URL inválida — cai no fluxo padrão
+      }
+    }
+
+    navigate('/apps')
+  }
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -29,7 +56,7 @@ export const Login: React.FC = () => {
         localStorage.setItem('japhub_refresh_token', refreshToken || '')
         localStorage.setItem('japhub_user', JSON.stringify(user))
         toast.success('Login realizado com sucesso!')
-        navigate('/apps')
+        redirectAfterLogin(token, refreshToken, user)
       }
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Erro ao fazer login')
@@ -54,7 +81,7 @@ export const Login: React.FC = () => {
         localStorage.setItem('japhub_refresh_token', refreshToken || '')
         localStorage.setItem('japhub_user', JSON.stringify(user))
         toast.success('Login com Google realizado com sucesso!')
-        navigate('/apps')
+        redirectAfterLogin(token, refreshToken, user)
       }
     } catch (error: any) {
       const msg = error.response?.data?.message || 'Erro ao fazer login com Google'

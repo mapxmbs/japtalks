@@ -116,7 +116,7 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
     return () => document.removeEventListener('mousedown', handleClick)
   }, [showViews, showColumns, showRowHeight])
 
-  const hiddenCount = columns?.filter((c) => !c.visible).length || 0
+  const hiddenCount = columns?.filter((c) => !c.visible && (!c.isSystem || c.id === '_submitter' || c.id === '_submittedAt' || c.id === '_status')).length || 0
   const hasBulk = selectionCount > 0 && isEditor
 
   return (
@@ -304,7 +304,7 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
               <ChevronDown className="w-3 h-3 opacity-40 -ml-0.5" />
             </button>
             {showViews && (
-              <div className="absolute top-full left-0 mt-2 w-56 bg-white border border-gray-200 rounded-xl shadow-xl shadow-black/8 z-50 overflow-hidden">
+              <div className="absolute top-full left-0 mt-2 w-56 bg-white border border-gray-200 rounded-xl shadow-xl shadow-black/8 z-[10000] overflow-hidden">
                 <div className="p-1.5 max-h-48 overflow-y-auto">
                   {views.length === 0 ? (
                     <p className="text-xs text-gray-400 px-3 py-3 text-center">Nenhuma view salva</p>
@@ -349,7 +349,7 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
                 <ChevronDown className="w-3 h-3 opacity-40" />
               </button>
               {showRowHeight && (
-                <div className="absolute top-full left-0 mt-2 w-44 bg-white border border-gray-200 rounded-xl shadow-xl shadow-black/8 z-50 p-1.5">
+                <div className="absolute top-full left-0 mt-2 w-44 bg-white border border-gray-200 rounded-xl shadow-xl shadow-black/8 z-[10000] p-1.5">
                   {ROW_HEIGHT_PRESETS.map((p) => (
                     <button
                       key={p.value}
@@ -431,7 +431,7 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
                   <ChevronDown className="w-3 h-3 opacity-40 -ml-0.5" />
                 </button>
                 {showColumns && (
-                  <div className="absolute top-full right-0 mt-2 w-64 bg-white border border-gray-200 rounded-xl shadow-xl shadow-black/8 z-50 overflow-hidden">
+                  <div className="absolute top-full right-0 mt-2 w-64 bg-white border border-gray-200 rounded-xl shadow-xl shadow-black/8 z-[10000] overflow-hidden">
                     <div className="px-3 py-2.5 border-b border-gray-100">
                       <p className="text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider">Visibilidade de colunas</p>
                     </div>
