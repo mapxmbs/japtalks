@@ -120,6 +120,12 @@ export class TyreService {
     const tyre = await prisma.tyre.findUnique({ where: { id } });
     if (!tyre) throw new Error('Pneu não encontrado');
 
+    // Verificar se já existe pneu instalado nessa posição
+    const conflict = await prisma.tyre.findFirst({
+      where: { vehicleId: data.vehicleId, position: data.position as TyrePosition, id: { not: id } },
+    });
+    if (conflict) throw new Error('Já existe um pneu instalado nessa posição');
+
     const fromPosition = tyre.position;
 
     const [updated] = await prisma.$transaction([
@@ -157,6 +163,12 @@ export class TyreService {
     const tyre = await prisma.tyre.findUnique({ where: { id } });
     if (!tyre) throw new Error('Pneu não encontrado');
     if (!tyre.vehicleId) throw new Error('Pneu não está instalado em nenhum veículo');
+
+    // Verificar se já existe pneu na posição destino
+    const conflict = await prisma.tyre.findFirst({
+      where: { vehicleId: tyre.vehicleId, position: data.toPosition as TyrePosition, id: { not: id } },
+    });
+    if (conflict) throw new Error('Já existe um pneu instalado nessa posição');
 
     const fromPosition = tyre.position;
 

@@ -37,14 +37,16 @@ export const UpdateTyreSchema = CreateTyreSchema.partial().extend({
   treadDepthMm: z.coerce.number().nonnegative().optional(),
 });
 
+const InstallablePositionEnum = TyrePositionEnum.exclude(['STOCK']);
+
 export const InstallTyreSchema = z.object({
   vehicleId: z.string().uuid(),
-  position: TyrePositionEnum,
+  position: InstallablePositionEnum,
   mileageNow: z.coerce.number().nonnegative(),
 });
 
 export const RotateTyreSchema = z.object({
-  toPosition: TyrePositionEnum,
+  toPosition: InstallablePositionEnum,
   mileageNow: z.coerce.number().nonnegative(),
   notes: z.string().max(1000).optional(),
 });
