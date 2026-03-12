@@ -4,6 +4,7 @@ import { Badge } from '../ui/Badge';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import { FuelEntryAttachmentsModal } from './FuelEntryAttachmentsModal';
+import { FuelEntryDetailModal } from './FuelEntryDetailModal';
 import { vehicleApi } from '@/services/vehicleApi';
 import type { FuelEntry } from '@/types/vehicle';
 
@@ -22,6 +23,7 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [attachmentsEntry, setAttachmentsEntry] = useState<FuelEntry | null>(null);
+  const [detailEntry, setDetailEntry] = useState<FuelEntry | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
@@ -111,7 +113,7 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
             </thead>
             <tbody className="divide-y divide-gray-100">
               {paginated.map((entry) => (
-                <tr key={entry.id} className="hover:bg-gray-50 transition">
+                <tr key={entry.id} className="hover:bg-gray-50 transition cursor-pointer" onClick={() => setDetailEntry(entry)}>
                   {/* Data */}
                   <td className="px-3 py-3 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900">
@@ -225,7 +227,7 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                   <td className="px-3 py-3 whitespace-nowrap text-center">
                     <button
                       type="button"
-                      onClick={() => setAttachmentsEntry(entry)}
+                      onClick={(e) => { e.stopPropagation(); setAttachmentsEntry(entry); }}
                       className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-gray-600 hover:text-green-600 hover:bg-green-50 rounded-lg transition"
                       title="Ver e anexar documentos"
                     >
@@ -239,7 +241,7 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                     <div className="inline-flex items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => onEditEntry?.(entry)}
+                        onClick={(e) => { e.stopPropagation(); onEditEntry?.(entry); }}
                         className="inline-flex items-center justify-center p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition"
                         title="Editar abastecimento"
                       >
@@ -248,7 +250,8 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                       <button
                         type="button"
                         disabled={deletingId === entry.id}
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           if (!window.confirm('Excluir este abastecimento? Os anexos também serão removidos. Esta ação não pode ser desfeita.')) return;
                           setDeletingId(entry.id);
                           vehicleApi
@@ -310,6 +313,10 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
         fuelEntryId={attachmentsEntry?.id ?? null}
         entryLabel={attachmentsEntry ? `${format(new Date(attachmentsEntry.refuelDate.slice(0, 10) + 'T12:00:00'), 'dd/MM')} · ${attachmentsEntry.vehicle?.plate ?? '-'}` : undefined}
       />
+
+      {detailEntry && (
+        <FuelEntryDetailModal entry={detailEntry} onClose={() => setDetailEntry(null)} />
+      )}
     </div>
   );
 };

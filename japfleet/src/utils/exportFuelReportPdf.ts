@@ -18,7 +18,7 @@ const formatDate = (dateStr: string) => {
  * Gera e faz download de um PDF com o relatório de abastecimento (estatísticas, consumo por veículo, despesas mensais e últimos abastecimentos).
  */
 export async function exportFuelReportPdf(stats: FuelStats, entries: FuelEntry[]): Promise<void> {
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 14;
   let y = margin;
@@ -114,25 +114,43 @@ export async function exportFuelReportPdf(stats: FuelStats, entries: FuelEntry[]
     doc.text('Últimos abastecimentos', margin, y);
     y += 8;
 
-    const rows = entries.slice(0, 30).map((e) => {
-      const vehicle = e.vehicle ? `${e.vehicle.plate} - ${e.vehicle.model}` : e.vehicleId;
+    const fmtNum = (v: number | undefined | null) => v != null && Number(v) > 0 ? Number(v).toLocaleString('pt-BR') : '';
+    const stationLabel = (e: FuelEntry) => e.gasStationName ?? e.stationName ?? '';
+
+    const rows = entries.slice(0, 50).map((e) => {
+      const plate = e.vehicle?.plate ?? '';
+      const model = e.vehicle ? `${e.vehicle.brand} ${e.vehicle.model}` : '';
       return [
         formatDate(e.refuelDate),
-        vehicle,
+        `${plate}\n${model}`,
         `${e.liters.toLocaleString('pt-BR')} L`,
         formatCurrency(e.amount),
+        e.fuelType ?? '',
+        e.odometerKm != null ? `${fmtNum(e.odometerKm)} km` : '',
+        fmtNum(e.effectiveAverage) ? `${fmtNum(e.effectiveAverage)} km/L` : '',
+        e.driverName && !e.driverName.toLowerCase().includes('sem motorista') ? e.driverName : '',
+        stationLabel(e),
+        e.source === 'veloe' ? 'Veloe' : 'Manual',
       ];
     });
 
     autoTable(doc, {
       startY: y,
-      head: [['Data', 'Veículo', 'Litros', 'Valor']],
+      head: [['Data', 'Veículo', 'Litros', 'Valor', 'Comb.', 'KM', 'Consumo', 'Motorista', 'Posto', 'Fonte']],
       body: rows,
       margin: { left: margin, right: margin },
       theme: 'striped',
-      headStyles: { fillColor: [34, 197, 94], fontSize: 9 },
-      styles: { fontSize: 8 },
-      columnStyles: { 2: { halign: 'right' }, 3: { halign: 'right' } },
+      headStyles: { fillColor: [34, 197, 94], fontSize: 7 },
+      styles: { fontSize: 7, cellPadding: 2 },
+      columnStyles: {
+        0: { cellWidth: 20 },
+        2: { halign: 'right', cellWidth: 18 },
+        3: { halign: 'right', cellWidth: 22 },
+        4: { cellWidth: 18 },
+        5: { halign: 'right', cellWidth: 22 },
+        6: { halign: 'right', cellWidth: 20 },
+        9: { cellWidth: 16 },
+      },
     });
   }
 

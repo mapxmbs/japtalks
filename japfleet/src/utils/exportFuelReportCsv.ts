@@ -43,21 +43,37 @@ export function exportFuelReportCsv(stats: FuelStats, entries: FuelEntry[]): voi
   lines.push('');
 
   // Tabela de abastecimentos
-  const headers = ['Data', 'Veículo', 'Placa', 'Litros', 'Valor (R$)', 'KM Atual', 'Posto / Fonte', 'Cadastrado por'];
+  const headers = [
+    'Data', 'Veículo', 'Placa', 'Litros', 'Valor (R$)', 'Combustível', 'Preço/L',
+    'KM Atual', 'KM Percorrido', 'Consumo (km/L)', 'Custo/km',
+    'Posto', 'Endereço Posto', 'Motorista', 'CPF Motorista',
+    'Fonte', 'Status', 'Cadastrado por',
+  ];
   lines.push(headers.map(escapeCsvCell).join(SEP));
 
   for (const e of entries) {
     const vehicle = e.vehicle ? `${e.vehicle.brand ?? ''} ${e.vehicle.model ?? ''}`.trim() || '-' : '-';
     const plate = e.vehicle?.plate ?? '-';
     const cadastradoPor = e.createdByUser?.name ?? '';
+    const fmtNum = (v: number | undefined | null) => v != null ? Number(v).toLocaleString('pt-BR') : '';
     const row = [
       formatDate(e.refuelDate),
       vehicle,
       plate,
       e.liters.toLocaleString('pt-BR'),
       formatCurrency(e.amount),
+      e.fuelType ?? '',
+      e.pricePerLiter != null ? formatCurrency(e.pricePerLiter) : '',
       e.odometerKm != null ? String(e.odometerKm) : '',
+      fmtNum(e.kmTraveled),
+      fmtNum(e.effectiveAverage),
+      e.costPerKm != null ? formatCurrency(e.costPerKm) : '',
       stationLabel(e),
+      e.gasStationAddress ?? '',
+      e.driverName ?? '',
+      e.driverDocument ?? '',
+      e.source === 'veloe' ? 'Veloe' : 'Manual',
+      e.veloeStatus ?? '',
       cadastradoPor,
     ];
     lines.push(row.map(escapeCsvCell).join(SEP));
