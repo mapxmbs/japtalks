@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Loader2 } from 'lucide-react';
 import type { TyrePosition } from '@/types/vehicle';
 import { Button } from '@/components/ui/Button';
-import { POSITION_LABELS, BASIC_POSITIONS } from './TyrePositionBadge';
+import { POSITION_LABELS, BASIC_POSITIONS, DUAL_REAR_POSITIONS } from './TyrePositionBadge';
 
 interface TyreRotationFormProps {
   isOpen: boolean;
@@ -11,15 +11,17 @@ interface TyreRotationFormProps {
   onSubmit: (params: { toPosition: TyrePosition; mileageNow: number; notes?: string }) => Promise<void>;
   tyreName: string;
   currentPosition?: TyrePosition | null;
+  hasDualRear?: boolean;
 }
 
-const POSITIONS = BASIC_POSITIONS.map((p) => [p, POSITION_LABELS[p]] as [TyrePosition, string]);
-
-export function TyreRotationForm({ isOpen, onClose, onSubmit, tyreName, currentPosition }: TyreRotationFormProps) {
+export function TyreRotationForm({ isOpen, onClose, onSubmit, tyreName, currentPosition, hasDualRear }: TyreRotationFormProps) {
   const [toPosition, setToPosition] = useState<TyrePosition | ''>('');
   const [mileageNow, setMileageNow] = useState('');
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const positions = (hasDualRear ? DUAL_REAR_POSITIONS : BASIC_POSITIONS)
+    .map((p) => [p, POSITION_LABELS[p]] as [TyrePosition, string]);
 
   if (!isOpen) return null;
 
@@ -54,7 +56,7 @@ export function TyreRotationForm({ isOpen, onClose, onSubmit, tyreName, currentP
             <label className={lbl}>Nova posição *</label>
             <select value={toPosition} onChange={(e) => setToPosition(e.target.value as TyrePosition)} required className={inp}>
               <option value="">Selecionar posição...</option>
-              {POSITIONS.filter(([p]) => p !== 'STOCK' && p !== currentPosition).map(([pos, label]) => (
+              {positions.filter(([p]) => p !== 'STOCK' && p !== currentPosition).map(([pos, label]) => (
                 <option key={pos} value={pos}>{label}</option>
               ))}
             </select>

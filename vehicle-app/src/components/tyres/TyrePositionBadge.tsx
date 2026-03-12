@@ -56,4 +56,11 @@ const BASIC_POSITIONS: TyrePosition[] = [
   'FRONT_LEFT', 'FRONT_RIGHT', 'REAR_LEFT', 'REAR_RIGHT', 'SPARE',
 ];
 
-export { POSITION_LABELS, POSITION_SHORT, BASIC_POSITIONS };
+/** Posições para rodagem dupla (2 dianteiras + 4 traseiras + estepe) */
+const DUAL_REAR_POSITIONS: TyrePosition[] = [
+  'FRONT_LEFT', 'FRONT_RIGHT',
+  'REAR_LEFT_OUTER', 'REAR_LEFT_INNER', 'REAR_RIGHT_INNER', 'REAR_RIGHT_OUTER',
+  'SPARE',
+];
+
+export { POSITION_LABELS, POSITION_SHORT, BASIC_POSITIONS, DUAL_REAR_POSITIONS };

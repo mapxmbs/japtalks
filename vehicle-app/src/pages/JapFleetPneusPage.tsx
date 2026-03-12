@@ -308,6 +308,12 @@ export function JapFleetPneusPage({ user }: JapFleetPneusPageProps) {
           onEdit={handleEdit}
           vehicles={vehicles}
           canManage={canManage}
+          hasDualRear={selectedTyre.vehicleId != null && tyres.some(
+            (t) => t.vehicleId === selectedTyre.vehicleId && (
+              t.position === 'REAR_LEFT_OUTER' || t.position === 'REAR_LEFT_INNER' ||
+              t.position === 'REAR_RIGHT_OUTER' || t.position === 'REAR_RIGHT_INNER'
+            )
+          )}
         />
       )}
     </div>
