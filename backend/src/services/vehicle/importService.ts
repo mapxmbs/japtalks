@@ -59,10 +59,15 @@ function cellNum(cell: ExcelJS.Cell): number | null {
 function cellDate(cell: ExcelJS.Cell): Date | null {
   const v = cell.value;
   if (v == null) return null;
-  if (v instanceof Date) return isNaN(v.getTime()) ? null : v;
+  // All branches return noon UTC (12:00:00Z) to avoid timezone-related date shifts
+  if (v instanceof Date) {
+    if (isNaN(v.getTime())) return null;
+    return new Date(Date.UTC(v.getUTCFullYear(), v.getUTCMonth(), v.getUTCDate(), 12, 0, 0, 0));
+  }
   if (typeof v === 'number') {
     const d = new Date((v - 25569) * 86400 * 1000);
-    return isNaN(d.getTime()) ? null : d;
+    if (isNaN(d.getTime())) return null;
+    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12, 0, 0, 0));
   }
   const s = String(v).trim();
   if (!s) return null;
@@ -70,10 +75,11 @@ function cellDate(cell: ExcelJS.Cell): Date | null {
   const ptBr = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (ptBr) {
     const [, day, month, year] = ptBr;
-    return new Date(`${year}-${month!.padStart(2, '0')}-${day!.padStart(2, '0')}T00:00:00Z`);
+    return new Date(`${year}-${month!.padStart(2, '0')}-${day!.padStart(2, '0')}T12:00:00Z`);
   }
   const d = new Date(s);
-  return isNaN(d.getTime()) ? null : d;
+  if (isNaN(d.getTime())) return null;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12, 0, 0, 0));
 }
 
 // Known keywords that typically appear in header rows
@@ -333,6 +339,8 @@ export interface ParsedFuelEntry {
   amount: number | null;
   stationName: string | null;
   odometerKm: number | null;
+  fuelType: string | null;
+  pricePerLiter: number | null;
   error?: string;
 }
 
@@ -352,6 +360,15 @@ function parseMonthSheetName(name: string): Date | null {
   return null;
 }
 
+const FUEL_TYPE_MAP: Record<string, string> = {
+  'diesel': 'DIESEL', 'diesel s10': 'DIESEL', 'diesel-s10': 'DIESEL',
+  'diesel s500': 'DIESEL', 'diesel comum': 'DIESEL', 'oleo diesel': 'DIESEL',
+  'gasolina': 'GASOLINA', 'gasolina comum': 'GASOLINA',
+  'gasolina aditivada': 'GASOLINA_ADITIVADA', 'gasolina premium': 'GASOLINA_ADITIVADA',
+  'etanol': 'ETANOL', 'alcool': 'ETANOL',
+  'gnv': 'GNV', 'gas natural': 'GNV',
+};
+
 export async function parseFuelBuffer(buffer: Buffer): Promise<ParsedFuelEntry[]> {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
@@ -366,7 +383,10 @@ export async function parseFuelBuffer(buffer: Buffer): Promise<ParsedFuelEntry[]
     const cLiters   = col(headers, 'litros', 'litro', 'quantidade', 'litros abastecidos', 'qtd', 'volume', 'lts', 'lt', 'litros (l)', 'qtde', 'qtde de litros', 'quantidade de litros', 'volume litros');
     const cAmount   = col(headers, 'total', 'valor', 'custo', 'valor total', 'custo total', 'r$', 'preco', 'preço', 'vlr', 'valor pago', 'valor nota', 'valor da nota');
     const cStation  = col(headers, 'posto', 'nome posto', 'estabelecimento', 'local', 'fornecedor', 'empresa', 'posto combustivel');
-    const cOdometer = col(headers, 'km final', 'km atual', 'hodometro final', 'hodometro atual', 'odometro', 'hodometro', 'quilometragem', 'km saida', 'km entrada', 'km inicial', 'km');
+    const cOdometerFinal   = col(headers, 'km final', 'km atual', 'hodometro final', 'hodometro atual', 'odometro', 'hodometro', 'quilometragem', 'km saida');
+    const cOdometerInitial = col(headers, 'km entrada', 'km inicial', 'km');
+    const cFuelType    = col(headers, 'tipo do combustivel', 'tipo de combustivel', 'tipo combustivel', 'combustivel', 'tipo comb');
+    const cPricePerLtr = col(headers, 'valor por litro', 'preco por litro', 'preco litro', 'litro', 'vlr litro');
 
     if (cPlate === undefined) continue; // Skip sheets without a plate column
 
@@ -383,6 +403,7 @@ export async function parseFuelBuffer(buffer: Buffer): Promise<ParsedFuelEntry[]
 
       const rawLiters = cellNum(getCell(row, cLiters));
       const rawAmount = cellNum(getCell(row, cAmount));
+      const fuelTypeRaw = cFuelType !== undefined ? cellStr(getCell(row, cFuelType)) : '';
       const parsed: ParsedFuelEntry = {
         rowIndex: rowNumber,
         plate,
@@ -390,7 +411,9 @@ export async function parseFuelBuffer(buffer: Buffer): Promise<ParsedFuelEntry[]
         liters: rawLiters != null ? Math.round(rawLiters * 1000) / 1000 : null,
         amount: rawAmount != null ? Math.round(rawAmount * 100) / 100 : null,
         stationName: cellStr(getCell(row, cStation)) || null,
-        odometerKm: cellNum(getCell(row, cOdometer)),
+        odometerKm: cellNum(getCell(row, cOdometerFinal)) ?? cellNum(getCell(row, cOdometerInitial)),
+        fuelType: fuelTypeRaw ? (FUEL_TYPE_MAP[norm(fuelTypeRaw)] ?? fuelTypeRaw.toUpperCase()) : null,
+        pricePerLiter: cPricePerLtr !== undefined ? cellNum(getCell(row, cPricePerLtr)) : null,
       };
 
       if (!parsed.refuelDate) parsed.error = 'Data inválida ou ausente';
@@ -406,6 +429,24 @@ export async function parseFuelBuffer(buffer: Buffer): Promise<ParsedFuelEntry[]
   }
 
   return result;
+}
+
+async function findDuplicateFuelEntry(
+  vehicleId: string, refuelDate: Date, amount: number, liters: number,
+): Promise<boolean> {
+  const dayMs = 86_400_000;
+  const existing = await prisma.fuelEntry.findFirst({
+    where: {
+      vehicleId,
+      refuelDate: { gte: new Date(refuelDate.getTime() - dayMs), lte: new Date(refuelDate.getTime() + dayMs) },
+      OR: [
+        { amount: { gte: amount * 0.95, lte: amount * 1.05 } },
+        { liters: { gte: liters * 0.95, lte: liters * 1.05 } },
+      ],
+    },
+    select: { id: true },
+  });
+  return existing !== null;
 }
 
 export async function importFuelEntries(
@@ -432,6 +473,27 @@ export async function importFuelEntries(
       continue;
     }
 
+    // Check for duplicates (same vehicle + similar date + similar amount/liters)
+    const isDuplicate = await findDuplicateFuelEntry(
+      vehicleId, row.refuelDate!, row.amount!, row.liters!,
+    );
+    if (isDuplicate) {
+      result.skipped++;
+      result.preview?.push({
+        rowIndex: row.rowIndex,
+        fields: {
+          placa: row.plate,
+          data: row.refuelDate?.toLocaleDateString('pt-BR') ?? '',
+          litros: row.liters,
+          valor: row.amount,
+        },
+        warnings: [],
+        willSkip: true,
+        skipReason: 'Abastecimento similar já existe (possível duplicata)',
+      });
+      continue;
+    }
+
     if (dryRun) {
       result.imported++;
       result.preview!.push({
@@ -442,6 +504,7 @@ export async function importFuelEntries(
           litros: row.liters,
           valor: row.amount,
           posto: row.stationName,
+          combustivel: row.fuelType,
         },
         warnings: [],
         willSkip: false,
@@ -459,6 +522,8 @@ export async function importFuelEntries(
           source: 'manual',
           ...(row.stationName && { stationName: row.stationName }),
           ...(row.odometerKm != null && { odometerKm: row.odometerKm }),
+          ...(row.fuelType && { fuelType: row.fuelType }),
+          ...(row.pricePerLiter != null && { pricePerLiter: row.pricePerLiter }),
           ...(createdBy && { createdBy }),
         },
       });
