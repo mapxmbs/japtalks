@@ -5,10 +5,11 @@ const SEP = ';';
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 }).format(value);
 
-const formatDate = (dateStr: string) => {
+const formatDateTime = (dateStr: string) => {
   try {
     const d = new Date(dateStr);
-    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+      + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   } catch {
     return dateStr;
   }
@@ -57,7 +58,7 @@ export function exportFuelReportCsv(stats: FuelStats, entries: FuelEntry[]): voi
     const cadastradoPor = e.createdByUser?.name ?? '';
     const fmtNum = (v: number | undefined | null) => v != null ? Number(v).toLocaleString('pt-BR') : '';
     const row = [
-      formatDate(e.refuelDate),
+      formatDateTime(e.refuelDate),
       vehicle,
       plate,
       e.liters.toLocaleString('pt-BR'),

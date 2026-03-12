@@ -5,10 +5,11 @@ import type { FuelStats, FuelEntry } from '../types/vehicle';
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 }).format(value);
 
-const formatDate = (dateStr: string) => {
+const formatDateTime = (dateStr: string) => {
   try {
     const d = new Date(dateStr);
-    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+      + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   } catch {
     return dateStr;
   }
@@ -121,7 +122,7 @@ export async function exportFuelReportPdf(stats: FuelStats, entries: FuelEntry[]
       const plate = e.vehicle?.plate ?? '';
       const model = e.vehicle ? `${e.vehicle.brand} ${e.vehicle.model}` : '';
       return [
-        formatDate(e.refuelDate),
+        formatDateTime(e.refuelDate),
         `${plate}\n${model}`,
         `${e.liters.toLocaleString('pt-BR')} L`,
         formatCurrency(e.amount),
@@ -130,26 +131,27 @@ export async function exportFuelReportPdf(stats: FuelStats, entries: FuelEntry[]
         fmtNum(e.effectiveAverage) ? `${fmtNum(e.effectiveAverage)} km/L` : '',
         e.driverName && !e.driverName.toLowerCase().includes('sem motorista') ? e.driverName : '',
         stationLabel(e),
+        e.gasStationAddress ?? '',
         e.source === 'veloe' ? 'Veloe' : 'Manual',
       ];
     });
 
     autoTable(doc, {
       startY: y,
-      head: [['Data', 'Veículo', 'Litros', 'Valor', 'Comb.', 'KM', 'Consumo', 'Motorista', 'Posto', 'Fonte']],
+      head: [['Data', 'Veículo', 'Litros', 'Valor', 'Comb.', 'KM', 'Consumo', 'Motorista', 'Posto', 'Endereço', 'Fonte']],
       body: rows,
       margin: { left: margin, right: margin },
       theme: 'striped',
       headStyles: { fillColor: [34, 197, 94], fontSize: 7 },
       styles: { fontSize: 7, cellPadding: 2 },
       columnStyles: {
-        0: { cellWidth: 20 },
-        2: { halign: 'right', cellWidth: 18 },
-        3: { halign: 'right', cellWidth: 22 },
-        4: { cellWidth: 18 },
-        5: { halign: 'right', cellWidth: 22 },
-        6: { halign: 'right', cellWidth: 20 },
-        9: { cellWidth: 16 },
+        0: { cellWidth: 24 },
+        2: { halign: 'right', cellWidth: 16 },
+        3: { halign: 'right', cellWidth: 20 },
+        4: { cellWidth: 16 },
+        5: { halign: 'right', cellWidth: 20 },
+        6: { halign: 'right', cellWidth: 18 },
+        10: { cellWidth: 14 },
       },
     });
   }
