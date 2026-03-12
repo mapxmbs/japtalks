@@ -15,11 +15,13 @@ interface FuelHistoryTableProps {
   onEntryDeleted?: () => void;
   /** Chamado quando o usuário clica em Editar */
   onEditEntry?: (entry: FuelEntry) => void;
+  /** Informa o termo de busca ao componente pai (para filtrar exportações) */
+  onSearchChange?: (term: string) => void;
 }
 
 const ITEMS_PER_PAGE = 10;
 
-export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loading, onEntryDeleted, onEditEntry }) => {
+export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loading, onEntryDeleted, onEditEntry, onSearchChange }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [attachmentsEntry, setAttachmentsEntry] = useState<FuelEntry | null>(null);
@@ -79,6 +81,7 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
             onChange={(e) => {
               setSearchTerm(e.target.value);
               setCurrentPage(1);
+              onSearchChange?.(e.target.value);
             }}
             placeholder="Buscar por placa, posto..."
             className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-green-500 focus:border-green-500"

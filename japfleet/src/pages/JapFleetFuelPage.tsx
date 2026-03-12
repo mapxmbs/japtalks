@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Plus, FileDown, ChevronDown, FileSpreadsheet } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '../components/ui/Button';
@@ -44,6 +44,7 @@ export const JapFleetFuelPage: React.FC = () => {
   const [filterSource, setFilterSource] = useState<SourceFilter>('all');
   const [groupId, setGroupId] = useState('');
   const [groupVehicleIds, setGroupVehicleIds] = useState<Set<string> | null>(null);
+  const [tableSearchTerm, setTableSearchTerm] = useState('');
   const [allVehicles, setAllVehicles] = useState<Vehicle[]>([]);
 
   const [fuelStats, setFuelStats] = useState<FuelStats | null>(null);
@@ -93,6 +94,18 @@ export const JapFleetFuelPage: React.FC = () => {
     ? entries.filter(e => groupVehicleIds.has(e.vehicleId))
     : entries;
 
+  const exportEntries = useMemo(() => {
+    if (!tableSearchTerm.trim()) return displayEntries;
+    const term = tableSearchTerm.toLowerCase();
+    return displayEntries.filter(
+      (e) =>
+        (e.vehicle?.plate ?? '').toLowerCase().includes(term) ||
+        (e.vehicle?.model ?? '').toLowerCase().includes(term) ||
+        (e.stationName ?? '').toLowerCase().includes(term) ||
+        (e.gasStationName ?? '').toLowerCase().includes(term)
+    );
+  }, [displayEntries, tableSearchTerm]);
+
   const hasActiveFilters =
     filterVehicleId !== '' || filterFrom !== defaults.from || filterTo !== defaults.to || filterSource !== 'all' || groupId !== '';
 
@@ -109,7 +122,7 @@ export const JapFleetFuelPage: React.FC = () => {
     setExportLoading(true);
     try {
       const stats = fuelStats ?? await vehicleApi.getFuelStats();
-      await exportFuelReportPdf(stats, displayEntries);
+      await exportFuelReportPdf(stats, exportEntries);
       toast.success('Relatório exportado em PDF.');
     } catch (e: any) {
       toast.error(e?.message || 'Erro ao exportar relatório.');
@@ -123,7 +136,7 @@ export const JapFleetFuelPage: React.FC = () => {
     setExportLoading(true);
     try {
       const stats = fuelStats ?? await vehicleApi.getFuelStats();
-      exportFuelReportCsv(stats, displayEntries);
+      exportFuelReportCsv(stats, exportEntries);
       toast.success('Relatório exportado em planilha.');
     } catch (e: any) {
       toast.error(e?.message || 'Erro ao exportar relatório.');
@@ -291,6 +304,7 @@ export const JapFleetFuelPage: React.FC = () => {
         loading={loading}
         onEntryDeleted={fetchAll}
         onEditEntry={(entry) => { setEditingEntry(entry); setIsFormOpen(true); }}
+        onSearchChange={setTableSearchTerm}
       />
 
       <ImportWizard
