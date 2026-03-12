@@ -153,8 +153,7 @@ export class FuelService {
       monthlyChart.push({ month: monthLabel, amount: Math.round(monthTotal * 100) / 100 });
     }
 
-    // Consumo médio é métrica de longo prazo — usar todos os dados, sem filtro de data
-    const vehicleRanking = await this.getVehicleConsumptionRanking(vehicleId);
+    const vehicleRanking = await this.getVehicleConsumptionRanking(vehicleId, from, to);
 
     return {
       totalLiters: Number(totalAgg._sum.liters ?? 0),
@@ -169,9 +168,14 @@ export class FuelService {
     };
   }
 
-  static async getVehicleConsumptionRanking(vehicleId?: string) {
+  static async getVehicleConsumptionRanking(vehicleId?: string, from?: Date, to?: Date) {
     try {
-      const baseWhere = vehicleId ? { vehicleId } : {};
+      const baseWhere: { vehicleId?: string; refuelDate?: { gte?: Date; lte?: Date } } = vehicleId ? { vehicleId } : {};
+      if (from || to) {
+        baseWhere.refuelDate = {};
+        if (from) baseWhere.refuelDate.gte = from;
+        if (to) baseWhere.refuelDate.lte = to;
+      }
 
       const allEntries = await prisma.fuelEntry.findMany({
         where: baseWhere,
@@ -193,14 +197,12 @@ export class FuelService {
       }>();
 
       for (const e of allEntries) {
-        const liters = Number(e.liters);
-        if (liters <= 0) continue; // Ignorar entradas com 0 litros (dados Veloe inválidos)
         if (!vehicleMap.has(e.vehicleId)) {
           vehicleMap.set(e.vehicleId, { info: e.vehicle, entries: [] });
         }
         vehicleMap.get(e.vehicleId)!.entries.push({
           refuelDate: e.refuelDate,
-          liters,
+          liters: Number(e.liters),
           odometerKm: e.odometerKm != null ? Number(e.odometerKm) : null,
           kmTraveled: e.kmTraveled != null ? Number(e.kmTraveled) : null,
         });
@@ -230,7 +232,7 @@ export class FuelService {
 
         // Estratégia A: kmTraveled por entrada (Veloe ou computado de odômetro)
         const withKm = enriched.filter(e => e.kmTraveled != null && e.kmTraveled > 0);
-        if (withKm.length >= 1) {
+        if (withKm.length >= 2) {
           const totalKm = withKm.reduce((s, e) => s + e.kmTraveled!, 0);
           const totalLiters = withKm.reduce((s, e) => s + e.liters, 0);
           if (totalKm >= 50 && totalLiters > 0) {
@@ -242,19 +244,11 @@ export class FuelService {
         if (kmPerLiter === null) {
           const withOdo = enriched
             .filter(e => e.odometerKm != null)
-            .sort((a, b) => a.odometerKm! - b.odometerKm!); // ordenar por odômetro (não data) para lidar com leituras fora de ordem
+            .sort((a, b) => a.refuelDate.getTime() - b.refuelDate.getTime());
 
-          // Filtrar sequência monotônica crescente
-          const monotonic: typeof withOdo = [];
-          for (const e of withOdo) {
-            if (monotonic.length === 0 || e.odometerKm! > monotonic[monotonic.length - 1]!.odometerKm!) {
-              monotonic.push(e);
-            }
-          }
-
-          if (monotonic.length >= 2) {
-            const first = monotonic[0]!;
-            const last = monotonic[monotonic.length - 1]!;
+          if (withOdo.length >= 2) {
+            const first = withOdo[0]!;
+            const last = withOdo[withOdo.length - 1]!;
             const totalKm = last.odometerKm! - first.odometerKm!;
             const litersInPeriod = enriched
               .filter(e => e.refuelDate > first.refuelDate && e.refuelDate <= last.refuelDate)
