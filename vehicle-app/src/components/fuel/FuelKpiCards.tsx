@@ -15,18 +15,16 @@ interface FuelKpiCardsProps {
 export const FuelKpiCards: React.FC<FuelKpiCardsProps> = ({ stats, loading, hasDateFilter, onSynced }) => {
   const [veloeConfigured, setVeloeConfigured] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [veloeChecked, setVeloeChecked] = useState(false);
   const [cardsSummary, setCardsSummary] = useState<{ totalCards: number; activeCards: number; totalBalance: number } | null>(null);
 
-  if (!veloeChecked) {
-    setVeloeChecked(true);
+  useEffect(() => {
     vehicleApi.getVeloeConfigured().then(({ configured }) => {
       setVeloeConfigured(configured);
       if (configured) {
         vehicleApi.getVeloeCardsSummary().then(setCardsSummary).catch(() => {});
       }
     }).catch(() => {});
-  }
+  }, []);
 
   const handleSync = async () => {
     setSyncing(true);
