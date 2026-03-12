@@ -213,8 +213,25 @@ export class FuelService {
       for (const [vid, { info, entries }] of vehicleMap) {
         let kmPerLiter: number | null = null;
 
-        // Estratégia A: kmTraveled por entrada (dados Veloe — mais preciso)
-        const withKm = entries.filter(e => e.kmTraveled != null && e.kmTraveled > 0);
+        // Enriquecer entries: computar kmTraveled a partir de deltas de odometerKm
+        // quando kmTraveled não está disponível (dados de importação manual)
+        const enriched = entries.map((e, i) => {
+          if (e.kmTraveled != null && e.kmTraveled > 0) return e;
+          if (i === 0 || e.odometerKm == null) return e;
+          for (let j = i - 1; j >= 0; j--) {
+            if (entries[j]!.odometerKm != null) {
+              const delta = e.odometerKm - entries[j]!.odometerKm!;
+              if (delta > 0 && delta < 10000) {
+                return { ...e, kmTraveled: delta };
+              }
+              break;
+            }
+          }
+          return e;
+        });
+
+        // Estratégia A: kmTraveled por entrada (Veloe ou computado de odômetro)
+        const withKm = enriched.filter(e => e.kmTraveled != null && e.kmTraveled > 0);
         if (withKm.length >= 2) {
           const totalKm = withKm.reduce((s, e) => s + e.kmTraveled!, 0);
           const totalLiters = withKm.reduce((s, e) => s + e.liters, 0);
@@ -223,9 +240,9 @@ export class FuelService {
           }
         }
 
-        // Estratégia B: delta de odômetro / litros no período (importação manual)
+        // Estratégia B (fallback): delta de odômetro / litros no período
         if (kmPerLiter === null) {
-          const withOdo = entries
+          const withOdo = enriched
             .filter(e => e.odometerKm != null)
             .sort((a, b) => a.refuelDate.getTime() - b.refuelDate.getTime());
 
@@ -233,8 +250,7 @@ export class FuelService {
             const first = withOdo[0]!;
             const last = withOdo[withOdo.length - 1]!;
             const totalKm = last.odometerKm! - first.odometerKm!;
-            // Litros consumidos entre a primeira e a última leitura (excluindo o abastecimento na primeira)
-            const litersInPeriod = entries
+            const litersInPeriod = enriched
               .filter(e => e.refuelDate > first.refuelDate && e.refuelDate <= last.refuelDate)
               .reduce((s, e) => s + e.liters, 0);
 

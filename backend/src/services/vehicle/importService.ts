@@ -25,6 +25,8 @@ function norm(s: unknown): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
@@ -533,7 +535,54 @@ export async function importFuelEntries(
     }
   }
 
+  // Backfill kmTraveled para entradas com odometerKm dos veículos importados
+  if (!dryRun && result.imported > 0) {
+    const vehicleIds = [...new Set(rows
+      .filter(r => !r.error && r.odometerKm != null)
+      .map(r => plateToId.get(r.plate))
+      .filter((id): id is string => id != null),
+    )];
+    if (vehicleIds.length > 0) {
+      await backfillKmTraveled(vehicleIds);
+    }
+  }
+
   return result;
+}
+
+/**
+ * Computa kmTraveled a partir de deltas de odometerKm para entradas que têm
+ * odômetro mas não têm kmTraveled. Atualiza diretamente no banco.
+ */
+async function backfillKmTraveled(vehicleIds: string[]): Promise<number> {
+  const entries = await prisma.fuelEntry.findMany({
+    where: { vehicleId: { in: vehicleIds }, odometerKm: { not: null } },
+    select: { id: true, vehicleId: true, refuelDate: true, odometerKm: true, kmTraveled: true },
+    orderBy: [{ vehicleId: 'asc' }, { refuelDate: 'asc' }],
+  });
+
+  let updated = 0;
+  let prevByVehicle = new Map<string, { odometerKm: number }>();
+
+  for (const e of entries) {
+    const odo = Number(e.odometerKm);
+    const prev = prevByVehicle.get(e.vehicleId);
+
+    if (prev != null && (e.kmTraveled == null || Number(e.kmTraveled) === 0)) {
+      const delta = odo - prev.odometerKm;
+      if (delta > 0 && delta < 10000) {
+        await prisma.fuelEntry.update({
+          where: { id: e.id },
+          data: { kmTraveled: delta },
+        });
+        updated++;
+      }
+    }
+
+    prevByVehicle.set(e.vehicleId, { odometerKm: odo });
+  }
+
+  return updated;
 }
 
 // ─────────────── Maintenance Import ─────────────────────────────────────────
