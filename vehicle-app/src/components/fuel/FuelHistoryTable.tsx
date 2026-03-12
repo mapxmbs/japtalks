@@ -115,7 +115,10 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
                   {/* Data */}
                   <td className="px-3 py-3 whitespace-nowrap">
                     <div className="text-sm font-medium text-gray-900">
-                      {format(new Date(entry.refuelDate.slice(0, 10) + 'T12:00:00'), 'dd/MM/yy')}
+                      {format(new Date(entry.refuelDate), 'dd/MM/yy')}
+                      <span className="text-xs text-gray-400 ml-1">
+                        {format(new Date(entry.refuelDate), 'HH:mm')}
+                      </span>
                     </div>
                     {entry.veloeStatus === 'NEGADA' && (
                       <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-red-100 text-red-700 mt-0.5">
