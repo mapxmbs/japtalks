@@ -26,16 +26,6 @@ export const PERMISSION_KEY_TO_FLAG: Record<string, keyof VehiclePermissionData>
   'vehicle.routes.create': 'canEditFleet',
   'vehicle.routes.edit': 'canEditFleet',
   'vehicle.routes.delete': 'canEditFleet',
+  'vehicle.tyres.view': 'canViewTyres',
+  'vehicle.tyres.manage': 'canManageTyres',
 };
-
-/** Converte overrides por permission key em overrides por flag (OR: se qualquer key do flag estiver true, flag true). */
-export function overrideByKeyToFlags(overrideByKey: Record<string, boolean>): Partial<Record<keyof VehiclePermissionData, boolean>> {
-  const byFlag: Partial<Record<keyof VehiclePermissionData, boolean>> = {};
-  for (const [key, value] of Object.entries(overrideByKey)) {
-    const flag = PERMISSION_KEY_TO_FLAG[key];
-    if (!flag) continue;
-    if (value) byFlag[flag] = true;
-    else if (byFlag[flag] !== true) byFlag[flag] = false;
-  }
-  return byFlag;
-}

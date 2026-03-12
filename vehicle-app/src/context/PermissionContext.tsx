@@ -1,35 +1,6 @@
 import React, { createContext, useCallback, useContext, useMemo } from 'react';
 import { useVehiclePermissions, type VehiclePermissionData } from '../hooks/useVehiclePermissions';
-
-/** Mapeamento: permission key (novo) -> flag do VehiclePermissionData (legado) */
-const PERMISSION_KEY_TO_FLAG: Record<string, keyof VehiclePermissionData | null> = {
-  'vehicle.fleet.view': 'canViewFleet',
-  'vehicle.fleet.create': 'canEditFleet',
-  'vehicle.fleet.edit': 'canEditFleet',
-  'vehicle.fleet.delete': 'canEditFleet',
-  'vehicle.maintenance.view': 'canViewMaintenance',
-  'vehicle.maintenance.create': 'canManageMaintenance',
-  'vehicle.maintenance.edit': 'canManageMaintenance',
-  'vehicle.maintenance.delete': 'canManageMaintenance',
-  'vehicle.fuel.view': 'canViewFuel',
-  'vehicle.fuel.create': 'canManageFuel',
-  'vehicle.fuel.edit': 'canManageFuel',
-  'vehicle.fuel.delete': 'canManageFuel',
-  'vehicle.reports.view': 'canViewReports',
-  'vehicle.checklist.view': 'canAccessChecklist',
-  'vehicle.checklist.view_all': 'canViewAllChecklists',
-  'vehicle.checklist.create': 'canManageChecklist',
-  'vehicle.checklist.edit': 'canManageChecklist',
-  'vehicle.checklist.delete': 'canManageChecklist',
-  'vehicle.map.view': 'canAccessMap',
-  'vehicle.settings.manage': 'canManageSettings',
-  'vehicle.routes.view': 'canViewFleet',
-  'vehicle.routes.create': 'canEditFleet',
-  'vehicle.routes.edit': 'canEditFleet',
-  'vehicle.routes.delete': 'canEditFleet',
-  'vehicle.tyres.view': 'canViewTyres',
-  'vehicle.tyres.manage': 'canManageTyres',
-};
+import { PERMISSION_KEY_TO_FLAG } from '../utils/permissionKeysToFlags';
 
 type PermissionContextValue = {
   permissions: VehiclePermissionData | null;
