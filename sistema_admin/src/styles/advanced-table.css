@@ -9,7 +9,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  border: 2px solid #2563eb;
+  border: 2px solid #3E3F40;
   border-radius: 2px;
   pointer-events: none;
   z-index: 10;
@@ -21,23 +21,23 @@
 }
 
 .table-cell-hover:hover {
-  @apply bg-blue-50;
+  @apply bg-gray-50;
 }
 
 /* Efeito de foco no input de edição */
 .table-cell-editing input {
-  @apply ring-2 ring-inset ring-blue-600 focus:ring-blue-600;
+  @apply ring-2 ring-inset ring-gray-600 focus:ring-gray-600;
 }
 
 /* Estilo para células em modo de edição */
 .table-cell-editing {
   @apply bg-white;
-  box-shadow: 0 0 0 2px #2563eb inset;
+  box-shadow: 0 0 0 2px #3E3F40 inset;
 }
 
 /* Transição suave para seleção */
 .table-row-selected {
-  @apply bg-blue-50 transition-colors duration-150;
+  @apply bg-gray-50 transition-colors duration-150;
 }
 
 /* Efeito de arrastar para selecionar múltiplas células */
@@ -50,7 +50,7 @@
 
 /* Estilo para células com foco via teclado */
 .table-cell-focus {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #3E3F40;
   outline-offset: -2px;
 }
 
@@ -61,7 +61,7 @@
 
 /* Borda azul para células selecionadas (Excel-style) */
 .cell-selected {
-  box-shadow: inset 0 0 0 2px #2563eb !important;
+  box-shadow: inset 0 0 0 2px #3E3F40 !important;
   background-color: rgba(37, 99, 235, 0.05) !important;
 }
 
@@ -77,7 +77,7 @@
 
 /* Efeito visual para célula em edição */
 .cell-editing {
-  box-shadow: inset 0 0 0 2px #2563eb, 0 2px 8px rgba(37, 99, 235, 0.15) !important;
+  box-shadow: inset 0 0 0 2px #3E3F40, 0 2px 8px rgba(37, 99, 235, 0.15) !important;
   background-color: white !important;
   z-index: 20;
   position: relative;
@@ -106,7 +106,7 @@
   top: 2px;
   right: 2px;
   font-size: 10px;
-  color: #2563eb;
+  color: #3E3F40;
   opacity: 0.5;
 }
 
@@ -212,7 +212,7 @@
 .column-drag-preview {
   position: absolute;
   background: white;
-  border: 2px solid #2563eb;
+  border: 2px solid #3E3F40;
   border-radius: 4px;
   padding: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
@@ -232,7 +232,7 @@
   top: 0;
   bottom: 0;
   width: 4px;
-  background: #2563eb;
+  background: #3E3F40;
 }
 
 /* Estilo para células fixadas (pinned) */

@@ -45,11 +45,11 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="page-layout bg-gray-50 center-content py-3rem sm:px-1.5rem lg:px-2rem">
+    <div className="page-layout bg-japhub-gray-light center-content py-3rem sm:px-1.5rem lg:px-2rem">
       {/* Container centralizado com max-width */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="center-horizontal">
-          <div className="h-3rem w-3rem bg-primary-900 rounded-lg center-content">
+          <div className="h-3rem w-3rem bg-japhub-gray-dark rounded-lg center-content">
             <span className="text-white font-bold text-xl">JP</span>
           </div>
         </div>
@@ -82,7 +82,7 @@ export const Login: React.FC = () => {
                   })}
                   type="email"
                   autoComplete="email"
-                  className="appearance-none block w-full pl-2.5rem pr-0.75rem py-0.5rem border border-gray-300 rounded-md placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                  className="appearance-none block w-full pl-2.5rem pr-0.75rem py-0.5rem border border-gray-300 rounded-md placeholder-gray-400 focus:outline-none focus:ring-japhub-gray-dark focus:border-japhub-gray-dark sm:text-sm"
                   placeholder="seu@email.com"
                 />
               </div>
@@ -109,7 +109,7 @@ export const Login: React.FC = () => {
                   })}
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  className="appearance-none block w-full pl-2.5rem pr-2.5rem py-0.5rem border border-gray-300 rounded-md placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                  className="appearance-none block w-full pl-2.5rem pr-2.5rem py-0.5rem border border-gray-300 rounded-md placeholder-gray-400 focus:outline-none focus:ring-japhub-gray-dark focus:border-japhub-gray-dark sm:text-sm"
                   placeholder="Sua senha"
                 />
                 <button
@@ -135,7 +135,7 @@ export const Login: React.FC = () => {
                   id="remember-me"
                   name="remember-me"
                   type="checkbox"
-                  className="h-1rem w-1rem text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                  className="h-1rem w-1rem text-japhub-gray-dark focus:ring-japhub-gray-dark border-gray-300 rounded"
                 />
                 <label htmlFor="remember-me" className="block text-sm text-gray-900">
                   Lembrar de mim
@@ -143,7 +143,7 @@ export const Login: React.FC = () => {
               </div>
 
               <div className="text-sm">
-                <button className="font-medium text-primary-600 hover:text-primary-500">
+                <button className="font-medium text-japhub-gray-dark hover:text-japhub-black">
                   Esqueceu a senha?
                 </button>
               </div>
@@ -153,7 +153,7 @@ export const Login: React.FC = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="group relative w-full center-horizontal py-0.5rem px-1rem border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="group relative w-full center-horizontal py-0.5rem px-1rem border border-transparent text-sm font-medium rounded-md text-white bg-japhub-gray-dark hover:bg-japhub-black focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-japhub-gray-dark disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isLoading ? (
                   <LoadingSpinner size="sm" />
@@ -167,7 +167,7 @@ export const Login: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/login-google')}
-                className="w-full center-horizontal py-0.5rem px-1rem border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                className="w-full center-horizontal py-0.5rem px-1rem border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-japhub-gray-dark"
               >
                 🔐 Entrar com Google
               </button>
