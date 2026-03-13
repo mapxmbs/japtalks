@@ -678,6 +678,8 @@ router.get('/veloe/cards-detail', requirePermission('vehicle.fuel.view'), async 
     }]));
     const lastRefuelMap = new Map(lastRefuels.map(r => [r.vehicleId, r]));
 
+    const maskCard = (num: string) => num.length > 4 ? '•••• ' + num.slice(-4) : num;
+
     // 3. Build unified card list: start with API cards (all from contract), enrich with local data
     const seenCardNumbers = new Set<string>();
     const cards: Array<Record<string, unknown>> = [];
@@ -693,7 +695,7 @@ router.get('/veloe/cards-detail', requirePermission('vehicle.fuel.view'), async 
         vehicleId: vehicle?.id ?? null,
         plate: vehicle?.plate ?? ac.licensePlate ?? '—',
         vehicleModel: vehicle ? `${vehicle.brand} ${vehicle.model}` : 'Não vinculado',
-        cardNumber: cardNum,
+        cardNumber: maskCard(cardNum),
         balance: ac.balance ?? (vehicle?.veloeCardBalance != null ? Number(vehicle.veloeCardBalance) : null),
         limit: ac.limit ?? null,
         status: ac.status ?? vehicle?.veloeCardStatus ?? 'Desconhecido',
@@ -718,7 +720,7 @@ router.get('/veloe/cards-detail', requirePermission('vehicle.fuel.view'), async 
           vehicleId: v.id,
           plate: v.plate,
           vehicleModel: `${v.brand} ${v.model}`,
-          cardNumber: v.veloeCardNumber,
+          cardNumber: maskCard(v.veloeCardNumber),
           balance: v.veloeCardBalance != null ? Number(v.veloeCardBalance) : null,
           limit: null,
           status: v.veloeCardStatus ?? 'Desconhecido',
