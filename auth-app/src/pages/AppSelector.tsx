@@ -5,6 +5,7 @@ import axios from 'axios'
 import toast from 'react-hot-toast'
 import confetti from 'canvas-confetti'
 import { APP_CONFIG, apiUrl } from '@japhub/shared'
+import { icons } from '../config/icons'
 
 interface AppAccess {
   frontend: boolean
@@ -189,6 +190,17 @@ export const AppSelector: React.FC = () => {
         className="flex-shrink-0 relative min-h-[180px] flex items-start justify-between gap-6"
         style={{ backgroundColor: '#3E3F40' }}
       >
+        {/* Textura Japurabilidade */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          aria-hidden
+          style={{
+            backgroundImage: `url(${icons.circuloJapurabilidade})`,
+            backgroundRepeat: 'repeat',
+            backgroundSize: '420px',
+            opacity: 0.08,
+          }}
+        />
         <div className="relative z-10 flex-1 max-w-6xl mx-auto px-6 sm:px-8 flex items-start justify-between gap-6 w-full">
           {/* Saudação */}
           <div className="pt-6 sm:pt-8 pb-8 text-left">
@@ -291,6 +303,16 @@ export const AppSelector: React.FC = () => {
           </div>
         </div>
       </main>
+
+      {/* Footer */}
+      <footer className="flex-shrink-0 py-6 flex justify-center bg-[#E0DFDE] border-t border-gray-200">
+        <img
+          src={icons.arosPlus1975}
+          alt=""
+          className="h-8 w-auto object-contain opacity-70"
+          aria-hidden
+        />
+      </footer>
     </div>
   )
 }

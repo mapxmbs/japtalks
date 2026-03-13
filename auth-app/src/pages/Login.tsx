@@ -1,10 +1,11 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { GoogleLogin } from '@react-oauth/google'
-import { Mail, Lock, Loader2, ArrowRight, Eye, EyeOff, LogIn } from 'lucide-react'
+import { Mail, Lock, Loader2, ArrowRight, Eye, EyeOff } from 'lucide-react'
 import axios from 'axios'
 import toast from 'react-hot-toast'
 import { apiUrl, APP_CONFIG } from '@japhub/shared'
+import { icons } from '../config/icons'
 
 export const Login: React.FC = () => {
   const [email, setEmail] = useState('')
@@ -25,7 +26,7 @@ export const Login: React.FC = () => {
       if (response.data.success) {
         const { token, user, refreshToken } = response.data.data
         localStorage.setItem('japhub_token', token)
-        localStorage.setItem('japhub_refresh_token', refreshToken)
+        localStorage.setItem('japhub_refresh_token', refreshToken || '')
         localStorage.setItem('japhub_user', JSON.stringify(user))
         toast.success('Login realizado com sucesso!')
         navigate('/apps')
@@ -45,30 +46,30 @@ export const Login: React.FC = () => {
     try {
       setIsGoogleLoading(true)
       const response = await axios.post(apiUrl.auth.googleVerify(), {
-        token: credentialResponse.credential
+        token: credentialResponse.credential,
       })
       if (response.data.success) {
         const { token, user, refreshToken } = response.data.data
         localStorage.setItem('japhub_token', token)
-        localStorage.setItem('japhub_refresh_token', refreshToken)
+        localStorage.setItem('japhub_refresh_token', refreshToken || '')
         localStorage.setItem('japhub_user', JSON.stringify(user))
         toast.success('Login com Google realizado com sucesso!')
         navigate('/apps')
       }
     } catch (error: any) {
-      const errorMessage = error.response?.data?.message || 'Erro ao fazer login com Google'
+      const msg = error.response?.data?.message || 'Erro ao fazer login com Google'
       if (error.response?.status === 403) {
         toast.error('Domínio não autorizado. Use um email @japura.com.br')
       } else if (error.response?.status === 400) {
-        if (errorMessage.includes('não verificado')) {
+        if (msg.includes('não verificado')) {
           toast.error('Email não verificado pelo Google')
-        } else if (errorMessage.includes('inválido') || errorMessage.includes('expirado')) {
+        } else if (msg.includes('inválido') || msg.includes('expirado')) {
           toast.error('Token do Google inválido ou expirado. Tente novamente.')
         } else {
-          toast.error(errorMessage)
+          toast.error(msg)
         }
       } else {
-        toast.error(errorMessage)
+        toast.error(msg)
       }
     } finally {
       setIsGoogleLoading(false)
@@ -87,10 +88,15 @@ export const Login: React.FC = () => {
         className="hidden lg:flex lg:w-[50%] xl:w-[55%] flex-col relative overflow-hidden"
         style={{ backgroundColor: '#3E3F40' }}
       >
+        <div
+          className="absolute inset-0 opacity-[0.12] bg-cover bg-center"
+          style={{ backgroundImage: `url(${icons.circuloJapurabilidade})` }}
+          aria-hidden
+        />
         <div className="relative flex flex-col flex-1 p-10 xl:p-14 min-h-0">
           {/* Título JAPHUB */}
           <div className="flex flex-col flex-shrink-0">
-            <h1 className="text-2xl xl:text-3xl font-bold tracking-tight text-white">
+            <h1 className="text-2xl xl:text-3xl font-bold tracking-tight" style={{ color: '#ffffff' }}>
               JAPHUB
             </h1>
             <p className="text-sm mt-1" style={{ color: 'rgba(255,255,255,0.85)' }}>
@@ -98,12 +104,15 @@ export const Login: React.FC = () => {
             </p>
           </div>
 
-          {/* Ícone centralizado */}
+          {/* Logo centralizada */}
           <div className="flex-1 flex flex-col justify-center items-center py-8 min-h-0">
-            <div className="w-56 h-56 xl:w-72 xl:h-72 rounded-3xl bg-white/10 flex items-center justify-center transition-transform duration-700 ease-out hover:rotate-[360deg]">
-              <LogIn className="w-28 h-28 xl:w-36 xl:h-36 text-white/80" strokeWidth={1} />
-            </div>
-            <p className="text-lg xl:text-xl font-semibold tracking-tight uppercase text-center mt-6 whitespace-nowrap text-white">
+            <img
+              src={icons.logoJaphub}
+              alt=""
+              className="w-56 h-56 xl:w-72 xl:h-72 object-contain invert flex-shrink-0 transition-transform duration-700 ease-out hover:rotate-[360deg]"
+              aria-hidden
+            />
+            <p className="text-lg xl:text-xl font-semibold tracking-tight uppercase text-center mt-6 whitespace-nowrap" style={{ color: '#ffffff' }}>
               Tradição que guia, inovação que acelera
             </p>
           </div>
@@ -116,17 +125,18 @@ export const Login: React.FC = () => {
         style={{ backgroundColor: '#ffffff' }}
       >
         <div className="w-full max-w-[440px] relative z-10">
-          {/* Logo mobile */}
-          <div className="lg:hidden flex flex-col items-center mb-8">
-            <div className="w-20 h-20 rounded-2xl bg-japhub-gray-dark flex items-center justify-center mb-4">
-              <LogIn className="w-10 h-10 text-white" />
-            </div>
-            <h2 className="text-3xl font-bold text-japhub-black">JAPHub</h2>
-            <p className="text-sm mt-1 text-japhub-gray-medium">Plataforma Digital Interna</p>
+          {/* Ícone JAP 1975 acima do form */}
+          <div className="flex justify-center pt-2 pb-4 mb-8">
+            <img
+              src={icons.arosPlus1975}
+              alt=""
+              className="h-20 w-auto object-contain opacity-90"
+              aria-hidden
+            />
           </div>
 
           {/* Formulário */}
-          <form onSubmit={handleLogin} className="flex flex-col gap-6">
+          <form onSubmit={handleLogin} className="login-form flex flex-col gap-6">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider mb-2 text-[#3E3F40]">
                 E-mail

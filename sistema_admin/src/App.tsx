@@ -19,13 +19,11 @@ import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { ErrorBoundary } from '@japhub/shared';
 import { Toaster } from 'react-hot-toast';
 import { ModernLoading } from './components/ui/ModernLoading';
-import { useSidebar } from './contexts/SidebarContext';
 
 // Componente interno que usa o contexto (evita useErrorToast do shared = uma única cópia de React)
 const AppContent: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const { sidebarCollapsed } = useSidebar();
 
   useEffect(() => {
     // Simular carregamento inicial
@@ -54,9 +52,7 @@ const AppContent: React.FC = () => {
                 <ProtectedRoute>
                   {/* Layout principal com sidebar */}
                   <div className="flex h-screen">
-                    {!sidebarCollapsed && (
-                      <Sidebar isOpen={sidebarOpen} onToggle={setSidebarOpen} />
-                    )}
+                    <Sidebar isOpen={sidebarOpen} onToggle={setSidebarOpen} />
                     <div className="flex-1 flex flex-col min-w-0">
                       <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
                       {/* Container principal centralizado com max-width */}

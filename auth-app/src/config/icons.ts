@@ -1,0 +1,22 @@
+/**
+ * Ícones da marca Japurá/JAPHub (pasta public/icons).
+ */
+
+const ICONS_BASE = '/icons';
+
+function iconPath(filename: string): string {
+  return `${ICONS_BASE}/${encodeURIComponent(filename)}`;
+}
+
+export const icons = {
+  /** Logo JAPHub (cubinho) */
+  logoJaphub: iconPath('LOGO JAPHUB SVG.svg'),
+  /** Aros Plus JAP 1975 — marca acima do login */
+  arosPlus1975: iconPath('AROS PLUS JAP 1975.svg'),
+  /** Logotipo Japurá branco horizontal */
+  logoJapuraHorizontal: iconPath('LOGOTIPO JAPURÁ BRANCO HORIZONTAL SVG.svg'),
+  /** Círculo Japurabilidade — textura de fundo */
+  circuloJapurabilidade: iconPath('CIRCULO JAPURABILIDADE.svg'),
+} as const;
+
+export default icons;
