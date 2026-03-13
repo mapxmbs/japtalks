@@ -34,7 +34,7 @@ export const Login: React.FC = () => {
           ...(refreshToken ? { refreshToken } : {})
         })
         const destination = new URL(redirectUrl)
-        destination.searchParams.set('auth', encodeURIComponent(params.toString()))
+        destination.searchParams.set('auth', params.toString())
         window.location.href = destination.toString()
         return
       } catch {

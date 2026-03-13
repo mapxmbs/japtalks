@@ -55,7 +55,7 @@ export const useAuthGuard = (): AuthGuardState => {
 
         if (authParam) {
           console.log('🔐 [useAuthGuard] Processando authParam da URL');
-          const authData = new URLSearchParams(decodeURIComponent(authParam));
+          const authData = new URLSearchParams(authParam);
           const urlToken = authData.get('token');
           const urlUser = authData.get('user');
           const urlRefreshToken = authData.get('refreshToken');

@@ -77,28 +77,24 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           let urlUser: string | null = null
           let urlRefreshToken: string | null = null
 
-          // Auth-app envia payload como base64(JSON); submission-app pode receber também query string
+          // Auth-app envia payload como URLSearchParams: token=xxx&user=yyy&refreshToken=zzz
+          // urlParams.get('auth') já decodifica o primeiro nível de URL encoding,
+          // então authParam é uma string URLSearchParams válida.
           try {
-            const decoded = decodeURIComponent(authParam)
-            if (decoded.startsWith('{') || /^[A-Za-z0-9+/]+=*$/.test(authParam)) {
-              const raw = /^[A-Za-z0-9+/]+=*$/.test(authParam)
-                ? decodeURIComponent(escape(typeof atob !== 'undefined' ? atob(authParam) : ''))
-                : decoded
-              const parsed = JSON.parse(raw) as { token?: string; user?: string; refreshToken?: string }
-              urlToken = parsed.token ?? null
-              urlUser = typeof parsed.user === 'string' ? parsed.user : (parsed.user ? JSON.stringify(parsed.user) : null)
-              urlRefreshToken = parsed.refreshToken ?? null
-            } else {
-              const authData = new URLSearchParams(decoded)
-              urlToken = authData.get('token')
-              urlUser = authData.get('user')
-              urlRefreshToken = authData.get('refreshToken')
-            }
-          } catch (_) {
-            const authData = new URLSearchParams(decodeURIComponent(authParam))
+            const authData = new URLSearchParams(authParam)
             urlToken = authData.get('token')
             urlUser = authData.get('user')
             urlRefreshToken = authData.get('refreshToken')
+          } catch (_) {
+            // Fallback: tentar decodificar mais um nível caso tenha sido double-encoded
+            try {
+              const authData = new URLSearchParams(decodeURIComponent(authParam))
+              urlToken = authData.get('token')
+              urlUser = authData.get('user')
+              urlRefreshToken = authData.get('refreshToken')
+            } catch (__) {
+              // ignore
+            }
           }
 
           if (urlToken && urlUser) {

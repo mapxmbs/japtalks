@@ -81,7 +81,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           console.log('🔑 [AuthContext] authParam decoded:', decodeURIComponent(authParam));
           
           // Decodificar parâmetros de autenticação
-          const authData = new URLSearchParams(decodeURIComponent(authParam))
+          // urlParams.get('auth') já decodifica o primeiro nível de URL encoding
+          const authData = new URLSearchParams(authParam)
           console.log('🔑 [AuthContext] authData entries:', Array.from(authData.entries()));
           
           const urlToken = authData.get('token')
