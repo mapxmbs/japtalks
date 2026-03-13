@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { differenceInDays } from 'date-fns';
+import { AlertTriangle, Fuel, Info, Check } from 'lucide-react';
+import type { Alert } from '@/types/vehicle';
 
 interface NextDueItem {
   plan: {
@@ -20,6 +22,10 @@ interface NextDueItem {
 interface ProjectedAlertsPanelProps {
   nextDue: NextDueItem[];
   error?: boolean;
+  alerts: Alert[];
+  resolvingIds: Set<string>;
+  onResolveAlert: (id: string) => void;
+  onResolveAll: () => void;
 }
 
 type AlertStatus = 'overdue' | 'soon' | 'scheduled';
@@ -90,99 +96,230 @@ function statusText(item: NextDueItem, status: AlertStatus): string {
 }
 
 type DueByFilter = 'all' | 'km' | 'date';
+type PanelTab = 'pending' | 'projected';
 
 const VISIBLE_DEFAULT = 5;
 
-export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({ nextDue, error }) => {
+const severityConfig: Record<string, { bg: string; text: string; icon: typeof AlertTriangle }> = {
+  danger: { bg: 'bg-red-100', text: 'text-red-600', icon: AlertTriangle },
+  warning: { bg: 'bg-yellow-100', text: 'text-yellow-600', icon: Fuel },
+  info: { bg: 'bg-blue-100', text: 'text-blue-600', icon: Info },
+};
+
+export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
+  nextDue,
+  error,
+  alerts,
+  resolvingIds,
+  onResolveAlert,
+  onResolveAll,
+}) => {
   const [showAll, setShowAll] = useState(false);
   const [dueByFilter, setDueByFilter] = useState<DueByFilter>('all');
+  const [activeTab, setActiveTab] = useState<PanelTab>('pending');
+  const [showAllAlerts, setShowAllAlerts] = useState(false);
 
   const filtered = dueByFilter === 'all' ? nextDue : nextDue.filter((i) => i.dueBy === dueByFilter);
   const visible = showAll ? filtered : filtered.slice(0, VISIBLE_DEFAULT);
+  const visibleAlerts = showAllAlerts ? alerts : alerts.slice(0, VISIBLE_DEFAULT);
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-      {/* Header */}
-      <div className="px-5 py-4 border-b border-gray-100">
-        <h2 className="font-semibold text-gray-900 text-sm">Alertas Projetados</h2>
-        <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mt-0.5">
-          Próximas 30 dias
-        </p>
-        {/* Filter tabs */}
-        <div className="flex gap-1 mt-3">
-          {(['all', 'km', 'date'] as DueByFilter[]).map((key) => {
-            const label = key === 'all' ? 'Todas' : key === 'km' ? 'Por KM' : 'Por tempo';
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => { setDueByFilter(key); setShowAll(false); }}
-                className={`text-[11px] font-medium px-2 py-1 rounded transition-colors ${
-                  dueByFilter === key
-                    ? 'bg-gray-900 text-white'
-                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
+      {/* Tab header */}
+      <div className="flex border-b border-gray-200">
+        <button
+          type="button"
+          onClick={() => setActiveTab('pending')}
+          className={`flex-1 px-3 py-3 text-xs font-semibold text-center transition-colors relative ${
+            activeTab === 'pending'
+              ? 'text-gray-900'
+              : 'text-gray-400 hover:text-gray-600'
+          }`}
+        >
+          Pendentes
+          {alerts.length > 0 && (
+            <span className="ml-1 inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-red-100 text-red-700">
+              {alerts.length}
+            </span>
+          )}
+          {activeTab === 'pending' && (
+            <div className="absolute bottom-0 left-2 right-2 h-0.5 bg-gray-900 rounded-full" />
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('projected')}
+          className={`flex-1 px-3 py-3 text-xs font-semibold text-center transition-colors relative ${
+            activeTab === 'projected'
+              ? 'text-gray-900'
+              : 'text-gray-400 hover:text-gray-600'
+          }`}
+        >
+          Projetados
+          {activeTab === 'projected' && (
+            <div className="absolute bottom-0 left-2 right-2 h-0.5 bg-gray-900 rounded-full" />
+          )}
+        </button>
       </div>
 
-      {/* Items */}
-      {nextDue.length === 0 ? (
-        <div className="p-6 text-center text-sm text-gray-400">
-          {error ? 'Erro ao carregar.' : 'Nenhum alerta projetado.'}
-        </div>
-      ) : (
-        <div className="divide-y divide-gray-100">
-          {visible.map((item) => {
-            const status = getStatus(item);
-            const pct = getProgress(item);
-            const badge = statusBadge(status);
-            const stText = statusText(item, status);
-            return (
-              <div key={item.plan.id} className="p-4">
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <div className="min-w-0">
-                    <span className="font-bold text-xs text-gray-900 block truncate">
-                      {item.plan.vehicle?.plate ?? '—'}
-                    </span>
-                    <span className="text-xs text-gray-500 truncate block">
-                      {item.plan.description}
-                    </span>
-                  </div>
-                  <span
-                    className={`flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded font-semibold ${badge.bg} ${badge.text}`}
-                  >
-                    {badge.label}
-                  </span>
-                </div>
-                <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden mb-1">
-                  <div
-                    className={`h-full rounded-full ${barColor(pct)}`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-                <p className="text-[11px] text-gray-400">{stText}</p>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {activeTab === 'pending' ? (
+        <>
+          {/* Resolve all */}
+          {alerts.length > 0 && (
+            <div className="px-4 py-2 border-b border-gray-100 flex justify-end">
+              <button
+                onClick={onResolveAll}
+                className="text-[11px] text-green-600 hover:text-green-700 font-medium transition"
+              >
+                Resolver todos
+              </button>
+            </div>
+          )}
 
-      {/* Footer */}
-      {nextDue.length > VISIBLE_DEFAULT && (
-        <div className="px-5 py-3 border-t border-gray-100 bg-gray-50">
-          <button
-            type="button"
-            onClick={() => setShowAll((s) => !s)}
-            className="text-xs text-green-600 hover:text-green-700 font-medium"
-          >
-            {showAll ? 'Ver menos' : `Ver todos os alertas (${nextDue.length}) →`}
-          </button>
-        </div>
+          {/* Pending alerts list */}
+          {alerts.length === 0 ? (
+            <div className="p-6 text-center text-sm text-gray-400">
+              Nenhum alerta pendente.
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-100 max-h-[60vh] overflow-y-auto">
+              {visibleAlerts.map((alert) => {
+                const config = severityConfig[alert.type] ?? severityConfig['warning']!;
+                const Icon = config.icon;
+                const isResolving = resolvingIds.has(alert.id);
+                return (
+                  <div
+                    key={alert.id}
+                    className="px-4 py-3 flex items-start gap-3 hover:bg-gray-50 transition group"
+                  >
+                    <div
+                      className={`w-7 h-7 rounded-full ${config.bg} ${config.text} flex items-center justify-center shrink-0 mt-0.5`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium text-gray-900 leading-tight">{alert.title}</p>
+                      <p className="text-[11px] text-gray-500 leading-tight mt-0.5 line-clamp-2">{alert.description}</p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-[10px] text-gray-400 whitespace-nowrap">
+                        {new Date(alert.time).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+                      </span>
+                      <button
+                        onClick={() => onResolveAlert(alert.id)}
+                        disabled={isResolving}
+                        className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-green-50 text-green-600 hover:text-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        title="Marcar como resolvido"
+                      >
+                        {isResolving ? (
+                          <div className="w-3.5 h-3.5 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                          <Check className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Show more/less */}
+          {alerts.length > VISIBLE_DEFAULT && (
+            <div className="px-4 py-2.5 border-t border-gray-100 bg-gray-50">
+              <button
+                type="button"
+                onClick={() => setShowAllAlerts((s) => !s)}
+                className="text-xs text-green-600 hover:text-green-700 font-medium"
+              >
+                {showAllAlerts ? 'Ver menos' : `Ver todos (${alerts.length}) →`}
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          {/* Projected alerts sub-header */}
+          <div className="px-4 py-3 border-b border-gray-100">
+            <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+              Próximas 30 dias
+            </p>
+            <div className="flex gap-1 mt-2">
+              {(['all', 'km', 'date'] as DueByFilter[]).map((key) => {
+                const label = key === 'all' ? 'Todas' : key === 'km' ? 'Por KM' : 'Por tempo';
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => { setDueByFilter(key); setShowAll(false); }}
+                    className={`text-[11px] font-medium px-2 py-1 rounded transition-colors ${
+                      dueByFilter === key
+                        ? 'bg-gray-900 text-white'
+                        : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Projected items */}
+          {nextDue.length === 0 ? (
+            <div className="p-6 text-center text-sm text-gray-400">
+              {error ? 'Erro ao carregar.' : 'Nenhum alerta projetado.'}
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-100">
+              {visible.map((item) => {
+                const status = getStatus(item);
+                const pct = getProgress(item);
+                const badge = statusBadge(status);
+                const stText = statusText(item, status);
+                return (
+                  <div key={item.plan.id} className="p-4">
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <div className="min-w-0">
+                        <span className="font-bold text-xs text-gray-900 block truncate">
+                          {item.plan.vehicle?.plate ?? '—'}
+                        </span>
+                        <span className="text-xs text-gray-500 truncate block">
+                          {item.plan.description}
+                        </span>
+                      </div>
+                      <span
+                        className={`flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded font-semibold ${badge.bg} ${badge.text}`}
+                      >
+                        {badge.label}
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden mb-1">
+                      <div
+                        className={`h-full rounded-full ${barColor(pct)}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <p className="text-[11px] text-gray-400">{stText}</p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Footer */}
+          {nextDue.length > VISIBLE_DEFAULT && (
+            <div className="px-5 py-3 border-t border-gray-100 bg-gray-50">
+              <button
+                type="button"
+                onClick={() => setShowAll((s) => !s)}
+                className="text-xs text-green-600 hover:text-green-700 font-medium"
+              >
+                {showAll ? 'Ver menos' : `Ver todos os alertas (${nextDue.length}) →`}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

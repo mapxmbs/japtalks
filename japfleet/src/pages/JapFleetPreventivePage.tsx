@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getToken } from '@japhub/shared';
 import { apiUrl } from '@japhub/shared';
-import { CheckCircle, AlertTriangle, Search, Plus, Settings, Users, Fuel, Info, Check } from 'lucide-react';
+import { CheckCircle, AlertTriangle, Search, Plus, Settings, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '../components/ui/Button';
 import { StatsCard } from '../components/ui/StatsCard';
@@ -211,12 +211,6 @@ export const JapFleetPreventivePage: React.FC = () => {
     }
   };
 
-  const alertConfig: Record<string, { bg: string; text: string; icon: typeof AlertTriangle }> = {
-    danger: { bg: 'bg-red-100', text: 'text-red-600', icon: AlertTriangle },
-    warning: { bg: 'bg-yellow-100', text: 'text-yellow-600', icon: Fuel },
-    info: { bg: 'bg-blue-100', text: 'text-blue-600', icon: Info },
-  };
-
   const handleEditGeneralRule = (rule: PreventiveRule) => {
     setEditingGeneralRule(rule);
     setIsGeneralRuleFormOpen(true);
@@ -306,69 +300,6 @@ export const JapFleetPreventivePage: React.FC = () => {
             />
           </div>
 
-          {/* Alertas Pendentes */}
-          <div className="bg-white rounded-xl shadow-card border border-gray-200">
-            <div className="px-5 py-3 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-gray-700">Alertas Pendentes</h2>
-              {unresolvedAlerts.length > 0 && (
-                <button
-                  onClick={handleResolveAllAlerts}
-                  className="text-xs text-green-600 hover:text-green-700 font-medium transition"
-                >
-                  Resolver todos
-                </button>
-              )}
-            </div>
-            {unresolvedAlerts.length === 0 ? (
-              <div className="px-6 py-8 text-center text-gray-400 text-sm">
-                Nenhum alerta pendente
-              </div>
-            ) : (
-              <div className="divide-y divide-gray-100">
-                {unresolvedAlerts.map((alert) => {
-                  const config = alertConfig[alert.type] ?? alertConfig['warning']!;
-                  const Icon = config.icon;
-                  const isResolving = resolvingIds.has(alert.id);
-                  return (
-                    <div
-                      key={alert.id}
-                      className="px-5 py-3 flex items-center justify-between hover:bg-gray-50 transition group"
-                    >
-                      <div className="flex items-center gap-3 flex-1 min-w-0">
-                        <div
-                          className={`w-8 h-8 rounded-full ${config.bg} ${config.text} flex items-center justify-center shrink-0`}
-                        >
-                          <Icon className="w-4 h-4" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-gray-900 truncate">{alert.title}</p>
-                          <p className="text-xs text-gray-500 truncate">{alert.description}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 ml-4 shrink-0">
-                        <span className="text-xs text-gray-400 whitespace-nowrap">
-                          {new Date(alert.time).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
-                        </span>
-                        <button
-                          onClick={() => handleResolveAlert(alert.id)}
-                          disabled={isResolving}
-                          className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-green-50 text-green-600 hover:text-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                          title="Marcar como resolvido"
-                        >
-                          {isResolving ? (
-                            <div className="w-4 h-4 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
-                          ) : (
-                            <Check className="w-4 h-4" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
           {/* General rules: única que vale para todos; ao excluir, os planos gerados por ela são removidos */}
           <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
             <div className="px-5 py-3 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
@@ -441,7 +372,14 @@ export const JapFleetPreventivePage: React.FC = () => {
 
         {/* Right panel */}
         <div className="w-72 flex-shrink-0">
-          <ProjectedAlertsPanel nextDue={nextDue} error={nextDueError} />
+          <ProjectedAlertsPanel
+            nextDue={nextDue}
+            error={nextDueError}
+            alerts={unresolvedAlerts}
+            resolvingIds={resolvingIds}
+            onResolveAlert={handleResolveAlert}
+            onResolveAll={handleResolveAllAlerts}
+          />
         </div>
       </div>
 
