@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Settings, BarChart3, FileText, CreditCard, Lock } from 'lucide-react'
+import { Settings } from 'lucide-react'
 import axios from 'axios'
 import toast from 'react-hot-toast'
 import { APP_CONFIG, apiUrl } from '@japhub/shared'
 import { icons } from '../config/icons'
 import { Sidebar } from '../components/layout/Sidebar'
+import { AccessibilityMenu } from '../components/ui/AccessibilityMenu'
 import { PerfilModal } from '../components/modals/PerfilModal'
 import { FeedbackModal } from '../components/modals/FeedbackModal'
 import { SobreModal } from '../components/modals/SobreModal'
@@ -43,26 +44,26 @@ interface AppAccess {
 // Mapeamento de nomes de apps
 const APP_NAMES: Record<string, string> = {
   frontend: 'Admin do Sistema',
-  dashboard: 'JAPForm Interno',
+  dashboard: 'JAPForm Admin',
   submission: 'JAPForm',
   japfinance: 'JAPFinance'
 }
 
-/** Card de módulo — ícone em container visível (bg-gray-100, ícone gray-800), sem textura */
+/** Card de módulo ativo — ícone ARO padronizado (mesmo estilo dos bloqueados) */
 const AppCard: React.FC<{
-  icon: React.ReactNode
+  iconSrc: string
   title: string
   description: string
   onClick: (e: React.MouseEvent<HTMLButtonElement>) => void
-}> = ({ icon, title, description, onClick }) => (
+}> = ({ iconSrc, title, description, onClick }) => (
   <button
     type="button"
     onClick={onClick}
     className="w-full flex flex-col items-center text-center p-5 rounded-2xl bg-white border border-gray-200 shadow-sm hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300 cursor-pointer focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2"
   >
     <div className="w-full flex flex-col items-center">
-      <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center mb-3 shrink-0">
-        {icon}
+      <div className="w-10 h-10 rounded-lg bg-gray-200 flex items-center justify-center mb-3 shrink-0 overflow-hidden p-1.5">
+        <img src={iconSrc} alt="" className="w-full h-full object-contain" />
       </div>
       <h3 className="text-sm font-semibold text-japhub-black mb-0.5 leading-tight">
         {title}
@@ -74,24 +75,24 @@ const AppCard: React.FC<{
   </button>
 )
 
-/** Card de módulo em breve — cadeado, sem clique, sem textura */
+/** Card de módulo bloqueado — fundo branco, sem hover, ícone ARO 2 */
 const LockedModuleCard: React.FC<{ title: string }> = ({ title }) => (
-  <div
-    className="w-full flex flex-col items-center text-center p-5 rounded-2xl bg-white border border-gray-200 shadow-sm opacity-90 cursor-not-allowed"
-    aria-disabled
-  >
-    <div className="w-full flex flex-col items-center">
-      <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center mb-3 shrink-0">
-        <Lock className="w-5 h-5 text-japhub-gray-medium" />
+    <div
+      className="w-full flex flex-col items-center text-center p-5 rounded-2xl bg-white border border-gray-200 cursor-not-allowed"
+      aria-disabled
+    >
+      <div className="w-full flex flex-col items-center">
+        <div className="w-10 h-10 rounded-lg bg-gray-300 flex items-center justify-center mb-3 shrink-0 overflow-hidden p-1.5">
+          <img src={icons.aro2} alt="" className="w-full h-full object-contain" />
+        </div>
+        <h3 className="text-sm font-semibold text-gray-500 mb-0.5 leading-tight">
+          {title}
+        </h3>
+        <p className="text-xs text-gray-400">
+          Em breve
+        </p>
       </div>
-      <h3 className="text-sm font-semibold text-japhub-black mb-0.5 leading-tight">
-        {title}
-      </h3>
-      <p className="text-xs text-japhub-gray-medium">
-        Em breve
-      </p>
     </div>
-  </div>
 )
 
 export const AppSelector: React.FC = () => {
@@ -274,9 +275,9 @@ export const AppSelector: React.FC = () => {
         userEmail={user?.email}
       />
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
-        {/* Faixa cinza com textura Japurabilidade */}
+        {/* Faixa cinza até a linha da marcação — empurra "Seus módulos" para baixo */}
         <header
-          className="flex-shrink-0 relative min-h-[56px]"
+          className="flex-shrink-0 relative min-h-[115px]"
           style={{ backgroundColor: '#3E3F40' }}
           aria-hidden
         >
@@ -290,54 +291,56 @@ export const AppSelector: React.FC = () => {
             }}
           />
         </header>
-        <main className="flex-1 min-h-0 overflow-y-auto" style={{ backgroundColor: '#F0EFEE' }}>
+        <main className="flex-1 min-h-0 overflow-y-auto scrollbar-clean" style={{ backgroundColor: '#F0EFEE' }}>
           <div className="w-full px-6 sm:px-8 py-8">
             <h3 className="text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-widest mb-5">
               Seus módulos
             </h3>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
-              {/* Admin do Sistema em primeiro */}
               {access?.frontend && (
                 <AppCard
-                  icon={<Settings className="w-5 h-5 text-gray-800" />}
+                  iconSrc={icons.aro2}
                   title="Admin do Sistema"
                   description="Usuários, permissões e configurações do sistema"
                   onClick={(e) => handleAppClick('frontend', e)}
                 />
               )}
+              {!access?.frontend && (
+                <LockedModuleCard title="Admin do Sistema" />
+              )}
               {access?.dashboard && (
                 <AppCard
-                  icon={<BarChart3 className="w-5 h-5 text-gray-800" />}
-                  title="JAPForm Interno"
+                  iconSrc={icons.aro2}
+                  title="JAPForm Admin"
                   description="Criar, gerenciar e aprovar formulários"
                   onClick={(e) => handleAppClick('dashboard', e)}
                 />
               )}
+              {!access?.dashboard && (
+                <LockedModuleCard title="JAPForm Admin" />
+              )}
               {access?.japfinance && (
                 <AppCard
-                  icon={<CreditCard className="w-5 h-5 text-gray-800" />}
+                  iconSrc={icons.aro2}
                   title="JAPFinance"
                   description="Contas a pagar, compliance e dashboard financeiro"
                   onClick={(e) => handleAppClick('japfinance', e)}
                 />
               )}
+              {!access?.japfinance && (
+                <LockedModuleCard title="JAPFinance" />
+              )}
               {access?.submission && (
                 <AppCard
-                  icon={<FileText className="w-5 h-5 text-gray-800" />}
+                  iconSrc={icons.aro2}
                   title="JAPForm"
                   description="Preencher e enviar formulários"
                   onClick={(e) => handleAppClick('submission', e)}
                 />
               )}
-              {!access?.frontend && (
-                <LockedModuleCard title="Admin do Sistema" />
-              )}
-              {!access?.dashboard && (
-                <LockedModuleCard title="JAPForm Interno" />
-              )}
-              {!access?.japfinance && (
-                <LockedModuleCard title="JAPFinance" />
+              {!access?.submission && (
+                <LockedModuleCard title="JAPForm" />
               )}
               {['JAPLog', 'JAPLicit', 'JAPContabilidade', 'JAPFiscal', 'JAPDP', 'JAPRH', 'JAPMarketing', 'JAPInfra', 'JAPCompras', 'JAPTI'].map((name) => (
                 <LockedModuleCard key={name} title={name} />
@@ -375,6 +378,8 @@ export const AppSelector: React.FC = () => {
           />
         </footer>
       </div>
+      {/* Ícone de acessibilidade apenas na tela inicial do JAPHub (seletor de apps) */}
+      <AccessibilityMenu />
     </div>
   )
 }

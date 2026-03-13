@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { FinanceLayout } from './components/layout/FinanceLayout';
 import { DashboardPage } from './pages/DashboardPage';
@@ -18,7 +19,20 @@ import { AccessDenied } from './components/ui/AccessDenied';
 import { ModulePermissionProvider } from './contexts/ModulePermissionContext';
 import { ModulePermissionGuard } from './components/auth/ModulePermissionGuard';
 
+// Sincroniza preferência de alto contraste (definida na tela inicial do JAPForm) em todo o sistema
+function useHighContrastSync() {
+  useEffect(() => {
+    const saved = localStorage.getItem('highContrast');
+    if (saved === 'true') {
+      document.documentElement.classList.add('high-contrast');
+    } else {
+      document.documentElement.classList.remove('high-contrast');
+    }
+  }, []);
+}
+
 const App = () => {
+  useHighContrastSync();
   const { isReady, user, error } = useAuthGuard();
 
   if (error) {

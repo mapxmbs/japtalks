@@ -102,13 +102,13 @@ export const DataTable: React.FC<DataTableProps> = ({
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-gray-dark pointer-events-none" aria-hidden />
               <input
                 type="text"
                 placeholder="Buscar submissões..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="input pl-10 w-64"
+                className="input input-with-icon-left w-64"
               />
             </div>
             <button className="btn btn-outline flex items-center space-x-2">

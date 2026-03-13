@@ -151,6 +151,14 @@
   .input-warning {
     @apply input border-warning-500 focus-visible:border-warning-600;
   }
+
+  /* Barra de pesquisa: padding à esquerda evita lupa sobrepor texto (padrão em todos os módulos) */
+  .input-with-icon-left {
+    padding-left: 3.25rem !important;
+  }
+  .input-with-icon-right {
+    padding-right: 3rem;
+  }
   
   /* ========================================
      CARDS - Cards com profundidade
@@ -522,74 +530,161 @@
 }
 
 /* ========================================
-   HIGH CONTRAST MODE - Modo de alto contraste para acessibilidade
+   HIGH CONTRAST MODE - Paleta preto e branco exclusiva (todas as telas)
    ======================================== */
+.high-contrast,
+.high-contrast * {
+  /* Força grayscale em elementos que tenham cor residual */
+  color: inherit;
+}
+
 .high-contrast {
-  /* Fundo e texto com contraste máximo */
   --bg-base: #ffffff;
   --text-base: #000000;
   --border-base: #000000;
 }
 
-.high-contrast body {
-  @apply bg-white text-black;
+.high-contrast body,
+.high-contrast #root,
+.high-contrast .min-h-screen {
+  background-color: #ffffff !important;
+  color: #000000 !important;
 }
 
+/* Sidebar: preto com texto branco */
+.high-contrast [class*="sidebar"],
+.high-contrast aside,
+.high-contrast nav.bg-japhub-gray-dark,
+.high-contrast .bg-japhub-gray-dark {
+  background-color: #000000 !important;
+  border-color: #333333 !important;
+}
+
+.high-contrast aside *,
+.high-contrast .bg-japhub-gray-dark *,
+.high-contrast [class*="sidebar"] * {
+  color: #ffffff !important;
+}
+
+.high-contrast aside a:hover,
+.high-contrast [class*="sidebar"] a:hover {
+  background-color: #333333 !important;
+}
+
+/* Cards, inputs, botões */
 .high-contrast .card,
 .high-contrast .btn,
-.high-contrast .input {
-  @apply border-2 border-black;
+.high-contrast .input,
+.high-contrast [class*="rounded-xl"].bg-white,
+.high-contrast [class*="rounded-lg"].bg-white {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+  box-shadow: none !important;
 }
 
-.high-contrast .btn-primary {
-  @apply bg-black text-white border-2 border-black;
-}
-
-.high-contrast .btn-primary:hover {
-  @apply bg-neutral-900;
+.high-contrast .btn-primary,
+.high-contrast .btn-primary:hover,
+.high-contrast .bg-japhub-gray-dark.btn {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
 }
 
 .high-contrast .btn-outline,
-.high-contrast .btn-secondary {
-  @apply bg-white text-black border-2 border-black;
+.high-contrast .btn-secondary,
+.high-contrast .btn-ghost {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
 }
 
 .high-contrast .btn-outline:hover,
 .high-contrast .btn-secondary:hover {
-  @apply bg-neutral-100;
+  background-color: #f0f0f0 !important;
 }
 
+/* Textos: preto ou branco conforme fundo */
+.high-contrast .text-japhub-gray-dark,
+.high-contrast .text-japhub-gray-medium,
+.high-contrast .text-japhub-black,
 .high-contrast .text-primary-600,
 .high-contrast .text-primary-700,
-.high-contrast .text-japhub-gray-dark,
-.high-contrast .text-japhub-gray-medium {
-  @apply text-black font-bold;
+.high-contrast h1, .high-contrast h2, .high-contrast h3,
+.high-contrast p, .high-contrast span:not([class*="sidebar"] *) {
+  color: #000000 !important;
 }
 
-.high-contrast .bg-primary-600,
-.high-contrast .bg-primary-700,
-.high-contrast .bg-japhub-gray-dark {
-  @apply bg-black;
+.high-contrast .bg-black *,
+.high-contrast aside * {
+  color: #ffffff !important;
 }
 
-.high-contrast .badge {
-  @apply border-2 border-black bg-white text-black;
+/* Badges e alertas: só preto/branco */
+.high-contrast .badge,
+.high-contrast .badge-success,
+.high-contrast .badge-danger,
+.high-contrast .badge-warning,
+.high-contrast .badge-info,
+.high-contrast .alert,
+.high-contrast .alert-success,
+.high-contrast .alert-danger,
+.high-contrast .alert-warning {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
 }
 
+/* Footer slogan */
+.high-contrast footer {
+  background-color: #000000 !important;
+  border-color: #333333 !important;
+  color: #ffffff !important;
+}
+
+.high-contrast footer * {
+  color: #ffffff !important;
+}
+
+.high-contrast footer img {
+  filter: brightness(0) invert(1);
+}
+
+/* Links */
 .high-contrast a {
-  @apply underline font-bold;
+  color: #000000 !important;
+  text-decoration: underline;
+  font-weight: 700;
 }
 
+.high-contrast aside a,
+.high-contrast .bg-black a {
+  color: #ffffff !important;
+}
+
+/* Imagens e ícones em área clara: escurecer para preto */
+.high-contrast img:not(aside img):not(footer img) {
+  filter: grayscale(1) contrast(1.2);
+}
+
+/* Remover sombras e gradientes */
 .high-contrast .shadow-sm,
 .high-contrast .shadow-md,
-.high-contrast .shadow-lg {
+.high-contrast .shadow-lg,
+.high-contrast [class*="shadow"] {
   box-shadow: none !important;
 }
 
-/* Indicador visual de foco mais forte */
+.high-contrast [class*="gradient"] {
+  background-image: none !important;
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+/* Foco acessível */
 .high-contrast *:focus-visible {
-  @apply outline-4 outline-black outline-offset-2;
-  outline-style: solid !important;
+  outline: 4px solid #000000 !important;
+  outline-offset: 2px !important;
 }
 
 /* Com modal aberto, a área principal não rola para evitar “tela dividida” */
@@ -631,4 +726,42 @@ body.modal-open [data-main-content] {
 
 .scrollbar-thin::-webkit-scrollbar-thumb:hover {
   background-color: #9ca3af;
+}
+
+/* Barra de rolagem da sidebar — padrão JAPHub */
+.sidebar-nav-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+.sidebar-nav-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.sidebar-nav-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar-nav-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 3px;
+}
+.sidebar-nav-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/* Barra de rolagem da área principal — padrão JAPHub */
+.main-scroll-clean {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+}
+.main-scroll-clean::-webkit-scrollbar {
+  width: 6px;
+}
+.main-scroll-clean::-webkit-scrollbar-track {
+  background: transparent;
+}
+.main-scroll-clean::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: 3px;
+}
+.main-scroll-clean::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.2);
 }

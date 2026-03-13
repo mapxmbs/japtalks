@@ -5,7 +5,6 @@ import {
   Users,
   Shield,
   Settings,
-  LogOut,
   Menu,
   LayoutGrid,
   ChevronLeft,
@@ -13,6 +12,7 @@ import {
   FileText,
   DollarSign,
   Building2,
+  LogOut,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSidebar } from '../../contexts/SidebarContext';
@@ -121,7 +121,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
                   ) : (
                     <img
                       src={icons.logoJaphub}
-                      alt="JAPHUB"
+                      alt="Sistema Admin"
                       className="w-full h-full object-contain object-center"
                       onError={() => setLogoError(true)}
                     />
@@ -130,8 +130,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
                 {!collapsed && (
                   <div className="min-w-0 flex-1">
                     <h1 className="font-display text-xl font-extrabold text-white tracking-tight leading-none">
-                      JAPHUB
+                      Sistema Admin
                     </h1>
+                    <p className="text-[10px] font-semibold text-white/70 uppercase tracking-widest mt-0.5">
+                      Administração
+                    </p>
                   </div>
                 )}
               </div>
@@ -145,7 +148,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
               </button>
             </div>
 
-            <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3 px-2 space-y-0.5">
+            <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3 px-2 space-y-0.5 sidebar-nav-scroll">
               {!collapsed && (
                 <p className="px-3 py-1.5 text-[10px] font-semibold text-white/50 uppercase tracking-widest">
                   Aplicativos
@@ -227,13 +230,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
                 </div>
               )}
               <button
-                onClick={logout}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-colors ${collapsed ? 'justify-center' : ''}`}
+                type="button"
+                onClick={() => logout()}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/85 hover:bg-white/10 hover:text-white transition-colors ${collapsed ? 'justify-center' : ''}`}
+                title={collapsed ? 'Sair' : undefined}
               >
                 <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
-                  <LogOut className="w-4 h-4 opacity-90" />
+                  <LogOut className="w-4 h-4" strokeWidth={2} />
                 </div>
-                {!collapsed && <span>Sair</span>}
+                {!collapsed && <span className="truncate">Sair</span>}
               </button>
               <button
                 onClick={toggleCollapsed}

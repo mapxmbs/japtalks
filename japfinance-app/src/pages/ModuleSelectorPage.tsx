@@ -105,12 +105,11 @@ export const ModuleSelectorPage: React.FC = () => {
         >
           <button
             onClick={handleReturnToApps}
-            className="flex items-center gap-3 hover:opacity-80 transition-opacity"
+            className="flex items-center justify-center p-2 rounded-lg hover:opacity-80 transition-opacity"
+            title="Voltar para seleção de aplicativos"
+            aria-label="Voltar para seleção de aplicativos"
           >
             <ArrowLeft className="w-5 h-5" style={{ color: '#827F7F' }} />
-            <span style={{ color: '#827F7F' }}>
-              Voltar para seleção de aplicativos
-            </span>
           </button>
         </div>
 

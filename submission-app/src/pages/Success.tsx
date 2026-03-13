@@ -136,10 +136,11 @@ export const Success: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/')}
-                className="flex items-center justify-center space-x-2 px-6 py-3 bg-primary-500 text-white rounded-lg font-medium hover:bg-primary-600 focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-all duration-200"
+                className="flex items-center justify-center p-3 bg-primary-500 text-white rounded-lg font-medium hover:bg-primary-600 focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-all duration-200"
+                title="Voltar para Formulários"
+                aria-label="Voltar para Formulários"
               >
                 <Home className="w-5 h-5" />
-                <span>Voltar para Formulários</span>
               </button>
             </div>
           </div>

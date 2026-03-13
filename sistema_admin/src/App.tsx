@@ -25,8 +25,57 @@ import { TransitionOverlay } from './components/layout/TransitionOverlay';
 
 const TRANSITION_MIN_MS = 500;
 
+/** Padrão global: header rola com o conteúdo em todas as telas; só o footer é estático. (Exceção: tela inicial e login não usam este layout.) */
+interface LayoutWithStaticFooterProps {
+  sidebarOpen: boolean;
+  setSidebarOpen: (v: boolean) => void;
+}
+
+const LayoutWithStaticFooter: React.FC<LayoutWithStaticFooterProps> = ({
+  sidebarOpen,
+  setSidebarOpen,
+}) => (
+  <div className="flex min-h-screen h-screen overflow-hidden bg-japhub-gray-light">
+    <Sidebar isOpen={sidebarOpen} onToggle={setSidebarOpen} />
+    <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+      <main className="flex-1 overflow-auto bg-japhub-gray-light flex flex-col main-scroll-clean">
+        <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
+        <div className="main-container pt-4 pb-6 lg:pt-5 lg:pb-8 px-6 lg:px-8 xl:px-10 flex-1">
+          <Routes>
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/users" element={<Users />} />
+            <Route path="/permissions" element={<Permissions />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/finance-governance" element={<FinanceGovernance />} />
+            <Route path="/departments" element={<Departments />} />
+            <Route path="/cost-centers" element={<CostCenters />} />
+            <Route path="/expense-units" element={<ExpenseUnits />} />
+            <Route path="/apps/japform-admin" element={<AppsJapformAdmin />} />
+            <Route path="/apps/japfinance" element={<AppsJapfinance />} />
+          </Routes>
+        </div>
+      </main>
+      <Footer />
+    </div>
+  </div>
+);
+
+// Sincroniza preferência de alto contraste (definida na tela inicial do JAPForm) em todo o sistema
+function useHighContrastSync() {
+  useEffect(() => {
+    const saved = localStorage.getItem('highContrast');
+    if (saved === 'true') {
+      document.documentElement.classList.add('high-contrast');
+    } else {
+      document.documentElement.classList.remove('high-contrast');
+    }
+  }, []);
+}
+
 // Componente interno que usa o contexto (evita useErrorToast do shared = uma única cópia de React)
 const AppContent: React.FC = () => {
+  useHighContrastSync();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -62,35 +111,15 @@ const AppContent: React.FC = () => {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/login-google" element={<LoginGoogle />} />
-            {/* Demais rotas - Com sidebar e header */}
+            {/* Todas as telas (exceto login): header rola com conteúdo; footer sempre estático */}
             <Route
               path="/*"
               element={
                 <ProtectedRoute>
-                  <div className="flex h-screen overflow-hidden bg-japhub-gray-light">
-                    <Sidebar isOpen={sidebarOpen} onToggle={setSidebarOpen} />
-                    <div className="flex-1 flex flex-col min-w-0 min-h-0">
-                      <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
-                      <main className="flex-1 overflow-auto bg-japhub-gray-light flex flex-col">
-                        <div className="main-container pt-4 pb-6 sm:pt-5 sm:pb-8 px-6 lg:px-8 xl:px-10 flex-1">
-                          <Routes>
-                            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                            <Route path="/dashboard" element={<Dashboard />} />
-                            <Route path="/users" element={<Users />} />
-                            <Route path="/permissions" element={<Permissions />} />
-                            <Route path="/settings" element={<Settings />} />
-                            <Route path="/finance-governance" element={<FinanceGovernance />} />
-                            <Route path="/departments" element={<Departments />} />
-                            <Route path="/cost-centers" element={<CostCenters />} />
-                            <Route path="/expense-units" element={<ExpenseUnits />} />
-                            <Route path="/apps/japform-admin" element={<AppsJapformAdmin />} />
-                            <Route path="/apps/japfinance" element={<AppsJapfinance />} />
-                          </Routes>
-                        </div>
-                      </main>
-                      <Footer />
-                    </div>
-                  </div>
+                  <LayoutWithStaticFooter
+                    sidebarOpen={sidebarOpen}
+                    setSidebarOpen={setSidebarOpen}
+                  />
                 </ProtectedRoute>
               }
             />

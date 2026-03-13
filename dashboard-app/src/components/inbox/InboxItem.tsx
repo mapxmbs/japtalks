@@ -23,8 +23,8 @@ interface InboxItemProps {
 }
 
 const AVATAR_COLORS = [
-  'bg-japhub-gray-dark', 'bg-purple-500', 'bg-pink-500', 'bg-emerald-500',
-  'bg-amber-500', 'bg-indigo-500', 'bg-rose-500', 'bg-teal-500',
+  'bg-japhub-gray-dark', 'bg-primary-600', 'bg-success-600', 'bg-accent-info',
+  'bg-amber-500', 'bg-primary-700', 'bg-success-700', 'bg-japhub-gray-dark',
 ]
 
 function getAvatarColor(name: string) {
@@ -80,24 +80,24 @@ const InboxItemComponent: React.FC<InboxItemProps> = ({
     ? mapped.filter((f) => f.fieldType === 'file').reduce((acc, f) => acc + extractFileIds(f.value).length, 0)
     : 0
 
-  const statusConfig: Record<string, { label: string; icon: typeof Clock; color: string; bg: string }> = {
-    pending: { label: 'Pendente', icon: Clock, color: 'text-amber-700', bg: 'bg-amber-50' },
-    approved: { label: 'Aprovado', icon: CheckCircle, color: 'text-emerald-700', bg: 'bg-emerald-50' },
-    rejected: { label: 'Rejeitado', icon: XCircle, color: 'text-red-700', bg: 'bg-red-50' },
+  const statusConfig: Record<string, { label: string; icon: typeof Clock; badgeClass: string }> = {
+    pending: { label: 'Pendente', icon: Clock, badgeClass: 'badge-warning' },
+    approved: { label: 'Aprovado', icon: CheckCircle, badgeClass: 'badge-success' },
+    rejected: { label: 'Rejeitado', icon: XCircle, badgeClass: 'badge-danger' },
   }
   const status = hasApproval ? statusConfig[submission.status] : null
   const StatusIcon = status?.icon
 
   return (
     <div
-      className={`group relative px-3 py-3 cursor-pointer transition-all duration-200 rounded-xl shadow-sm ${
+      className={`group relative px-4 py-3 cursor-pointer transition-all duration-200 rounded-xl border-l-4 bg-white border border-gray-200/80 ${
         isActive
-          ? 'bg-blue-50/80 border-l-4 border-l-blue-600 hover:shadow-md hover:-translate-y-0.5'
+          ? 'border-l-japhub-gray-dark shadow-md hover:shadow-lg'
           : isSelected
-          ? 'bg-blue-50/50 border-l-4 border-l-blue-400 hover:shadow-md hover:-translate-y-0.5'
+          ? 'border-l-primary-500 shadow-sm hover:shadow-md'
           : isNew
-          ? 'bg-blue-50/30 border-l-4 border-l-blue-500 hover:bg-japhub-gray-light hover:shadow-md hover:-translate-y-0.5'
-          : 'border-l-4 border-l-transparent hover:bg-japhub-gray-light hover:shadow-md hover:-translate-y-0.5'
+          ? 'border-l-accent-info shadow-sm hover:shadow-md'
+          : 'border-l-transparent hover:shadow-md hover:border-gray-300'
       }`}
       onClick={onClick}
     >
@@ -108,12 +108,12 @@ const InboxItemComponent: React.FC<InboxItemProps> = ({
             type="checkbox"
             checked={isSelected}
             onChange={(e) => { e.stopPropagation(); onSelect?.(submission.id) }}
-            className="w-3.5 h-3.5 rounded border-gray-200 text-japhub-gray-dark focus:ring-japhub-gray-dark cursor-pointer"
+            className="w-4 h-4 rounded border-2 border-gray-200 text-japhub-gray-dark focus:ring-2 focus:ring-japhub-gray-dark/20 cursor-pointer"
           />
         </div>
 
         {/* Avatar */}
-        <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-white font-semibold text-[11px] ${getAvatarColor(userName)}`}>
+        <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 text-white font-semibold text-xs shadow-sm ${getAvatarColor(userName)}`}>
           {getInitials(userName)}
         </div>
 
@@ -137,52 +137,52 @@ const InboxItemComponent: React.FC<InboxItemProps> = ({
             {formTitle}
           </p>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             {status && StatusIcon && (
-              <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold ${status.color} ${status.bg}`}>
-                <StatusIcon className="w-2.5 h-2.5" />
+              <span className={`badge ${status.badgeClass} inline-flex items-center gap-1`}>
+                <StatusIcon className="w-3 h-3" />
                 {status.label}
               </span>
             )}
-            <span className="text-[11px] text-gray-400 truncate">{submission.submitter?.email}</span>
+            <span className="text-xs text-japhub-gray-medium truncate">{submission.submitter?.email}</span>
           </div>
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-0.5 flex-shrink-0 pt-0.5">
+        <div className="flex items-center gap-1 flex-shrink-0 pt-0.5">
           <button
             onClick={(e) => { e.stopPropagation(); onToggleStar?.(submission.id) }}
-            className={`p-1 rounded transition-colors ${
-              isStarred ? 'text-amber-500' : 'text-gray-300 opacity-0 group-hover:opacity-100'
-            } hover:text-amber-500`}
+            className={`p-1.5 rounded-lg transition-colors ${
+              isStarred ? 'text-amber-500' : 'text-japhub-gray-medium opacity-0 group-hover:opacity-100'
+            } hover:text-amber-500 hover:bg-amber-50`}
           >
-            <Star className={`w-3.5 h-3.5 ${isStarred ? 'fill-current' : ''}`} />
+            <Star className={`w-4 h-4 ${isStarred ? 'fill-current' : ''}`} />
           </button>
           <button
             onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded) }}
-            className="p-1 text-gray-300 hover:text-japhub-gray-medium rounded transition-colors opacity-0 group-hover:opacity-100"
+            className="p-1.5 text-japhub-gray-medium hover:text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors opacity-0 group-hover:opacity-100"
           >
-            {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
         </div>
       </div>
 
       {/* Expanded Preview */}
       {isExpanded && (
-        <div className="mt-2.5 ml-[52px]" onClick={(e) => e.stopPropagation()}>
-          <div className="bg-japhub-gray-light rounded-lg p-3 space-y-2">
+        <div className="mt-3 ml-[58px]" onClick={(e) => e.stopPropagation()}>
+          <div className="card rounded-xl p-4 space-y-2.5 bg-japhub-gray-light border-gray-200">
             {dataFields.slice(0, 6).map(({ fieldId, label, value }) => (
-              <div key={fieldId} className="flex gap-2 text-xs">
-                <span className="font-medium text-japhub-gray-medium flex-shrink-0 w-28 truncate">{label}</span>
+              <div key={fieldId} className="flex gap-2 text-sm">
+                <span className="text-xs font-semibold text-japhub-gray-medium flex-shrink-0 w-28 truncate">{label}</span>
                 <span className="text-japhub-black truncate">{String(value)}</span>
               </div>
             ))}
             {dataFields.length > 6 && (
-              <p className="text-[11px] text-gray-400">+{dataFields.length - 6} campos...</p>
+              <p className="text-xs text-japhub-gray-medium">+{dataFields.length - 6} campos...</p>
             )}
             {fileCount > 0 && (
-              <div className="flex items-center gap-1.5 text-xs text-japhub-gray-medium pt-1 border-t border-gray-200">
-                <Paperclip className="w-3 h-3" />
+              <div className="flex items-center gap-2 text-xs text-japhub-gray-medium pt-2 border-t border-gray-200">
+                <Paperclip className="w-3.5 h-3.5" />
                 <span>{fileCount} anexo{fileCount > 1 ? 's' : ''}</span>
               </div>
             )}

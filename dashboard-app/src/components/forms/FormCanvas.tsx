@@ -97,13 +97,13 @@ const SortableField: React.FC<SortableFieldProps> = ({
 
   return (
     <>
-      {/* Drop indicator line */}
+      {/* Drop indicator - design system japhub-gray-dark */}
       {showDropIndicator && (
         <div className="relative h-1 -my-0.5 z-10">
           <div className="absolute inset-x-0 top-0 h-0.5 bg-japhub-gray-dark rounded-full" />
-          <div className="absolute left-1/2 -translate-x-1/2 -top-2.5 px-2 py-0.5 bg-japhub-gray-dark text-white text-[10px] font-medium rounded-full whitespace-nowrap">
+          <span className="absolute left-1/2 -translate-x-1/2 -top-2.5 px-2 py-0.5 bg-japhub-gray-dark text-white text-[10px] font-semibold rounded-full whitespace-nowrap">
             Inserir aqui
-          </div>
+          </span>
         </div>
       )}
 
@@ -111,38 +111,38 @@ const SortableField: React.FC<SortableFieldProps> = ({
         ref={setNodeRef}
         style={style}
         {...attributes}
-        className={`group relative transition-all duration-200 rounded-lg border bg-white ${
+        className={`group relative transition-all duration-200 rounded-xl border-2 bg-white ${
           isSelected
-            ? 'border-blue-500 shadow-[0_0_0_1px_rgb(59,130,246)] bg-blue-50/30'
-            : 'border-gray-200 hover:border-gray-200'
+            ? 'border-japhub-gray-dark shadow-card bg-japhub-gray-light/30'
+            : 'border-gray-300 hover:border-japhub-gray-dark'
         } ${
           isDragging || isSortableDragging
             ? 'opacity-30 scale-[0.98]' 
             : ''
         } ${
           isDropTarget && !isDragging && !isSortableDragging
-            ? 'border-blue-300 bg-blue-50/20'
+            ? 'border-japhub-gray-dark bg-japhub-gray-light/50'
             : ''
         }`}
         onClick={handleFieldClick}
       >
         <div className="flex items-start gap-0">
-          {/* Drag Handle + Index */}
+          {/* Drag Handle + Index - design system */}
           <div
             {...listeners}
             data-drag-handle
-            className={`flex-shrink-0 flex flex-col items-center py-4 px-2 border-r transition-colors cursor-grab active:cursor-grabbing select-none ${
-              isSelected ? 'border-gray-200 bg-blue-50/50' : 'border-gray-100 bg-japhub-gray-light/50 group-hover:bg-japhub-gray-light'
+            className={`flex-shrink-0 flex flex-col items-center py-4 px-2 border-r border-gray-300 transition-colors cursor-grab active:cursor-grabbing select-none ${
+              isSelected ? 'bg-japhub-gray-light' : 'bg-japhub-gray-light/50 group-hover:bg-japhub-gray-light'
             }`}
             title="Arrastar para reordenar"
             style={{ userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none' }}
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
           >
             <GripVertical className={`h-4 w-4 transition-colors ${
-              isSelected ? 'text-blue-400' : 'text-gray-300 group-hover:text-gray-400'
-            }`} />
+              isSelected ? 'text-japhub-gray-dark' : 'text-japhub-gray-medium group-hover:text-japhub-gray-dark'
+            }`} strokeWidth={2} />
             <span className={`text-[10px] font-mono mt-1 ${
-              isSelected ? 'text-blue-500' : 'text-gray-300'
+              isSelected ? 'text-japhub-gray-dark' : 'text-japhub-gray-medium'
             }`}>
               {index + 1}
             </span>
@@ -168,7 +168,7 @@ const SortableField: React.FC<SortableFieldProps> = ({
             />
           </div>
 
-          {/* Actions */}
+          {/* Actions - design system accent-error para destrutivo */}
           <div className={`flex-shrink-0 flex flex-col gap-1 p-2 transition-opacity duration-150 ${
             isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
           }`}>
@@ -177,17 +177,17 @@ const SortableField: React.FC<SortableFieldProps> = ({
                 e.stopPropagation();
                 onDeleteField(field.id);
               }}
-              className="p-1.5 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+              className="btn btn-ghost p-1.5 rounded-lg text-japhub-gray-medium hover:text-accent-error hover:bg-red-50"
               title="Excluir campo"
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 className="h-4 w-4" strokeWidth={2} />
             </button>
           </div>
         </div>
 
-        {/* Required indicator */}
+        {/* Required indicator - accent contextual */}
         {field.required && (
-          <div className="absolute top-2 right-2 w-1.5 h-1.5 bg-red-400 rounded-full" title="Campo obrigatório" />
+          <div className="absolute top-2 right-2 w-1.5 h-1.5 bg-accent-error rounded-full" title="Campo obrigatório" />
         )}
       </div>
     </>
@@ -223,12 +223,14 @@ export const FormCanvas: React.FC<FormCanvasProps> = ({
   return (
     <div className="h-full">
       <div className="max-w-2xl mx-auto flex flex-col w-full">
-        {/* Form Header */}
-        <div className="bg-white rounded-xl border border-gray-200 mb-6 overflow-hidden">
-          <div className="p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <FileText className="h-4 w-4 text-gray-400" />
-              <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
+        {/* Card Informações do Formulário */}
+        <div className="rounded-xl border-2 border-gray-300 bg-white shadow-md overflow-hidden mb-8">
+          <div className="p-6 relative z-10">
+            <div className="flex items-center gap-2.5 mb-4">
+              <div className="w-9 h-9 rounded-xl bg-japhub-gray-light border border-gray-300 flex items-center justify-center">
+                <FileText className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
+              </div>
+              <span className="text-xs font-bold text-japhub-gray-dark uppercase tracking-widest">
                 Informações do Formulário
               </span>
             </div>
@@ -238,20 +240,20 @@ export const FormCanvas: React.FC<FormCanvasProps> = ({
               value={formTitle}
               onChange={(e) => onUpdateTitle?.(e.target.value)}
               placeholder="Título do formulário"
-              className="w-full text-lg font-semibold text-japhub-black bg-transparent border-0 border-b border-transparent hover:border-gray-200 focus:border-blue-500 px-0 py-1.5 focus:outline-none focus:ring-0 transition-colors placeholder:text-gray-300"
+              className="w-full text-xl font-bold text-japhub-black bg-transparent border-0 border-b-2 border-gray-300 pb-2 focus:border-japhub-gray-dark focus:outline-none focus:ring-0 placeholder:text-japhub-gray-medium transition-colors"
             />
             
             <textarea
               value={formDescription}
               onChange={(e) => onUpdateDescription?.(e.target.value)}
-              placeholder="Adicione uma descrição..."
-              rows={1}
-              className="w-full text-sm text-japhub-gray-medium bg-transparent border-0 border-b border-transparent hover:border-gray-200 focus:border-blue-500 px-0 py-1.5 mt-2 focus:outline-none focus:ring-0 transition-colors resize-none placeholder:text-gray-300"
+              placeholder="Adicione uma descrição (opcional)"
+              rows={2}
+              className="w-full text-sm text-japhub-gray-dark bg-transparent border-0 border-b border-gray-300 py-2.5 mt-3 focus:border-japhub-gray-dark focus:outline-none focus:ring-0 resize-none placeholder:text-japhub-gray-medium transition-colors"
             />
           </div>
           
-          <div className="px-5 py-2 bg-japhub-gray-light border-t border-gray-100">
-            <span className="text-[11px] text-gray-400">
+          <div className="px-6 py-3 bg-japhub-gray-light border-t-2 border-gray-300">
+            <span className="text-xs font-semibold text-japhub-gray-dark">
               {fields.length} campo{fields.length !== 1 ? 's' : ''} adicionado{fields.length !== 1 ? 's' : ''}
             </span>
           </div>
@@ -264,41 +266,41 @@ export const FormCanvas: React.FC<FormCanvasProps> = ({
           className={`relative flex-1 flex flex-col min-h-[400px] transition-all duration-200 rounded-xl ${
             isDraggingFromPalette
               ? isOverFormCanvas
-                ? 'bg-blue-50/50 ring-2 ring-blue-400 ring-offset-2'
-                : 'bg-blue-50/20 ring-2 ring-blue-200 ring-offset-2'
+                ? 'bg-japhub-gray-light/80 ring-2 ring-japhub-gray-dark ring-offset-2'
+                : 'bg-japhub-gray-light/40 ring-2 ring-japhub-gray-medium ring-offset-2'
               : ''
           }`}
         >
           {fields.length === 0 ? (
-            <div className={`flex-1 flex flex-col items-center justify-center text-center border-2 border-dashed rounded-xl p-10 transition-all duration-200 ${
+            <div className={`flex-1 flex flex-col items-center justify-center text-center min-h-[340px] border-2 border-dashed rounded-2xl p-12 transition-all duration-200 ${
               isDraggingFromPalette 
                 ? isOver
-                  ? 'border-blue-400 bg-blue-50/50' 
-                  : 'border-blue-300 bg-blue-50/20'
-                : 'border-gray-200 bg-white'
+                  ? 'border-japhub-gray-dark bg-japhub-gray-light' 
+                  : 'border-gray-400 bg-japhub-gray-light'
+                : 'border-gray-300 bg-white'
             }`}>
               {isDraggingFromPalette ? (
                 <>
-                  <div className="w-14 h-14 rounded-xl bg-blue-100 flex items-center justify-center mb-4 animate-bounce">
-                    <Plus className="h-7 w-7 text-blue-500" />
+                  <div className="w-20 h-20 rounded-2xl bg-japhub-gray-dark flex items-center justify-center mb-5 shadow-lg animate-bounce">
+                    <Plus className="h-10 w-10 text-white" strokeWidth={2.5} />
                   </div>
-                  <h3 className="text-base font-semibold text-japhub-gray-dark mb-1">
+                  <h3 className="text-xl font-bold text-japhub-black mb-1.5">
                     Solte aqui para adicionar
                   </h3>
-                  <p className="text-sm text-blue-500">
+                  <p className="text-sm text-japhub-gray-medium max-w-sm">
                     O campo será adicionado ao formulário
                   </p>
                 </>
               ) : (
                 <>
-                  <div className="w-14 h-14 rounded-xl bg-japhub-gray-light flex items-center justify-center mb-4">
-                    <Plus className="h-7 w-7 text-gray-400" />
+                  <div className="w-20 h-20 rounded-2xl bg-japhub-gray-light flex items-center justify-center mb-5 border-2 border-gray-200">
+                    <Plus className="h-10 w-10 text-japhub-gray-medium" strokeWidth={2} />
                   </div>
-                  <h3 className="text-base font-semibold text-japhub-gray-dark mb-1">
+                  <h3 className="text-xl font-bold text-japhub-black mb-1.5">
                     Nenhum campo adicionado
                   </h3>
-                  <p className="text-sm text-gray-400 max-w-xs">
-                    Arraste campos da paleta lateral ou clique neles para adicionar ao formulário
+                  <p className="text-sm text-japhub-gray-medium max-w-sm leading-relaxed">
+                    Arraste campos da paleta à esquerda ou clique neles para adicionar ao formulário
                   </p>
                 </>
               )}
@@ -325,13 +327,13 @@ export const FormCanvas: React.FC<FormCanvasProps> = ({
                 );
               })}
               
-              {/* End of list drop indicator */}
+              {/* End of list drop indicator - design system */}
               {isDraggingFromPalette && isOver && overId === 'form-canvas' && !fields.some(f => f.id === overId) && (
                 <div className="relative h-1 z-10">
-                  <div className="absolute inset-x-0 top-0 h-0.5 bg-emerald-500 rounded-full" />
-                  <div className="absolute left-1/2 -translate-x-1/2 -top-2.5 px-2 py-0.5 bg-emerald-500 text-white text-[10px] font-medium rounded-full whitespace-nowrap">
+                  <div className="absolute inset-x-0 top-0 h-0.5 bg-japhub-gray-dark rounded-full" />
+                  <span className="absolute left-1/2 -translate-x-1/2 -top-2.5 px-2 py-0.5 bg-japhub-gray-dark text-white text-[10px] font-semibold rounded-full whitespace-nowrap">
                     Adicionar no final
-                  </div>
+                  </span>
                 </div>
               )}
             </div>
@@ -340,14 +342,14 @@ export const FormCanvas: React.FC<FormCanvasProps> = ({
 
         {/* Form Footer preview */}
         {fields.length > 0 && (
-          <div className="mt-6 bg-white rounded-xl border border-gray-200 p-4">
+          <div className="rounded-xl border-2 border-gray-300 bg-white shadow-sm mt-6 p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-gray-400">
+              <span className="text-xs font-medium text-japhub-gray-dark">
                 {fields.filter(f => f.required).length} obrigatório{fields.filter(f => f.required).length !== 1 ? 's' : ''} de {fields.length}
               </span>
-              <div className="px-4 py-2 bg-japhub-gray-dark text-white text-sm font-medium rounded-lg opacity-60 cursor-default">
+              <span className="btn btn-primary btn-sm opacity-70 cursor-default pointer-events-none">
                 Enviar Formulário
-              </div>
+              </span>
             </div>
           </div>
         )}

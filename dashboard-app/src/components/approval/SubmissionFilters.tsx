@@ -122,12 +122,12 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
           <div className="form-field">
             <label className="form-label">Data Início</label>
             <div className="relative">
-              <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Calendar className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-gray-dark pointer-events-none" aria-hidden />
               <input
                 type="date"
                 value={filters.dateRange.start}
                 onChange={(e) => handleDateRangeChange('start', e.target.value)}
-                className="input pl-10"
+                className="input input-with-icon-left"
               />
             </div>
           </div>
@@ -136,12 +136,12 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
           <div className="form-field">
             <label className="form-label">Data Fim</label>
             <div className="relative">
-              <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Calendar className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-gray-dark pointer-events-none" aria-hidden />
               <input
                 type="date"
                 value={filters.dateRange.end}
                 onChange={(e) => handleDateRangeChange('end', e.target.value)}
-                className="input pl-10"
+                className="input input-with-icon-left"
               />
             </div>
           </div>

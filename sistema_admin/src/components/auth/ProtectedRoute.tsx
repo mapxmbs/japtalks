@@ -1,5 +1,6 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { TransitionOverlay } from '../layout/TransitionOverlay';
 
@@ -36,9 +37,11 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
           </p>
           <button
             onClick={() => window.history.back()}
-            className="btn btn-primary"
+            className="btn btn-primary inline-flex items-center justify-center p-2.5 rounded-lg"
+            title="Voltar"
+            aria-label="Voltar"
           >
-            Voltar
+            <ArrowLeft className="w-5 h-5" strokeWidth={2} />
           </button>
         </div>
       </div>

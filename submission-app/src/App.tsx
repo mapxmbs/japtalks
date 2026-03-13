@@ -11,9 +11,22 @@ import { TransitionOverlay } from './components/layout/TransitionOverlay'
 import { ErrorBoundary } from '@japhub/shared'
 import { useEffect, useRef, useState } from 'react'
 
+/** Aplica preferência de alto contraste ao carregar o app (persiste em todas as telas). */
+function useHighContrastSync() {
+  useEffect(() => {
+    const saved = localStorage.getItem('highContrast')
+    if (saved === 'true') {
+      document.documentElement.classList.add('high-contrast')
+    } else {
+      document.documentElement.classList.remove('high-contrast')
+    }
+  }, [])
+}
+
 const TRANSITION_MIN_MS = 500
 
 function AppContent() {
+  useHighContrastSync()
   const location = useLocation()
   const [showTransition, setShowTransition] = useState(false)
   const prevKeyRef = useRef<string | null>(null)

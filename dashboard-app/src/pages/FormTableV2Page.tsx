@@ -631,10 +631,11 @@ export const FormTableV2Page: React.FC = () => {
             <div className="flex items-center justify-center gap-3">
               <button
                 onClick={handleNavForms}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-japhub-gray-dark bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors"
+                className="inline-flex items-center justify-center p-2.5 text-japhub-gray-dark bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors"
+                title="Voltar"
+                aria-label="Voltar"
               >
                 <ArrowLeft className="w-4 h-4" />
-                Voltar
               </button>
               <button
                 onClick={loadData}

@@ -9,7 +9,7 @@
  */
 
 import React, { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useAuth } from '../contexts/AuthContext'
 import { generateSubmissionPdf } from '../utils/submissionPdf'
@@ -29,7 +29,7 @@ import { TouchGestures } from '../components/submissions/TouchGestures'
 import { FormSubmission } from '../types/form'
 import { icons } from '../config/icons'
 import { 
-  ClipboardList, 
+  ClipboardList,
   Clock, 
   CheckCircle, 
   XCircle, 
@@ -38,7 +38,6 @@ import {
   RefreshCw,
   FileText,
   AlertCircle,
-  TrendingUp
 } from 'lucide-react'
 
 type StatusFilterValue = 'all' | 'pending' | 'approved' | 'rejected'
@@ -89,6 +88,7 @@ const StatsCard = ({ stats, activeStatus, onStatusClick }: { stats: any; activeS
 }
 
 export const SubmissionHistory: React.FC = () => {
+  const navigate = useNavigate()
   const { user, isLoading: authLoading } = useAuth()
   const [showFilters, setShowFilters] = useState(false)
   const [selectedSubmission, setSelectedSubmission] = useState<FormSubmission | null>(null)
@@ -253,14 +253,17 @@ export const SubmissionHistory: React.FC = () => {
             enablePullToRefresh={true}
           >
             <div className="relative p-6 lg:p-8 xl:p-10">
-              {/* Hero — padrão JAPHub: ícone 10x10, título e subtítulo */}
-              <div className="mb-8">
-                <div className="flex items-center gap-4 mb-2">
-                  <div className="w-10 h-10 rounded-xl bg-japhub-gray-dark flex items-center justify-center flex-shrink-0">
-                    <ClipboardList className="w-5 h-5 text-white" strokeWidth={2} />
-                  </div>
+              {/* Header padronizado: Círculo da Japurabilidade + título + subtítulo (design system) */}
+              <div className="mb-6">
+                <div className="flex items-center gap-4">
+                  <img
+                    src={icons.circuloJapurabilidade}
+                    alt=""
+                    className="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 object-contain"
+                    aria-hidden
+                  />
                   <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-japhub-black tracking-tight">
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-japhub-gray-dark">
                       Histórico de Submissões
                     </h1>
                     <p className="text-base text-japhub-gray-medium mt-0.5">
@@ -287,7 +290,7 @@ export const SubmissionHistory: React.FC = () => {
                   value={searchQuery}
                   onChange={(e) => handleSearch(e.target.value)}
                   placeholder="Buscar por formulário..."
-                  className="w-full pl-12 pr-4 py-3 bg-japhub-gray-light/50 border border-gray-200 rounded-xl focus:bg-white focus:border-japhub-gray-dark/40 focus:ring-2 focus:ring-japhub-gray-dark/10 outline-none transition-all text-japhub-black"
+                  className="w-full input-with-icon-left input-with-icon-right pr-4 py-3 bg-japhub-gray-light/50 border border-gray-200 rounded-xl focus:bg-white focus:border-japhub-gray-dark/40 focus:ring-2 focus:ring-japhub-gray-dark/10 outline-none transition-all text-japhub-black"
                 />
                 {searchQuery && (
                   <button

@@ -190,7 +190,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-sm shadow-blue-200">
+            <div className="w-10 h-10 rounded-xl bg-japhub-gray-dark flex items-center justify-center shadow-sm">
               <Shield className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -301,6 +301,36 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
                   {links.map((link) => {
                     const isActive = !link.revokedAt && (!link.expiresAt || new Date(link.expiresAt) > new Date())
                     const roleInfo = ROLE_LABELS[link.role] || ROLE_LABELS.viewer
+                    const sessionToken = sessionTokens.get(link.id)
+
+                    const copyOrExpired =
+                      copiedId === link.id ? (
+                        <span className="text-[11px] text-emerald-600 flex items-center gap-1 font-medium px-2 py-1 bg-emerald-50 rounded-lg">
+                          <Check className="w-3 h-3" />
+                          Copiado!
+                        </span>
+                      ) : isActive && sessionToken ? (
+                        <button
+                          type="button"
+                          className="p-2 rounded-lg hover:bg-japhub-gray-light text-gray-400 hover:text-japhub-gray-medium transition-colors"
+                          title="Copiar link"
+                          onClick={async () => {
+                            const url = `${window.location.origin}/t/${sessionToken}`
+                            await navigator.clipboard.writeText(url).catch(() => {})
+                            setCopiedId(link.id)
+                            setTimeout(() => setCopiedId(null), 2000)
+                          }}
+                        >
+                          <Copy className="w-4 h-4" />
+                        </button>
+                      ) : isActive && !sessionToken ? (
+                        <span
+                          className="text-[10px] text-gray-400 italic px-2 py-1"
+                          title="Token disponível apenas no momento da criação. Crie um novo link para compartilhar."
+                        >
+                          Token expirado da sessão
+                        </span>
+                      ) : null
 
                     return (
                       <div
@@ -330,39 +360,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
                           </p>
                         </div>
                         <div className="flex items-center gap-1 flex-shrink-0">
-                          {copiedId === link.id ? (
-                            <span className="text-[11px] text-emerald-600 flex items-center gap-1 font-medium px-2 py-1 bg-emerald-50 rounded-lg">
-                              <Check className="w-3 h-3" />
-                              Copiado!
-                            </span>
-                          ) : (
-                            isActive && (() => {
-                              const sessionToken = sessionTokens.get(link.id)
-                              return sessionToken ? (
-                                <button
-                                  className="p-2 rounded-lg hover:bg-japhub-gray-light text-gray-400 hover:text-japhub-gray-medium transition-colors"
-                                  title="Copiar link"
-                                  onClick={async () => {
-                                    const url = `${window.location.origin}/t/${sessionToken}`
-                                    await navigator.clipboard.writeText(url).catch(() => {})
-                                    setCopiedId(link.id)
-                                    setTimeout(() => setCopiedId(null), 2000)
-                                  }}
-                                >
-                                  <Copy className="w-4 h-4" />
-                                </button>
-                              ) : (
-                                <span
-                                  className="text-[10px] text-gray-400 italic px-2 py-1"
-                                  title="Token disponível apenas no momento da criação. Crie um novo link para compartilhar."
-                                >
-                                  Token expirado da sessão
-                                </span>
-                              )
-                            })())
-                          )}
+                          {copyOrExpired}
                           {isActive && (
                             <button
+                              type="button"
                               className="p-2 rounded-lg hover:bg-red-50 text-gray-400 hover:text-red-500 transition-colors"
                               title="Revogar link"
                               onClick={() => handleRevokeLink(link.id)}
@@ -436,7 +437,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
                         {entry.userPicture ? (
                           <img src={entry.userPicture} className="w-9 h-9 rounded-full ring-2 ring-gray-100 flex-shrink-0" alt="" />
                         ) : (
-                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center text-sm font-semibold text-japhub-gray-medium ring-2 ring-gray-100 flex-shrink-0">
+                          <div className="w-9 h-9 rounded-full bg-japhub-gray-light flex items-center justify-center text-sm font-semibold text-japhub-gray-medium ring-2 ring-gray-100 flex-shrink-0">
                             {entry.userName?.charAt(0).toUpperCase() || '?'}
                           </div>
                         )}

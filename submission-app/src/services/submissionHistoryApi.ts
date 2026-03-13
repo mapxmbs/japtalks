@@ -135,12 +135,14 @@ class SubmissionHistoryApiService {
         headers: this.getAuthHeaders()
       })
 
-      // Lista retornada (backend pode ou não filtrar por status; garantimos filtro no frontend)
-      const rawList = response?.submissions ?? (Array.isArray(response) ? response : [])
+      // Suportar response.submissions ou response.data.submissions
+      const rawList = (response as any)?.data?.submissions ?? response?.submissions ?? (Array.isArray(response) ? response : [])
       let submissions: FormSubmission[] = Array.isArray(rawList) ? rawList : []
+
+      // Filtro por status no frontend (garante que, ao clicar em Pendentes/Aprovadas/Rejeitadas, só apareçam esses itens)
       if (filters.status && filters.status !== 'all') {
         if (filters.status === 'pending') {
-          submissions = submissions.filter(s => s.status !== 'approved' && s.status !== 'rejected')
+          submissions = submissions.filter(s => s.status === 'pending' || (s.status !== 'approved' && s.status !== 'rejected'))
         } else {
           submissions = submissions.filter(s => s.status === filters.status)
         }
@@ -259,21 +261,22 @@ class SubmissionHistoryApiService {
         }
       )
 
-      const submissions = response.submissions || []
+      // Suportar response.data.submissions (alguns backends encapsulam em data)
+      const rawList = (response as any)?.data?.submissions ?? response?.submissions
+      const submissions = Array.isArray(rawList) ? rawList : []
       const now = new Date()
       const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1)
       const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1)
       const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0)
 
-      // Contagens por status — garantir que pending + approved + rejected = total
-      // Qualquer valor que não seja 'approved' ou 'rejected' conta como pendente
+      // Contagens por status (mesma regra do filtro: pending = não aprovado e não rejeitado)
       const approved = submissions.filter(s => s.status === 'approved').length
       const rejected = submissions.filter(s => s.status === 'rejected').length
-      const pending = submissions.length - approved - rejected
+      const pending = submissions.filter(s => s.status === 'pending' || (s.status !== 'approved' && s.status !== 'rejected')).length
 
       return {
         total: submissions.length,
-        pending: pending >= 0 ? pending : 0,
+        pending,
         approved,
         rejected,
         thisMonth: submissions.filter(s => new Date(s.createdAt) >= thisMonth).length,

@@ -1,8 +1,13 @@
+import { createRequire } from 'module'
+const require = createRequire(import.meta.url)
+
 /** @type {import('tailwindcss').Config} */
 export default {
+  presets: [require('@japhub/ui/tailwind.preset.js')],
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
+    "./node_modules/@japhub/ui/dist/**/*.js",
   ],
   theme: {
     extend: {

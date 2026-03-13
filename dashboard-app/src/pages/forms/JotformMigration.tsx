@@ -558,10 +558,11 @@ export const JotformMigration: React.FC = () => {
             <div className="mb-8">
               <button
                 onClick={() => navigate('/forms/manage')}
-                className="flex items-center text-japhub-gray-medium hover:text-japhub-black mb-4"
+                className="flex items-center justify-center p-2 rounded-lg text-japhub-gray-medium hover:text-japhub-black hover:bg-japhub-gray-light mb-4"
+                title="Voltar para Formulários"
+                aria-label="Voltar para Formulários"
               >
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Voltar para Formulários
+                <ArrowLeft className="w-4 h-4" />
               </button>
               <h1 className="text-3xl font-bold text-japhub-black">Migração do JotForm</h1>
               <p className="text-japhub-gray-medium mt-2">
@@ -765,13 +766,13 @@ export const JotformMigration: React.FC = () => {
                   {/* Busca, filtro e ordenação */}
                   <div className="flex flex-col sm:flex-row gap-3 mb-4">
                     <div className="relative flex-1">
-                      <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                      <Search className="w-4 h-4 absolute left-4 top-1/2 transform -translate-y-1/2 text-japhub-gray-dark pointer-events-none" aria-hidden />
                       <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Buscar formulário por título..."
-                        className="w-full pl-10 pr-9 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-transparent text-sm"
+                        className="input-with-icon-left input-with-icon-right w-full py-2 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-japhub-gray-dark text-sm bg-white text-japhub-black placeholder:text-japhub-gray-medium"
                       />
                       {searchQuery && (
                         <button
@@ -1341,10 +1342,11 @@ export const JotformMigration: React.FC = () => {
                 <button
                   onClick={prevStep}
                   disabled={currentStep === 1}
-                  className="px-6 py-2 border border-gray-200 rounded-lg text-japhub-gray-dark hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
+                  className="p-2 border border-gray-200 rounded-lg text-japhub-gray-dark hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                  title="Voltar"
+                  aria-label="Voltar"
                 >
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Voltar
+                  <ArrowLeft className="w-4 h-4" />
                 </button>
                 {currentStep < 4 ? (
                   <button

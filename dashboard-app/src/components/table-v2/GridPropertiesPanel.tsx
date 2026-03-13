@@ -42,15 +42,15 @@ const COLOR_PRESETS: ColorPreset[] = [
 
 interface TypeMeta { icon: React.ReactNode; label: string; pill: string; accent: string }
 const TYPE_META: Record<string, TypeMeta> = {
-  text:     { icon: <Type className="w-3.5 h-3.5" />,        label: 'Texto',       pill: 'bg-japhub-gray-light text-japhub-gray-medium',     accent: 'from-gray-400 to-gray-500' },
-  number:   { icon: <Hash className="w-3.5 h-3.5" />,        label: 'Número',      pill: 'bg-blue-50 text-japhub-gray-dark',      accent: 'from-blue-500 to-cyan-500' },
-  date:     { icon: <Calendar className="w-3.5 h-3.5" />,    label: 'Data',        pill: 'bg-violet-50 text-violet-600',  accent: 'from-violet-500 to-purple-500' },
-  select:   { icon: <ChevronDown className="w-3.5 h-3.5" />, label: 'Seleção',     pill: 'bg-emerald-50 text-emerald-700',accent: 'from-emerald-500 to-teal-500' },
-  radio:    { icon: <List className="w-3.5 h-3.5" />,        label: 'Opções',      pill: 'bg-emerald-50 text-emerald-700',accent: 'from-emerald-500 to-teal-500' },
-  status:   { icon: <CheckSquare className="w-3.5 h-3.5" />, label: 'Status',      pill: 'bg-amber-50 text-amber-700',    accent: 'from-amber-400 to-orange-500' },
-  checkbox: { icon: <ToggleLeft className="w-3.5 h-3.5" />,  label: 'Checkbox',    pill: 'bg-indigo-50 text-indigo-700',  accent: 'from-indigo-500 to-blue-500' },
-  email:    { icon: <Mail className="w-3.5 h-3.5" />,        label: 'E-mail',      pill: 'bg-sky-50 text-sky-700',        accent: 'from-sky-500 to-blue-500' },
-  textarea: { icon: <AlignLeft className="w-3.5 h-3.5" />,   label: 'Texto longo', pill: 'bg-japhub-gray-light text-japhub-gray-medium',     accent: 'from-gray-400 to-gray-500' },
+  text:     { icon: <Type className="w-3.5 h-3.5" />,        label: 'Texto',       pill: 'bg-japhub-gray-light text-japhub-gray-medium',     accent: 'bg-japhub-gray-medium' },
+  number:   { icon: <Hash className="w-3.5 h-3.5" />,        label: 'Número',      pill: 'bg-blue-50 text-japhub-gray-dark',      accent: 'bg-blue-500' },
+  date:     { icon: <Calendar className="w-3.5 h-3.5" />,    label: 'Data',        pill: 'bg-violet-50 text-violet-600',  accent: 'bg-violet-500' },
+  select:   { icon: <ChevronDown className="w-3.5 h-3.5" />, label: 'Seleção',     pill: 'bg-emerald-50 text-emerald-700',accent: 'bg-emerald-500' },
+  radio:    { icon: <List className="w-3.5 h-3.5" />,        label: 'Opções',      pill: 'bg-emerald-50 text-emerald-700',accent: 'bg-emerald-500' },
+  status:   { icon: <CheckSquare className="w-3.5 h-3.5" />, label: 'Status',      pill: 'bg-amber-50 text-amber-700',    accent: 'bg-amber-500' },
+  checkbox: { icon: <ToggleLeft className="w-3.5 h-3.5" />,  label: 'Checkbox',    pill: 'bg-indigo-50 text-indigo-700',  accent: 'bg-indigo-500' },
+  email:    { icon: <Mail className="w-3.5 h-3.5" />,        label: 'E-mail',      pill: 'bg-sky-50 text-sky-700',        accent: 'bg-sky-500' },
+  textarea: { icon: <AlignLeft className="w-3.5 h-3.5" />,   label: 'Texto longo', pill: 'bg-japhub-gray-light text-japhub-gray-medium',     accent: 'bg-japhub-gray-medium' },
 }
 
 function makeId() { return Math.random().toString(36).slice(2) }
@@ -268,7 +268,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
   if (collapsed) {
     return (
       <div className="w-10 bg-white border-l border-gray-200/80 flex flex-col h-full overflow-hidden flex-shrink-0 items-center">
-        <div className={`w-full h-[3px] bg-gradient-to-r ${meta.accent}`} />
+        <div className={`w-full h-[3px] ${meta.accent}`} />
         <button
           type="button"
           onClick={() => setCollapsed(false)}
@@ -307,8 +307,8 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
 
       {/* ── Accent + Header ── */}
       <div className="flex-shrink-0">
-        {/* Thin gradient accent bar */}
-        <div className={`h-[3px] bg-gradient-to-r ${meta.accent}`} />
+        {/* Thin accent bar */}
+        <div className={`h-[3px] ${meta.accent}`} />
 
         <div className="px-4 pt-3 pb-4">
           <div className="flex items-start justify-between gap-2">

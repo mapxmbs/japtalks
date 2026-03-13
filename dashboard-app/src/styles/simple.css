@@ -83,6 +83,14 @@ body {
   box-shadow: 0 0 0 3px rgba(62, 63, 64, 0.15);
 }
 
+/* Barra de pesquisa: padding à esquerda evita lupa sobrepor texto (padrão em todos os módulos) */
+.input-with-icon-left {
+  padding-left: 3.25rem !important;
+}
+.input-with-icon-right {
+  padding-right: 3rem;
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
@@ -112,6 +120,133 @@ body {
   color: #3E3F40;
 }
 
+/* ========================================
+   HIGH CONTRAST MODE - Paleta preto e branco (preferência da tela inicial JAPForm)
+   Aplicado em todo o sistema quando o usuário ativa na home.
+   ======================================== */
+.high-contrast,
+.high-contrast * {
+  color: inherit;
+}
+.high-contrast {
+  --bg-base: #ffffff;
+  --text-base: #000000;
+  --border-base: #000000;
+}
+.high-contrast body,
+.high-contrast #root,
+.high-contrast .min-h-screen {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+.high-contrast [class*="sidebar"],
+.high-contrast aside,
+.high-contrast nav.bg-japhub-gray-dark,
+.high-contrast .bg-japhub-gray-dark {
+  background-color: #000000 !important;
+  border-color: #333333 !important;
+}
+.high-contrast aside *,
+.high-contrast .bg-japhub-gray-dark *,
+.high-contrast [class*="sidebar"] * {
+  color: #ffffff !important;
+}
+.high-contrast aside a:hover,
+.high-contrast [class*="sidebar"] a:hover {
+  background-color: #333333 !important;
+}
+.high-contrast .card,
+.high-contrast .btn,
+.high-contrast .input,
+.high-contrast [class*="rounded-xl"].bg-white,
+.high-contrast [class*="rounded-lg"].bg-white {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+  box-shadow: none !important;
+}
+.high-contrast .btn-primary,
+.high-contrast .btn-primary:hover,
+.high-contrast .bg-japhub-gray-dark.btn {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+.high-contrast .btn-outline,
+.high-contrast .btn-secondary,
+.high-contrast .btn-ghost {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+.high-contrast .btn-outline:hover,
+.high-contrast .btn-secondary:hover {
+  background-color: #f0f0f0 !important;
+}
+.high-contrast .text-japhub-gray-dark,
+.high-contrast .text-japhub-gray-medium,
+.high-contrast .text-japhub-black,
+.high-contrast .text-primary-600,
+.high-contrast .text-primary-700,
+.high-contrast h1, .high-contrast h2, .high-contrast h3,
+.high-contrast p, .high-contrast span:not([class*="sidebar"] *) {
+  color: #000000 !important;
+}
+.high-contrast .bg-black *,
+.high-contrast aside * {
+  color: #ffffff !important;
+}
+.high-contrast .badge,
+.high-contrast .badge-success,
+.high-contrast .badge-danger,
+.high-contrast .badge-warning,
+.high-contrast .badge-info,
+.high-contrast .alert,
+.high-contrast .alert-success,
+.high-contrast .alert-danger,
+.high-contrast .alert-warning {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+.high-contrast footer {
+  background-color: #000000 !important;
+  border-color: #333333 !important;
+  color: #ffffff !important;
+}
+.high-contrast footer * {
+  color: #ffffff !important;
+}
+.high-contrast footer img {
+  filter: brightness(0) invert(1);
+}
+.high-contrast a {
+  color: #000000 !important;
+  text-decoration: underline;
+  font-weight: 700;
+}
+.high-contrast aside a,
+.high-contrast .bg-black a {
+  color: #ffffff !important;
+}
+.high-contrast img:not(aside img):not(footer img) {
+  filter: grayscale(1) contrast(1.2);
+}
+.high-contrast .shadow-sm,
+.high-contrast .shadow-md,
+.high-contrast .shadow-lg,
+.high-contrast [class*="shadow"] {
+  box-shadow: none !important;
+}
+.high-contrast [class*="gradient"] {
+  background-image: none !important;
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+.high-contrast *:focus-visible {
+  outline: 4px solid #000000 !important;
+  outline-offset: 2px !important;
+}
 
 
 

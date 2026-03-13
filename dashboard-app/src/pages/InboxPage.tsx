@@ -8,6 +8,7 @@ import { SubmissionDetails } from '../components/inbox/SubmissionDetails'
 import { ApprovalModal, ApprovalModalMode } from '../components/inbox/ApprovalModal'
 import { LoadingSpinner, ErrorToast, useErrorToast, ApiError, ErrorType } from '@japhub/shared'
 import { DashboardLayout } from '../components/layout/DashboardLayout'
+import { PageHeader } from '../components/layout/PageHeader'
 import { FormSubmission } from '../types/form'
 import { dashboardApi } from '../services/dashboardApi'
 import { requiresApproval } from '../utils/approvalHelpers'
@@ -416,7 +417,7 @@ export const InboxPage: React.FC = () => {
   const virtualizer = useVirtualizer({
     count: filteredAndSortedSubmissions.length,
     getScrollElement: () => listContainerRef.current,
-    estimateSize: () => 72,
+    estimateSize: () => 80,
     overscan: 8,
   })
 
@@ -433,65 +434,52 @@ export const InboxPage: React.FC = () => {
   return (
     <DashboardLayout user={user} fullWidthContent>
       <div className="min-h-screen flex flex-col bg-japhub-gray-light">
-      {/* ── Top Bar ──────────────────────────────────────── */}
-      <header className="bg-white border-b border-gray-200/80 px-4 lg:px-6 flex-shrink-0">
-        <div className="flex items-center justify-between h-14">
-          <div className="flex items-center gap-3">
+      {/* Header padronizado: círculo + nome da tela */}
+      <PageHeader
+        variant="screen"
+        title={formId && selectedForm ? selectedForm.title : 'Caixa de Envios'}
+        description={formId && selectedForm ? 'Visualizar formulário' : 'Gerencie e aprove submissões'}
+        action={
+          <div className="flex items-center gap-2">
             <button
               onClick={() => navigate(formId ? '/forms' : '/')}
-              className="flex items-center gap-2 text-japhub-gray-medium hover:text-japhub-black transition-colors"
+              className="btn-ghost btn-sm flex items-center justify-center p-2 rounded-lg text-japhub-gray-medium hover:text-japhub-gray-dark"
+              title="Voltar"
+              aria-label="Voltar"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span className="text-sm font-medium hidden sm:inline">Voltar</span>
             </button>
-            <div className="h-5 w-px bg-gray-200" />
-            <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-japhub-gray-dark flex items-center justify-center shadow-sm">
-                <Inbox className="w-5 h-5 text-white" strokeWidth={2} />
-              </div>
-              <div>
-                <h1 className="text-sm font-bold text-japhub-black leading-tight tracking-tight">
-                  {formId && selectedForm ? selectedForm.title : 'Caixa de Envios'}
-                </h1>
-                {formId && selectedForm && (
-                  <p className="text-[11px] text-japhub-gray-medium leading-tight">Visualizar formulário</p>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
             {stats.unread > 0 && (
               <button
                 onClick={handleMarkAllRead}
-                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-japhub-gray-dark bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
+                className="hidden sm:flex btn btn-secondary btn-sm items-center gap-2"
               >
-                <MailOpen className="w-3.5 h-3.5" />
+                <MailOpen className="w-4 h-4" />
                 Marcar lidas ({stats.unread})
               </button>
             )}
             <button
               onClick={() => loadData()}
-              className="p-2 text-gray-400 hover:text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors"
+              className="btn-ghost p-2 rounded-lg text-japhub-gray-medium hover:text-japhub-gray-dark hover:bg-japhub-gray-light transition-colors"
               title="Atualizar"
             >
               <RefreshCw className="w-4 h-4" />
             </button>
           </div>
-        </div>
-      </header>
+        }
+      />
 
-      {/* ── Main Layout ──────────────────────────────────── */}
-      <main className="flex flex-1 min-h-0">
+      {/* ── Main Layout: fundo cinza para contraste ───────── */}
+      <main className="flex flex-1 min-h-0 bg-japhub-gray-light">
         {/* ── Left Panel: Submissions List ────────────── */}
         <div
           className={`
-            w-full lg:w-[340px] xl:w-[380px] bg-white border-r border-gray-200/80 flex flex-col flex-shrink-0
+            w-full lg:w-[360px] xl:w-[400px] bg-japhub-gray-light flex flex-col flex-shrink-0 border-r border-gray-200
             ${mobileDetailOpen ? 'hidden lg:flex' : 'flex'}
           `}
         >
-          {/* Filters & Search */}
-          <div className="p-3 space-y-3 flex-shrink-0 border-b border-gray-100">
+          {/* Filters & Search — card branco para contraste */}
+          <div className="p-4 space-y-4 flex-shrink-0 bg-white border-b border-gray-200 shadow-sm">
             {/* Tab Filters */}
             <div className="flex gap-1 overflow-x-auto scrollbar-hide -mx-1 px-1">
               <FilterChip active={filterStatus === 'all'} onClick={() => setFilterStatus('all')} count={stats.total}>
@@ -525,24 +513,24 @@ export const InboxPage: React.FC = () => {
               )}
             </div>
 
-            {/* Search */}
+            {/* Search — input block para evitar bug de layout */}
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-japhub-gray-medium pointer-events-none" aria-hidden />
               <input
                 type="text"
                 placeholder="Pesquisar por nome, email ou formulário..."
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-japhub-gray-light border border-gray-200 rounded-lg text-sm text-japhub-black placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 transition-all"
+                className="block w-full h-11 pl-[3.25rem] pr-4 rounded-lg border-2 border-gray-200 bg-white text-sm text-japhub-black placeholder:text-japhub-gray-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark disabled:opacity-50"
               />
             </div>
 
             {/* Counter + Sort */}
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between text-sm">
               <div className="flex items-center gap-2 text-japhub-gray-medium">
-                <span>{filteredAndSortedSubmissions.length} envio{filteredAndSortedSubmissions.length !== 1 ? 's' : ''}</span>
+                <span className="font-medium">{filteredAndSortedSubmissions.length} envio{filteredAndSortedSubmissions.length !== 1 ? 's' : ''}</span>
                 {stats.unread > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-japhub-gray-dark text-white">
+                  <span className="badge badge-primary">
                     {stats.unread} nova{stats.unread > 1 ? 's' : ''}
                   </span>
                 )}
@@ -551,14 +539,14 @@ export const InboxPage: React.FC = () => {
               <div className="relative" ref={sortDropdownRef}>
                 <button
                   onClick={() => setShowSortDropdown(!showSortDropdown)}
-                  className="flex items-center gap-1 px-2 py-1 text-japhub-gray-medium hover:text-japhub-gray-dark hover:bg-japhub-gray-light rounded transition-colors"
+                  className="btn-ghost btn-sm flex items-center gap-1.5 text-japhub-gray-medium hover:text-japhub-gray-dark"
                 >
-                  <SlidersHorizontal className="w-3 h-3" />
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
                   <span>{sortLabel}</span>
-                  <ChevronDown className="w-3 h-3" />
+                  <ChevronDown className="w-3.5 h-3.5" />
                 </button>
                 {showSortDropdown && (
-                  <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-20 min-w-[160px]">
+                  <div className="absolute right-0 top-full mt-2 bg-white border border-gray-200 rounded-xl shadow-lg py-1 z-[50] min-w-[180px] card">
                     {[
                       { value: 'recent' as SortBy, label: 'Mais recentes' },
                       { value: 'oldest' as SortBy, label: 'Mais antigos' },
@@ -567,8 +555,8 @@ export const InboxPage: React.FC = () => {
                       <button
                         key={opt.value}
                         onClick={() => { setSortBy(opt.value); setShowSortDropdown(false) }}
-                        className={`w-full text-left px-3 py-2 text-sm transition-colors ${
-                          sortBy === opt.value ? 'text-japhub-gray-dark bg-blue-50 font-medium' : 'text-japhub-gray-dark hover:bg-japhub-gray-light'
+                        className={`w-full text-left px-4 py-2.5 text-sm transition-colors rounded-lg mx-1 ${
+                          sortBy === opt.value ? 'text-japhub-black bg-japhub-gray-light font-semibold' : 'text-japhub-gray-dark hover:bg-japhub-gray-light'
                         }`}
                       >
                         {opt.label}
@@ -582,48 +570,48 @@ export const InboxPage: React.FC = () => {
 
           {/* Bulk Actions Bar */}
           {selectedIds.size > 0 && (
-            <div className="px-3 py-2 bg-blue-50 border-b border-blue-100 flex items-center justify-between flex-shrink-0">
+            <div className="px-4 py-3 bg-japhub-gray-light border-b border-gray-200 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2 text-sm">
-                <button onClick={handleSelectAll} className="font-medium text-japhub-gray-dark hover:underline">
+                <button onClick={handleSelectAll} className="btn-ghost btn-sm font-semibold text-japhub-gray-dark hover:underline">
                   {selectedIds.size === filteredAndSortedSubmissions.length ? 'Desmarcar' : 'Selecionar todos'}
                 </button>
-                <span className="text-japhub-gray-dark">{selectedIds.size} selecionado{selectedIds.size > 1 ? 's' : ''}</span>
+                <span className="text-japhub-gray-medium">{selectedIds.size} selecionado{selectedIds.size > 1 ? 's' : ''}</span>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <button
                   onClick={() => handleOpenApproval('bulk-approve')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md transition-colors"
+                  className="btn btn-success btn-sm inline-flex items-center gap-1.5"
                 >
-                  <CheckCircle className="w-3 h-3" />
+                  <CheckCircle className="w-3.5 h-3.5" />
                   Aprovar
                 </button>
                 <button
                   onClick={() => handleOpenApproval('bulk-reject')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-md transition-colors"
+                  className="btn btn-danger btn-sm inline-flex items-center gap-1.5"
                 >
-                  <XCircle className="w-3 h-3" />
+                  <XCircle className="w-3.5 h-3.5" />
                   Rejeitar
                 </button>
               </div>
             </div>
           )}
 
-          {/* Submissions List — virtualizada */}
-          <div ref={listContainerRef} className="flex-1 overflow-y-auto">
+          {/* Submissions List — virtualizada; fundo cinza */}
+          <div ref={listContainerRef} className="flex-1 overflow-y-auto main-scroll-clean bg-japhub-gray-light">
             {filteredAndSortedSubmissions.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-16 px-6">
-                <div className="w-16 h-16 rounded-2xl bg-japhub-gray-light flex items-center justify-center mb-4">
-                  <Inbox className="w-7 h-7 text-gray-400" />
+              <div className="mx-2 mt-2 p-8 bg-white rounded-xl border border-gray-200 shadow-sm empty-state">
+                <div className="empty-state-icon w-20 h-20 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-4">
+                  <Inbox className="w-10 h-10 text-japhub-gray-medium" />
                 </div>
-                <p className="text-sm font-medium text-japhub-gray-medium mb-1">Nenhuma submissão</p>
-                <p className="text-xs text-gray-400 text-center">
+                <p className="empty-state-title">Nenhuma submissão</p>
+                <p className="empty-state-description text-sm">
                   {searchTerm ? 'Tente outros termos de busca' : 'Ainda não há envios para exibir'}
                 </p>
               </div>
             ) : (
               <div
                 style={{ height: virtualizer.getTotalSize(), position: 'relative' }}
-                className="divide-y divide-gray-100"
+                className="px-2 pt-2"
               >
                 {virtualizer.getVirtualItems().map((virtualItem) => {
                   const submission = filteredAndSortedSubmissions[virtualItem.index]
@@ -632,6 +620,7 @@ export const InboxPage: React.FC = () => {
                       key={virtualItem.key}
                       data-index={virtualItem.index}
                       ref={virtualizer.measureElement}
+                      className="pb-2"
                       style={{
                         position: 'absolute',
                         top: virtualItem.start,
@@ -668,13 +657,12 @@ export const InboxPage: React.FC = () => {
           </div>
         </div>
 
-        {/* ── Right Panel: Submission Detail ──────────── */}
+        {/* ── Right Panel: Submission Detail — fundo cinza ──────────── */}
         <div
           className={`
-            flex-1 flex flex-col min-w-0
+            flex-1 flex flex-col min-w-0 bg-japhub-gray-light
             ${mobileDetailOpen ? 'flex' : 'hidden lg:flex'}
           `}
-          style={{ backgroundColor: '#FAFAF9' }}
         >
           {selectedSubmission ? (
             <SubmissionDetails
@@ -686,15 +674,15 @@ export const InboxPage: React.FC = () => {
               showBackButton={mobileDetailOpen}
             />
           ) : (
-            <div className="flex-1 flex items-center justify-center">
-              <div className="text-center px-8">
-                <div className="w-20 h-20 rounded-2xl bg-white border border-gray-200 shadow-sm flex items-center justify-center mx-auto mb-5 transition-all duration-200 hover:shadow-md">
-                  <Eye className="w-8 h-8 text-gray-300" />
+            <div className="flex-1 flex items-center justify-center p-8 bg-japhub-gray-light">
+              <div className="empty-state text-center max-w-sm bg-white rounded-2xl border border-gray-200 shadow-md p-8 card-interactive">
+                <div className="w-20 h-20 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-5">
+                  <Eye className="w-10 h-10 text-japhub-gray-medium" />
                 </div>
-                <h3 className="text-base font-semibold text-japhub-gray-dark mb-2">
+                <h3 className="empty-state-title">
                   Selecione uma submissão
                 </h3>
-                <p className="text-sm text-gray-400 max-w-xs mx-auto leading-relaxed">
+                <p className="empty-state-description mt-2">
                   Escolha um envio da lista para visualizar os detalhes completos
                 </p>
               </div>
@@ -743,17 +731,17 @@ function FilterChip({
   return (
     <button
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
+      className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200 ${
         active
-          ? 'bg-gray-900 text-white shadow-sm'
-          : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-gray-200'
+          ? 'bg-japhub-gray-dark text-white shadow-md'
+          : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-gray-200 hover:text-japhub-gray-dark'
       }`}
     >
       {icon}
       {children}
       <span
-        className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
-          active ? 'bg-white/20 text-white' : 'bg-white text-japhub-gray-medium'
+        className={`px-2 py-0.5 rounded-lg text-[10px] font-bold leading-none ${
+          active ? 'bg-white/25 text-white' : 'bg-white text-japhub-gray-medium border border-gray-200'
         }`}
         style={active && accentColor ? { backgroundColor: accentColor } : undefined}
       >

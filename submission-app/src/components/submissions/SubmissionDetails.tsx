@@ -384,10 +384,11 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
             <Button
               variant="outline"
               onClick={onClose}
-              className="flex items-center space-x-2"
+              className="flex items-center justify-center p-2"
+              title="Voltar"
+              aria-label="Voltar"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Voltar</span>
             </Button>
           </div>
           <AnimatedWrapper type="fadeIn">

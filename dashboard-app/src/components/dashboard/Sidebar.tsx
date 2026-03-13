@@ -4,7 +4,6 @@ import {
   LayoutDashboard,
   FileText,
   Inbox,
-  LogOut,
   Menu,
   LayoutGrid,
   Building2,
@@ -13,6 +12,7 @@ import {
   CheckCircle,
   ChevronLeft,
   ChevronRight,
+  LogOut,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { usePermissions } from '../../contexts/PermissionContext'
@@ -46,6 +46,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
     } catch {}
   }, [collapsed])
 
+  // Atualiza variável CSS para o layout ajustar a margem do conteúdo (sidebar fixa)
+  useEffect(() => {
+    const width = collapsed ? '4.5rem' : '18rem'
+    document.documentElement.style.setProperty('--sidebar-width', width)
+    return () => { document.documentElement.style.removeProperty('--sidebar-width') }
+  }, [collapsed])
+
   const menuItems = [
     { name: 'Dashboard', href: '/', icon: LayoutDashboard, permission: null },
     { name: 'Criar Formulário', href: '/forms/builder/new', icon: Plus, permission: 'view_responses' as const },
@@ -55,11 +62,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
     { name: 'Inbox', href: '/inbox', icon: Inbox, permission: 'approve_submissions' as const },
     { name: 'Sistemas de Aprovação', href: '/approvals', icon: CheckCircle, permission: Permission.MANAGE_APPROVALS },
   ]
-
-  const handleLogout = () => {
-    logout()
-    window.location.href = '/login'
-  }
 
   const handleReturnToApps = () => {
     redirectTo.apps('dashboard')
@@ -80,20 +82,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
         </button>
       </div>
 
-      {/* Sidebar — padrão design system: cinza escuro, textura Japurabilidade, rounded-xl */}
+      {/* Sidebar fixa do topo ao fim da tela, com textura no fundo */}
       <aside
         className={`
-          fixed inset-y-0 left-0 z-40 flex flex-col transform transition-[width] duration-200 ease-out
-          lg:relative lg:flex-shrink-0 lg:flex-grow-0
+          fixed top-0 left-0 bottom-0 z-40 flex flex-col w-full max-w-[18rem] transform transition-[transform,width] duration-200 ease-out
           ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
           lg:translate-x-0
-          ${collapsed ? 'w-[4.5rem]' : 'w-72'}
+          ${collapsed ? 'lg:w-[4.5rem]' : 'lg:w-72'}
         `}
+        style={{ height: '100vh' }}
       >
         <div className="relative flex flex-col h-full min-h-0 w-full bg-japhub-gray-dark border-r border-white/5 flex-shrink-0 shadow-xl overflow-hidden">
-          {/* Textura Japurabilidade (design system) */}
+          {/* Textura de fundo — padrão JAPHub (igual sistema_admin e submission-app) */}
           <div
-            className="absolute inset-0 pointer-events-none"
+            className="absolute inset-0 pointer-events-none z-0"
+            aria-hidden
             style={{
               backgroundImage: `url(${icons.circuloJapurabilidade})`,
               backgroundRepeat: 'repeat',
@@ -105,7 +108,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
             {/* Logo / Título */}
             <div className={`flex-shrink-0 border-b border-white/10 ${collapsed ? 'px-3 py-4' : 'p-5'}`}>
               <div className={`flex items-center gap-3 ${collapsed ? 'justify-center' : ''}`}>
-                <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5">
+                <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5">
                   <img
                     src={icons.logoJaphub}
                     alt="JAPForm"
@@ -123,20 +126,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
                   </div>
                 )}
               </div>
-              {!collapsed && (
-                <button
-                  onClick={handleReturnToApps}
-                  className="mt-4 w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 text-sm font-medium transition-colors border border-white/10"
-                  title="Voltar aos aplicativos"
-                >
-                  <LayoutGrid className="w-4 h-4 flex-shrink-0" />
-                  <span className="truncate">Todos os Apps</span>
-                </button>
-              )}
+              <button
+                onClick={handleReturnToApps}
+                className={`mt-4 w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 text-sm font-medium transition-colors border border-white/10 ${collapsed ? 'justify-center' : ''}`}
+                title="Voltar aos aplicativos"
+              >
+                <LayoutGrid className="w-4 h-4 flex-shrink-0" />
+                {!collapsed && <span className="truncate">Todos os Apps</span>}
+              </button>
             </div>
 
             {/* Navigation */}
-            <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3 px-2 space-y-0.5">
+            <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3 px-2 space-y-0.5 sidebar-nav-scroll">
               {menuItems.map((item) => {
                 if (item.permission && !hasPermission(item.permission)) return null
                 const isActive = location.pathname === item.href
@@ -148,7 +149,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
                     onClick={() => setIsMobileMenuOpen(false)}
                     title={collapsed ? item.name : undefined}
                     className={`
-                      flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors
+                      flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-200
                       ${collapsed ? 'justify-center' : ''}
                       ${isActive
                         ? 'bg-white/20 text-white'
@@ -162,35 +163,32 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
               })}
             </nav>
 
-            {/* User + botão recolher */}
+            {/* User + Sair + Recolher — padrão: Sair acima de Recolher em todas as sidebars */}
             <div className="flex-shrink-0 border-t border-white/10 py-3 px-2 space-y-0.5">
-              {user && !collapsed && (
-                <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/10 border border-white/10">
+              {user && (
+                <div className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/90 ${collapsed ? 'justify-center' : ''}`}>
                   <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0 text-white text-xs font-semibold">
                     {user.name.charAt(0).toUpperCase()}
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-white truncate">{user.name}</p>
-                    <p className="text-[11px] text-white/50 truncate">{user.email}</p>
-                  </div>
+                  {!collapsed && (
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium truncate">{user.name}</p>
+                      <p className="text-[11px] text-white/50 truncate">{user.email}</p>
+                    </div>
+                  )}
                 </div>
               )}
-              {user && collapsed && (
-                <div className="flex justify-center">
-                  <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center text-white text-xs font-semibold">
-                    {user.name.charAt(0).toUpperCase()}
-                  </div>
+              <button
+                type="button"
+                onClick={() => logout()}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/85 hover:bg-white/10 hover:text-white transition-colors ${collapsed ? 'justify-center' : ''}`}
+                title={collapsed ? 'Sair' : undefined}
+              >
+                <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
+                  <LogOut className="w-4 h-4" strokeWidth={2} />
                 </div>
-              )}
-              {user && (
-                <button
-                  onClick={handleLogout}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-colors ${collapsed ? 'justify-center' : ''}`}
-                >
-                  <LogOut className="w-4 h-4 flex-shrink-0 opacity-90" />
-                  {!collapsed && <span>Sair</span>}
-                </button>
-              )}
+                {!collapsed && <span className="truncate">Sair</span>}
+              </button>
               <button
                 onClick={toggleCollapsed}
                 aria-label={collapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { usePermissions } from '../contexts/PermissionContext'
 import { FormCard } from '../components/forms/FormCard'
@@ -161,7 +161,6 @@ export const FormsPage: React.FC = () => {
     <PageTransition>
       <DashboardLayout user={user}>
         <DashboardPageHeader
-          icon={FileText}
           title="Meus Formulários"
           description="Gerencie todos os seus formulários e submissões"
         >
@@ -169,30 +168,38 @@ export const FormsPage: React.FC = () => {
             <StatsCardSkeletonGrid count={4} />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <StatsCard
-                icon={FileText}
-                label="Formulários"
-                value={overallStats.totalForms}
-                variant="neutral"
-              />
-              <StatsCard
-                icon={TrendingUp}
-                label="Submissões"
-                value={overallStats.totalSubmissions}
-                variant="success"
-              />
-              <StatsCard
-                icon={Clock}
-                label="Pendentes"
-                value={overallStats.totalPending}
-                variant="neutral"
-              />
-              <StatsCard
-                icon={CheckCircle}
-                label="Com Aprovação"
-                value={overallStats.formsWithApproval}
-                variant="success"
-              />
+              <Link to="/stats/forms" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
+                <StatsCard
+                  icon={FileText}
+                  label="Formulários"
+                  value={overallStats.totalForms}
+                  variant="neutral"
+                />
+              </Link>
+              <Link to="/stats/responses" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
+                <StatsCard
+                  icon={TrendingUp}
+                  label="Submissões"
+                  value={overallStats.totalSubmissions}
+                  variant="success"
+                />
+              </Link>
+              <Link to="/stats/pending" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
+                <StatsCard
+                  icon={Clock}
+                  label="Pendentes"
+                  value={overallStats.totalPending}
+                  variant="neutral"
+                />
+              </Link>
+              <Link to="/approvals" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
+                <StatsCard
+                  icon={CheckCircle}
+                  label="Com Aprovação"
+                  value={overallStats.formsWithApproval}
+                  variant="success"
+                />
+              </Link>
             </div>
           )}
         </DashboardPageHeader>

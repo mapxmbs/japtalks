@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@japhub/shared": "file:../shared",
+    "@japhub/ui": "file:../packages/ui",
     "@tanstack/react-virtual": "^3.13.18",
     "axios": "^1.6.2",
     "clsx": "^2.0.0",

@@ -35,7 +35,20 @@ function AppRoutes() {
   )
 }
 
+// Sincroniza preferência de alto contraste (definida na tela inicial do JAPForm) em todo o sistema
+function useHighContrastSync() {
+  useEffect(() => {
+    const saved = localStorage.getItem('highContrast')
+    if (saved === 'true') {
+      document.documentElement.classList.add('high-contrast')
+    } else {
+      document.documentElement.classList.remove('high-contrast')
+    }
+  }, [])
+}
+
 function App() {
+  useHighContrastSync()
   // Tentar obter de múltiplas fontes
   const clientId = APP_CONFIG.GOOGLE_CLIENT_ID || (typeof import.meta !== 'undefined' ? import.meta.env.VITE_GOOGLE_CLIENT_ID : '') || ''
   

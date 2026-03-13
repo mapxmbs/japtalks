@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ArrowLeft } from 'lucide-react'
 import GoogleLogin from '../components/auth/GoogleLogin'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
@@ -64,9 +65,11 @@ const LoginGoogle: React.FC = () => {
               <Button
                 variant="ghost"
                 onClick={() => navigate('/')}
-                className="text-sm"
+                className="p-2"
+                title="Voltar para o início"
+                aria-label="Voltar para o início"
               >
-                ← Voltar para o início
+                <ArrowLeft className="w-5 h-5" strokeWidth={2} />
               </Button>
             </div>
           </div>

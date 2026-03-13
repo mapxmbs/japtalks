@@ -14,6 +14,8 @@ export const icons = {
   circuloJapurabilidade: iconPath('CIRCULO JAPURABILIDADE.svg'),
   /** Repetição logo lateral — textura sutil em cards (padrão JAPHub) */
   repeticaoLogoLateral: iconPath('REPETIÇÃO DE LOGO LATERAL SVG.svg'),
+  /** Slogan horizontal — footer padronizado (igual sistema_admin e submission-app) */
+  sloganHorizontal: iconPath('SLOGAN REDE QUADRICULADO - HORIZONTAL SVG.svg'),
 } as const
 
 export default icons

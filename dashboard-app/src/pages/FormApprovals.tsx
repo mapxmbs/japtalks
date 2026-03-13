@@ -8,18 +8,27 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePermissions } from '../contexts/PermissionContext';
 import { ErrorToast, useErrorToast } from '@japhub/shared';
-import { PageTransition, LoadingState, StatsCardSkeletonGrid, ListSkeleton } from '../components/ui';
+import {
+  PageTransition,
+  StatsCardSkeletonGrid,
+  ListSkeleton,
+  StatsCard,
+  FilterTabs,
+  EmptyState,
+  Button,
+  Badge,
+} from '../components/ui';
 import { DashboardLayout } from '../components/layout/DashboardLayout';
 import { DashboardPageHeader } from '../components/layout/DashboardPageHeader';
 import { SearchBar } from '../components/ui/SearchBar';
 import ApprovalConfigModal from '../components/ApprovalConfigModal';
 import { requiresApproval } from '../utils/approvalHelpers';
-import { CheckCircle } from 'lucide-react';
+import { CheckCircle, FileText, AlertCircle, Settings, Users } from 'lucide-react';
 
 interface Form {
   id: string;
   title: string;
-  description: string;
+  description?: string;
   status: string;
   approvalWorkflow?: {
     requiresApproval: boolean;
@@ -126,11 +135,11 @@ export const FormApprovals: React.FC = () => {
   };
 
   // Filtrar e buscar formulários
-  const filteredForms = forms.filter(form => {
-    // Filtro de busca
-    const matchesSearch = 
-      form.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      form.description.toLowerCase().includes(searchTerm.toLowerCase());
+  const filteredForms = forms.filter((form) => {
+    const search = searchTerm.toLowerCase();
+    const matchesSearch =
+      form.title.toLowerCase().includes(search) ||
+      (form.description || '').toLowerCase().includes(search);
     
     if (!matchesSearch) return false;
 
@@ -149,7 +158,6 @@ export const FormApprovals: React.FC = () => {
     <PageTransition>
       <DashboardLayout user={user}>
         <DashboardPageHeader
-          icon={CheckCircle}
           title="Sistemas de Aprovação"
           description="Configure quais formulários precisam de aprovação e defina os aprovadores"
         />
@@ -175,122 +183,69 @@ export const FormApprovals: React.FC = () => {
             ) : error ? (
               <div className="flex items-center justify-center min-h-[400px]">
                 <div className="text-center max-w-md">
-                  <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+                  <div className="bg-red-50 border border-red-200 text-red-800 px-5 py-4 rounded-xl mb-5 shadow-sm">
                     <p className="font-bold">Erro ao carregar página</p>
                     <p className="text-sm mt-2">{error}</p>
                   </div>
-                  <button
-                    onClick={loadForms}
-                    className="px-4 py-2 bg-japhub-gray-dark text-white rounded hover:bg-black"
-                  >
+                  <Button variant="primary" onClick={loadForms}>
                     Tentar Novamente
-                  </button>
+                  </Button>
                 </div>
               </div>
             ) : (
               <>
-                {/* Search and Filters */}
                 <div className="mb-6 space-y-4">
-                  {/* Search Bar */}
                   <SearchBar
                     value={searchTerm}
                     onChange={setSearchTerm}
                     placeholder="Buscar formulários por título ou descrição..."
                   />
 
-                  {/* Filter Tabs */}
-                  <div className="flex space-x-1 p-1 rounded-xl border bg-white border-gray-200">
-                <button
-                  onClick={() => setFilterStatus('all')}
-                  className={`flex-1 px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
-                    filterStatus === 'all' ? 'shadow-sm bg-gray-800 text-white' : 'hover:bg-japhub-gray-light text-japhub-gray-medium'
-                  }`}
-                >
-                  Todos ({forms.length})
-                </button>
-                <button
-                  onClick={() => setFilterStatus('with')}
-                  className={`flex-1 px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
-                    filterStatus === 'with' ? 'shadow-sm bg-japhub-gray-dark text-white' : 'hover:bg-japhub-gray-light text-japhub-gray-medium'
-                  }`}
-                >
-                  Com Aprovação ({forms.filter(f => requiresApproval(f)).length})
-                </button>
-                <button
-                  onClick={() => setFilterStatus('without')}
-                  className={`flex-1 px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
-                    filterStatus === 'without' ? 'shadow-sm bg-gray-800 text-white' : 'hover:bg-japhub-gray-light text-japhub-gray-medium'
-                  }`}
-                >
-                  Sem Aprovação ({forms.filter(f => !requiresApproval(f)).length})
-                </button>
-                  </div>
+                  <FilterTabs
+                    tabs={[
+                      { id: 'all', label: 'Todos', count: forms.length },
+                      {
+                        id: 'with',
+                        label: 'Com Aprovação',
+                        count: forms.filter((f) => requiresApproval(f)).length,
+                        variant: 'success',
+                      },
+                      {
+                        id: 'without',
+                        label: 'Sem Aprovação',
+                        count: forms.filter((f) => !requiresApproval(f)).length,
+                        variant: 'warning',
+                      },
+                    ]}
+                    activeTab={filterStatus}
+                    onChange={(tabId) => setFilterStatus(tabId as 'all' | 'with' | 'without')}
+                  />
                 </div>
 
                 {/* Stats */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-              <div className="rounded-lg shadow-md p-6 border bg-white border-gray-200">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0 rounded-lg p-3 shadow-md bg-gray-800">
-                    <svg className="h-7 w-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                  </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-japhub-gray-medium">Total de Formulários</p>
-                    <p className="text-3xl font-bold text-japhub-black">{forms.length}</p>
-                  </div>
+                  <StatsCard
+                    icon={FileText}
+                    label="Total de Formulários"
+                    value={forms.length}
+                    variant="neutral"
+                    index={0}
+                  />
+                  <StatsCard
+                    icon={CheckCircle}
+                    label="Com Aprovação"
+                    value={forms.filter((f) => requiresApproval(f)).length}
+                    variant="success"
+                    index={1}
+                  />
+                  <StatsCard
+                    icon={AlertCircle}
+                    label="Sem Aprovação"
+                    value={forms.filter((f) => !requiresApproval(f)).length}
+                    variant="error"
+                    index={2}
+                  />
                 </div>
-              </div>
-
-              <div className="rounded-lg shadow-md p-6 border bg-white border-gray-200">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0 rounded-lg p-3 shadow-md bg-japhub-gray-dark">
-                    <svg className="h-7 w-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-japhub-gray-medium">Com Aprovação</p>
-                    <p className="text-3xl font-bold text-japhub-black">
-                      {forms.filter(f => requiresApproval(f)).length}
-                    </p>
-                    <div className="mt-1 w-24 rounded-full h-1.5 bg-gray-200">
-                      <div 
-                        className="h-1.5 rounded-full transition-all bg-japhub-gray-dark" 
-                        style={{ 
-                          width: `${(forms.filter(f => requiresApproval(f)).length / forms.length) * 100}%`
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-lg shadow-md p-6 border bg-white border-gray-200">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0 rounded-lg p-3 shadow-md bg-red-600">
-                    <svg className="h-7 w-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-japhub-gray-medium">Sem Aprovação</p>
-                    <p className="text-3xl font-bold text-japhub-black">
-                      {forms.filter(f => !requiresApproval(f)).length}
-                    </p>
-                    <div className="mt-1 w-24 rounded-full h-1.5 bg-gray-200">
-                      <div 
-                        className="h-1.5 rounded-full transition-all bg-red-600" 
-                        style={{ 
-                          width: `${(forms.filter(f => !requiresApproval(f)).length / forms.length) * 100}%`
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
 
                 {/* Results Count */}
                 {searchTerm && (
@@ -305,120 +260,83 @@ export const FormApprovals: React.FC = () => {
                   </div>
                 )}
 
-                {/* Lista de Formulários - Cards */}
+                {/* Lista de Formulários */}
                 {filteredForms.length === 0 ? (
-              <div className="rounded-lg shadow-lg border overflow-hidden bg-white border-gray-200">
-                <div className="px-8 py-16">
-                  <div className="text-center">
-                    <div className="relative mx-auto w-24 h-24 mb-6">
-                      <div className="absolute inset-0 rounded-full bg-japhub-gray-light"></div>
-                      <div className="absolute inset-2 rounded-full bg-gray-300"></div>
-                      <div className="absolute inset-4 rounded-full flex items-center justify-center shadow-lg bg-white">
-                        <svg className="h-8 w-8 text-japhub-gray-medium" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                      </div>
-                    </div>
-                    <h3 className="text-2xl font-bold mb-3 text-japhub-black">
-                      Nenhum formulário encontrado
-                    </h3>
-                    <p className="mb-8 max-w-md mx-auto text-japhub-gray-medium">
-                      {searchTerm 
+                  <EmptyState
+                    icon={FileText}
+                    title="Nenhum formulário encontrado"
+                    description={
+                      searchTerm
                         ? 'Tente outro termo de busca'
                         : 'Não há formulários nesta categoria'
-                      }
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-6">
-                {filteredForms.map((form) => (
-                  <div
-                    key={form.id}
-                    className="rounded-2xl shadow-md border border-gray-200 bg-white overflow-hidden hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300"
-                  >
-                    <div className="p-6">
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1 min-w-0">
-                          {/* Header com ícone */}
-                          <div className="flex items-center gap-3 mb-3">
-                            <div className="flex-shrink-0 w-12 h-12 rounded-lg flex items-center justify-center shadow-md"
-                                 style={{ backgroundColor: requiresApproval(form) ? '#059669' : '#374151' }}>
-                              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                              </svg>
+                    }
+                  />
+                ) : (
+                  <div className="grid grid-cols-1 gap-4">
+                    {filteredForms.map((form) => (
+                      <div
+                        key={form.id}
+                        className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 transition-shadow duration-200 hover:shadow-md"
+                      >
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-3 mb-3">
+                              <div className="flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center bg-japhub-gray-dark text-white">
+                                <FileText className="w-6 h-6" strokeWidth={2} />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <h3 className="text-base font-bold truncate text-japhub-black">
+                                  {form.title}
+                                </h3>
+                                <div className="mt-1.5">
+                                  <Badge
+                                    variant={requiresApproval(form) ? 'success' : 'neutral'}
+                                    size="sm"
+                                    icon={requiresApproval(form) ? CheckCircle : undefined}
+                                  >
+                                    {requiresApproval(form) ? 'Requer Aprovação' : 'Sem Aprovação'}
+                                  </Badge>
+                                </div>
+                              </div>
                             </div>
-                            <div className="flex-1 min-w-0">
-                              <h3 className="text-lg font-semibold truncate text-japhub-black">
-                                {form.title}
-                              </h3>
-                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium text-white mt-1"
-                                    style={{ backgroundColor: requiresApproval(form) ? '#059669' : '#6B7280' }}>
-                                {requiresApproval(form) ? (
-                                  <>
-                                    <svg className="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                                    </svg>
-                                    Requer Aprovação
-                                  </>
-                                ) : (
-                                  'Sem Aprovação'
-                                )}
-                              </span>
-                            </div>
-                          </div>
 
-                          {/* Descrição */}
-                          <p className="text-sm mb-3 line-clamp-2 text-japhub-gray-medium">
-                            {form.description || 'Sem descrição'}
-                          </p>
+                            <p className="text-sm mb-3 line-clamp-2 text-japhub-gray-medium">
+                              {form.description || 'Sem descrição'}
+                            </p>
 
-                          {/* Detalhes de Aprovação */}
-                          {requiresApproval(form) ? (
-                            <div className="flex items-center gap-4 text-sm">
-                              <div className="flex items-center gap-2 px-3 py-1.5 rounded-md text-white bg-japhub-gray-dark">
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                <span className="font-medium">
+                            {requiresApproval(form) ? (
+                              <div className="flex flex-wrap items-center gap-2 text-sm">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-japhub-gray-light border border-gray-200 text-japhub-gray-medium font-medium">
                                   {form.approvalWorkflow?.approvalType === 'single' && 'Simples'}
                                   {form.approvalWorkflow?.approvalType === 'multiple' && 'Múltipla'}
                                   {form.approvalWorkflow?.approvalType === 'sequential' && 'Sequencial'}
                                 </span>
+                                <span className="inline-flex items-center gap-1.5 text-japhub-gray-medium">
+                                  <Users className="w-4 h-4" />
+                                  {form.approvalWorkflow?.approvers?.length ?? 0} aprovador(es)
+                                </span>
                               </div>
-                              <div className="flex items-center gap-2 px-3 py-1.5 rounded-md text-white bg-japhub-gray-dark">
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                                </svg>
-                                <span className="font-medium">{form.approvalWorkflow?.approvers?.length ?? 0} aprovador(es)</span>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="text-sm italic text-japhub-gray-medium">
-                              Aprovação não configurada
-                            </div>
-                          )}
-                        </div>
+                            ) : (
+                              <p className="text-sm italic text-japhub-gray-medium">
+                                Aprovação não configurada
+                              </p>
+                            )}
+                          </div>
 
-                        {/* Botão de Configurar */}
-                        <div className="ml-6 flex-shrink-0">
-                          <button
-                            onClick={() => handleConfigureApproval(form)}
-                            className="inline-flex items-center px-5 py-3 rounded-lg shadow-sm text-sm font-semibold transition-all duration-200 hover:opacity-90 border border-gray-200 bg-white text-japhub-gray-dark hover:bg-japhub-gray-light"
-                          >
-                            <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
-                            Configurar
-                          </button>
+                          <div className="flex-shrink-0">
+                            <Button
+                              variant="outline"
+                              size="md"
+                              icon={Settings}
+                              onClick={() => handleConfigureApproval(form)}
+                            >
+                              Configurar
+                            </Button>
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    ))}
                   </div>
-                ))}
-              </div>
             )}
               </>
             )}

@@ -215,10 +215,11 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
             {showBackButton && (
               <button
                 onClick={onBack}
-                className="flex items-center gap-1.5 text-sm text-japhub-gray-medium hover:text-japhub-black transition-colors lg:hidden"
+                className="flex items-center justify-center p-2 rounded-lg text-japhub-gray-medium hover:text-japhub-black hover:bg-japhub-gray-light transition-colors lg:hidden"
+                title="Voltar"
+                aria-label="Voltar"
               >
                 <ArrowLeft className="w-4 h-4" />
-                Voltar
               </button>
             )}
             <span className="text-xs text-gray-400 font-mono">#{submission.id.slice(0, 8)}</span>

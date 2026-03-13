@@ -301,7 +301,7 @@ export const Users: React.FC = () => {
                 placeholder="Buscar usuários por nome, email ou departamento..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 border rounded-lg text-sm transition-all focus:outline-none focus:ring-2 focus:ring-opacity-20"
+                className="w-full input-with-icon-left pr-4 py-3 border rounded-lg text-sm transition-all focus:outline-none focus:ring-2 focus:ring-opacity-20"
                 style={{ 
                   backgroundColor: '#FFFFFF', 
                   borderColor: '#827F7F',

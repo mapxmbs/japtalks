@@ -232,11 +232,11 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
         <div className="flex items-center gap-2">
           {/* Search */}
           <div className="relative w-40 sm:w-52">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-japhub-gray-dark pointer-events-none" aria-hidden />
             <input
               type="text"
               placeholder="Pesquisar"
-              className="w-full pl-9 pr-8 h-8 text-[13px] bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 transition-all placeholder:text-gray-400 shadow-sm"
+              className="w-full h-8 text-[13px] bg-white border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark transition-all placeholder:text-japhub-gray-medium shadow-sm input-with-icon-left input-with-icon-right"
               value={searchText}
               onChange={(e) => onSearchChange(e.target.value)}
             />

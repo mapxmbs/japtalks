@@ -264,6 +264,21 @@ router.post('/', authenticateToken, requireRole(['admin']), async (req: Request,
       });
     }
 
+    // Regra: Estado(s) e Setor são obrigatórios para organização por filtros
+    if (!sectorId || !String(sectorId).trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Setor é obrigatório. Selecione o setor ao qual o formulário pertence.'
+      });
+    }
+    const stateIds = formSchema?.settings?.stateIds;
+    if (!Array.isArray(stateIds) || stateIds.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Pelo menos um estado é obrigatório. Selecione o(s) estado(s) ao(s) qual(is) o formulário pertence.'
+      });
+    }
+
     logger.info('Criando formulário', {
       title,
       userId,
@@ -360,6 +375,23 @@ router.put('/:id', authenticateToken, requireRole(['admin']), async (req: Reques
         success: false,
         message: 'Formulário não encontrado'
       });
+    }
+
+    // Regra: quando sectorId ou formSchema são enviados, Estado(s) e Setor são obrigatórios
+    if (updates.sectorId !== undefined && (!updates.sectorId || !String(updates.sectorId).trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Setor é obrigatório. Selecione o setor ao qual o formulário pertence.'
+      });
+    }
+    if (updates.formSchema) {
+      const stateIds = (updates.formSchema as any)?.settings?.stateIds;
+      if (!Array.isArray(stateIds) || stateIds.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Pelo menos um estado é obrigatório. Selecione o(s) estado(s) ao(s) qual(is) o formulário pertence.'
+        });
+      }
     }
 
     const form = await prisma.form.update({

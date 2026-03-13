@@ -23,9 +23,11 @@ import {
   Lock,
   Repeat,
   FolderOpen,
+  MapPin,
 } from 'lucide-react';
 import { Form } from '../../types/form';
 import { sectorService, Sector } from '../../services/sectorService';
+import { ESTADOS_BR } from '../../constants/estados';
 
 // Interface para as configurações do formulário
 interface FormSettings {
@@ -41,6 +43,7 @@ interface FormSettings {
   successPageTitle: string;
   successPageDescription: string;
   sectorId: string;
+  stateIds: string[];
 }
 
 interface FormSettingsPanelProps {
@@ -352,15 +355,53 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
               />
               <div className="space-y-1.5">
                 <label className="flex items-center gap-1.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">
+                  <MapPin className="h-3 w-3" />
+                  Estado(s) <span className="text-red-500">*</span>
+                </label>
+                <p className="text-xs text-gray-500 mb-2">
+                  Selecione ao menos um estado. Obrigatório para manter a organização por filtros.
+                </p>
+                <div className="max-h-48 overflow-y-auto rounded-lg border border-gray-200 bg-japhub-gray-light p-3 space-y-2 main-scroll-clean">
+                  {ESTADOS_BR.map((estado) => {
+                    const checked = settings.stateIds.includes(estado.id);
+                    return (
+                      <label
+                        key={estado.id}
+                        className="flex items-center gap-2 cursor-pointer hover:bg-white/60 rounded px-2 py-1.5 transition-colors"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            const next = e.target.checked
+                              ? [...settings.stateIds, estado.id]
+                              : settings.stateIds.filter((id) => id !== estado.id);
+                            updateSetting('stateIds', next);
+                          }}
+                          className="rounded border-gray-300 text-japhub-gray-dark focus:ring-japhub-gray-dark/20"
+                        />
+                        <span className="text-sm text-japhub-gray-dark">{estado.name}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                {settings.stateIds.length === 0 && (
+                  <p className="text-xs text-amber-600 font-medium mt-1">
+                    Selecione pelo menos um estado para salvar o formulário.
+                  </p>
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">
                   <FolderOpen className="h-3 w-3" />
-                  Setor
+                  Setor <span className="text-red-500">*</span>
                 </label>
                 <select
                   value={settings.sectorId}
                   onChange={(e) => updateSetting('sectorId', e.target.value)}
                   className="w-full px-3 py-2.5 text-sm bg-japhub-gray-light border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 focus:bg-white transition-all"
                 >
-                  <option value="">Sem setor (Geral)</option>
+                  <option value="">Selecione um setor</option>
                   {sectors.map((sector) => (
                     <option key={sector.id} value={sector.id}>
                       {sector.name}
@@ -368,8 +409,13 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
                   ))}
                 </select>
                 <p className="text-xs text-gray-400">
-                  Agrupar este formulário em um setor específico
+                  Obrigatório para organizar formulários por setor.
                 </p>
+                {!settings.sectorId && (
+                  <p className="text-xs text-amber-600 font-medium mt-1">
+                    Selecione um setor para salvar o formulário.
+                  </p>
+                )}
               </div>
             </div>
           </section>

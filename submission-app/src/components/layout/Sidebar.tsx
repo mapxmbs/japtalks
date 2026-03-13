@@ -7,7 +7,9 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  LogOut,
 } from 'lucide-react'
+import { useAuth } from '../../contexts/AuthContext'
 import { User } from '../../types/auth'
 import { redirectTo } from '@japhub/shared'
 import { icons } from '../../config/icons'
@@ -19,6 +21,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
+  const { logout } = useAuth()
   const location = useLocation()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [logoError, setLogoError] = useState(false)
@@ -74,7 +77,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
             }}
           />
           <div className="relative z-10 flex flex-col h-full min-h-0">
-          {/* Logo JAPHUB (cubinho) + título — fixo no topo */}
+          {/* Logo + nome do módulo (padrão: exibir nome do app, não JAPHUB) */}
           <div className={`flex-shrink-0 border-b border-white/10 ${collapsed ? 'px-3 py-4' : 'p-5'}`}>
             <div className={`flex items-center gap-3 ${collapsed ? 'justify-center' : ''}`}>
               <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5">
@@ -83,7 +86,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
                 ) : (
                   <img
                     src={icons.logoJaphub}
-                    alt="JAPHUB"
+                    alt="JAPForm"
                     className="w-full h-full object-contain object-center"
                     onError={() => setLogoError(true)}
                   />
@@ -92,8 +95,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
               {!collapsed && (
                 <div className="min-w-0 flex-1">
                   <h1 className="font-display text-xl font-extrabold text-white tracking-tight leading-none">
-                    JAPHUB
+                    JAPForm
                   </h1>
+                  <p className="text-[10px] font-semibold text-white/70 uppercase tracking-widest mt-0.5">
+                    Formulários
+                  </p>
                 </div>
               )}
             </div>
@@ -108,7 +114,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
           </div>
 
           {/* Área rolável: Formulários + Histórico (JAPForm) */}
-          <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3 px-2 space-y-0.5">
+          <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3 px-2 space-y-0.5 sidebar-nav-scroll">
             {!collapsed && (
               <p className="px-3 py-1.5 text-[10px] font-semibold text-white/50 uppercase tracking-widest">
                 JAPForm
@@ -144,7 +150,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
             </Link>
           </nav>
 
-          {/* Rodapé fixo: usuário e recolher — sempre visível no final da sidebar */}
+          {/* Rodapé fixo: usuário + Sair + Recolher — padrão: Sair acima de Recolher */}
           <div className="flex-shrink-0 border-t border-white/10 py-3 px-2 space-y-0.5">
             {user && (
               <div
@@ -164,6 +170,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
                 )}
               </div>
             )}
+            <button
+              type="button"
+              onClick={() => logout()}
+              className={`
+                w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/85 hover:bg-white/10 hover:text-white transition-colors
+                ${collapsed ? 'justify-center' : ''}
+              `}
+              title={collapsed ? 'Sair' : undefined}
+            >
+              <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
+                <LogOut className="w-4 h-4" strokeWidth={2} />
+              </div>
+              {!collapsed && <span className="truncate">Sair</span>}
+            </button>
             <button
               onClick={toggleCollapsed}
               aria-label={collapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'}

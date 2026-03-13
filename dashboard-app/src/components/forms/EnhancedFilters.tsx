@@ -95,7 +95,7 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
     <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
       {/* Header com animação suave */}
       <div 
-        className="bg-gradient-to-r from-blue-50 to-indigo-50 px-6 py-4 border-b border-gray-200 cursor-pointer transition-all duration-200 hover:from-blue-100 hover:to-indigo-100"
+        className="bg-japhub-gray-light px-6 py-4 border-b border-gray-200 cursor-pointer transition-all duration-200 hover:bg-gray-200/80"
         onClick={() => setIsExpanded(!isExpanded)}
       >
         <div className="flex items-center justify-between">
@@ -154,13 +154,13 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
               <span>Busca Inteligente</span>
             </label>
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 text-japhub-gray-dark pointer-events-none" aria-hidden />
               <input
                 type="text"
                 value={filters.search}
                 onChange={(e) => handleFilterChange('search', e.target.value)}
                 placeholder="Digite título, descrição ou campos do formulário..."
-                className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500 transition-all duration-200 text-sm"
+                className="input-with-icon-left w-full pr-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-japhub-gray-dark transition-all duration-200 text-sm bg-white text-japhub-black placeholder:text-japhub-gray-medium"
               />
               {filters.search && (
                 <button

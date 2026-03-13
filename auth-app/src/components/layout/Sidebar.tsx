@@ -82,7 +82,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Saudação no topo (padrão de títulos) — no lugar do JAPHUB */}
           <div className="flex-shrink-0 p-5">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5">
+              <div className="w-12 h-12 rounded-lg bg-white/10 flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5">
                 <img
                   src={icons.logoJaphub}
                   alt=""
@@ -90,9 +90,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 />
               </div>
               <div className="min-w-0 flex-1">
-                <h1 className="font-display text-xl font-extrabold tracking-tight leading-tight">
-                  <span className="text-white">{greetingLabel}</span>{' '}
-                  <span className="text-white/80">{greetingName}</span>
+                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-white">
+                  <span>{greetingLabel}</span>{' '}
+                  <span className="text-white/90">{greetingName}</span>
                 </h1>
               </div>
             </div>

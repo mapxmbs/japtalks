@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useSector } from '../contexts/SectorContext'
 import { AppLayout } from '../components/layout/AppLayout'
-import { AccessibilityMenu } from '../components/ui/AccessibilityMenu'
 import { Form } from '../types/form'
 import {
   Search,
@@ -161,9 +160,8 @@ export const Home: React.FC = () => {
                   className="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 object-contain"
                 />
                 <div>
-                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                    <span className="text-japhub-gray-dark">Olá,</span>{' '}
-                    <span className="text-japhub-gray-medium">{userName.split(' ')[0]}</span>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-japhub-black">
+                    Olá, {userName.split(' ')[0]}
                   </h1>
                   <p className="text-base text-japhub-gray-medium mt-0.5">
                     {showStateSelector
@@ -237,7 +235,7 @@ export const Home: React.FC = () => {
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     placeholder="Buscar formulários..."
-                    className="h-12 w-full rounded-xl bg-white border border-gray-200 pl-11 pr-10 text-base text-japhub-black placeholder:text-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/15 focus:border-japhub-gray-dark/40 transition-all shadow-sm"
+                    className="h-12 w-full rounded-xl bg-white border border-gray-200 input-with-icon-left input-with-icon-right text-base text-japhub-black placeholder:text-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/15 focus:border-japhub-gray-dark/40 transition-all shadow-sm"
                   />
                   {searchTerm && (
                     <button
@@ -391,7 +389,6 @@ export const Home: React.FC = () => {
         </div>
       </div>
 
-      <AccessibilityMenu />
     </AppLayout>
   )
 }

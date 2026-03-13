@@ -14,6 +14,10 @@ import { JotformMigration } from './pages/forms/JotformMigration'
 import { FormApprovals } from './pages/FormApprovals'
 import { FormTableV2Page } from './pages/FormTableV2Page'
 import { SharedFormTableV2Page } from './pages/SharedFormTableV2Page'
+import { StatsFormsPage } from './pages/stats/StatsFormsPage'
+import { StatsResponsesPage } from './pages/stats/StatsResponsesPage'
+import { StatsTodayPage } from './pages/stats/StatsTodayPage'
+import { StatsPendingPage } from './pages/stats/StatsPendingPage'
 import { Login } from './pages/Login'
 import { Loading } from './components/ui/Loading'
 import { TransitionOverlay } from './components/ui/TransitionOverlay'
@@ -365,6 +369,10 @@ function AnimatedRoutes() {
             <Route path="/forms/:formId/dashboard" element={<MainDashboard />} />
             <Route path="/inbox" element={<InboxPage />} />
             <Route path="/approvals" element={<FormApprovals />} />
+            <Route path="/stats/forms" element={<StatsFormsPage />} />
+            <Route path="/stats/responses" element={<StatsResponsesPage />} />
+            <Route path="/stats/today" element={<StatsTodayPage />} />
+            <Route path="/stats/pending" element={<StatsPendingPage />} />
 
             <Route path="/loading" element={<Loading />} />
           </Routes>
@@ -375,7 +383,20 @@ function AnimatedRoutes() {
   )
 }
 
+// Sincroniza preferência de alto contraste (definida na tela inicial do JAPForm) em todo o sistema
+function useHighContrastSync() {
+  useEffect(() => {
+    const saved = localStorage.getItem('highContrast')
+    if (saved === 'true') {
+      document.documentElement.classList.add('high-contrast')
+    } else {
+      document.documentElement.classList.remove('high-contrast')
+    }
+  }, [])
+}
+
 function App() {
+  useHighContrastSync()
   return (
     <ErrorBoundary>
       <AuthProvider>

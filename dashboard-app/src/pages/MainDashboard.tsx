@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { HeroSection } from '../components/dashboard/HeroSection'
+import { PageHeader } from '../components/layout/PageHeader'
 import { NavigationCards } from '../components/dashboard/NavigationCards'
 import { QuickStats } from '../components/dashboard/QuickStats'
 import { ErrorToast, useErrorToast } from '@japhub/shared'
@@ -54,22 +55,18 @@ export const MainDashboard: React.FC = () => {
         <div className="space-y-8">
           {isLoading ? (
                     <>
-                      {/* Hero Section Skeleton */}
-                      <div className="relative">
-                        <div className="card p-8 lg:p-10">
-                          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-                            <div className="flex items-start gap-5">
-                              <div className="w-16 h-16 lg:w-20 lg:h-20 rounded-2xl bg-gray-200 animate-pulse" />
-                              <div className="space-y-3">
-                                <div className="h-12 w-64 bg-gray-200 rounded-lg animate-pulse" />
-                                <div className="h-6 w-80 bg-gray-200 rounded-lg animate-pulse" />
-                              </div>
-                            </div>
-                            <div className="flex gap-4">
-                              <div className="h-24 w-36 bg-gray-200 rounded-2xl animate-pulse" />
-                              <div className="h-24 w-36 bg-gray-200 rounded-2xl animate-pulse" />
-                            </div>
+                      {/* Hero Section Skeleton — padrão JAPForm */}
+                      <div className="flex flex-wrap items-center gap-5 mb-8">
+                        <div className="flex items-center gap-4">
+                          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gray-200 animate-pulse flex-shrink-0" />
+                          <div className="space-y-2">
+                            <div className="h-8 w-48 bg-gray-200 rounded-lg animate-pulse" />
+                            <div className="h-5 w-64 bg-gray-200 rounded animate-pulse" />
                           </div>
+                        </div>
+                        <div className="flex gap-4">
+                          <div className="h-20 w-[120px] bg-gray-200 rounded-lg animate-pulse" />
+                          <div className="h-20 w-[120px] bg-gray-200 rounded-lg animate-pulse" />
                         </div>
                       </div>
 
@@ -88,8 +85,30 @@ export const MainDashboard: React.FC = () => {
                     </>
                   ) : (
                     <>
-                {/* Hero Section */}
-                <HeroSection user={user} stats={stats} />
+                {/* Header padronizado: círculo + Olá + subtítulo */}
+                <PageHeader
+                  variant="welcome"
+                  userName={user?.name ?? undefined}
+                  description="Centro de controle de formulários"
+                  action={
+                    <div className="flex gap-4 flex-shrink-0">
+                      <Link
+                        to="/stats/forms"
+                        className="bg-white rounded-xl px-5 py-4 shadow-sm border border-gray-200 min-w-[130px] transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                      >
+                        <div className="text-2xl font-bold text-japhub-black tabular-nums">{stats.totalForms}</div>
+                        <div className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Formulários</div>
+                      </Link>
+                      <Link
+                        to="/stats/responses"
+                        className="bg-white rounded-xl px-5 py-4 shadow-sm border border-gray-200 min-w-[130px] transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                      >
+                        <div className="text-2xl font-bold text-japhub-black tabular-nums">{stats.totalSubmissions}</div>
+                        <div className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Respostas</div>
+                      </Link>
+                    </div>
+                  }
+                />
 
                 {/* Quick Stats */}
                 <QuickStats stats={stats} />

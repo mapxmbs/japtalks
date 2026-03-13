@@ -22,9 +22,11 @@
   },
   "dependencies": {
     "@japhub/shared": "file:../shared",
+    "@japhub/ui": "file:../packages/ui",
     "@react-oauth/google": "^0.12.2",
     "axios": "^1.12.2",
     "lucide-react": "^0.545.0",
+    "framer-motion": "^11.0.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-hot-toast": "^2.6.0",
