@@ -19,6 +19,14 @@ import type { FuelEntryFormData, FuelEntry, FuelStats, Vehicle } from '../types/
 type FuelEntryRow = FuelEntry;
 type SourceFilter = 'all' | 'manual' | 'veloe';
 
+const BRAZILIAN_UFS = new Set(['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO']);
+function extractUF(address: string | null | undefined): string | null {
+  if (!address) return null;
+  const m = address.match(/-\s*([A-Z]{2})\s*-/);
+  if (m && BRAZILIAN_UFS.has(m[1]!)) return m[1]!;
+  return null;
+}
+
 function getDefault30d() {
   const today = new Date();
   const from = new Date(today);
@@ -53,11 +61,7 @@ export const JapFleetFuelPage: React.FC = () => {
   const [statsLoading, setStatsLoading] = useState(true);
 
   useEffect(() => {
-    vehicleApi.listVehicles({ limit: 500 }).then(vs => {
-      setAllVehicles(vs);
-      const states = [...new Set(vs.map(v => v.state).filter((s): s is string => !!s))].sort();
-      setAvailableStates(states);
-    }).catch(() => undefined);
+    vehicleApi.listVehicles({ limit: 500 }).then(setAllVehicles).catch(() => undefined);
   }, []);
 
   const fetchAll = useCallback(async () => {
@@ -96,17 +100,21 @@ export const JapFleetFuelPage: React.FC = () => {
     }).catch(() => setGroupVehicleIds(null));
   }, [groupId]);
 
-  const stateVehicleIds = useMemo(() => {
-    if (!filterState) return null;
-    return new Set(allVehicles.filter(v => v.state === filterState).map(v => v.id));
-  }, [filterState, allVehicles]);
+  const availableStates = useMemo(() => {
+    const ufs = new Set<string>();
+    for (const e of entries) {
+      const uf = extractUF(e.gasStationAddress);
+      if (uf) ufs.add(uf);
+    }
+    return Array.from(ufs).sort();
+  }, [entries]);
 
   const displayEntries = useMemo(() => {
     let result = entries;
     if (groupVehicleIds) result = result.filter(e => groupVehicleIds.has(e.vehicleId));
-    if (stateVehicleIds) result = result.filter(e => stateVehicleIds.has(e.vehicleId));
+    if (filterState) result = result.filter(e => extractUF(e.gasStationAddress) === filterState);
     return result;
-  }, [entries, groupVehicleIds, stateVehicleIds]);
+  }, [entries, groupVehicleIds, filterState]);
 
   const exportEntries = useMemo(() => {
     if (!tableSearchTerm.trim()) return displayEntries;

@@ -721,6 +721,7 @@ export interface FuelAuditSummary {
   avgConsumption: number
   vehiclesCount: number
   driversCount: number
+  availableStates: string[]
 }
 
 export interface FuelAuditResponse {
@@ -742,7 +743,7 @@ export interface FuelAuditFilters {
   deviationMin?: number
   deviationMax?: number
   anomalyTypes?: string[]
-  vehicleState?: string
+  gasStationState?: string
   limit?: number
   offset?: number
   sortBy?: string

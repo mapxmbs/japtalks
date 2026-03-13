@@ -1028,7 +1028,7 @@ export const vehicleApi = {
     if (filters?.deviationMin !== undefined) q.set('deviationMin', String(filters.deviationMin));
     if (filters?.deviationMax !== undefined) q.set('deviationMax', String(filters.deviationMax));
     if (filters?.anomalyTypes && filters.anomalyTypes.length > 0) q.set('anomalyTypes', filters.anomalyTypes.join(','));
-    if (filters?.vehicleState) q.set('vehicleState', filters.vehicleState);
+    if (filters?.gasStationState) q.set('gasStationState', filters.gasStationState);
     if (filters?.limit) q.set('limit', String(filters.limit));
     if (filters?.offset !== undefined) q.set('offset', String(filters.offset));
     if (filters?.sortBy) q.set('sortBy', filters.sortBy);
@@ -1037,7 +1037,7 @@ export const vehicleApi = {
     const url = apiUrl.build('/fuel-entries/audit') + (qs ? `?${qs}` : '');
     const res = await fetch(url, { headers: authHeader() });
     const empty: FuelAuditResponse = {
-      summary: { totalEntries: 0, totalAmount: 0, totalLiters: 0, totalAnomalies: 0, anomalyRate: 0, byAnomalyType: [], avgPricePerLiter: 0, avgConsumption: 0, vehiclesCount: 0, driversCount: 0 },
+      summary: { totalEntries: 0, totalAmount: 0, totalLiters: 0, totalAnomalies: 0, anomalyRate: 0, byAnomalyType: [], avgPricePerLiter: 0, avgConsumption: 0, vehiclesCount: 0, driversCount: 0, availableStates: [] },
       entries: [],
       pagination: { total: 0, limit: 50, offset: 0 },
     };

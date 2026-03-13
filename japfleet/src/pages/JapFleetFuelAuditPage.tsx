@@ -98,9 +98,8 @@ export function JapFleetFuelAuditPage() {
   const [offset, setOffset] = useState(0);
   const [sortBy, setSortBy] = useState('refuelDate');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
-  const [vehicleState, setVehicleState] = useState('');
-  const [vehicles, setVehicles] = useState<Array<{ id: string; plate: string; state?: string }>>([]);
-  const [availableStates, setAvailableStates] = useState<string[]>([]);
+  const [gasStationState, setGasStationState] = useState('');
+  const [vehicles, setVehicles] = useState<Array<{ id: string; plate: string }>>([]);
   const [veloeCards, setVeloeCards] = useState<VeloeCard[]>([]);
   const [veloeCardsLoading, setVeloeCardsLoading] = useState(true);
   const [showExportMenu, setShowExportMenu] = useState(false);
@@ -117,9 +116,7 @@ export function JapFleetFuelAuditPage() {
 
   useEffect(() => {
     vehicleApi.listVehicles({ limit: 500 }).then(vs => {
-      setVehicles(vs.map(v => ({ id: v.id, plate: v.plate, state: v.state })));
-      const states = [...new Set(vs.map(v => v.state).filter((s): s is string => !!s))].sort();
-      setAvailableStates(states);
+      setVehicles(vs.map(v => ({ id: v.id, plate: v.plate })));
     }).catch(() => {});
     vehicleApi.getVeloeCardsDetail().then(setVeloeCards).catch(() => {}).finally(() => setVeloeCardsLoading(false));
   }, []);
@@ -142,7 +139,7 @@ export function JapFleetFuelAuditPage() {
       if (fuelType) filters.fuelType = fuelType;
       if (stationName) filters.stationName = stationName;
       if (selectedAnomalies.length > 0) filters.anomalyTypes = selectedAnomalies;
-      if (vehicleState) filters.vehicleState = vehicleState;
+      if (gasStationState) filters.gasStationState = gasStationState;
       const result = await vehicleApi.getFuelAudit(filters);
       setData(result);
     } catch {
@@ -150,7 +147,7 @@ export function JapFleetFuelAuditPage() {
     } finally {
       setLoading(false);
     }
-  }, [period.from, period.to, vehicleId, driverName, source, fuelType, stationName, selectedAnomalies, vehicleState, offset, sortBy, sortDir]);
+  }, [period.from, period.to, vehicleId, driverName, source, fuelType, stationName, selectedAnomalies, gasStationState, offset, sortBy, sortDir]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -168,12 +165,12 @@ export function JapFleetFuelAuditPage() {
   };
 
   const clearFilters = () => {
-    setVehicleId(''); setDriverName(''); setSource(''); setFuelType(''); setStationName(''); setVehicleState('');
+    setVehicleId(''); setDriverName(''); setSource(''); setFuelType(''); setStationName(''); setGasStationState('');
     setSelectedAnomalies([]); setPeriod({ from: '', to: '' }); setOffset(0);
   };
 
-  const hasActiveFilters = !!(vehicleId || driverName || source || fuelType || stationName || vehicleState || selectedAnomalies.length > 0);
-  const activeExtraCount = [vehicleId, driverName, source, fuelType, stationName, vehicleState].filter(Boolean).length + (selectedAnomalies.length > 0 ? 1 : 0);
+  const hasActiveFilters = !!(vehicleId || driverName || source || fuelType || stationName || gasStationState || selectedAnomalies.length > 0);
+  const activeExtraCount = [vehicleId, driverName, source, fuelType, stationName, gasStationState].filter(Boolean).length + (selectedAnomalies.length > 0 ? 1 : 0);
 
   const s = data?.summary;
   const pagination = data?.pagination;
@@ -384,12 +381,12 @@ export function JapFleetFuelAuditPage() {
               {vehicles.map(v => <option key={v.id} value={v.id}>{v.plate}</option>)}
             </select>
             <select
-              value={vehicleState}
-              onChange={e => { setVehicleState(e.target.value); setOffset(0); }}
+              value={gasStationState}
+              onChange={e => { setGasStationState(e.target.value); setOffset(0); }}
               className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-amber-500/30 min-w-[100px]"
             >
               <option value="">Todos estados</option>
-              {availableStates.map(st => <option key={st} value={st}>{st}</option>)}
+              {(data?.summary.availableStates ?? []).map(st => <option key={st} value={st}>{st}</option>)}
             </select>
             <input
               type="text"

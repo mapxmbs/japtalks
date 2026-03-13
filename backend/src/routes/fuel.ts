@@ -133,7 +133,7 @@ router.get('/audit', requirePermission('vehicle.fuel.view'), async (req: Request
     const priceMax = typeof req.query['priceMax'] === 'string' ? Number(req.query['priceMax']) : undefined;
     const deviationMin = typeof req.query['deviationMin'] === 'string' ? Number(req.query['deviationMin']) : undefined;
     const deviationMax = typeof req.query['deviationMax'] === 'string' ? Number(req.query['deviationMax']) : undefined;
-    const vehicleState = typeof req.query['vehicleState'] === 'string' ? req.query['vehicleState'] : undefined;
+    const gasStationState = typeof req.query['gasStationState'] === 'string' ? req.query['gasStationState'] : undefined;
     const anomalyTypesRaw = typeof req.query['anomalyTypes'] === 'string' ? req.query['anomalyTypes'] : undefined;
     const anomalyTypesFilter = anomalyTypesRaw ? anomalyTypesRaw.split(',').filter(Boolean) : undefined;
     const limit = Math.min(Number(req.query['limit']) || 50, 200);
@@ -159,7 +159,7 @@ router.get('/audit', requirePermission('vehicle.fuel.view'), async (req: Request
     if (priceMax !== undefined && !isNaN(priceMax)) where.pricePerLiter = { ...where.pricePerLiter, lte: priceMax };
     if (deviationMin !== undefined && !isNaN(deviationMin)) where.consumptionDeviation = { ...where.consumptionDeviation, gte: deviationMin };
     if (deviationMax !== undefined && !isNaN(deviationMax)) where.consumptionDeviation = { ...where.consumptionDeviation, lte: deviationMax };
-    if (vehicleState) where.vehicle = { state: vehicleState };
+    if (gasStationState) where.gasStationAddress = { contains: `- ${gasStationState} -`, mode: 'insensitive' };
 
     // ── Fleet stats for anomaly detection ──
     const [avgPriceByType, avgLitersByVehicle, allEntriesForFrequent] = await Promise.all([
@@ -402,6 +402,17 @@ router.get('/audit', requirePermission('vehicle.fuel.view'), async (req: Request
       ? entriesWithKm.reduce((s, e) => s + e.kmTraveled!, 0) / entriesWithKm.reduce((s, e) => s + e.liters, 0)
       : 0;
 
+    // Extract unique states (UF) from gas station addresses
+    const BRAZILIAN_UFS = new Set(['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO']);
+    const statesSet = new Set<string>();
+    for (const e of enrichedEntries) {
+      if (e.gasStationAddress) {
+        const m = e.gasStationAddress.match(/-\s*([A-Z]{2})\s*-/);
+        if (m && BRAZILIAN_UFS.has(m[1]!)) statesSet.add(m[1]!);
+      }
+    }
+    const availableStates = Array.from(statesSet).sort();
+
     const summary = {
       totalEntries: anomalyTypesFilter ? filtered.length : totalCount,
       totalAmount: Math.round(totalAmount * 100) / 100,
@@ -417,6 +428,7 @@ router.get('/audit', requirePermission('vehicle.fuel.view'), async (req: Request
       avgConsumption: Math.round(avgConsumption * 100) / 100,
       vehiclesCount: uniqueVehicles.size,
       driversCount: uniqueDrivers.size,
+      availableStates,
     };
 
     // Paginate filtered results (when anomalyTypesFilter is set, we filter in memory)
