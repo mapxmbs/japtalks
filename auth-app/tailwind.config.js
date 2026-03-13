@@ -7,6 +7,12 @@ export default {
   theme: {
     extend: {
       colors: {
+        'jap-black': '#000000',
+        'jap-dark': '#3E3F40',
+        'jap-gray': '#827F7F',
+        'jap-silver': '#C8C6C5',
+        'jap-offwhite': '#F0EFEE',
+        // Legacy aliases for compatibility
         japhub: {
           black: '#000000',
           'gray-dark': '#3E3F40',
@@ -16,7 +22,10 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        bebas: ['"Bebas Neue"', 'sans-serif'],
+        dm: ['"DM Sans"', 'sans-serif'],
+        mono: ['"DM Mono"', 'monospace'],
+        sans: ['Inter', 'DM Sans', 'system-ui', 'sans-serif'],
       },
     },
   },

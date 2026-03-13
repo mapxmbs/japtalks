@@ -17,6 +17,16 @@ export const icons = {
   logoJapuraHorizontal: iconPath('LOGOTIPO JAPURÁ BRANCO HORIZONTAL SVG.svg'),
   /** Círculo Japurabilidade — textura de fundo */
   circuloJapurabilidade: iconPath('CIRCULO JAPURABILIDADE.svg'),
+  /** Padrão de alinhamento — textura de fundo (tela inicial) */
+  padraoAlinhamento: iconPath('PADRÃO DE ALINHAMENTO SVG.svg'),
+  /** Repetição logo lateral — textura sutil em cards (padrão JAPHub) */
+  repeticaoLogoLateral: iconPath('REPETIÇÃO DE LOGO LATERAL SVG.svg'),
+  /** ARO 1 — ícone para módulos bloqueados (ciclo 1) */
+  aro1: iconPath('ARO 1 - SVG.svg'),
+  /** ARO 2 — ícone para módulos bloqueados (ciclo 2) */
+  aro2: iconPath('ARO 2 - SVG.svg'),
+  /** ARO 3 — ícone para módulos bloqueados (ciclo 3) */
+  aro3: iconPath('ARO 3 - SVG.svg'),
 } as const;
 
 export default icons;

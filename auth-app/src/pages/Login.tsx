@@ -1,10 +1,10 @@
 import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { GoogleLogin } from '@react-oauth/google'
 import { Mail, Lock, Loader2, ArrowRight, Eye, EyeOff } from 'lucide-react'
 import axios from 'axios'
 import toast from 'react-hot-toast'
-import { apiUrl, APP_CONFIG } from '@japhub/shared'
+import { apiUrl } from '@japhub/shared'
 import { icons } from '../config/icons'
 
 export const Login: React.FC = () => {
@@ -14,9 +14,36 @@ export const Login: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const navigate = useNavigate()
-
-  const googleClientId = APP_CONFIG.GOOGLE_CLIENT_ID || import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
+  const [searchParams] = useSearchParams()
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
   const isGoogleAuthEnabled = !!googleClientId
+
+  /**
+   * Após login bem-sucedido, se houver ?redirect= na URL, redireciona de volta
+   * para o destino original passando o token via ?auth= (mesmo mecanismo do AppSelector).
+   * Caso contrário, vai para o seletor de apps.
+   */
+  const redirectAfterLogin = (token: string, refreshToken: string, user: object) => {
+    const redirectUrl = searchParams.get('redirect')
+
+    if (redirectUrl) {
+      try {
+        const params = new URLSearchParams({
+          token,
+          user: JSON.stringify(user),
+          ...(refreshToken ? { refreshToken } : {})
+        })
+        const destination = new URL(redirectUrl)
+        destination.searchParams.set('auth', encodeURIComponent(params.toString()))
+        window.location.href = destination.toString()
+        return
+      } catch {
+        // URL inválida — cai no fluxo padrão
+      }
+    }
+
+    navigate('/apps')
+  }
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -29,7 +56,7 @@ export const Login: React.FC = () => {
         localStorage.setItem('japhub_refresh_token', refreshToken || '')
         localStorage.setItem('japhub_user', JSON.stringify(user))
         toast.success('Login realizado com sucesso!')
-        navigate('/apps')
+        redirectAfterLogin(token, refreshToken, user)
       }
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Erro ao fazer login')
@@ -54,20 +81,12 @@ export const Login: React.FC = () => {
         localStorage.setItem('japhub_refresh_token', refreshToken || '')
         localStorage.setItem('japhub_user', JSON.stringify(user))
         toast.success('Login com Google realizado com sucesso!')
-        navigate('/apps')
+        redirectAfterLogin(token, refreshToken, user)
       }
     } catch (error: any) {
       const msg = error.response?.data?.message || 'Erro ao fazer login com Google'
       if (error.response?.status === 403) {
         toast.error('Domínio não autorizado. Use um email @japura.com.br')
-      } else if (error.response?.status === 400) {
-        if (msg.includes('não verificado')) {
-          toast.error('Email não verificado pelo Google')
-        } else if (msg.includes('inválido') || msg.includes('expirado')) {
-          toast.error('Token do Google inválido ou expirado. Tente novamente.')
-        } else {
-          toast.error(msg)
-        }
       } else {
         toast.error(msg)
       }
@@ -94,7 +113,7 @@ export const Login: React.FC = () => {
           aria-hidden
         />
         <div className="relative flex flex-col flex-1 p-10 xl:p-14 min-h-0">
-          {/* Título JAPHUB */}
+          {/* Título JAPHUB — canto superior esquerdo */}
           <div className="flex flex-col flex-shrink-0">
             <h1 className="text-2xl xl:text-3xl font-bold tracking-tight" style={{ color: '#ffffff' }}>
               JAPHUB
@@ -104,7 +123,7 @@ export const Login: React.FC = () => {
             </p>
           </div>
 
-          {/* Logo centralizada */}
+          {/* Cubo centralizado — só o cubo, sem contorno */}
           <div className="flex-1 flex flex-col justify-center items-center py-8 min-h-0">
             <img
               src={icons.logoJaphub}
@@ -112,6 +131,7 @@ export const Login: React.FC = () => {
               className="w-56 h-56 xl:w-72 xl:h-72 object-contain invert flex-shrink-0 transition-transform duration-700 ease-out hover:rotate-[360deg]"
               aria-hidden
             />
+            {/* Slogan logo abaixo do cubo */}
             <p className="text-lg xl:text-xl font-semibold tracking-tight uppercase text-center mt-6 whitespace-nowrap" style={{ color: '#ffffff' }}>
               Tradição que guia, inovação que acelera
             </p>
@@ -119,13 +139,13 @@ export const Login: React.FC = () => {
         </div>
       </div>
 
-      {/* Painel direito — login */}
+      {/* Painel direito — login (fundo cinza clarinho #F0EFEE) */}
       <div
-        className="w-full lg:w-[50%] xl:w-[45%] flex flex-col items-center justify-center min-h-screen px-8 py-10 sm:px-12 sm:py-12 relative"
-        style={{ backgroundColor: '#ffffff' }}
+        className="w-full lg:w-[50%] xl:w-[45%] flex flex-col items-center justify-center min-h-screen px-8 py-10 sm:px-12 sm:py-12 relative bg-japhub-gray-light"
+        style={{ backgroundColor: '#F0EFEE' }}
       >
         <div className="w-full max-w-[440px] relative z-10">
-          {/* Ícone JAP 1975 acima do form */}
+          {/* Ícone JAP 1973 + formulário (sem JAPHUB/cubinho) */}
           <div className="flex justify-center pt-2 pb-4 mb-8">
             <img
               src={icons.arosPlus1975}
@@ -154,7 +174,6 @@ export const Login: React.FC = () => {
                 />
               </div>
             </div>
-
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider mb-2 text-[#3E3F40]">
                 Senha
@@ -176,11 +195,14 @@ export const Login: React.FC = () => {
                   className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[#827F7F] hover:text-[#3E3F40] focus:outline-none focus:ring-2 focus:ring-[#3E3F40]/30"
                   aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                 >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {showPassword ? (
+                    <EyeOff className="w-5 h-5" />
+                  ) : (
+                    <Eye className="w-5 h-5" />
+                  )}
                 </button>
               </div>
             </div>
-
             <button
               type="submit"
               disabled={isLoading || isGoogleLoading}
@@ -200,18 +222,21 @@ export const Login: React.FC = () => {
             </button>
           </form>
 
-          {/* Google Login */}
-          {isGoogleAuthEnabled ? (
+          {isGoogleAuthEnabled && (
             <>
               <div className="relative my-8">
                 <div className="absolute inset-0 flex items-center">
                   <div className="w-full border-t border-gray-200" />
                 </div>
                 <div className="relative flex justify-center text-sm">
-                  <span className="px-4 bg-white text-[#827F7F] font-medium">ou</span>
+                  <span className="px-4 bg-white text-[#827F7F] font-medium">
+                    ou
+                  </span>
                 </div>
               </div>
-              <div className={`w-full flex justify-center ${isLoading || isGoogleLoading ? 'pointer-events-none opacity-50' : ''}`}>
+              <div
+                className={`w-full flex justify-center ${isLoading || isGoogleLoading ? 'pointer-events-none opacity-50' : ''}`}
+              >
                 <GoogleLogin
                   onSuccess={handleGoogleSuccess}
                   onError={handleGoogleError}
@@ -224,7 +249,9 @@ export const Login: React.FC = () => {
                 />
               </div>
             </>
-          ) : (
+          )}
+
+          {!isGoogleAuthEnabled && (
             <p className="mt-8 text-center text-sm text-[#827F7F]">
               Configure <code className="px-2 py-1 rounded bg-gray-100 text-[#3E3F40]">VITE_GOOGLE_CLIENT_ID</code> no .env para login com Google.
             </p>
