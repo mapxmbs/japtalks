@@ -8,7 +8,8 @@ import { FilterBar } from '@/components/ui/FilterBar';
 import { Button } from '@/components/ui/Button';
 import { ImportWizard } from '@/components/import/ImportWizard';
 import { InvoiceImportModal } from '@/components/import/InvoiceImportModal';
-import { Plus, Search, FileSpreadsheet, FileText } from 'lucide-react';
+import { Plus, FileSpreadsheet, FileText } from 'lucide-react';
+import { SearchBar } from '@/components/ui/SearchBar';
 import { GroupSelector } from '@/components/ui/GroupSelector';
 import { Vehicle, Maintenance, MaintenanceFormData } from '@/types/vehicle';
 import toast from 'react-hot-toast';
@@ -254,16 +255,11 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
       />
 
       {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
-        <input
-          type="text"
-          placeholder="Buscar veículo por placa, marca ou modelo..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full pl-12 pr-4 py-3 rounded-xl border border-gray-200 bg-white text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-green-500/20 focus:border-green-500 transition outline-none shadow-sm"
-        />
-      </div>
+      <SearchBar
+        value={searchTerm}
+        onChange={setSearchTerm}
+        placeholder="Buscar veículo por placa, marca ou modelo..."
+      />
 
       {/* KPI Cards */}
       <MaintenanceKpiCards vehicles={vehicles} maintenances={filteredMaintenances} />

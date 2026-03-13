@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getToken } from '@japhub/shared';
 import { apiUrl } from '@japhub/shared';
-import { CheckCircle, AlertTriangle, Search, Plus, Settings, Users } from 'lucide-react';
+import { CheckCircle, AlertTriangle, Plus, Settings, Users, ClipboardList } from 'lucide-react';
+import { SearchBar } from '../components/ui/SearchBar';
+import { EmptyState } from '../components/ui/EmptyState';
 import { PageTransition } from '../components/ui/PageTransition';
 import { StatsCardSkeletonGrid, ListSkeleton } from '../components/ui/SkeletonLoader';
 import toast from 'react-hot-toast';
@@ -253,16 +255,12 @@ export const JapFleetPreventivePage: React.FC = () => {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Buscar regra..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-900 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none w-48"
-            />
-          </div>
+          <SearchBar
+            value={searchTerm}
+            onChange={setSearchTerm}
+            placeholder="Buscar regra..."
+            className="w-48"
+          />
           <Button
             type="button"
             variant="outline"
@@ -325,7 +323,12 @@ export const JapFleetPreventivePage: React.FC = () => {
             </div>
             <div className="p-4">
               {generalRules.length === 0 ? (
-                <p className="text-sm text-gray-500">Nenhuma regra geral. Crie uma: ela vale para todos os veículos. Ao excluir, os planos gerados por ela são removidos.</p>
+                <EmptyState
+                  icon={ClipboardList}
+                  title="Nenhuma regra geral"
+                  description="Crie uma regra geral — ela vale para todos os veículos. Ao excluir, os planos gerados por ela são removidos."
+                  className="py-8 px-4"
+                />
               ) : (
                 <ul className="space-y-2">
                   {generalRules.map((rule) => (

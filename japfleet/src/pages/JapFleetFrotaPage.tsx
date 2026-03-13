@@ -6,7 +6,8 @@ import { VehicleForm } from '@/components/vehicles/VehicleForm';
 import { MaintenanceForm } from '@/components/vehicles/MaintenanceForm';
 import { Button } from '@/components/ui/Button';
 import { ImportWizard } from '@/components/import/ImportWizard';
-import { Plus, Search, FileSpreadsheet, Download } from 'lucide-react';
+import { Plus, FileSpreadsheet, Download } from 'lucide-react';
+import { SearchBar } from '@/components/ui/SearchBar';
 import { PageTransition } from '@/components/ui/PageTransition';
 import { StatsCardSkeletonGrid, TableSkeleton } from '@/components/ui/SkeletonLoader';
 import { GroupSelector } from '@/components/ui/GroupSelector';
@@ -234,16 +235,12 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
 
       {/* Search + Actions */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
-        <div className="relative w-full lg:w-72">
-          <Search className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Buscar placa, marca ou modelo..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="block w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 text-sm shadow-sm transition"
-          />
-        </div>
+        <SearchBar
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Buscar placa, marca ou modelo..."
+          className="w-full lg:w-72"
+        />
         <div className="flex flex-wrap lg:flex-nowrap gap-2 items-center">
           <GroupSelector value={groupId} onChange={setGroupId} />
           <select
