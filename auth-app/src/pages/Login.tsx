@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { GoogleLogin } from '@react-oauth/google'
-import { LogIn, Mail, Lock, Loader2 } from 'lucide-react'
+import { Mail, Lock, Loader2, ArrowRight, Eye, EyeOff, LogIn } from 'lucide-react'
 import axios from 'axios'
 import toast from 'react-hot-toast'
 import { apiUrl, APP_CONFIG } from '@japhub/shared'
@@ -9,36 +9,25 @@ import { apiUrl, APP_CONFIG } from '@japhub/shared'
 export const Login: React.FC = () => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const navigate = useNavigate()
-  
-  // Tentar obter GOOGLE_CLIENT_ID de múltiplas fontes
+
   const googleClientId = APP_CONFIG.GOOGLE_CLIENT_ID || import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
   const isGoogleAuthEnabled = !!googleClientId
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
-    
     try {
       setIsLoading(true)
-      
-      const response = await axios.post(apiUrl.auth.login(), {
-        email,
-        password
-      })
-      
+      const response = await axios.post(apiUrl.auth.login(), { email, password })
       if (response.data.success) {
         const { token, user, refreshToken } = response.data.data
-        
-        // Armazenar token, refresh token e dados do usuário
         localStorage.setItem('japhub_token', token)
         localStorage.setItem('japhub_refresh_token', refreshToken)
         localStorage.setItem('japhub_user', JSON.stringify(user))
-        
         toast.success('Login realizado com sucesso!')
-        
-        // Redirecionar para app selector
         navigate('/apps')
       }
     } catch (error: any) {
@@ -53,32 +42,21 @@ export const Login: React.FC = () => {
       toast.error('Erro ao obter credenciais do Google')
       return
     }
-
     try {
       setIsGoogleLoading(true)
-
-      // Enviar token para o backend
       const response = await axios.post(apiUrl.auth.googleVerify(), {
         token: credentialResponse.credential
       })
-
       if (response.data.success) {
         const { token, user, refreshToken } = response.data.data
-
-        // Armazenar token, refresh token e dados do usuário
         localStorage.setItem('japhub_token', token)
         localStorage.setItem('japhub_refresh_token', refreshToken)
         localStorage.setItem('japhub_user', JSON.stringify(user))
-
         toast.success('Login com Google realizado com sucesso!')
-
-        // Redirecionar para app selector
         navigate('/apps')
       }
     } catch (error: any) {
       const errorMessage = error.response?.data?.message || 'Erro ao fazer login com Google'
-      
-      // Tratamento específico de erros
       if (error.response?.status === 403) {
         toast.error('Domínio não autorizado. Use um email @japura.com.br')
       } else if (error.response?.status === 400) {
@@ -103,106 +81,146 @@ export const Login: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
-        {/* Logo e título */}
-        <div className="text-center mb-8">
-          <div className="w-20 h-20 bg-gradient-to-br from-gray-800 to-gray-600 rounded-2xl mx-auto flex items-center justify-center mb-4">
-            <LogIn className="w-10 h-10 text-white" />
+    <div className="min-h-screen flex font-sans antialiased" style={{ backgroundColor: '#3E3F40' }}>
+      {/* Painel esquerdo — marca */}
+      <div
+        className="hidden lg:flex lg:w-[50%] xl:w-[55%] flex-col relative overflow-hidden"
+        style={{ backgroundColor: '#3E3F40' }}
+      >
+        <div className="relative flex flex-col flex-1 p-10 xl:p-14 min-h-0">
+          {/* Título JAPHUB */}
+          <div className="flex flex-col flex-shrink-0">
+            <h1 className="text-2xl xl:text-3xl font-bold tracking-tight text-white">
+              JAPHUB
+            </h1>
+            <p className="text-sm mt-1" style={{ color: 'rgba(255,255,255,0.85)' }}>
+              Plataforma de gestão integrada
+            </p>
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">JAPHub</h1>
-          <p className="text-gray-600 mt-2">Plataforma Digital Interna</p>
+
+          {/* Ícone centralizado */}
+          <div className="flex-1 flex flex-col justify-center items-center py-8 min-h-0">
+            <div className="w-56 h-56 xl:w-72 xl:h-72 rounded-3xl bg-white/10 flex items-center justify-center transition-transform duration-700 ease-out hover:rotate-[360deg]">
+              <LogIn className="w-28 h-28 xl:w-36 xl:h-36 text-white/80" strokeWidth={1} />
+            </div>
+            <p className="text-lg xl:text-xl font-semibold tracking-tight uppercase text-center mt-6 whitespace-nowrap text-white">
+              Tradição que guia, inovação que acelera
+            </p>
+          </div>
         </div>
-        
-        {/* Formulário */}
-        <form onSubmit={handleLogin} className="space-y-6">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Email
-            </label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-500 focus:border-transparent"
-                placeholder="seu.email@japura.com.br"
-                required
-                disabled={isLoading}
-              />
-            </div>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Senha
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-500 focus:border-transparent"
-                placeholder="••••••••"
-                required
-                disabled={isLoading}
-              />
-            </div>
-          </div>
-          
-          <button
-            type="submit"
-            disabled={isLoading || isGoogleLoading}
-            className="w-full bg-gradient-to-r from-gray-800 to-gray-600 text-white py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="w-5 h-5 animate-spin" />
-                Entrando...
-              </>
-            ) : (
-              'Entrar'
-            )}
-          </button>
-        </form>
+      </div>
 
-        {/* Separador */}
-        {isGoogleAuthEnabled ? (
-          <>
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-300"></div>
-              </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="px-2 bg-white text-gray-500">ou</span>
+      {/* Painel direito — login */}
+      <div
+        className="w-full lg:w-[50%] xl:w-[45%] flex flex-col items-center justify-center min-h-screen px-8 py-10 sm:px-12 sm:py-12 relative"
+        style={{ backgroundColor: '#ffffff' }}
+      >
+        <div className="w-full max-w-[440px] relative z-10">
+          {/* Logo mobile */}
+          <div className="lg:hidden flex flex-col items-center mb-8">
+            <div className="w-20 h-20 rounded-2xl bg-japhub-gray-dark flex items-center justify-center mb-4">
+              <LogIn className="w-10 h-10 text-white" />
+            </div>
+            <h2 className="text-3xl font-bold text-japhub-black">JAPHub</h2>
+            <p className="text-sm mt-1 text-japhub-gray-medium">Plataforma Digital Interna</p>
+          </div>
+
+          {/* Formulário */}
+          <form onSubmit={handleLogin} className="flex flex-col gap-6">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider mb-2 text-[#3E3F40]">
+                E-mail
+              </label>
+              <div className="relative">
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#827F7F]" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full pl-12 pr-5 py-4 rounded-xl border border-gray-300 bg-gray-50 text-[#3E3F40] text-base placeholder-[#827F7F] focus:ring-2 focus:ring-[#3E3F40]/20 focus:border-[#3E3F40] focus:outline-none transition-colors"
+                  placeholder="admin@japura.com.br"
+                  required
+                  disabled={isLoading}
+                />
               </div>
             </div>
 
-            {/* Botão Google */}
-            <div className={`w-full ${isLoading || isGoogleLoading ? 'pointer-events-none opacity-50' : ''}`}>
-              <GoogleLogin
-                onSuccess={handleGoogleSuccess}
-                onError={handleGoogleError}
-                useOneTap={false}
-                shape="rectangular"
-                theme="outline"
-                size="large"
-                text="signin_with"
-                locale="pt-BR"
-              />
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider mb-2 text-[#3E3F40]">
+                Senha
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#827F7F]" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full pl-12 pr-12 py-4 rounded-xl border border-gray-300 bg-gray-50 text-[#3E3F40] text-base placeholder-[#827F7F] focus:ring-2 focus:ring-[#3E3F40]/20 focus:border-[#3E3F40] focus:outline-none transition-colors"
+                  placeholder="••••••••"
+                  required
+                  disabled={isLoading}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[#827F7F] hover:text-[#3E3F40] focus:outline-none focus:ring-2 focus:ring-[#3E3F40]/30"
+                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
             </div>
-          </>
-        ) : (
-          <div className="mt-4 text-center text-sm text-gray-500">
-            <p>Google Auth não configurado</p>
-            <p className="text-xs mt-1">APP_CONFIG: {APP_CONFIG.GOOGLE_CLIENT_ID || 'vazio'}</p>
-            <p className="text-xs mt-1">import.meta.env: {import.meta.env.VITE_GOOGLE_CLIENT_ID || 'vazio'}</p>
-          </div>
-        )}
+
+            <button
+              type="submit"
+              disabled={isLoading || isGoogleLoading}
+              className="w-full py-4 rounded-xl font-semibold text-base flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-[#3E3F40] text-white hover:bg-[#2e2e2f]"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Entrando...
+                </>
+              ) : (
+                <>
+                  Entrar no JAPHub
+                  <ArrowRight className="w-5 h-5" />
+                </>
+              )}
+            </button>
+          </form>
+
+          {/* Google Login */}
+          {isGoogleAuthEnabled ? (
+            <>
+              <div className="relative my-8">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-gray-200" />
+                </div>
+                <div className="relative flex justify-center text-sm">
+                  <span className="px-4 bg-white text-[#827F7F] font-medium">ou</span>
+                </div>
+              </div>
+              <div className={`w-full flex justify-center ${isLoading || isGoogleLoading ? 'pointer-events-none opacity-50' : ''}`}>
+                <GoogleLogin
+                  onSuccess={handleGoogleSuccess}
+                  onError={handleGoogleError}
+                  useOneTap={false}
+                  shape="rectangular"
+                  theme="outline"
+                  size="large"
+                  text="signin_with"
+                  locale="pt-BR"
+                />
+              </div>
+            </>
+          ) : (
+            <p className="mt-8 text-center text-sm text-[#827F7F]">
+              Configure <code className="px-2 py-1 rounded bg-gray-100 text-[#3E3F40]">VITE_GOOGLE_CLIENT_ID</code> no .env para login com Google.
+            </p>
+          )}
+        </div>
       </div>
     </div>
   )
 }
-

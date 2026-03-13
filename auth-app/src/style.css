@@ -2,6 +2,28 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  * {
+    @apply border-gray-200;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-japhub-gray-light text-japhub-black font-sans antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  ::selection {
+    @apply bg-japhub-gray-dark text-white;
+  }
+}
+
 /* Animação Fade-in + Slide-up */
 @keyframes fadeInUp {
   from {
@@ -33,7 +55,17 @@
   opacity: 0;
 }
 
+.animate-delay-375 {
+  animation-delay: 375ms;
+  opacity: 0;
+}
+
 .animate-delay-450 {
   animation-delay: 450ms;
+  opacity: 0;
+}
+
+.animate-delay-525 {
+  animation-delay: 525ms;
   opacity: 0;
 }

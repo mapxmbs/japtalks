@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Settings, BarChart3, FileText, LogOut, Loader2, X, ArrowLeft, CreditCard, Car, Truck } from 'lucide-react'
+import { Settings, BarChart3, FileText, LogOut, Loader2, CreditCard, Truck } from 'lucide-react'
 import axios from 'axios'
 import toast from 'react-hot-toast'
 import confetti from 'canvas-confetti'
@@ -14,22 +14,42 @@ interface AppAccess {
   vehicle: boolean
 }
 
-// Mapeamento de nomes de apps
 const APP_NAMES: Record<string, string> = {
   frontend: 'Admin do Sistema',
   dashboard: 'JAPForm Interno',
   submission: 'JAPForm',
   japfinance: 'JAPFinance',
-  vehicle: 'JapLog'
+  vehicle: 'JAPLog'
 }
+
+/** Card de módulo — design system japhub */
+const AppCard: React.FC<{
+  icon: React.ReactNode
+  title: string
+  description: string
+  onClick: (e: React.MouseEvent<HTMLButtonElement>) => void
+}> = ({ icon, title, description, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="w-full flex flex-col items-center text-center p-7 rounded-2xl bg-white border border-gray-200 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-200"
+  >
+    <div className="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center mb-4 shrink-0">
+      {icon}
+    </div>
+    <h3 className="text-base font-semibold text-japhub-black mb-1">
+      {title}
+    </h3>
+    <p className="text-sm text-japhub-gray-medium">
+      {description}
+    </p>
+  </button>
+)
 
 export const AppSelector: React.FC = () => {
   const [access, setAccess] = useState<AppAccess | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [user, setUser] = useState<any>(null)
-  const [fromApp, setFromApp] = useState<string | null>(null)
-  const [showBreadcrumb, setShowBreadcrumb] = useState(true)
-  const [imageError, setImageError] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -37,29 +57,20 @@ export const AppSelector: React.FC = () => {
       try {
         const token = localStorage.getItem('japhub_token')
         const userStr = localStorage.getItem('japhub_user')
-        
+
         if (!token || !userStr) {
           navigate('/login')
           return
         }
-        
+
         const userData = JSON.parse(userStr)
         setUser(userData)
-        setImageError(false) // Resetar erro de imagem ao carregar novo usuário
-        
-        // Detectar de qual app o usuário veio
-        const params = new URLSearchParams(window.location.search)
-        const from = params.get('from')
-        if (from) {
-          setFromApp(from)
-        }
-        
-        // Buscar apps acessíveis
+
         const response = await axios.get(
           apiUrl.permissions.userApps(userData.id),
           { headers: { Authorization: `Bearer ${token}` } }
         )
-        
+
         if (response.data.success) {
           const data = response.data.data || {}
           setAccess({
@@ -77,11 +88,10 @@ export const AppSelector: React.FC = () => {
         setIsLoading(false)
       }
     }
-    
+
     loadUserAndAccess()
   }, [navigate])
 
-  // Função para obter saudação baseada na hora do dia
   const getGreeting = () => {
     const hour = new Date().getHours()
     if (hour >= 5 && hour < 12) return 'Bom dia'
@@ -89,26 +99,7 @@ export const AppSelector: React.FC = () => {
     return 'Boa noite'
   }
 
-  // Função para gerar cor baseada no nome (fallback avatar)
-  const getAvatarColor = (name: string) => {
-    const colors = [
-      '#3E3F40', '#2563EB', '#059669', '#DC2626', '#D97706', '#7C3AED'
-    ]
-    const hash = name.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0)
-    return colors[hash % colors.length]
-  }
-
-  // Função para obter iniciais do nome
-  const getInitials = (name: string) => {
-    const parts = name.split(' ')
-    if (parts.length >= 2) {
-      return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
-    }
-    return name.substring(0, 2).toUpperCase()
-  }
-
   const handleAppClick = (app: 'frontend' | 'dashboard' | 'submission' | 'japfinance' | 'vehicle', event: React.MouseEvent<HTMLButtonElement>) => {
-    // Cores do confetti baseadas no app
     const colors = {
       frontend: ['#3E3F40', '#827F7F', '#000000'],
       dashboard: ['#2563EB', '#1E40AF', '#3B82F6'],
@@ -116,13 +107,11 @@ export const AppSelector: React.FC = () => {
       japfinance: ['#C00074', '#8E3B72', '#099268'],
       vehicle: ['#F59E0B', '#D97706', '#FBBF24']
     }
-    
-    // Capturar a posição do card clicado
+
     const rect = event.currentTarget.getBoundingClientRect()
     const x = (rect.left + rect.width / 2) / window.innerWidth
     const y = (rect.top + rect.height / 2) / window.innerHeight
-    
-    // Confetti sutil e elegante a partir do card clicado
+
     confetti({
       particleCount: 50,
       spread: 70,
@@ -133,29 +122,26 @@ export const AppSelector: React.FC = () => {
       decay: 0.94,
       startVelocity: 30
     })
-    
-    // Passar token, refresh token e user via URL
+
     const token = localStorage.getItem('japhub_token')
     const refreshToken = localStorage.getItem('japhub_refresh_token')
     const userStr = localStorage.getItem('japhub_user')
-    
+
     if (!token || !userStr) {
       toast.error('Sessão expirada')
       navigate('/login')
       return
     }
-    
+
     const params = new URLSearchParams({
       token: token,
       user: userStr
     })
-    
-    // Adicionar refresh token se existir
+
     if (refreshToken) {
       params.set('refreshToken', refreshToken)
     }
-    
-    // Mapeamento de URLs dos apps
+
     const appUrls: Record<string, string> = {
       frontend: APP_CONFIG.FRONTEND_URL,
       dashboard: APP_CONFIG.DASHBOARD_URL,
@@ -163,8 +149,7 @@ export const AppSelector: React.FC = () => {
       japfinance: APP_CONFIG.JAPFINANCE_URL,
       vehicle: APP_CONFIG.VEHICLE_URL,
     }
-    
-    // Aguardar animação do confetti e redirecionar
+
     setTimeout(() => {
       const finalUrl = `${appUrls[app]}?auth=${encodeURIComponent(params.toString())}`
       window.location.href = finalUrl
@@ -180,29 +165,10 @@ export const AppSelector: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div 
-        className="min-h-screen flex items-center justify-center"
-        style={{ background: 'linear-gradient(135deg, #F0EFEE 0%, #FFFFFF 100%)' }}
-      >
+      <div className="min-h-screen flex items-center justify-center font-sans antialiased bg-japhub-gray-light">
         <div className="text-center">
-          {/* Spinner duplo moderno */}
-          <div className="relative w-16 h-16 mx-auto mb-6">
-            <Loader2 
-              className="absolute inset-0 w-16 h-16 animate-spin" 
-              style={{ color: '#3E3F40' }}
-            />
-            <Loader2 
-              className="absolute inset-0 w-16 h-16 animate-spin" 
-              style={{ 
-                color: '#827F7F', 
-                animationDirection: 'reverse',
-                animationDuration: '1s'
-              }}
-            />
-          </div>
-          <p className="text-lg font-medium" style={{ color: '#827F7F' }}>
-            Carregando permissões...
-          </p>
+          <Loader2 className="w-12 h-12 animate-spin text-japhub-gray-dark mx-auto mb-4" />
+          <p className="text-japhub-gray-medium font-medium">Carregando aplicativos...</p>
         </div>
       </div>
     )
@@ -217,294 +183,114 @@ export const AppSelector: React.FC = () => {
   )
 
   return (
-    <div 
-      className="min-h-screen p-8"
-      style={{ background: 'linear-gradient(135deg, #F0EFEE 0%, #FFFFFF 100%)' }}
-    >
-      <div className="max-w-6xl mx-auto">
-        {/* Breadcrumb - Você estava em */}
-        {fromApp && showBreadcrumb && (
-          <div 
-            className="mb-6 px-6 py-4 rounded-lg flex items-center justify-between animate-fade-in-up"
-            style={{ 
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #827F7F'
-            }}
-          >
-            <div className="flex items-center gap-3">
-              <ArrowLeft className="w-5 h-5" style={{ color: '#827F7F' }} />
-              <span style={{ color: '#827F7F' }}>
-                Você estava em: <strong style={{ color: '#3E3F40' }}>{APP_NAMES[fromApp]}</strong>
-              </span>
-            </div>
-            <button 
-              onClick={() => setShowBreadcrumb(false)}
-              className="p-1 rounded-lg hover:bg-gray-100 transition-colors"
+    <div className="flex flex-col h-screen overflow-hidden font-sans antialiased bg-japhub-gray-light">
+      {/* Header dark */}
+      <header
+        className="flex-shrink-0 relative min-h-[180px] flex items-start justify-between gap-6"
+        style={{ backgroundColor: '#3E3F40' }}
+      >
+        <div className="relative z-10 flex-1 max-w-6xl mx-auto px-6 sm:px-8 flex items-start justify-between gap-6 w-full">
+          {/* Saudação */}
+          <div className="pt-6 sm:pt-8 pb-8 text-left">
+            <p className="text-[10px] font-semibold text-white/70 uppercase tracking-widest mb-2">
+              Plataforma JAPHub
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight mb-2">
+              {getGreeting()}, {user?.name?.split(' ')[0] || 'Usuário'}
+            </h2>
+            <p className="text-sm text-white/80">
+              Selecione um módulo para continuar
+            </p>
+          </div>
+          {/* Botão Sair */}
+          <div className="pt-6 sm:pt-8 flex-shrink-0">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex items-center justify-center w-11 h-11 rounded-xl border border-white/30 text-white hover:bg-white/10 transition-colors"
+              aria-label="Sair"
+              title="Sair"
             >
-              <X className="w-5 h-5" style={{ color: '#827F7F' }} />
+              <LogOut className="w-5 h-5" />
             </button>
           </div>
-        )}
+        </div>
+      </header>
 
-        {/* Header com Avatar e Saudação */}
-        <div className="flex items-center justify-between mb-12 animate-fade-in-up animate-delay-100">
-          <div className="flex items-center gap-4">
-            {/* Avatar */}
-            <div className="relative">
-              {user?.picture && !imageError ? (
-                <>
-                  <img 
-                    src={user.picture} 
-                    alt={user.name}
-                    className="w-14 h-14 rounded-full border-2 border-white shadow-lg object-cover"
-                    crossOrigin="anonymous"
-                    referrerPolicy="no-referrer"
-                    onError={() => setImageError(true)}
-                    style={{ display: 'block' }}
-                  />
-                  {/* Fallback invisível que aparece se a imagem falhar */}
-                  <div 
-                    className="w-14 h-14 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-white text-xl font-bold absolute inset-0"
-                    style={{ 
-                      backgroundColor: getAvatarColor(user?.name || 'User'),
-                      display: imageError ? 'flex' : 'none'
-                    }}
-                  >
-                    {getInitials(user?.name || 'User')}
-                  </div>
-                </>
-              ) : (
-                <div 
-                  className="w-14 h-14 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-white text-xl font-bold"
-                  style={{ backgroundColor: getAvatarColor(user?.name || 'User') }}
-                >
-                  {getInitials(user?.name || 'User')}
-                </div>
+      {/* Main — grid de módulos */}
+      <main className="flex-1 overflow-y-auto">
+        <div className="bg-japhub-gray-light">
+          <div className="max-w-6xl mx-auto w-full px-6 sm:px-8 py-10">
+            <h3 className="text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-widest mb-6">
+              Seus módulos
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+              {access?.frontend && (
+                <AppCard
+                  icon={<Settings className="w-6 h-6 text-gray-800" />}
+                  title="Admin do Sistema"
+                  description="Usuários, permissões e configurações do sistema"
+                  onClick={(e) => handleAppClick('frontend', e)}
+                />
+              )}
+              {access?.dashboard && (
+                <AppCard
+                  icon={<BarChart3 className="w-6 h-6 text-gray-800" />}
+                  title="JAPForm Interno"
+                  description="Criar, gerenciar e aprovar formulários"
+                  onClick={(e) => handleAppClick('dashboard', e)}
+                />
+              )}
+              {access?.japfinance && (
+                <AppCard
+                  icon={<CreditCard className="w-6 h-6 text-gray-800" />}
+                  title="JAPFinance"
+                  description="Contas a pagar, compliance e dashboard financeiro"
+                  onClick={(e) => handleAppClick('japfinance', e)}
+                />
+              )}
+              {access?.submission && (
+                <AppCard
+                  icon={<FileText className="w-6 h-6 text-gray-800" />}
+                  title="JAPForm"
+                  description="Preencher e enviar formulários"
+                  onClick={(e) => handleAppClick('submission', e)}
+                />
+              )}
+              {access?.vehicle && (
+                <AppCard
+                  icon={<Truck className="w-6 h-6 text-gray-800" />}
+                  title="JAPLog"
+                  description="Logística e frotas: gestão de veículos e manutenção"
+                  onClick={(e) => handleAppClick('vehicle', e)}
+                />
               )}
             </div>
-            
-            {/* Saudação */}
-            <div>
-              <h1 className="text-5xl font-bold" style={{ color: '#000000' }}>
-                {getGreeting()}, {user?.name?.split(' ')[0] || 'Usuário'}!
-              </h1>
-              <p className="text-lg mt-1" style={{ color: '#827F7F' }}>
-                Selecione um aplicativo para acessar
-              </p>
-            </div>
+
+            {/* Sem acesso */}
+            {access && !hasAnyAccess && (
+              <section className="mt-10 rounded-2xl bg-white border border-gray-200 shadow-sm p-8 text-center">
+                <div className="w-16 h-16 rounded-2xl mx-auto mb-5 flex items-center justify-center bg-japhub-gray-light border border-gray-200">
+                  <Settings className="w-8 h-8 text-japhub-gray-medium" />
+                </div>
+                <h2 className="text-xl font-bold text-japhub-black mb-2">
+                  Sem acesso aos módulos
+                </h2>
+                <p className="text-sm text-japhub-gray-medium mb-6 max-w-sm mx-auto">
+                  Entre em contato com o administrador para solicitar acesso.
+                </p>
+                <a
+                  href="mailto:admin@japura.com.br"
+                  className="inline-flex px-6 py-3 rounded-xl text-sm font-semibold bg-japhub-gray-dark text-white hover:bg-japhub-black transition-colors shadow-sm"
+                >
+                  Solicitar acesso
+                </a>
+              </section>
+            )}
           </div>
-          
-          {/* Botão Logout */}
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 px-5 py-3 rounded-lg transition-all duration-200 hover:shadow-md"
-            style={{ 
-              border: '1px solid #827F7F',
-              color: '#3E3F40',
-              backgroundColor: '#FFFFFF'
-            }}
-          >
-            <LogOut className="w-5 h-5" />
-            <span className="font-medium">Sair</span>
-          </button>
         </div>
-        
-        {/* App Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {/* Admin App */}
-          {access?.frontend && (
-            <button
-              onClick={(e) => handleAppClick('frontend', e)}
-              className="relative bg-white rounded-2xl shadow-lg p-8 text-center transition-all duration-200 hover:shadow-2xl hover:-translate-y-1 group animate-fade-in-up animate-delay-150 flex flex-col items-center"
-              style={{ 
-                border: '1px solid #827F7F'
-              }}
-            >
-              {/* Ícone */}
-              <div 
-                className="w-20 h-20 rounded-xl flex items-center justify-center mb-6 shadow-md transition-transform duration-200 group-hover:scale-110"
-                style={{ background: 'linear-gradient(135deg, #3E3F40 0%, #000000 100%)' }}
-              >
-                <Settings className="w-10 h-10 text-white" />
-              </div>
-              
-              {/* Conteúdo */}
-              <h3 className="text-2xl font-bold mb-2" style={{ color: '#000000' }}>
-                Admin do Sistema
-              </h3>
-              <p className="text-base" style={{ color: '#827F7F' }}>
-                Gerenciar usuários, permissões e configurações do sistema
-              </p>
-              
-              {/* Barra inferior de progresso (decorativa) */}
-              <div 
-                className="absolute bottom-0 left-0 right-0 h-1 rounded-b-2xl transition-transform duration-200 origin-left group-hover:scale-x-100 scale-x-0"
-                style={{ backgroundColor: '#3E3F40' }}
-              />
-            </button>
-          )}
-          
-          {/* Dashboard App */}
-          {access?.dashboard && (
-            <button
-              onClick={(e) => handleAppClick('dashboard', e)}
-              className="relative bg-white rounded-2xl shadow-lg p-8 text-center transition-all duration-200 hover:shadow-2xl hover:-translate-y-1 group animate-fade-in-up animate-delay-300 flex flex-col items-center"
-              style={{ 
-                border: '1px solid #827F7F'
-              }}
-            >
-              {/* Ícone */}
-              <div 
-                className="w-20 h-20 rounded-xl flex items-center justify-center mb-6 shadow-md transition-transform duration-200 group-hover:scale-110"
-                style={{ background: 'linear-gradient(135deg, #2563EB 0%, #1E40AF 100%)' }}
-              >
-                <BarChart3 className="w-10 h-10 text-white" />
-              </div>
-              
-              {/* Conteúdo */}
-              <h3 className="text-2xl font-bold mb-2" style={{ color: '#000000' }}>
-                JAPForm Interno
-              </h3>
-              <p className="text-base" style={{ color: '#827F7F' }}>
-                Criar, gerenciar e aprovar formulários
-              </p>
-              
-              {/* Barra inferior de progresso (decorativa) */}
-              <div 
-                className="absolute bottom-0 left-0 right-0 h-1 rounded-b-2xl transition-transform duration-200 origin-left group-hover:scale-x-100 scale-x-0"
-                style={{ backgroundColor: '#2563EB' }}
-              />
-            </button>
-          )}
-          
-          {/* JAPFinance App */}
-          {access?.japfinance && (
-            <button
-              onClick={(e) => handleAppClick('japfinance', e)}
-              className="relative bg-white rounded-2xl shadow-lg p-8 text-center transition-all duration-200 hover:shadow-2xl hover:-translate-y-1 group animate-fade-in-up animate-delay-375 flex flex-col items-center"
-              style={{
-                border: '1px solid #C00074'
-              }}
-            >
-              <div
-                className="w-20 h-20 rounded-xl flex items-center justify-center mb-6 shadow-md transition-transform duration-200 group-hover:scale-110"
-                style={{ background: 'linear-gradient(135deg, #C00074 0%, #099268 100%)' }}
-              >
-                <CreditCard className="w-10 h-10 text-white" />
-              </div>
-              <h3 className="text-2xl font-bold mb-2" style={{ color: '#000000' }}>
-                JAPFinance
-              </h3>
-              <p className="text-base" style={{ color: '#827F7F' }}>
-                Fluxo integrado de contas a pagar, compliance e dashboard financeiro.
-              </p>
-              <div
-                className="absolute inset-x-0 bottom-0 h-1 rounded-b-2xl transition-transform duration-200 origin-left group-hover:scale-x-100 scale-x-0"
-                style={{ background: 'linear-gradient(135deg, #C00074 0%, #099268 100%)' }}
-              />
-            </button>
-          )}
-
-          {/* Submission App */}
-          {access?.submission && (
-            <button
-              onClick={(e) => handleAppClick('submission', e)}
-              className="relative bg-white rounded-2xl shadow-lg p-8 text-center transition-all duration-200 hover:shadow-2xl hover:-translate-y-1 group animate-fade-in-up animate-delay-450 flex flex-col items-center"
-              style={{
-                border: '1px solid #827F7F'
-              }}
-            >
-              {/* Ícone */}
-              <div
-                className="w-20 h-20 rounded-xl flex items-center justify-center mb-6 shadow-md transition-transform duration-200 group-hover:scale-110"
-                style={{ background: 'linear-gradient(135deg, #059669 0%, #065F46 100%)' }}
-              >
-                <FileText className="w-10 h-10 text-white" />
-              </div>
-
-              {/* Conteúdo */}
-              <h3 className="text-2xl font-bold mb-2" style={{ color: '#000000' }}>
-                JAPForm
-              </h3>
-              <p className="text-base" style={{ color: '#827F7F' }}>
-                Preencher e enviar formulários inteligentes
-              </p>
-
-              {/* Barra inferior de progresso (decorativa) */}
-              <div
-                className="absolute bottom-0 left-0 right-0 h-1 rounded-b-2xl transition-transform duration-200 origin-left group-hover:scale-x-100 scale-x-0"
-                style={{ backgroundColor: '#059669' }}
-              />
-            </button>
-          )}
-
-          {/* Vehicle App */}
-          {access?.vehicle && (
-            <button
-              onClick={(e) => handleAppClick('vehicle', e)}
-              className="relative bg-white rounded-2xl shadow-lg p-8 text-center transition-all duration-200 hover:shadow-2xl hover:-translate-y-1 group animate-fade-in-up animate-delay-525 flex flex-col items-center"
-              style={{
-                border: '1px solid #F59E0B'
-              }}
-            >
-              {/* Ícone */}
-              <div
-                className="w-20 h-20 rounded-xl flex items-center justify-center mb-6 shadow-md transition-transform duration-200 group-hover:scale-110"
-                style={{ background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)' }}
-              >
-                <Truck className="w-10 h-10 text-white" />
-              </div>
-
-              {/* Conteúdo */}
-              <h3 className="text-2xl font-bold mb-2" style={{ color: '#000000' }}>
-                JAPLog
-              </h3>
-              <p className="text-base" style={{ color: '#827F7F' }}>
-                Logística e frotas: distribuição, docas, carga e gestão de frotas
-              </p>
-
-              {/* Barra inferior de progresso (decorativa) */}
-              <div
-                className="absolute bottom-0 left-0 right-0 h-1 rounded-b-2xl transition-transform duration-200 origin-left group-hover:scale-x-100 scale-x-0"
-                style={{ backgroundColor: '#F59E0B' }}
-              />
-            </button>
-          )}
-        </div>
-        
-        {/* Sem acesso */}
-        {access && !hasAnyAccess && (
-          <div 
-            className="bg-white rounded-2xl shadow-lg p-12 text-center animate-fade-in-up"
-            style={{ border: '1px solid #827F7F' }}
-          >
-            <div 
-              className="w-20 h-20 rounded-full mx-auto mb-6 flex items-center justify-center"
-              style={{ backgroundColor: '#F0EFEE' }}
-            >
-              <Settings className="w-10 h-10" style={{ color: '#827F7F' }} />
-            </div>
-            <h3 className="text-2xl font-bold mb-3" style={{ color: '#000000' }}>
-              Sem Acesso aos Aplicativos
-            </h3>
-            <p className="text-lg mb-6" style={{ color: '#827F7F' }}>
-              Você não tem permissão para acessar nenhum aplicativo.
-              <br />
-              Entre em contato com o administrador do sistema.
-            </p>
-            <button 
-              onClick={() => window.location.href = 'mailto:admin@japura.com.br'}
-              className="px-6 py-3 rounded-lg font-medium transition-all duration-200 hover:shadow-md"
-              style={{ 
-                backgroundColor: '#3E3F40',
-                color: '#FFFFFF'
-              }}
-            >
-              Solicitar Acesso
-            </button>
-          </div>
-        )}
-      </div>
+      </main>
     </div>
   )
 }
