@@ -46,12 +46,18 @@ export const JapFleetFuelPage: React.FC = () => {
   const [groupVehicleIds, setGroupVehicleIds] = useState<Set<string> | null>(null);
   const [tableSearchTerm, setTableSearchTerm] = useState('');
   const [allVehicles, setAllVehicles] = useState<Vehicle[]>([]);
+  const [filterState, setFilterState] = useState('');
+  const [availableStates, setAvailableStates] = useState<string[]>([]);
 
   const [fuelStats, setFuelStats] = useState<FuelStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(true);
 
   useEffect(() => {
-    vehicleApi.listVehicles({ limit: 500 }).then(setAllVehicles).catch(() => undefined);
+    vehicleApi.listVehicles({ limit: 500 }).then(vs => {
+      setAllVehicles(vs);
+      const states = [...new Set(vs.map(v => v.state).filter((s): s is string => !!s))].sort();
+      setAvailableStates(states);
+    }).catch(() => undefined);
   }, []);
 
   const fetchAll = useCallback(async () => {
@@ -90,9 +96,17 @@ export const JapFleetFuelPage: React.FC = () => {
     }).catch(() => setGroupVehicleIds(null));
   }, [groupId]);
 
-  const displayEntries = groupVehicleIds
-    ? entries.filter(e => groupVehicleIds.has(e.vehicleId))
-    : entries;
+  const stateVehicleIds = useMemo(() => {
+    if (!filterState) return null;
+    return new Set(allVehicles.filter(v => v.state === filterState).map(v => v.id));
+  }, [filterState, allVehicles]);
+
+  const displayEntries = useMemo(() => {
+    let result = entries;
+    if (groupVehicleIds) result = result.filter(e => groupVehicleIds.has(e.vehicleId));
+    if (stateVehicleIds) result = result.filter(e => stateVehicleIds.has(e.vehicleId));
+    return result;
+  }, [entries, groupVehicleIds, stateVehicleIds]);
 
   const exportEntries = useMemo(() => {
     if (!tableSearchTerm.trim()) return displayEntries;
@@ -107,12 +121,13 @@ export const JapFleetFuelPage: React.FC = () => {
   }, [displayEntries, tableSearchTerm]);
 
   const hasActiveFilters =
-    filterVehicleId !== '' || filterFrom !== defaults.from || filterTo !== defaults.to || filterSource !== 'all' || groupId !== '';
+    filterVehicleId !== '' || filterFrom !== defaults.from || filterTo !== defaults.to || filterSource !== 'all' || groupId !== '' || filterState !== '';
 
   const handleClearFilters = () => {
     setFilterVehicleId('');
     setFilterSource('all');
     setGroupId('');
+    setFilterState('');
     setFilterFrom('');
     setFilterTo('');
   };
@@ -262,6 +277,16 @@ export const JapFleetFuelPage: React.FC = () => {
                 <option key={v.id} value={v.id}>
                   {v.plate} — {v.brand} {v.model}
                 </option>
+              ))}
+            </select>
+            <select
+              value={filterState}
+              onChange={(e) => setFilterState(e.target.value)}
+              className={selectClass}
+            >
+              <option value="">Todos os estados</option>
+              {availableStates.map(st => (
+                <option key={st} value={st}>{st}</option>
               ))}
             </select>
             <select
