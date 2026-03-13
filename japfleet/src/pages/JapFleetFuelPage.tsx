@@ -55,7 +55,6 @@ export const JapFleetFuelPage: React.FC = () => {
   const [tableSearchTerm, setTableSearchTerm] = useState('');
   const [allVehicles, setAllVehicles] = useState<Vehicle[]>([]);
   const [filterState, setFilterState] = useState('');
-  const [availableStates, setAvailableStates] = useState<string[]>([]);
 
   const [fuelStats, setFuelStats] = useState<FuelStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(true);
