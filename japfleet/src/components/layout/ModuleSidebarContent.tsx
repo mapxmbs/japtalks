@@ -86,7 +86,7 @@ export const ModuleSidebarContent = ({
       {/* Header — brand + módulo atual */}
       <div
         className={clsx(
-          'flex-shrink-0 border-b border-neutral-100',
+          'flex-shrink-0 border-b border-white/10',
           isCollapsed ? 'flex justify-center px-2 py-3' : 'px-5 py-4',
         )}
       >
@@ -97,13 +97,13 @@ export const ModuleSidebarContent = ({
           title="JapLog"
         >
           <div className={clsx('flex items-center gap-3', isCollapsed && 'justify-center')}>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-japhub-gray-dark text-white flex-shrink-0 group-hover:bg-black transition-colors">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white flex-shrink-0 group-hover:bg-white/25 transition-colors">
               <Car className="h-4 w-4" />
             </div>
             {!isCollapsed && (
               <div>
-                <p className="text-sm font-bold text-japhub-black leading-tight">JAPLOG</p>
-                <p className="text-xs text-japhub-gray-medium">
+                <p className="text-sm font-bold text-white leading-tight">JAPLOG</p>
+                <p className="text-xs text-gray-400">
                   {currentModule ? currentModule.label : 'Selecione um módulo'}
                 </p>
               </div>
@@ -129,11 +129,11 @@ export const ModuleSidebarContent = ({
           >
             {!isCollapsed && (
               <>
-                <p className="text-sm font-semibold text-japhub-black mb-2">Nenhum módulo selecionado</p>
-                <p className="text-xs text-japhub-gray-medium mb-4">Selecione um módulo no seletor.</p>
+                <p className="text-sm font-semibold text-white mb-2">Nenhum módulo selecionado</p>
+                <p className="text-xs text-gray-400 mb-4">Selecione um módulo no seletor.</p>
                 <button
                   onClick={handleReturnToModuleSelector}
-                  className="px-4 py-2 rounded-lg bg-japhub-gray-dark text-white text-sm font-medium hover:bg-black"
+                  className="px-4 py-2 rounded-lg bg-white/15 text-white text-sm font-medium hover:bg-white/25"
                 >
                   Ir para Seletor de Módulos
                 </button>
@@ -156,14 +156,14 @@ export const ModuleSidebarContent = ({
       {/* Bottom controls — nav actions */}
       <div
         className={clsx(
-          'flex-shrink-0 border-t border-neutral-100',
+          'flex-shrink-0 border-t border-white/10',
           isCollapsed ? 'px-2 py-1.5 flex flex-col items-center gap-0.5' : 'p-2 space-y-0.5',
         )}
       >
         <button
           onClick={handleReturnToModuleSelector}
           className={clsx(
-            'rounded-lg text-japhub-gray-dark transition-colors hover:bg-neutral-100 hover:text-japhub-black',
+            'rounded-lg text-gray-300 transition-colors hover:bg-white/10 hover:text-white',
             isCollapsed ? 'p-2 flex items-center justify-center' : 'w-full flex items-center gap-3 px-3 py-2.5',
           )}
           title="Selecionar módulo"
@@ -175,7 +175,7 @@ export const ModuleSidebarContent = ({
         <button
           onClick={handleReturnToApps}
           className={clsx(
-            'rounded-lg text-japhub-gray-dark transition-colors hover:bg-neutral-100 hover:text-japhub-black',
+            'rounded-lg text-gray-300 transition-colors hover:bg-white/10 hover:text-white',
             isCollapsed ? 'p-2 flex items-center justify-center' : 'w-full flex items-center gap-3 px-3 py-2.5',
           )}
           title="Todos os aplicativos"
@@ -187,7 +187,7 @@ export const ModuleSidebarContent = ({
       </div>
 
       {/* User section */}
-      <div className="flex-shrink-0 border-t border-neutral-200 bg-neutral-50 relative">
+      <div className="flex-shrink-0 border-t border-white/10 bg-white/5 relative">
         {isUserMenuOpen && (
           <UserMenuPopover
             anchorRef={userMenuButtonRef}
@@ -209,7 +209,7 @@ export const ModuleSidebarContent = ({
           title="Menu do usuário"
           aria-label="Menu do usuário"
           className={clsx(
-            'w-full hover:bg-neutral-100 transition-colors',
+            'w-full hover:bg-white/10 transition-colors',
             isCollapsed ? 'flex items-center justify-center px-2 py-2' : 'flex items-center gap-2.5 px-3 py-3',
           )}
         >
@@ -217,7 +217,7 @@ export const ModuleSidebarContent = ({
           <div className="relative flex-shrink-0">
             <div
               className={clsx(
-                'rounded-full bg-japhub-gray-dark text-white font-semibold flex items-center justify-center overflow-hidden',
+                'rounded-full bg-white/15 text-white font-semibold flex items-center justify-center overflow-hidden',
                 isCollapsed ? 'h-7 w-7 text-xs' : 'h-8 w-8 text-xs',
               )}
             >
@@ -235,8 +235,8 @@ export const ModuleSidebarContent = ({
           </div>
           {!isCollapsed && (
             <div className="flex-1 min-w-0 text-left">
-              <p className="text-xs font-semibold text-japhub-black truncate">{user?.name ?? 'Usuário'}</p>
-              <p className="text-xs text-japhub-gray-medium truncate">{user?.email ?? ''}</p>
+              <p className="text-xs font-semibold text-white truncate">{user?.name ?? 'Usuário'}</p>
+              <p className="text-xs text-gray-400 truncate">{user?.email ?? ''}</p>
             </div>
           )}
         </button>

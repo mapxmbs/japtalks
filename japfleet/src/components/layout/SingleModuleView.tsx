@@ -46,7 +46,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
             return (
               <div
                 key={route.to}
-                className="p-2 rounded-lg text-japhub-gray-medium opacity-40 cursor-not-allowed"
+                className="p-2 rounded-lg text-gray-500 opacity-40 cursor-not-allowed"
                 title={route.label}
               >
                 <RouteIcon className="h-5 w-5" strokeWidth={1.5} />
@@ -63,8 +63,8 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
               className={clsx(
                 'flex items-center justify-center p-2 rounded-lg transition-colors',
                 isActive
-                  ? 'bg-japhub-gray-dark text-white'
-                  : 'text-japhub-gray-medium hover:bg-neutral-100 hover:text-japhub-black',
+                  ? 'bg-white/15 text-white'
+                  : 'text-gray-400 hover:bg-white/10 hover:text-white',
               )}
               aria-current={isActive ? 'page' : undefined}
             >
@@ -78,7 +78,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
           return (
             <div
               key={route.to}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg opacity-40 cursor-not-allowed text-japhub-gray-medium"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-lg opacity-40 cursor-not-allowed text-gray-500"
             >
               <RouteIcon className="h-4 w-4 flex-shrink-0" strokeWidth={1.5} />
               <span className="text-sm font-medium">{route.label}</span>
@@ -95,8 +95,8 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
             className={clsx(
               'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors',
               isActive
-                ? 'bg-japhub-gray-dark text-white'
-                : 'text-japhub-gray-medium hover:bg-neutral-100 hover:text-japhub-black',
+                ? 'bg-white/15 text-white'
+                : 'text-gray-400 hover:bg-white/10 hover:text-white',
             )}
             aria-current={isActive ? 'page' : undefined}
           >

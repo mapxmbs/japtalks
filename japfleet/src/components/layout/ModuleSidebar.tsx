@@ -12,7 +12,13 @@ interface ModuleSidebarProps {
 
 export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('japfleet_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const sidebarData = useModuleSidebar({ userId: user?.id, userRole: (user as any)?.role });
   const location = useLocation();
 
@@ -40,7 +46,11 @@ export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
   }, []);
 
   const handleToggleCollapse = useCallback(() => {
-    setIsCollapsed((prev) => !prev);
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      try { localStorage.setItem('japfleet_sidebar_collapsed', String(next)); } catch {}
+      return next;
+    });
   }, []);
 
   const mobileMenuLayer =
@@ -71,7 +81,7 @@ export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
               <aside
                 className={clsx(
                   'xl:hidden fixed inset-y-0 left-0 z-[95] w-64 sm:w-72 max-w-[85vw]',
-                  'bg-white border-r border-neutral-200 shadow-xl',
+                  'bg-japhub-gray-dark border-r border-white/10 shadow-xl',
                   'transform transition-transform duration-300 ease-in-out translate-x-0',
                 )}
                 aria-label="Navegação principal"
@@ -101,7 +111,7 @@ export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
       {/* Desktop: sidebar sempre visível no layout */}
       <aside
         className={clsx(
-          'relative z-20 shrink-0 border-r border-neutral-200 bg-white hidden xl:block',
+          'relative z-20 shrink-0 border-r border-white/10 bg-japhub-gray-dark hidden xl:block',
           'inset-y-0 left-0',
           'transition-[width] duration-300 ease-in-out',
           'shadow-none',
