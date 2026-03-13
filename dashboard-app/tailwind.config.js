@@ -7,13 +7,13 @@ export default {
   theme: {
     extend: {
       colors: {
-        // JapHub Brand Colors - Grayscale Identity (95% of design)
+        // Japurá IDV 2025 - Manual Rápido (paleta oficial)
         japhub: {
-          black: '#000000',        // Texto principal, títulos
-          'gray-dark': '#3E3F40',  // Elementos ativos, botões, ícones
-          'gray-medium': '#827F7F', // Texto secundário, bordas
-          'gray-light': '#F0EFEE',  // Background geral, cards neutros
-          white: '#FFFFFF',         // Background de cards, texto em contraste
+          black: '#000000',        // Preto - texto principal, títulos
+          'gray-dark': '#3E3F40',  // Cinza escuro - elementos ativos, botões
+          'gray-medium': '#827f7f', // Cinza médio - texto secundário, bordas
+          'gray-light': '#F0EFEE',  // Cinza suave - background geral
+          white: '#FFFFFF',         // Branco - cards, contraste
         },
         // Contextual Accents (5% of design)
         accent: {
@@ -85,6 +85,12 @@ export default {
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['2.25rem', { lineHeight: '1.2', fontWeight: '800' }],
+        'display-lg': ['1.875rem', { lineHeight: '1.25', fontWeight: '800' }],
+        'display-md': ['1.5rem', { lineHeight: '1.3', fontWeight: '700' }],
+        'display-sm': ['1.25rem', { lineHeight: '1.35', fontWeight: '700' }],
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-in-out',
