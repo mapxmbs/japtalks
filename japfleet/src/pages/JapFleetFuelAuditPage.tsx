@@ -73,13 +73,15 @@ function fmtDate(d: string) {
 }
 
 interface VeloeCard {
-  vehicleId: string;
+  vehicleId: string | null;
   plate: string;
   vehicleModel: string;
   cardNumber: string;
   balance: number | null;
+  limit: number | null;
   status: string;
   linkedAt: string | null;
+  driverName: string | null;
   monthSpent: number;
   monthLiters: number;
   monthRefuels: number;
@@ -522,12 +524,12 @@ export function JapFleetFuelAuditPage() {
         <div className="flex items-center gap-2 px-5 py-4 border-b border-gray-100">
           <CreditCard className="w-5 h-5 text-indigo-500" />
           <h3 className="font-semibold text-gray-900">Cartões Veloe</h3>
-          <span className="text-xs text-gray-400 ml-1">Saldo, gastos e status dos cartões vinculados</span>
+          <span className="text-xs text-gray-400 ml-1">Todos os cartões do contrato · {veloeCards.length} cartões</span>
         </div>
         {veloeCardsLoading ? (
           <div className="p-8 text-center"><div className="animate-pulse text-sm text-gray-400">Carregando cartões...</div></div>
         ) : veloeCards.length === 0 ? (
-          <div className="p-8 text-center"><p className="text-sm text-gray-400">Nenhum cartão Veloe vinculado.</p></div>
+          <div className="p-8 text-center"><p className="text-sm text-gray-400">Nenhum cartão Veloe encontrado no contrato.</p></div>
         ) : (
           <>
             {/* Desktop */}
@@ -536,9 +538,11 @@ export function JapFleetFuelAuditPage() {
                 <thead className="bg-gray-50/80 border-b border-gray-100">
                   <tr>
                     <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Veículo</th>
+                    <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Motorista</th>
                     <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Cartão</th>
                     <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Status</th>
                     <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Saldo</th>
+                    <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Limite</th>
                     <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Gasto no mês</th>
                     <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Litros mês</th>
                     <th className="px-3 py-2 text-center text-[10px] font-semibold text-gray-500 uppercase">Abast. mês</th>
@@ -548,18 +552,23 @@ export function JapFleetFuelAuditPage() {
                 <tbody className="divide-y divide-gray-50">
                   {veloeCards.map(c => {
                     const isActive = c.status.toLowerCase().includes('ativo') && !c.status.toLowerCase().includes('bloq');
+                    const isUnlinked = !c.vehicleId;
                     return (
-                      <tr key={c.vehicleId} className="hover:bg-gray-50/60">
+                      <tr key={c.cardNumber} className={`hover:bg-gray-50/60 ${isUnlinked ? 'opacity-60' : ''}`}>
                         <td className="px-3 py-2">
-                          <span className="font-semibold text-gray-900">{c.plate}</span>
-                          <span className="text-[11px] text-gray-400 ml-1.5">{c.vehicleModel}</span>
+                          <span className={`font-semibold ${isUnlinked ? 'text-gray-400 italic' : 'text-gray-900'}`}>{c.plate}</span>
+                          <span className={`text-[11px] ml-1.5 ${isUnlinked ? 'text-gray-400' : 'text-gray-400'}`}>{c.vehicleModel}</span>
                         </td>
+                        <td className="px-3 py-2 text-gray-600 text-xs">{c.driverName ?? '—'}</td>
                         <td className="px-3 py-2 text-gray-600 font-mono text-xs">{c.cardNumber}</td>
                         <td className="px-3 py-2">
                           <Badge variant={isActive ? 'success' : 'error'} size="sm">{c.status}</Badge>
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums font-medium text-gray-900">
                           {c.balance != null ? fmtCurrency(c.balance) : '—'}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums text-gray-600">
+                          {c.limit != null ? fmtCurrency(c.limit) : '—'}
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums text-gray-700">{fmtCurrency(c.monthSpent)}</td>
                         <td className="px-3 py-2 text-right tabular-nums text-gray-700">{c.monthLiters.toFixed(1)}</td>
@@ -583,18 +592,21 @@ export function JapFleetFuelAuditPage() {
             <div className="md:hidden divide-y divide-gray-100">
               {veloeCards.map(c => {
                 const isActive = c.status.toLowerCase().includes('ativo') && !c.status.toLowerCase().includes('bloq');
+                const isUnlinked = !c.vehicleId;
                 return (
-                  <div key={c.vehicleId} className="p-3 space-y-1.5">
+                  <div key={c.cardNumber} className={`p-3 space-y-1.5 ${isUnlinked ? 'opacity-60' : ''}`}>
                     <div className="flex items-center justify-between">
                       <div>
-                        <span className="font-semibold text-gray-900 text-sm">{c.plate}</span>
+                        <span className={`font-semibold text-sm ${isUnlinked ? 'text-gray-400 italic' : 'text-gray-900'}`}>{c.plate}</span>
                         <span className="text-xs text-gray-400 ml-1">{c.vehicleModel}</span>
                       </div>
                       <Badge variant={isActive ? 'success' : 'error'} size="sm">{c.status}</Badge>
                     </div>
                     <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                       <div><span className="text-gray-400">Cartão:</span> <span className="font-mono">{c.cardNumber}</span></div>
+                      <div><span className="text-gray-400">Motorista:</span> {c.driverName ?? '—'}</div>
                       <div><span className="text-gray-400">Saldo:</span> <span className="font-medium">{c.balance != null ? fmtCurrency(c.balance) : '—'}</span></div>
+                      <div><span className="text-gray-400">Limite:</span> {c.limit != null ? fmtCurrency(c.limit) : '—'}</div>
                       <div><span className="text-gray-400">Gasto mês:</span> {fmtCurrency(c.monthSpent)}</div>
                       <div><span className="text-gray-400">Litros mês:</span> {c.monthLiters.toFixed(1)}</div>
                     </div>

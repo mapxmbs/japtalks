@@ -613,6 +613,11 @@ router.get('/veloe/cards-summary', requirePermission('vehicle.fuel.view'), async
  */
 router.get('/veloe/cards-detail', requirePermission('vehicle.fuel.view'), async (_req: Request, res: Response) => {
   try {
+    // 1. Fetch ALL cards from Veloe API (the contract may have cards not linked to local vehicles)
+    const veloeResult = await VeloeIntegration.getCardStatus();
+    const apiCards = veloeResult.cards ?? [];
+
+    // 2. Fetch local vehicles that have a veloe card
     const vehicles = await prisma.vehicle.findMany({
       where: { veloeCardNumber: { not: null } },
       select: {
@@ -628,10 +633,13 @@ router.get('/veloe/cards-detail', requirePermission('vehicle.fuel.view'), async 
       orderBy: { plate: 'asc' },
     });
 
+    // Build lookup maps: by card number and by plate
+    const vehicleByCard = new Map(vehicles.map(v => [v.veloeCardNumber, v]));
+    const vehicleByPlate = new Map(vehicles.map(v => [v.plate.toUpperCase(), v]));
+
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-    // Get monthly spend and last refuel per vehicle in a single query
     const vehicleIds = vehicles.map(v => v.id);
     const [monthlySpend, lastRefuels] = await Promise.all([
       prisma.fuelEntry.groupBy({
@@ -670,17 +678,27 @@ router.get('/veloe/cards-detail', requirePermission('vehicle.fuel.view'), async 
     }]));
     const lastRefuelMap = new Map(lastRefuels.map(r => [r.vehicleId, r]));
 
-    const cards = vehicles.map(v => {
-      const spend = spendMap.get(v.id);
-      const last = lastRefuelMap.get(v.id);
-      return {
-        vehicleId: v.id,
-        plate: v.plate,
-        vehicleModel: `${v.brand} ${v.model}`,
-        cardNumber: v.veloeCardNumber,
-        balance: v.veloeCardBalance != null ? Number(v.veloeCardBalance) : null,
-        status: v.veloeCardStatus ?? 'Desconhecido',
-        linkedAt: v.veloeLinkedAt?.toISOString() ?? null,
+    // 3. Build unified card list: start with API cards (all from contract), enrich with local data
+    const seenCardNumbers = new Set<string>();
+    const cards: Array<Record<string, unknown>> = [];
+
+    for (const ac of apiCards) {
+      const cardNum = String(ac.cardNumber);
+      seenCardNumbers.add(cardNum);
+      const vehicle = vehicleByCard.get(cardNum) ?? (ac.licensePlate ? vehicleByPlate.get(ac.licensePlate.toUpperCase()) : undefined);
+      const spend = vehicle ? spendMap.get(vehicle.id) : undefined;
+      const last = vehicle ? lastRefuelMap.get(vehicle.id) : undefined;
+
+      cards.push({
+        vehicleId: vehicle?.id ?? null,
+        plate: vehicle?.plate ?? ac.licensePlate ?? '—',
+        vehicleModel: vehicle ? `${vehicle.brand} ${vehicle.model}` : 'Não vinculado',
+        cardNumber: cardNum,
+        balance: ac.balance ?? (vehicle?.veloeCardBalance != null ? Number(vehicle.veloeCardBalance) : null),
+        limit: ac.limit ?? null,
+        status: ac.status ?? vehicle?.veloeCardStatus ?? 'Desconhecido',
+        linkedAt: vehicle?.veloeLinkedAt?.toISOString() ?? null,
+        driverName: ac.driverName ?? null,
         monthSpent: spend?.amount ?? 0,
         monthLiters: spend?.liters ?? 0,
         monthRefuels: spend?.count ?? 0,
@@ -688,7 +706,40 @@ router.get('/veloe/cards-detail', requirePermission('vehicle.fuel.view'), async 
         lastRefuelAmount: last ? Number(last.amount) : null,
         lastRefuelStation: last?.gasStationName ?? last?.stationName ?? null,
         lastRefuelStatus: last?.veloeStatus ?? null,
-      };
+      });
+    }
+
+    // 4. Add any local vehicles with cards not returned by the API (edge case)
+    for (const v of vehicles) {
+      if (v.veloeCardNumber && !seenCardNumbers.has(v.veloeCardNumber)) {
+        const spend = spendMap.get(v.id);
+        const last = lastRefuelMap.get(v.id);
+        cards.push({
+          vehicleId: v.id,
+          plate: v.plate,
+          vehicleModel: `${v.brand} ${v.model}`,
+          cardNumber: v.veloeCardNumber,
+          balance: v.veloeCardBalance != null ? Number(v.veloeCardBalance) : null,
+          limit: null,
+          status: v.veloeCardStatus ?? 'Desconhecido',
+          linkedAt: v.veloeLinkedAt?.toISOString() ?? null,
+          driverName: null,
+          monthSpent: spend?.amount ?? 0,
+          monthLiters: spend?.liters ?? 0,
+          monthRefuels: spend?.count ?? 0,
+          lastRefuelDate: last?.refuelDate?.toISOString() ?? null,
+          lastRefuelAmount: last ? Number(last.amount) : null,
+          lastRefuelStation: last?.gasStationName ?? last?.stationName ?? null,
+          lastRefuelStatus: last?.veloeStatus ?? null,
+        });
+      }
+    }
+
+    // Sort: linked vehicles first (by plate), unlinked at the end
+    cards.sort((a, b) => {
+      if (a.vehicleId && !b.vehicleId) return -1;
+      if (!a.vehicleId && b.vehicleId) return 1;
+      return String(a.plate).localeCompare(String(b.plate));
     });
 
     return res.json({ success: true, data: cards });
