@@ -78,12 +78,15 @@ export default {
       boxShadow: {
         'soft-lg': '0 15px 40px rgba(0, 0, 0, 0.08)',
         card: '0 8px 30px rgba(130, 127, 127, 0.18)',
+        'card-elevated': '0 20px 60px rgba(0, 0, 0, 0.12)',
       },
       animation: {
         'fade-in': 'fadeIn 0.4s ease-in-out',
         'slide-up': 'slideUp 0.3s ease-out',
         'scale-in': 'scaleIn 0.25s ease-out',
         shimmer: 'shimmer 2s infinite linear',
+        'bounce-in': 'bounceIn 0.6s ease-out',
+        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
       },
       keyframes: {
         fadeIn: {
@@ -101,6 +104,12 @@ export default {
         shimmer: {
           '0%': { backgroundPosition: '-450px 0' },
           '100%': { backgroundPosition: '450px 0' },
+        },
+        bounceIn: {
+          '0%': { transform: 'scale(0.3)', opacity: 0 },
+          '50%': { transform: 'scale(1.05)' },
+          '70%': { transform: 'scale(0.9)' },
+          '100%': { transform: 'scale(1)', opacity: 1 },
         },
       },
     },
