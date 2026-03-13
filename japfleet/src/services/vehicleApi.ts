@@ -357,6 +357,7 @@ export const vehicleApi = {
       inMaintenance: toNum(d.inMaintenance),
       criticalMaintenance: toNum(d.criticalMaintenance),
       monthlyMaintenanceExpense: toNum(d.monthlyMaintenanceExpense),
+      monthlyFuelExpense: toNum(d.monthlyFuelExpense),
       expenseVariationPercent: toNum(d.expenseVariationPercent),
     };
   },
