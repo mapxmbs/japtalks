@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
+  ChevronUp,
   CreditCard,
   FileText,
   FileSpreadsheet,
@@ -91,7 +92,8 @@ interface VeloeCard {
   lastRefuelStatus: string | null;
 }
 
-const LIMIT = 20;
+const LIMIT = 10;
+const CARDS_PREVIEW = 5;
 
 export function JapFleetFuelAuditPage() {
   const [data, setData] = useState<FuelAuditResponse | null>(null);
@@ -110,6 +112,7 @@ export function JapFleetFuelAuditPage() {
   const [vehicles, setVehicles] = useState<Array<{ id: string; plate: string }>>([]);
   const [veloeCards, setVeloeCards] = useState<VeloeCard[]>([]);
   const [veloeCardsLoading, setVeloeCardsLoading] = useState(true);
+  const [cardsExpanded, setCardsExpanded] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const exportRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
@@ -519,102 +522,111 @@ export function JapFleetFuelAuditPage() {
         </div>
       )}
 
-      {/* Veloe Cards Section */}
+      {/* Veloe Cards Section — collapsible */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="flex items-center gap-2 px-5 py-4 border-b border-gray-100">
-          <CreditCard className="w-5 h-5 text-indigo-500" />
-          <h3 className="font-semibold text-gray-900">Cartões Veloe</h3>
-          <span className="text-xs text-gray-400 ml-1">Todos os cartões do contrato · {veloeCards.length} cartões</span>
-        </div>
-        {veloeCardsLoading ? (
-          <div className="p-8 text-center"><div className="animate-pulse text-sm text-gray-400">Carregando cartões...</div></div>
-        ) : veloeCards.length === 0 ? (
-          <div className="p-8 text-center"><p className="text-sm text-gray-400">Nenhum cartão Veloe encontrado no contrato.</p></div>
-        ) : (
-          <>
-            {/* Desktop */}
-            <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-[13px]">
-                <thead className="bg-gray-50/80 border-b border-gray-100">
-                  <tr>
-                    <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Veículo</th>
-                    <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Motorista</th>
-                    <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Cartão</th>
-                    <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Status</th>
-                    <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Saldo</th>
-                    <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Limite</th>
-                    <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Gasto no mês</th>
-                    <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Litros mês</th>
-                    <th className="px-3 py-2 text-center text-[10px] font-semibold text-gray-500 uppercase">Abast. mês</th>
-                    <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Último abast.</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-50">
-                  {veloeCards.map(c => {
-                    const isActive = c.status.toLowerCase().includes('ativo') && !c.status.toLowerCase().includes('bloq');
-                    const isUnlinked = !c.vehicleId;
-                    return (
-                      <tr key={c.cardNumber} className={`hover:bg-gray-50/60 ${isUnlinked ? 'opacity-60' : ''}`}>
-                        <td className="px-3 py-2">
-                          <span className={`font-semibold ${isUnlinked ? 'text-gray-400 italic' : 'text-gray-900'}`}>{c.plate}</span>
-                          <span className={`text-[11px] ml-1.5 ${isUnlinked ? 'text-gray-400' : 'text-gray-400'}`}>{c.vehicleModel}</span>
-                        </td>
-                        <td className="px-3 py-2 text-gray-600 text-xs">{c.driverName ?? '—'}</td>
-                        <td className="px-3 py-2 text-gray-600 font-mono text-xs">{c.cardNumber}</td>
-                        <td className="px-3 py-2">
-                          <Badge variant={isActive ? 'success' : 'error'} size="sm">{c.status}</Badge>
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums font-medium text-gray-900">
-                          {c.balance != null ? fmtCurrency(c.balance) : '—'}
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums text-gray-600">
-                          {c.limit != null ? fmtCurrency(c.limit) : '—'}
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums text-gray-700">{fmtCurrency(c.monthSpent)}</td>
-                        <td className="px-3 py-2 text-right tabular-nums text-gray-700">{c.monthLiters.toFixed(1)}</td>
-                        <td className="px-3 py-2 text-center tabular-nums text-gray-600">{c.monthRefuels}</td>
-                        <td className="px-3 py-2 text-gray-600 text-xs">
-                          {c.lastRefuelDate ? (
-                            <span>
-                              {fmtDate(c.lastRefuelDate)}
-                              {c.lastRefuelStation && <span className="text-gray-400 ml-1">· {c.lastRefuelStation}</span>}
-                              {c.lastRefuelStatus === 'NEGADA' && <Badge variant="error" size="sm" className="ml-1">Negada</Badge>}
-                            </span>
-                          ) : '—'}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            {/* Mobile */}
-            <div className="md:hidden divide-y divide-gray-100">
-              {veloeCards.map(c => {
-                const isActive = c.status.toLowerCase().includes('ativo') && !c.status.toLowerCase().includes('bloq');
-                const isUnlinked = !c.vehicleId;
-                return (
-                  <div key={c.cardNumber} className={`p-3 space-y-1.5 ${isUnlinked ? 'opacity-60' : ''}`}>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className={`font-semibold text-sm ${isUnlinked ? 'text-gray-400 italic' : 'text-gray-900'}`}>{c.plate}</span>
-                        <span className="text-xs text-gray-400 ml-1">{c.vehicleModel}</span>
+        <button
+          type="button"
+          onClick={() => setCardsExpanded(e => !e)}
+          className="w-full flex items-center justify-between px-5 py-4 border-b border-gray-100 hover:bg-gray-50/50 transition-colors"
+        >
+          <div className="flex items-center gap-2">
+            <CreditCard className="w-5 h-5 text-indigo-500" />
+            <h3 className="font-semibold text-gray-900">Cartões Veloe</h3>
+            <span className="text-xs text-gray-400 ml-1">{veloeCards.length} cartões</span>
+          </div>
+          {cardsExpanded ? <ChevronUp className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
+        </button>
+        {cardsExpanded && (
+          veloeCardsLoading ? (
+            <div className="p-8 text-center"><div className="animate-pulse text-sm text-gray-400">Carregando cartões...</div></div>
+          ) : veloeCards.length === 0 ? (
+            <div className="p-8 text-center"><p className="text-sm text-gray-400">Nenhum cartão Veloe encontrado no contrato.</p></div>
+          ) : (
+            <>
+              {/* Desktop */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-[13px]">
+                  <thead className="bg-gray-50/80 border-b border-gray-100">
+                    <tr>
+                      <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Veículo</th>
+                      <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Motorista</th>
+                      <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Cartão</th>
+                      <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Status</th>
+                      <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Saldo</th>
+                      <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Limite</th>
+                      <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Gasto no mês</th>
+                      <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Litros mês</th>
+                      <th className="px-3 py-2 text-center text-[10px] font-semibold text-gray-500 uppercase">Abast. mês</th>
+                      <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Último abast.</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-50">
+                    {veloeCards.map(c => {
+                      const isActive = c.status.toLowerCase().includes('ativo') && !c.status.toLowerCase().includes('bloq');
+                      const isUnlinked = !c.vehicleId;
+                      return (
+                        <tr key={c.cardNumber} className={`hover:bg-gray-50/60 ${isUnlinked ? 'opacity-60' : ''}`}>
+                          <td className="px-3 py-2">
+                            <span className={`font-semibold ${isUnlinked ? 'text-gray-400 italic' : 'text-gray-900'}`}>{c.plate}</span>
+                            <span className={`text-[11px] ml-1.5 text-gray-400`}>{c.vehicleModel}</span>
+                          </td>
+                          <td className="px-3 py-2 text-gray-600 text-xs">{c.driverName ?? '—'}</td>
+                          <td className="px-3 py-2 text-gray-600 font-mono text-xs">{c.cardNumber}</td>
+                          <td className="px-3 py-2">
+                            <Badge variant={isActive ? 'success' : 'error'} size="sm">{c.status}</Badge>
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums font-medium text-gray-900">
+                            {c.balance != null ? fmtCurrency(c.balance) : '—'}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums text-gray-600">
+                            {c.limit != null ? fmtCurrency(c.limit) : '—'}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums text-gray-700">{fmtCurrency(c.monthSpent)}</td>
+                          <td className="px-3 py-2 text-right tabular-nums text-gray-700">{c.monthLiters.toFixed(1)}</td>
+                          <td className="px-3 py-2 text-center tabular-nums text-gray-600">{c.monthRefuels}</td>
+                          <td className="px-3 py-2 text-gray-600 text-xs">
+                            {c.lastRefuelDate ? (
+                              <span>
+                                {fmtDate(c.lastRefuelDate)}
+                                {c.lastRefuelStation && <span className="text-gray-400 ml-1">· {c.lastRefuelStation}</span>}
+                                {c.lastRefuelStatus === 'NEGADA' && <Badge variant="error" size="sm" className="ml-1">Negada</Badge>}
+                              </span>
+                            ) : '—'}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {/* Mobile */}
+              <div className="md:hidden divide-y divide-gray-100">
+                {veloeCards.map(c => {
+                  const isActive = c.status.toLowerCase().includes('ativo') && !c.status.toLowerCase().includes('bloq');
+                  const isUnlinked = !c.vehicleId;
+                  return (
+                    <div key={c.cardNumber} className={`p-3 space-y-1.5 ${isUnlinked ? 'opacity-60' : ''}`}>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className={`font-semibold text-sm ${isUnlinked ? 'text-gray-400 italic' : 'text-gray-900'}`}>{c.plate}</span>
+                          <span className="text-xs text-gray-400 ml-1">{c.vehicleModel}</span>
+                        </div>
+                        <Badge variant={isActive ? 'success' : 'error'} size="sm">{c.status}</Badge>
                       </div>
-                      <Badge variant={isActive ? 'success' : 'error'} size="sm">{c.status}</Badge>
+                      <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                        <div><span className="text-gray-400">Cartão:</span> <span className="font-mono">{c.cardNumber}</span></div>
+                        <div><span className="text-gray-400">Motorista:</span> {c.driverName ?? '—'}</div>
+                        <div><span className="text-gray-400">Saldo:</span> <span className="font-medium">{c.balance != null ? fmtCurrency(c.balance) : '—'}</span></div>
+                        <div><span className="text-gray-400">Limite:</span> {c.limit != null ? fmtCurrency(c.limit) : '—'}</div>
+                        <div><span className="text-gray-400">Gasto mês:</span> {fmtCurrency(c.monthSpent)}</div>
+                        <div><span className="text-gray-400">Litros mês:</span> {c.monthLiters.toFixed(1)}</div>
+                      </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                      <div><span className="text-gray-400">Cartão:</span> <span className="font-mono">{c.cardNumber}</span></div>
-                      <div><span className="text-gray-400">Motorista:</span> {c.driverName ?? '—'}</div>
-                      <div><span className="text-gray-400">Saldo:</span> <span className="font-medium">{c.balance != null ? fmtCurrency(c.balance) : '—'}</span></div>
-                      <div><span className="text-gray-400">Limite:</span> {c.limit != null ? fmtCurrency(c.limit) : '—'}</div>
-                      <div><span className="text-gray-400">Gasto mês:</span> {fmtCurrency(c.monthSpent)}</div>
-                      <div><span className="text-gray-400">Litros mês:</span> {c.monthLiters.toFixed(1)}</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </>
+                  );
+                })}
+              </div>
+            </>
+          )
         )}
       </div>
     </div>
