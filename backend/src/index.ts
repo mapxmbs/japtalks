@@ -316,8 +316,8 @@ if (process.env['NODE_ENV'] === 'development') {
 }
 
 
-// ── Cron: checklist due-date reminders (roda a cada 6h) ──────────────────────
-const CHECKLIST_CRON_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6h
+// ── Cron: checklist due-date reminders (roda a cada 3h) ──────────────────────
+const CHECKLIST_CRON_INTERVAL_MS = 3 * 60 * 60 * 1000; // 3h
 async function runChecklistCron() {
   try {
     const { ChecklistNotificationService } = await import(
@@ -387,7 +387,7 @@ async function startServer() {
     // Iniciar cron de notificações de checklist
     setInterval(runChecklistCron, CHECKLIST_CRON_INTERVAL_MS);
     runChecklistCron().catch(() => {}); // primeira execução ao iniciar
-    logger.info('⏰ Cron de checklist iniciado (intervalo: 6h)');
+    logger.info('⏰ Cron de checklist iniciado (intervalo: 3h)');
 
     // Iniciar cron de sync Veloe
     setInterval(runVeloeSyncCron, VELOE_SYNC_INTERVAL_MS);
