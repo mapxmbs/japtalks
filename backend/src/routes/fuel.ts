@@ -559,6 +559,96 @@ router.get('/veloe/cards-summary', requirePermission('vehicle.fuel.view'), async
 });
 
 /**
+ * GET /api/fuel/veloe/cards-detail
+ * Lista detalhada dos cartões Veloe com info do veículo, gastos no mês, último abastecimento.
+ */
+router.get('/veloe/cards-detail', requirePermission('vehicle.fuel.view'), async (_req: Request, res: Response) => {
+  try {
+    const vehicles = await prisma.vehicle.findMany({
+      where: { veloeCardNumber: { not: null } },
+      select: {
+        id: true,
+        plate: true,
+        brand: true,
+        model: true,
+        veloeCardNumber: true,
+        veloeCardBalance: true,
+        veloeCardStatus: true,
+        veloeLinkedAt: true,
+      },
+      orderBy: { plate: 'asc' },
+    });
+
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    // Get monthly spend and last refuel per vehicle in a single query
+    const vehicleIds = vehicles.map(v => v.id);
+    const [monthlySpend, lastRefuels] = await Promise.all([
+      prisma.fuelEntry.groupBy({
+        by: ['vehicleId'],
+        where: {
+          vehicleId: { in: vehicleIds },
+          refuelDate: { gte: startOfMonth },
+          source: 'veloe',
+        },
+        _sum: { amount: true, liters: true },
+        _count: true,
+      }),
+      prisma.fuelEntry.findMany({
+        where: {
+          vehicleId: { in: vehicleIds },
+          source: 'veloe',
+        },
+        orderBy: { refuelDate: 'desc' },
+        distinct: ['vehicleId'],
+        select: {
+          vehicleId: true,
+          refuelDate: true,
+          amount: true,
+          liters: true,
+          stationName: true,
+          gasStationName: true,
+          veloeStatus: true,
+        },
+      }),
+    ]);
+
+    const spendMap = new Map(monthlySpend.map(s => [s.vehicleId, {
+      amount: Number(s._sum.amount ?? 0),
+      liters: Number(s._sum.liters ?? 0),
+      count: s._count,
+    }]));
+    const lastRefuelMap = new Map(lastRefuels.map(r => [r.vehicleId, r]));
+
+    const cards = vehicles.map(v => {
+      const spend = spendMap.get(v.id);
+      const last = lastRefuelMap.get(v.id);
+      return {
+        vehicleId: v.id,
+        plate: v.plate,
+        vehicleModel: `${v.brand} ${v.model}`,
+        cardNumber: v.veloeCardNumber,
+        balance: v.veloeCardBalance != null ? Number(v.veloeCardBalance) : null,
+        status: v.veloeCardStatus ?? 'Desconhecido',
+        linkedAt: v.veloeLinkedAt?.toISOString() ?? null,
+        monthSpent: spend?.amount ?? 0,
+        monthLiters: spend?.liters ?? 0,
+        monthRefuels: spend?.count ?? 0,
+        lastRefuelDate: last?.refuelDate?.toISOString() ?? null,
+        lastRefuelAmount: last ? Number(last.amount) : null,
+        lastRefuelStation: last?.gasStationName ?? last?.stationName ?? null,
+        lastRefuelStatus: last?.veloeStatus ?? null,
+      };
+    });
+
+    return res.json({ success: true, data: cards });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao consultar cartões' });
+  }
+});
+
+/**
  * POST /api/fuel/veloe/backfill
  * Recalcula effectiveAverage e consumptionDeviation para registros Veloe existentes.
  */

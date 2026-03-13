@@ -1101,6 +1101,18 @@ export const vehicleApi = {
     return json.data;
   },
 
+  /** Lista detalhada de cartões Veloe com gastos e último abastecimento. */
+  async getVeloeCardsDetail(): Promise<any[]> {
+    try {
+      const res = await fetch(apiUrl.build('/fuel-entries/veloe/cards-detail'), { headers: authHeader() });
+      if (!res.ok) return [];
+      const json = await res.json();
+      return json.success && Array.isArray(json.data) ? json.data : [];
+    } catch {
+      return [];
+    }
+  },
+
   // ─── Preventive Plans ─────────────────────────────────────
 
   async listPreventivePlans(vehicleId?: string, search?: string): Promise<PreventivePlan[]> {

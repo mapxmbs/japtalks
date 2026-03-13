@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   ShieldCheck,
   Download,
@@ -6,9 +6,12 @@ import {
   Droplets,
   AlertTriangle,
   Gauge,
-  Truck,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  CreditCard,
+  FileText,
+  FileSpreadsheet,
 } from 'lucide-react';
 import {
   BarChart,
@@ -19,8 +22,11 @@ import {
   ResponsiveContainer,
   Cell,
 } from 'recharts';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import { FilterBar } from '../components/ui/FilterBar';
 import { FuelAuditTable } from '../components/fuel/FuelAuditTable';
+import { Badge } from '../components/ui/Badge';
 import { vehicleApi } from '../services/vehicleApi';
 import type { FuelAuditResponse, FuelAuditFilters, FuelAnomalyType } from '../types/vehicle';
 
@@ -50,6 +56,33 @@ function fmtCurrency(v: number) {
   return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
+function fmtDate(d: string) {
+  try {
+    const dt = new Date(d);
+    return dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })
+      + ' ' + dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return d;
+  }
+}
+
+interface VeloeCard {
+  vehicleId: string;
+  plate: string;
+  vehicleModel: string;
+  cardNumber: string;
+  balance: number | null;
+  status: string;
+  linkedAt: string | null;
+  monthSpent: number;
+  monthLiters: number;
+  monthRefuels: number;
+  lastRefuelDate: string | null;
+  lastRefuelAmount: number | null;
+  lastRefuelStation: string | null;
+  lastRefuelStatus: string | null;
+}
+
 const LIMIT = 50;
 
 export function JapFleetFuelAuditPage() {
@@ -66,11 +99,25 @@ export function JapFleetFuelAuditPage() {
   const [sortBy, setSortBy] = useState('refuelDate');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [vehicles, setVehicles] = useState<Array<{ id: string; plate: string }>>([]);
+  const [veloeCards, setVeloeCards] = useState<VeloeCard[]>([]);
+  const [veloeCardsLoading, setVeloeCardsLoading] = useState(true);
+  const [showExportMenu, setShowExportMenu] = useState(false);
+  const exportRef = useRef<HTMLDivElement>(null);
+
+  // Close export menu on click outside
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (exportRef.current && !exportRef.current.contains(e.target as Node)) setShowExportMenu(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
 
   useEffect(() => {
     vehicleApi.listVehicles({ limit: 500 }).then(vs => {
       setVehicles(vs.map(v => ({ id: v.id, plate: v.plate })));
     }).catch(() => {});
+    vehicleApi.getVeloeCardsDetail().then(setVeloeCards).catch(() => {}).finally(() => setVeloeCardsLoading(false));
   }, []);
 
   const fetchData = useCallback(async () => {
@@ -100,41 +147,24 @@ export function JapFleetFuelAuditPage() {
     }
   }, [period.from, period.to, vehicleId, driverName, source, fuelType, stationName, selectedAnomalies, offset, sortBy, sortDir]);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  useEffect(() => { fetchData(); }, [fetchData]);
 
-  const handlePeriodChange = (from: string, to: string) => {
-    setPeriod({ from, to });
-    setOffset(0);
-  };
+  const handlePeriodChange = (from: string, to: string) => { setPeriod({ from, to }); setOffset(0); };
 
   const handleSort = (field: string) => {
-    if (sortBy === field) {
-      setSortDir(d => d === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortBy(field);
-      setSortDir('desc');
-    }
+    if (sortBy === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortBy(field); setSortDir('desc'); }
     setOffset(0);
   };
 
   const toggleAnomaly = (type: FuelAnomalyType) => {
-    setSelectedAnomalies(prev =>
-      prev.includes(type) ? prev.filter(t => t !== type) : [...prev, type],
-    );
+    setSelectedAnomalies(prev => prev.includes(type) ? prev.filter(t => t !== type) : [...prev, type]);
     setOffset(0);
   };
 
   const clearFilters = () => {
-    setVehicleId('');
-    setDriverName('');
-    setSource('');
-    setFuelType('');
-    setStationName('');
-    setSelectedAnomalies([]);
-    setPeriod({ from: '', to: '' });
-    setOffset(0);
+    setVehicleId(''); setDriverName(''); setSource(''); setFuelType(''); setStationName('');
+    setSelectedAnomalies([]); setPeriod({ from: '', to: '' }); setOffset(0);
   };
 
   const hasActiveFilters = !!(vehicleId || driverName || source || fuelType || stationName || selectedAnomalies.length > 0);
@@ -145,9 +175,10 @@ export function JapFleetFuelAuditPage() {
   const totalPages = pagination ? Math.ceil(pagination.total / LIMIT) : 0;
   const currentPage = pagination ? Math.floor(pagination.offset / LIMIT) + 1 : 1;
 
-  // Export CSV
+  // ── Export CSV ──
   const handleExportCsv = () => {
     if (!data || data.entries.length === 0) return;
+    setShowExportMenu(false);
     const SEP = ';';
     const esc = (v: string) => {
       if (v.includes(SEP) || v.includes('"') || v.includes('\n')) return `"${v.replace(/"/g, '""')}"`;
@@ -163,31 +194,16 @@ export function JapFleetFuelAuditPage() {
       lines.push(`Anomalias: ${s.totalAnomalies} (${s.anomalyRate}%)`);
     }
     lines.push('');
-    const headers = [
-      'Data', 'Placa', 'Veículo', 'Motorista', 'Litros', 'Valor', 'Preço/L',
-      'Odômetro', 'Km Percorrido', 'Consumo km/L', 'Desvio %', 'Custo/km',
-      'Posto', 'Endereço', 'Fonte', 'Status', 'Anomalias',
-    ];
+    const headers = ['Data', 'Placa', 'Veículo', 'Motorista', 'Litros', 'Valor', 'Preço/L', 'Odômetro', 'Km Percorrido', 'Consumo km/L', 'Desvio %', 'Custo/km', 'Posto', 'Endereço', 'Fonte', 'Status', 'Anomalias'];
     lines.push(headers.map(esc).join(SEP));
     for (const e of data.entries) {
       const row = [
-        new Date(e.refuelDate).toLocaleString('pt-BR'),
-        e.vehiclePlate,
-        e.vehicleModel,
-        e.driverName ?? '',
-        e.liters.toLocaleString('pt-BR'),
-        fmtCurrency(e.amount),
-        e.pricePerLiter != null ? `R$ ${e.pricePerLiter.toFixed(2)}` : '',
-        e.odometerKm != null ? String(e.odometerKm) : '',
-        e.kmTraveled != null ? e.kmTraveled.toLocaleString('pt-BR') : '',
-        e.effectiveAverage != null ? e.effectiveAverage.toFixed(2) : '',
-        e.consumptionDeviation != null ? e.consumptionDeviation.toFixed(1) : '',
-        e.costPerKm != null ? `R$ ${e.costPerKm.toFixed(2)}` : '',
-        e.stationName ?? '',
-        e.gasStationAddress ?? '',
-        e.source === 'veloe' ? 'Veloe' : 'Manual',
-        e.veloeStatus ?? '',
-        e.anomalies.map(a => a.label).join(', '),
+        new Date(e.refuelDate).toLocaleString('pt-BR'), e.vehiclePlate, e.vehicleModel, e.driverName ?? '',
+        e.liters.toLocaleString('pt-BR'), fmtCurrency(e.amount), e.pricePerLiter != null ? `R$ ${e.pricePerLiter.toFixed(2)}` : '',
+        e.odometerKm != null ? String(e.odometerKm) : '', e.kmTraveled != null ? e.kmTraveled.toLocaleString('pt-BR') : '',
+        e.effectiveAverage != null ? e.effectiveAverage.toFixed(2) : '', e.consumptionDeviation != null ? e.consumptionDeviation.toFixed(1) : '',
+        e.costPerKm != null ? `R$ ${e.costPerKm.toFixed(2)}` : '', e.stationName ?? '', e.gasStationAddress ?? '',
+        e.source === 'veloe' ? 'Veloe' : 'Manual', e.veloeStatus ?? '', e.anomalies.map(a => a.label).join(', '),
       ];
       lines.push(row.map(esc).join(SEP));
     }
@@ -200,6 +216,104 @@ export function JapFleetFuelAuditPage() {
     a.click();
     URL.revokeObjectURL(url);
   };
+
+  // ── Export PDF ──
+  const handleExportPdf = () => {
+    if (!data || data.entries.length === 0) return;
+    setShowExportMenu(false);
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    const margin = 14;
+    let y = margin;
+
+    doc.setFontSize(16);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Auditoria de Combustível', margin, y);
+    y += 8;
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Gerado em ${new Date().toLocaleString('pt-BR')} — Período: ${period.from} a ${period.to}`, margin, y);
+    y += 10;
+
+    if (s) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text('Resumo', margin, y);
+      y += 6;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      const kpis = [
+        `Total gasto: ${fmtCurrency(s.totalAmount)}`,
+        `Litros: ${s.totalLiters.toLocaleString('pt-BR')}`,
+        `Anomalias: ${s.totalAnomalies} (${s.anomalyRate}%)`,
+        `Preço médio/L: R$ ${s.avgPricePerLiter.toFixed(2)}`,
+        `Consumo médio: ${s.avgConsumption.toFixed(1)} km/L`,
+        `Veículos: ${s.vehiclesCount}`,
+      ];
+      doc.text(kpis.join('  |  '), margin, y);
+      y += 10;
+    }
+
+    // Anomalies summary table
+    if (s && s.byAnomalyType.length > 0) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text('Anomalias por Tipo', margin, y);
+      y += 6;
+      autoTable(doc, {
+        startY: y,
+        head: [['Tipo', 'Ocorrências']],
+        body: s.byAnomalyType.map(a => [a.label, String(a.count)]),
+        margin: { left: margin, right: margin },
+        theme: 'striped',
+        headStyles: { fillColor: [245, 158, 11], fontSize: 8 },
+        styles: { fontSize: 8 },
+        columnStyles: { 1: { halign: 'right' } },
+      });
+      y = (doc as any).lastAutoTable.finalY + 8;
+    }
+
+    // Entries table
+    if (data.entries.length > 0) {
+      if (y > 170) { doc.addPage(); y = margin; }
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text('Registros de Abastecimento', margin, y);
+      y += 6;
+
+      const rows = data.entries.map(e => [
+        fmtDate(e.refuelDate),
+        e.vehiclePlate,
+        `${e.liters.toFixed(1)} L`,
+        fmtCurrency(e.amount),
+        e.pricePerLiter != null ? `R$ ${e.pricePerLiter.toFixed(2)}` : '',
+        e.consumptionDeviation != null ? `${e.consumptionDeviation.toFixed(1)}%` : '',
+        e.driverName ?? '',
+        e.stationName ?? '',
+        e.anomalies.map(a => a.label).join(', '),
+      ]);
+
+      autoTable(doc, {
+        startY: y,
+        head: [['Data', 'Placa', 'Litros', 'Valor', 'R$/L', 'Desvio', 'Motorista', 'Posto', 'Anomalias']],
+        body: rows,
+        margin: { left: margin, right: margin },
+        theme: 'striped',
+        headStyles: { fillColor: [245, 158, 11], fontSize: 7 },
+        styles: { fontSize: 7, cellPadding: 1.5 },
+        columnStyles: {
+          0: { cellWidth: 22 },
+          2: { halign: 'right', cellWidth: 14 },
+          3: { halign: 'right', cellWidth: 18 },
+          4: { halign: 'right', cellWidth: 14 },
+          5: { halign: 'right', cellWidth: 14 },
+        },
+      });
+    }
+
+    doc.save(`auditoria-combustivel-${new Date().toISOString().slice(0, 10)}.pdf`);
+  };
+
+  const canExport = data && data.entries.length > 0;
 
   return (
     <div className="space-y-5">
@@ -214,14 +328,36 @@ export function JapFleetFuelAuditPage() {
             <p className="text-xs text-gray-400">Investigação de anomalias e inconsistências</p>
           </div>
         </div>
-        <button
-          onClick={handleExportCsv}
-          disabled={!data || data.entries.length === 0}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        >
-          <Download className="w-4 h-4" />
-          Exportar CSV
-        </button>
+        {/* Export dropdown */}
+        <div ref={exportRef} className="relative">
+          <button
+            onClick={() => setShowExportMenu(!showExportMenu)}
+            disabled={!canExport}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            <Download className="w-4 h-4" />
+            Exportar
+            <ChevronDown className="w-3.5 h-3.5" />
+          </button>
+          {showExportMenu && canExport && (
+            <div className="absolute right-0 mt-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-20 min-w-[160px]">
+              <button
+                onClick={handleExportCsv}
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-green-600" />
+                Exportar CSV
+              </button>
+              <button
+                onClick={handleExportPdf}
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                <FileText className="w-4 h-4 text-red-500" />
+                Exportar PDF
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* FilterBar */}
@@ -278,51 +414,11 @@ export function JapFleetFuelAuditPage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <KpiCard
-          icon={<DollarSign className="w-4 h-4 text-green-500" />}
-          label="Total Gasto"
-          value={s ? fmtCurrency(s.totalAmount) : '—'}
-          sub="no período"
-          bg="bg-green-50"
-          color="text-green-700"
-          loading={loading}
-        />
-        <KpiCard
-          icon={<Droplets className="w-4 h-4 text-blue-500" />}
-          label="Litros"
-          value={s ? s.totalLiters.toLocaleString('pt-BR', { maximumFractionDigits: 0 }) : '—'}
-          sub="abastecidos"
-          bg="bg-blue-50"
-          color="text-blue-700"
-          loading={loading}
-        />
-        <KpiCard
-          icon={<AlertTriangle className="w-4 h-4 text-amber-500" />}
-          label="Anomalias"
-          value={s ? `${s.totalAnomalies}` : '—'}
-          sub={s ? `${s.anomalyRate}% dos registros` : ''}
-          bg="bg-amber-50"
-          color="text-amber-700"
-          loading={loading}
-        />
-        <KpiCard
-          icon={<DollarSign className="w-4 h-4 text-purple-500" />}
-          label="Preço Médio/L"
-          value={s && s.avgPricePerLiter > 0 ? `R$ ${s.avgPricePerLiter.toFixed(2)}` : '—'}
-          sub="por litro"
-          bg="bg-purple-50"
-          color="text-purple-700"
-          loading={loading}
-        />
-        <KpiCard
-          icon={<Gauge className="w-4 h-4 text-teal-500" />}
-          label="Consumo Médio"
-          value={s && s.avgConsumption > 0 ? `${s.avgConsumption.toFixed(1)} km/L` : '—'}
-          sub={s ? `${s.vehiclesCount} veículos` : ''}
-          bg="bg-teal-50"
-          color="text-teal-700"
-          loading={loading}
-        />
+        <KpiCard icon={<DollarSign className="w-4 h-4 text-green-500" />} label="Total Gasto" value={s ? fmtCurrency(s.totalAmount) : '—'} sub="no período" bg="bg-green-50" color="text-green-700" loading={loading} />
+        <KpiCard icon={<Droplets className="w-4 h-4 text-blue-500" />} label="Litros" value={s ? s.totalLiters.toLocaleString('pt-BR', { maximumFractionDigits: 0 }) : '—'} sub="abastecidos" bg="bg-blue-50" color="text-blue-700" loading={loading} />
+        <KpiCard icon={<AlertTriangle className="w-4 h-4 text-amber-500" />} label="Anomalias" value={s ? `${s.totalAnomalies}` : '—'} sub={s ? `${s.anomalyRate}% dos registros` : ''} bg="bg-amber-50" color="text-amber-700" loading={loading} />
+        <KpiCard icon={<DollarSign className="w-4 h-4 text-purple-500" />} label="Preço Médio/L" value={s && s.avgPricePerLiter > 0 ? `R$ ${s.avgPricePerLiter.toFixed(2)}` : '—'} sub="por litro" bg="bg-purple-50" color="text-purple-700" loading={loading} />
+        <KpiCard icon={<Gauge className="w-4 h-4 text-teal-500" />} label="Consumo Médio" value={s && s.avgConsumption > 0 ? `${s.avgConsumption.toFixed(1)} km/L` : '—'} sub={s ? `${s.vehiclesCount} veículos` : ''} bg="bg-teal-50" color="text-teal-700" loading={loading} />
       </div>
 
       {/* Anomaly chart + anomaly type toggles */}
@@ -360,9 +456,7 @@ export function JapFleetFuelAuditPage() {
                     key={type}
                     onClick={() => toggleAnomaly(type)}
                     className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
-                      active
-                        ? 'bg-amber-100 border-amber-300 text-amber-800 font-semibold'
-                        : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
+                      active ? 'bg-amber-100 border-amber-300 text-amber-800 font-semibold' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
                     }`}
                   >
                     {label}
@@ -375,13 +469,7 @@ export function JapFleetFuelAuditPage() {
       )}
 
       {/* Audit table */}
-      <FuelAuditTable
-        entries={data?.entries ?? []}
-        loading={loading}
-        sortBy={sortBy}
-        sortDir={sortDir}
-        onSort={handleSort}
-      />
+      <FuelAuditTable entries={data?.entries ?? []} loading={loading} sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
 
       {/* Pagination */}
       {pagination && pagination.total > LIMIT && (
@@ -390,26 +478,105 @@ export function JapFleetFuelAuditPage() {
             {pagination.offset + 1}–{Math.min(pagination.offset + LIMIT, pagination.total)} de {pagination.total}
           </span>
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setOffset(Math.max(0, offset - LIMIT))}
-              disabled={offset === 0}
-              className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed"
-            >
+            <button onClick={() => setOffset(Math.max(0, offset - LIMIT))} disabled={offset === 0} className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed">
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-xs text-gray-600 font-medium">
-              {currentPage} / {totalPages}
-            </span>
-            <button
-              onClick={() => setOffset(offset + LIMIT)}
-              disabled={offset + LIMIT >= pagination.total}
-              className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed"
-            >
+            <span className="text-xs text-gray-600 font-medium">{currentPage} / {totalPages}</span>
+            <button onClick={() => setOffset(offset + LIMIT)} disabled={offset + LIMIT >= pagination.total} className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed">
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>
       )}
+
+      {/* Veloe Cards Section */}
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="flex items-center gap-2 px-5 py-4 border-b border-gray-100">
+          <CreditCard className="w-5 h-5 text-indigo-500" />
+          <h3 className="font-semibold text-gray-900">Cartões Veloe</h3>
+          <span className="text-xs text-gray-400 ml-1">Saldo, gastos e status dos cartões vinculados</span>
+        </div>
+        {veloeCardsLoading ? (
+          <div className="p-8 text-center"><div className="animate-pulse text-sm text-gray-400">Carregando cartões...</div></div>
+        ) : veloeCards.length === 0 ? (
+          <div className="p-8 text-center"><p className="text-sm text-gray-400">Nenhum cartão Veloe vinculado.</p></div>
+        ) : (
+          <>
+            {/* Desktop */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-[13px]">
+                <thead className="bg-gray-50/80 border-b border-gray-100">
+                  <tr>
+                    <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Veículo</th>
+                    <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Cartão</th>
+                    <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Status</th>
+                    <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Saldo</th>
+                    <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Gasto no mês</th>
+                    <th className="px-3 py-2 text-right text-[10px] font-semibold text-gray-500 uppercase">Litros mês</th>
+                    <th className="px-3 py-2 text-center text-[10px] font-semibold text-gray-500 uppercase">Abast. mês</th>
+                    <th className="px-3 py-2 text-left text-[10px] font-semibold text-gray-500 uppercase">Último abast.</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                  {veloeCards.map(c => {
+                    const isActive = c.status.toLowerCase().includes('ativo') && !c.status.toLowerCase().includes('bloq');
+                    return (
+                      <tr key={c.vehicleId} className="hover:bg-gray-50/60">
+                        <td className="px-3 py-2">
+                          <span className="font-semibold text-gray-900">{c.plate}</span>
+                          <span className="text-[11px] text-gray-400 ml-1.5">{c.vehicleModel}</span>
+                        </td>
+                        <td className="px-3 py-2 text-gray-600 font-mono text-xs">{c.cardNumber}</td>
+                        <td className="px-3 py-2">
+                          <Badge variant={isActive ? 'success' : 'error'} size="sm">{c.status}</Badge>
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums font-medium text-gray-900">
+                          {c.balance != null ? fmtCurrency(c.balance) : '—'}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums text-gray-700">{fmtCurrency(c.monthSpent)}</td>
+                        <td className="px-3 py-2 text-right tabular-nums text-gray-700">{c.monthLiters.toFixed(1)}</td>
+                        <td className="px-3 py-2 text-center tabular-nums text-gray-600">{c.monthRefuels}</td>
+                        <td className="px-3 py-2 text-gray-600 text-xs">
+                          {c.lastRefuelDate ? (
+                            <span>
+                              {fmtDate(c.lastRefuelDate)}
+                              {c.lastRefuelStation && <span className="text-gray-400 ml-1">· {c.lastRefuelStation}</span>}
+                              {c.lastRefuelStatus === 'NEGADA' && <Badge variant="error" size="sm" className="ml-1">Negada</Badge>}
+                            </span>
+                          ) : '—'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {/* Mobile */}
+            <div className="md:hidden divide-y divide-gray-100">
+              {veloeCards.map(c => {
+                const isActive = c.status.toLowerCase().includes('ativo') && !c.status.toLowerCase().includes('bloq');
+                return (
+                  <div key={c.vehicleId} className="p-3 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="font-semibold text-gray-900 text-sm">{c.plate}</span>
+                        <span className="text-xs text-gray-400 ml-1">{c.vehicleModel}</span>
+                      </div>
+                      <Badge variant={isActive ? 'success' : 'error'} size="sm">{c.status}</Badge>
+                    </div>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                      <div><span className="text-gray-400">Cartão:</span> <span className="font-mono">{c.cardNumber}</span></div>
+                      <div><span className="text-gray-400">Saldo:</span> <span className="font-medium">{c.balance != null ? fmtCurrency(c.balance) : '—'}</span></div>
+                      <div><span className="text-gray-400">Gasto mês:</span> {fmtCurrency(c.monthSpent)}</div>
+                      <div><span className="text-gray-400">Litros mês:</span> {c.monthLiters.toFixed(1)}</div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
