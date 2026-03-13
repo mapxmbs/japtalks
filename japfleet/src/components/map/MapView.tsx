@@ -150,7 +150,7 @@ export const MapView: React.FC<MapViewProps> = ({
             <Truck className="w-12 h-12 text-gray-400 mx-auto mb-3" />
             <p className="text-gray-600 font-medium">Nenhuma localização registrada</p>
             <p className="text-sm text-gray-400 mt-1">
-              O app mobile JapFleet enviará as posições dos veículos.
+              As posições dos veículos serão exibidas após a integração com a Rastron.
             </p>
           </div>
         </div>
