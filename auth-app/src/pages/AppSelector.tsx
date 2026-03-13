@@ -100,8 +100,6 @@ export const AppSelector: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true)
   const [isRedirecting, setIsRedirecting] = useState(false)
   const [user, setUser] = useState<any>(null)
-  const [fromApp, setFromApp] = useState<string | null>(null)
-  const [showBreadcrumb, setShowBreadcrumb] = useState(true)
   const [modalPerfil, setModalPerfil] = useState(false)
   const [modalFeedback, setModalFeedback] = useState(false)
   const [modalSobre, setModalSobre] = useState(false)
@@ -122,13 +120,6 @@ export const AppSelector: React.FC = () => {
         
         const userData = JSON.parse(userStr)
         setUser(userData)
-        
-        // Detectar de qual app o usuário veio
-        const params = new URLSearchParams(window.location.search)
-        const from = params.get('from')
-        if (from) {
-          setFromApp(from)
-        }
         
         // Buscar apps acessíveis
         const response = await axios.get(
