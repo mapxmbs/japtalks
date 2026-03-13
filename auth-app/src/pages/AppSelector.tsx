@@ -175,8 +175,9 @@ export const AppSelector: React.FC = () => {
     // Em desenvolvimento (localhost), usar sempre URLs completas por porta para os cards funcionarem sem proxy
     const isLocal = typeof window !== 'undefined' && /localhost|127\.0\.0\.1|^http:\/\/192\./.test(window.location.origin)
     const base = isLocal ? 'http://localhost' : ''
-    // Modo unificado quando estiver na porta do proxy (5175): manter mesma origem para /dashboard/, /submission/, etc.
-    const isUnified = typeof window !== 'undefined' && window.location.port === '5175'
+    // Modo unificado (produção com reverse proxy): manter mesma origem para /dashboard/, /submission/, etc.
+    // Em dev (localhost), sempre usar URLs por porta — o Vite dev server não faz proxy das rotas dos outros apps.
+    const isUnified = !isLocal && typeof window !== 'undefined' && window.location.port === '5175'
     const appUrls: Record<string, string> = isUnified
       ? {
           frontend: '/admin/',
