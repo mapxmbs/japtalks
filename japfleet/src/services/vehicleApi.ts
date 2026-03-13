@@ -1028,6 +1028,7 @@ export const vehicleApi = {
     if (filters?.deviationMin !== undefined) q.set('deviationMin', String(filters.deviationMin));
     if (filters?.deviationMax !== undefined) q.set('deviationMax', String(filters.deviationMax));
     if (filters?.anomalyTypes && filters.anomalyTypes.length > 0) q.set('anomalyTypes', filters.anomalyTypes.join(','));
+    if (filters?.vehicleState) q.set('vehicleState', filters.vehicleState);
     if (filters?.limit) q.set('limit', String(filters.limit));
     if (filters?.offset !== undefined) q.set('offset', String(filters.offset));
     if (filters?.sortBy) q.set('sortBy', filters.sortBy);

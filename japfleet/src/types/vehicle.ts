@@ -742,6 +742,7 @@ export interface FuelAuditFilters {
   deviationMin?: number
   deviationMax?: number
   anomalyTypes?: string[]
+  vehicleState?: string
   limit?: number
   offset?: number
   sortBy?: string

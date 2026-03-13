@@ -133,6 +133,7 @@ router.get('/audit', requirePermission('vehicle.fuel.view'), async (req: Request
     const priceMax = typeof req.query['priceMax'] === 'string' ? Number(req.query['priceMax']) : undefined;
     const deviationMin = typeof req.query['deviationMin'] === 'string' ? Number(req.query['deviationMin']) : undefined;
     const deviationMax = typeof req.query['deviationMax'] === 'string' ? Number(req.query['deviationMax']) : undefined;
+    const vehicleState = typeof req.query['vehicleState'] === 'string' ? req.query['vehicleState'] : undefined;
     const anomalyTypesRaw = typeof req.query['anomalyTypes'] === 'string' ? req.query['anomalyTypes'] : undefined;
     const anomalyTypesFilter = anomalyTypesRaw ? anomalyTypesRaw.split(',').filter(Boolean) : undefined;
     const limit = Math.min(Number(req.query['limit']) || 50, 200);
@@ -158,6 +159,7 @@ router.get('/audit', requirePermission('vehicle.fuel.view'), async (req: Request
     if (priceMax !== undefined && !isNaN(priceMax)) where.pricePerLiter = { ...where.pricePerLiter, lte: priceMax };
     if (deviationMin !== undefined && !isNaN(deviationMin)) where.consumptionDeviation = { ...where.consumptionDeviation, gte: deviationMin };
     if (deviationMax !== undefined && !isNaN(deviationMax)) where.consumptionDeviation = { ...where.consumptionDeviation, lte: deviationMax };
+    if (vehicleState) where.vehicle = { state: vehicleState };
 
     // ── Fleet stats for anomaly detection ──
     const [avgPriceByType, avgLitersByVehicle, allEntriesForFrequent] = await Promise.all([
