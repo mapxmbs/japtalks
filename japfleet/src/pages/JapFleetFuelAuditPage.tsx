@@ -452,7 +452,8 @@ export function JapFleetFuelAuditPage() {
                   <YAxis type="category" dataKey="label" tick={{ fontSize: 11, fill: '#374151' }} axisLine={false} tickLine={false} width={140} />
                   <Tooltip
                     contentStyle={{ backgroundColor: '#1F2937', border: 'none', borderRadius: '8px', fontSize: '12px', color: '#F9FAFB' }}
-                    labelStyle={{ color: '#9CA3AF' }}
+                    labelStyle={{ color: '#D1D5DB' }}
+                    itemStyle={{ color: '#F9FAFB' }}
                     formatter={(value: any) => [`${value} ocorrências`, '']}
                   />
                   <Bar dataKey="count" radius={[0, 4, 4, 0]}>
