@@ -236,6 +236,7 @@ router.get('/audit', requirePermission('vehicle.fuel.view'), async (req: Request
     ]);
 
     // ── Anomaly detection ──
+    const fmtBRL = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     type AnomalyItem = { type: string; severity: 'low' | 'medium' | 'high'; label: string; detail: string };
 
     const enrichedEntries = entries.map((e) => {
@@ -337,6 +338,37 @@ router.get('/audit', requirePermission('vehicle.fuel.view'), async (req: Request
         });
       }
 
+      // ZERO_LITERS — 0 litros com custo
+      const amount = Number(e.amount);
+      if (liters === 0 && amount > 0) {
+        anomalies.push({
+          type: 'ZERO_LITERS',
+          severity: 'high',
+          label: 'Zero litros',
+          detail: `${fmtBRL(amount)} cobrado mas 0 litros registrados`,
+        });
+      }
+
+      // AMOUNT_EQUALS_LITERS — valor igual aos litros (ex: 300L / R$300 = R$1/L)
+      if (liters > 0 && amount > 0 && Math.abs(amount - liters) < 0.01) {
+        anomalies.push({
+          type: 'AMOUNT_EQUALS_LITERS',
+          severity: 'high',
+          label: 'Valor igual litros',
+          detail: `${liters.toFixed(1)}L e ${fmtBRL(amount)} — possível inversão ou dado incorreto (R$ 1,00/L)`,
+        });
+      }
+
+      // SUSPICIOUS_LOW_PRICE — preço/litro irrealmente baixo (< R$2/L)
+      if (pricePerLiter != null && pricePerLiter > 0 && pricePerLiter < 2) {
+        anomalies.push({
+          type: 'SUSPICIOUS_LOW_PRICE',
+          severity: 'high',
+          label: 'Preço suspeito',
+          detail: `R$ ${pricePerLiter.toFixed(2)}/L — preço muito abaixo do mercado`,
+        });
+      }
+
       return {
         id: e.id,
         vehicleId: e.vehicleId,
@@ -388,6 +420,9 @@ router.get('/audit', requirePermission('vehicle.fuel.view'), async (req: Request
       DENIED_TRANSACTION: 'Transação negada',
       UNUSUAL_HOUR: 'Horário incomum',
       MANUAL_NO_ODOMETER: 'Sem odômetro',
+      ZERO_LITERS: 'Zero litros',
+      AMOUNT_EQUALS_LITERS: 'Valor igual litros',
+      SUSPICIOUS_LOW_PRICE: 'Preço suspeito',
     };
 
     const entriesWithAnomalies = filtered.filter(e => e.anomalies.length > 0).length;

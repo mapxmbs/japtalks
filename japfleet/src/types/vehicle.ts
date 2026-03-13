@@ -676,6 +676,9 @@ export type FuelAnomalyType =
   | 'DENIED_TRANSACTION'
   | 'UNUSUAL_HOUR'
   | 'MANUAL_NO_ODOMETER'
+  | 'ZERO_LITERS'
+  | 'AMOUNT_EQUALS_LITERS'
+  | 'SUSPICIOUS_LOW_PRICE'
 
 export interface FuelAnomaly {
   type: FuelAnomalyType

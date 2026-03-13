@@ -39,6 +39,9 @@ const ANOMALY_OPTIONS: Array<{ type: FuelAnomalyType; label: string }> = [
   { type: 'DENIED_TRANSACTION', label: 'Transação negada' },
   { type: 'UNUSUAL_HOUR', label: 'Horário incomum' },
   { type: 'MANUAL_NO_ODOMETER', label: 'Sem odômetro' },
+  { type: 'ZERO_LITERS', label: 'Zero litros' },
+  { type: 'AMOUNT_EQUALS_LITERS', label: 'Valor igual litros' },
+  { type: 'SUSPICIOUS_LOW_PRICE', label: 'Preço suspeito' },
 ];
 
 const SEVERITY_COLORS: Record<string, string> = {
@@ -50,6 +53,9 @@ const SEVERITY_COLORS: Record<string, string> = {
   DENIED_TRANSACTION: '#991b1b',
   UNUSUAL_HOUR: '#3b82f6',
   MANUAL_NO_ODOMETER: '#6b7280',
+  ZERO_LITERS: '#7c3aed',
+  AMOUNT_EQUALS_LITERS: '#be185d',
+  SUSPICIOUS_LOW_PRICE: '#0d9488',
 };
 
 function fmtCurrency(v: number) {
