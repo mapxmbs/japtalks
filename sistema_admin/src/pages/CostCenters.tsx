@@ -15,8 +15,9 @@ import {
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { API_BASE_URL, getAuthHeaders } from '../utils/apiConfig';
-import { ModernLoading } from '../components/ui/ModernLoading';
+import { LoadingSpinner } from '@japhub/shared';
 import { CostCenterModal } from '../components/cost-centers/CostCenterModal';
+import { icons } from '../config/icons';
 
 interface CostCenter {
   id: string;
@@ -265,265 +266,206 @@ export const CostCenters: React.FC = () => {
   };
 
   if (isLoading) {
-    return <ModernLoading text="Carregando centros de custo..." />;
+    return (
+      <div className="min-h-full bg-japhub-gray-light flex flex-col items-center justify-center py-24">
+        <LoadingSpinner size="lg" color="gray" />
+        <p className="text-sm font-medium text-japhub-gray-dark mt-3">Carregando centros de custo...</p>
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Centros de Custo</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Gerencie os centros de custo e seus orçamentos
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-          >
-            <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-            Atualizar
-          </button>
-          <button
-            onClick={handleCreate}
-            className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 flex items-center gap-2"
-          >
-            <Plus className="h-4 w-4" />
-            Novo Centro de Custo
-          </button>
-        </div>
-      </div>
+    <div className="min-h-full bg-japhub-gray-light overflow-x-hidden">
+      <div className="max-w-7xl mx-auto w-full min-w-0">
+        <section className="mb-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div className="flex items-center gap-3">
+              <div className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden bg-japhub-gray-dark/10">
+                <img src={icons.aro1} alt="" className="w-6 h-6 object-contain" aria-hidden />
+              </div>
+              <div>
+                <h1 className="text-xl font-bold text-japhub-black">Centros de Custo</h1>
+                <p className="text-sm text-japhub-gray-medium mt-0.5">Gerencie os centros de custo e seus orçamentos</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-japhub-gray-dark shadow-sm hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              >
+                {isRefreshing ? <LoadingSpinner size="sm" color="gray" /> : <RefreshCw className="h-4 w-4" strokeWidth={2} />}
+                <span>Atualizar</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCreate}
+                className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              >
+                <Plus className="h-4 w-4" strokeWidth={2} />
+                <span>Novo Centro de Custo</span>
+              </button>
+            </div>
+          </div>
+        </section>
 
-      {/* Filtros */}
-      <div className="bg-white rounded-lg shadow p-4">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Buscar por código, descrição ou departamento..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            />
+        <section className="mb-3">
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium mb-2">Resumo</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
+                  <Building2 className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Total</p>
+                  <p className="text-xl font-bold text-japhub-black tabular-nums">{stats.total}</p>
+                </div>
+              </div>
+            </div>
+            <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
+                  <DollarSign className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Orçamento Total</p>
+                  <p className="text-xl font-bold text-japhub-black tabular-nums truncate">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(stats.totalBudget)}</p>
+                </div>
+              </div>
+            </div>
+            <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${stats.totalAvailable >= 0 ? 'bg-success-100' : 'bg-error-100'}`}>
+                  {stats.totalAvailable >= 0 ? <TrendingUp className="h-4 w-4 text-success-600" strokeWidth={2} /> : <TrendingDown className="h-4 w-4 text-error-600" strokeWidth={2} />}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Disponível</p>
+                  <p className={`text-xl font-bold tabular-nums truncate ${stats.totalAvailable >= 0 ? 'text-success-700' : 'text-error-700'}`}>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(stats.totalAvailable)}</p>
+                </div>
+              </div>
+            </div>
+            <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-error-100 flex items-center justify-center flex-shrink-0">
+                  <AlertTriangle className="h-4 w-4 text-error-600" strokeWidth={2} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Com Alertas</p>
+                  <p className="text-xl font-bold text-japhub-black tabular-nums">{stats.withAlerts}</p>
+                </div>
+              </div>
+            </div>
           </div>
-          <div>
-            <select
-              value={departmentFilter}
-              onChange={(e) => setDepartmentFilter(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            >
-              <option value="all">Todos os departamentos</option>
-              {departments.map((dept) => (
-                <option key={dept.id} value={dept.id}>
-                  {dept.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <select
-              value={yearFilter}
-              onChange={(e) => setYearFilter(Number(e.target.value))}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            >
-              {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i).map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </div>
+        </section>
 
-      {/* Estatísticas */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Total</p>
-              <p className="text-2xl font-bold text-gray-900">{stats.total}</p>
+        <section className="mb-3">
+          <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+            <div className="flex flex-col lg:flex-row gap-2 lg:items-center">
+              <div className="relative flex-1 min-w-0">
+                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-japhub-gray-medium">
+                  <Search className="h-4 w-4" strokeWidth={2} />
+                </span>
+                <input
+                  type="text"
+                  placeholder="Buscar por código, descrição ou departamento..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="input-with-icon-left w-full rounded-xl border border-gray-200 bg-white py-2 pr-3 text-sm text-japhub-black placeholder:text-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
+                />
+              </div>
+              <div className="flex flex-wrap gap-2 lg:flex-shrink-0">
+                <select value={departmentFilter} onChange={(e) => setDepartmentFilter(e.target.value)} className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0">
+                  <option value="all">Todos os departamentos</option>
+                  {departments.map((dept) => <option key={dept.id} value={dept.id}>{dept.name}</option>)}
+                </select>
+                <select value={yearFilter} onChange={(e) => setYearFilter(Number(e.target.value))} className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0">
+                  {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i).map((year) => <option key={year} value={year}>{year}</option>)}
+                </select>
+              </div>
             </div>
-            <Building2 className="h-8 w-8 text-gray-400" />
           </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Orçamento Total</p>
-              <p className="text-2xl font-bold text-blue-600">
-                {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(stats.totalBudget)}
-              </p>
+        </section>
+
+        {filteredCostCenters.length === 0 ? (
+          <section className="rounded-xl border border-gray-200 bg-white shadow-sm p-12 text-center">
+            <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center mx-auto mb-4">
+              <Building2 className="h-6 w-6 text-japhub-gray-dark" strokeWidth={2} />
             </div>
-            <DollarSign className="h-8 w-8 text-blue-400" />
-          </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Disponível</p>
-              <p className={`text-2xl font-bold ${stats.totalAvailable >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(stats.totalAvailable)}
-              </p>
-            </div>
-            {stats.totalAvailable >= 0 ? (
-              <TrendingUp className="h-8 w-8 text-green-400" />
-            ) : (
-              <TrendingDown className="h-8 w-8 text-red-400" />
+            <h3 className="text-base font-semibold text-japhub-black mb-2">
+              {searchTerm || departmentFilter !== 'all' ? 'Nenhum centro de custo encontrado' : 'Nenhum centro de custo cadastrado'}
+            </h3>
+            <p className="text-sm text-japhub-gray-medium mb-4">
+              {searchTerm || departmentFilter !== 'all' ? 'Tente ajustar os filtros de busca' : 'Comece criando seu primeiro centro de custo'}
+            </p>
+            {!searchTerm && departmentFilter === 'all' && (
+              <button type="button" onClick={handleCreate} className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2">
+                <Plus className="h-4 w-4" strokeWidth={2} /> Criar Centro de Custo
+              </button>
             )}
-          </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Com Alertas</p>
-              <p className="text-2xl font-bold text-red-600">{stats.withAlerts}</p>
-            </div>
-            <AlertTriangle className="h-8 w-8 text-red-400" />
-          </div>
-        </div>
-      </div>
-
-      {/* Lista de Centros de Custo */}
-      {filteredCostCenters.length === 0 ? (
-        <div className="bg-white rounded-lg shadow p-12 text-center">
-          <Building2 className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
-            {searchTerm || departmentFilter !== 'all' 
-              ? 'Nenhum centro de custo encontrado' 
-              : 'Nenhum centro de custo cadastrado'}
-          </h3>
-          <p className="text-sm text-gray-500 mb-4">
-            {searchTerm || departmentFilter !== 'all'
-              ? 'Tente ajustar os filtros de busca'
-              : 'Comece criando seu primeiro centro de custo'}
-          </p>
-          {!searchTerm && departmentFilter === 'all' && (
-            <button
-              onClick={handleCreate}
-              className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 inline-flex items-center gap-2"
-            >
-              <Plus className="h-4 w-4" />
-              Criar Centro de Custo
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Código
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Descrição
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Departamento
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Ano
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Orçamento Total
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Disponível
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Ações
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {filteredCostCenters.map((costCenter) => {
-                  const balance = costCenter.balances?.[0];
-                  const available = balance?.budgetAvailable || 0;
-                  const isNegative = available < 0;
-
-                  return (
-                    <tr key={costCenter.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm font-medium text-gray-900">{costCenter.code}</div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="text-sm text-gray-900">
-                          {costCenter.description || '-'}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">
-                          {costCenter.department?.name || '-'}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <Calendar className="h-4 w-4 text-gray-400" />
-                          <span className="text-sm text-gray-900">{costCenter.budgetYear}</span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm font-medium text-gray-900">
-                          {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(costCenter.budgetTotal || 0)}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className={`text-sm font-medium ${isNegative ? 'text-red-600' : 'text-green-600'}`}>
-                          {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(available)}
-                        </div>
-                        {isNegative && (
-                          <div className="flex items-center gap-1 mt-1">
-                            <AlertTriangle className="h-3 w-3 text-red-500" />
-                            <span className="text-xs text-red-500">Saldo negativo</span>
+          </section>
+        ) : (
+          <section className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden min-w-0">
+            <div className="overflow-hidden min-w-0 w-full">
+              <table className="w-full table-fixed divide-y divide-gray-200">
+                <thead className="bg-japhub-gray-light">
+                  <tr>
+                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Código</th>
+                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Descrição</th>
+                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Departamento</th>
+                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Ano</th>
+                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Orçamento</th>
+                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Disponível</th>
+                    <th scope="col" className="px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Ações</th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {filteredCostCenters.map((costCenter) => {
+                    const balance = costCenter.balances?.[0];
+                    const available = balance?.budgetAvailable || 0;
+                    const isNegative = available < 0;
+                    return (
+                      <tr key={costCenter.id} className="hover:bg-gray-50">
+                        <td className="px-3 py-2.5"><div className="text-sm font-medium text-japhub-black truncate">{costCenter.code}</div></td>
+                        <td className="px-3 py-2.5"><div className="text-sm text-japhub-black truncate">{costCenter.description || '-'}</div></td>
+                        <td className="px-3 py-2.5"><div className="text-sm text-japhub-black truncate">{costCenter.department?.name || '-'}</div></td>
+                        <td className="px-3 py-2.5">
+                          <div className="flex items-center gap-2">
+                            <Calendar className="h-4 w-4 text-japhub-gray-medium flex-shrink-0" strokeWidth={2} />
+                            <span className="text-sm text-japhub-black tabular-nums">{costCenter.budgetYear}</span>
                           </div>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            onClick={() => handleEdit(costCenter)}
-                            className="text-primary-600 hover:text-primary-900 p-1 rounded hover:bg-primary-50"
-                            title="Editar"
-                          >
-                            <Edit className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(costCenter)}
-                            className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50"
-                            title="Excluir"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+                        </td>
+                        <td className="px-3 py-2.5"><div className="text-sm font-medium text-japhub-black tabular-nums">{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(costCenter.budgetTotal || 0)}</div></td>
+                        <td className="px-3 py-2.5">
+                          <div className={`text-sm font-medium tabular-nums ${isNegative ? 'text-error-600' : 'text-success-600'}`}>{new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(available)}</div>
+                          {isNegative && <div className="flex items-center gap-1 mt-0.5"><AlertTriangle className="h-3 w-3 text-error-500" strokeWidth={2} /><span className="text-xs text-error-600">Saldo negativo</span></div>}
+                        </td>
+                        <td className="px-3 py-2.5 text-right">
+                          <div className="flex items-center justify-end gap-1">
+                            <button type="button" onClick={() => handleEdit(costCenter)} className="p-2 rounded-xl text-japhub-gray-dark hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-inset" title="Editar"><Edit className="h-4 w-4" strokeWidth={2} /></button>
+                            <button type="button" onClick={() => handleDelete(costCenter)} className="p-2 rounded-xl text-error-600 hover:bg-error-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-error-500 focus-visible:ring-inset" title="Excluir"><Trash2 className="h-4 w-4" strokeWidth={2} /></button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
 
-      {/* Modal */}
-      {isModalOpen && (
-        <CostCenterModal
-          costCenter={selectedCostCenter}
-          departments={departments}
-          onClose={() => {
-            setIsModalOpen(false);
-            setSelectedCostCenter(null);
-          }}
-          onSave={handleSave}
-          onRefresh={loadCostCenters}
-        />
-      )}
+        {isModalOpen && (
+          <CostCenterModal
+            costCenter={selectedCostCenter}
+            departments={departments}
+            onClose={() => { setIsModalOpen(false); setSelectedCostCenter(null); }}
+            onSave={handleSave}
+            onRefresh={loadCostCenters}
+          />
+        )}
+      </div>
     </div>
   );
 };

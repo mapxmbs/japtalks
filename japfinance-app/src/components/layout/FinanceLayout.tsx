@@ -1,7 +1,31 @@
-import { ReactNode, useMemo } from 'react';
+import { ReactNode, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ModuleSidebar } from './ModuleSidebar';
 import { Topbar } from './Topbar';
+import { icons } from '../../config/icons';
+
+const SLOGAN_TEXT = 'Tradição que guia, inovação que acelera';
+
+const SloganFooter = () => {
+  const [imgError, setImgError] = useState(false);
+  return (
+    <footer className="flex-shrink-0 border-t border-gray-200/60 bg-japhub-gray-light px-6 lg:px-8 xl:px-10 py-6">
+      <div className="max-w-screen-2xl mx-auto flex justify-center">
+        {imgError ? (
+          <p className="text-sm font-medium text-japhub-gray-medium tracking-wide">{SLOGAN_TEXT}</p>
+        ) : (
+          <img
+            src={icons.sloganHorizontal}
+            alt={SLOGAN_TEXT}
+            className="h-12 w-auto max-w-[320px] object-contain object-center opacity-90"
+            loading="lazy"
+            onError={() => setImgError(true)}
+          />
+        )}
+      </div>
+    </footer>
+  );
+};
 
 interface FinanceLayoutProps {
   children: ReactNode;
@@ -9,9 +33,17 @@ interface FinanceLayoutProps {
 }
 
 const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
+  '/modules': {
+    title: 'Selecione um Módulo',
+    subtitle: 'Escolha o módulo que deseja acessar',
+  },
   '/': {
     title: 'Panorama Financeiro Integrado',
     subtitle: 'Acompanhe indicadores, SLAs e gargalos do fluxo de pagamento em tempo real.',
+  },
+  '/jappay/dashboard': {
+    title: 'Dashboard JAPPay',
+    subtitle: 'Visão geral do período, indicadores e ações rápidas.',
   },
   '/jappay/requests': {
     title: 'Solicitações de Pagamento',
@@ -47,20 +79,24 @@ export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
   const location = useLocation();
 
   const current = useMemo(() => {
+    const pathname = location.pathname.replace(/^\/japfinance/, '') || '/';
     const match = Object.entries(PAGE_METADATA).find(([path]) =>
-      path === '/' ? location.pathname === '/' : location.pathname.startsWith(path),
+      path === '/' ? pathname === '/' || pathname === '' : pathname.startsWith(path),
     );
     return match?.[1] ?? PAGE_METADATA['/'];
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-screen bg-japhub-gray-light text-japhub-black">
-      <ModuleSidebar />
-      <div className="flex min-h-screen flex-1 flex-col min-w-0">
-        <Topbar title={current.title} subtitle={current.subtitle} user={user} />
-        <main className="flex-1 overflow-y-auto px-4 sm:px-6 md:px-8 lg:px-10 pb-8 md:pb-16 pt-6 md:pt-10 scrollbar-thin">
-          <div className="mx-auto w-full max-w-6xl space-y-6 md:space-y-8">{children}</div>
-        </main>
+    <div className="flex min-w-0 flex-col h-full min-h-0 bg-japhub-gray-light overflow-hidden">
+      <div className="flex flex-1 min-w-0 min-h-0 overflow-hidden">
+        <ModuleSidebar user={user} />
+        <div className="flex-1 min-w-0 flex flex-col min-h-0 overflow-hidden">
+          <Topbar title={current.title} subtitle={current.subtitle} user={user} />
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 sm:px-6 md:px-8 lg:px-10 py-6 md:py-8 main-scroll-clean bg-japhub-gray-light">
+            <div className="mx-auto w-full max-w-6xl space-y-6 md:space-y-8 pb-4">{children}</div>
+          </div>
+          <SloganFooter />
+        </div>
       </div>
     </div>
   );

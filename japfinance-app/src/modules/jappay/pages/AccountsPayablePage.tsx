@@ -565,7 +565,7 @@ export const AccountsPayablePage = () => {
                   </p>
                   {/* Mostrar informações da parcela se houver */}
                   {scheduleToExecute.installmentId && selectedRequestForPayment.installments && selectedRequestForPayment.installments.length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-neutral-200">
+                    <div className="mt-3 pt-3 border-t border-gray-200">
                       <p className="text-xs font-semibold text-japhub-gray-medium uppercase mb-2">
                         Parcela a ser paga
                       </p>
@@ -608,7 +608,7 @@ export const AccountsPayablePage = () => {
                 <input
                   type="date"
                   {...registerPayment('executedDate', { required: true })}
-                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                 />
               </div>
 
@@ -619,7 +619,7 @@ export const AccountsPayablePage = () => {
                 <textarea
                   {...registerPayment('notes')}
                   rows={3}
-                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                   placeholder="Observações sobre o pagamento..."
                 />
               </div>

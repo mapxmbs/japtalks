@@ -630,7 +630,7 @@ export const CardExpensesPage = () => {
 
       {/* Barra de Busca e Controles */}
       {requests.length > 0 && (
-        <section className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+        <section className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
           <div className="flex-1 w-full sm:max-w-md">
             <SearchBar
               value={searchTerm}
@@ -674,7 +674,7 @@ export const CardExpensesPage = () => {
               <select
                 value={localSortBy}
                 onChange={(e) => setLocalSortBy(e.target.value as 'date' | 'value' | 'supplier')}
-                className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-sm text-japhub-black focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-japhub-black focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
               >
                 <option value="date">Data</option>
                 <option value="value">Valor</option>
@@ -746,7 +746,7 @@ export const CardExpensesPage = () => {
                   </div>
 
                   {/* Cards de Fatura por Cartão */}
-                  <div className="space-y-4 pl-5 border-l-2 border-neutral-200 ml-2">
+                  <div className="space-y-4 pl-5 border-l-2 border-gray-200 ml-2">
                     {monthExpenses.map(([monthYearItem, cardIdentifier, expenses]) => {
                       const { cardLastDigits, monthYear: monthYearParsed, dateString } = parseGroupKey(monthYearItem, cardIdentifier);
                       const groupKey = `${monthYearItem}|${cardIdentifier}`;
@@ -903,7 +903,7 @@ export const CardExpensesPage = () => {
 
                             {/* Lista de Despesas - Cards ao invés de Tabela */}
                             {isExpanded && (
-                              <div className="border-t border-neutral-200 bg-neutral-50/50">
+                              <div className="border-t border-gray-200 bg-neutral-50/50">
                                 <div className="p-5">
                                   <div className="flex items-center justify-between mb-4">
                                     <h4 className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
@@ -924,7 +924,7 @@ export const CardExpensesPage = () => {
                                       return (
                                         <div
                                           key={request.id}
-                                          className="bg-white rounded-xl border border-neutral-200 p-5 hover:shadow-md transition-all hover:border-info-300"
+                                          className="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-md transition-all hover:border-info-300"
                                         >
                                           <div className="flex items-start justify-between gap-4">
                                             {/* Informações Principais */}
@@ -1127,7 +1127,7 @@ export const CardExpensesPage = () => {
                 type="date"
                 value={paymentDate}
                 onChange={(e) => setPaymentDate(e.target.value)}
-                className="w-full rounded-lg border border-neutral-200 bg-white px-4 py-2.5 text-sm text-japhub-black focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-black focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                 required
               />
               <p className="text-xs text-japhub-gray-medium">

@@ -85,7 +85,7 @@ function getAvailabilityBg(budgeted: number, available: number): string {
 }
 
 function getProgressColor(budgeted: number, actual: number): string {
-  if (budgeted <= 0) return actual > 0 ? 'bg-danger-500' : 'bg-neutral-300';
+  if (budgeted <= 0) return actual > 0 ? 'bg-danger-500' : 'bg-gray-300';
   const pct = (actual / budgeted) * 100;
   if (pct <= 80) return 'bg-success-500';
   if (pct <= 100) return 'bg-warning-500';
@@ -148,16 +148,16 @@ export const BudgetVsActualTable = ({ costCenterId, year }: BudgetVsActualTableP
 
   if (isLoading) {
     return (
-      <div className="glass-card p-6">
+      <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
         <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-neutral-200 rounded w-1/3"></div>
-          <div className="h-6 bg-neutral-200 rounded w-1/4"></div>
+          <div className="h-8 bg-gray-200 rounded w-1/3"></div>
+          <div className="h-6 bg-gray-200 rounded w-1/4"></div>
           <div className="grid gap-3 grid-cols-3">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-20 bg-neutral-200 rounded"></div>
+              <div key={i} className="h-20 bg-gray-200 rounded"></div>
             ))}
           </div>
-          <div className="h-64 bg-neutral-200 rounded"></div>
+          <div className="h-64 bg-gray-200 rounded"></div>
         </div>
       </div>
     );
@@ -173,7 +173,7 @@ export const BudgetVsActualTable = ({ costCenterId, year }: BudgetVsActualTableP
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex-1 min-w-0">
           <h3 className="font-sans text-xl font-semibold text-japhub-black flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-info-500" />
+            <BarChart3 className="h-5 w-5 text-japhub-gray-dark" />
             Orçado x Realizado
           </h3>
           <p className="mt-1 text-sm text-japhub-gray-medium">
@@ -184,11 +184,11 @@ export const BudgetVsActualTable = ({ costCenterId, year }: BudgetVsActualTableP
 
       {/* Summary Cards */}
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
-        <div className="glass-card p-4">
+        <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-4">
           <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Orçado</p>
           <p className="mt-1 text-xl font-bold text-japhub-black">{formatCurrencyBRL(grandTotal.budgeted)}</p>
         </div>
-        <div className="glass-card p-4">
+        <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-4">
           <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Realizado</p>
           <p className="mt-1 text-xl font-bold text-japhub-black">{formatCurrencyBRL(grandTotal.actual)}</p>
           {grandTotal.budgeted > 0 && (
@@ -197,7 +197,7 @@ export const BudgetVsActualTable = ({ costCenterId, year }: BudgetVsActualTableP
             </p>
           )}
         </div>
-        <div className="glass-card p-4">
+        <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-4">
           <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Disponível</p>
           <p className={`mt-1 text-xl font-bold ${grandTotal.available >= 0 ? 'text-success-600' : 'text-danger-600'}`}>
             {formatCurrencyBRL(grandTotal.available)}
@@ -216,8 +216,8 @@ export const BudgetVsActualTable = ({ costCenterId, year }: BudgetVsActualTableP
       </div>
 
       {/* Tabs */}
-      <div className="glass-card overflow-hidden">
-        <div className="flex border-b border-neutral-200">
+      <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+        <div className="flex border-b border-gray-200">
           <button
             onClick={() => setActiveTab('costCenter')}
             className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
@@ -286,7 +286,7 @@ function CostCenterView({
     <div className="overflow-x-auto -mx-4 sm:-mx-6">
       <table className="w-full min-w-[600px] text-sm">
         <thead>
-          <tr className="border-b border-neutral-200">
+          <tr className="border-b border-gray-200">
             <th className="px-4 py-3 text-left font-semibold text-japhub-gray-medium">Mês</th>
             <th className="px-4 py-3 text-right font-semibold text-japhub-gray-medium">Orçado</th>
             <th className="px-4 py-3 text-right font-semibold text-japhub-gray-medium">Realizado</th>
@@ -320,7 +320,7 @@ function CostCenterView({
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2 justify-end">
-                    <div className="w-20 h-2 rounded-full bg-neutral-200 overflow-hidden">
+                    <div className="w-20 h-2 rounded-full bg-gray-200 overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all ${getProgressColor(mt.budgeted, mt.actual)}`}
                         style={{ width: `${barWidth}%` }}
@@ -349,7 +349,7 @@ function CostCenterView({
             </td>
             <td className="px-4 py-3">
               <div className="flex items-center gap-2 justify-end">
-                <div className="w-20 h-2 rounded-full bg-neutral-200 overflow-hidden">
+                <div className="w-20 h-2 rounded-full bg-gray-200 overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all ${getProgressColor(grandTotal.budgeted, grandTotal.actual)}`}
                     style={{
@@ -400,7 +400,7 @@ function ItemView({
           placeholder="Buscar item..."
           value={searchTerm}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="w-full rounded-lg border border-neutral-200 bg-white py-2 pl-9 pr-3 text-sm text-japhub-black placeholder:text-neutral-400 focus:border-info-400 focus:outline-none focus:ring-1 focus:ring-info-400"
+          className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-japhub-black placeholder:text-neutral-400 focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
         />
       </div>
 
@@ -412,7 +412,7 @@ function ItemView({
         <div className="overflow-x-auto -mx-4 sm:-mx-6">
           <table className="w-full min-w-[900px] text-sm">
             <thead>
-              <tr className="border-b border-neutral-200">
+              <tr className="border-b border-gray-200">
                 <th className="px-3 py-3 text-left font-semibold text-japhub-gray-medium sticky left-0 bg-white z-10 min-w-[200px]">
                   Item
                 </th>
@@ -472,7 +472,7 @@ function ItemView({
           {/* Legend */}
           <div className="flex flex-wrap items-center gap-4 px-4 pt-4 text-xs text-japhub-gray-medium">
             <span className="flex items-center gap-1.5">
-              <span className="inline-block w-2.5 h-2.5 rounded-full bg-neutral-300"></span>
+              <span className="inline-block w-2.5 h-2.5 rounded-full bg-gray-300"></span>
               Orçado
             </span>
             <span className="flex items-center gap-1.5">
@@ -579,7 +579,7 @@ function ItemRow({
                   {item.totalBudgeted > 0 ? `${pct.toFixed(1)}%` : '—'}
                 </span>
               </div>
-              <div className="w-full h-1.5 rounded-full bg-neutral-200 overflow-hidden">
+              <div className="w-full h-1.5 rounded-full bg-gray-200 overflow-hidden">
                 <div
                   className={`h-full rounded-full ${getProgressColor(item.totalBudgeted, item.totalActual)}`}
                   style={{ width: `${Math.min(pct, 100)}%` }}
@@ -696,10 +696,10 @@ function DrillDownModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-3xl max-h-[80vh] flex flex-col bg-white rounded-xl shadow-2xl overflow-hidden">
+      <div className="fixed inset-0 bg-black/50" onClick={onClose} aria-hidden />
+      <div className="relative z-10 w-full max-w-3xl max-h-[80vh] flex flex-col bg-white rounded-xl border border-gray-200 shadow-lg overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
           <div>
             <h3 className="text-lg font-semibold text-japhub-black">Solicitações — Realizado</h3>
             <p className="text-sm text-japhub-gray-medium mt-0.5">{title}</p>
@@ -716,7 +716,7 @@ function DrillDownModal({
         <div className="flex-1 overflow-y-auto p-6">
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-6 w-6 text-info-500 animate-spin" />
+              <Loader2 className="h-6 w-6 text-japhub-gray-dark animate-spin" />
               <span className="ml-2 text-sm text-japhub-gray-medium">Carregando...</span>
             </div>
           ) : requests.length === 0 ? (
@@ -737,7 +737,7 @@ function DrillDownModal({
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-neutral-200">
+                    <tr className="border-b border-gray-200">
                       <th className="px-4 py-2.5 text-left font-semibold text-japhub-gray-medium">Status</th>
                       <th className="px-4 py-2.5 text-left font-semibold text-japhub-gray-medium">Fornecedor</th>
                       <th className="px-4 py-2.5 text-left font-semibold text-japhub-gray-medium">Item</th>

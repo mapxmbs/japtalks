@@ -83,12 +83,7 @@ export const DepartmentsPage = () => {
         {Array.from({ length: 3 }).map((_, index) => (
           <div
             key={index}
-            className="glass-card animate-pulse bg-white/60 p-6"
-            style={{
-              backgroundImage:
-                'linear-gradient(110deg, rgba(255,255,255,0) 0%, rgba(242, 238, 233, 0.7) 40%, rgba(255,255,255,0) 60%)',
-              backgroundSize: '200% 100%',
-            }}
+            className="rounded-xl border border-gray-200 bg-japhub-gray-light animate-pulse p-6 h-32"
           />
         ))}
       </div>
@@ -98,7 +93,7 @@ export const DepartmentsPage = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <section className="glass-card p-6">
+      <section className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
         <div className="flex items-center justify-between">
           <div className="flex-1 min-w-0">
             <h2 className="font-sans text-2xl font-semibold text-japhub-black">JAPBudget</h2>
@@ -170,11 +165,11 @@ export const DepartmentsPage = () => {
 
               return (
                 <Link key={department.id} to={`/cost-centers/departments/${department.id}`}>
-                  <div className="glass-card p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl cursor-pointer h-full flex flex-col">
+                  <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md cursor-pointer h-full flex flex-col">
                     {/* Header do Card */}
                     <div className="flex items-start gap-4 mb-4">
                       <div className={`rounded-xl p-3 text-white flex-shrink-0 ${
-                        hasAlert ? 'bg-danger-500' : 'bg-info-500'
+                        hasAlert ? 'bg-error-600' : 'bg-japhub-gray-dark'
                       }`}>
                         <Building2 className="h-6 w-6" />
                       </div>
@@ -197,7 +192,7 @@ export const DepartmentsPage = () => {
 
                     {/* Informações do Gestor */}
                     {department.manager && (
-                      <div className="mb-4 flex items-center gap-2 text-sm text-japhub-gray-medium pb-4 border-b border-neutral-200">
+                      <div className="mb-4 flex items-center gap-2 text-sm text-japhub-gray-medium pb-4 border-b border-gray-200">
                         <span className="text-xs font-medium text-japhub-gray-medium">Gestor:</span>
                         <span className="truncate" title={department.manager.name}>{department.manager.name}</span>
                       </div>
@@ -213,7 +208,7 @@ export const DepartmentsPage = () => {
                         <span className="text-sm text-japhub-gray-medium">Gasto</span>
                         <span className="font-semibold text-japhub-black">{formatCurrencyBRL(totalSpent)}</span>
                       </div>
-                      <div className="flex items-center justify-between pt-2 border-t border-neutral-200">
+                      <div className="flex items-center justify-between pt-2 border-t border-gray-200">
                         <span className="text-sm font-medium text-japhub-gray-medium">Disponível</span>
                         <span
                           className={`text-lg font-bold ${
@@ -231,7 +226,7 @@ export const DepartmentsPage = () => {
                             <span className="text-japhub-gray-medium">Uso do orçamento</span>
                             <span className="font-semibold text-japhub-black">{usagePercent.toFixed(1)}%</span>
                           </div>
-                          <div className="h-2 overflow-hidden rounded-full bg-neutral-200">
+                          <div className="h-2 overflow-hidden rounded-full bg-gray-200">
                             <div
                               className={`h-full transition-all ${
                                 hasAlert
@@ -250,7 +245,7 @@ export const DepartmentsPage = () => {
                     </div>
 
                     {/* Footer */}
-                    <div className="flex items-center justify-between pt-4 border-t border-neutral-200 text-sm">
+                    <div className="flex items-center justify-between pt-4 border-t border-gray-200 text-sm">
                       <span className="text-japhub-gray-medium">
                         {department.costCenters?.length ?? 0} centro{(department.costCenters?.length ?? 0) !== 1 ? 's' : ''} de custo
                       </span>

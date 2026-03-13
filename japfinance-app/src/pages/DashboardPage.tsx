@@ -775,7 +775,7 @@ export const DashboardPage = () => {
           {isLoadingRequests ? (
             <div className="space-y-4">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="glass-card animate-pulse bg-white/60 p-6 h-24 rounded-2xl" />
+                <div key={i} className="rounded-xl border border-gray-200 bg-japhub-gray-light animate-pulse p-6 h-24" />
               ))}
             </div>
           ) : myRequests.length === 0 ? (
@@ -797,7 +797,7 @@ export const DashboardPage = () => {
                 <Link
                   key={request.id}
                   to={`/jappay/requests`}
-                  className="glass-card block p-6 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-info-400 rounded-2xl"
+                  className="rounded-xl border border-gray-200 bg-white shadow-sm block p-6 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:ring-offset-2 rounded-xl"
                   aria-label={`Ver solicitação ${displayTitle} de ${formatCurrencyBRL(request.amount || 0)}`}
                 >
                   <div className="flex items-center justify-between">
@@ -1141,7 +1141,7 @@ export const DashboardPage = () => {
 
           {/* Top Departamentos por Utilização */}
           {budgetMetrics?.topCostCenters && budgetMetrics.topCostCenters.length > 0 && (
-            <div className="glass-card p-6">
+            <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
               <h3 className="mb-4 text-lg font-semibold text-japhub-black">Top Departamentos por Utilização</h3>
               <div className="space-y-3">
                 {budgetMetrics.topCostCenters.slice(0, 10).map((cc, index) => (
@@ -1150,7 +1150,7 @@ export const DashboardPage = () => {
                     className="flex items-center justify-between p-3 border border-neutral-200 rounded-lg hover:border-info-300 transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-info-100 text-info-700 font-bold text-xs">
+                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-japhub-gray-light text-japhub-gray-dark font-bold text-xs border border-gray-200">
                         {index + 1}
                       </div>
                       <div>
@@ -1237,10 +1237,10 @@ export const DashboardPage = () => {
           <div className="grid gap-6 lg:grid-cols-2">
             {/* Compliance Pendente */}
             {hasApprovePermission && (
-              <div className="glass-card p-6">
+              <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-3">
-                    <div className="rounded-xl bg-info-500 p-2 text-white">
+                    <div className="rounded-xl bg-japhub-gray-dark p-2 text-white">
                       <ShieldCheck className="h-5 w-5" />
                     </div>
                     <div>
@@ -1249,7 +1249,7 @@ export const DashboardPage = () => {
                     </div>
                   </div>
                   {compliancePendingRequests.length > 0 && (
-                    <span className="rounded-full bg-info-500 text-white text-xs font-semibold px-3 py-1">
+                    <span className="rounded-full bg-japhub-gray-dark text-white text-xs font-semibold px-3 py-1">
                       {compliancePendingRequests.length}
                       </span>
                   )}
@@ -1318,7 +1318,7 @@ export const DashboardPage = () => {
 
             {/* Pagamentos Pendentes */}
             {hasExecutePermission && (
-              <div className="glass-card p-6">
+              <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-3">
                     <div className="rounded-xl bg-success-500 p-2 text-white">
@@ -1330,7 +1330,7 @@ export const DashboardPage = () => {
                     </div>
                   </div>
                   {paymentPendingRequests.length > 0 && (
-                    <span className="rounded-full bg-success-500 text-white text-xs font-semibold px-3 py-1">
+                    <span className="rounded-full bg-success-600 text-white text-xs font-semibold px-3 py-1">
                       {paymentPendingRequests.length}
                       </span>
                   )}
@@ -1412,7 +1412,7 @@ export const DashboardPage = () => {
             </p>
           </div>
           
-          <div className="glass-card p-6">
+          <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
             <div className="space-y-4">
               {topSuppliers.slice(0, 10).map((supplier, index) => (
                 <div
@@ -1420,7 +1420,7 @@ export const DashboardPage = () => {
                   className="flex items-center justify-between p-4 border border-neutral-200 rounded-lg hover:border-info-300 transition-colors"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="flex items-center justify-center w-10 h-10 rounded-full bg-info-100 text-info-700 font-bold text-sm">
+                    <div className="flex items-center justify-center w-10 h-10 rounded-full bg-japhub-gray-light text-japhub-gray-dark font-bold text-sm border border-gray-200">
                       {index + 1}
                     </div>
                     <div>
@@ -1469,7 +1469,7 @@ export const DashboardPage = () => {
             <div className="grid gap-4 sm:gap-6 grid-cols-1 lg:grid-cols-2">
             {/* Gráfico de Status */}
             {statusChartData.length > 0 && (
-              <div className="glass-card p-6">
+              <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
                 <div className="flex items-center gap-2 mb-6">
                   <PieChart className="h-5 w-5 text-japhub-gray-medium" />
                   <h3 className="font-semibold text-lg text-japhub-black">Distribuição por Status</h3>
@@ -1533,7 +1533,7 @@ export const DashboardPage = () => {
 
             {/* Gráfico de Tipo */}
             {typeChartData.length > 0 && (
-              <div className="glass-card p-6">
+              <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
                 <div className="flex items-center gap-2 mb-6">
                   <BarChart3 className="h-5 w-5 text-japhub-gray-medium" />
                   <h3 className="font-semibold text-lg text-japhub-black">Distribuição por Tipo</h3>
@@ -1576,7 +1576,7 @@ export const DashboardPage = () => {
 
             {/* Gráfico de Métodos de Pagamento */}
             {paymentMethodChartData.length > 0 && (
-              <div className="glass-card p-6">
+              <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
                 <div className="flex items-center gap-2 mb-6">
                   <CreditCard className="h-5 w-5 text-japhub-gray-medium" />
                   <h3 className="font-semibold text-lg text-japhub-black">Distribuição por Método de Pagamento</h3>
@@ -1668,7 +1668,7 @@ export const DashboardPage = () => {
           {canCreateRequests() && (
             <Link 
               to="/jappay/requests"
-              className="glass-card p-6 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-info-400 rounded-2xl"
+              className="rounded-xl border border-gray-200 bg-white shadow-sm p-6 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:ring-offset-2 rounded-xl"
               aria-label="Criar nova solicitação"
             >
               <PlusCircle className="mx-auto h-8 w-8 text-japhub-gray-medium mb-3" aria-hidden="true" />
@@ -1678,7 +1678,7 @@ export const DashboardPage = () => {
           {canViewAll && (
             <Link 
               to="/jappay/requests"
-              className="glass-card p-6 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-info-400 rounded-2xl"
+              className="rounded-xl border border-gray-200 bg-white shadow-sm p-6 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:ring-offset-2 rounded-xl"
               aria-label="Ver todas as solicitações"
             >
               <FileText className="mx-auto h-8 w-8 text-japhub-gray-medium mb-3" aria-hidden="true" />
@@ -1688,7 +1688,7 @@ export const DashboardPage = () => {
           {hasApprovePermission && (
             <Link 
               to="/jappay/compliance"
-              className="glass-card p-6 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-info-400 rounded-2xl"
+              className="rounded-xl border border-gray-200 bg-white shadow-sm p-6 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:ring-offset-2 rounded-xl"
               aria-label="Ver solicitações pendentes de compliance"
             >
               <ShieldCheck className="mx-auto h-8 w-8 text-japhub-gray-medium mb-3" aria-hidden="true" />
@@ -1698,7 +1698,7 @@ export const DashboardPage = () => {
           {hasExecutePermission && (
             <Link 
               to="/jappay/scheduling"
-              className="glass-card p-6 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-info-400 rounded-2xl"
+              className="rounded-xl border border-gray-200 bg-white shadow-sm p-6 text-center hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:ring-offset-2 rounded-xl"
               aria-label="Ver solicitações pendentes de programação"
             >
               <CreditCard className="mx-auto h-8 w-8 text-japhub-gray-medium mb-3" aria-hidden="true" />

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { FinanceLayout } from './components/layout/FinanceLayout';
 import { DashboardPage } from './pages/DashboardPage';
-import { ModuleSelectorPage } from './pages/ModuleSelectorPage';
+import { HomeDashboardPage } from './pages/HomeDashboardPage';
 import { PaymentRequestsPage } from './modules/jappay/pages/PaymentRequestsPage';
 import { PaymentRequestsTablePage } from './modules/jappay/pages/PaymentRequestsTablePage';
 import { ComplianceReviewPage } from './modules/jappay/pages/ComplianceReviewPage';
@@ -57,20 +57,13 @@ const App = () => {
             }
           />
           
-          {/* Rota de seleção de módulos - sem sidebar */}
-          {/* Não usar requireAccess aqui para evitar loop de redirecionamento */}
-          {/* A ModuleSelectorPage já trata usuários sem acesso */}
-          <Route
-            path="/modules"
-            element={<ModuleSelectorPage />}
-          />
-          
-          {/* Demais rotas com FinanceLayout */}
+          {/* Todas as rotas com FinanceLayout (sidebar + header + footer padrão) */}
           <Route
             path="*"
             element={
               <FinanceLayout user={user}>
                 <Routes>
+                  <Route path="/modules" element={<HomeDashboardPage />} />
                   <Route 
                     path="/" 
                     element={

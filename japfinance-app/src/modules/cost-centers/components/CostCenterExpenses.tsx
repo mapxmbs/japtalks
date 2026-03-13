@@ -134,12 +134,12 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
 
   if (isLoading && !data) {
     return (
-      <div className="glass-card p-6">
+      <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
         <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-neutral-200 rounded w-1/4"></div>
+          <div className="h-8 bg-gray-200 rounded w-1/4"></div>
           <div className="grid gap-4 md:grid-cols-3">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-24 bg-neutral-200 rounded"></div>
+              <div key={i} className="h-24 bg-gray-200 rounded"></div>
             ))}
           </div>
         </div>
@@ -159,12 +159,12 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
         </div>
         <button
           onClick={() => setShowFilters(!showFilters)}
-          className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm font-medium text-japhub-black transition-colors hover:bg-japhub-gray-light flex-shrink-0"
+          className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-japhub-black transition-colors hover:bg-japhub-gray-light flex-shrink-0"
         >
           <Filter className="h-4 w-4" />
           Filtros
           {hasActiveFilters && (
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-info-500 text-xs font-semibold text-white">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-japhub-gray-dark text-xs font-semibold text-white">
               {[itemId, category, supplierName, dueStart, selectedStatuses.length > 0].filter(Boolean).length}
             </span>
           )}
@@ -173,7 +173,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
 
       {/* Filtros */}
       {showFilters && (
-        <div className="glass-card p-6">
+        <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {/* Item */}
             <div>
@@ -184,7 +184,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                   setItemId(e.target.value);
                   setPage(1);
                 }}
-                className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
               >
                 <option value="">Todos os itens</option>
                 {expenseItems.map((item) => (
@@ -204,7 +204,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                   setCategory(e.target.value);
                   setPage(1);
                 }}
-                className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
               >
                 <option value="">Todas as categorias</option>
                 {uniqueCategories.map((cat: string) => (
@@ -226,7 +226,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                   setPage(1);
                 }}
                 placeholder="Buscar fornecedor..."
-                className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
               />
             </div>
 
@@ -241,7 +241,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                     setDueStart(e.target.value);
                     setPage(1);
                   }}
-                  className="flex-1 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="flex-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                 />
                 <input
                   type="date"
@@ -250,7 +250,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                     setDueEnd(e.target.value);
                     setPage(1);
                   }}
-                  className="flex-1 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="flex-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                 />
               </div>
             </div>
@@ -272,7 +272,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
 
       {/* Pipeline por Status - Visão Gerencial */}
       {data?.summaryByStatus && data.summaryByStatus.length > 0 && (
-        <div className="glass-card p-6">
+        <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
           <h4 className="mb-4 font-sans text-lg font-semibold text-japhub-black">Pipeline por Status</h4>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {data.summaryByStatus.map((statusItem: any) => {
@@ -284,7 +284,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                   className={`text-left rounded-lg border-2 p-4 transition-all hover:shadow-md ${
                     isSelected
                       ? 'border-info-500 bg-info-50'
-                      : 'border-neutral-200 bg-white hover:border-info-300'
+                      : 'border-gray-200 bg-white hover:border-info-300'
                   }`}
                   title={`Clique para ${isSelected ? 'remover' : 'adicionar'} filtro`}
                 >
@@ -315,7 +315,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
             })}
           </div>
           {selectedStatuses.length > 0 && (
-            <div className="mt-4 pt-4 border-t border-neutral-200 flex items-center justify-between">
+            <div className="mt-4 pt-4 border-t border-gray-200 flex items-center justify-between">
               <span className="text-sm text-japhub-gray-medium">
                 Filtrando por {selectedStatuses.length} status selecionado{selectedStatuses.length > 1 ? 's' : ''}
               </span>
@@ -373,8 +373,8 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
           )}
         </div>
         
-        <div className="glass-card overflow-hidden">
-          <div className="p-6 border-b border-neutral-200">
+        <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+          <div className="p-6 border-b border-gray-200">
             <h5 className="font-semibold text-japhub-black">Todas as Solicitações</h5>
           </div>
 
@@ -390,7 +390,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
           <>
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="border-y border-neutral-200 bg-japhub-gray-light/50">
+                <thead className="border-y border-gray-200 bg-japhub-gray-light/50">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-japhub-gray-medium">
                       Status
@@ -412,7 +412,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-200 bg-white">
+                <tbody className="divide-y divide-gray-200 bg-white">
                   {data.data.map((request: any) => (
                     <tr key={request.id} className="transition-colors hover:bg-japhub-gray-light/30">
                       <td className="whitespace-nowrap px-6 py-4 text-sm">
@@ -457,7 +457,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
 
             {/* Paginação */}
             {data.pagination && data.pagination.pages > 1 && (
-              <div className="flex items-center justify-between border-t border-neutral-200 bg-white px-6 py-4">
+              <div className="flex items-center justify-between border-t border-gray-200 bg-white px-6 py-4">
                 <div className="text-sm text-japhub-gray-medium">
                   Página {data.pagination.page} de {data.pagination.pages} ({data.pagination.total} total)
                 </div>
@@ -465,14 +465,14 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                   <button
                     onClick={() => setPage(page - 1)}
                     disabled={page === 1}
-                    className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm font-medium text-japhub-black transition-colors hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-japhub-black transition-colors hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Anterior
                   </button>
                   <button
                     onClick={() => setPage(page + 1)}
                     disabled={page >= data.pagination.pages}
-                    className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm font-medium text-japhub-black transition-colors hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-japhub-black transition-colors hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Próxima
                   </button>
@@ -489,7 +489,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
         <h4 className="mb-4 font-sans text-lg font-semibold text-japhub-black">Rankings de Gastos</h4>
         <div className="grid gap-6 md:grid-cols-3">
           {/* Top Itens */}
-          <div className="glass-card p-6">
+          <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
             <div className="mb-4 flex items-center gap-2">
               <Package className="h-5 w-5 text-success-600 flex-shrink-0" />
               <h5 className="font-semibold text-japhub-black">Top 10 Itens</h5>
@@ -515,7 +515,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
           </div>
 
           {/* Top Categorias */}
-          <div className="glass-card p-6">
+          <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
             <div className="mb-4 flex items-center gap-2">
               <Tag className="h-5 w-5 text-warning-600 flex-shrink-0" />
               <h5 className="font-semibold text-japhub-black">Top 10 Categorias</h5>
@@ -541,7 +541,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
           </div>
 
           {/* Top Fornecedores */}
-          <div className="glass-card p-6">
+          <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
             <div className="mb-4 flex items-center gap-2">
               <Building className="h-5 w-5 text-info-600 flex-shrink-0" />
               <h5 className="font-semibold text-japhub-black">Top 10 Fornecedores</h5>

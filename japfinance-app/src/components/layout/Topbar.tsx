@@ -1,10 +1,11 @@
 import { ReactNode, useEffect, useState, useRef, useCallback, useMemo, memo } from 'react';
-import { BellRing, LogOut, CalendarDays } from 'lucide-react';
+import { BellRing, LogOut } from 'lucide-react';
 import { clearAuth, redirectTo } from '@japhub/shared';
 import toast from 'react-hot-toast';
 import { Button } from '../ui/Button';
 import { NotificationCard } from './NotificationCard';
 import { useNotifications } from '../../hooks/useNotifications';
+import { icons } from '../../config/icons';
 
 interface TopbarProps {
   user?: {
@@ -30,28 +31,14 @@ export const Topbar = memo<TopbarProps>(({
   notificationCount: propNotificationCount,
   onNotificationClick
 }: TopbarProps) => {
-  const [today, setToday] = useState<string>('');
   const [avatarError, setAvatarError] = useState(false);
   const [isNotificationCardOpen, setIsNotificationCardOpen] = useState(false);
   const notificationButtonRef = useRef<HTMLButtonElement>(null);
   
-  // Usar o hook apenas uma vez no Topbar e passar os dados para NotificationCard
-  // Topbar precisa carregar imediatamente para mostrar o contador
-  const notificationsData = useNotifications(true); // true = carregar imediatamente
+  const notificationsData = useNotifications(true);
   const { unreadCount, notifications, isLoading, markAsRead, markAllAsRead, deleteNotification } = notificationsData;
-  
-  // Usar contador do hook se disponível, senão usar prop
   const notificationCount = unreadCount ?? propNotificationCount ?? 0;
-  
-
-  useEffect(() => {
-    const formatter = new Intl.DateTimeFormat('pt-BR', {
-      weekday: 'long',
-      day: '2-digit',
-      month: 'long',
-    });
-    setToday(formatter.format(new Date()));
-  }, []);
+  const firstName = user?.name?.trim().split(/\s+/)[0] || 'Usuário';
 
   // Atualizar título da aba com contador de notificações
   useEffect(() => {
@@ -104,7 +91,7 @@ export const Topbar = memo<TopbarProps>(({
   const handleLogout = async () => {
     await clearAuth();
     toast.success('Sessão encerrada');
-    redirectTo.login();
+    redirectTo.apps('japfinance');
   };
 
   const getInitials = (name?: string) => {
@@ -117,23 +104,22 @@ export const Topbar = memo<TopbarProps>(({
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 backdrop-blur-md shadow-sm transition-shadow duration-300">
+    <header className="sticky top-0 z-30 border-b border-gray-200 bg-japhub-gray-light transition-shadow duration-300">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 px-4 sm:px-6 md:px-8 lg:px-10 py-3 sm:py-4 md:py-5">
-        {/* Left Section - Data e Título */}
-        <div className="space-y-1.5 sm:space-y-2 min-w-0 flex-1">
-          <div className="flex items-center gap-2 sm:gap-3">
-            <span className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-neutral-200 bg-white px-2.5 sm:px-3 py-1 text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-japhub-gray-dark shadow-sm">
-              <CalendarDays className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-info-600 flex-shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">{today}</span>
-              <span className="sm:hidden">{new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</span>
-            </span>
-          </div>
-          <div className="space-y-0.5">
-            <h2 className="font-sans text-xl sm:text-2xl md:text-3xl font-semibold text-japhub-black truncate leading-tight">
-              {title}
-            </h2>
+        {/* Header padrão (como JAPForm): Círculo Japurabilidade + Olá, [nome] + descrição */}
+        <div className="flex items-center gap-4 min-w-0 flex-1">
+          <img
+            src={icons.circuloJapurabilidade}
+            alt=""
+            className="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 object-contain"
+            aria-hidden
+          />
+          <div className="min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-japhub-black truncate">
+              Olá, {firstName}
+            </h1>
             {subtitle && (
-              <p className="text-xs sm:text-sm text-japhub-gray-medium line-clamp-2 max-w-2xl">
+              <p className="text-base text-japhub-gray-medium mt-0.5 line-clamp-2 max-w-2xl">
                 {subtitle}
               </p>
             )}
@@ -145,7 +131,7 @@ export const Topbar = memo<TopbarProps>(({
           {actions && (
             <>
               <div className="flex items-center gap-2">{actions}</div>
-              <div className="hidden sm:block h-8 w-px bg-gradient-to-b from-transparent via-neutral-200 to-transparent" />
+              <div className="hidden sm:block h-8 w-px bg-gradient-to-b from-transparent via-gray-200 to-transparent" />
             </>
           )}
 
@@ -154,7 +140,7 @@ export const Topbar = memo<TopbarProps>(({
             ref={notificationButtonRef}
             type="button"
             className={`
-              relative rounded-full border border-neutral-200 bg-white p-2 sm:p-2.5 text-japhub-gray-dark shadow-sm transition-all duration-200 
+              relative rounded-full border border-gray-200 bg-white p-2 sm:p-2.5 text-japhub-gray-dark shadow-sm transition-all duration-200 
               hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-black hover:shadow-md 
               active:scale-95 focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2
               ${isNotificationCardOpen ? 'border-japhub-gray-medium bg-japhub-gray-light shadow-md' : ''}
@@ -190,10 +176,10 @@ export const Topbar = memo<TopbarProps>(({
             deleteNotification={deleteNotification}
           />
 
-          <div className="hidden sm:block h-8 w-px bg-gradient-to-b from-transparent via-neutral-200 to-transparent" />
+          <div className="hidden sm:block h-8 w-px bg-gradient-to-b from-transparent via-gray-200 to-transparent" />
 
           {/* Perfil do Usuário */}
-          <div className="flex items-center gap-2 sm:gap-3 rounded-full border border-neutral-200 bg-white px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 shadow-sm">
+          <div className="flex items-center gap-2 sm:gap-3 rounded-full border border-gray-200 bg-white px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 shadow-sm">
             {/* Avatar do Usuário - Prioriza foto do Google (picture), depois avatar, fallback para iniciais */}
             <div 
               className="flex h-8 w-8 sm:h-9 sm:w-9 md:h-10 md:w-10 items-center justify-center rounded-full bg-japhub-gray-dark font-semibold uppercase text-white text-xs sm:text-sm flex-shrink-0 ring-2 ring-white shadow-sm overflow-hidden"

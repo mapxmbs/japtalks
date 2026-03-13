@@ -98,16 +98,16 @@ const PaymentRequestCardComponent = ({
 
   // Determinar classes CSS baseadas no estado - Design minimalista moderno
   const cardClasses = isDraft
-    ? 'border-l-4 border-l-neutral-400 bg-neutral-50/50 shadow-sm border-dashed'
+    ? 'border-l-4 border-l-neutral-400 bg-japhub-gray-light/50 border-dashed'
     : state.isCritical
-    ? 'border-l-4 border-l-warning-500 bg-white shadow-sm'
+    ? 'border-l-4 border-l-warning-500 bg-white'
     : state.isRejected
-    ? 'border-l-4 border-l-error-500 bg-white shadow-sm'
-    : 'bg-white shadow-sm';
+    ? 'border-l-4 border-l-error-500 bg-white'
+    : 'bg-white';
 
   return (
     <article
-      className={`rounded-lg border border-neutral-200 p-4 transition-all duration-200 ${cardClasses} hover:shadow-sm hover:border-neutral-300`}
+      className={`rounded-xl border border-gray-200 p-4 sm:p-5 transition-all duration-200 shadow-sm ${cardClasses} hover:shadow-md hover:border-gray-300`}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       role="article"

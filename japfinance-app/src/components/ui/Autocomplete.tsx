@@ -145,7 +145,7 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
           placeholder={placeholder}
           disabled={disabled}
           required={required}
-          className={`w-full pl-10 pr-10 py-2 border border-neutral-200 bg-white rounded-xl text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200 ${
+          className={`w-full pl-10 pr-10 py-2 border border-neutral-200 bg-white rounded-xl text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 ${
             disabled ? 'bg-gray-50 cursor-not-allowed' : ''
           }`}
         />

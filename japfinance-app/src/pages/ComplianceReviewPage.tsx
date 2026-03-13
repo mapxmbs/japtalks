@@ -104,25 +104,28 @@ export const ComplianceReviewPage = () => {
   }, [requests]);
 
   return (
-    <div className="space-y-8">
-      <section className="grid gap-6 md:grid-cols-3">
+    <div className="space-y-6 md:space-y-8">
+      <section className="grid gap-4 sm:gap-6 grid-cols-1 md:grid-cols-3">
         <MetricCard
           title="Revisões pendentes"
           value={`${summary.pending}`}
           caption="Solicitações aguardando checklist de compliance."
-          icon={<ShieldCheck className="h-8 w-8" />}
+          icon={ShieldCheck}
+          variant="info"
         />
         <MetricCard
           title="Aguardando programação"
           value={`${summary.awaitingSchedule}`}
           caption="Solicitações aprovadas em compliance aguardando etapa de pagamento."
-          icon={<FileCheck2 className="h-8 w-8" />}
+          icon={FileCheck2}
+          variant="success"
         />
         <MetricCard
           title="Checklist crítico"
           value={`${requests.filter((item) => item.complianceReviews[0]?.status === 'REJECTED').length}`}
           caption="Solicitações com não conformidades ou pendências severas."
-          icon={<AlertTriangle className="h-8 w-8" />}
+          icon={AlertTriangle}
+          variant="danger"
         />
       </section>
 
@@ -137,7 +140,7 @@ export const ComplianceReviewPage = () => {
       }
     />
   ) : (
-    <div className="grid gap-6">
+    <div className="grid gap-4 sm:gap-6">
       {requests.map((request) => (
         <PaymentRequestCard
           key={request.id}
@@ -167,20 +170,20 @@ export const ComplianceReviewPage = () => {
       >
         {selectedRequest && (
           <form className="space-y-4">
-            <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-sm">
+            <div className="rounded-xl border border-gray-200 bg-japhub-gray-light p-4 text-sm">
               <p className="text-japhub-gray-medium">
                 CNPJ: <span className="font-semibold text-japhub-black">{selectedRequest.supplierCnpj ?? 'Não informado'}</span>
               </p>
-              <p className="text-japhub-gray-medium">
+              <p className="text-japhub-gray-medium mt-1">
                 Tipo de Despesa: <span className="font-semibold text-japhub-black">{selectedRequest.expenseType || selectedRequest.itemCategory || '—'}</span>
               </p>
             </div>
 
             <div className="grid gap-3 md:grid-cols-2">
-              <label className="flex flex-col gap-1 text-sm">
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-japhub-black">
                 Resultado
                 <select
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                   {...register('status')}
                 >
                   <option value="APPROVED">Aprovado</option>
@@ -188,7 +191,7 @@ export const ComplianceReviewPage = () => {
                   <option value="PENDING">Pendente</option>
                 </select>
               </label>
-              <div className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-japhub-gray-medium">
+              <div className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-japhub-gray-medium flex items-center">
                 {getComplianceStatusStyle(selectedStatus as PaymentComplianceStatus).label}
               </div>
             </div>
@@ -202,18 +205,18 @@ export const ComplianceReviewPage = () => {
                 { field: 'policyCompliant', label: 'Aderência às políticas internas' },
                 { field: 'bankDataVerified', label: 'Dados bancários conferidos' },
               ].map((item) => (
-                <label key={item.field} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" className="h-4 w-4 rounded border-japhub-gray-medium" {...register(item.field as keyof ComplianceReviewPayload)} />
+                <label key={item.field} className="flex items-center gap-2 text-sm text-japhub-black">
+                  <input type="checkbox" className="h-4 w-4 rounded border-gray-300 text-japhub-gray-dark focus:ring-2 focus:ring-japhub-gray-dark/20" {...register(item.field as keyof ComplianceReviewPayload)} />
                   {item.label}
                 </label>
               ))}
             </div>
 
-            <label className="flex flex-col gap-1 text-sm">
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-japhub-black">
               Observações
               <textarea
                 rows={4}
-                className="rounded-2xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 resize-none"
                 placeholder="Inclua orientações, pendências ou motivos da reprovação."
                 {...register('notes')}
               />

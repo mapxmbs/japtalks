@@ -38,7 +38,7 @@ const LayoutWithStaticFooter: React.FC<LayoutWithStaticFooterProps> = ({
   <div className="flex min-h-screen h-screen overflow-hidden bg-japhub-gray-light">
     <Sidebar isOpen={sidebarOpen} onToggle={setSidebarOpen} />
     <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
-      <main className="flex-1 overflow-auto bg-japhub-gray-light flex flex-col main-scroll-clean">
+      <main className="flex-1 overflow-x-hidden overflow-y-auto bg-japhub-gray-light flex flex-col main-scroll-clean">
         <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
         <div className="main-container pt-4 pb-6 lg:pt-5 lg:pb-8 px-6 lg:px-8 xl:px-10 flex-1">
           <Routes>

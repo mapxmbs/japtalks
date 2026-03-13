@@ -28,12 +28,45 @@ interface SingleModuleViewProps {
     description: string;
     hasAccess?: boolean;
   }>;
-  onNavigate?: () => void; // Callback para fechar sidebar mobile ao navegar
+  onNavigate?: () => void;
+  /** Quando true, exibe lista compacta para sidebar escura (sem header, estilo claro) */
+  darkMode?: boolean;
 }
 
-export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, routes, onNavigate }) => {
+export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, routes, onNavigate, darkMode }) => {
   const location = useLocation();
   const Icon = MODULE_ICONS[module.id] || Wallet;
+
+  if (darkMode) {
+    return (
+      <nav className="space-y-0.5" aria-label={`Navegação do módulo ${module.label}`}>
+        {routes.map((route) => {
+          const RouteIcon = ROUTE_ICONS[route.to] || FileText;
+          const isActive = location.pathname === route.to || (route.to !== `/${module.id}` && location.pathname.startsWith(route.to));
+          const hasAccess = route.hasAccess !== false;
+          if (!hasAccess) return null;
+          return (
+            <NavLink
+              key={route.to}
+              to={route.to}
+              onClick={onNavigate}
+              className={({ isActive: navIsActive }) => {
+                const active = navIsActive || isActive;
+                return clsx(
+                  'flex items-center gap-2 px-2 py-2 rounded-lg text-sm font-medium transition-colors',
+                  active ? 'bg-white/20 text-white' : 'text-white/85 hover:bg-white/10 hover:text-white'
+                );
+              }}
+              aria-current={location.pathname === route.to ? 'page' : undefined}
+            >
+              <RouteIcon className="w-4 h-4 flex-shrink-0" strokeWidth={2} />
+              <span className="truncate">{route.label}</span>
+            </NavLink>
+          );
+        })}
+      </nav>
+    );
+  }
 
   return (
     <nav className="flex-1 py-6 space-y-3" aria-label={`Navegação do módulo ${module.label}`}>

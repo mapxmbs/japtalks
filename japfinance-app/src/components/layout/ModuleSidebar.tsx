@@ -4,29 +4,45 @@ import { Menu, X } from 'lucide-react';
 import clsx from 'clsx';
 import { useModuleSidebar } from '../../hooks/useModuleSidebar';
 import { ModuleSidebarContent } from './ModuleSidebarContent';
+import { icons } from '../../config/icons';
 
-export const ModuleSidebar = () => {
+const SIDEBAR_COLLAPSED_KEY = 'japhub-japfinance-sidebar-collapsed';
+
+interface ModuleSidebarProps {
+  user: { id?: string; name?: string; email?: string; department?: string } | null;
+}
+
+export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
   const sidebarData = useModuleSidebar();
   const location = useLocation();
 
-  // Prevenir scroll do body quando sidebar mobile está aberta
-  // E fechar sidebar com tecla ESC
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(collapsed));
+    } catch {}
+  }, [collapsed]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--sidebar-width', collapsed ? '4.5rem' : '18rem');
+    return () => document.documentElement.style.removeProperty('--sidebar-width');
+  }, [collapsed]);
+
   useEffect(() => {
     if (isMobileOpen) {
-      // Prevenir scroll do body
       const originalOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
-
-      // Fechar com ESC
       const handleEscape = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          setIsMobileOpen(false);
-        }
+        if (e.key === 'Escape') setIsMobileOpen(false);
       };
-
       document.addEventListener('keydown', handleEscape);
-
       return () => {
         document.body.style.overflow = originalOverflow;
         document.removeEventListener('keydown', handleEscape);
@@ -34,70 +50,77 @@ export const ModuleSidebar = () => {
     }
   }, [isMobileOpen]);
 
-  // Fechar sidebar mobile automaticamente quando a rota mudar
   useEffect(() => {
-    if (isMobileOpen && window.innerWidth < 1024) {
-      setIsMobileOpen(false);
-    }
+    if (isMobileOpen && window.innerWidth < 1024) setIsMobileOpen(false);
   }, [location.pathname, isMobileOpen]);
 
   const handleCloseSidebar = useCallback(() => {
-    // Só fechar se estiver em mobile (lg breakpoint = 1024px)
-    if (window.innerWidth < 1024) {
-      setIsMobileOpen(false);
-    }
+    if (window.innerWidth < 1024) setIsMobileOpen(false);
   }, []);
+
+  const toggleCollapsed = () => setCollapsed((c) => !c);
 
   return (
     <>
-      {/* Mobile Menu Button */}
-      <button
-        onClick={() => setIsMobileOpen(!isMobileOpen)}
-        className="lg:hidden fixed top-4 left-4 z-50 p-2.5 rounded-lg bg-white border border-neutral-200 shadow-md hover:shadow-lg hover:bg-japhub-gray-light transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2 active:scale-95"
-        aria-label={isMobileOpen ? "Fechar menu" : "Abrir menu"}
-        aria-expanded={isMobileOpen}
-      >
-        {isMobileOpen ? (
-          <X className="h-5 w-5 text-japhub-black" aria-hidden="true" />
-        ) : (
-          <Menu className="h-5 w-5 text-japhub-black" aria-hidden="true" />
-        )}
-      </button>
+      <div className="lg:hidden fixed top-4 left-4 z-50">
+        <button
+          onClick={() => setIsMobileOpen(!isMobileOpen)}
+          className="p-3 rounded-xl bg-white border border-gray-200 shadow-sm hover:bg-japhub-gray-light transition-colors"
+          aria-label={isMobileOpen ? 'Fechar menu' : 'Abrir menu'}
+        >
+          <Menu className="w-5 h-5 text-japhub-gray-dark" />
+        </button>
+      </div>
 
-      {/* Mobile Overlay */}
+      <aside
+        className={clsx(
+          'fixed top-0 left-0 bottom-0 z-40 flex flex-col transform transition-[transform,width] duration-200 ease-out h-screen',
+          'lg:static lg:h-full',
+          isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+          collapsed ? 'lg:w-[4.5rem]' : 'lg:w-72',
+          'w-full max-w-[18rem]'
+        )}
+        aria-label="Navegação principal"
+      >
+        <div className="relative flex flex-col h-full min-h-0 w-full bg-japhub-gray-dark border-r border-white/5 flex-shrink-0 shadow-xl overflow-hidden">
+          {/* Textura de fundo — padrão JAPHub (igual JAPForm e sistema_admin) */}
+          <div
+            className="absolute inset-0 pointer-events-none z-0"
+            aria-hidden
+            style={{
+              backgroundImage: `url(${icons.circuloJapurabilidade})`,
+              backgroundRepeat: 'repeat',
+              backgroundSize: '420px',
+              opacity: 0.12,
+            }}
+          />
+          <div className="relative z-10 flex flex-col h-full min-h-0">
+          <ModuleSidebarContent
+            user={user}
+            collapsed={collapsed}
+            activeModule={sidebarData.activeModule}
+            currentModule={sidebarData.currentModule as any}
+            filteredModules={sidebarData.filteredModules}
+            filteredRoutes={sidebarData.filteredRoutes}
+            getFirstAvailableRoute={sidebarData.getFirstAvailableRoute}
+            getModuleRoutes={sidebarData.getModuleRoutes}
+            jappay={sidebarData.jappay}
+            japfinance={sidebarData.japfinance}
+            isLoading={sidebarData.isLoading}
+            onNavigate={handleCloseSidebar}
+            onToggleCollapsed={toggleCollapsed}
+          />
+          </div>
+        </div>
+      </aside>
+
       {isMobileOpen && (
         <div
-          className="lg:hidden fixed inset-0 bg-black/50 z-40 animate-fade-in"
+          className="fixed inset-0 z-30 bg-japhub-gray-dark/60 lg:hidden"
           onClick={() => setIsMobileOpen(false)}
           aria-hidden="true"
         />
       )}
-
-      {/* Sidebar */}
-      <aside
-        className={clsx(
-          'w-64 sm:w-72 lg:w-80 shrink-0 border-r border-neutral-200 bg-gradient-to-b from-white via-white to-japhub-gray-light/40',
-          'fixed lg:static inset-y-0 left-0 z-40',
-          'transform transition-transform duration-300 ease-in-out',
-          'shadow-lg lg:shadow-none',
-          isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
-        )}
-        aria-label="Navegação principal"
-      >
-        <ModuleSidebarContent
-          activeModule={sidebarData.activeModule}
-          currentModule={sidebarData.currentModule as any}
-          filteredModules={sidebarData.filteredModules}
-          filteredRoutes={sidebarData.filteredRoutes}
-          getFirstAvailableRoute={sidebarData.getFirstAvailableRoute}
-          getModuleRoutes={sidebarData.getModuleRoutes}
-          jappay={sidebarData.jappay}
-          japfinance={sidebarData.japfinance}
-          isLoading={sidebarData.isLoading}
-          onNavigate={handleCloseSidebar}
-        />
-      </aside>
     </>
   );
 };
-

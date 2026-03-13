@@ -420,7 +420,7 @@ export const ComplianceReviewPage = () => {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-4 rounded-lg border border-neutral-200 bg-white p-4">
+      <section className="space-y-4 rounded-xl border border-gray-200 bg-white shadow-sm p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-xl font-semibold text-japhub-black">Revisão de Compliance</h1>
@@ -561,7 +561,7 @@ export const ComplianceReviewPage = () => {
       >
         {selectedRequest && (
           <form className="space-y-4">
-            <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-sm">
+            <div className="rounded-xl border border-gray-200 bg-japhub-gray-light p-4 text-sm">
               <p className="text-japhub-gray-medium">
                 CNPJ: <span className="font-semibold text-japhub-black">{selectedRequest.supplierCnpj ?? 'Não informado'}</span>
               </p>
@@ -571,8 +571,8 @@ export const ComplianceReviewPage = () => {
             </div>
 
             {/* Seção de Data de Vencimento - Editável pelo analista de compliance */}
-            <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-4 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-blue-800">
+            <div className="rounded-xl border border-gray-200 bg-japhub-gray-light p-4 space-y-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-japhub-black">
                 <Calendar className="h-4 w-4" />
                 Data de Vencimento
               </div>
@@ -586,7 +586,7 @@ export const ComplianceReviewPage = () => {
                         type="date"
                         value={editedDueDate}
                         onChange={(e) => setEditedDueDate(e.target.value)}
-                        className="rounded-xl border border-blue-300 bg-white px-3 py-1.5 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200 flex-1"
+                        className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 flex-1"
                       />
                       <button
                         type="button"
@@ -634,7 +634,7 @@ export const ComplianceReviewPage = () => {
               {/* Datas de vencimento das parcelas */}
               {selectedRequest.installments && selectedRequest.installments.length > 1 && (
                 <div className="space-y-2">
-                  <p className="text-xs text-blue-600 font-medium">
+                  <p className="text-xs text-japhub-gray-dark font-medium">
                     Parcelas ({selectedRequest.installments.length})
                   </p>
                   {selectedRequest.installments.map((inst) => {
@@ -645,7 +645,7 @@ export const ComplianceReviewPage = () => {
                     const isPaid = !!inst.paidAt;
 
                     return (
-                      <div key={instKey} className={`flex items-center gap-2 rounded-lg border ${isPaid ? 'border-green-200 bg-green-50/50' : 'border-neutral-200 bg-white'} px-3 py-2`}>
+                      <div key={instKey} className={`flex items-center gap-2 rounded-lg border ${isPaid ? 'border-green-200 bg-green-50/50' : 'border-gray-200 bg-white'} px-3 py-2`}>
                         <span className="text-xs font-semibold text-neutral-500 min-w-[60px]">
                           {inst.installmentNumber}ª parcela
                         </span>
@@ -718,7 +718,7 @@ export const ComplianceReviewPage = () => {
               <label className="flex flex-col gap-1 text-sm">
                 Resultado
                 <select
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('status')}
                 >
                   <option value="APPROVED">Aprovado</option>
@@ -726,7 +726,7 @@ export const ComplianceReviewPage = () => {
                   <option value="PENDING">Pendente</option>
                 </select>
               </label>
-              <div className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-japhub-gray-medium">
+              <div className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-japhub-gray-medium">
                 {getComplianceStatusStyle(selectedStatus as PaymentComplianceStatus).label}
               </div>
             </div>
@@ -773,7 +773,7 @@ export const ComplianceReviewPage = () => {
               Observações
               <textarea
                 rows={4}
-                className="rounded-2xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-2xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                 placeholder="Inclua orientações, pendências ou motivos da reprovação."
                 {...register('notes')}
               />

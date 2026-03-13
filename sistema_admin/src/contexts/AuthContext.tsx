@@ -168,15 +168,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const logout = () => {
     clearAuth();
     setUser(null);
-    
+
     // Limpar timeout de sessão
     if (sessionTimeout) {
       clearTimeout(sessionTimeout);
       setSessionTimeout(null);
     }
-    
-    // Redirecionar para login único
-    redirectTo.login();
+
+    // Redirecionar para a home inicial (seletor de apps), não para a tela de login
+    redirectTo.apps('admin');
   };
 
   const value: AuthContextType = {

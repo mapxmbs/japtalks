@@ -13,8 +13,9 @@ import {
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { API_BASE_URL, getAuthHeaders } from '../utils/apiConfig';
-import { ModernLoading } from '../components/ui/ModernLoading';
+import { LoadingSpinner } from '@japhub/shared';
 import { ExpenseUnitModal } from '../components/expense-units/ExpenseUnitModal';
+import { icons } from '../config/icons';
 
 interface ExpenseUnit {
   id: string;
@@ -34,6 +35,7 @@ export const ExpenseUnits: React.FC = () => {
   const [selectedUnit, setSelectedUnit] = useState<ExpenseUnit | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [cardFilter, setCardFilter] = useState<'total' | 'active' | 'inactive'>('total');
 
   useEffect(() => {
     loadUnits();
@@ -150,230 +152,245 @@ export const ExpenseUnits: React.FC = () => {
   };
 
   const filteredUnits = units.filter((unit) => {
+    const matchesCard =
+      cardFilter === 'total' ||
+      (cardFilter === 'active' && unit.isActive) ||
+      (cardFilter === 'inactive' && !unit.isActive);
     const matchesSearch =
       unit.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (unit.code && unit.code.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (unit.description && unit.description.toLowerCase().includes(searchTerm.toLowerCase()));
-
     const matchesStatus =
       statusFilter === 'all' ||
       (statusFilter === 'active' && unit.isActive) ||
       (statusFilter === 'inactive' && !unit.isActive);
-
-    return matchesSearch && matchesStatus;
+    return matchesCard && matchesSearch && matchesStatus;
   });
 
+  const activeCount = units.filter((u) => u.isActive).length;
+  const inactiveCount = units.length - activeCount;
+
   if (isLoading) {
-    return <ModernLoading text="Carregando unidades de despesa..." />;
+    return (
+      <div className="min-h-full bg-japhub-gray-light flex flex-col items-center justify-center py-24">
+        <LoadingSpinner size="lg" color="gray" />
+        <p className="text-sm font-medium text-japhub-gray-dark mt-3">Carregando unidades de despesa...</p>
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Unidades de Despesa</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Gerencie as unidades Japurá para categorização de despesas
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-          >
-            <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-            Atualizar
-          </button>
-          <button
-            onClick={handleCreate}
-            className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 flex items-center gap-2"
-          >
-            <Plus className="h-4 w-4" />
-            Nova Unidade
-          </button>
-        </div>
-      </div>
-
-      {/* Filtros */}
-      <div className="bg-white rounded-lg shadow p-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Buscar por nome, código ou descrição..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            />
-          </div>
-          <div>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            >
-              <option value="all">Todas as unidades</option>
-              <option value="active">Ativas</option>
-              <option value="inactive">Inativas</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* Estatísticas */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Total</p>
-              <p className="text-2xl font-bold text-gray-900">{units.length}</p>
+    <div className="min-h-full bg-japhub-gray-light overflow-x-hidden">
+      <div className="max-w-7xl mx-auto w-full min-w-0">
+        <section className="mb-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div className="flex items-center gap-3">
+              <div className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden bg-japhub-gray-dark/10">
+                <img src={icons.aro2} alt="" className="w-6 h-6 object-contain" aria-hidden />
+              </div>
+              <div>
+                <h1 className="text-xl font-bold text-japhub-black">Unidades de Despesa</h1>
+                <p className="text-sm text-japhub-gray-medium mt-0.5">
+                  Gerencie as unidades Japurá para categorização de despesas
+                </p>
+              </div>
             </div>
-            <Building2 className="h-8 w-8 text-gray-400" />
-          </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Ativas</p>
-              <p className="text-2xl font-bold text-green-600">
-                {units.filter((u) => u.isActive).length}
-              </p>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-japhub-gray-dark shadow-sm hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              >
+                {isRefreshing ? <LoadingSpinner size="sm" color="gray" /> : <RefreshCw className="h-4 w-4" strokeWidth={2} />}
+                <span>Atualizar</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCreate}
+                className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              >
+                <Plus className="h-4 w-4" strokeWidth={2} />
+                <span>Nova Unidade</span>
+              </button>
             </div>
-            <CheckCircle className="h-8 w-8 text-green-400" />
           </div>
-        </div>
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Inativas</p>
-              <p className="text-2xl font-bold text-red-600">
-                {units.filter((u) => !u.isActive).length}
-              </p>
-            </div>
-            <XCircle className="h-8 w-8 text-red-400" />
-          </div>
-        </div>
-      </div>
+        </section>
 
-      {/* Lista de Unidades */}
-      {filteredUnits.length === 0 ? (
-        <div className="bg-white rounded-lg shadow p-12 text-center">
-          <Building2 className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
-            {searchTerm || statusFilter !== 'all'
-              ? 'Nenhuma unidade encontrada'
-              : 'Nenhuma unidade cadastrada'}
-          </h3>
-          <p className="text-sm text-gray-500 mb-4">
-            {searchTerm || statusFilter !== 'all'
-              ? 'Tente ajustar os filtros de busca'
-              : 'Comece criando sua primeira unidade de despesa'}
-          </p>
-          {!searchTerm && statusFilter === 'all' && (
+        <section className="mb-3">
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium mb-2">Resumo</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <button
-              onClick={handleCreate}
-              className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 inline-flex items-center gap-2"
+              type="button"
+              onClick={() => setCardFilter('total')}
+              className={`rounded-xl border p-4 shadow-sm transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 ${
+                cardFilter === 'total' ? 'border-japhub-gray-dark bg-japhub-gray-light/70 ring-1 ring-japhub-gray-dark/30' : 'border-gray-200 bg-white hover:shadow-md hover:border-japhub-gray-dark/30'
+              }`}
             >
-              <Plus className="h-4 w-4" />
-              Criar Unidade
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
+                  <Building2 className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Total</p>
+                  <p className="text-xl font-bold text-japhub-black tabular-nums">{units.length}</p>
+                </div>
+              </div>
             </button>
-          )}
-        </div>
-      ) : (
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Nome
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Código
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Descrição
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Ações
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {filteredUnits.map((unit) => (
-                  <tr key={unit.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900">{unit.name}</div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {unit.code ? (
-                        <div className="flex items-center gap-2">
-                          <Hash className="h-4 w-4 text-gray-400" />
-                          <span className="text-sm text-gray-900">{unit.code}</span>
-                        </div>
-                      ) : (
-                        <span className="text-sm text-gray-400">-</span>
-                      )}
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm text-gray-900">{unit.description || '-'}</div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {unit.isActive ? (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                          <CheckCircle className="h-3 w-3 mr-1" />
-                          Ativa
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                          <XCircle className="h-3 w-3 mr-1" />
-                          Inativa
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          onClick={() => handleEdit(unit)}
-                          className="text-primary-600 hover:text-primary-900 p-1 rounded hover:bg-primary-50"
-                          title="Editar"
-                        >
-                          <Edit className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(unit)}
-                          className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50"
-                          title="Excluir"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <button
+              type="button"
+              onClick={() => setCardFilter('active')}
+              className={`rounded-xl border p-4 shadow-sm transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 ${
+                cardFilter === 'active' ? 'border-success-500 bg-success-50 ring-1 ring-success-500/40' : 'border-gray-200 bg-white hover:shadow-md hover:border-success-300'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-success-100 flex items-center justify-center flex-shrink-0">
+                  <CheckCircle className="h-4 w-4 text-success-600" strokeWidth={2} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Ativas</p>
+                  <p className="text-xl font-bold text-japhub-black tabular-nums">{activeCount}</p>
+                </div>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCardFilter('inactive')}
+              className={`rounded-xl border p-4 shadow-sm transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 ${
+                cardFilter === 'inactive' ? 'border-error-500 bg-error-50 ring-1 ring-error-500/40' : 'border-gray-200 bg-white hover:shadow-md hover:border-error-300'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-error-100 flex items-center justify-center flex-shrink-0">
+                  <XCircle className="h-4 w-4 text-error-600" strokeWidth={2} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Inativas</p>
+                  <p className="text-xl font-bold text-japhub-black tabular-nums">{inactiveCount}</p>
+                </div>
+              </div>
+            </button>
           </div>
-        </div>
-      )}
+        </section>
 
-      {/* Modal */}
-      {isModalOpen && (
-        <ExpenseUnitModal
-          unit={selectedUnit}
-          onClose={() => {
-            setIsModalOpen(false);
-            setSelectedUnit(null);
-          }}
-          onSave={handleSave}
-        />
-      )}
+        <section className="mb-3">
+          <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+            <div className="flex flex-col lg:flex-row gap-2 lg:items-center">
+              <div className="relative flex-1 min-w-0">
+                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-japhub-gray-medium">
+                  <Search className="h-4 w-4" strokeWidth={2} />
+                </span>
+                <input
+                  type="text"
+                  placeholder="Buscar por nome, código ou descrição..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="input-with-icon-left w-full rounded-xl border border-gray-200 bg-white py-2 pr-3 text-sm text-japhub-black placeholder:text-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
+                />
+              </div>
+              <div className="flex flex-wrap gap-2 lg:flex-shrink-0">
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
+                >
+                  <option value="all">Todas as unidades</option>
+                  <option value="active">Ativas</option>
+                  <option value="inactive">Inativas</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {filteredUnits.length === 0 ? (
+          <section className="rounded-xl border border-gray-200 bg-white shadow-sm p-12 text-center">
+            <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center mx-auto mb-4">
+              <Building2 className="h-6 w-6 text-japhub-gray-dark" strokeWidth={2} />
+            </div>
+            <h3 className="text-base font-semibold text-japhub-black mb-2">
+              {searchTerm || statusFilter !== 'all' || cardFilter !== 'total' ? 'Nenhuma unidade encontrada' : 'Nenhuma unidade cadastrada'}
+            </h3>
+            <p className="text-sm text-japhub-gray-medium mb-4">
+              {searchTerm || statusFilter !== 'all' || cardFilter !== 'total' ? 'Tente ajustar os filtros de busca' : 'Comece criando sua primeira unidade de despesa'}
+            </p>
+            {!searchTerm && statusFilter === 'all' && cardFilter === 'total' && (
+              <button
+                type="button"
+                onClick={handleCreate}
+                className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              >
+                <Plus className="h-4 w-4" strokeWidth={2} />
+                Criar Unidade
+              </button>
+            )}
+          </section>
+        ) : (
+          <section className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden min-w-0">
+            <div className="overflow-hidden min-w-0 w-full">
+              <table className="w-full table-fixed divide-y divide-gray-200">
+                <thead className="bg-japhub-gray-light">
+                  <tr>
+                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Nome</th>
+                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Código</th>
+                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Descrição</th>
+                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Status</th>
+                    <th scope="col" className="px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Ações</th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {filteredUnits.map((unit) => (
+                    <tr key={unit.id} className="hover:bg-gray-50">
+                      <td className="px-3 py-2.5"><div className="text-sm font-medium text-japhub-black truncate">{unit.name}</div></td>
+                      <td className="px-3 py-2.5">
+                        {unit.code ? (
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Hash className="h-4 w-4 text-japhub-gray-medium flex-shrink-0" strokeWidth={2} />
+                            <span className="text-sm text-japhub-black truncate">{unit.code}</span>
+                          </div>
+                        ) : (
+                          <span className="text-sm text-japhub-gray-medium">-</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5"><div className="text-sm text-japhub-black truncate">{unit.description || '-'}</div></td>
+                      <td className="px-3 py-2.5">
+                        {unit.isActive ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-success-100 text-success-800">
+                            <CheckCircle className="h-3 w-3" strokeWidth={2} /> Ativa
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-error-100 text-error-800">
+                            <XCircle className="h-3 w-3" strokeWidth={2} /> Inativa
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <button type="button" onClick={() => handleEdit(unit)} className="p-2 rounded-xl text-japhub-gray-dark hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-inset" title="Editar">
+                            <Edit className="h-4 w-4" strokeWidth={2} />
+                          </button>
+                          <button type="button" onClick={() => handleDelete(unit)} className="p-2 rounded-xl text-error-600 hover:bg-error-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-error-500 focus-visible:ring-inset" title="Excluir">
+                            <Trash2 className="h-4 w-4" strokeWidth={2} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {isModalOpen && (
+          <ExpenseUnitModal
+            unit={selectedUnit}
+            onClose={() => { setIsModalOpen(false); setSelectedUnit(null); }}
+            onSave={handleSave}
+          />
+        )}
+      </div>
     </div>
   );
 };

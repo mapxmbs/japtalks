@@ -472,7 +472,7 @@ export const SubscriptionsPage = () => {
 
       {/* Lista Agrupada por Cartão */}
       {filteredAndSortedData.length === 0 ? (
-        <div className="glass-card p-12 text-center">
+        <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-8 sm:p-12 text-center">
           <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-neutral-100 mb-6">
             <Package className="h-10 w-10 text-japhub-gray-medium opacity-50" />
           </div>

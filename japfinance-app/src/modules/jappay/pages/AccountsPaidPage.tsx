@@ -654,7 +654,7 @@ export const AccountsPaidPage = () => {
   return (
     <div className="space-y-6">
       {/* Cabeçalho Padronizado */}
-      <section className="space-y-4 rounded-lg border border-neutral-200 bg-white p-4">
+      <section className="space-y-4 rounded-lg border border-gray-200 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-xl font-semibold text-japhub-black">Pagamentos Realizados</h1>
@@ -864,7 +864,7 @@ export const AccountsPaidPage = () => {
               )}
 
               {/* Seção NF Lançada */}
-              <div className="border border-neutral-200 rounded-lg p-4 bg-gradient-to-r from-neutral-50 to-white">
+              <div className="border border-gray-200 rounded-lg p-4 bg-gradient-to-r from-neutral-50 to-white">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className={`p-2 rounded-lg ${selectedRequestForReceipt.invoiceLaunched ? 'bg-success-100' : 'bg-neutral-100'}`}>
@@ -929,7 +929,7 @@ export const AccountsPaidPage = () => {
                             const installmentLabel = isDownPayment ? 'Entrada' : `${installmentNumber}ª parcela`;
                             
                             return (
-                              <div key={installmentId} className="border border-neutral-200 rounded-lg p-3 space-y-2">
+                              <div key={installmentId} className="border border-gray-200 rounded-lg p-3 space-y-2">
                                 <p className="text-xs font-medium text-japhub-gray-medium mb-2">
                                   {installmentLabel}
                                 </p>
@@ -937,7 +937,7 @@ export const AccountsPaidPage = () => {
                                   {receipts.map((receipt) => (
                                     <div
                                       key={receipt.id}
-                                      className="flex items-center justify-between p-2 border border-neutral-200 rounded-lg bg-neutral-50"
+                                      className="flex items-center justify-between p-2 border border-gray-200 rounded-lg bg-neutral-50"
                                     >
                                       <div className="flex items-center gap-2">
                                         <FileText className="h-4 w-4 text-japhub-gray-medium" />
@@ -965,7 +965,7 @@ export const AccountsPaidPage = () => {
                           {existingReceipts.map((receipt) => (
                             <div
                               key={receipt.id}
-                              className="flex items-center justify-between p-2 border border-neutral-200 rounded-lg"
+                              className="flex items-center justify-between p-2 border border-gray-200 rounded-lg"
                             >
                               <div className="flex items-center gap-2">
                                 <FileText className="h-4 w-4 text-japhub-gray-medium" />
@@ -1035,7 +1035,7 @@ export const AccountsPaidPage = () => {
                               : 'N/A';
                             
                             return (
-                              <div key={installment.id} className="border border-neutral-200 rounded-lg p-4 space-y-2">
+                              <div key={installment.id} className="border border-gray-200 rounded-lg p-4 space-y-2">
                                 <div className="flex items-center justify-between mb-2">
                                   <div>
                                     <p className="text-sm font-medium text-japhub-black">
@@ -1063,7 +1063,7 @@ export const AccountsPaidPage = () => {
                                     {files.map((file: File, index: number) => (
                                       <div
                                         key={index}
-                                        className="flex items-center justify-between p-2 border border-neutral-200 rounded-lg bg-neutral-50"
+                                        className="flex items-center justify-between p-2 border border-gray-200 rounded-lg bg-neutral-50"
                                       >
                                         <div className="flex items-center gap-2">
                                           <FileText className="h-4 w-4 text-japhub-gray-medium" />
@@ -1110,7 +1110,7 @@ export const AccountsPaidPage = () => {
                               {receiptFiles.map((file, index) => (
                                 <div
                                   key={index}
-                                  className="flex items-center justify-between p-2 border border-neutral-200 rounded-lg"
+                                  className="flex items-center justify-between p-2 border border-gray-200 rounded-lg"
                                 >
                                   <div className="flex items-center gap-2">
                                     <FileText className="h-4 w-4 text-japhub-gray-medium" />

@@ -9,21 +9,13 @@ import {
   LayoutGrid,
   ChevronLeft,
   ChevronRight,
-  FileText,
-  DollarSign,
   Building2,
   LogOut,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSidebar } from '../../contexts/SidebarContext';
-import { redirectTo, APP_CONFIG, STORAGE_KEYS } from '@japhub/shared';
+import { redirectTo } from '@japhub/shared';
 import { icons } from '../../config/icons';
-
-/** JAPForm Admin redireciona para o dashboard-app (JAPForm Interno); JAPFinance Admin é rota interna. */
-const APP_ITEMS: Array<{ id: string; name: string; icon: typeof FileText; href: string | null }> = [
-  { id: 'japform-admin', name: 'JAPForm Admin', icon: FileText, href: null },
-  { id: 'japfinance-admin', name: 'JAPFinance Admin', icon: DollarSign, href: '/apps/japfinance' },
-];
 
 const ADMIN_MENU_ITEMS = [
   { name: 'Visão Geral', href: '/dashboard', icon: LayoutDashboard },
@@ -49,33 +41,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
 
   const handleReturnToApps = () => {
     redirectTo.apps('frontend');
-  };
-
-  /** Redireciona para o dashboard-app (JAPForm Interno) com auth na URL. */
-  const handleJapFormAdmin = () => {
-    const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
-    const userStr = localStorage.getItem(STORAGE_KEYS.USER) || localStorage.getItem('user');
-    const refreshToken = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
-    if (!token || !userStr) {
-      redirectTo.apps('frontend');
-      return;
-    }
-    const payload = JSON.stringify({
-      token,
-      user: userStr,
-      ...(refreshToken ? { refreshToken } : {}),
-    });
-    const authParam = typeof btoa !== 'undefined'
-      ? btoa(unescape(encodeURIComponent(payload)))
-      : encodeURIComponent(payload);
-    const isLocal = typeof window !== 'undefined' && /localhost|127\.0\.0\.1|^http:\/\/192\./.test(window.location.origin);
-    const base = isLocal ? 'http://localhost' : '';
-    const isUnified = !isLocal && typeof window !== 'undefined' && window.location.port === '5175';
-    const dashboardUrl = isUnified
-      ? `${window.location.origin}/dashboard/`
-      : (isLocal ? `${base}:5173` : APP_CONFIG.DASHBOARD_URL || 'http://localhost:5173').replace(/\/$/, '');
-    const finalUrl = `${dashboardUrl}?auth=${encodeURIComponent(authParam)}`;
-    window.location.href = finalUrl;
   };
 
   const toggleCollapsed = () => setSidebarCollapsed(!collapsed);
@@ -149,47 +114,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
             </div>
 
             <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3 px-2 space-y-0.5 sidebar-nav-scroll">
-              {!collapsed && (
-                <p className="px-3 py-1.5 text-[10px] font-semibold text-white/50 uppercase tracking-widest">
-                  Aplicativos
-                </p>
-              )}
-              {APP_ITEMS.map((app) => {
-                const Icon = app.icon;
-                if (app.href === null) {
-                  return (
-                    <button
-                      key={app.id}
-                      type="button"
-                      onClick={() => { onToggle(false); handleJapFormAdmin(); }}
-                      title={collapsed ? app.name : undefined}
-                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${collapsed ? 'justify-center' : ''} text-white/85 hover:bg-white/10 hover:text-white`}
-                    >
-                      <div className="flex flex-shrink-0 items-center justify-center">
-                        <Icon className="w-5 h-5" strokeWidth={2} />
-                      </div>
-                      {!collapsed && <span className="truncate flex-1 text-left">{app.name}</span>}
-                    </button>
-                  );
-                }
-                return (
-                  <NavLink
-                    key={app.id}
-                    to={app.href}
-                    onClick={() => onToggle(false)}
-                    title={collapsed ? app.name : undefined}
-                    className={({ isActive }) =>
-                      `w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${collapsed ? 'justify-center' : ''} ${isActive ? 'bg-white/20 text-white' : 'text-white/85 hover:bg-white/10 hover:text-white'}`
-                    }
-                  >
-                    <div className="flex flex-shrink-0 items-center justify-center">
-                      <Icon className="w-5 h-5" strokeWidth={2} />
-                    </div>
-                    {!collapsed && <span className="truncate flex-1 text-left">{app.name}</span>}
-                  </NavLink>
-                );
-              })}
-
               {!collapsed && (
                 <p className="px-3 py-1.5 mt-3 text-[10px] font-semibold text-white/50 uppercase tracking-widest">
                   Admin

@@ -759,7 +759,7 @@ export const SchedulingPage = () => {
           </div>
         ) : selectedRequest && (
           <form className="space-y-4 text-sm">
-            <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
+            <div className="rounded-xl border border-gray-200 bg-japhub-gray-light p-4">
               <p className="text-japhub-gray-medium">
                 Valor solicitado:{' '}
                 <span className="font-semibold text-japhub-black">{formatCurrencyBRL(selectedRequest.grossAmount)}</span>
@@ -835,7 +835,7 @@ export const SchedulingPage = () => {
               </div>
               
               {!isEditingPaymentData ? (
-                <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-japhub-black">
+                <div className="rounded-xl border border-gray-200 bg-japhub-gray-light px-3 py-2 text-sm text-japhub-black">
                   <span className="font-medium">{METHOD_LABELS[selectedRequest.paymentMethod || watch('paymentMethod') || 'PIX']}</span>
                   {(selectedRequest.paymentMethod || watch('paymentMethod')) && 
                    (selectedRequest.paymentMethod || watch('paymentMethod')) !== 'CARD' && (
@@ -857,7 +857,7 @@ export const SchedulingPage = () => {
                 </div>
               ) : (
                 <select
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                   {...register('paymentMethod')}
                 >
                   {Object.entries(METHOD_LABELS).map(([value, label]) => (
@@ -876,7 +876,7 @@ export const SchedulingPage = () => {
                   Instituição / Banco
                   <input
                     type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                     {...register('bankName')}
                   />
                 </label>
@@ -900,7 +900,7 @@ export const SchedulingPage = () => {
                 </div>
                 <input
                   type="date"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                   {...register('scheduledDate', { required: !selectedRequest.installments || selectedRequest.installments.length === 0 })}
                 />
               </label>
@@ -938,7 +938,7 @@ export const SchedulingPage = () => {
                                   updated[index].amount = value || installment.amount;
                                   setInstallmentSchedules(updated);
                                 }}
-                                className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                                className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                                 min={0}
                               />
                             </td>
@@ -958,7 +958,7 @@ export const SchedulingPage = () => {
                                   updated[index].scheduledDate = e.target.value;
                                   setInstallmentSchedules(updated);
                                 }}
-                                className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                                className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                                 required
                               />
                             </td>
@@ -980,7 +980,7 @@ export const SchedulingPage = () => {
                       Agência *
                       <input
                         type="text"
-                        className={`rounded-xl border ${errors.agency ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        className={`rounded-xl border ${errors.agency ? 'border-error-500 bg-error-50' : 'border-gray-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20`}
                         placeholder="0000"
                         {...register('agency', {
                           required: 'Agência é obrigatória',
@@ -1004,7 +1004,7 @@ export const SchedulingPage = () => {
                       Conta *
                       <input
                         type="text"
-                        className={`rounded-xl border ${errors.account ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        className={`rounded-xl border ${errors.account ? 'border-error-500 bg-error-50' : 'border-gray-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20`}
                         placeholder="00000-0"
                         {...register('account', {
                           required: 'Conta é obrigatória',
@@ -1028,7 +1028,7 @@ export const SchedulingPage = () => {
                       Observações
                       <input
                         type="text"
-                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                         {...register('notes')}
                       />
                     </label>
@@ -1040,7 +1040,7 @@ export const SchedulingPage = () => {
                     Chave PIX
                     <input
                       type="text"
-                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                       {...register('pixKey')}
                     />
                   </label>
@@ -1054,7 +1054,7 @@ export const SchedulingPage = () => {
                 Observações
                 <input
                   type="text"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                   {...register('notes')}
                   placeholder="Adicione observações sobre o pagamento..."
                 />
