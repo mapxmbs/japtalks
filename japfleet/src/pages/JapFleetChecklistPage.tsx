@@ -77,7 +77,7 @@ export const JapFleetChecklistPage: React.FC = () => {
       setSelectedTemplate(null);
       setIsVehicleModalOpen(true);
     } catch {
-      toast.error('Erro ao carregar veículos ou templates');
+      toast.error('Erro ao carregar veículos ou checklists');
     }
   };
 
@@ -87,7 +87,7 @@ export const JapFleetChecklistPage: React.FC = () => {
     try {
       const sectionsData = await vehicleApi.listChecklistTemplateSections(selectedTemplate.id);
       if (!sectionsData?.length) {
-        toast.error('Este template não possui seções. Escolha outro ou configure o template.');
+        toast.error('Este checklist não possui seções. Escolha outro ou configure o checklist.');
         return;
       }
       setWizardSections(sectionsData);
@@ -103,7 +103,7 @@ export const JapFleetChecklistPage: React.FC = () => {
       setWizardVehicle(selectedVehicle);
       setIsVehicleModalOpen(false);
     } catch (e) {
-      toast.error((e instanceof Error ? e.message : null) || 'Erro ao carregar template');
+      toast.error((e instanceof Error ? e.message : null) || 'Erro ao carregar checklist');
     } finally {
       setConfirming(false);
     }
@@ -212,7 +212,7 @@ export const JapFleetChecklistPage: React.FC = () => {
                     onChange={(e) => setFilterTemplateId(e.target.value)}
                     className="border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer"
                   >
-                    <option value="">Todos os templates</option>
+                    <option value="">Todos os checklists</option>
                     {allTemplates.map((t) => (
                       <option key={t.id} value={t.id}>{t.name}</option>
                     ))}
@@ -237,7 +237,7 @@ export const JapFleetChecklistPage: React.FC = () => {
         {tab === 'configuracoes' && <ChecklistConfig />}
       </div>
 
-      {/* Vehicle + template picker modal */}
+      {/* Vehicle + checklist picker modal */}
       <Modal
         isOpen={isVehicleModalOpen}
         onClose={() => setIsVehicleModalOpen(false)}
@@ -246,9 +246,9 @@ export const JapFleetChecklistPage: React.FC = () => {
       >
         <div className="space-y-4">
           <div>
-            <p className="text-sm font-medium text-gray-700 mb-2">Template de checklist</p>
+            <p className="text-sm font-medium text-gray-700 mb-2">Checklist</p>
             {templates.length === 0 ? (
-              <p className="text-sm text-gray-400 py-2">Nenhum template ativo. Crie um em Configurações → Templates.</p>
+              <p className="text-sm text-gray-400 py-2">Nenhum checklist disponível. Crie um em Configurações → Checklists.</p>
             ) : (
               <div className="max-h-40 overflow-y-auto space-y-1">
                 {templates.map((t) => (
