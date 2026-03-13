@@ -13,6 +13,7 @@ import {
   CreditCard,
   FileText,
   FileSpreadsheet,
+  RefreshCw,
 } from 'lucide-react';
 import {
   BarChart,
@@ -23,6 +24,7 @@ import {
   ResponsiveContainer,
   Cell,
 } from 'recharts';
+import toast from 'react-hot-toast';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { FilterBar } from '../components/ui/FilterBar';
@@ -113,6 +115,7 @@ export function JapFleetFuelAuditPage() {
   const [veloeCards, setVeloeCards] = useState<VeloeCard[]>([]);
   const [veloeCardsLoading, setVeloeCardsLoading] = useState(true);
   const [cardsExpanded, setCardsExpanded] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const exportRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
@@ -332,6 +335,24 @@ export function JapFleetFuelAuditPage() {
     doc.save(`auditoria-combustivel-${new Date().toISOString().slice(0, 10)}.pdf`);
   };
 
+  const handleSync = async () => {
+    setSyncing(true);
+    try {
+      const result = await vehicleApi.syncVeloe();
+      if (result.status === 'unavailable') {
+        toast.error('Credenciais Veloe não configuradas.');
+      } else {
+        toast.success(`Sincronizado: ${result.synced} novos, ${result.skipped} já existentes.`);
+        fetchData();
+        vehicleApi.getVeloeCardsDetail().then(setVeloeCards).catch(() => {});
+      }
+    } catch {
+      toast.error('Erro ao sincronizar dados Veloe.');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   const canExport = data && data.entries.length > 0;
 
   return (
@@ -347,6 +368,16 @@ export function JapFleetFuelAuditPage() {
             <p className="text-xs text-gray-400">Investigação de anomalias e inconsistências</p>
           </div>
         </div>
+        <div className="flex items-center gap-2">
+        {/* Sync button */}
+        <button
+          onClick={handleSync}
+          disabled={syncing}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        >
+          <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
+          {syncing ? 'Sincronizando...' : 'Sincronizar Veloe'}
+        </button>
         {/* Export dropdown */}
         <div ref={exportRef} className="relative">
           <button
@@ -376,6 +407,7 @@ export function JapFleetFuelAuditPage() {
               </button>
             </div>
           )}
+        </div>
         </div>
       </div>
 
