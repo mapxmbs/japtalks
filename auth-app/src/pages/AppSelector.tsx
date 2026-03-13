@@ -163,14 +163,11 @@ export const AppSelector: React.FC = () => {
       return
     }
     
-    const payload = JSON.stringify({
-      token,
-      user: userStr,
-      ...(refreshToken ? { refreshToken } : {})
-    })
-    const authParam = typeof btoa !== 'undefined'
-      ? btoa(unescape(encodeURIComponent(payload)))
-      : encodeURIComponent(payload)
+    const authData = new URLSearchParams()
+    authData.set('token', token)
+    authData.set('user', userStr)
+    if (refreshToken) authData.set('refreshToken', refreshToken)
+    const authParam = authData.toString()
     
     // Em desenvolvimento (localhost), usar sempre URLs completas por porta para os cards funcionarem sem proxy
     const isLocal = typeof window !== 'undefined' && /localhost|127\.0\.0\.1|^http:\/\/192\./.test(window.location.origin)
