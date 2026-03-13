@@ -248,7 +248,7 @@ export const JapFleetChecklistPage: React.FC = () => {
           <div>
             <p className="text-sm font-medium text-gray-700 mb-2">Checklist</p>
             {templates.length === 0 ? (
-              <p className="text-sm text-gray-400 py-2">Nenhum checklist disponível. Crie um em Configurações → Checklists.</p>
+              <p className="text-sm text-gray-400 py-2">Nenhum checklist disponível no momento. Solicite ao administrador.</p>
             ) : (
               <div className="max-h-40 overflow-y-auto space-y-1">
                 {templates.map((t) => (
