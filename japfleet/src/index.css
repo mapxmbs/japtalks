@@ -93,7 +93,8 @@
   }
 
   .btn-danger {
-    @apply btn bg-accent-error text-white hover:bg-red-700 hover:shadow-lg active:scale-95;
+    @apply btn text-white hover:bg-red-700 hover:shadow-lg active:scale-95;
+    background-color: #DC2626;
   }
 
   .btn-info {
@@ -101,7 +102,11 @@
   }
 
   .btn-warning {
-    @apply btn bg-warning-600 text-white hover:bg-warning-700 hover:shadow-lg active:scale-95;
+    @apply btn text-white hover:shadow-lg active:scale-95;
+    background-color: #D97706;
+  }
+  .btn-warning:hover {
+    background-color: #B45309;
   }
 
   .btn-outline {
@@ -144,11 +149,20 @@
   }
 
   .input-error {
-    @apply input border-accent-error focus-visible:ring-accent-error/20 focus-visible:border-red-600;
+    @apply input focus-visible:border-red-600;
+    border-color: #DC2626;
+  }
+  .input-error:focus-visible {
+    --tw-ring-color: rgba(220, 38, 38, 0.2);
   }
 
   .input-warning {
-    @apply input border-warning-500 focus-visible:ring-warning-500/20 focus-visible:border-warning-600;
+    @apply input;
+    border-color: #F59E0B;
+  }
+  .input-warning:focus-visible {
+    --tw-ring-color: rgba(245, 158, 11, 0.2);
+    border-color: #D97706;
   }
 
   /* ========================================
@@ -186,7 +200,8 @@
   }
 
   .form-error {
-    @apply text-sm font-medium text-accent-error flex items-center gap-1;
+    @apply text-sm font-medium flex items-center gap-1;
+    color: #DC2626;
   }
 
   .form-help {
@@ -194,7 +209,7 @@
   }
 
   .form-required {
-    @apply text-accent-error;
+    color: #DC2626;
   }
 
   /* ========================================
@@ -240,7 +255,8 @@
   }
 
   .stats-card-change-negative {
-    @apply stats-card-change text-accent-error;
+    @apply stats-card-change;
+    color: #DC2626;
   }
 
   .stats-card-change-neutral {
@@ -290,11 +306,15 @@
   }
 
   .badge-warning {
-    @apply badge bg-warning-100 text-warning-800 border border-warning-200;
+    @apply badge border;
+    background-color: #FEF3C7;
+    color: #92400E;
+    border-color: #FDE68A;
   }
 
   .badge-danger {
-    @apply badge bg-red-50 text-accent-error border border-red-200;
+    @apply badge bg-red-50 border border-red-200;
+    color: #DC2626;
   }
 
   .badge-gray {
@@ -317,11 +337,15 @@
   }
 
   .alert-warning {
-    @apply alert bg-warning-50 border-warning-500 text-warning-900;
+    @apply alert;
+    background-color: #FFFBEB;
+    border-color: #F59E0B;
+    color: #78350F;
   }
 
   .alert-danger {
-    @apply alert bg-red-50 border-accent-error text-red-900;
+    @apply alert bg-red-50 text-red-900;
+    border-color: #DC2626;
   }
 
   .alert-info {
