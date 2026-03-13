@@ -429,34 +429,35 @@ export function JapFleetFuelAuditPage() {
       />
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <KpiCard icon={<DollarSign className="w-4 h-4 text-green-500" />} label="Total Gasto" value={s ? fmtCurrency(s.totalAmount) : '—'} sub="no período" bg="bg-green-50" color="text-green-700" loading={loading} />
-        <KpiCard icon={<Droplets className="w-4 h-4 text-blue-500" />} label="Litros" value={s ? s.totalLiters.toLocaleString('pt-BR', { maximumFractionDigits: 0 }) : '—'} sub="abastecidos" bg="bg-blue-50" color="text-blue-700" loading={loading} />
-        <KpiCard icon={<AlertTriangle className="w-4 h-4 text-amber-500" />} label="Anomalias" value={s ? `${s.totalAnomalies}` : '—'} sub={s ? `${s.anomalyRate}% dos registros` : ''} bg="bg-amber-50" color="text-amber-700" loading={loading} />
-        <KpiCard icon={<DollarSign className="w-4 h-4 text-purple-500" />} label="Preço Médio/L" value={s && s.avgPricePerLiter > 0 ? `R$ ${s.avgPricePerLiter.toFixed(2)}` : '—'} sub="por litro" bg="bg-purple-50" color="text-purple-700" loading={loading} />
-        <KpiCard icon={<Gauge className="w-4 h-4 text-teal-500" />} label="Consumo Médio" value={s && s.avgConsumption > 0 ? `${s.avgConsumption.toFixed(1)} km/L` : '—'} sub={s ? `${s.vehiclesCount} veículos` : ''} bg="bg-teal-50" color="text-teal-700" loading={loading} />
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <KpiCard icon={<DollarSign className="w-5 h-5 text-green-500" />} label="Total Gasto" value={s ? fmtCurrency(s.totalAmount) : '—'} sub="no período" bg="bg-green-50" color="text-green-700" loading={loading} />
+        <KpiCard icon={<Droplets className="w-5 h-5 text-blue-500" />} label="Litros" value={s ? s.totalLiters.toLocaleString('pt-BR', { maximumFractionDigits: 0 }) : '—'} sub="abastecidos" bg="bg-blue-50" color="text-blue-700" loading={loading} />
+        <KpiCard icon={<AlertTriangle className="w-5 h-5 text-amber-500" />} label="Anomalias" value={s ? `${s.totalAnomalies}` : '—'} sub={s ? `${s.anomalyRate}% dos registros` : ''} bg="bg-amber-50" color="text-amber-700" loading={loading} />
+        <KpiCard icon={<DollarSign className="w-5 h-5 text-purple-500" />} label="Preço Médio/L" value={s && s.avgPricePerLiter > 0 ? `R$ ${s.avgPricePerLiter.toFixed(2)}` : '—'} sub="por litro" bg="bg-purple-50" color="text-purple-700" loading={loading} />
+        <KpiCard icon={<Gauge className="w-5 h-5 text-teal-500" />} label="Consumo Médio" value={s && s.avgConsumption > 0 ? `${s.avgConsumption.toFixed(1)} km/L` : '—'} sub={s ? `${s.vehiclesCount} veículos` : ''} bg="bg-teal-50" color="text-teal-700" loading={loading} />
       </div>
 
       {/* Anomaly chart + anomaly type toggles */}
       {s && s.byAnomalyType.length > 0 && (
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <AlertTriangle className="w-4 h-4 text-amber-500" />
-            <h3 className="text-sm font-semibold text-gray-700">Distribuição de Anomalias</h3>
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+          <div className="flex items-center gap-2 mb-5">
+            <AlertTriangle className="w-5 h-5 text-amber-500" />
+            <h3 className="text-base font-semibold text-gray-800">Distribuição de Anomalias</h3>
+            <span className="text-xs text-gray-400 ml-1">({s.byAnomalyType.reduce((a, b) => a + b.count, 0)} total)</span>
           </div>
-          <div className="flex flex-col lg:flex-row gap-4">
+          <div className="flex flex-col lg:flex-row gap-6">
             <div className="flex-1 min-w-0">
-              <ResponsiveContainer width="100%" height={Math.max(120, s.byAnomalyType.length * 32)}>
-                <BarChart data={s.byAnomalyType} layout="vertical" margin={{ top: 0, right: 30, left: 0, bottom: 0 }}>
-                  <XAxis type="number" tick={{ fontSize: 10, fill: '#9CA3AF' }} axisLine={false} tickLine={false} />
-                  <YAxis type="category" dataKey="label" tick={{ fontSize: 11, fill: '#374151' }} axisLine={false} tickLine={false} width={140} />
+              <ResponsiveContainer width="100%" height={Math.max(160, s.byAnomalyType.length * 40)}>
+                <BarChart data={s.byAnomalyType} layout="vertical" margin={{ top: 0, right: 40, left: 0, bottom: 0 }} barSize={20}>
+                  <XAxis type="number" tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <YAxis type="category" dataKey="label" tick={{ fontSize: 12, fill: '#374151' }} axisLine={false} tickLine={false} width={160} />
                   <Tooltip
-                    contentStyle={{ backgroundColor: '#1F2937', border: 'none', borderRadius: '8px', fontSize: '12px', color: '#F9FAFB' }}
-                    labelStyle={{ color: '#D1D5DB' }}
+                    contentStyle={{ backgroundColor: '#1F2937', border: 'none', borderRadius: '8px', fontSize: '13px', color: '#F9FAFB', padding: '8px 12px' }}
+                    labelStyle={{ color: '#D1D5DB', fontWeight: 600, marginBottom: '2px' }}
                     itemStyle={{ color: '#F9FAFB' }}
                     formatter={(value: any) => [`${value} ocorrências`, '']}
                   />
-                  <Bar dataKey="count" radius={[0, 4, 4, 0]}>
+                  <Bar dataKey="count" radius={[0, 6, 6, 0]}>
                     {s.byAnomalyType.map((item, idx) => (
                       <Cell key={idx} fill={SEVERITY_COLORS[item.type] ?? '#6b7280'} />
                     ))}
@@ -464,22 +465,26 @@ export function JapFleetFuelAuditPage() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <div className="flex flex-wrap lg:flex-col gap-1.5 lg:w-52 shrink-0">
-              <span className="text-xs text-gray-400 font-medium mb-1 w-full">Filtrar por tipo:</span>
-              {ANOMALY_OPTIONS.map(({ type, label }) => {
-                const active = selectedAnomalies.includes(type);
-                return (
-                  <button
-                    key={type}
-                    onClick={() => toggleAnomaly(type)}
-                    className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
-                      active ? 'bg-amber-100 border-amber-300 text-amber-800 font-semibold' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
+            <div className="lg:w-60 shrink-0">
+              <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider mb-3 block">Filtrar por tipo</span>
+              <div className="flex flex-wrap lg:flex-col gap-2">
+                {ANOMALY_OPTIONS.map(({ type, label }) => {
+                  const active = selectedAnomalies.includes(type);
+                  const dotColor = SEVERITY_COLORS[type] ?? '#6b7280';
+                  return (
+                    <button
+                      key={type}
+                      onClick={() => toggleAnomaly(type)}
+                      className={`flex items-center gap-2 text-[13px] px-3 py-1.5 rounded-lg border transition-colors text-left ${
+                        active ? 'bg-amber-50 border-amber-300 text-amber-900 font-semibold' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
+                      }`}
+                    >
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: dotColor }} />
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
@@ -603,17 +608,17 @@ function KpiCard({ icon, label, value, sub, bg, color, loading }: {
   bg: string; color: string; loading: boolean;
 }) {
   return (
-    <div className={`${bg} rounded-xl p-4`}>
-      <div className="flex items-center gap-2 mb-1">
+    <div className={`${bg} rounded-xl p-5`}>
+      <div className="flex items-center gap-2 mb-2">
         {icon}
-        <span className={`text-xs font-medium ${color.replace('700', '600')}`}>{label}</span>
+        <span className={`text-sm font-medium ${color.replace('700', '600')}`}>{label}</span>
       </div>
       {loading ? (
-        <div className={`h-7 w-20 ${bg.replace('50', '100')} animate-pulse rounded`} />
+        <div className={`h-8 w-24 ${bg.replace('50', '100')} animate-pulse rounded`} />
       ) : (
-        <p className={`text-xl font-bold ${color}`}>{value}</p>
+        <p className={`text-2xl font-bold ${color} leading-tight`}>{value}</p>
       )}
-      <p className={`text-xs ${color.replace('700', '400')} mt-0.5`}>{sub}</p>
+      <p className={`text-xs ${color.replace('700', '500')} mt-1`}>{sub}</p>
     </div>
   );
 }
