@@ -42,6 +42,8 @@ import type {
   TyrePosition,
   TyreStatus,
   TyreDashboardKpis,
+  FuelAuditResponse,
+  FuelAuditFilters,
 } from '../types/vehicle';
 
 // Garantir que filesApi sempre tenha todas as funções (apiUrl.files pode ser versão antiga sem signedUrl)
@@ -1009,6 +1011,39 @@ export const vehicleApi = {
           }))
         : [],
     };
+  },
+
+  /** Auditoria de combustível com detecção de anomalias. */
+  async getFuelAudit(filters?: FuelAuditFilters): Promise<FuelAuditResponse> {
+    const q = new URLSearchParams();
+    if (filters?.from) q.set('from', filters.from);
+    if (filters?.to) q.set('to', filters.to);
+    if (filters?.vehicleId) q.set('vehicleId', filters.vehicleId);
+    if (filters?.driverName) q.set('driverName', filters.driverName);
+    if (filters?.source) q.set('source', filters.source);
+    if (filters?.fuelType) q.set('fuelType', filters.fuelType);
+    if (filters?.stationName) q.set('stationName', filters.stationName);
+    if (filters?.priceMin !== undefined) q.set('priceMin', String(filters.priceMin));
+    if (filters?.priceMax !== undefined) q.set('priceMax', String(filters.priceMax));
+    if (filters?.deviationMin !== undefined) q.set('deviationMin', String(filters.deviationMin));
+    if (filters?.deviationMax !== undefined) q.set('deviationMax', String(filters.deviationMax));
+    if (filters?.anomalyTypes && filters.anomalyTypes.length > 0) q.set('anomalyTypes', filters.anomalyTypes.join(','));
+    if (filters?.limit) q.set('limit', String(filters.limit));
+    if (filters?.offset !== undefined) q.set('offset', String(filters.offset));
+    if (filters?.sortBy) q.set('sortBy', filters.sortBy);
+    if (filters?.sortDir) q.set('sortDir', filters.sortDir);
+    const qs = q.toString();
+    const url = apiUrl.build('/fuel-entries/audit') + (qs ? `?${qs}` : '');
+    const res = await fetch(url, { headers: authHeader() });
+    const empty: FuelAuditResponse = {
+      summary: { totalEntries: 0, totalAmount: 0, totalLiters: 0, totalAnomalies: 0, anomalyRate: 0, byAnomalyType: [], avgPricePerLiter: 0, avgConsumption: 0, vehiclesCount: 0, driversCount: 0 },
+      entries: [],
+      pagination: { total: 0, limit: 50, offset: 0 },
+    };
+    if (!res.ok) return empty;
+    const json = await res.json();
+    if (!json.success || !json.data) return empty;
+    return json.data as FuelAuditResponse;
   },
 
   /** Gastos mensais de combustível por veículo (mês atual). */

@@ -111,6 +111,334 @@ router.delete('/:id', requirePermission('vehicle.fuel.delete'), async (req: Requ
   }
 });
 
+// ─── Auditoria de Combustível ─────────────────────────────────────────────────
+
+router.get('/audit', requirePermission('vehicle.fuel.view'), async (req: Request, res: Response) => {
+  try {
+    const fromRaw = req.query['from'];
+    const toRaw = req.query['to'];
+    const now = new Date();
+    const from = typeof fromRaw === 'string' && fromRaw ? new Date(fromRaw) : new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30);
+    const to = typeof toRaw === 'string' && toRaw ? new Date(toRaw) : now;
+    if (isNaN(from.getTime()) || isNaN(to.getTime())) {
+      return res.status(400).json({ success: false, message: 'Datas inválidas' });
+    }
+
+    const vehicleId = typeof req.query['vehicleId'] === 'string' ? req.query['vehicleId'] : undefined;
+    const driverName = typeof req.query['driverName'] === 'string' ? req.query['driverName'] : undefined;
+    const source = typeof req.query['source'] === 'string' ? req.query['source'] : undefined;
+    const fuelType = typeof req.query['fuelType'] === 'string' ? req.query['fuelType'] : undefined;
+    const stationName = typeof req.query['stationName'] === 'string' ? req.query['stationName'] : undefined;
+    const priceMin = typeof req.query['priceMin'] === 'string' ? Number(req.query['priceMin']) : undefined;
+    const priceMax = typeof req.query['priceMax'] === 'string' ? Number(req.query['priceMax']) : undefined;
+    const deviationMin = typeof req.query['deviationMin'] === 'string' ? Number(req.query['deviationMin']) : undefined;
+    const deviationMax = typeof req.query['deviationMax'] === 'string' ? Number(req.query['deviationMax']) : undefined;
+    const anomalyTypesRaw = typeof req.query['anomalyTypes'] === 'string' ? req.query['anomalyTypes'] : undefined;
+    const anomalyTypesFilter = anomalyTypesRaw ? anomalyTypesRaw.split(',').filter(Boolean) : undefined;
+    const limit = Math.min(Number(req.query['limit']) || 50, 200);
+    const offset = Number(req.query['offset']) || 0;
+    const sortBy = typeof req.query['sortBy'] === 'string' ? req.query['sortBy'] : 'refuelDate';
+    const sortDir = req.query['sortDir'] === 'asc' ? 'asc' : 'desc';
+
+    // Build Prisma where
+    const where: any = {
+      refuelDate: { gte: from, lte: to },
+    };
+    if (vehicleId) where.vehicleId = vehicleId;
+    if (source) where.source = source;
+    if (fuelType) where.fuelType = fuelType;
+    if (driverName) where.driverName = { contains: driverName, mode: 'insensitive' };
+    if (stationName) {
+      where.OR = [
+        { stationName: { contains: stationName, mode: 'insensitive' } },
+        { gasStationName: { contains: stationName, mode: 'insensitive' } },
+      ];
+    }
+    if (priceMin !== undefined && !isNaN(priceMin)) where.pricePerLiter = { ...where.pricePerLiter, gte: priceMin };
+    if (priceMax !== undefined && !isNaN(priceMax)) where.pricePerLiter = { ...where.pricePerLiter, lte: priceMax };
+    if (deviationMin !== undefined && !isNaN(deviationMin)) where.consumptionDeviation = { ...where.consumptionDeviation, gte: deviationMin };
+    if (deviationMax !== undefined && !isNaN(deviationMax)) where.consumptionDeviation = { ...where.consumptionDeviation, lte: deviationMax };
+
+    // ── Fleet stats for anomaly detection ──
+    const [avgPriceByType, avgLitersByVehicle, allEntriesForFrequent] = await Promise.all([
+      // Avg price per fuel type in the period
+      prisma.fuelEntry.groupBy({
+        by: ['fuelType'],
+        where: { refuelDate: { gte: from, lte: to }, pricePerLiter: { not: null } },
+        _avg: { pricePerLiter: true },
+      }),
+      // Avg liters per vehicle in the period
+      prisma.fuelEntry.groupBy({
+        by: ['vehicleId'],
+        where: { refuelDate: { gte: from, lte: to } },
+        _avg: { liters: true },
+      }),
+      // All entries in period for frequency check (only date + vehicleId)
+      prisma.fuelEntry.findMany({
+        where: { refuelDate: { gte: from, lte: to } },
+        select: { id: true, vehicleId: true, refuelDate: true },
+        orderBy: [{ vehicleId: 'asc' }, { refuelDate: 'asc' }],
+      }),
+    ]);
+
+    const avgPriceMap = new Map<string, number>();
+    for (const r of avgPriceByType) {
+      if (r.fuelType && r._avg.pricePerLiter != null) {
+        avgPriceMap.set(r.fuelType, Number(r._avg.pricePerLiter));
+      }
+    }
+    const avgLitersMap = new Map<string, number>();
+    for (const r of avgLitersByVehicle) {
+      if (r._avg.liters != null) avgLitersMap.set(r.vehicleId, Number(r._avg.liters));
+    }
+
+    // Build frequency set: entries where same vehicle has 2+ refuels in 24h
+    const frequentRefuelIds = new Set<string>();
+    for (let i = 0; i < allEntriesForFrequent.length; i++) {
+      const current = allEntriesForFrequent[i]!;
+      for (let j = i + 1; j < allEntriesForFrequent.length; j++) {
+        const next = allEntriesForFrequent[j]!;
+        if (next.vehicleId !== current.vehicleId) break;
+        const diffMs = new Date(next.refuelDate).getTime() - new Date(current.refuelDate).getTime();
+        if (diffMs <= 24 * 60 * 60 * 1000) {
+          frequentRefuelIds.add(current.id);
+          frequentRefuelIds.add(next.id);
+        } else {
+          break;
+        }
+      }
+    }
+
+    // ── Query entries ──
+    const validSortFields: Record<string, string> = {
+      refuelDate: 'refuelDate',
+      amount: 'amount',
+      liters: 'liters',
+      pricePerLiter: 'pricePerLiter',
+      consumptionDeviation: 'consumptionDeviation',
+    };
+    const orderByField = validSortFields[sortBy] ?? 'refuelDate';
+
+    const [entries, totalCount] = await Promise.all([
+      prisma.fuelEntry.findMany({
+        where,
+        include: {
+          vehicle: { select: { id: true, plate: true, brand: true, model: true } },
+          createdByUser: { select: { id: true, name: true } },
+        },
+        orderBy: { [orderByField]: sortDir },
+        take: limit,
+        skip: offset,
+      }),
+      prisma.fuelEntry.count({ where }),
+    ]);
+
+    // ── Anomaly detection ──
+    type AnomalyItem = { type: string; severity: 'low' | 'medium' | 'high'; label: string; detail: string };
+
+    const enrichedEntries = entries.map((e) => {
+      const anomalies: AnomalyItem[] = [];
+      const liters = Number(e.liters);
+      const pricePerLiter = e.pricePerLiter != null ? Number(e.pricePerLiter) : null;
+      const deviation = e.consumptionDeviation != null ? Number(e.consumptionDeviation) : null;
+      const kmTraveled = e.kmTraveled != null ? Number(e.kmTraveled) : null;
+      const odometerKm = e.odometerKm != null ? Number(e.odometerKm) : null;
+      const hour = new Date(e.refuelDate).getHours();
+
+      // HIGH_PRICE
+      if (pricePerLiter != null && e.fuelType) {
+        const avg = avgPriceMap.get(e.fuelType);
+        if (avg && pricePerLiter > avg * 1.15) {
+          const pct = Math.round(((pricePerLiter - avg) / avg) * 100);
+          anomalies.push({
+            type: 'HIGH_PRICE',
+            severity: pct > 30 ? 'high' : 'medium',
+            label: 'Preço elevado',
+            detail: `R$ ${pricePerLiter.toFixed(2)}/L — ${pct}% acima da média (R$ ${avg.toFixed(2)}/L)`,
+          });
+        }
+      }
+
+      // HIGH_VOLUME
+      const avgLiters = avgLitersMap.get(e.vehicleId);
+      if (avgLiters && liters > avgLiters * 1.5) {
+        const factor = (liters / avgLiters).toFixed(1);
+        anomalies.push({
+          type: 'HIGH_VOLUME',
+          severity: liters > avgLiters * 2 ? 'high' : 'medium',
+          label: 'Volume elevado',
+          detail: `${liters.toFixed(1)}L — ${factor}x a média do veículo (${avgLiters.toFixed(1)}L)`,
+        });
+      }
+
+      // CONSUMPTION_DEVIATION
+      if (deviation != null && deviation <= -20) {
+        anomalies.push({
+          type: 'CONSUMPTION_DEVIATION',
+          severity: deviation <= -40 ? 'high' : 'medium',
+          label: 'Desvio de consumo',
+          detail: `${deviation.toFixed(1)}% — veículo consome mais que o padrão`,
+        });
+      }
+
+      // FREQUENT_REFUEL
+      if (frequentRefuelIds.has(e.id)) {
+        anomalies.push({
+          type: 'FREQUENT_REFUEL',
+          severity: 'high',
+          label: 'Abastecimento frequente',
+          detail: 'Mesmo veículo abastecido 2+ vezes em 24h',
+        });
+      }
+
+      // ODOMETER_INCONSISTENCY
+      if (kmTraveled != null && odometerKm != null && kmTraveled > 0) {
+        // We can't easily detect odometer vs km mismatch without previous entry here,
+        // but we flag if kmTraveled seems unreasonable (> 2000km in one fill)
+        if (kmTraveled > 2000) {
+          anomalies.push({
+            type: 'ODOMETER_INCONSISTENCY',
+            severity: 'high',
+            label: 'Inconsistência de odômetro',
+            detail: `${kmTraveled.toFixed(0)} km percorridos parece inconsistente`,
+          });
+        }
+      }
+
+      // DENIED_TRANSACTION
+      if (e.veloeStatus === 'NEGADA') {
+        anomalies.push({
+          type: 'DENIED_TRANSACTION',
+          severity: 'high',
+          label: 'Transação negada',
+          detail: 'Transação Veloe foi negada',
+        });
+      }
+
+      // UNUSUAL_HOUR
+      if (hour < 5 || hour >= 23) {
+        anomalies.push({
+          type: 'UNUSUAL_HOUR',
+          severity: 'low',
+          label: 'Horário incomum',
+          detail: `Abastecimento às ${String(hour).padStart(2, '0')}h`,
+        });
+      }
+
+      // MANUAL_NO_ODOMETER
+      if (e.source === 'manual' && odometerKm == null) {
+        anomalies.push({
+          type: 'MANUAL_NO_ODOMETER',
+          severity: 'low',
+          label: 'Sem odômetro',
+          detail: 'Entrada manual sem registro de quilometragem',
+        });
+      }
+
+      return {
+        id: e.id,
+        vehicleId: e.vehicleId,
+        vehiclePlate: e.vehicle.plate,
+        vehicleModel: `${e.vehicle.brand} ${e.vehicle.model}`,
+        refuelDate: e.refuelDate.toISOString(),
+        liters,
+        amount: Number(e.amount),
+        pricePerLiter,
+        odometerKm,
+        kmTraveled,
+        effectiveAverage: e.effectiveAverage != null ? Number(e.effectiveAverage) : null,
+        standardAverage: e.standardAverage != null ? Number(e.standardAverage) : null,
+        consumptionDeviation: deviation,
+        costPerKm: e.costPerKm != null ? Number(e.costPerKm) : null,
+        source: e.source ?? 'manual',
+        fuelType: e.fuelType ?? null,
+        stationName: e.stationName ?? e.gasStationName ?? null,
+        gasStationAddress: e.gasStationAddress ?? null,
+        driverName: e.driverName ?? null,
+        driverDocument: e.driverDocument ?? null,
+        veloeStatus: e.veloeStatus ?? null,
+        createdByUser: e.createdByUser?.name ?? null,
+        anomalies,
+      };
+    });
+
+    // Filter by anomalyTypes if specified
+    let filtered = enrichedEntries;
+    if (anomalyTypesFilter && anomalyTypesFilter.length > 0) {
+      filtered = enrichedEntries.filter(e =>
+        e.anomalies.some(a => anomalyTypesFilter.includes(a.type)),
+      );
+    }
+
+    // Summary
+    const allAnomalies = filtered.flatMap(e => e.anomalies);
+    const anomalyCountByType = new Map<string, number>();
+    for (const a of allAnomalies) {
+      anomalyCountByType.set(a.type, (anomalyCountByType.get(a.type) ?? 0) + 1);
+    }
+
+    const anomalyLabels: Record<string, string> = {
+      HIGH_PRICE: 'Preço elevado',
+      HIGH_VOLUME: 'Volume elevado',
+      CONSUMPTION_DEVIATION: 'Desvio de consumo',
+      FREQUENT_REFUEL: 'Abast. frequente',
+      ODOMETER_INCONSISTENCY: 'Inconsistência odômetro',
+      DENIED_TRANSACTION: 'Transação negada',
+      UNUSUAL_HOUR: 'Horário incomum',
+      MANUAL_NO_ODOMETER: 'Sem odômetro',
+    };
+
+    const entriesWithAnomalies = filtered.filter(e => e.anomalies.length > 0).length;
+    const totalAmount = filtered.reduce((s, e) => s + e.amount, 0);
+    const totalLiters = filtered.reduce((s, e) => s + e.liters, 0);
+    const uniqueVehicles = new Set(filtered.map(e => e.vehicleId));
+    const uniqueDrivers = new Set(filtered.map(e => e.driverName).filter(Boolean));
+
+    const avgPriceOverall = totalLiters > 0 ? totalAmount / totalLiters : 0;
+    const entriesWithKm = filtered.filter(e => e.kmTraveled != null && e.kmTraveled > 0 && e.liters > 0);
+    const avgConsumption = entriesWithKm.length > 0
+      ? entriesWithKm.reduce((s, e) => s + e.kmTraveled!, 0) / entriesWithKm.reduce((s, e) => s + e.liters, 0)
+      : 0;
+
+    const summary = {
+      totalEntries: anomalyTypesFilter ? filtered.length : totalCount,
+      totalAmount: Math.round(totalAmount * 100) / 100,
+      totalLiters: Math.round(totalLiters * 100) / 100,
+      totalAnomalies: entriesWithAnomalies,
+      anomalyRate: filtered.length > 0 ? Math.round((entriesWithAnomalies / filtered.length) * 1000) / 10 : 0,
+      byAnomalyType: Array.from(anomalyCountByType.entries()).map(([type, count]) => ({
+        type,
+        count,
+        label: anomalyLabels[type] ?? type,
+      })).sort((a, b) => b.count - a.count),
+      avgPricePerLiter: Math.round(avgPriceOverall * 100) / 100,
+      avgConsumption: Math.round(avgConsumption * 100) / 100,
+      vehiclesCount: uniqueVehicles.size,
+      driversCount: uniqueDrivers.size,
+    };
+
+    // Paginate filtered results (when anomalyTypesFilter is set, we filter in memory)
+    const paginatedEntries = anomalyTypesFilter
+      ? filtered.slice(offset, offset + limit)
+      : filtered;
+
+    return res.json({
+      success: true,
+      data: {
+        summary,
+        entries: paginatedEntries,
+        pagination: {
+          total: anomalyTypesFilter ? filtered.length : totalCount,
+          limit,
+          offset,
+        },
+      },
+    });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao buscar auditoria' });
+  }
+});
+
 // ─── Integração Veloe ─────────────────────────────────────────────────────────
 
 /**

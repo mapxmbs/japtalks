@@ -27,6 +27,7 @@ const ROUTE_PERMISSION_MAP: Record<string, keyof VehiclePermissionData | null> =
   '/japfleet/reports': 'canViewReports',
   '/japfleet/routes': 'canViewFleet',
   '/japfleet/tyres': 'canViewTyres',
+  '/japfleet/fuel-audit': 'canViewFuel',
   '/japfleet/permissions': 'canManageSettings',
 };
 
@@ -36,6 +37,7 @@ const BASE_JAPFLEET_ROUTES: Module['routes'] = [
   { to: '/japfleet/maintenance', label: 'Manutenções', description: 'Controle e histórico de manutenção' },
   { to: '/japfleet/preventive', label: 'Alertas', description: 'Alertas e planos preventivos' },
   { to: '/japfleet/fuel', label: 'Combustível', description: 'Abastecimentos e Veloe Go' },
+  { to: '/japfleet/fuel-audit', label: 'Auditoria', description: 'Investigação de anomalias de combustível' },
   { to: '/japfleet/map', label: 'Mapa', description: 'Localização dos veículos' },
   { to: '/japfleet/checklist', label: 'Checklist', description: 'Inspeções e verificações' },
   { to: '/japfleet/routes', label: 'Rotas', description: 'Gestão de rotas e entregas' },

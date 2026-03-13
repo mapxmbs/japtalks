@@ -665,6 +665,89 @@ export interface TyreDashboardKpis {
   costByVehicle: Array<{ vehicleId: string; plate: string; cost: number }>
 }
 
+// ─── Auditoria de Combustível ──────────────────────────────────────────────
+
+export type FuelAnomalyType =
+  | 'HIGH_PRICE'
+  | 'HIGH_VOLUME'
+  | 'CONSUMPTION_DEVIATION'
+  | 'FREQUENT_REFUEL'
+  | 'ODOMETER_INCONSISTENCY'
+  | 'DENIED_TRANSACTION'
+  | 'UNUSUAL_HOUR'
+  | 'MANUAL_NO_ODOMETER'
+
+export interface FuelAnomaly {
+  type: FuelAnomalyType
+  severity: 'low' | 'medium' | 'high'
+  label: string
+  detail: string
+}
+
+export interface FuelAuditEntry {
+  id: string
+  vehicleId: string
+  vehiclePlate: string
+  vehicleModel: string
+  refuelDate: string
+  liters: number
+  amount: number
+  pricePerLiter: number | null
+  odometerKm: number | null
+  kmTraveled: number | null
+  effectiveAverage: number | null
+  standardAverage: number | null
+  consumptionDeviation: number | null
+  costPerKm: number | null
+  source: string
+  fuelType: string | null
+  stationName: string | null
+  gasStationAddress: string | null
+  driverName: string | null
+  driverDocument: string | null
+  veloeStatus: string | null
+  createdByUser: string | null
+  anomalies: FuelAnomaly[]
+}
+
+export interface FuelAuditSummary {
+  totalEntries: number
+  totalAmount: number
+  totalLiters: number
+  totalAnomalies: number
+  anomalyRate: number
+  byAnomalyType: Array<{ type: string; count: number; label: string }>
+  avgPricePerLiter: number
+  avgConsumption: number
+  vehiclesCount: number
+  driversCount: number
+}
+
+export interface FuelAuditResponse {
+  summary: FuelAuditSummary
+  entries: FuelAuditEntry[]
+  pagination: { total: number; limit: number; offset: number }
+}
+
+export interface FuelAuditFilters {
+  from?: string
+  to?: string
+  vehicleId?: string
+  driverName?: string
+  source?: string
+  fuelType?: string
+  stationName?: string
+  priceMin?: number
+  priceMax?: number
+  deviationMin?: number
+  deviationMax?: number
+  anomalyTypes?: string[]
+  limit?: number
+  offset?: number
+  sortBy?: string
+  sortDir?: 'asc' | 'desc'
+}
+
 export interface TyreFormData {
   vehicleId?: string
   position?: TyrePosition
