@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { Header } from '../components/layout/Header'
+import { AppLayout } from '../components/layout/AppLayout'
 import { AccessibilityMenu } from '../components/ui/AccessibilityMenu'
 import { Form } from '../types/form'
 import {
@@ -93,8 +93,7 @@ export const Home: React.FC = () => {
   // ── Loading ────────────────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-japhub-gray-light">
-        <Header user={user} isAuthenticated={isAuthenticated} />
+      <AppLayout user={user}>
 
         {/* Search bar skeleton */}
         <div className="w-full max-w-[1536px] mx-auto px-6 py-6">
@@ -129,14 +128,13 @@ export const Home: React.FC = () => {
             </div>
           ))}
         </div>
-      </div>
+      </AppLayout>
     )
   }
 
   // ── Page ───────────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-japhub-gray-light font-sans text-japhub-black">
-      <Header user={user} isAuthenticated={isAuthenticated} />
+    <AppLayout user={user}>
 
       {/* ── Search Bar (Hero) ── */}
       <div className="w-full max-w-[1536px] mx-auto px-6 py-6">
@@ -264,6 +262,6 @@ export const Home: React.FC = () => {
       </button>
 
       <AccessibilityMenu />
-    </div>
+    </AppLayout>
   )
 }

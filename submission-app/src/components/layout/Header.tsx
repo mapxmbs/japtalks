@@ -4,6 +4,7 @@ import { User, LogOut, Menu, X, Clock, LayoutGrid, ChevronDown } from 'lucide-re
 import { User as UserType } from '../../types/auth'
 import { useAuth } from '../../contexts/AuthContext'
 import { redirectTo } from '@japhub/shared'
+import { icons } from '../../config/icons'
 
 interface HeaderProps {
   user: UserType | null
@@ -25,23 +26,25 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
   }
 
   return (
-    <header className="bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-50">
-      <div className="max-w-6xl mx-auto px-4">
+    <header className="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6">
         <div className="flex justify-between items-center h-16">
 
           {/* ── Logo + Apps ── */}
           <div className="flex items-center gap-4">
             <Link to="/" className="flex items-center gap-3 group">
-              <img
-                src="/logo-japura.png"
-                alt="Japurá Pneus"
-                className="h-8 w-auto object-contain"
-              />
+              <div className="w-9 h-9 rounded-lg bg-japhub-gray-dark flex items-center justify-center flex-shrink-0 overflow-hidden">
+                <img
+                  src={icons.logoJapuraHorizontal}
+                  alt="Japurá"
+                  className="h-5 w-full max-w-[100px] object-contain object-center"
+                />
+              </div>
               <div className="flex flex-col leading-none">
-                <span className="text-base font-bold text-japhub-black tracking-tight">
+                <span className="text-lg font-extrabold text-japhub-black tracking-tight">
                   JAPForm
                 </span>
-                <span className="text-[10px] font-medium text-japhub-gray-medium uppercase tracking-widest hidden sm:block">
+                <span className="text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-widest hidden sm:block mt-0.5">
                   Formulários
                 </span>
               </div>
@@ -55,7 +58,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
             {isAuthenticated && (
               <button
                 onClick={handleReturnToApps}
-                className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-japhub-gray-light text-japhub-gray-dark text-sm font-medium transition-all duration-150 hover:bg-gray-200 active:scale-95"
+                className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-japhub-gray-light text-japhub-gray-dark text-sm font-medium transition-colors hover:bg-japhub-gray-medium hover:text-white"
                 title="Voltar aos aplicativos"
               >
                 <LayoutGrid className="w-4 h-4" />

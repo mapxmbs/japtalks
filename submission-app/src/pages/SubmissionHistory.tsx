@@ -11,6 +11,7 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { AppLayout } from '../components/layout/AppLayout'
 import { useSubmissionHistory } from '../hooks/useSubmissionHistory'
 // Componentes da Fase 2
 import { SubmissionList } from '../components/submissions/SubmissionList'
@@ -214,7 +215,8 @@ export const SubmissionHistory: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-neutral-50 via-white to-primary-50/30">
+    <AppLayout user={user}>
+      <div className="min-h-screen bg-gradient-to-br from-neutral-50 via-white to-primary-50/30">
       {/* Header fixo moderno */}
       <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-neutral-200/50">
         <div className="max-w-6xl mx-auto px-4">
@@ -493,6 +495,7 @@ export const SubmissionHistory: React.FC = () => {
         />
       </TouchGestures>
     </div>
+    </AppLayout>
   )
 }
 

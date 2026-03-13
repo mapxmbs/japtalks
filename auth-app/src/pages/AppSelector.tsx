@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Settings, BarChart3, FileText, LogOut, Loader2, CreditCard, Truck } from 'lucide-react'
+import { Settings, BarChart3, FileText, LogOut, CreditCard, Truck } from 'lucide-react'
 import axios from 'axios'
 import toast from 'react-hot-toast'
 import confetti from 'canvas-confetti'
@@ -168,8 +168,13 @@ export const AppSelector: React.FC = () => {
     return (
       <div className="min-h-screen flex items-center justify-center font-sans antialiased bg-japhub-gray-light">
         <div className="text-center">
-          <Loader2 className="w-12 h-12 animate-spin text-japhub-gray-dark mx-auto mb-4" />
-          <p className="text-japhub-gray-medium font-medium">Carregando aplicativos...</p>
+          <img
+            src={icons.logoJaphub}
+            alt=""
+            className="w-12 h-12 mx-auto mb-4 opacity-90 animate-spin"
+            aria-hidden
+          />
+          <p className="text-japhub-gray-dark text-sm font-medium">Carregando aplicativos...</p>
         </div>
       </div>
     )
