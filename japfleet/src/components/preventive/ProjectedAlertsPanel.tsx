@@ -233,7 +233,13 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
                           </span>
                           {alert.alertType && (
                             <span className="px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 font-medium">
-                              {alert.alertType.replace(/_/g, ' ')}
+                              {{
+                                fuel_consumption_deviation: 'Desvio de consumo',
+                                fuel_transaction_denied: 'Abastecimento negado',
+                                preventive_overdue: 'Revisão atrasada',
+                                maintenance_overdue: 'Manutenção atrasada',
+                                warranty_expiring: 'Garantia expirando',
+                              }[alert.alertType] ?? alert.alertType.replace(/_/g, ' ')}
                             </span>
                           )}
                         </div>
