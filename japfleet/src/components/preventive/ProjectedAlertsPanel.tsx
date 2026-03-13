@@ -118,6 +118,7 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
   const [dueByFilter, setDueByFilter] = useState<DueByFilter>('all');
   const [activeTab, setActiveTab] = useState<PanelTab>('pending');
   const [showAllAlerts, setShowAllAlerts] = useState(false);
+  const [expandedAlertId, setExpandedAlertId] = useState<string | null>(null);
 
   const filtered = dueByFilter === 'all' ? nextDue : nextDue.filter((i) => i.dueBy === dueByFilter);
   const visible = showAll ? filtered : filtered.slice(0, VISIBLE_DEFAULT);
@@ -187,37 +188,57 @@ export const ProjectedAlertsPanel: React.FC<ProjectedAlertsPanelProps> = ({
                 const config = severityConfig[alert.type] ?? severityConfig['warning']!;
                 const Icon = config.icon;
                 const isResolving = resolvingIds.has(alert.id);
+                const isExpanded = expandedAlertId === alert.id;
                 return (
-                  <div
-                    key={alert.id}
-                    className="px-4 py-3 flex items-start gap-3 hover:bg-gray-50 transition group"
-                  >
+                  <div key={alert.id} className="group">
                     <div
-                      className={`w-7 h-7 rounded-full ${config.bg} ${config.text} flex items-center justify-center shrink-0 mt-0.5`}
+                      className="px-4 py-3 flex items-start gap-3 hover:bg-gray-50 transition cursor-pointer"
+                      onClick={() => setExpandedAlertId(isExpanded ? null : alert.id)}
                     >
-                      <Icon className="w-3.5 h-3.5" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium text-gray-900 leading-tight">{alert.title}</p>
-                      <p className="text-[11px] text-gray-500 leading-tight mt-0.5 line-clamp-2">{alert.description}</p>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-[10px] text-gray-400 whitespace-nowrap">
-                        {new Date(alert.time).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
-                      </span>
-                      <button
-                        onClick={() => onResolveAlert(alert.id)}
-                        disabled={isResolving}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-green-50 text-green-600 hover:text-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                        title="Marcar como resolvido"
+                      <div
+                        className={`w-7 h-7 rounded-full ${config.bg} ${config.text} flex items-center justify-center shrink-0 mt-0.5`}
                       >
-                        {isResolving ? (
-                          <div className="w-3.5 h-3.5 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
-                        ) : (
-                          <Check className="w-3.5 h-3.5" />
+                        <Icon className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-gray-900 leading-tight">{alert.title}</p>
+                        {!isExpanded && (
+                          <p className="text-[11px] text-gray-500 leading-tight mt-0.5 line-clamp-2">{alert.description}</p>
                         )}
-                      </button>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[10px] text-gray-400 whitespace-nowrap">
+                          {new Date(alert.time).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+                        </span>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); onResolveAlert(alert.id); }}
+                          disabled={isResolving}
+                          className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-green-50 text-green-600 hover:text-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                          title="Marcar como resolvido"
+                        >
+                          {isResolving ? (
+                            <div className="w-3.5 h-3.5 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
+                          ) : (
+                            <Check className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
                     </div>
+                    {isExpanded && (
+                      <div className="px-4 pb-3 ml-10 space-y-1.5">
+                        <p className="text-[11px] text-gray-600 leading-relaxed">{alert.description}</p>
+                        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-gray-400">
+                          <span>
+                            Criado em {new Date(alert.time).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                          </span>
+                          {alert.alertType && (
+                            <span className="px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 font-medium">
+                              {alert.alertType.replace(/_/g, ' ')}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}
