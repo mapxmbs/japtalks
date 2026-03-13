@@ -737,9 +737,9 @@ router.get('/veloe/cards-detail', requirePermission('vehicle.fuel.view'), async 
 
     // Sort: linked vehicles first (by plate), unlinked at the end
     cards.sort((a, b) => {
-      if (a.vehicleId && !b.vehicleId) return -1;
-      if (!a.vehicleId && b.vehicleId) return 1;
-      return String(a.plate).localeCompare(String(b.plate));
+      if (a['vehicleId'] && !b['vehicleId']) return -1;
+      if (!a['vehicleId'] && b['vehicleId']) return 1;
+      return String(a['plate']).localeCompare(String(b['plate']));
     });
 
     return res.json({ success: true, data: cards });
