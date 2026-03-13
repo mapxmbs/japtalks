@@ -420,7 +420,8 @@ export class VeloeIntegration {
       const baseUrl = VeloeTokenManager.baseUrl('account-transactions');
 
       // Primeiro busca lista de cartões (com saldo, limite, placa)
-      const body: Record<string, unknown> = { pageSize: 200, pageNumber: 0 };
+      // Conforme documentação Veloe, pageSize e pageNumber devem ser strings
+      const body: Record<string, unknown> = { pageSize: '500', pageNumber: '0' };
       const resp = await axios.post(`${baseUrl}/v1/cards`, body, { headers, timeout: 15_000 });
 
       let cards: VeloeCardRecord[] = resp.data?.body ?? [];
@@ -439,14 +440,19 @@ export class VeloeIntegration {
 
       if (cardNumbers.length > 0) {
         try {
+          // Conforme documentação Veloe, cards é obrigatório e paginação é string
           const balResp = await axios.post(
             `${baseUrl}/v1/account-balance`,
-            { cards: cardNumbers },
+            { cards: cardNumbers, pageSize: '500', pageNumber: '0' },
             { headers, timeout: 15_000 },
           );
-          const balData: Array<{ cardNumber: string; cardBalance: number }> = balResp.data?.body ?? [];
+          const balData: Array<{ cardNumber: string; cardBalance: string | number | null; error?: string | null }> = balResp.data?.body ?? [];
           for (const b of balData) {
-            if (b.cardNumber) balances[String(b.cardNumber)] = b.cardBalance ?? 0;
+            if (b.cardNumber && !b.error) {
+              // cardBalance pode vir como string BR ("131,96") ou número
+              const normalized = normalizeVeloeBalance(b.cardBalance);
+              balances[String(b.cardNumber)] = parseFloat(normalized) || 0;
+            }
           }
         } catch (balErr: any) {
           logger.warn('VeloeIntegration.getCardStatus: falha ao buscar saldo online, usando dados da listagem', { error: balErr?.message });
