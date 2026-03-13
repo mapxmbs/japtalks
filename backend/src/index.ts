@@ -332,8 +332,8 @@ async function runChecklistCron() {
   }
 }
 
-// ── Cron: sync automático Veloe (roda a cada 6h) ────────────────────────────
-const VELOE_SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6h
+// ── Cron: sync automático Veloe (roda a cada 30min) ─────────────────────────
+const VELOE_SYNC_INTERVAL_MS = 30 * 60 * 1000; // 30min
 async function runVeloeSyncCron() {
   try {
     const { VeloeTokenManager } = await import('./services/vehicle/veloeTokenManager');
@@ -393,7 +393,7 @@ async function startServer() {
     setInterval(runVeloeSyncCron, VELOE_SYNC_INTERVAL_MS);
     // Aguarda 30s para o primeiro sync (dá tempo do servidor estabilizar)
     setTimeout(() => runVeloeSyncCron().catch(() => {}), 30_000);
-    logger.info('⏰ Cron de sync Veloe iniciado (intervalo: 6h)');
+    logger.info('⏰ Cron de sync Veloe iniciado (intervalo: 30min)');
 
     // Iniciar servidor
     const FRONTEND_URL = process.env['FRONTEND_URL'] || 'http://localhost:3000';
