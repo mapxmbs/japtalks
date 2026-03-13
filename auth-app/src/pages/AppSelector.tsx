@@ -188,10 +188,10 @@ export const AppSelector: React.FC = () => {
         }
       : {
           frontend: (isLocal ? `${base}:3000` : APP_CONFIG.FRONTEND_URL) || 'http://localhost:3000',
-          dashboard: (isLocal ? `${base}:5173/dashboard` : APP_CONFIG.DASHBOARD_URL) || 'http://localhost:5173/dashboard',
-          submission: (isLocal ? `${base}:5174/submission` : APP_CONFIG.SUBMISSION_URL) || 'http://localhost:5174/submission',
-          japfinance: (isLocal ? `${base}:5176/japfinance` : APP_CONFIG.JAPFINANCE_URL) || 'http://localhost:5176/japfinance',
-          vehicle: (isLocal ? `${base}:5177/japfleet` : APP_CONFIG.VEHICLE_URL) || 'http://localhost:5177/japfleet',
+          dashboard: (isLocal ? `${base}:5173` : APP_CONFIG.DASHBOARD_URL) || 'http://localhost:5173',
+          submission: (isLocal ? `${base}:5174` : APP_CONFIG.SUBMISSION_URL) || 'http://localhost:5174',
+          japfinance: (isLocal ? `${base}:5176` : APP_CONFIG.JAPFINANCE_URL) || 'http://localhost:5176',
+          vehicle: (isLocal ? `${base}:5177` : APP_CONFIG.VEHICLE_URL) || 'http://localhost:5177',
         }
 
     const finalUrl = isUnified
