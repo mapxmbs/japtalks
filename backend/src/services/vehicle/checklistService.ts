@@ -496,7 +496,6 @@ export class ChecklistService {
       include: {
         vehicle: { select: { id: true, plate: true, brand: true, model: true } },
         user: { select: { id: true, name: true } },
-        driver: { select: { id: true, name: true } },
       },
     });
     return mapInspectionToExecution(inspection as InspectionForMapping);
