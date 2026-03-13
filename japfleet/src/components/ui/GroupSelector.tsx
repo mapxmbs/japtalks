@@ -6,17 +6,14 @@ import type { ChecklistGroup } from '@/types/vehicle';
 interface Props {
   value: string;
   onChange: (groupId: string) => void;
-  /** Filter groups by type. Default: show all. */
-  types?: ChecklistGroup['type'][];
 }
 
-export const GroupSelector: React.FC<Props> = ({ value, onChange, types }) => {
+export const GroupSelector: React.FC<Props> = ({ value, onChange }) => {
   const [groups, setGroups] = useState<ChecklistGroup[]>([]);
 
   useEffect(() => {
     vehicleApi.listGroups().then(data => {
-      const filtered = types ? data.filter(g => types.includes(g.type)) : data;
-      setGroups(filtered);
+      setGroups(data);
     }).catch(() => {});
   }, []);
 

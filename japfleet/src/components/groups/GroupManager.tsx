@@ -6,12 +6,6 @@ import toast from 'react-hot-toast';
 import type { ChecklistGroup, Vehicle, Driver } from '../../types/vehicle';
 import { vehicleApi } from '../../services/vehicleApi';
 
-const GROUP_TYPES: { value: string; label: string }[] = [
-  { value: 'CUSTOM', label: 'Customizado' },
-  { value: 'DRIVER', label: 'Motoristas' },
-  { value: 'REGION', label: 'Região' },
-  { value: 'VEHICLE_TYPE', label: 'Tipo de veículo' },
-];
 
 export function GroupManager() {
   const [groups, setGroups] = useState<ChecklistGroup[]>([]);
@@ -21,7 +15,6 @@ export function GroupManager() {
   const [selectedGroup, setSelectedGroup] = useState<ChecklistGroup | null>(null);
   const [groupDetail, setGroupDetail] = useState<{ vehicles: { vehicle: Vehicle }[]; drivers: { driver: Driver }[] } | null>(null);
   const [newName, setNewName] = useState('');
-  const [newType, setNewType] = useState('CUSTOM');
   const [creating, setCreating] = useState(false);
 
   const load = async () => {
@@ -66,7 +59,7 @@ export function GroupManager() {
     if (!name) return;
     setCreating(true);
     try {
-      await vehicleApi.createGroup({ name, type: newType as ChecklistGroup['type'] });
+      await vehicleApi.createGroup({ name, type: 'CUSTOM' });
       setNewName('');
       load();
       toast.success('Grupo criado');
@@ -171,15 +164,6 @@ export function GroupManager() {
               placeholder="Nome do grupo"
               className="flex-1 min-w-[120px] rounded-lg border border-neutral-200 px-3 py-2 text-sm"
             />
-            <select
-              value={newType}
-              onChange={(e) => setNewType(e.target.value)}
-              className="rounded-lg border border-neutral-200 px-3 py-2 text-sm"
-            >
-              {GROUP_TYPES.map((t) => (
-                <option key={t.value} value={t.value}>{t.label}</option>
-              ))}
-            </select>
             <Button onClick={handleCreate} disabled={creating || !newName.trim()}>
               <Plus className="h-4 w-4 mr-1 inline" /> Criar
             </Button>
