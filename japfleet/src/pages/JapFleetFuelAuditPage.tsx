@@ -83,7 +83,7 @@ interface VeloeCard {
   lastRefuelStatus: string | null;
 }
 
-const LIMIT = 50;
+const LIMIT = 20;
 
 export function JapFleetFuelAuditPage() {
   const [data, setData] = useState<FuelAuditResponse | null>(null);
