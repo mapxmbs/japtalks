@@ -21,12 +21,15 @@ export const Modal: React.FC<ModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden'
+      document.body.classList.add('modal-open')
     } else {
       document.body.style.overflow = 'unset'
+      document.body.classList.remove('modal-open')
     }
 
     return () => {
       document.body.style.overflow = 'unset'
+      document.body.classList.remove('modal-open')
     }
   }, [isOpen])
 
@@ -56,15 +59,15 @@ export const Modal: React.FC<ModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-start justify-center p-0 sm:p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-0 sm:p-4 overflow-hidden">
       {/* Overlay */}
       <div
         className="absolute inset-0 bg-black bg-opacity-50"
         onClick={onClose}
       />
       
-      {/* Modal */}
-      <div className={`relative w-full h-full sm:h-auto ${sizeClasses[size]} bg-white sm:rounded-lg shadow-xl flex flex-col`}>
+      {/* Modal — só o conteúdo interno rola; overlay e caixa ficam fixos */}
+      <div className={`relative w-full max-h-[90vh] sm:max-h-[90vh] ${sizeClasses[size]} bg-white sm:rounded-lg shadow-xl flex flex-col overflow-hidden`}>
         {/* Header */}
         {(title || showCloseButton) && (
           <div className="flex items-center justify-between p-4 sm:p-6 border-b border-gray-200 flex-shrink-0">
@@ -84,8 +87,8 @@ export const Modal: React.FC<ModalProps> = ({
           </div>
         )}
         
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+        {/* Content — única área rolável */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 min-h-0">
           {children}
         </div>
       </div>

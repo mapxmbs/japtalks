@@ -4,6 +4,23 @@ import { formatCPF, formatCNPJ, formatPhone, formatCEP } from '../../utils/valid
 import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation } from 'lucide-react'
 import { fileUploadService, UploadedFile } from '../../services/fileUploadService'
 import toast from 'react-hot-toast'
+import { SearchableSelect } from './SearchableSelect'
+
+/** Detecta se o campo é do tipo Sim/Não (não deve usar dropdown de pesquisa) */
+function isYesNoField(field: FormFieldInterface): boolean {
+  const opts = field.options || []
+  return (
+    opts.length === 2 &&
+    opts.some((o) => /^sim$/i.test(String(o).trim())) &&
+    opts.some((o) => /^n[aã]o$/i.test(String(o).trim()))
+  )
+}
+
+/** Deve exibir como pesquisa com dropdown? (padrão sim, exceto Sim/Não e se desligado no dashboard) */
+function shouldUseSearchDropdown(field: FormFieldInterface): boolean {
+  if (isYesNoField(field)) return false
+  return field.properties?.useSearchDropdown !== false
+}
 
 interface FormFieldProps {
   field: FormFieldInterface
@@ -179,8 +196,8 @@ export const FormField: React.FC<FormFieldProps> = ({
   }
 
   const renderField = () => {
-    // Estilos base para inputs modernos
-    const inputBaseClass = "w-full px-4 py-4 text-lg bg-neutral-50 border-2 border-neutral-200 rounded-2xl focus:bg-white focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 outline-none transition-all duration-200 placeholder:text-neutral-400"
+    // Contraste: borda visível, fundo levemente cinza nos inputs para não misturar com o branco do card
+    const inputBaseClass = "w-full px-4 py-3 text-base font-sans rounded-lg outline-none transition-all duration-200 bg-neutral-50 border-2 border-japhub-gray-medium placeholder:text-japhub-gray-medium text-japhub-black focus:bg-white focus:border-japhub-gray-dark focus:ring-2 focus:ring-japhub-gray-dark/25 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-japhub-gray-light"
     
     switch (field.type) {
       case 'text':
@@ -230,6 +247,21 @@ export const FormField: React.FC<FormFieldProps> = ({
         )
 
       case 'select':
+        if (shouldUseSearchDropdown(field) && (field.options?.length ?? 0) > 0) {
+          return (
+            <SearchableSelect
+              id={field.id}
+              options={field.options || []}
+              value={value ?? ''}
+              onChange={(v) => {
+                onChange(v)
+                if (onValidate) onValidate(field.id, v)
+              }}
+              placeholder={field.placeholder || 'Selecione uma opção'}
+              required={field.required}
+            />
+          )
+        }
         return (
           <select
             id={field.id}
@@ -249,6 +281,21 @@ export const FormField: React.FC<FormFieldProps> = ({
         )
 
       case 'radio':
+        if (shouldUseSearchDropdown(field) && (field.options?.length ?? 0) > 0) {
+          return (
+            <SearchableSelect
+              id={field.id}
+              options={field.options || []}
+              value={value ?? ''}
+              onChange={(v) => {
+                onChange(v)
+                if (onValidate) onValidate(field.id, v)
+              }}
+              placeholder={field.placeholder || 'Pesquisar e selecionar...'}
+              required={field.required}
+            />
+          )
+        }
         return (
           <div className="space-y-3">
             {field.options?.map((option, index) => {
@@ -256,16 +303,16 @@ export const FormField: React.FC<FormFieldProps> = ({
               return (
                 <label
                   key={index}
-                  className={`group flex items-center gap-4 p-4 border-2 rounded-2xl cursor-pointer transition-all duration-200 touch-manipulation ${
+                  className={`group flex items-center gap-4 p-3 border-2 rounded-lg cursor-pointer transition-all duration-200 touch-manipulation ${
                     isSelected 
-                      ? 'border-primary-500 bg-primary-50 shadow-md' 
-                      : 'border-neutral-200 bg-neutral-50 hover:border-neutral-300 hover:bg-white'
+                      ? 'border-japhub-gray-dark bg-japhub-gray-light shadow-sm' 
+                      : 'border-japhub-gray-medium bg-neutral-50 hover:border-japhub-gray-dark/70 hover:bg-japhub-gray-light'
                   }`}
                 >
-                  <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
+                  <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all shrink-0 ${
                     isSelected 
-                      ? 'border-primary-500 bg-primary-500' 
-                      : 'border-neutral-300 group-hover:border-neutral-400'
+                      ? 'border-japhub-gray-dark bg-japhub-gray-dark' 
+                      : 'border-japhub-gray-medium group-hover:border-japhub-gray-dark'
                   }`}>
                     {isSelected && (
                       <div className="w-2.5 h-2.5 bg-white rounded-full" />
@@ -279,7 +326,7 @@ export const FormField: React.FC<FormFieldProps> = ({
                     onChange={handleChange}
                     className="sr-only"
                   />
-                  <span className={`text-base font-medium flex-1 ${isSelected ? 'text-primary-900' : 'text-neutral-700'}`}>
+                  <span className={`text-sm font-medium flex-1 ${isSelected ? 'text-japhub-black' : 'text-japhub-gray-dark'}`}>
                     {option}
                   </span>
                 </label>
@@ -289,23 +336,40 @@ export const FormField: React.FC<FormFieldProps> = ({
         )
 
       case 'checkbox':
+        if (shouldUseSearchDropdown(field) && (field.options?.length ?? 0) > 0) {
+          return (
+            <SearchableSelect
+              id={field.id}
+              options={field.options || []}
+              value={Array.isArray(value) ? value : []}
+              onChange={(v) => {
+                const arr = Array.isArray(v) ? v : [v]
+                onChange(arr)
+                if (onValidate) onValidate(field.id, arr)
+              }}
+              multiple
+              placeholder={field.placeholder || 'Pesquisar e selecionar...'}
+              required={field.required}
+            />
+          )
+        }
         return (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {field.options?.map((option, index) => {
               const isSelected = Array.isArray(value) ? value.includes(option) : false
               return (
                 <label
                   key={index}
-                  className={`group flex items-center gap-4 p-4 border-2 rounded-2xl cursor-pointer transition-all duration-200 touch-manipulation ${
+                  className={`group flex items-center gap-3 p-3 border-2 rounded-lg cursor-pointer transition-all duration-200 touch-manipulation ${
                     isSelected 
-                      ? 'border-primary-500 bg-primary-50 shadow-md' 
-                      : 'border-neutral-200 bg-neutral-50 hover:border-neutral-300 hover:bg-white'
+                      ? 'border-japhub-gray-dark bg-japhub-gray-light shadow-sm' 
+                      : 'border-japhub-gray-medium bg-neutral-50 hover:border-japhub-gray-dark/70 hover:bg-japhub-gray-light'
                   }`}
                 >
-                  <div className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all ${
+                  <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all shrink-0 ${
                     isSelected 
-                      ? 'border-primary-500 bg-primary-500' 
-                      : 'border-neutral-300 group-hover:border-neutral-400'
+                      ? 'border-japhub-gray-dark bg-japhub-gray-dark' 
+                      : 'border-japhub-gray-medium group-hover:border-japhub-gray-dark'
                   }`}>
                     {isSelected && (
                       <CheckCircle className="w-4 h-4 text-white" />
@@ -326,7 +390,7 @@ export const FormField: React.FC<FormFieldProps> = ({
                     }}
                     className="sr-only"
                   />
-                  <span className={`text-base font-medium flex-1 ${isSelected ? 'text-primary-900' : 'text-neutral-700'}`}>
+                  <span className={`text-sm font-medium flex-1 ${isSelected ? 'text-japhub-black' : 'text-japhub-gray-dark'}`}>
                     {option}
                   </span>
                 </label>
@@ -606,40 +670,20 @@ export const FormField: React.FC<FormFieldProps> = ({
   }
 
   return (
-    <div className="space-y-4 sm:space-y-5">
-      {/* Label da Pergunta - Estilo moderno */}
-      <div className="text-center sm:text-left">
-        <label
-          htmlFor={field.id}
-          className="block text-xl sm:text-2xl font-semibold text-neutral-900 mb-3"
-        >
-          {field.label}
-          {field.required && (
-            <span className="text-danger-500 ml-1">*</span>
-          )}
-        </label>
-        
-        {/* Texto de Ajuda */}
-        {field.helpText && (
-          <p className="text-sm sm:text-base text-neutral-500">
-            {field.helpText}
-          </p>
-        )}
-      </div>
-
-      {/* Campo do Formulário */}
-      <div className="max-w-xl mx-auto sm:mx-0">
-        {renderField()}
-      </div>
-
-      {/* Validação de Campo - Estilo melhorado */}
+    <div className="space-y-3 form-field">
+      <label
+        htmlFor={field.id}
+        className="form-label block text-sm font-semibold text-japhub-black"
+      >
+        {field.label}
+        {field.required && <span className="form-required ml-0.5">*</span>}
+      </label>
+      {field.helpText && (
+        <p className="form-help text-xs mt-0.5">{field.helpText}</p>
+      )}
+      <div>{renderField()}</div>
       {error && (
-        <div className="flex items-center justify-center sm:justify-start gap-2 p-3 bg-danger-50 border border-danger-200 rounded-xl animate-fade-in">
-          <svg className="w-5 h-5 text-danger-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-          </svg>
-          <span className="text-sm font-medium text-danger-700">{error}</span>
-        </div>
+        <p className="form-error text-xs mt-1">{error}</p>
       )}
     </div>
   )
@@ -760,7 +804,7 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
             />
             <label
               htmlFor={fileInputId}
-              className="cursor-pointer inline-block px-6 py-3 bg-primary-600 text-white rounded-xl font-medium hover:bg-primary-700 transition-colors touch-manipulation"
+              className="cursor-pointer inline-block px-5 py-2.5 bg-japhub-gray-dark text-white rounded-lg text-sm font-medium hover:bg-black transition-colors touch-manipulation"
             >
               Escolher Arquivo
             </label>

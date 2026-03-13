@@ -8,10 +8,10 @@ export const Loading: React.FC = () => {
         <img
           src={icons.logoJaphub}
           alt=""
-          className="w-12 h-12 mx-auto mb-4 opacity-90 animate-spin"
+          className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin"
           aria-hidden
         />
-        <p className="text-japhub-gray-dark text-sm font-medium">Carregando...</p>
+        <p className="text-japhub-gray-dark text-sm font-medium">Carregando</p>
       </div>
     </div>
   )

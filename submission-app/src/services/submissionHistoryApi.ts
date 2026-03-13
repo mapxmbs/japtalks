@@ -35,6 +35,8 @@ export interface SubmissionFilters {
   }
   formId?: string
   search?: string
+  sortBy?: string
+  sortOrder?: 'asc' | 'desc'
 }
 
 export interface PaginationParams {
@@ -51,6 +53,16 @@ export interface SubmissionHistoryResponse {
     totalPages: number
   }
   filters: SubmissionFilters
+}
+
+interface SubmissionsApiResponse {
+  submissions: FormSubmission[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+  }
 }
 
 class SubmissionHistoryApiService {
@@ -87,7 +99,6 @@ class SubmissionHistoryApiService {
     try {
       const queryParams = new URLSearchParams()
       
-      // Adicionar filtros à query
       if (filters.status && filters.status !== 'all') {
         queryParams.append('status', filters.status)
       }
@@ -108,28 +119,39 @@ class SubmissionHistoryApiService {
         queryParams.append('search', filters.search)
       }
       
-      // Adicionar paginação
-      if (pagination.page) {
-        queryParams.append('page', pagination.page.toString())
+      if (filters.sortBy) {
+        queryParams.append('sortBy', filters.sortBy)
       }
-      
-      if (pagination.limit) {
-        queryParams.append('limit', pagination.limit.toString())
+      if (filters.sortOrder) {
+        queryParams.append('sortOrder', filters.sortOrder)
       }
+
+      queryParams.append('page', (pagination.page || 1).toString())
+      queryParams.append('limit', (pagination.limit || 10).toString())
 
       const endpoint = `/public/submissions/user/${userId}?${queryParams.toString()}`
       
-      const response = await this.apiClient.get<FormSubmission[]>(endpoint, {
+      const response = await this.apiClient.get<SubmissionsApiResponse>(endpoint, {
         headers: this.getAuthHeaders()
       })
 
-      // Simular paginação no frontend (backend não implementa ainda)
-      const submissions = response || []
+      // Suportar response.submissions ou response.data.submissions
+      const rawList = (response as any)?.data?.submissions ?? response?.submissions ?? (Array.isArray(response) ? response : [])
+      let submissions: FormSubmission[] = Array.isArray(rawList) ? rawList : []
+
+      // Filtro por status no frontend (garante que, ao clicar em Pendentes/Aprovadas/Rejeitadas, só apareçam esses itens)
+      if (filters.status && filters.status !== 'all') {
+        if (filters.status === 'pending') {
+          submissions = submissions.filter(s => s.status === 'pending' || (s.status !== 'approved' && s.status !== 'rejected'))
+        } else {
+          submissions = submissions.filter(s => s.status === filters.status)
+        }
+      }
+
       const page = pagination.page || 1
       const limit = pagination.limit || 10
       const startIndex = (page - 1) * limit
-      const endIndex = startIndex + limit
-      const paginatedSubmissions = submissions.slice(startIndex, endIndex)
+      const paginatedSubmissions = submissions.slice(startIndex, startIndex + limit)
 
       return {
         submissions: paginatedSubmissions,
@@ -137,7 +159,7 @@ class SubmissionHistoryApiService {
           page,
           limit,
           total: submissions.length,
-          totalPages: Math.ceil(submissions.length / limit)
+          totalPages: Math.ceil(submissions.length / limit) || 1
         },
         filters
       }
@@ -232,24 +254,31 @@ class SubmissionHistoryApiService {
     lastMonth: number
   }> {
     try {
-      const response = await this.apiClient.get<FormSubmission[]>(
-        `/public/submissions/user/${userId}`,
+      const response = await this.apiClient.get<SubmissionsApiResponse>(
+        `/public/submissions/user/${userId}?limit=1000&page=1`,
         {
           headers: this.getAuthHeaders()
         }
       )
 
-      const submissions = response || []
+      // Suportar response.data.submissions (alguns backends encapsulam em data)
+      const rawList = (response as any)?.data?.submissions ?? response?.submissions
+      const submissions = Array.isArray(rawList) ? rawList : []
       const now = new Date()
       const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1)
       const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1)
       const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0)
 
+      // Contagens por status (mesma regra do filtro: pending = não aprovado e não rejeitado)
+      const approved = submissions.filter(s => s.status === 'approved').length
+      const rejected = submissions.filter(s => s.status === 'rejected').length
+      const pending = submissions.filter(s => s.status === 'pending' || (s.status !== 'approved' && s.status !== 'rejected')).length
+
       return {
         total: submissions.length,
-        pending: submissions.filter(s => s.status === 'pending').length,
-        approved: submissions.filter(s => s.status === 'approved').length,
-        rejected: submissions.filter(s => s.status === 'rejected').length,
+        pending,
+        approved,
+        rejected,
         thisMonth: submissions.filter(s => new Date(s.createdAt) >= thisMonth).length,
         lastMonth: submissions.filter(s => 
           new Date(s.createdAt) >= lastMonth && 

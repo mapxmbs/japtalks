@@ -90,7 +90,7 @@ const ExportSettings: React.FC<{
   }
 
   // Obter opções únicas para filtros
-  const uniqueForms = Array.from(new Set(submissions.map(s => s.form.title)))
+  const uniqueForms = Array.from(new Set(submissions.map(s => s.form?.title).filter((t): t is string => !!t)))
   const uniqueStatuses = Array.from(new Set(submissions.map(s => s.status)))
 
   return (

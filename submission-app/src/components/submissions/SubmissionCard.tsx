@@ -25,15 +25,15 @@ interface SubmissionCardProps {
   variant?: 'default' | 'compact' | 'detailed'
 }
 
-// Configuração de status
+// Configuração de status — Pendente na paleta JAPHub (cinza); Aprovado/Rejeitado semânticos
 const statusConfig = {
   pending: {
     label: 'Pendente',
     icon: Clock,
-    color: '#f59e0b',
-    bgColor: 'bg-warning-50',
-    textColor: 'text-warning-700',
-    borderColor: 'border-warning-200'
+    color: '#3E3F40',
+    bgColor: 'bg-japhub-gray-light',
+    textColor: 'text-japhub-gray-dark',
+    borderColor: 'border-gray-200'
   },
   approved: {
     label: 'Aprovado',
@@ -50,6 +50,14 @@ const statusConfig = {
     bgColor: 'bg-danger-50',
     textColor: 'text-danger-700',
     borderColor: 'border-danger-200'
+  },
+  draft: {
+    label: 'Rascunho',
+    icon: Clock,
+    color: '#6b7280',
+    bgColor: 'bg-gray-50',
+    textColor: 'text-gray-600',
+    borderColor: 'border-gray-200'
   }
 }
 
@@ -76,7 +84,7 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
     })
   }
 
-  const status = statusConfig[submission.status] || statusConfig.pending
+  const status = (statusConfig as Record<string, typeof statusConfig.pending>)[submission.status] || statusConfig.pending
   const StatusIcon = status.icon
 
   const getStatusActions = () => {
@@ -132,43 +140,37 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
 
   const renderCompact = () => (
     <div 
-      className={`group bg-white rounded-2xl border-2 transition-all duration-300 hover:shadow-lg cursor-pointer overflow-hidden ${status.borderColor} ${className}`}
+      className={`group bg-white rounded-2xl border border-gray-200 shadow-sm transition-all duration-200 hover:shadow-md cursor-pointer overflow-hidden ${className}`}
       onClick={() => onViewDetails?.(submission)}
     >
-      <div className="p-4 sm:p-5">
-        <div className="flex items-start gap-4">
-          {/* Ícone do Status */}
+      <div className="px-5 py-4">
+        <div className="flex items-start gap-3">
           <div 
-            className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${status.bgColor}`}
+            className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 border border-gray-200/80 ${status.bgColor}`}
           >
             <StatusIcon className={`w-6 h-6 ${status.textColor}`} />
           </div>
-          
-          {/* Conteúdo */}
           <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-2 mb-2">
-              <h3 className="font-semibold text-neutral-900 line-clamp-1 group-hover:text-primary-600 transition-colors">
+            <div className="flex items-start justify-between gap-2 mb-1">
+              <h3 className="text-base font-semibold text-japhub-black line-clamp-1 leading-snug">
                 {submission.form?.title ?? `Formulário ${submission.formId}`}
               </h3>
-              <span className={`flex-shrink-0 px-2.5 py-1 rounded-full text-xs font-medium ${status.bgColor} ${status.textColor}`}>
+              <span className={`flex-shrink-0 px-2 py-0.5 rounded-lg text-xs font-medium ${status.bgColor} ${status.textColor}`}>
                 {status.label}
               </span>
             </div>
-            
-            <div className="flex items-center gap-4 text-sm text-neutral-500">
+            <div className="flex items-center gap-4 text-xs text-japhub-gray-medium">
               <div className="flex items-center gap-1">
-                <Calendar className="w-4 h-4" />
+                <Calendar className="w-3.5 h-3.5" />
                 <span>{formatDate(submission.createdAt)}</span>
               </div>
               <div className="flex items-center gap-1">
-                <Clock className="w-4 h-4" />
+                <Clock className="w-3.5 h-3.5" />
                 <span>{formatTime(submission.createdAt)}</span>
               </div>
             </div>
           </div>
-          
-          {/* Seta */}
-          <ChevronRight className="w-5 h-5 text-neutral-300 group-hover:text-primary-500 group-hover:translate-x-1 transition-all flex-shrink-0" />
+          <ChevronRight className="w-5 h-5 text-japhub-gray-medium flex-shrink-0" />
         </div>
       </div>
     </div>
@@ -245,81 +247,79 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
 
   const renderDefault = () => (
     <div 
-      className={`group bg-white rounded-2xl border-2 border-neutral-200 transition-all duration-300 hover:shadow-xl hover:border-transparent overflow-hidden ${className}`}
+      className={`group bg-white rounded-2xl border border-gray-200 shadow-sm transition-all duration-200 hover:shadow-md overflow-hidden ${className}`}
     >
-      {/* Barra de status colorida no topo */}
+      {/* Faixa fina de status no topo */}
       <div 
-        className="h-1"
+        className="h-0.5"
         style={{ backgroundColor: status.color }}
       />
       
-      <div className="p-5 sm:p-6">
-        <div className="flex items-start gap-4">
-          {/* Ícone do Formulário */}
+      <div className="px-5 py-4">
+        <div className="flex items-start gap-3">
+          {/* Ícone — padrão da central (12x12, ícone 6x6) */}
           <div 
-            className={`w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-105 ${status.bgColor}`}
+            className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 border border-gray-200/80 ${status.bgColor}`}
           >
-            <FileText className={`w-7 h-7 ${status.textColor}`} />
+            <FileText className={`w-6 h-6 ${status.textColor}`} />
           </div>
           
-          {/* Conteúdo Principal */}
+          {/* Conteúdo */}
           <div className="flex-1 min-w-0">
-            {/* Título e Badge */}
-            <div className="flex items-start justify-between gap-3 mb-2">
-              <h3 className="text-lg font-semibold text-neutral-900 line-clamp-1 group-hover:text-primary-600 transition-colors">
+            <div className="flex items-start justify-between gap-2 mb-1.5">
+              <h3 className="text-base font-semibold text-japhub-black line-clamp-1 leading-snug">
                 {submission.form?.title ?? `Formulário ${submission.formId}`}
               </h3>
               <span 
-                className={`flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${status.bgColor} ${status.textColor}`}
+                className={`flex-shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-medium ${status.bgColor} ${status.textColor}`}
               >
-                <StatusIcon className="w-3.5 h-3.5" />
+                <StatusIcon className="w-3 h-3" />
                 {status.label}
               </span>
             </div>
             
-            {/* Descrição */}
             {submission.form?.description && (
-              <p className="text-sm text-neutral-500 line-clamp-1 mb-3">
+              <p className="text-sm text-japhub-gray-medium line-clamp-1 mb-2">
                 {submission.form?.description}
               </p>
             )}
             
-            {/* Metadados */}
-            <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-500">
-              <div className="flex items-center gap-1.5">
-                <Calendar className="w-4 h-4" />
+            {/* Metadados — tipografia e cores do app */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-0 text-xs text-japhub-gray-medium">
+              <div className="flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5 flex-shrink-0" />
                 <span>{formatDate(submission.createdAt)}</span>
               </div>
-              <div className="flex items-center gap-1.5">
-                <Clock className="w-4 h-4" />
+              <div className="flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 flex-shrink-0" />
                 <span>{formatTime(submission.createdAt)}</span>
               </div>
               {submission.submitter?.name && (
-                <div className="flex items-center gap-1.5">
-                  <User className="w-4 h-4" />
-                  <span className="truncate max-w-32">{submission.submitter.name}</span>
+                <div className="flex items-center gap-1">
+                  <User className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span className="truncate max-w-28">{submission.submitter.name}</span>
                 </div>
               )}
             </div>
           </div>
         </div>
         
-        {/* Ações */}
-        <div className="flex items-center justify-between mt-5 pt-4 border-t border-neutral-100">
+        {/* Ações — botões compactos, cores JAPHub */}
+        <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-100">
           <div className="flex items-center gap-2">
             {onViewDetails && (
               <button
                 onClick={() => onViewDetails(submission)}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-neutral-700 bg-neutral-100 hover:bg-neutral-200 rounded-xl transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-japhub-gray-dark bg-japhub-gray-light border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors"
               >
-                <Eye className="w-4 h-4" />
+                <Eye className="w-3.5 h-3.5" />
                 <span>Ver Detalhes</span>
               </button>
             )}
             {onDownload && (
               <button
                 onClick={() => onDownload(submission)}
-                className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-neutral-500 hover:text-neutral-700 hover:bg-neutral-100 rounded-xl transition-colors"
+                className="inline-flex items-center justify-center p-1.5 text-japhub-gray-medium hover:text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg border border-transparent hover:border-gray-200 transition-colors"
                 title="Download PDF"
               >
                 <Download className="w-4 h-4" />
@@ -330,9 +330,9 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
           {submission.status === 'pending' && onResubmit && (
             <button
               onClick={() => onResubmit(submission)}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-warning-500 hover:bg-warning-600 rounded-xl transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-japhub-white bg-japhub-gray-dark hover:bg-japhub-black border border-japhub-gray-dark rounded-lg transition-colors"
             >
-              <RotateCcw className="w-4 h-4" />
+              <RotateCcw className="w-3.5 h-3.5" />
               <span>Reenviar</span>
             </button>
           )}

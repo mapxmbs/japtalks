@@ -31,10 +31,10 @@
     font-family: 'Inter', system-ui, sans-serif;
     @apply text-japhub-black tracking-tight font-bold;
   }
-  h1 { @apply text-display-xl font-extrabold; }
-  h2 { @apply text-display-lg font-extrabold; }
-  h3 { @apply text-display-md font-bold; }
-  h4 { @apply text-display-sm font-bold; }
+  h1 { font-size: 2.25rem; line-height: 1.2; font-weight: 800; }
+  h2 { font-size: 1.875rem; line-height: 1.25; font-weight: 800; }
+  h3 { font-size: 1.5rem; line-height: 1.3; font-weight: 700; }
+  h4 { font-size: 1.25rem; line-height: 1.35; font-weight: 700; }
   h5 { @apply text-lg font-semibold; }
   h6 { @apply text-base font-semibold; }
   
