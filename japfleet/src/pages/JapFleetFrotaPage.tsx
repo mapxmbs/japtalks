@@ -7,6 +7,8 @@ import { MaintenanceForm } from '@/components/vehicles/MaintenanceForm';
 import { Button } from '@/components/ui/Button';
 import { ImportWizard } from '@/components/import/ImportWizard';
 import { Plus, Search, FileSpreadsheet, Download } from 'lucide-react';
+import { PageTransition } from '@/components/ui/PageTransition';
+import { StatsCardSkeletonGrid, TableSkeleton } from '@/components/ui/SkeletonLoader';
 import { GroupSelector } from '@/components/ui/GroupSelector';
 import { Vehicle, Maintenance, VehicleFormData, MaintenanceFormData } from '@/types/vehicle';
 import toast from 'react-hot-toast';
@@ -206,16 +208,21 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-japhub-gray-dark mx-auto" />
-          <p className="mt-4 text-japhub-gray-medium">Carregando...</p>
+      <PageTransition>
+        <div className="max-w-7xl mx-auto space-y-8">
+          <div>
+            <div className="h-8 w-32 bg-gray-200 rounded-lg animate-pulse" />
+            <div className="h-4 w-64 bg-gray-200 rounded-lg animate-pulse mt-2" />
+          </div>
+          <StatsCardSkeletonGrid count={4} />
+          <TableSkeleton rows={6} cols={5} />
         </div>
-      </div>
+      </PageTransition>
     );
   }
 
   return (
+    <PageTransition>
     <div className="max-w-7xl mx-auto space-y-8">
       {/* Header */}
       <div>
@@ -336,5 +343,6 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
         selectedVehicleId={maintenanceFormVehicleId ?? undefined}
       />
     </div>
+    </PageTransition>
   );
 };

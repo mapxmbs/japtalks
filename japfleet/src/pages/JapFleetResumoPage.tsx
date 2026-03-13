@@ -1,4 +1,5 @@
 import React from 'react';
+import { PageTransition } from '../components/ui/PageTransition';
 import { FleetMapPreview } from '../components/resumo/FleetMapPreview';
 import { ResumoKpiCards } from '../components/resumo/ResumoKpiCards';
 import { MaintenanceCostChart } from '../components/resumo/MaintenanceCostChart';
@@ -12,6 +13,7 @@ interface JapFleetResumoPageProps {
 
 export const JapFleetResumoPage: React.FC<JapFleetResumoPageProps> = () => {
   return (
+    <PageTransition>
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-gray-900">Resumo</h1>
       {/* Fleet Map Preview */}
@@ -32,5 +34,6 @@ export const JapFleetResumoPage: React.FC<JapFleetResumoPageProps> = () => {
         <RecentAlerts />
       </div>
     </div>
+    </PageTransition>
   );
 };

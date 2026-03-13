@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Plus, FileDown, ChevronDown, FileSpreadsheet } from 'lucide-react';
+import { PageTransition } from '../components/ui/PageTransition';
 import toast from 'react-hot-toast';
 import { Button } from '../components/ui/Button';
 import { ImportWizard } from '../components/import/ImportWizard';
@@ -213,6 +214,7 @@ export const JapFleetFuelPage: React.FC = () => {
   const hasDateFilter = !!(filterFrom || filterTo);
 
   return (
+    <PageTransition>
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -353,5 +355,6 @@ export const JapFleetFuelPage: React.FC = () => {
         initialEntry={editingEntry}
       />
     </div>
+    </PageTransition>
   );
 };

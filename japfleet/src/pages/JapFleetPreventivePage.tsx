@@ -2,6 +2,8 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { getToken } from '@japhub/shared';
 import { apiUrl } from '@japhub/shared';
 import { CheckCircle, AlertTriangle, Search, Plus, Settings, Users } from 'lucide-react';
+import { PageTransition } from '../components/ui/PageTransition';
+import { StatsCardSkeletonGrid, ListSkeleton } from '../components/ui/SkeletonLoader';
 import toast from 'react-hot-toast';
 import { Button } from '../components/ui/Button';
 import { StatsCard } from '../components/ui/StatsCard';
@@ -229,16 +231,18 @@ export const JapFleetPreventivePage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-japhub-gray-dark mx-auto" />
-          <p className="mt-4 text-japhub-gray-medium">Carregando...</p>
+      <PageTransition>
+        <div className="space-y-6">
+          <div className="h-8 w-48 bg-gray-200 rounded-lg animate-pulse" />
+          <StatsCardSkeletonGrid count={2} />
+          <ListSkeleton items={4} />
         </div>
-      </div>
+      </PageTransition>
     );
   }
 
   return (
+    <PageTransition>
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
@@ -291,12 +295,14 @@ export const JapFleetPreventivePage: React.FC = () => {
               value={String(activeCount)}
               icon={CheckCircle}
               variant="success"
+              index={0}
             />
             <StatsCard
               label="Alertas Pendentes"
               value={String(pendingCount)}
               icon={AlertTriangle}
               variant="warning"
+              index={1}
             />
           </div>
 
@@ -408,5 +414,6 @@ export const JapFleetPreventivePage: React.FC = () => {
         onDeleted={fetchRules}
       />
     </div>
+    </PageTransition>
   );
 };
