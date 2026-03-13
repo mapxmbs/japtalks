@@ -12,15 +12,17 @@
   }
 
   body {
-    @apply bg-japhub-gray-light text-japhub-black font-sans antialiased;
-    font-feature-settings: "rlig" 1, "calt" 1;
+    background-color: #F0EFEE;
+    color: #000000;
+    font-family: 'Inter', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-feature-settings: "rlig" 1, "calt" 1;
   }
 
   ::selection {
-    @apply bg-japhub-gray-dark text-white;
+    background-color: #3E3F40;
+    color: #FFFFFF;
   }
 }
 

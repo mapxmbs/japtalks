@@ -62,22 +62,22 @@
 /* Borda azul para células selecionadas (Excel-style) */
 .cell-selected {
   box-shadow: inset 0 0 0 2px #3E3F40 !important;
-  background-color: rgba(37, 99, 235, 0.05) !important;
+  background-color: rgba(62, 63, 64, 0.05) !important;
 }
 
 /* Efeito de hover mais pronunciado */
 .cell-hover:hover {
-  background-color: rgba(37, 99, 235, 0.08) !important;
+  background-color: rgba(62, 63, 64, 0.08) !important;
 }
 
 /* Destaque para linha selecionada */
 .row-selected {
-  background-color: rgba(37, 99, 235, 0.05) !important;
+  background-color: rgba(62, 63, 64, 0.05) !important;
 }
 
 /* Efeito visual para célula em edição */
 .cell-editing {
-  box-shadow: inset 0 0 0 2px #3E3F40, 0 2px 8px rgba(37, 99, 235, 0.15) !important;
+  box-shadow: inset 0 0 0 2px #3E3F40, 0 2px 8px rgba(62, 63, 64, 0.15) !important;
   background-color: white !important;
   z-index: 20;
   position: relative;
@@ -123,19 +123,19 @@
 
 /* Destaque para coluna ordenada */
 .column-sorted {
-  background-color: rgba(37, 99, 235, 0.02) !important;
+  background-color: rgba(62, 63, 64, 0.02) !important;
 }
 
 /* Estilo para cabeçalho de coluna ordenada */
 .column-header-sorted {
-  background-color: rgba(37, 99, 235, 0.08) !important;
+  background-color: rgba(62, 63, 64, 0.08) !important;
   font-weight: 600;
 }
 
 /* Animação de pulso para indicar mudança recente */
 @keyframes cell-flash {
   0% {
-    background-color: rgba(37, 99, 235, 0.2);
+    background-color: rgba(62, 63, 64, 0.2);
   }
   100% {
     background-color: transparent;
@@ -170,7 +170,7 @@
   left: -100%;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(37, 99, 235, 0.1), transparent);
+  background: linear-gradient(90deg, transparent, rgba(62, 63, 64, 0.1), transparent);
   animation: loading-shimmer 1.5s infinite;
 }
 
