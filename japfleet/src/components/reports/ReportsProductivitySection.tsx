@@ -70,7 +70,7 @@ export const ReportsProductivitySection: React.FC<Props> = ({
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-card border border-gray-200 p-6 space-y-6">
+    <div className="bg-white rounded-xl shadow-card border border-gray-200 p-6 space-y-6 overflow-hidden">
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center">
           <Activity className="w-5 h-5 text-green-600" strokeWidth={1.8} />
@@ -139,11 +139,11 @@ export const ReportsProductivitySection: React.FC<Props> = ({
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
             Ranking por Km Rodados
           </p>
-          <ResponsiveContainer width="100%" height={220}>
+          <ResponsiveContainer width="100%" height={Math.max(180, vehicleProductivity.length * 38)}>
             <BarChart
               data={vehicleProductivity}
               layout="vertical"
-              margin={{ top: 0, right: 24, left: 0, bottom: 0 }}
+              margin={{ top: 0, right: 40, left: 0, bottom: 0 }}
             >
               <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" horizontal={false} />
               <XAxis
@@ -151,6 +151,7 @@ export const ReportsProductivitySection: React.FC<Props> = ({
                 tick={{ fontSize: 10, fill: '#9CA3AF' }}
                 axisLine={false}
                 tickLine={false}
+                domain={[0, 'auto']}
                 tickFormatter={(v: number) =>
                   v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v)
                 }
@@ -161,7 +162,7 @@ export const ReportsProductivitySection: React.FC<Props> = ({
                 tick={{ fontSize: 11, fill: '#374151' }}
                 axisLine={false}
                 tickLine={false}
-                width={56}
+                width={72}
               />
               <Tooltip content={<CustomTooltip />} />
               <Bar dataKey="totalKm" name="Km Rodados" radius={[0, 4, 4, 0]}>
