@@ -417,6 +417,7 @@ export class ChecklistService {
       items: Array<{ sectionId: string; sectionName?: string; name: string; templateItemId?: string; passed: boolean | null; description?: string }>;
       notes?: string;
       driverName?: string;
+      driverId?: string;
       durationSeconds?: number;
       startLatitude?: number;
       startLongitude?: number;
@@ -440,13 +441,16 @@ export class ChecklistService {
     const durationSeconds = data.durationSeconds ?? null;
     const stepsDataJson = JSON.stringify(stepsData);
 
+    const driverId = data.driverId ?? null;
+
     // Inserção via raw SQL para funcionar mesmo quando o Prisma client da raiz está desatualizado (sem status/stepsData)
     const rows = await prisma.$queryRawUnsafe<{ id: string }[]>(
-      `INSERT INTO vehicle_inspections (id, vehicle_id, user_id, notes, status, score, duration_seconds, steps_data, completed_at)
-       VALUES (gen_random_uuid(), $1, $2, $3, 'COMPLETED'::"InspectionStatus", $4, $5, $6::jsonb, $7)
+      `INSERT INTO vehicle_inspections (id, vehicle_id, user_id, driver_id, notes, status, score, duration_seconds, steps_data, completed_at)
+       VALUES (gen_random_uuid(), $1, $2, $3, $4, 'COMPLETED'::"InspectionStatus", $5, $6, $7::jsonb, $8)
        RETURNING id`,
       vehicleId,
       userId,
+      driverId,
       notes,
       score,
       durationSeconds,
@@ -492,6 +496,7 @@ export class ChecklistService {
       include: {
         vehicle: { select: { id: true, plate: true, brand: true, model: true } },
         user: { select: { id: true, name: true } },
+        driver: { select: { id: true, name: true } },
       },
     });
     return mapInspectionToExecution(inspection as InspectionForMapping);

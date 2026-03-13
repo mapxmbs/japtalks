@@ -11,6 +11,81 @@ router.use(authenticateToken);
 
 const getUserId = (req: AuthRequest) => (req.user?.id as string) || '';
 
+// GET /api/checklist/my-resources — veículos e motoristas acessíveis ao usuário logado
+// Admin/manager: tudo. Demais: filtrado pelos grupos do driver vinculado ao userId.
+router.get('/my-resources', requirePermission('vehicle.checklist.view'), async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = getUserId(req);
+    const user = req.user as { id: string; role?: string } | undefined;
+    const isAdmin = user?.role === 'admin' || user?.role === 'manager';
+
+    // Buscar driver vinculado ao user
+    const driver = await prisma.driver.findUnique({ where: { userId } });
+
+    let vehicles: any[];
+    let drivers: any[];
+
+    if (isAdmin || !driver) {
+      // Admin ou user sem driver vinculado: mostra tudo
+      vehicles = await prisma.vehicle.findMany({
+        where: { isActive: true },
+        select: { id: true, plate: true, brand: true, model: true },
+        orderBy: { plate: 'asc' },
+      });
+      drivers = await prisma.driver.findMany({
+        select: { id: true, name: true, document: true, phone: true },
+        orderBy: { name: 'asc' },
+      });
+    } else {
+      // Buscar grupos do driver
+      const driverGroups = await prisma.driverGroup.findMany({
+        where: { driverId: driver.id },
+        select: { groupId: true },
+      });
+      const groupIds = driverGroups.map(dg => dg.groupId);
+
+      if (groupIds.length === 0) {
+        // Driver sem grupo: só vê veículos atribuídos diretamente a ele
+        const vehicleDrivers = await prisma.vehicleDriver.findMany({
+          where: { driverId: driver.id },
+          select: { vehicle: { select: { id: true, plate: true, brand: true, model: true } } },
+        });
+        vehicles = vehicleDrivers.map(vd => vd.vehicle);
+        drivers = [{ id: driver.id, name: driver.name, document: driver.document, phone: driver.phone }];
+      } else {
+        // Veículos dos mesmos grupos
+        const vehicleGroups = await prisma.vehicleGroup.findMany({
+          where: { groupId: { in: groupIds } },
+          select: { vehicle: { select: { id: true, plate: true, brand: true, model: true, isActive: true } } },
+        });
+        const vehicleMap = new Map<string, any>();
+        for (const vg of vehicleGroups) {
+          if (vg.vehicle.isActive) {
+            vehicleMap.set(vg.vehicle.id, { id: vg.vehicle.id, plate: vg.vehicle.plate, brand: vg.vehicle.brand, model: vg.vehicle.model });
+          }
+        }
+        vehicles = Array.from(vehicleMap.values()).sort((a, b) => a.plate.localeCompare(b.plate));
+
+        // Motoristas dos mesmos grupos
+        const driverGroupsAll = await prisma.driverGroup.findMany({
+          where: { groupId: { in: groupIds } },
+          select: { driver: { select: { id: true, name: true, document: true, phone: true } } },
+        });
+        const driverMap = new Map<string, any>();
+        for (const dg of driverGroupsAll) {
+          driverMap.set(dg.driver.id, dg.driver);
+        }
+        drivers = Array.from(driverMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+      }
+    }
+
+    return res.json({ success: true, data: { vehicles, drivers } });
+  } catch (error: any) {
+    logger.error('Checklist my-resources:', error);
+    return res.status(500).json({ success: false, message: error.message || 'Erro ao buscar recursos' });
+  }
+});
+
 // GET /api/checklist/sections
 router.get('/sections', requirePermission('vehicle.checklist.view'), async (_req, res: Response) => {
   try {
@@ -123,6 +198,7 @@ router.post('/executions', requirePermission('vehicle.checklist.create'), async 
       return res.status(400).json({ success: false, message: 'vehicleId e items são obrigatórios' });
     const notes = typeof req.body?.notes === 'string' ? req.body.notes : undefined;
     const driverName = typeof req.body?.driverName === 'string' ? req.body.driverName : undefined;
+    const driverId = typeof req.body?.driverId === 'string' ? req.body.driverId : undefined;
     const durationSeconds = req.body?.durationSeconds != null ? Number(req.body.durationSeconds) : undefined;
     const startLatitude = req.body?.startLatitude != null ? Number(req.body.startLatitude) : undefined;
     const startLongitude = req.body?.startLongitude != null ? Number(req.body.startLongitude) : undefined;
@@ -131,6 +207,7 @@ router.post('/executions', requirePermission('vehicle.checklist.create'), async 
     const payload: Parameters<typeof ChecklistService.createExecution>[2] = { items };
     if (notes !== undefined) payload.notes = notes;
     if (driverName !== undefined) payload.driverName = driverName;
+    if (driverId !== undefined) (payload as any).driverId = driverId;
     if (durationSeconds !== undefined) payload.durationSeconds = durationSeconds;
     if (startLatitude !== undefined) payload.startLatitude = startLatitude;
     if (startLongitude !== undefined) payload.startLongitude = startLongitude;

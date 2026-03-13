@@ -1369,6 +1369,7 @@ model Driver {
   vehicleDrivers VehicleDriver[]
   fines          VehicleFine[]
   routes         Route[]
+  inspections    VehicleInspection[]
 
   @@map("drivers")
 }
@@ -1631,10 +1632,12 @@ model VehicleInspection {
   endLatitude     Decimal?                @map("end_latitude") @db.Decimal(10, 7)
   endLongitude    Decimal?                @map("end_longitude") @db.Decimal(10, 7)
   endAddress      String?                 @map("end_address")
+  driverId        String?                 @map("driver_id")
   createdAt       DateTime                @default(now()) @map("created_at")
 
   vehicle     Vehicle             @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
   user        User                @relation("InspectionUser", fields: [userId], references: [id])
+  driver      Driver?             @relation(fields: [driverId], references: [id], onDelete: SetNull)
   template    ChecklistTemplate?  @relation(fields: [templateId], references: [id], onDelete: SetNull)
   assignment  ChecklistAssignment? @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
   reviewedBy  User?               @relation("InspectionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
@@ -1648,6 +1651,7 @@ model VehicleInspection {
   @@index([templateId])
   @@index([assignmentId])
   @@index([reviewStatus])
+  @@index([driverId])
   @@map("vehicle_inspections")
 }
 
