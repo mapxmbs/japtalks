@@ -9,7 +9,7 @@ import { ChecklistAnalyticsTab } from '../components/checklist/ChecklistAnalytic
 import { ChecklistWizard } from '../components/checklist/ChecklistWizard';
 import { ChecklistConfig } from '../components/checklist/ChecklistConfig';
 import { vehicleApi } from '../services/vehicleApi';
-import type { ChecklistSection, ChecklistTemplate, ChecklistExecution, Vehicle, ReviewStatus } from '../types/vehicle';
+import type { ChecklistSection, ChecklistTemplate, ChecklistExecution, Vehicle, Driver, ReviewStatus } from '../types/vehicle';
 
 export const JapFleetChecklistPage: React.FC = () => {
   const [tab, setTab] = useState<'historico' | 'analises' | 'configuracoes'>('historico');
@@ -27,7 +27,10 @@ export const JapFleetChecklistPage: React.FC = () => {
   const [allTemplates, setAllTemplates] = useState<ChecklistTemplate[]>([]);
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
   const [selectedTemplate, setSelectedTemplate] = useState<ChecklistTemplate | null>(null);
+  const [modalDrivers, setModalDrivers] = useState<Array<{ id: string; name: string }>>([]);
+  const [selectedDriver, setSelectedDriver] = useState<{ id: string; name: string } | null>(null);
   const [wizardVehicle, setWizardVehicle] = useState<Vehicle | null>(null);
+  const [wizardDriverId, setWizardDriverId] = useState<string | undefined>(undefined);
   const [lastExecution, setLastExecution] = useState<ChecklistExecution | null>(null);
   const [confirming, setConfirming] = useState(false);
 
@@ -67,14 +70,16 @@ export const JapFleetChecklistPage: React.FC = () => {
 
   const handleStartInspection = async () => {
     try {
-      const [vList, tList] = await Promise.all([
-        vehicleApi.listVehicles({ limit: 500 }),
+      const [resources, tList] = await Promise.all([
+        vehicleApi.getChecklistMyResources(),
         vehicleApi.listChecklistTemplates(true),
       ]);
-      setVehicles(vList);
+      setVehicles(resources.vehicles as Vehicle[]);
+      setModalDrivers(resources.drivers);
       setTemplates(tList.filter((t) => t.isActive));
       setSelectedVehicle(null);
       setSelectedTemplate(null);
+      setSelectedDriver(null);
       setIsVehicleModalOpen(true);
     } catch {
       toast.error('Erro ao carregar veículos ou checklists');
@@ -82,7 +87,7 @@ export const JapFleetChecklistPage: React.FC = () => {
   };
 
   const handleVehicleConfirm = async () => {
-    if (!selectedVehicle || !selectedTemplate) return;
+    if (!selectedVehicle || !selectedTemplate || !selectedDriver) return;
     setConfirming(true);
     try {
       const sectionsData = await vehicleApi.listChecklistTemplateSections(selectedTemplate.id);
@@ -101,6 +106,7 @@ export const JapFleetChecklistPage: React.FC = () => {
         setLastExecution(null);
       }
       setWizardVehicle(selectedVehicle);
+      setWizardDriverId(selectedDriver?.id);
       setIsVehicleModalOpen(false);
     } catch (e) {
       toast.error((e instanceof Error ? e.message : null) || 'Erro ao carregar checklist');
@@ -294,6 +300,29 @@ export const JapFleetChecklistPage: React.FC = () => {
               )}
             </div>
           </div>
+          <div>
+            <p className="text-sm font-medium text-gray-700 mb-2">Motorista</p>
+            {modalDrivers.length === 0 ? (
+              <p className="text-sm text-gray-400 text-center py-4">Nenhum motorista encontrado.</p>
+            ) : (
+              <div className="max-h-40 overflow-y-auto space-y-1">
+                {modalDrivers.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => setSelectedDriver(d)}
+                    className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+                      selectedDriver?.id === d.id
+                        ? 'bg-gray-900 text-white'
+                        : 'bg-gray-50 hover:bg-gray-100 text-gray-800'
+                    }`}
+                  >
+                    {d.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
             <Button
               type="button"
@@ -306,7 +335,7 @@ export const JapFleetChecklistPage: React.FC = () => {
               type="button"
               variant="success"
               onClick={handleVehicleConfirm}
-              disabled={!selectedVehicle || !selectedTemplate || confirming}
+              disabled={!selectedVehicle || !selectedTemplate || !selectedDriver || confirming}
             >
               Iniciar inspeção
             </Button>
@@ -318,6 +347,7 @@ export const JapFleetChecklistPage: React.FC = () => {
       {wizardVehicle && wizardSections.length > 0 && (
         <ChecklistWizard
           vehicle={wizardVehicle}
+          driverId={wizardDriverId}
           sections={wizardSections}
           lastExecution={lastExecution}
           onClose={() => setWizardVehicle(null)}

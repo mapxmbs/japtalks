@@ -40,6 +40,7 @@ function initItems(sections: ChecklistSection[]): ChecklistItemResult[] {
 
 interface ChecklistWizardProps {
   vehicle: Vehicle;
+  driverId?: string;
   sections: ChecklistSection[];
   lastExecution?: ChecklistExecution | null;
   inspectionType?: ChecklistInspectionType;
@@ -49,6 +50,7 @@ interface ChecklistWizardProps {
 
 export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
   vehicle,
+  driverId,
   sections,
   lastExecution,
   onClose,
@@ -200,6 +202,7 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
 
       const execution = await vehicleApi.createChecklistExecution({
         vehicleId: vehicle.id,
+        driverId,
         items: items.map((i) => ({
           sectionId: i.sectionId,
           sectionName: i.sectionName,

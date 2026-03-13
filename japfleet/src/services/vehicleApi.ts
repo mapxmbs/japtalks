@@ -1391,9 +1391,17 @@ export const vehicleApi = {
     return json.data;
   },
 
+  async getChecklistMyResources(): Promise<{ vehicles: Array<{ id: string; plate: string; brand: string; model: string }>; drivers: Array<{ id: string; name: string; document?: string; phone?: string }> }> {
+    const res = await fetch(apiUrl.build('/checklist/my-resources'), { headers: authHeader() });
+    if (!res.ok) throw new Error('Erro ao carregar recursos');
+    const json = await res.json();
+    return json.data ?? { vehicles: [], drivers: [] };
+  },
+
   async createChecklistExecution(data: {
     vehicleId: string;
     driverName?: string;
+    driverId?: string;
     items: Array<Pick<ChecklistItemResult, 'sectionId' | 'sectionName' | 'name' | 'templateItemId' | 'passed' | 'description'>>;
     notes?: string;
     durationSeconds?: number;
@@ -1408,6 +1416,7 @@ export const vehicleApi = {
       finishedAt: new Date().toISOString(),
     };
     if (data.driverName !== undefined) body.driverName = data.driverName;
+    if (data.driverId !== undefined) body.driverId = data.driverId;
     if (data.notes !== undefined) body.notes = data.notes;
     if (data.durationSeconds !== undefined) body.durationSeconds = data.durationSeconds;
     if (data.startLatitude !== undefined) body.startLatitude = data.startLatitude;
