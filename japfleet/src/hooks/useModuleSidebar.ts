@@ -34,7 +34,7 @@ const BASE_JAPFLEET_ROUTES: Module['routes'] = [
   { to: '/japfleet', label: 'Resumo', description: 'Visão geral da frota e manutenções' },
   { to: '/japfleet/fleet', label: 'Frota de Veículos', description: 'Gerenciar caminhões e status' },
   { to: '/japfleet/maintenance', label: 'Manutenções', description: 'Controle e histórico de manutenção' },
-  { to: '/japfleet/preventive', label: 'Próximas revisões', description: 'Planos preventivos e alertas' },
+  { to: '/japfleet/preventive', label: 'Alertas', description: 'Alertas e planos preventivos' },
   { to: '/japfleet/fuel', label: 'Combustível', description: 'Abastecimentos e Veloe Go' },
   { to: '/japfleet/map', label: 'Mapa', description: 'Localização dos veículos' },
   { to: '/japfleet/checklist', label: 'Checklist', description: 'Inspeções e verificações' },
