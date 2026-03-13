@@ -5,7 +5,8 @@ import { Toaster } from 'react-hot-toast'
 import App from './App.tsx'
 import './styles/globals.css'
 
-const basename = typeof import.meta.env.BASE_URL === 'string' ? import.meta.env.BASE_URL.replace(/\/$/, '') : ''
+// Detecta o basename pelo pathname real do navegador (mais confiável que import.meta.env.BASE_URL via proxy)
+const basename = window.location.pathname.startsWith('/submission') ? '/submission' : ''
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

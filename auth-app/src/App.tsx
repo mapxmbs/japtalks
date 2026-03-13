@@ -29,6 +29,7 @@ function AppRoutes() {
         <Route path="/login" element={<Login />} />
         <Route path="/apps" element={<AppSelector />} />
         <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={<Navigate to="/apps" replace />} />
       </Routes>
       {showTransition && <TransitionOverlay />}
     </>

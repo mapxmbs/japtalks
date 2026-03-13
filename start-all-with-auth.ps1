@@ -34,13 +34,13 @@ Start-Process powershell -ArgumentList @(
 
 Start-Sleep -Seconds 3
 
-# Auth-App (porta 5175) - Login Único
-Write-Host "[2/6] Auth-App - Login Unico (porta 5175)..." -ForegroundColor Cyan
+# Auth-App (porta 5177 — o proxy na 5175 encaminha para cá)
+Write-Host "[2/6] Auth-App - Login Unico (porta 5177)..." -ForegroundColor Cyan
 $authPath = Join-Path $scriptPath "auth-app"
 Start-Process powershell -ArgumentList @(
     "-NoExit",
     "-Command",
-    "cd '$authPath'; Write-Host 'Auth-App rodando em http://localhost:5175' -ForegroundColor Magenta; npm run dev"
+    "cd '$authPath'; `$env:PORT='5177'; Write-Host 'Auth-App rodando em http://localhost:5177' -ForegroundColor Magenta; npm run dev"
 )
 
 Start-Sleep -Seconds 2
@@ -79,12 +79,22 @@ Start-Process powershell -ArgumentList @(
 Start-Sleep -Seconds 2
 
 # JAPFinance App (porta 5176)
-Write-Host "[6/6] JAPFinance App (porta 5176)..." -ForegroundColor Cyan
+Write-Host "[6/7] JAPFinance App (porta 5176)..." -ForegroundColor Cyan
 $financePath = Join-Path $scriptPath "japfinance-app"
 Start-Process powershell -ArgumentList @(
     "-NoExit",
     "-Command",
     "cd '$financePath'; Write-Host 'JAPFinance rodando em http://localhost:5176' -ForegroundColor DarkCyan; npm run dev"
+)
+
+Start-Sleep -Seconds 2
+
+# Proxy unificado (porta 5175) — URL unica para todos os apps
+Write-Host "[7/7] Proxy unificado (porta 5175)..." -ForegroundColor Yellow
+Start-Process powershell -ArgumentList @(
+    "-NoExit",
+    "-Command",
+    "cd '$scriptPath'; Write-Host 'Proxy JAPHub rodando em http://localhost:5175' -ForegroundColor Yellow; node proxy-server.js"
 )
 
 Write-Host ""
@@ -93,11 +103,12 @@ Write-Host "Todos os servicos iniciados!" -ForegroundColor Green
 Write-Host "==================================" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "URLs disponiveis:" -ForegroundColor White
-Write-Host "  Login:          http://localhost:5175" -ForegroundColor Magenta
-Write-Host "  Frontend Admin: http://localhost:3000" -ForegroundColor Blue
-Write-Host "  Dashboard:      http://localhost:5173" -ForegroundColor Yellow
-Write-Host "  Submissions:    http://localhost:5174" -ForegroundColor Green
-Write-Host "  JAPFinance:     http://localhost:5176" -ForegroundColor DarkCyan
+Write-Host "  >>> USE APENAS: http://localhost:5175 <<<" -ForegroundColor Yellow
+Write-Host "  Login:          http://localhost:5175/login" -ForegroundColor Magenta
+Write-Host "  Frontend Admin: http://localhost:5175/admin" -ForegroundColor Blue
+Write-Host "  Dashboard:      http://localhost:5175/dashboard" -ForegroundColor Cyan
+Write-Host "  Submissions:    http://localhost:5175/submission" -ForegroundColor Green
+Write-Host "  JAPFinance:     http://localhost:5175/japfinance" -ForegroundColor DarkCyan
 Write-Host "  Backend API:    http://localhost:3001" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "IMPORTANTE: Comece acessando http://localhost:5175 (Login Unico)" -ForegroundColor Yellow

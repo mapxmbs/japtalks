@@ -5,7 +5,9 @@ import { Toaster } from 'react-hot-toast';
 import App from './App';
 import './styles/global.css';
 
-const basename = typeof import.meta.env?.BASE_URL === 'string' ? import.meta.env.BASE_URL.replace(/\/$/, '') : '';
+// Detecta o basename pelo pathname real do navegador (mais confiável que import.meta.env.BASE_URL via proxy)
+// Suporta: acesso direto no Vite (localhost:5176/japfinance/), via proxy (localhost:5175/japfinance/)
+const basename = window.location.pathname.startsWith('/japfinance') ? '/japfinance' : '';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <BrowserRouter

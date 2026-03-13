@@ -362,7 +362,6 @@ router.patch(
       // Notificar submitter sobre mudança de status via tabela (aprovação/rejeição manual)
       const newStatus = systemFields['status'];
       if ((newStatus === 'approved' || newStatus === 'rejected') && submission.submittedBy) {
-        const editorIdForNotif = (req as TableAuthRequest).user?.id || null;
         const editorNameForNotif = (req as TableAuthRequest).user?.name || (req as TableAuthRequest).user?.email || 'Usuário';
         (async () => {
           try {

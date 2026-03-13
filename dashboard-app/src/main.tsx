@@ -5,8 +5,8 @@ import { Toaster } from 'react-hot-toast'
 import App from './App.tsx'
 import './styles/simple.css'
 
-// Basename para quando o app roda em /dashboard-app/ (dev:embedded ou build embutido)
-const basename = typeof import.meta.env.BASE_URL === 'string' ? import.meta.env.BASE_URL.replace(/\/$/, '') : ''
+// Detecta o basename pelo pathname real do navegador (mais confiável que import.meta.env.BASE_URL via proxy)
+const basename = window.location.pathname.startsWith('/dashboard') ? '/dashboard' : ''
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   // StrictMode desabilitado temporariamente para evitar dupla execução em desenvolvimento

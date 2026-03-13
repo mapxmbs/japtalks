@@ -27,7 +27,7 @@ export default defineConfig({
     },
   },
   server: {
-    port: Number(process.env.PORT) || 5175,
+    port: Number(process.env.PORT) || 5177,
     strictPort: true,
     proxy: {
       '/api': {
