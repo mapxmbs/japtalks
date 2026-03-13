@@ -110,6 +110,7 @@ export function JapFleetFuelAuditPage() {
   const [veloeCardsLoading, setVeloeCardsLoading] = useState(true);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const exportRef = useRef<HTMLDivElement>(null);
+  const tableRef = useRef<HTMLDivElement>(null);
 
   // Close export menu on click outside
   useEffect(() => {
@@ -168,6 +169,11 @@ export function JapFleetFuelAuditPage() {
   const toggleAnomaly = (type: FuelAnomalyType) => {
     setSelectedAnomalies(prev => prev.includes(type) ? prev.filter(t => t !== type) : [...prev, type]);
     setOffset(0);
+  };
+
+  const goToPage = (newOffset: number) => {
+    setOffset(newOffset);
+    setTimeout(() => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   };
 
   const clearFilters = () => {
@@ -445,53 +451,53 @@ export function JapFleetFuelAuditPage() {
             <h3 className="text-base font-semibold text-gray-800">Distribuição de Anomalias</h3>
             <span className="text-xs text-gray-400 ml-1">({s.byAnomalyType.reduce((a, b) => a + b.count, 0)} total)</span>
           </div>
-          <div className="flex flex-col lg:flex-row gap-6">
-            <div className="flex-1 min-w-0">
-              <ResponsiveContainer width="100%" height={Math.max(160, s.byAnomalyType.length * 40)}>
-                <BarChart data={s.byAnomalyType} layout="vertical" margin={{ top: 0, right: 40, left: 0, bottom: 0 }} barSize={20}>
-                  <XAxis type="number" tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} allowDecimals={false} />
-                  <YAxis type="category" dataKey="label" tick={{ fontSize: 12, fill: '#374151' }} axisLine={false} tickLine={false} width={160} />
-                  <Tooltip
-                    contentStyle={{ backgroundColor: '#1F2937', border: 'none', borderRadius: '8px', fontSize: '13px', color: '#F9FAFB', padding: '8px 12px' }}
-                    labelStyle={{ color: '#D1D5DB', fontWeight: 600, marginBottom: '2px' }}
-                    itemStyle={{ color: '#F9FAFB' }}
-                    formatter={(value: any) => [`${value} ocorrências`, '']}
-                  />
-                  <Bar dataKey="count" radius={[0, 6, 6, 0]}>
-                    {s.byAnomalyType.map((item, idx) => (
-                      <Cell key={idx} fill={SEVERITY_COLORS[item.type] ?? '#6b7280'} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="lg:w-60 shrink-0">
-              <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider mb-3 block">Filtrar por tipo</span>
-              <div className="flex flex-wrap lg:flex-col gap-2">
-                {ANOMALY_OPTIONS.map(({ type, label }) => {
-                  const active = selectedAnomalies.includes(type);
-                  const dotColor = SEVERITY_COLORS[type] ?? '#6b7280';
-                  return (
-                    <button
-                      key={type}
-                      onClick={() => toggleAnomaly(type)}
-                      className={`flex items-center gap-2 text-[13px] px-3 py-1.5 rounded-lg border transition-colors text-left ${
-                        active ? 'bg-amber-50 border-amber-300 text-amber-900 font-semibold' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
-                      }`}
-                    >
-                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: dotColor }} />
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
+          <div className="mb-5">
+            <ResponsiveContainer width="100%" height={Math.max(160, s.byAnomalyType.length * 40)}>
+              <BarChart data={s.byAnomalyType} layout="vertical" margin={{ top: 0, right: 40, left: 0, bottom: 0 }} barSize={20}>
+                <XAxis type="number" tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} allowDecimals={false} />
+                <YAxis type="category" dataKey="label" tick={{ fontSize: 12, fill: '#374151' }} axisLine={false} tickLine={false} width={160} />
+                <Tooltip
+                  contentStyle={{ backgroundColor: '#1F2937', border: 'none', borderRadius: '8px', fontSize: '13px', color: '#F9FAFB', padding: '8px 12px' }}
+                  labelStyle={{ color: '#D1D5DB', fontWeight: 600, marginBottom: '2px' }}
+                  itemStyle={{ color: '#F9FAFB' }}
+                  formatter={(value: any) => [`${value} ocorrências`, '']}
+                />
+                <Bar dataKey="count" radius={[0, 6, 6, 0]}>
+                  {s.byAnomalyType.map((item, idx) => (
+                    <Cell key={idx} fill={SEVERITY_COLORS[item.type] ?? '#6b7280'} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <div>
+            <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider mb-2.5 block">Filtrar por tipo</span>
+            <div className="flex flex-wrap gap-2">
+              {ANOMALY_OPTIONS.map(({ type, label }) => {
+                const active = selectedAnomalies.includes(type);
+                const dotColor = SEVERITY_COLORS[type] ?? '#6b7280';
+                return (
+                  <button
+                    key={type}
+                    onClick={() => toggleAnomaly(type)}
+                    className={`flex items-center gap-2 text-[13px] px-3 py-1.5 rounded-lg border transition-colors ${
+                      active ? 'bg-amber-50 border-amber-300 text-amber-900 font-semibold' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
+                    }`}
+                  >
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: dotColor }} />
+                    {label}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
       )}
 
       {/* Audit table */}
-      <FuelAuditTable entries={data?.entries ?? []} loading={loading} sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
+      <div ref={tableRef}>
+        <FuelAuditTable entries={data?.entries ?? []} loading={loading} sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
+      </div>
 
       {/* Pagination */}
       {pagination && pagination.total > LIMIT && (
@@ -500,11 +506,11 @@ export function JapFleetFuelAuditPage() {
             {pagination.offset + 1}–{Math.min(pagination.offset + LIMIT, pagination.total)} de {pagination.total}
           </span>
           <div className="flex items-center gap-2">
-            <button onClick={() => setOffset(Math.max(0, offset - LIMIT))} disabled={offset === 0} className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed">
+            <button onClick={() => goToPage(Math.max(0, offset - LIMIT))} disabled={offset === 0} className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed">
               <ChevronLeft className="w-4 h-4" />
             </button>
             <span className="text-xs text-gray-600 font-medium">{currentPage} / {totalPages}</span>
-            <button onClick={() => setOffset(offset + LIMIT)} disabled={offset + LIMIT >= pagination.total} className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed">
+            <button onClick={() => goToPage(offset + LIMIT)} disabled={offset + LIMIT >= pagination.total} className="p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed">
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
