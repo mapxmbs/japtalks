@@ -10,7 +10,7 @@ import { ChecklistWizard } from '../components/checklist/ChecklistWizard';
 import { ChecklistConfig } from '../components/checklist/ChecklistConfig';
 import { vehicleApi } from '../services/vehicleApi';
 import { useCan } from '../context/PermissionContext';
-import type { ChecklistSection, ChecklistTemplate, ChecklistExecution, Vehicle, Driver, ReviewStatus } from '../types/vehicle';
+import type { ChecklistSection, ChecklistTemplate, ChecklistExecution, ChecklistAssignment, Vehicle, Driver, ReviewStatus } from '../types/vehicle';
 
 export const JapFleetChecklistPage: React.FC = () => {
   const { can: canPerform } = useCan('vehicle.checklist.perform');
@@ -39,6 +39,8 @@ export const JapFleetChecklistPage: React.FC = () => {
   const [wizardDriverId, setWizardDriverId] = useState<string | undefined>(undefined);
   const [lastExecution, setLastExecution] = useState<ChecklistExecution | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [pendingAssignments, setPendingAssignments] = useState<ChecklistAssignment[]>([]);
+  const [selectedAssignment, setSelectedAssignment] = useState<ChecklistAssignment | null>(null);
 
   // Carregar veículos e templates para os filtros
   useEffect(() => {
@@ -76,27 +78,30 @@ export const JapFleetChecklistPage: React.FC = () => {
 
   const handleStartInspection = async () => {
     try {
-      const [resources, tList] = await Promise.all([
+      const [resources, assignments] = await Promise.all([
         vehicleApi.getChecklistMyResources(),
-        vehicleApi.listChecklistTemplates(true),
+        vehicleApi.getMyPendingAssignments(),
       ]);
       setVehicles(resources.vehicles as Vehicle[]);
       setModalDrivers(resources.drivers);
-      setTemplates(tList.filter((t) => t.isActive));
+      setPendingAssignments(assignments);
       setSelectedVehicle(null);
+      setSelectedAssignment(null);
       setSelectedTemplate(null);
       setSelectedDriver(null);
       setIsVehicleModalOpen(true);
     } catch {
-      toast.error('Erro ao carregar veículos ou checklists');
+      toast.error('Erro ao carregar dados de inspeção');
     }
   };
 
   const handleVehicleConfirm = async () => {
-    if (!selectedVehicle || !selectedTemplate || !selectedDriver) return;
+    if (!selectedVehicle || !selectedAssignment) return;
+    const templateToUse = selectedAssignment.template;
+    if (!templateToUse) return;
     setConfirming(true);
     try {
-      const sectionsData = await vehicleApi.listChecklistTemplateSections(selectedTemplate.id);
+      const sectionsData = await vehicleApi.listChecklistTemplateSections(templateToUse.id);
       if (!sectionsData?.length) {
         toast.error('Este checklist não possui seções. Escolha outro ou configure o checklist.');
         return;
@@ -112,7 +117,8 @@ export const JapFleetChecklistPage: React.FC = () => {
         setLastExecution(null);
       }
       setWizardVehicle(selectedVehicle);
-      setWizardDriverId(selectedDriver?.id);
+      // Usar o primeiro driver disponível (geralmente o próprio user)
+      setWizardDriverId(modalDrivers[0]?.id);
       setIsVehicleModalOpen(false);
     } catch (e) {
       toast.error((e instanceof Error ? e.message : null) || 'Erro ao carregar checklist');
@@ -259,7 +265,7 @@ export const JapFleetChecklistPage: React.FC = () => {
         {tab === 'configuracoes' && canManage && <ChecklistConfig />}
       </div>
 
-      {/* Vehicle + checklist picker modal */}
+      {/* Modal: selecionar designação pendente + veículo */}
       <Modal
         isOpen={isVehicleModalOpen}
         onClose={() => setIsVehicleModalOpen(false)}
@@ -268,77 +274,70 @@ export const JapFleetChecklistPage: React.FC = () => {
       >
         <div className="space-y-4">
           <div>
-            <p className="text-sm font-medium text-gray-700 mb-2">Checklist</p>
-            {templates.length === 0 ? (
-              <p className="text-sm text-gray-400 py-2">Nenhum checklist disponível no momento. Solicite ao administrador.</p>
+            <p className="text-sm font-medium text-gray-700 mb-2">Inspeção pendente</p>
+            {pendingAssignments.length === 0 ? (
+              <div className="text-center py-6">
+                <ClipboardList className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                <p className="text-sm text-gray-400">Nenhuma inspeção pendente.</p>
+                <p className="text-xs text-gray-300 mt-1">Solicite ao administrador para designar um checklist.</p>
+              </div>
             ) : (
               <div className="max-h-40 overflow-y-auto space-y-1">
-                {templates.map((t) => (
+                {pendingAssignments.map((a) => (
                   <button
-                    key={t.id}
+                    key={a.id}
                     type="button"
-                    onClick={() => setSelectedTemplate(t)}
-                    className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
-                      selectedTemplate?.id === t.id
-                        ? 'bg-gray-900 text-white'
-                        : 'bg-gray-50 hover:bg-gray-100 text-gray-800'
-                    }`}
-                  >
-                    {t.name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-700 mb-2">Veículo</p>
-            <div className="max-h-48 overflow-y-auto space-y-1">
-              {vehicles.length === 0 ? (
-                <p className="text-sm text-gray-400 text-center py-4">Nenhum veículo encontrado.</p>
-              ) : (
-                vehicles.map((v) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    onClick={() => setSelectedVehicle(v)}
+                    onClick={() => setSelectedAssignment(a)}
                     className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                      selectedVehicle?.id === v.id
+                      selectedAssignment?.id === a.id
                         ? 'bg-gray-900 text-white'
                         : 'bg-gray-50 hover:bg-gray-100 text-gray-800'
                     }`}
                   >
-                    <span className="font-semibold">{v.plate}</span>
-                    <span className="ml-2 opacity-70">
-                      {v.brand} {v.model}
-                    </span>
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-          <div>
-            <p className="text-sm font-medium text-gray-700 mb-2">Motorista</p>
-            {modalDrivers.length === 0 ? (
-              <p className="text-sm text-gray-400 text-center py-4">Nenhum motorista encontrado.</p>
-            ) : (
-              <div className="max-h-40 overflow-y-auto space-y-1">
-                {modalDrivers.map((d) => (
-                  <button
-                    key={d.id}
-                    type="button"
-                    onClick={() => setSelectedDriver(d)}
-                    className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
-                      selectedDriver?.id === d.id
-                        ? 'bg-gray-900 text-white'
-                        : 'bg-gray-50 hover:bg-gray-100 text-gray-800'
-                    }`}
-                  >
-                    {d.name}
+                    <span className="font-semibold">{a.template?.name ?? 'Checklist'}</span>
+                    {a.dueDate && (
+                      <span className="ml-2 text-xs opacity-70">
+                        Prazo: {new Date(a.dueDate).toLocaleDateString('pt-BR')}
+                      </span>
+                    )}
+                    {a.recurrenceType === 'recurring' && (
+                      <span className="ml-2 text-xs bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded">
+                        Recorrente
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
             )}
           </div>
+          {pendingAssignments.length > 0 && (
+            <div>
+              <p className="text-sm font-medium text-gray-700 mb-2">Veículo</p>
+              <div className="max-h-48 overflow-y-auto space-y-1">
+                {vehicles.length === 0 ? (
+                  <p className="text-sm text-gray-400 text-center py-4">Nenhum veículo encontrado.</p>
+                ) : (
+                  vehicles.map((v) => (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onClick={() => setSelectedVehicle(v)}
+                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                        selectedVehicle?.id === v.id
+                          ? 'bg-gray-900 text-white'
+                          : 'bg-gray-50 hover:bg-gray-100 text-gray-800'
+                      }`}
+                    >
+                      <span className="font-semibold">{v.plate}</span>
+                      <span className="ml-2 opacity-70">
+                        {v.brand} {v.model}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
           <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
             <Button
               type="button"
@@ -351,7 +350,7 @@ export const JapFleetChecklistPage: React.FC = () => {
               type="button"
               variant="success"
               onClick={handleVehicleConfirm}
-              disabled={!selectedVehicle || !selectedTemplate || !selectedDriver || confirming}
+              disabled={!selectedVehicle || !selectedAssignment || confirming}
             >
               Iniciar inspeção
             </Button>

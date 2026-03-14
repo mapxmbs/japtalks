@@ -226,6 +226,57 @@ router.post('/executions', requirePermission('vehicle.checklist.perform'), async
     if (endLatitude !== undefined) payload.endLatitude = endLatitude;
     if (endLongitude !== undefined) payload.endLongitude = endLongitude;
     const data = await ChecklistService.createExecution(vehicleId, userId, payload);
+
+    // Se veio com assignmentId, marcar como COMPLETED e auto-regenerar se recorrente
+    const assignmentId = typeof req.body?.assignmentId === 'string' ? req.body.assignmentId : null;
+    if (assignmentId && data?.id) {
+      try {
+        // Vincular inspeção ao assignment
+        await prisma.vehicleInspection.update({
+          where: { id: data.id },
+          data: { assignmentId },
+        });
+
+        // Buscar assignment para verificar recorrência
+        const assignment = await prisma.checklistAssignment.findUnique({
+          where: { id: assignmentId },
+        });
+
+        if (assignment) {
+          // Marcar assignment como COMPLETED
+          await prisma.checklistAssignment.update({
+            where: { id: assignmentId },
+            data: { status: 'COMPLETED' },
+          });
+
+          // Auto-regenerar se recorrente
+          if (assignment.recurrenceType === 'recurring' && assignment.recurrenceDays && assignment.recurrenceDays > 0) {
+            const nextDue = new Date(Date.now() + assignment.recurrenceDays * 24 * 60 * 60 * 1000);
+            await prisma.checklistAssignment.create({
+              data: {
+                templateId: assignment.templateId,
+                assignedToId: assignment.assignedToId,
+                groupId: assignment.groupId,
+                dueDate: nextDue,
+                status: 'PENDING',
+                recurrenceType: 'recurring',
+                recurrenceDays: assignment.recurrenceDays,
+                isActive: true,
+                createdById: assignment.createdById,
+              },
+            });
+            logger.info('Checklist recurrence: nova designação criada', {
+              originalId: assignmentId,
+              nextDue: nextDue.toISOString(),
+              intervalDays: assignment.recurrenceDays,
+            });
+          }
+        }
+      } catch (assignErr: any) {
+        logger.warn('Checklist assignment update failed (non-critical):', assignErr.message);
+      }
+    }
+
     return res.json({ success: true, data });
   } catch (error: any) {
     logger.error('Checklist createExecution:', error);

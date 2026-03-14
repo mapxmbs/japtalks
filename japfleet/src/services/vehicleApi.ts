@@ -1876,6 +1876,14 @@ export const vehicleApi = {
     return json.data as ChecklistAssignment[];
   },
 
+  async getMyPendingAssignments(): Promise<ChecklistAssignment[]> {
+    const res = await fetch(apiUrl.build('/checklist-assignments/my-pending'), { headers: authHeader() });
+    if (!res.ok) throw new Error('Erro ao listar designações pendentes');
+    const json = await res.json();
+    if (!json.success || !Array.isArray(json.data)) return [];
+    return json.data as ChecklistAssignment[];
+  },
+
   async getChecklistAssignment(id: string): Promise<ChecklistAssignment | null> {
     const res = await fetch(apiUrl.build(`/checklist-assignments/${id}`), { headers: authHeader() });
     if (!res.ok) return null;
@@ -1889,6 +1897,8 @@ export const vehicleApi = {
     assignedToId?: string | null;
     groupId?: string | null;
     dueDate?: string | null;
+    recurrenceType?: string;
+    recurrenceDays?: number | null;
   }): Promise<ChecklistAssignment> {
     const res = await fetch(apiUrl.build('/checklist-assignments'), {
       method: 'POST',

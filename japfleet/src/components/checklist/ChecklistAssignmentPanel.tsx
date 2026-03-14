@@ -35,12 +35,16 @@ export function ChecklistAssignmentPanel() {
     assignedToId: string | null;
     groupId: string | null;
     dueDate: string;
+    recurrenceType: 'once' | 'recurring' | 'now';
+    recurrenceDays: number;
   }>({
     templateId: '',
     assignmentType: 'general',
     assignedToId: null,
     groupId: null,
     dueDate: '',
+    recurrenceType: 'once',
+    recurrenceDays: 1,
   });
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -82,14 +86,17 @@ export function ChecklistAssignmentPanel() {
         ? (drivers.find((d) => d.id === form.assignedToId)?.userId ?? form.assignedToId)
         : null;
       const isGeneral = form.assignmentType === 'general';
+      const isNow = form.recurrenceType === 'now';
       await vehicleApi.createChecklistAssignment({
         templateId: form.templateId,
         assignedToId: isGeneral ? null : (form.assignedToId ? assignedToId : null),
         groupId: isGeneral ? null : (form.groupId || null),
-        dueDate: form.dueDate ? new Date(form.dueDate).toISOString() : null,
+        dueDate: isNow ? new Date().toISOString() : (form.dueDate ? new Date(form.dueDate).toISOString() : null),
+        recurrenceType: isNow ? 'once' : (form.recurrenceType === 'recurring' ? 'recurring' : 'once'),
+        recurrenceDays: form.recurrenceType === 'recurring' ? form.recurrenceDays : null,
       });
       setModalOpen(false);
-      setForm({ templateId: '', assignmentType: 'general', assignedToId: null, groupId: null, dueDate: '' });
+      setForm({ templateId: '', assignmentType: 'general', assignedToId: null, groupId: null, dueDate: '', recurrenceType: 'once', recurrenceDays: 1 });
       load();
       toast.success('Designação criada');
     } catch (e) {
@@ -182,6 +189,11 @@ export function ChecklistAssignmentPanel() {
                       {a.group && <span className="text-neutral-600">Grupo: {a.group.name}</span>}
                       {a.assignedToId && !a.group && <span className="text-neutral-600">Motorista</span>}
                     </>
+                  )}
+                  {a.recurrenceType === 'recurring' && (
+                    <span className="px-2 py-0.5 rounded text-xs bg-amber-100 text-amber-700">
+                      Recorrente ({a.recurrenceDays}d)
+                    </span>
                   )}
                   <span className={`px-2 py-0.5 rounded text-xs ${
                     a.status === 'COMPLETED' ? 'bg-green-100 text-green-800' :
@@ -284,14 +296,70 @@ export function ChecklistAssignmentPanel() {
                 </>
               )}
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1">Data limite</label>
-                <input
-                  type="date"
-                  value={form.dueDate}
-                  onChange={(e) => setForm((f) => ({ ...f, dueDate: e.target.value }))}
-                  className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
-                />
+                <label className="block text-sm font-medium text-neutral-700 mb-1">Tipo de designação</label>
+                <div className="flex gap-2">
+                  {([
+                    { value: 'once' as const, label: 'Única vez' },
+                    { value: 'recurring' as const, label: 'Recorrente' },
+                    { value: 'now' as const, label: 'Agora' },
+                  ] as const).map((opt) => (
+                    <label key={opt.value} className={`flex-1 text-center px-3 py-2 rounded-lg border text-sm cursor-pointer transition-colors ${form.recurrenceType === opt.value ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-50'}`}>
+                      <input
+                        type="radio"
+                        name="recurrenceType"
+                        value={opt.value}
+                        checked={form.recurrenceType === opt.value}
+                        onChange={() => setForm((f) => ({ ...f, recurrenceType: opt.value }))}
+                        className="sr-only"
+                      />
+                      {opt.label}
+                    </label>
+                  ))}
+                </div>
               </div>
+              {form.recurrenceType === 'recurring' && (
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">Intervalo (dias)</label>
+                  <div className="flex gap-2 flex-wrap">
+                    {[
+                      { value: 1, label: 'Diário' },
+                      { value: 7, label: 'Semanal' },
+                      { value: 15, label: 'Quinzenal' },
+                      { value: 30, label: 'Mensal' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setForm((f) => ({ ...f, recurrenceDays: opt.value }))}
+                        className={`px-3 py-1.5 rounded-lg border text-sm transition-colors ${form.recurrenceDays === opt.value ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-50'}`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                    <input
+                      type="number"
+                      min={1}
+                      max={365}
+                      value={form.recurrenceDays}
+                      onChange={(e) => setForm((f) => ({ ...f, recurrenceDays: Math.max(1, Number(e.target.value)) }))}
+                      className="w-20 rounded-lg border border-neutral-200 px-2 py-1.5 text-sm text-center"
+                      title="Dias personalizados"
+                    />
+                    <span className="text-xs text-neutral-400 self-center">dias</span>
+                  </div>
+                </div>
+              )}
+              {form.recurrenceType !== 'now' && (
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">Data limite</label>
+                  <input
+                    type="date"
+                    value={form.dueDate}
+                    onChange={(e) => setForm((f) => ({ ...f, dueDate: e.target.value }))}
+                    className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm"
+                  />
+                </div>
+              )}
             </div>
             <div className="flex gap-2 mt-6 justify-end">
               <Button variant="outline" onClick={() => setModalOpen(false)}>Cancelar</Button>

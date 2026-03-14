@@ -308,12 +308,17 @@ export interface ChecklistGroup {
 export interface ChecklistAssignment {
   id: string
   templateId: string
-  template?: { id: string; name: string }
+  template?: { id: string; name: string; isActive?: boolean }
   assignedToId?: string | null
+  assignedTo?: { id: string; name: string; email: string }
   groupId?: string | null
   group?: { id: string; name: string }
   dueDate?: string | null
   status: ChecklistAssignmentStatus
+  recurrenceType?: string // "once" | "recurring"
+  recurrenceDays?: number | null
+  nextDueDate?: string | null
+  isActive?: boolean
   createdById?: string | null
   createdAt: string
   updatedAt: string

@@ -10,6 +10,9 @@ export interface CreateAssignmentInput {
   dueDate?: Date | null;
   status?: ChecklistAssignmentStatus;
   createdById?: string | null;
+  recurrenceType?: string;
+  recurrenceDays?: number | null;
+  nextDueDate?: Date | null;
 }
 
 export interface UpdateAssignmentInput {
@@ -69,6 +72,9 @@ export class ChecklistAssignmentService {
       ...(input.dueDate != null && { dueDate: input.dueDate }),
       ...(input.status != null && { status: input.status }),
       ...(input.createdById != null && { createdById: input.createdById }),
+      ...(input.recurrenceType != null && { recurrenceType: input.recurrenceType }),
+      ...(input.recurrenceDays != null && { recurrenceDays: input.recurrenceDays }),
+      ...(input.nextDueDate != null && { nextDueDate: input.nextDueDate }),
     };
     return prisma.checklistAssignment.create({
       data,

@@ -52,6 +52,50 @@ router.get('/my', async (req: AuthRequest, res: Response) => {
   }
 });
 
+// GET /api/checklist-assignments/my-pending (designações PENDING do usuário — diretas, por grupo, ou gerais)
+router.get('/my-pending', async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = getUserId(req);
+    if (!userId) return res.status(401).json({ success: false, message: 'Não autenticado' });
+
+    const { prisma } = await import('../lib/prisma');
+
+    // Buscar grupos do usuário (via DriverGroup)
+    const userGroups = await prisma.driverGroup.findMany({
+      where: { driverId: userId },
+      select: { groupId: true },
+    });
+    const groupIds = userGroups.map((g: { groupId: string }) => g.groupId);
+
+    // Buscar designações pendentes: diretas ao user OU ao grupo do user OU gerais
+    const assignments = await prisma.checklistAssignment.findMany({
+      where: {
+        status: 'PENDING',
+        isActive: true,
+        OR: [
+          { assignedToId: userId },
+          ...(groupIds.length > 0 ? [{ groupId: { in: groupIds } }] : []),
+          { assignedToId: null, groupId: null }, // gerais
+        ],
+      },
+      include: {
+        template: { select: { id: true, name: true, isActive: true } },
+        group: { select: { id: true, name: true } },
+        assignedTo: { select: { id: true, name: true, email: true } },
+      },
+      orderBy: [{ dueDate: 'asc' }, { createdAt: 'desc' }],
+    });
+
+    // Filtrar apenas templates ativos
+    const active = assignments.filter((a) => a.template?.isActive !== false);
+
+    return res.json({ success: true, data: active });
+  } catch (error: unknown) {
+    logger.error('Assignments my-pending:', error);
+    return res.status(500).json({ success: false, message: (error as Error).message || 'Erro ao listar designações pendentes' });
+  }
+});
+
 // GET /api/checklist-assignments/:id
 router.get('/:id', async (req, res: Response) => {
   try {
@@ -74,13 +118,28 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     const assignedToId = typeof req.body?.assignedToId === 'string' ? req.body.assignedToId : null;
     const groupId = typeof req.body?.groupId === 'string' ? req.body.groupId : null;
     const dueDate = req.body?.dueDate != null ? new Date(req.body.dueDate) : null;
+    const recurrenceType = req.body?.recurrenceType === 'recurring' ? 'recurring' : 'once';
+    const recurrenceDays = recurrenceType === 'recurring' && typeof req.body?.recurrenceDays === 'number' && req.body.recurrenceDays > 0
+      ? req.body.recurrenceDays
+      : null;
     const createdById = getUserId(req);
+
+    // Calcular nextDueDate para recorrentes
+    let nextDueDate: Date | null = null;
+    if (recurrenceType === 'recurring' && recurrenceDays) {
+      const base = dueDate ?? new Date();
+      nextDueDate = new Date(base.getTime() + recurrenceDays * 24 * 60 * 60 * 1000);
+    }
+
     const assignment = await ChecklistAssignmentService.createAssignment({
       templateId,
       assignedToId,
       groupId,
       dueDate,
       createdById: createdById || null,
+      recurrenceType,
+      recurrenceDays,
+      nextDueDate,
     });
     if (assignedToId && assignment) {
       try {
