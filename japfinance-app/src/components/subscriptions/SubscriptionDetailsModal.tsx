@@ -211,7 +211,7 @@ export const SubscriptionDetailsModal = ({
               <Package className="w-4 h-4 text-gray-600" />
               <span className="text-sm font-medium text-gray-600">Serviço</span>
             </div>
-            <p className="text-lg font-semibold text-gray-900">{subscription.serviceName}</p>
+            <p className="text-lg font-semibold text-japhub-text">{subscription.serviceName}</p>
           </div>
 
           <div className="bg-gray-50 p-4 rounded-lg">
@@ -219,7 +219,7 @@ export const SubscriptionDetailsModal = ({
               <Building2 className="w-4 h-4 text-gray-600" />
               <span className="text-sm font-medium text-gray-600">Setor</span>
             </div>
-            <p className="text-lg font-semibold text-gray-900">{subscription.sector}</p>
+            <p className="text-lg font-semibold text-japhub-text">{subscription.sector}</p>
           </div>
 
           <div className="bg-gray-50 p-4 rounded-lg">
@@ -227,7 +227,7 @@ export const SubscriptionDetailsModal = ({
               <DollarSign className="w-4 h-4 text-gray-600" />
               <span className="text-sm font-medium text-gray-600">Valor Mensal (BRL)</span>
             </div>
-            <p className="text-lg font-semibold text-gray-900">{formatCurrencyBRL(subscription.amount)}</p>
+            <p className="text-lg font-semibold text-japhub-text">{formatCurrencyBRL(subscription.amount)}</p>
           </div>
 
           {subscription.amountUSD && (
@@ -236,7 +236,7 @@ export const SubscriptionDetailsModal = ({
                 <Globe className="w-4 h-4 text-gray-600" />
                 <span className="text-sm font-medium text-gray-600">Valor Mensal (USD)</span>
               </div>
-              <p className="text-lg font-semibold text-gray-900">
+              <p className="text-lg font-semibold text-japhub-text">
                 ${Number(subscription.amountUSD).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
             </div>
@@ -248,7 +248,7 @@ export const SubscriptionDetailsModal = ({
                 <TrendingUp className="w-4 h-4 text-gray-600" />
                 <span className="text-sm font-medium text-gray-600">Cotação USD/BRL</span>
               </div>
-              <p className="text-lg font-semibold text-gray-900">
+              <p className="text-lg font-semibold text-japhub-text">
                 {Number(subscription.exchangeRate).toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}
               </p>
             </div>
@@ -259,7 +259,7 @@ export const SubscriptionDetailsModal = ({
               <Calendar className="w-4 h-4 text-gray-600" />
               <span className="text-sm font-medium text-gray-600">Dia de Vencimento</span>
             </div>
-            <p className="text-lg font-semibold text-gray-900">Dia {subscription.dueDay}</p>
+            <p className="text-lg font-semibold text-japhub-text">Dia {subscription.dueDay}</p>
           </div>
 
           <div className="bg-gray-50 p-4 rounded-lg">
@@ -284,7 +284,7 @@ export const SubscriptionDetailsModal = ({
               <User className="w-5 h-5 text-gray-400 mt-0.5" />
               <div>
                 <p className="text-sm font-medium text-gray-600">Criado por</p>
-                <p className="text-sm text-gray-900">{subscription.user.name}</p>
+                <p className="text-sm text-japhub-text">{subscription.user.name}</p>
                 <p className="text-xs text-gray-500">{subscription.user.email}</p>
               </div>
             </div>
@@ -295,7 +295,7 @@ export const SubscriptionDetailsModal = ({
               <User className="w-5 h-5 text-gray-400 mt-0.5" />
               <div>
                 <p className="text-sm font-medium text-gray-600">Responsável pela Assinatura</p>
-                <p className="text-sm text-gray-900">{subscription.responsibleName}</p>
+                <p className="text-sm text-japhub-text">{subscription.responsibleName}</p>
               </div>
             </div>
           )}
@@ -305,7 +305,7 @@ export const SubscriptionDetailsModal = ({
               <Clock className="w-5 h-5 text-gray-400 mt-0.5" />
               <div>
                 <p className="text-sm font-medium text-gray-600">Data de Início</p>
-                <p className="text-sm text-gray-900">{formatDate(subscription.startDate)}</p>
+                <p className="text-sm text-japhub-text">{formatDate(subscription.startDate)}</p>
               </div>
             </div>
           )}
@@ -315,7 +315,7 @@ export const SubscriptionDetailsModal = ({
               <XCircle className="w-5 h-5 text-gray-400 mt-0.5" />
               <div>
                 <p className="text-sm font-medium text-gray-600">Data Final</p>
-                <p className="text-sm text-gray-900">{formatDate(subscription.endDate)}</p>
+                <p className="text-sm text-japhub-text">{formatDate(subscription.endDate)}</p>
               </div>
             </div>
           )}
@@ -325,7 +325,7 @@ export const SubscriptionDetailsModal = ({
               <XCircle className="w-5 h-5 text-red-400 mt-0.5" />
               <div>
                 <p className="text-sm font-medium text-gray-600">Cancelada em</p>
-                <p className="text-sm text-gray-900">{formatDateTime(subscription.canceledAt)}</p>
+                <p className="text-sm text-japhub-text">{formatDateTime(subscription.canceledAt)}</p>
               </div>
             </div>
           )}
@@ -335,7 +335,7 @@ export const SubscriptionDetailsModal = ({
               <FileText className="w-5 h-5 text-gray-400 mt-0.5" />
               <div className="flex-1">
                 <p className="text-sm font-medium text-gray-600 mb-1">Propósito</p>
-                <p className="text-sm text-gray-900 whitespace-pre-wrap">{subscription.purpose}</p>
+                <p className="text-sm text-japhub-text whitespace-pre-wrap">{subscription.purpose}</p>
               </div>
             </div>
           )}
@@ -345,7 +345,7 @@ export const SubscriptionDetailsModal = ({
               <CreditCard className="w-5 h-5 text-gray-400 mt-0.5" />
               <div>
                 <p className="text-sm font-medium text-gray-600">Cartão</p>
-                <p className="text-sm text-gray-900">{subscription.card.name} (**** {subscription.card.lastDigits})</p>
+                <p className="text-sm text-japhub-text">{subscription.card.name} (**** {subscription.card.lastDigits})</p>
               </div>
             </div>
           )}
@@ -356,7 +356,7 @@ export const SubscriptionDetailsModal = ({
               <div className="flex-1">
                 <p className="text-sm font-medium text-gray-600 mb-1">Comprovante de criação</p>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm text-gray-900">{subscription.creationProof.originalName}</span>
+                  <span className="text-sm text-japhub-text">{subscription.creationProof.originalName}</span>
                   <Button
                     type="button"
                     variant="outline"
@@ -381,7 +381,7 @@ export const SubscriptionDetailsModal = ({
 
         {/* Registrar Renovação + Histórico de Renovações */}
         <div className="border-t pt-4">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+          <h3 className="text-lg font-semibold text-japhub-text mb-4 flex items-center gap-2">
             <Calendar className="w-5 h-5 text-green-600" />
             Renovações e Comprovantes
           </h3>
@@ -451,7 +451,7 @@ export const SubscriptionDetailsModal = ({
                   <div key={renewal.id} className="bg-gray-50 p-3 rounded-lg border border-gray-200">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <p className="text-sm font-medium text-gray-900">
+                        <p className="text-sm font-medium text-japhub-text">
                           {formatDate(renewal.renewalDate)}
                         </p>
                         <p className="text-sm text-gray-600">
@@ -571,7 +571,7 @@ export const SubscriptionDetailsModal = ({
         {/* Gráfico de Cotação do Dólar (histórico + tempo real) */}
         {(subscription.amountUSD || subscription.exchangeRate || hasExchangeRateHistory) && (
           <div className="border-t pt-4">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+            <h3 className="text-lg font-semibold text-japhub-text mb-4 flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-blue-600" />
               Cotação do Dólar (histórico registrado)
             </h3>
@@ -628,12 +628,12 @@ export const SubscriptionDetailsModal = ({
                 {exchangeRateData.map((rate) => (
                   <div key={rate.id} className="flex items-center justify-between py-2 border-b border-gray-200 last:border-0 bg-white px-3 rounded">
                     <div>
-                      <p className="text-sm font-medium text-gray-900">{formatDate(rate.date)}</p>
+                      <p className="text-sm font-medium text-japhub-text">{formatDate(rate.date)}</p>
                       {rate.source && (
                         <p className="text-xs text-gray-500">Fonte: {rate.source}</p>
                       )}
                     </div>
-                    <p className="text-sm font-semibold text-gray-900">
+                    <p className="text-sm font-semibold text-japhub-text">
                       {Number(rate.exchangeRate).toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}
                     </p>
                   </div>

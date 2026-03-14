@@ -78,7 +78,7 @@ export const ColumnConfigModal = ({
                     onChange={() => handleToggleVisibility(column.id)}
                     className="h-4 w-4 rounded border-neutral-300 text-info-600 focus:ring-info-500"
                   />
-                  <span className="text-sm font-medium text-japhub-gray-dark">{column.label}</span>
+                  <span className="text-sm font-medium text-japhub-text">{column.label}</span>
                 </label>
               </div>
               <button

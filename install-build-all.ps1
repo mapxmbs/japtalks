@@ -20,9 +20,9 @@ $ErrorActionPreference = "Stop"
 
 # Cores para output
 function Write-Step { param($step, $total, $msg) Write-Host "[$step/$total] $msg" -ForegroundColor Cyan }
-function Write-Success { param($msg) Write-Host "  ✓ $msg" -ForegroundColor Green }
-function Write-Warning { param($msg) Write-Host "  ⚠ $msg" -ForegroundColor Yellow }
-function Write-Fail { param($msg) Write-Host "  ✗ $msg" -ForegroundColor Red }
+function Write-Success { param($msg) Write-Host "  [OK] $msg" -ForegroundColor Green }
+function Write-Warning { param($msg) Write-Host "  [!] $msg" -ForegroundColor Yellow }
+function Write-Fail { param($msg) Write-Host "  [X] $msg" -ForegroundColor Red }
 
 Write-Host ""
 Write-Host "============================================" -ForegroundColor Cyan
@@ -157,7 +157,7 @@ Write-Host ""
 # Resumo
 Write-Host "Próximos passos:" -ForegroundColor White
 Write-Host "  1. Para subir todos os apps: npm run dev:all" -ForegroundColor Gray
-Write-Host "  2. Para subir apenas backend + admin: npm run dev" -ForegroundColor Gray
+Write-Host '  2. Para subir apenas backend + admin: npm run dev' -ForegroundColor Gray
 Write-Host ""
 
 if ($failedModules.Count -gt 0) {

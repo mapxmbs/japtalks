@@ -87,7 +87,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   />
                 </svg>
               </div>
-              <h2 className="text-xl font-semibold text-gray-900 mb-2">
+              <h2 className="text-xl font-semibold text-japhub-text mb-2">
                 Oops! Algo deu errado
               </h2>
               <p className="text-gray-600 mb-6">
@@ -97,7 +97,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
             {process.env.NODE_ENV === 'development' && this.state.error && (
               <div className="mb-6 p-4 bg-gray-100 rounded-lg text-left">
-                <h3 className="font-medium text-gray-900 mb-2">Detalhes do erro:</h3>
+                <h3 className="font-medium text-japhub-text mb-2">Detalhes do erro:</h3>
                 <pre className="text-sm text-gray-600 overflow-auto">
                   {this.state.error.toString()}
                 </pre>

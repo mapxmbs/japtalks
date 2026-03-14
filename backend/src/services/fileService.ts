@@ -1,6 +1,6 @@
 import { prisma } from '../lib/prisma';
 import { logger } from '../utils/logger';
-import { supabase, FILES_BUCKET } from '../lib/supabase';
+import { getSupabase, FILES_BUCKET } from '../lib/supabase';
 import * as fs from 'fs';
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
@@ -127,7 +127,7 @@ export class FileService {
       });
 
       // Verificar se o bucket existe antes de fazer upload
-      const { data: buckets, error: listError } = await supabase.storage.listBuckets();
+      const { data: buckets, error: listError } = await getSupabase().storage.listBuckets();
       if (listError) {
         logger.error('❌ Erro ao listar buckets do Supabase:', listError);
         throw new Error(`Erro ao verificar buckets: ${listError.message}`);
@@ -147,7 +147,7 @@ export class FileService {
         );
       }
 
-      const { data: uploadData, error: uploadError } = await supabase.storage
+      const { data: uploadData, error: uploadError } = await getSupabase().storage
         .from(FILES_BUCKET)
         .upload(uniqueFilename, file.buffer, {
           contentType: finalMimeType,
@@ -312,7 +312,7 @@ export class FileService {
         storagePath: file.path,
       });
 
-      const { data, error } = await supabase.storage
+      const { data, error } = await getSupabase().storage
         .from(FILES_BUCKET)
         .download(file.path);
 
@@ -505,7 +505,7 @@ export class FileService {
         storagePath: file.path,
       });
 
-      const { error: storageError } = await supabase.storage
+      const { error: storageError } = await getSupabase().storage
         .from(FILES_BUCKET)
         .remove([file.path]);
 

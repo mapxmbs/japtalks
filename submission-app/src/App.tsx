@@ -4,7 +4,6 @@ import { SectorProvider } from './contexts/SectorContext'
 import { Home } from './pages/Home'
 import { FormFill } from './pages/FormFill'
 import { Success } from './pages/Success'
-import { Login } from './pages/Login'
 import { SubmissionHistory } from './pages/SubmissionHistory'
 import { Loading } from './components/layout/Loading'
 import { TransitionOverlay } from './components/layout/TransitionOverlay'
@@ -44,7 +43,10 @@ function AppContent() {
     <>
       <Routes>
         <Route path="/" element={<Home />} />
+<<<<<<< HEAD
         <Route path="/login" element={<Login />} />
+=======
+>>>>>>> origin/alteracoes-mai
         <Route path="/form/:id" element={<FormFill />} />
         <Route path="/success" element={<Success />} />
         <Route path="/history" element={<SubmissionHistory />} />

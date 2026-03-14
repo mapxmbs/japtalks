@@ -97,7 +97,7 @@ const ExportSettings: React.FC<{
     <div className="space-y-6">
       {/* Configurações básicas */}
       <div>
-        <h4 className="text-sm font-medium text-gray-900 mb-3">Conteúdo a incluir</h4>
+        <h4 className="text-sm font-medium text-japhub-text mb-3">Conteúdo a incluir</h4>
         <div className="space-y-3">
           <label className="flex items-center">
             <input
@@ -131,7 +131,7 @@ const ExportSettings: React.FC<{
 
       {/* Filtros */}
       <div>
-        <h4 className="text-sm font-medium text-gray-900 mb-3">Filtros</h4>
+        <h4 className="text-sm font-medium text-japhub-text mb-3">Filtros</h4>
         <div className="space-y-4">
           {/* Filtro por status */}
           <div>
@@ -185,7 +185,7 @@ const ExportSettings: React.FC<{
 
       {/* Organização */}
       <div>
-        <h4 className="text-sm font-medium text-gray-900 mb-3">Organização</h4>
+        <h4 className="text-sm font-medium text-japhub-text mb-3">Organização</h4>
         <div className="space-y-4">
           <div>
             <label className="block text-sm text-gray-700 mb-2">Agrupar por</label>
@@ -241,7 +241,7 @@ const ExportProgress: React.FC<{
       <div className="flex items-center space-x-3">
         <Download className="w-6 h-6 text-blue-500 animate-pulse" />
         <div>
-          <h4 className="text-sm font-medium text-gray-900">
+          <h4 className="text-sm font-medium text-japhub-text">
             Exportando para {format.toUpperCase()}
           </h4>
           <p className="text-sm text-gray-600">
@@ -343,7 +343,7 @@ export const ExportOptions: React.FC<ExportOptionsProps> = ({
                 <div className="p-6">
                   <div className="space-y-4">
                     <div>
-                      <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                      <h3 className="text-lg font-semibold text-japhub-text mb-4">
                         Exportar Submissões
                       </h3>
                       
@@ -371,7 +371,7 @@ export const ExportOptions: React.FC<ExportOptionsProps> = ({
                             <div className="flex items-center space-x-3">
                               {format.icon}
                               <div>
-                                <div className="text-sm font-medium text-gray-900">
+                                <div className="text-sm font-medium text-japhub-text">
                                   {format.label}
                                 </div>
                                 <div className="text-xs text-gray-500">
@@ -445,7 +445,7 @@ export const ExportOptions: React.FC<ExportOptionsProps> = ({
               <div className="relative bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
                 <div className="p-6">
                   <div className="flex items-center justify-between mb-6">
-                    <h3 className="text-lg font-semibold text-gray-900">
+                    <h3 className="text-lg font-semibold text-japhub-text">
                       Exportar Submissões
                     </h3>
                     <Button
@@ -460,7 +460,7 @@ export const ExportOptions: React.FC<ExportOptionsProps> = ({
                   <div className="space-y-6">
                     {/* Seleção de formato */}
                     <div>
-                      <h4 className="text-sm font-medium text-gray-900 mb-3">Formato</h4>
+                      <h4 className="text-sm font-medium text-japhub-text mb-3">Formato</h4>
                       <div className="grid grid-cols-1 gap-3">
                         {EXPORT_FORMATS.map(format => (
                           <label
@@ -484,7 +484,7 @@ export const ExportOptions: React.FC<ExportOptionsProps> = ({
                             <div className="flex items-center space-x-3">
                               {format.icon}
                               <div>
-                                <div className="text-sm font-medium text-gray-900">
+                                <div className="text-sm font-medium text-japhub-text">
                                   {format.label}
                                 </div>
                                 <div className="text-xs text-gray-500">
@@ -499,7 +499,7 @@ export const ExportOptions: React.FC<ExportOptionsProps> = ({
 
                     {/* Configurações */}
                     <div>
-                      <h4 className="text-sm font-medium text-gray-900 mb-3">Configurações</h4>
+                      <h4 className="text-sm font-medium text-japhub-text mb-3">Configurações</h4>
                       <ExportSettings
                         options={options}
                         onOptionsChange={setOptions}
@@ -534,7 +534,7 @@ export const ExportOptions: React.FC<ExportOptionsProps> = ({
         // Variant inline
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-gray-900">
+            <h3 className="text-lg font-semibold text-japhub-text">
               Exportar Submissões ({submissions.length})
             </h3>
           </div>
@@ -553,7 +553,7 @@ export const ExportOptions: React.FC<ExportOptionsProps> = ({
                 <div className="flex items-center space-x-3">
                   {format.icon}
                   <div>
-                    <div className="text-sm font-medium text-gray-900">
+                    <div className="text-sm font-medium text-japhub-text">
                       {format.label}
                     </div>
                     <div className="text-xs text-gray-500">

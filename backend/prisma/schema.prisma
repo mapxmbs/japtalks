@@ -125,7 +125,7 @@ model Form {
 model FormSubmission {
   id              String    @id @default(uuid())
   formId          String    @map("form_id")
-  submittedBy     String    @map("submitted_by")
+  submittedBy     String?   @map("submitted_by")
   submissionData  Json      @map("submission_data")
   status          String    @default("pending")
   isApproved      Boolean   @default(false) @map("is_approved")
@@ -140,7 +140,7 @@ model FormSubmission {
 
   // Relacionamentos
   form      Form   @relation(fields: [formId], references: [id], onDelete: Cascade)
-  submitter User   @relation("FormSubmitter", fields: [submittedBy], references: [id])
+  submitter User?  @relation("FormSubmitter", fields: [submittedBy], references: [id])
   approver  User?  @relation("FormApprover", fields: [approvedBy], references: [id])
   rejector  User?  @relation("FormRejector", fields: [rejectedBy], references: [id])
   files     File[]

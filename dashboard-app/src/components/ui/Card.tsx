@@ -54,7 +54,7 @@ export const Card: React.FC<CardProps> = ({
 
   // Cores de borda no hover baseadas na variante
   const hoverBorderColors = {
-    neutral: '#3E3F40',
+    neutral: '#202121',
     success: '#059669',
     error: '#DC2626',
     info: '#2563EB',

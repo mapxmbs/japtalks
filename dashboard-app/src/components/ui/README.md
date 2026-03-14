@@ -398,9 +398,9 @@ Ao usar os componentes em uma nova página:
 
 ## 📚 Recursos Relacionados
 
-- **Design System:** `DESIGN_SYSTEM_JAPHUB.md`
-- **Design Tokens:** `src/styles/design-tokens.ts`
-- **Tailwind Config:** `tailwind.config.js`
+- **Design system oficial:** biblioteca **@japhub/ui** (`packages/ui`) — componentes e tokens. Ver [README do pacote](../../../../packages/ui/README.md) e guia [DESIGN_SYSTEM.md](../../../../DESIGN_SYSTEM.md) na raiz do repositório.
+- **Design Tokens (dashboard):** `src/styles/design-tokens.ts`
+- **Tailwind Config:** `tailwind.config.js` (preset de `@japhub/ui` quando disponível)
 
 ---
 

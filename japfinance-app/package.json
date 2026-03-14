@@ -16,7 +16,6 @@
     "@japhub/shared": "file:../shared",
     "@tanstack/react-virtual": "^3.13.17",
     "axios": "^1.7.4",
-    "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
     "framer-motion": "^11.0.3",
@@ -35,7 +34,6 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
-    "@types/canvas-confetti": "^1.9.0",
     "@types/react": "^18.3.11",
     "@types/react-dom": "^18.3.5",
     "@typescript-eslint/eslint-plugin": "^8.12.1",

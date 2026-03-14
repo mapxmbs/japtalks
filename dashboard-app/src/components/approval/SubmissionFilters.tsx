@@ -53,8 +53,8 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
     <div className="card p-4">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-2">
-          <Filter className="w-5 h-5 text-gray-600" />
-          <h3 className="text-lg font-medium text-gray-900">
+          <Filter className="w-5 h-5 text-japhub-gray-medium" />
+          <h3 className="text-lg font-medium text-japhub-text">
             Filtros
           </h3>
           {hasActiveFilters && (
@@ -122,12 +122,12 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
           <div className="form-field">
             <label className="form-label">Data Início</label>
             <div className="relative">
-              <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Calendar className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-text pointer-events-none" aria-hidden />
               <input
                 type="date"
                 value={filters.dateRange.start}
                 onChange={(e) => handleDateRangeChange('start', e.target.value)}
-                className="input pl-10"
+                className="input input-with-icon-left"
               />
             </div>
           </div>
@@ -136,12 +136,12 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
           <div className="form-field">
             <label className="form-label">Data Fim</label>
             <div className="relative">
-              <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Calendar className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-text pointer-events-none" aria-hidden />
               <input
                 type="date"
                 value={filters.dateRange.end}
                 onChange={(e) => handleDateRangeChange('end', e.target.value)}
-                className="input pl-10"
+                className="input input-with-icon-left"
               />
             </div>
           </div>
@@ -150,7 +150,7 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
 
       {/* Filtros rápidos */}
       <div className="flex items-center space-x-2 mt-4">
-        <span className="text-sm text-gray-600">Filtros rápidos:</span>
+        <span className="text-sm text-japhub-gray-medium">Filtros rápidos:</span>
         <button
           onClick={() => handleFilterChange('status', 'pending')}
           className={`btn btn-sm ${filters.status === 'pending' ? 'btn-primary' : 'btn-outline'}`}

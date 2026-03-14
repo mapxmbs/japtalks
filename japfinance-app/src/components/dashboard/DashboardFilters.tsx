@@ -211,7 +211,7 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
             <Filter className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-semibold text-lg text-japhub-black">Filtros</h3>
+            <h3 className="font-semibold text-lg text-japhub-text">Filtros</h3>
             <p className="text-sm text-japhub-gray-medium">Filtre as métricas por período e critérios específicos</p>
           </div>
         </div>
@@ -234,7 +234,7 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
           )}
           <button
             onClick={() => setIsExpanded(!isExpanded)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg border border-neutral-200 text-sm font-medium text-japhub-black hover:bg-neutral-50 transition-colors"
+            className="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 text-sm font-medium text-japhub-text hover:bg-neutral-50 transition-colors"
           >
             <span>{isExpanded ? 'Ocultar' : 'Mostrar'} filtros</span>
             <ChevronDown className={clsx('h-4 w-4 transition-transform', isExpanded && 'rotate-180')} />
@@ -243,7 +243,7 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
       </div>
 
       {/* Filtro de Período - Sempre visível */}
-      <div className="mb-4 pb-4 border-b border-neutral-200">
+      <div className="mb-4 pb-4 border-b border-gray-200">
         <DateRangeFilter
           selectedPeriod={selectedPeriod}
           dateRange={dateRange}
@@ -256,7 +256,7 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
         <div className="space-y-6 pt-4">
           {/* Filtro por Tipo */}
           <div>
-            <label className="block text-sm font-medium text-japhub-black mb-3">Tipo de Solicitação</label>
+            <label className="block text-sm font-medium text-japhub-text mb-3">Tipo de Solicitação</label>
             <div className="flex flex-wrap gap-2">
               {(Object.keys(REQUEST_TYPE_LABELS) as PaymentRequestType[]).map((type) => (
                 <button
@@ -266,7 +266,7 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
                     'px-4 py-2 rounded-lg border text-sm font-medium transition-colors',
                     selectedTypes.includes(type)
                       ? 'bg-info-500 text-white border-info-500'
-                      : 'bg-white text-japhub-black border-neutral-200 hover:border-info-300'
+                      : 'bg-white text-japhub-text border-gray-200 hover:border-info-300'
                   )}
                 >
                   {REQUEST_TYPE_LABELS[type]}
@@ -277,7 +277,7 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
 
           {/* Filtro por Status */}
           <div>
-            <label className="block text-sm font-medium text-japhub-black mb-3">Status</label>
+            <label className="block text-sm font-medium text-japhub-text mb-3">Status</label>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 max-h-48 overflow-y-auto">
               {allStatuses.map((status) => {
                 const statusStyle = getStatusStyle(status);
@@ -290,7 +290,7 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
                       'px-3 py-2 rounded-lg border text-sm font-medium transition-colors text-left',
                       isSelected
                         ? 'border-info-500 bg-info-50 text-info-700'
-                        : 'bg-white border-neutral-200 hover:border-neutral-300'
+                        : 'bg-white border-gray-200 hover:border-neutral-300'
                     )}
                   >
                     {statusStyle.label}
@@ -303,7 +303,7 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
           {/* Filtro por Departamento */}
           {canViewAllCostCenters && (
             <div>
-              <label className="block text-sm font-medium text-japhub-black mb-2">Departamento</label>
+              <label className="block text-sm font-medium text-japhub-text mb-2">Departamento</label>
               <select
                 value={selectedDepartmentId}
                 onChange={(e) => {
@@ -311,7 +311,7 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
                   setSelectedCostCenter(''); // Reset centro de custo quando departamento muda
                 }}
                 disabled={isLoadingDepartments}
-                className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
               >
                 <option value="">Todos os departamentos</option>
                 {departments.map((dept) => (
@@ -325,12 +325,12 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
 
           {/* Filtro por Centro de Custo */}
           <div>
-            <label className="block text-sm font-medium text-japhub-black mb-2">Centro de Custo</label>
+            <label className="block text-sm font-medium text-japhub-text mb-2">Centro de Custo</label>
             <select
               value={selectedCostCenter}
               onChange={(e) => setSelectedCostCenter(e.target.value)}
               disabled={isLoadingCostCenters || (!selectedDepartmentId && !canViewAllCostCenters)}
-              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200 disabled:bg-neutral-50 disabled:cursor-not-allowed"
+              className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 disabled:bg-neutral-50 disabled:cursor-not-allowed"
             >
               <option value="">
                 {!selectedDepartmentId && !canViewAllCostCenters
@@ -347,7 +347,7 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
 
           {/* Filtro por Valor */}
           <div>
-            <label className="block text-sm font-medium text-japhub-black mb-2">Valor (R$)</label>
+            <label className="block text-sm font-medium text-japhub-text mb-2">Valor (R$)</label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs text-japhub-gray-medium mb-1">Valor mínimo</label>
@@ -358,7 +358,7 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
                   placeholder="0,00"
                   min="0"
                   step="0.01"
-                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                 />
               </div>
               <div>
@@ -370,14 +370,14 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
                   placeholder="Sem limite"
                   min="0"
                   step="0.01"
-                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                 />
               </div>
             </div>
           </div>
 
           {/* Botões de Ação */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-neutral-200">
+          <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
             <Button variant="outline" onClick={() => setIsExpanded(false)}>
               Cancelar
             </Button>
@@ -390,7 +390,7 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
 
       {/* Chips de filtros ativos */}
       {hasAnyFilters && !isExpanded && (
-        <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-neutral-200">
+        <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-gray-200">
           {hasDateFilters && (
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-info-100 text-info-700 text-xs font-medium">
               Período: {selectedPeriod === 'custom' && dateRange.startDate && dateRange.endDate

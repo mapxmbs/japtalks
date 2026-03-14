@@ -130,9 +130,9 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ formId, onSave
   const getStepColor = (type: string) => {
     switch (type) {
       case 'approval':
-        return 'bg-green-500';
+        return 'bg-japhub-gray-dark';
       case 'notification':
-        return 'bg-blue-500';
+        return 'bg-japhub-gray-dark';
       case 'automation':
         return 'bg-purple-500';
       default:
@@ -144,16 +144,16 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ formId, onSave
     <div className="border border-gray-200 rounded-lg">
       {/* Header */}
       <div 
-        className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50"
+        className="flex items-center justify-between p-4 cursor-pointer hover:bg-japhub-gray-light"
         onClick={() => setIsExpanded(!isExpanded)}
       >
         <div className="flex items-center space-x-3">
           <div className="p-2 bg-blue-100 rounded-lg">
-            <Settings className="h-4 w-4 text-blue-600" />
+            <Settings className="h-4 w-4 text-japhub-text" />
           </div>
           <div>
-            <h4 className="font-medium text-gray-900">Workflows de Aprovação</h4>
-            <p className="text-sm text-gray-500">
+            <h4 className="font-medium text-japhub-text">Workflows de Aprovação</h4>
+            <p className="text-sm text-japhub-gray-medium">
               {workflows.length > 0 
                 ? `${workflows.length} workflow${workflows.length !== 1 ? 's' : ''} configurado${workflows.length !== 1 ? 's' : ''}`
                 : 'Nenhum workflow configurado'
@@ -168,7 +168,7 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ formId, onSave
               e.stopPropagation();
               handleCreateWorkflow();
             }}
-            className="flex items-center space-x-1 px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded-md hover:bg-blue-200 transition-colors"
+            className="flex items-center space-x-1 px-3 py-1 text-sm bg-blue-100 text-japhub-text rounded-md hover:bg-blue-200 transition-colors"
           >
             <Plus className="h-3 w-3" />
             <span>Novo Workflow</span>
@@ -184,21 +184,21 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ formId, onSave
 
       {/* Content */}
       {isExpanded && (
-        <div className="border-t border-gray-200 p-4 bg-gray-50">
+        <div className="border-t border-gray-200 p-4 bg-japhub-gray-light">
           {workflows.length === 0 ? (
             <div className="text-center py-8">
-              <div className="mx-auto w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+              <div className="mx-auto w-16 h-16 bg-japhub-gray-light rounded-full flex items-center justify-center mb-4">
                 <Settings className="h-8 w-8 text-gray-400" />
               </div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <h3 className="text-lg font-medium text-japhub-text mb-2">
                 Nenhum Workflow Configurado
               </h3>
-              <p className="text-gray-500 mb-4">
+              <p className="text-japhub-gray-medium mb-4">
                 Crie workflows para automatizar o processo de aprovação das submissões
               </p>
               <button
                 onClick={handleCreateWorkflow}
-                className="inline-flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                className="inline-flex items-center space-x-2 px-4 py-2 bg-japhub-gray-dark text-white rounded-md hover:bg-black transition-colors"
               >
                 <Plus className="h-4 w-4" />
                 <span>Criar Primeiro Workflow</span>
@@ -214,23 +214,23 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ formId, onSave
                     className={`p-3 border rounded-lg cursor-pointer transition-colors ${
                       selectedWorkflow?.id === workflow.id
                         ? 'border-blue-500 bg-blue-50'
-                        : 'border-gray-200 hover:border-gray-300'
+                        : 'border-gray-200 hover:border-gray-200'
                     }`}
                     onClick={() => setSelectedWorkflow(workflow)}
                   >
                     <div className="flex items-center justify-between">
                       <div>
-                        <h5 className="font-medium text-gray-900">{workflow.name}</h5>
-                        <p className="text-sm text-gray-500">{workflow.description}</p>
+                        <h5 className="font-medium text-japhub-text">{workflow.name}</h5>
+                        <p className="text-sm text-japhub-gray-medium">{workflow.description}</p>
                         <div className="flex items-center space-x-2 mt-1">
                           <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs ${
                             workflow.isActive 
                               ? 'bg-green-100 text-green-800'
-                              : 'bg-gray-100 text-gray-800'
+                              : 'bg-japhub-gray-light text-japhub-text'
                           }`}>
                             {workflow.isActive ? 'Ativo' : 'Inativo'}
                           </span>
-                          <span className="text-xs text-gray-500">
+                          <span className="text-xs text-japhub-gray-medium">
                             {workflow.steps.length} etapa{workflow.steps.length !== 1 ? 's' : ''}
                           </span>
                         </div>
@@ -244,10 +244,10 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ formId, onSave
               {selectedWorkflow && (
                 <div className="bg-white border border-gray-200 rounded-lg p-4">
                   <div className="flex items-center justify-between mb-4">
-                    <h5 className="font-medium text-gray-900">Configurar Workflow</h5>
+                    <h5 className="font-medium text-japhub-text">Configurar Workflow</h5>
                     <button
                       onClick={handleSave}
-                      className="px-3 py-1 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                      className="px-3 py-1 text-sm bg-japhub-gray-dark text-white rounded-md hover:bg-black transition-colors"
                     >
                       Salvar
                     </button>
@@ -256,25 +256,25 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ formId, onSave
                   {/* Informações Básicas */}
                   <div className="grid grid-cols-2 gap-4 mb-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label className="block text-sm font-medium text-japhub-text mb-1">
                         Nome do Workflow
                       </label>
                       <input
                         type="text"
                         value={selectedWorkflow.name}
                         onChange={(e) => handleUpdateWorkflow(selectedWorkflow.id, { name: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark"
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label className="block text-sm font-medium text-japhub-text mb-1">
                         Descrição
                       </label>
                       <input
                         type="text"
                         value={selectedWorkflow.description}
                         onChange={(e) => handleUpdateWorkflow(selectedWorkflow.id, { description: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-3 py-2 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark"
                       />
                     </div>
                   </div>
@@ -282,7 +282,7 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ formId, onSave
                   {/* Etapas do Workflow */}
                   <div>
                     <div className="flex items-center justify-between mb-3">
-                      <h6 className="font-medium text-gray-900">Etapas</h6>
+                      <h6 className="font-medium text-japhub-text">Etapas</h6>
                       <button
                         onClick={() => handleAddStep(selectedWorkflow.id)}
                         className="flex items-center space-x-1 px-2 py-1 text-sm bg-green-100 text-green-700 rounded-md hover:bg-green-200 transition-colors"
@@ -301,11 +301,11 @@ export const WorkflowBuilder: React.FC<WorkflowBuilderProps> = ({ formId, onSave
                               <StepIcon className="h-4 w-4 text-white" />
                             </div>
                             <div className="flex-1">
-                              <h6 className="font-medium text-gray-900">{step.name}</h6>
-                              <p className="text-sm text-gray-500 capitalize">{step.type}</p>
+                              <h6 className="font-medium text-japhub-text">{step.name}</h6>
+                              <p className="text-sm text-japhub-gray-medium capitalize">{step.type}</p>
                             </div>
                             <div className="flex items-center space-x-2">
-                              <span className="text-xs text-gray-500">#{index + 1}</span>
+                              <span className="text-xs text-japhub-gray-medium">#{index + 1}</span>
                               <button
                                 onClick={() => handleRemoveStep(selectedWorkflow.id, step.id)}
                                 className="text-red-500 hover:text-red-700"

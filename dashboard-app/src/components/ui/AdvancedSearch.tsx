@@ -98,8 +98,8 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-2">
-          <Search className="w-5 h-5 text-gray-600" />
-          <h3 className="text-lg font-medium text-gray-900">
+          <Search className="w-5 h-5 text-japhub-gray-medium" />
+          <h3 className="text-lg font-medium text-japhub-text">
             Busca Avançada
           </h3>
           {hasActiveFilters && (
@@ -131,13 +131,13 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
       {/* Busca rápida */}
       <div className="flex items-center space-x-4 mb-4">
         <div className="flex-1 relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-text pointer-events-none" aria-hidden />
           <input
             type="text"
             placeholder="Buscar por título, descrição, submetido por..."
             value={filters.query}
             onChange={(e) => handleFilterChange('query', e.target.value)}
-            className="input pl-10 w-full"
+            className="input input-with-icon-left w-full"
             onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
           />
         </div>
@@ -189,13 +189,13 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
           <div className="form-field">
             <label className="form-label">Submetido por</label>
             <div className="relative">
-              <User className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <User className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-text pointer-events-none" aria-hidden />
               <input
                 type="text"
                 placeholder="Nome ou email"
                 value={filters.submitter}
                 onChange={(e) => handleFilterChange('submitter', e.target.value)}
-                className="input pl-10"
+                className="input input-with-icon-left"
               />
             </div>
           </div>
@@ -204,12 +204,12 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
           <div className="form-field">
             <label className="form-label">Data Início</label>
             <div className="relative">
-              <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Calendar className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-text pointer-events-none" aria-hidden />
               <input
                 type="date"
                 value={filters.dateRange.start}
                 onChange={(e) => handleDateRangeChange('start', e.target.value)}
-                className="input pl-10"
+                className="input input-with-icon-left"
               />
             </div>
           </div>
@@ -218,12 +218,12 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
           <div className="form-field">
             <label className="form-label">Data Fim</label>
             <div className="relative">
-              <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Calendar className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-text pointer-events-none" aria-hidden />
               <input
                 type="date"
                 value={filters.dateRange.end}
                 onChange={(e) => handleDateRangeChange('end', e.target.value)}
-                className="input pl-10"
+                className="input input-with-icon-left"
               />
             </div>
           </div>
@@ -232,7 +232,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
 
       {/* Filtros rápidos */}
       <div className="flex items-center space-x-2">
-        <span className="text-sm text-gray-600">Filtros rápidos:</span>
+        <span className="text-sm text-japhub-gray-medium">Filtros rápidos:</span>
         {quickFilters.map((filter, index) => (
           <button
             key={index}

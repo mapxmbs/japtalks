@@ -52,7 +52,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="lg:hidden fixed top-4 left-4 z-50">
         <button
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="p-3 rounded-xl bg-white border border-gray-200 shadow-sm hover:bg-japhub-gray-light transition-colors"
+          className="p-3 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card hover:bg-japhub-gray-light transition-colors"
           aria-label="Abrir menu"
         >
           <Menu className="w-5 h-5 text-japhub-gray-dark" />
@@ -67,19 +67,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
           lg:translate-x-0 lg:static lg:h-full
         `}
       >
-        <div className="relative flex flex-col h-full min-h-0 flex-shrink-0" style={{ backgroundColor: '#3E3F40' }}>
-          {/* Textura Japurabilidade no fundo cinza da sidebar */}
+        <div className="relative flex flex-col h-full min-h-0 flex-shrink-0 overflow-hidden bg-japhub-sidebar">
+          {/* Textura Japurabilidade no fundo cinza da sidebar — alinhada para não cortar o círculo na borda direita (w-72 = 288px; tile 420px) */}
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
               backgroundImage: `url(${icons.circuloJapurabilidade})`,
               backgroundRepeat: 'repeat',
               backgroundSize: '420px',
-              opacity: 0.08,
+              backgroundPosition: '-132px 0',
+              opacity: 0.14,
             }}
           />
           <div className="relative z-10 flex flex-col h-full min-h-0">
-          {/* Saudação no topo (padrão de títulos) — no lugar do JAPHUB */}
+          {/* Saudação no topo (como antes) */}
           <div className="flex-shrink-0 p-5">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-lg bg-white/10 flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5">
@@ -170,8 +171,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 z-30 lg:hidden"
-          style={{ backgroundColor: 'rgba(62, 63, 64, 0.6)' }}
+          className="fixed inset-0 z-30 bg-japhub-sidebar/60 lg:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
           aria-hidden="true"
         />

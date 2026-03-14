@@ -24,7 +24,7 @@ const variantTokens: Record<MetricVariant, { background: string; border: string;
   neutral: {
     background: 'linear-gradient(135deg, #FFFFFF 0%, #F6F5F4 100%)',
     border: 'rgba(130, 127, 127, 0.3)',
-    iconBg: '#3E3F40',
+    iconBg: '#202121',
     iconColor: '#FFFFFF',
   },
   success: {
@@ -121,7 +121,7 @@ export const MetricCard = ({
         ) : (
           <p 
             className={clsx(
-              'font-bold text-japhub-black leading-tight tracking-tight text-center',
+              'font-bold text-japhub-text leading-tight tracking-tight text-center',
               'px-2 break-words',
               layout === 'default' ? 'text-xl sm:text-2xl md:text-3xl' : 'text-lg sm:text-xl md:text-2xl'
             )}

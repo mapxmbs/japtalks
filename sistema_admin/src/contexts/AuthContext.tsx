@@ -40,11 +40,34 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const authParam = urlParams.get('auth');
         
         if (authParam) {
-          // Decodificar parâmetros de autenticação
-          const authData = new URLSearchParams(decodeURIComponent(authParam));
-          const urlToken = authData.get('token');
-          const urlUser = authData.get('user');
-          const urlRefreshToken = authData.get('refreshToken');
+          let urlToken: string | null = null;
+          let urlUser: string | null = null;
+          let urlRefreshToken: string | null = null;
+          try {
+            const decoded = decodeURIComponent(authParam);
+            // Suporte a payload em base64 (auth-app envia JSON em base64 para evitar & no user)
+            if (/^[A-Za-z0-9+/=]+$/.test(decoded) && decoded.length > 50) {
+              try {
+                const payload = JSON.parse(decodeURIComponent(escape(atob(decoded))));
+                urlToken = payload.token ?? null;
+                urlUser = typeof payload.user === 'string' ? payload.user : (payload.user ? JSON.stringify(payload.user) : null);
+                urlRefreshToken = payload.refreshToken ?? null;
+              } catch {
+                // Não é base64 JSON, continuar com parse antigo
+              }
+            }
+            if (!urlToken || !urlUser) {
+              const authData = new URLSearchParams(decoded);
+              urlToken = authData.get('token');
+              urlUser = authData.get('user');
+              urlRefreshToken = authData.get('refreshToken');
+            }
+          } catch {
+            const authData = new URLSearchParams(decodeURIComponent(authParam));
+            urlToken = authData.get('token');
+            urlUser = authData.get('user');
+            urlRefreshToken = authData.get('refreshToken');
+          }
           
           if (urlToken && urlUser) {
             // Salvar no localStorage local
@@ -145,15 +168,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const logout = () => {
     clearAuth();
     setUser(null);
-    
+
     // Limpar timeout de sessão
     if (sessionTimeout) {
       clearTimeout(sessionTimeout);
       setSessionTimeout(null);
     }
-    
-    // Redirecionar para login único
-    redirectTo.login();
+
+    // Redirecionar para a home inicial (seletor de apps), não para a tela de login
+    redirectTo.apps('admin');
   };
 
   const value: AuthContextType = {

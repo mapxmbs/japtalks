@@ -19,15 +19,14 @@ export const EmptyState = ({
   action,
   className 
 }: EmptyStateProps) => (
-  <div className={`glass-card p-12 text-center ${className || ''}`}>
-    <div className="inline-flex items-center justify-center 
-                    w-20 h-20 rounded-full bg-neutral-100 mb-6">
-      <Icon className="h-10 w-10 text-japhub-gray-medium opacity-50" />
+  <div className={`rounded-xl border border-gray-200 bg-white p-8 sm:p-10 text-center shadow-sm ${className || ''}`}>
+    <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-japhub-gray-light border border-gray-200 mb-5">
+      <Icon className="h-7 w-7 text-japhub-gray-medium" strokeWidth={2} />
     </div>
-    <h3 className="mb-2 font-sans text-xl font-semibold text-japhub-black">
+    <h3 className="mb-2 text-lg font-semibold text-japhub-text">
       {title}
     </h3>
-    <p className="mb-6 text-sm text-japhub-gray-medium max-w-md mx-auto">
+    <p className="mb-6 text-sm text-japhub-gray-medium max-w-md mx-auto leading-relaxed">
       {description}
     </p>
     {action && (

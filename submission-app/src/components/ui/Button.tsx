@@ -27,7 +27,7 @@ export const Button: React.FC<ButtonProps> = ({
   
   const variantClasses = {
     primary: 'bg-primary-600 text-white hover:bg-primary-700 hover:shadow-md active:bg-primary-800',
-    secondary: 'bg-neutral-200 text-neutral-900 hover:bg-neutral-300 hover:shadow-md active:bg-neutral-400',
+    secondary: 'bg-neutral-200 text-japhub-text hover:bg-neutral-300 hover:shadow-md active:bg-neutral-400',
     success: 'bg-success-600 text-white hover:bg-success-700 hover:shadow-md active:bg-success-800',
     danger: 'bg-danger-600 text-white hover:bg-danger-700 hover:shadow-md active:bg-danger-800',
     warning: 'bg-warning-600 text-white hover:bg-warning-700 hover:shadow-md active:bg-warning-800',

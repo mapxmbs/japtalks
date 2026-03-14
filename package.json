@@ -5,9 +5,15 @@
   "main": "index.js",
   "scripts": {
     "dev": "concurrently \"npm run dev:backend\" \"npm run dev:sistema_admin\"",
+    "dev:login-and-admin": "concurrently -n backend,admin,auth \"npm run dev:backend\" \"npm run dev:sistema_admin\" \"npm run dev:auth\"",
+    "dev:auth": "cd auth-app && npm run dev",
+    "dev:with-dashboard": "concurrently -n backend,admin,dashboard \"npm run dev:backend\" \"npm run dev:sistema_admin\" \"npm run dev:dashboard\"",
     "dev:sistema_admin": "cd sistema_admin && npm run dev",
     "dev:backend": "cd backend && npm run dev",
+    "dev:dashboard": "cd dashboard-app && npm run dev:embedded",
     "dev:all": "powershell -ExecutionPolicy Bypass -File ./start-all-with-auth.ps1",
+    "dev:unified": "powershell -ExecutionPolicy Bypass -File ./start-unified.ps1",
+    "dev:proxy": "node proxy-server.js",
     "build": "npm run build:sistema_admin && npm run build:backend",
     "build:all": "npm run build:shared && npm run build:backend && npm run build:sistema_admin && npm run build:dashboard && npm run build:submission && npm run build:auth && npm run build:japfinance",
     "build:shared": "cd shared && npm run build",
@@ -38,6 +44,8 @@
   "author": "Equipe Japurá Pneus",
   "devDependencies": {
     "concurrently": "^8.2.2",
+    "express": "^4.22.1",
+    "http-proxy-middleware": "^2.0.9",
     "vite": "^5.4.10"
   },
   "workspaces": [

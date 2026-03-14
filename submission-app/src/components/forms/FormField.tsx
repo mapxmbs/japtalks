@@ -197,7 +197,7 @@ export const FormField: React.FC<FormFieldProps> = ({
 
   const renderField = () => {
     // Contraste: borda visível, fundo levemente cinza nos inputs para não misturar com o branco do card
-    const inputBaseClass = "w-full px-4 py-3 text-base font-sans rounded-lg outline-none transition-all duration-200 bg-neutral-50 border-2 border-japhub-gray-medium placeholder:text-japhub-gray-medium text-japhub-black focus:bg-white focus:border-japhub-gray-dark focus:ring-2 focus:ring-japhub-gray-dark/25 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-japhub-gray-light"
+    const inputBaseClass = "w-full px-4 py-3 text-base font-sans rounded-lg outline-none transition-all duration-200 bg-neutral-50 border-2 border-japhub-gray-medium placeholder:text-japhub-gray-medium text-japhub-text focus:bg-white focus:border-japhub-gray-dark focus:ring-2 focus:ring-japhub-gray-dark/25 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-japhub-gray-light"
     
     switch (field.type) {
       case 'text':
@@ -326,7 +326,7 @@ export const FormField: React.FC<FormFieldProps> = ({
                     onChange={handleChange}
                     className="sr-only"
                   />
-                  <span className={`text-sm font-medium flex-1 ${isSelected ? 'text-japhub-black' : 'text-japhub-gray-dark'}`}>
+                  <span className={`text-sm font-medium flex-1 ${isSelected ? 'text-japhub-text' : 'text-japhub-text'}`}>
                     {option}
                   </span>
                 </label>
@@ -390,7 +390,7 @@ export const FormField: React.FC<FormFieldProps> = ({
                     }}
                     className="sr-only"
                   />
-                  <span className={`text-sm font-medium flex-1 ${isSelected ? 'text-japhub-black' : 'text-japhub-gray-dark'}`}>
+                  <span className={`text-sm font-medium flex-1 ${isSelected ? 'text-japhub-text' : 'text-japhub-text'}`}>
                     {option}
                   </span>
                 </label>
@@ -624,9 +624,9 @@ export const FormField: React.FC<FormFieldProps> = ({
       case 'datetime':
         return (
           <input
-            type="datetime-local"
+            type="date"
             id={field.id}
-            value={value || ''}
+            value={value && String(value).includes('T') ? String(value).slice(0, 10) : (value || '')}
             onChange={handleChange}
             required={field.required}
             className={inputBaseClass}
@@ -673,7 +673,7 @@ export const FormField: React.FC<FormFieldProps> = ({
     <div className="space-y-3 form-field">
       <label
         htmlFor={field.id}
-        className="form-label block text-sm font-semibold text-japhub-black"
+        className="form-label block text-sm font-semibold text-japhub-text"
       >
         {field.label}
         {field.required && <span className="form-required ml-0.5">*</span>}

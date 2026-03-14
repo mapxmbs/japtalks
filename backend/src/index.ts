@@ -1,9 +1,14 @@
+import path from 'path';
+import { config } from 'dotenv';
+
+// Carregar .env do backend com caminho fixo (não depender do cwd)
+config({ path: path.resolve(__dirname, '..', '.env') });
+
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
-import dotenv from 'dotenv';
 import { logger } from './utils/logger';
 import { errorHandler } from './middleware/errorHandler';
 import { isOriginAllowed, securityConfig } from './config/security';
@@ -50,10 +55,8 @@ import { vehiclePermissionsRoutes } from './routes/vehiclePermissions';
 import { finesRoutes } from './routes/fines';
 import { routeRoutes } from './routes/routes';
 import { tyreRoutes } from './routes/tyres';
+import homeContactRoutes from './routes/homeContact';
 import { prisma } from './lib/prisma';
-
-// Carregar variáveis de ambiente
-dotenv.config();
 
 const app = express();
 const PORT = Number(process.env['PORT']) || 3001;
@@ -236,6 +239,7 @@ app.use('/api/vehicle-permissions', vehiclePermissionsRoutes); // JapFleet - Per
 app.use('/api/fines', finesRoutes); // JapFleet - Multas e infrações
 app.use('/api/routes', routeRoutes); // JapFleet - Gestão de rotas e entregas
 app.use('/api/tyres', tyreRoutes);   // JapFleet - Controle de pneus
+app.use('/api/home', homeContactRoutes); // Feedback e Suporte da home
 
 // Rota de health check
 app.get('/api/health', (_req, res) => {

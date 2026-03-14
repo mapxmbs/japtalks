@@ -52,7 +52,7 @@ export const VehicleList: React.FC<VehicleListProps> = ({
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-2">
-                    <h3 className="text-lg font-semibold text-gray-900">
+                    <h3 className="text-lg font-semibold text-japhub-text">
                       {vehicle.plate}
                     </h3>
                     {getStatusBadge(vehicle.status)}

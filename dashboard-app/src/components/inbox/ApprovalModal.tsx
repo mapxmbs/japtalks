@@ -24,9 +24,10 @@ export const ApprovalModal: React.FC<ApprovalModalProps> = ({
   isLoading = false,
 }) => {
   const [comment, setComment] = useState('')
+  const [touched, setTouched] = useState(false)
 
   useEffect(() => {
-    if (!isOpen) setComment('')
+    if (!isOpen) { setComment(''); setTouched(false) }
   }, [isOpen])
 
   const isApprove = mode === 'approve' || mode === 'bulk-approve'
@@ -77,14 +78,14 @@ export const ApprovalModal: React.FC<ApprovalModalProps> = ({
             <Icon className={`w-5 h-5 ${config.textColor}`} />
           </div>
           <div>
-            <h3 className="text-base font-semibold text-gray-900">{config.title}</h3>
+            <h3 className="text-base font-semibold text-japhub-text">{config.title}</h3>
             {!isBulk && submissionName && (
-              <p className="text-xs text-gray-500 mt-0.5">{submissionName}</p>
+              <p className="text-xs text-japhub-gray-medium mt-0.5">{submissionName}</p>
             )}
           </div>
         </div>
 
-        <p className="text-sm text-gray-600 leading-relaxed mb-4">{config.description}</p>
+        <p className="text-sm text-japhub-gray-medium leading-relaxed mb-4">{config.description}</p>
 
         {/* Warning for bulk reject */}
         {mode === 'bulk-reject' && (
@@ -98,16 +99,25 @@ export const ApprovalModal: React.FC<ApprovalModalProps> = ({
 
         {/* Comment textarea */}
         <div className="mb-5">
-          <label className="block text-xs font-semibold text-gray-700 mb-1.5">{config.inputLabel}</label>
+          <label className="block text-xs font-semibold text-japhub-text mb-1.5">
+            {config.inputLabel}
+            {!isApprove && <span className="text-red-500 ml-0.5">*</span>}
+          </label>
           <textarea
             value={comment}
-            onChange={(e) => setComment(e.target.value)}
+            onChange={(e) => { setComment(e.target.value); setTouched(true) }}
+            onBlur={() => setTouched(true)}
             placeholder={config.inputPlaceholder}
             rows={3}
-            className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 resize-none transition-all"
+            className={`w-full px-3 py-2.5 bg-japhub-gray-light border rounded-lg text-sm text-japhub-text placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 resize-none transition-all ${
+              !isApprove && touched && !comment.trim() ? 'border-red-300 bg-red-50' : 'border-gray-200'
+            }`}
             autoFocus={!isApprove}
             disabled={isLoading}
           />
+          {!isApprove && touched && !comment.trim() && (
+            <p className="text-xs text-red-600 mt-1">Informe o motivo da rejeição.</p>
+          )}
         </div>
 
         {/* Actions */}
@@ -115,13 +125,16 @@ export const ApprovalModal: React.FC<ApprovalModalProps> = ({
           <button
             onClick={onClose}
             disabled={isLoading}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
+            className="px-4 py-2 text-sm font-medium text-japhub-text bg-white border border-gray-200 rounded-lg hover:bg-japhub-gray-light transition-colors disabled:opacity-50"
           >
             Cancelar
           </button>
           <button
-            onClick={() => onConfirm(comment)}
-            disabled={isLoading}
+            onClick={() => {
+              if (!isApprove && !comment.trim()) { setTouched(true); return }
+              onConfirm(comment)
+            }}
+            disabled={isLoading || (!isApprove && !comment.trim())}
             className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white rounded-lg shadow-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed ${config.btnBg} ${config.hoverBg}`}
           >
             {isLoading ? (

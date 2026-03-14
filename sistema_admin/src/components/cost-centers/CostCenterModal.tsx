@@ -639,7 +639,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                   <Building2 className="h-5 w-5 text-primary-600" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-medium text-gray-900">
+                  <h3 className="text-lg font-medium text-japhub-text">
                     {isEditMode ? 'Centro de Custo' : 'Novo Centro de Custo'}
                   </h3>
                   <p className="text-sm text-gray-500">
@@ -1037,10 +1037,10 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                   </>
                                 ) : (
                                   <>
-                                    <td className="px-4 py-2 text-sm text-gray-900">{item.item}</td>
-                                    <td className="px-4 py-2 text-sm text-gray-900">{item.code}</td>
-                                    <td className="px-4 py-2 text-sm text-gray-900">{item.category}</td>
-                                    <td className="px-4 py-2 text-sm text-gray-900">{item.company}</td>
+                                    <td className="px-4 py-2 text-sm text-japhub-text">{item.item}</td>
+                                    <td className="px-4 py-2 text-sm text-japhub-text">{item.code}</td>
+                                    <td className="px-4 py-2 text-sm text-japhub-text">{item.category}</td>
+                                    <td className="px-4 py-2 text-sm text-japhub-text">{item.company}</td>
                                     <td className="px-4 py-2 text-right">
                                       <div className="flex items-center justify-end gap-2">
                                         <button
@@ -1282,7 +1282,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                       <FileSpreadsheet className="h-5 w-5 text-primary-600" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium text-gray-900">
+                      <h3 className="text-lg font-medium text-japhub-text">
                         Revisar Planilha
                       </h3>
                       <p className="text-sm text-gray-500">

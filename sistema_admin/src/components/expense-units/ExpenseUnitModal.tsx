@@ -91,7 +91,7 @@ export const ExpenseUnitModal: React.FC<ExpenseUnitModalProps> = ({
                   <Building2 className="h-5 w-5 text-primary-600" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-medium text-gray-900">
+                  <h3 className="text-lg font-medium text-japhub-text">
                     {unit ? 'Editar Unidade de Despesa' : 'Nova Unidade de Despesa'}
                   </h3>
                   <p className="text-sm text-gray-500">
@@ -194,7 +194,7 @@ export const ExpenseUnitModal: React.FC<ExpenseUnitModalProps> = ({
                     onChange={(e) => setIsActive(e.target.checked)}
                     className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
                   />
-                  <label htmlFor="isActive" className="ml-2 block text-sm text-gray-900">
+                  <label htmlFor="isActive" className="ml-2 block text-sm text-japhub-text">
                     Unidade ativa
                   </label>
                 </div>

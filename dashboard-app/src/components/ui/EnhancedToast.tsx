@@ -47,7 +47,7 @@ export const EnhancedToast: React.FC<EnhancedToastProps> = ({
         return <AlertCircle className="w-5 h-5 text-yellow-600" />
       case 'info':
       default:
-        return <Info className="w-5 h-5 text-blue-600" />
+        return <Info className="w-5 h-5 text-japhub-text" />
     }
   }
 
@@ -61,7 +61,7 @@ export const EnhancedToast: React.FC<EnhancedToastProps> = ({
         return 'bg-yellow-50 border-yellow-200'
       case 'info':
       default:
-        return 'bg-blue-50 border-blue-200'
+        return 'bg-blue-50 border-gray-200'
     }
   }
 
@@ -78,11 +78,11 @@ export const EnhancedToast: React.FC<EnhancedToastProps> = ({
             {getIcon()}
           </div>
           <div className="flex-1 min-w-0">
-            <h4 className="text-sm font-medium text-gray-900">
+            <h4 className="text-sm font-medium text-japhub-text">
               {toast.title}
             </h4>
             {toast.message && (
-              <p className="mt-1 text-sm text-gray-600">
+              <p className="mt-1 text-sm text-japhub-gray-medium">
                 {toast.message}
               </p>
             )}
@@ -92,7 +92,7 @@ export const EnhancedToast: React.FC<EnhancedToastProps> = ({
               setIsVisible(false)
               setTimeout(() => onDismiss(toast.id), 300)
             }}
-            className="flex-shrink-0 text-gray-400 hover:text-gray-600 transition-colors"
+            className="flex-shrink-0 text-gray-400 hover:text-japhub-gray-medium transition-colors"
           >
             <X className="w-4 h-4" />
           </button>

@@ -94,7 +94,7 @@ export const TableToolbar = ({
               <Filter className="mr-1.5 h-3.5 w-3.5" />
               Filtros
               {hasActiveFilters && (
-                <span className="ml-1.5 rounded-full bg-white px-1.5 py-0.5 text-[10px] font-semibold text-japhub-gray-dark">
+                <span className="ml-1.5 rounded-full bg-white px-1.5 py-0.5 text-[10px] font-semibold text-japhub-text">
                   Ativo
                 </span>
               )}
@@ -128,7 +128,7 @@ export const TableToolbar = ({
                             onExport('excel', 'selected');
                             setShowExportMenu(false);
                           }}
-                          className="w-full px-3 py-1.5 text-left text-xs text-japhub-gray-dark hover:bg-japhub-gray-light flex items-center justify-between"
+                          className="w-full px-3 py-1.5 text-left text-xs text-japhub-text hover:bg-japhub-gray-light flex items-center justify-between"
                         >
                           <span>Excel (Selecionados)</span>
                           <span className="text-[10px] text-japhub-gray-medium">({selectedCount})</span>
@@ -138,7 +138,7 @@ export const TableToolbar = ({
                             onExport('csv', 'selected');
                             setShowExportMenu(false);
                           }}
-                          className="w-full px-3 py-1.5 text-left text-xs text-japhub-gray-dark hover:bg-japhub-gray-light flex items-center justify-between"
+                          className="w-full px-3 py-1.5 text-left text-xs text-japhub-text hover:bg-japhub-gray-light flex items-center justify-between"
                         >
                           <span>CSV (Selecionados)</span>
                           <span className="text-[10px] text-japhub-gray-medium">({selectedCount})</span>
@@ -151,7 +151,7 @@ export const TableToolbar = ({
                         onExport('excel', 'current');
                         setShowExportMenu(false);
                       }}
-                      className="w-full px-3 py-1.5 text-left text-xs text-japhub-gray-dark hover:bg-japhub-gray-light"
+                      className="w-full px-3 py-1.5 text-left text-xs text-japhub-text hover:bg-japhub-gray-light"
                     >
                       Excel (Página atual)
                     </button>
@@ -160,7 +160,7 @@ export const TableToolbar = ({
                         onExport('csv', 'current');
                         setShowExportMenu(false);
                       }}
-                      className="w-full px-3 py-1.5 text-left text-xs text-japhub-gray-dark hover:bg-japhub-gray-light"
+                      className="w-full px-3 py-1.5 text-left text-xs text-japhub-text hover:bg-japhub-gray-light"
                     >
                       CSV (Página atual)
                     </button>
@@ -170,7 +170,7 @@ export const TableToolbar = ({
                         onExport('excel', 'all');
                         setShowExportMenu(false);
                       }}
-                      className="w-full px-3 py-1.5 text-left text-xs text-japhub-gray-dark hover:bg-japhub-gray-light font-medium"
+                      className="w-full px-3 py-1.5 text-left text-xs text-japhub-text hover:bg-japhub-gray-light font-medium"
                     >
                       Excel (Todos os resultados)
                     </button>
@@ -179,7 +179,7 @@ export const TableToolbar = ({
                         onExport('csv', 'all');
                         setShowExportMenu(false);
                       }}
-                      className="w-full px-3 py-1.5 text-left text-xs text-japhub-gray-dark hover:bg-japhub-gray-light font-medium"
+                      className="w-full px-3 py-1.5 text-left text-xs text-japhub-text hover:bg-japhub-gray-light font-medium"
                     >
                       CSV (Todos os resultados)
                     </button>
@@ -191,7 +191,7 @@ export const TableToolbar = ({
                             onGenerateReport();
                             setShowExportMenu(false);
                           }}
-                          className="w-full px-3 py-1.5 text-left text-xs text-japhub-gray-dark hover:bg-japhub-gray-light flex items-center gap-2 font-medium"
+                          className="w-full px-3 py-1.5 text-left text-xs text-japhub-text hover:bg-japhub-gray-light flex items-center gap-2 font-medium"
                         >
                           <FileText className="h-3.5 w-3.5 text-info-600" />
                           <span>Gerar Relatório</span>

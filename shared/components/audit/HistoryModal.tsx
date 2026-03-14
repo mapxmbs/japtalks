@@ -177,7 +177,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
         <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-xl font-semibold text-gray-900 flex items-center gap-2">
+              <h3 className="text-xl font-semibold text-japhub-text flex items-center gap-2">
                 <Clock className="w-5 h-5 text-blue-600" />
                 {title}
               </h3>
@@ -281,7 +281,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
                       <div className="flex items-start justify-between mb-2">
                         <div className="flex items-center gap-2">
                           <User className="w-4 h-4 text-gray-500" />
-                          <span className="font-semibold text-gray-900">{entry.userName}</span>
+                          <span className="font-semibold text-japhub-text">{entry.userName}</span>
                           <span className="text-gray-500">•</span>
                           <span className="text-sm font-medium text-gray-700">
                             {ACTION_LABELS[entry.action]}

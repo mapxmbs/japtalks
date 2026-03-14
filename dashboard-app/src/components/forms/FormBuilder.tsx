@@ -39,7 +39,9 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   LayoutGrid,
-  Layers
+  Layers,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { formService } from '../../services/formService';
 import ApprovalConfigModal from '../ApprovalConfigModal';
@@ -60,6 +62,7 @@ interface FormSettings {
   successPageTitle: string;
   successPageDescription: string;
   sectorId: string;
+  stateIds: string[];
 }
 
 interface FormBuilderProps {
@@ -67,6 +70,8 @@ interface FormBuilderProps {
   onSave?: (form: Form) => void;
   onBack?: () => void;
   initialTab?: ActiveTab;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
 }
 
 type ActiveTab = 'build' | 'preview' | 'logic' | 'integrations' | 'workflow' | 'settings';
@@ -78,7 +83,7 @@ interface TabConfig {
   badge?: number | string;
 }
 
-export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, onBack, initialTab }) => {
+export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, onBack, initialTab, isFullscreen = false, onToggleFullscreen }) => {
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab || 'build');
   const [fields, setFields] = useState<FormField[]>(initialForm?.formSchema?.fields || []);
   const [selectedField, setSelectedField] = useState<FormField | null>(null);
@@ -105,7 +110,10 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
     redirectUrl: initialForm?.formSchema?.settings?.redirectUrl || '',
     successPageTitle: initialForm?.formSchema?.settings?.successPageTitle || 'Formulário Enviado',
     successPageDescription: initialForm?.formSchema?.settings?.successPageDescription || 'Obrigado por enviar o formulário.',
-    sectorId: (initialForm as any)?.sectorId || ''
+    sectorId: (initialForm as any)?.sectorId || '',
+    stateIds: Array.isArray((initialForm?.formSchema as any)?.settings?.stateIds)
+      ? (initialForm.formSchema as any).settings.stateIds
+      : []
   };
   
   const [settings, setSettings] = useState<FormSettings>(initialSettings);
@@ -375,12 +383,26 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
             successMessage: settings.thankYouMessage,
             redirectUrl: settings.redirectUrl,
             successPageTitle: settings.successPageTitle,
-            successPageDescription: settings.successPageDescription
+            successPageDescription: settings.successPageDescription,
+            stateIds: Array.isArray(settings.stateIds) ? settings.stateIds : []
           }
         },
         isPublished: settings.status === 'PUBLISHED',
         sectorId: settings.sectorId || undefined
       };
+
+      // Regra: Estado(s) e Setor são obrigatórios para manter organização por filtros
+      if (!formData.sectorId || !formData.sectorId.trim()) {
+        toast.error('Selecione um setor. É obrigatório para organizar os formulários.');
+        setIsSaving(false);
+        return;
+      }
+      const stateIds = (formData.formSchema as any).settings?.stateIds ?? [];
+      if (!Array.isArray(stateIds) || stateIds.length === 0) {
+        toast.error('Selecione pelo menos um estado. É obrigatório para os filtros.');
+        setIsSaving(false);
+        return;
+      }
 
       let savedForm: Form;
       
@@ -451,66 +473,49 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
       onDragEnd={handleDragEnd}
       onDragCancel={handleDragCancel}
     >
-      <div className="h-screen flex flex-col bg-gray-50">
-        {/* ===== HEADER ===== */}
-        <header className="bg-white border-b border-gray-200/80 z-10 flex-shrink-0">
-          <div className="flex items-center h-14 px-4 gap-3">
-            {/* Left: Back + Title */}
-            <div className="flex items-center gap-2 min-w-0 flex-shrink-0">
-              {onBack && (
-                <button
-                  onClick={onBack}
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
-                  title="Voltar"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </button>
-              )}
-              
-              <div className="flex items-center gap-2 min-w-0">
-                <div className="p-1.5 bg-blue-600 rounded-lg flex-shrink-0">
-                  <FileText className="h-3.5 w-3.5 text-white" />
+      <div className="h-full flex flex-col min-h-0">
+        {/* ===== HEADER (tema claro, estilo Inbox) ===== */}
+        <header className="flex-shrink-0 border-b border-gray-200 bg-gray-50/80 z-10">
+          <div className="flex items-center min-h-[52px] h-[52px] px-4 lg:px-6 gap-4">
+            <div className="flex items-center gap-3 min-w-0 flex-shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-white border border-gray-200 flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <FileText className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
                 </div>
                 <div className="min-w-0">
-                  <h1 className="text-sm font-semibold text-gray-900 truncate leading-tight">
+                  <h1 className="text-base font-bold text-japhub-text truncate leading-tight">
                     {settings.title || 'Novo Formulário'}
                   </h1>
-                  <p className="text-[11px] text-gray-400 leading-tight">
+                  <p className="text-xs text-japhub-gray-medium leading-tight mt-0.5">
                     {fields.length} campo{fields.length !== 1 ? 's' : ''}
                     {hasUnsavedChanges && (
-                      <span className="ml-1.5 text-amber-500 font-medium">
-                        · Não salvo
-                      </span>
+                      <span className="ml-1.5 text-amber-600 font-medium">· Não salvo</span>
                     )}
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Center: Tabs */}
             <nav className="flex-1 flex items-center justify-center">
-              <div className="flex items-center bg-gray-100/80 rounded-lg p-0.5">
+              <div className="flex items-center bg-gray-200/80 rounded-lg p-1 border border-gray-200 gap-0.5 shadow-sm">
                 {tabs.map((tab) => {
                   const Icon = tab.icon;
                   const isActive = activeTab === tab.id;
-                  
                   return (
                     <button
                       key={tab.id}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 ${
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-semibold transition-all ${
                         isActive
-                          ? 'bg-white text-gray-900 shadow-sm'
-                          : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+                          ? 'bg-white text-japhub-gray-dark shadow-sm border border-gray-200'
+                          : 'text-japhub-gray-medium hover:text-japhub-text hover:bg-gray-100'
                       }`}
                     >
-                      <Icon className="h-3.5 w-3.5" />
+                      <Icon className="h-4 w-4 flex-shrink-0" strokeWidth={2} />
                       <span className="hidden lg:inline">{tab.label}</span>
                       {tab.badge !== undefined && (
-                        <span className={`ml-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full leading-none ${
-                          isActive 
-                            ? 'bg-blue-100 text-blue-700' 
-                            : 'bg-gray-200 text-gray-600'
+                        <span className={`ml-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded leading-none ${
+                          isActive ? 'bg-japhub-gray-dark/15 text-japhub-gray-dark' : 'bg-gray-300 text-japhub-text'
                         }`}>
                           {tab.badge}
                         </span>
@@ -521,32 +526,42 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
               </div>
             </nav>
 
-            {/* Right: Actions */}
-            <div className="flex items-center gap-2 flex-shrink-0">
-              {/* Status badge */}
+            <div className="flex items-center gap-3 flex-shrink-0">
+              {onToggleFullscreen && (
+                <button
+                  type="button"
+                  onClick={onToggleFullscreen}
+                  className="p-2 rounded-lg text-japhub-gray-medium hover:text-japhub-text hover:bg-gray-100 transition-colors border border-transparent hover:border-gray-200"
+                  title={isFullscreen ? 'Sair da tela cheia' : 'Ampliar (tela cheia)'}
+                  aria-label={isFullscreen ? 'Sair da tela cheia' : 'Ampliar tela'}
+                >
+                  {isFullscreen ? (
+                    <Minimize2 className="w-4 h-4" strokeWidth={2} />
+                  ) : (
+                    <Maximize2 className="w-4 h-4" strokeWidth={2} />
+                  )}
+                </button>
+              )}
               {initialForm?.id && (
-                <div className={`px-2 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wide ${
-                  settings.status === 'PUBLISHED' 
-                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
-                    : 'bg-gray-100 text-gray-500 border border-gray-200'
+                <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${
+                  settings.status === 'PUBLISHED' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-gray-200 text-japhub-text border border-gray-300'
                 }`}>
                   {settings.status === 'PUBLISHED' ? 'Publicado' : 'Rascunho'}
-                </div>
+                </span>
               )}
-              
               <button
                 onClick={handleSave}
                 disabled={isSaving || !hasUnsavedChanges}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ${
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors border ${
                   hasUnsavedChanges && !isSaving
-                    ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm hover:shadow-md active:scale-[0.98]'
-                    : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                    ? 'bg-japhub-gray-dark text-white border-japhub-gray-dark hover:bg-japhub-black'
+                    : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
                 }`}
               >
                 {isSaving ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} />
                 ) : (
-                  <Save className="h-3.5 w-3.5" />
+                  <Save className="h-4 w-4" strokeWidth={2} />
                 )}
                 <span>{isSaving ? 'Salvando...' : 'Salvar'}</span>
               </button>
@@ -555,50 +570,47 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
         </header>
 
         {/* ===== MAIN CONTENT ===== */}
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex-1 flex overflow-hidden min-h-0">
           {activeTab === 'build' && (
             <>
-              {/* Sidebar: Field Palette */}
+              {/* Sidebar: paleta de campos (tema claro, estilo Inbox) */}
               <aside 
-                className={`bg-white border-r border-gray-200/80 transition-all duration-300 ease-in-out flex flex-col flex-shrink-0 ${
-                  isFieldDrawerOpen ? 'w-64' : 'w-0'
-                } overflow-hidden`}
+                className={`flex flex-col flex-shrink-0 border-r border-gray-200 bg-white transition-all duration-300 ${
+                  isFieldDrawerOpen ? 'w-[280px]' : 'w-0'
+                } overflow-hidden shadow-sm`}
               >
-                {/* Sidebar header */}
-                <div className="flex items-center justify-between px-3 py-2.5 border-b border-gray-100 flex-shrink-0">
-                  <div className="flex items-center gap-2">
-                    <Layers className="h-4 w-4 text-gray-500" />
-                    <span className="text-xs font-semibold text-gray-700">Campos</span>
+                <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 flex-shrink-0 bg-gray-50/80">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-white border border-gray-200 flex items-center justify-center shadow-sm">
+                      <Layers className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
+                    </div>
+                    <span className="text-sm font-bold text-japhub-text">Campos</span>
                   </div>
                   <button
                     onClick={() => setIsFieldDrawerOpen(false)}
-                    className="p-1 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                    className="p-2 rounded-lg text-japhub-gray-medium hover:text-japhub-text hover:bg-gray-100 transition-colors"
                     title="Fechar painel"
                   >
-                    <PanelLeftClose className="h-3.5 w-3.5" />
+                    <PanelLeftClose className="h-4 w-4" strokeWidth={2} />
                   </button>
                 </div>
-                
-                <FieldPalette onAddField={(fieldType) => {
-                  handleAddField(fieldType);
-                }} />
+                <FieldPalette onAddField={(fieldType) => handleAddField(fieldType)} />
               </aside>
 
-              {/* Canvas Area */}
-              <div className="flex-1 flex flex-col min-h-0 relative">
-                {/* Toggle sidebar button */}
+              {/* Área do canvas */}
+              <div className="flex-1 flex flex-col min-h-0 min-w-0 relative">
                 {!isFieldDrawerOpen && (
                   <button
                     onClick={() => setIsFieldDrawerOpen(true)}
-                    className="absolute top-3 left-3 z-20 flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-medium text-gray-600 hover:bg-gray-50 hover:border-gray-300 transition-all shadow-sm"
+                    className="absolute top-4 left-4 z-20 flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-gray-200 text-japhub-text text-sm font-medium hover:bg-gray-50 shadow-md transition-colors"
                     title="Abrir painel de campos"
                   >
-                    <PanelLeftOpen className="h-3.5 w-3.5" />
+                    <PanelLeftOpen className="h-4 w-4" />
                     <span>Campos</span>
                   </button>
                 )}
 
-                <div className="flex-1 overflow-y-auto formbuilder-scroll p-6">
+                <div className="flex-1 overflow-y-auto main-scroll-clean px-6 lg:px-8 pt-6 pb-8 bg-white">
                   <SortableContext 
                     items={fieldIds} 
                     strategy={verticalListSortingStrategy}
@@ -629,10 +641,10 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                 </div>
               </div>
 
-              {/* Properties Panel */}
-              <aside className={`bg-white border-l border-gray-200/80 flex flex-col flex-shrink-0 transition-all duration-300 ${
+              {/* Painel de propriedades (tema claro) */}
+              <aside className={`flex flex-col flex-shrink-0 border-l border-gray-200 bg-white transition-all duration-300 ${
                 selectedField ? 'w-80' : 'w-0'
-              } overflow-hidden`}>
+              } overflow-hidden shadow-sm`}>
                 {selectedField ? (
                   <FieldProperties
                     field={selectedField}
@@ -647,14 +659,14 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
           )}
 
           {activeTab === 'preview' && (
-            <div className="flex-1 overflow-y-auto formbuilder-scroll bg-gray-50">
-              <div className="max-w-3xl mx-auto py-8 px-6">
+            <div className="flex-1 overflow-y-auto main-scroll-clean bg-white">
+              <div className="max-w-3xl mx-auto py-8 px-6 lg:px-8">
                 <div className="mb-6">
-                  <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                    <Eye className="h-5 w-5 text-blue-600" />
+                  <h2 className="text-xl font-bold text-japhub-text flex items-center gap-2 tracking-tight">
+                    <Eye className="h-5 w-5 text-japhub-gray-medium" />
                     Pré-visualização
                   </h2>
-                  <p className="text-sm text-gray-500 mt-0.5">
+                  <p className="text-sm text-japhub-gray-medium mt-0.5">
                     Como seu formulário aparecerá para os usuários
                   </p>
                 </div>
@@ -681,13 +693,13 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
           )}
           
           {activeTab === 'integrations' && !initialForm?.id && (
-            <div className="flex-1 flex items-center justify-center p-6">
-              <div className="max-w-sm text-center">
-                <div className="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center mx-auto mb-4">
-                  <Plug className="h-6 w-6 text-amber-500" />
+            <div className="flex-1 flex items-center justify-center p-6 bg-white">
+              <div className="text-center max-w-sm">
+                <div className="w-16 h-16 rounded-xl bg-gray-100 flex items-center justify-center mx-auto mb-4 border border-gray-200">
+                  <Plug className="h-8 w-8 text-japhub-gray-medium" />
                 </div>
-                <p className="text-sm font-semibold text-gray-900 mb-1">Salve o formulário primeiro</p>
-                <p className="text-xs text-gray-500">
+                <p className="text-base font-semibold text-japhub-text mb-1">Salve o formulário primeiro</p>
+                <p className="text-sm text-japhub-gray-medium">
                   Você precisa salvar o formulário antes de configurar integrações.
                 </p>
               </div>
@@ -695,66 +707,66 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
           )}
 
           {activeTab === 'workflow' && initialForm?.id && (
-            <div className="flex-1 overflow-y-auto formbuilder-scroll bg-gray-50">
-              <div className="max-w-3xl mx-auto py-8 px-6">
+            <div className="flex-1 overflow-y-auto main-scroll-clean bg-white">
+              <div className="max-w-3xl mx-auto py-8 px-6 lg:px-8">
                 <div className="mb-6">
-                  <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                    <Users className="h-5 w-5 text-blue-600" />
+                  <h2 className="text-xl font-bold text-japhub-text flex items-center gap-2 tracking-tight">
+                    <Users className="h-5 w-5 text-japhub-gray-medium" />
                     Workflow de Aprovação
                   </h2>
-                  <p className="text-sm text-gray-500 mt-0.5">
+                  <p className="text-sm text-japhub-gray-medium mt-0.5">
                     Configure o fluxo de aprovação das submissões
                   </p>
                 </div>
 
-                {/* Status card */}
-                <div className="bg-white rounded-xl border border-gray-200 p-5 mb-5">
-                  <h3 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-blue-600" />
+                {/* Status card - design system */}
+                <div className="card p-6 mb-6">
+                  <h3 className="text-sm font-semibold text-japhub-black mb-3 flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-japhub-gray-dark" />
                     Status Atual
                   </h3>
                   
                   {approvalWorkflow?.requiresApproval ? (
                     <div className="space-y-4">
-                      <div className="flex items-start gap-3 p-3 bg-emerald-50 border border-emerald-200 rounded-lg">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600 mt-0.5 flex-shrink-0" />
+                      <div className="flex items-start gap-3 p-3 alert alert-success rounded-lg">
+                        <CheckCircle2 className="h-4 w-4 text-japhub-gray-dark mt-0.5 flex-shrink-0" />
                         <div>
-                          <p className="text-sm font-medium text-emerald-900">Aprovação Ativada</p>
-                          <p className="text-xs text-emerald-700 mt-0.5">
+                          <p className="text-sm font-medium text-japhub-black">Aprovação Ativada</p>
+                          <p className="text-xs text-japhub-gray-medium mt-0.5">
                             Submissões requerem aprovação antes de serem finalizadas
                           </p>
                         </div>
                       </div>
                       
                       <div className="grid grid-cols-3 gap-3">
-                        <div className="p-3 bg-gray-50 rounded-lg">
-                          <p className="text-[10px] font-medium text-gray-500 uppercase tracking-wide mb-1">Tipo</p>
-                          <p className="text-sm font-semibold text-gray-900">
+                        <div className="p-3 bg-japhub-gray-light rounded-lg">
+                          <p className="text-[10px] font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Tipo</p>
+                          <p className="text-sm font-semibold text-japhub-black">
                             {approvalWorkflow.approvalType === 'single' && 'Simples'}
                             {approvalWorkflow.approvalType === 'multiple' && 'Múltipla'}
                             {approvalWorkflow.approvalType === 'sequential' && 'Sequencial'}
                           </p>
                         </div>
-                        <div className="p-3 bg-gray-50 rounded-lg">
-                          <p className="text-[10px] font-medium text-gray-500 uppercase tracking-wide mb-1">Aprovadores</p>
-                          <p className="text-sm font-semibold text-gray-900">
+                        <div className="p-3 bg-japhub-gray-light rounded-lg">
+                          <p className="text-[10px] font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Aprovadores</p>
+                          <p className="text-sm font-semibold text-japhub-black">
                             {approvalWorkflow.approvers?.length || 0}
                           </p>
                         </div>
-                        <div className="p-3 bg-gray-50 rounded-lg">
-                          <p className="text-[10px] font-medium text-gray-500 uppercase tracking-wide mb-1">Auto-aprovação</p>
-                          <p className="text-sm font-semibold text-gray-900">
+                        <div className="p-3 bg-japhub-gray-light rounded-lg">
+                          <p className="text-[10px] font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Auto-aprovação</p>
+                          <p className="text-sm font-semibold text-japhub-black">
                             {approvalWorkflow.allowSelfApproval ? 'Sim' : 'Não'}
                           </p>
                         </div>
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-start gap-3 p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                    <div className="flex items-start gap-3 p-3 bg-japhub-gray-light border border-gray-200 rounded-lg">
                       <AlertCircle className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-sm font-medium text-gray-700">Aprovação Desativada</p>
-                        <p className="text-xs text-gray-500 mt-0.5">
+                        <p className="text-sm font-medium text-japhub-gray-dark">Aprovação Desativada</p>
+                        <p className="text-xs text-japhub-gray-medium mt-0.5">
                           Submissões são finalizadas automaticamente
                         </p>
                       </div>
@@ -765,7 +777,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                 <div className="flex justify-center">
                   <button
                     onClick={() => setShowApprovalModal(true)}
-                    className="px-5 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors flex items-center gap-2 shadow-sm"
+                    className="btn btn-primary flex items-center gap-2"
                   >
                     <Settings className="h-4 w-4" />
                     Configurar Aprovação
@@ -776,13 +788,13 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
           )}
           
           {activeTab === 'workflow' && !initialForm?.id && (
-            <div className="flex-1 flex items-center justify-center p-6">
-              <div className="max-w-sm text-center">
-                <div className="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center mx-auto mb-4">
-                  <AlertCircle className="h-6 w-6 text-amber-500" />
+            <div className="flex-1 flex items-center justify-center p-6 bg-japhub-gray-light">
+              <div className="empty-state max-w-sm">
+                <div className="empty-state-icon mx-auto w-16 h-16 rounded-xl bg-japhub-gray-light flex items-center justify-center border border-gray-200">
+                  <AlertCircle className="h-8 w-8 text-japhub-gray-medium" />
                 </div>
-                <p className="text-sm font-semibold text-gray-900 mb-1">Salve o formulário primeiro</p>
-                <p className="text-xs text-gray-500">
+                <p className="empty-state-title">Salve o formulário primeiro</p>
+                <p className="empty-state-description text-sm">
                   Você precisa salvar o formulário antes de configurar o workflow.
                 </p>
               </div>
@@ -800,16 +812,16 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
           )}
         </div>
 
-        {/* Drag Overlay */}
+        {/* Drag Overlay - design system */}
         <DragOverlay>
           {activeId ? (
-            <div className="opacity-90 transform rotate-1 shadow-2xl border border-blue-300 bg-white rounded-lg px-4 py-3">
+            <div className="opacity-95 transform rotate-1 shadow-card border-2 border-japhub-gray-dark bg-white rounded-xl px-4 py-3">
               {getActiveField() ? (
-                <div className="text-sm font-medium text-gray-900">
+                <div className="text-sm font-semibold text-japhub-black">
                   {getActiveField()?.label || 'Campo'}
                 </div>
               ) : (
-                <div className="text-sm font-medium text-blue-600">
+                <div className="text-sm font-medium text-japhub-gray-dark">
                   {activeId === 'text' && 'Texto'}
                   {activeId === 'email' && 'E-mail'}
                   {activeId === 'number' && 'Número'}

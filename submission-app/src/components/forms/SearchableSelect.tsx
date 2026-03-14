@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
 
 const inputBaseClass =
-  'w-full px-4 py-3 text-base font-sans rounded-lg outline-none transition-all duration-200 bg-neutral-50 border-2 border-japhub-gray-medium placeholder:text-japhub-gray-medium text-japhub-black focus:bg-white focus:border-japhub-gray-dark focus:ring-2 focus:ring-japhub-gray-dark/25'
+  'w-full px-4 py-3 text-base font-sans rounded-lg outline-none transition-all duration-200 bg-neutral-50 border-2 border-japhub-gray-medium placeholder:text-japhub-gray-medium text-japhub-text focus:bg-white focus:border-japhub-gray-dark focus:ring-2 focus:ring-japhub-gray-dark/25'
 
 interface SearchableSelectProps {
   options: string[]
@@ -81,7 +81,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         aria-expanded={open}
         aria-label={placeholder}
       >
-        <span className={selected ? 'text-japhub-black' : 'text-japhub-gray-medium'}>
+        <span className={selected ? 'text-japhub-text' : 'text-japhub-gray-medium'}>
           {displayLabel}
         </span>
         <ChevronDown
@@ -127,8 +127,8 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                     onClick={() => handleSelect(option)}
                     className={`w-full px-4 py-3 text-left text-sm transition-colors ${
                       isSelected
-                        ? 'bg-japhub-gray-light text-japhub-black font-medium'
-                        : 'hover:bg-neutral-100 text-japhub-gray-dark'
+                        ? 'bg-japhub-gray-light text-japhub-text font-medium'
+                        : 'hover:bg-neutral-100 text-japhub-text'
                     }`}
                   >
                     {option}

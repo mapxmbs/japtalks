@@ -67,7 +67,7 @@ const NotificationItem = memo<NotificationItemProps>(({ notification, onMarkAsRe
           <div className="flex items-start justify-between gap-2">
             <h4 className={clsx(
               'text-sm font-medium',
-              notification.isRead ? 'text-japhub-gray-dark' : 'text-japhub-black'
+              notification.isRead ? 'text-japhub-text' : 'text-japhub-text'
             )}>
               {notification.title}
             </h4>
@@ -313,7 +313,7 @@ export const NotificationCard: React.FC<NotificationCardProps> = memo(({
               <AlertCircle className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-japhub-black">Notificações</h3>
+              <h3 className="text-base font-semibold text-japhub-text">Notificações</h3>
               {unreadCount > 0 && (
                 <p className="text-xs text-japhub-gray-medium">{unreadCount} não lidas</p>
               )}
@@ -321,7 +321,7 @@ export const NotificationCard: React.FC<NotificationCardProps> = memo(({
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-japhub-gray-medium transition-all duration-200 hover:bg-japhub-gray-light hover:text-japhub-black focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2 active:scale-95"
+            className="rounded-lg p-1.5 text-japhub-gray-medium transition-all duration-200 hover:bg-japhub-gray-light hover:text-japhub-text focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2 active:scale-95"
             aria-label="Fechar notificações"
           >
             <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -375,7 +375,7 @@ export const NotificationCard: React.FC<NotificationCardProps> = memo(({
         <div className="px-5 py-3 border-t border-neutral-200 bg-japhub-gray-light/30">
             <button
               onClick={handleMarkAllAsRead}
-              className="w-full flex items-center justify-center gap-2 text-xs font-medium text-japhub-gray-dark hover:text-japhub-black transition-colors"
+              className="w-full flex items-center justify-center gap-2 text-xs font-medium text-japhub-text hover:text-japhub-text transition-colors"
             >
               <CheckCheck className="h-4 w-4" />
               Marcar todas como lidas

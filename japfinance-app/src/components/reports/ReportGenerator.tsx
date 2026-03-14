@@ -148,7 +148,7 @@ export const ReportGenerator = ({
 
         {/* Formato de Exportação */}
         <div>
-          <label className="block text-sm font-semibold text-japhub-black mb-2">
+          <label className="block text-sm font-semibold text-japhub-text mb-2">
             Formato
           </label>
           <div className="flex gap-3">
@@ -162,7 +162,7 @@ export const ReportGenerator = ({
               }`}
             >
               <FileSpreadsheet className="h-6 w-6 mx-auto mb-2 text-info-600" />
-              <div className="font-medium text-sm text-japhub-black">Excel (.xlsx)</div>
+              <div className="font-medium text-sm text-japhub-text">Excel (.xlsx)</div>
               <div className="text-xs text-japhub-gray-medium mt-1">
                 Planilha com formatação e múltiplas abas
               </div>
@@ -177,7 +177,7 @@ export const ReportGenerator = ({
               }`}
             >
               <FileText className="h-6 w-6 mx-auto mb-2 text-info-600" />
-              <div className="font-medium text-sm text-japhub-black">PDF (.pdf)</div>
+              <div className="font-medium text-sm text-japhub-text">PDF (.pdf)</div>
               <div className="text-xs text-japhub-gray-medium mt-1">
                 Documento para impressão e compartilhamento
               </div>
@@ -187,14 +187,14 @@ export const ReportGenerator = ({
 
         {/* Opções */}
         <div className="space-y-3">
-          <label className="block text-sm font-semibold text-japhub-black">
+          <label className="block text-sm font-semibold text-japhub-text">
             Título do Relatório
           </label>
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+            className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
             placeholder="Relatório de Solicitações"
           />
         </div>
@@ -202,7 +202,7 @@ export const ReportGenerator = ({
         {/* Prévia */}
         <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-japhub-black">Prévia dos Dados</h3>
+            <h3 className="text-sm font-semibold text-japhub-text">Prévia dos Dados</h3>
             <button
               type="button"
               onClick={() => setShowPreview(!showPreview)}
@@ -216,15 +216,15 @@ export const ReportGenerator = ({
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
             <div>
               <div className="text-japhub-gray-medium text-xs">Total de Registros</div>
-              <div className="font-semibold text-japhub-black">{preview.total.toLocaleString('pt-BR')}</div>
+              <div className="font-semibold text-japhub-text">{preview.total.toLocaleString('pt-BR')}</div>
             </div>
             <div>
               <div className="text-japhub-gray-medium text-xs">Valor Total</div>
-              <div className="font-semibold text-japhub-black">{formatCurrencyBRL(preview.totalAmount)}</div>
+              <div className="font-semibold text-japhub-text">{formatCurrencyBRL(preview.totalAmount)}</div>
             </div>
             <div>
               <div className="text-japhub-gray-medium text-xs">Valor Médio</div>
-              <div className="font-semibold text-japhub-black">{formatCurrencyBRL(preview.averageAmount)}</div>
+              <div className="font-semibold text-japhub-text">{formatCurrencyBRL(preview.averageAmount)}</div>
             </div>
             <div>
               <div className="text-japhub-gray-medium text-xs">Pendentes</div>
@@ -260,7 +260,7 @@ export const ReportGenerator = ({
                     key={item.id}
                     className="text-xs p-2 bg-white rounded border border-neutral-200"
                   >
-                    <div className="font-medium text-japhub-black">
+                    <div className="font-medium text-japhub-text">
                       {item.id.slice(-8).toUpperCase()} - {formatCurrencyBRL(item.grossAmount)}
                     </div>
                     <div className="text-japhub-gray-medium">

@@ -18,12 +18,17 @@ const SIDEBAR_COLLAPSED_KEY = 'japhub-submission-sidebar-collapsed'
 
 interface SidebarProps {
   user: User | null
+  /** Controla abertura no mobile (quando fornecido, o layout controla; senão usa estado interno). */
+  isOpen?: boolean
+  onToggle?: (open: boolean) => void
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ user, isOpen: controlledOpen, onToggle }) => {
   const { logout } = useAuth()
   const location = useLocation()
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const [internalOpen, setInternalOpen] = useState(false)
+  const isMobileMenuOpen = controlledOpen !== undefined ? controlledOpen : internalOpen
+  const setMobileMenuOpen = onToggle ?? setInternalOpen
   const [logoError, setLogoError] = useState(false)
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -47,15 +52,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
 
   return (
     <>
-      <div className="lg:hidden fixed top-4 left-4 z-50">
-        <button
-          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="p-3 rounded-xl bg-white border border-gray-200 shadow-sm hover:bg-japhub-gray-light transition-colors"
-          aria-label="Abrir menu"
-        >
-          <Menu className="w-5 h-5 text-japhub-gray-dark" />
-        </button>
-      </div>
+      {/* No mobile, botão de menu só aparece se o layout não controlar (ex.: quando não há header); quando controlado, o header tem o botão */}
+      {onToggle == null && (
+        <div className="lg:hidden fixed top-4 left-4 z-50">
+          <button
+            onClick={() => setMobileMenuOpen(!isMobileMenuOpen)}
+            className="p-3 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card hover:bg-japhub-gray-light transition-colors"
+            aria-label="Abrir menu"
+          >
+            <Menu className="w-5 h-5 text-japhub-text" />
+          </button>
+        </div>
+      )}
 
       <aside
         className={`
@@ -65,7 +73,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
           ${collapsed ? 'w-[4.5rem]' : 'w-72'}
         `}
       >
-        <div className="relative flex flex-col h-full min-h-0 bg-japhub-gray-dark border-r border-white/5 flex-shrink-0 shadow-xl">
+        <div className="relative flex flex-col h-full min-h-0 bg-japhub-sidebar flex-shrink-0 shadow-xl overflow-hidden" style={{ borderRight: '1px solid rgba(255,255,255,0.12)', backgroundColor: '#202121' }}>
           {/* Textura Japurabilidade no fundo cinza da sidebar */}
           <div
             className="absolute inset-0 pointer-events-none"
@@ -73,12 +81,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
               backgroundImage: `url(${icons.circuloJapurabilidade})`,
               backgroundRepeat: 'repeat',
               backgroundSize: '420px',
-              opacity: 0.12,
+              opacity: 0.16,
             }}
           />
           <div className="relative z-10 flex flex-col h-full min-h-0">
-          {/* Logo + nome do módulo (padrão: exibir nome do app, não JAPHUB) */}
-          <div className={`flex-shrink-0 border-b border-white/10 ${collapsed ? 'px-3 py-4' : 'p-5'}`}>
+          {/* Logo + nome do módulo — mesma altura do header (linha divisória alinhada como Sistema Admin) */}
+          <div className={`flex-shrink-0 border-b border-white/10 flex flex-col justify-center ${collapsed ? 'px-3 py-4' : 'p-5'}`} style={{ height: 'var(--header-height, 120px)' }}>
             <div className={`flex items-center gap-3 ${collapsed ? 'justify-center' : ''}`}>
               <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5">
                 {logoError ? (
@@ -122,7 +130,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
             )}
             <Link
               to="/"
-              onClick={() => setIsMobileMenuOpen(false)}
+              onClick={() => setMobileMenuOpen(false)}
               className={`
                 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors
                 ${collapsed ? 'justify-center' : ''}
@@ -136,7 +144,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
             </Link>
             <Link
               to="/history"
-              onClick={() => setIsMobileMenuOpen(false)}
+              onClick={() => setMobileMenuOpen(false)}
               className={`
                 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors
                 ${collapsed ? 'justify-center' : ''}
@@ -208,8 +216,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
 
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 z-30 bg-japhub-gray-dark/60 lg:hidden"
-          onClick={() => setIsMobileMenuOpen(false)}
+          className="fixed inset-0 z-30 bg-japhub-sidebar/60 lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
           aria-hidden="true"
         />
       )}

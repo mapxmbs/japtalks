@@ -5,7 +5,7 @@ import { usePermissions } from '../contexts/PermissionContext'
 import { Sidebar } from '../components/dashboard/Sidebar'
 import { SubmissionCard } from '../components/approval/SubmissionCard'
 import { SubmissionFilters } from '../components/approval/SubmissionFilters'
-import { ErrorToast, useErrorToast } from '@japhub/shared'
+import { ErrorToast, useErrorToast, redirectTo } from '@japhub/shared'
 import { ListSkeleton } from '../components/ui'
 import { FormSubmission } from '../types/form'
 import { approvalApi } from '../services/approvalApi'
@@ -56,7 +56,7 @@ export const ApprovalDashboard: React.FC = () => {
 
   // Recarrega do zero quando filtros mudam
   useEffect(() => {
-    if (!isAuthenticated) { navigate('/login'); return }
+    if (!isAuthenticated) { redirectTo.login(); return }
     if (!hasPermission('approve_submissions')) { navigate('/'); return }
     loadPage(1)
   }, [isAuthenticated, hasPermission, filters, navigate, loadPage])
@@ -95,7 +95,7 @@ export const ApprovalDashboard: React.FC = () => {
   }), [submissions])
 
   return (
-    <div className="h-screen flex overflow-hidden bg-gray-50">
+    <div className="h-screen flex overflow-hidden bg-japhub-gray-light">
       {/* ── Sidebar ─────────────────────────────────── */}
       <Sidebar user={user} />
 
@@ -107,8 +107,8 @@ export const ApprovalDashboard: React.FC = () => {
           <div className="p-6 space-y-6">
             {/* Título */}
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Aprovações</h1>
-              <p className="mt-1 text-sm text-gray-500">Revise e aprove os envios pendentes.</p>
+              <h1 className="text-2xl font-bold text-japhub-black">Aprovações</h1>
+              <p className="mt-1 text-sm text-japhub-gray-medium">Revise e aprove os envios pendentes.</p>
             </div>
 
             {/* Cards de contagem */}
@@ -151,10 +151,10 @@ export const ApprovalDashboard: React.FC = () => {
 
               <div className="flex items-center gap-3 p-3 rounded-xl bg-blue-50 border border-blue-100">
                 <div className="w-9 h-9 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0">
-                  <FileText className="w-4 h-4 text-blue-600" />
+                  <FileText className="w-4 h-4 text-japhub-gray-dark" />
                 </div>
                 <div>
-                  <p className="text-xs text-blue-700 font-medium">Exibindo</p>
+                  <p className="text-xs text-japhub-gray-dark font-medium">Exibindo</p>
                   <p className="text-xl font-bold text-blue-900 leading-tight">
                     {isLoading ? '—' : `${submissions.length} / ${total}`}
                   </p>
@@ -164,7 +164,7 @@ export const ApprovalDashboard: React.FC = () => {
 
             {/* Filtros */}
             <div>
-              <h2 className="text-sm font-semibold text-gray-700 mb-3">Filtros</h2>
+              <h2 className="text-sm font-semibold text-japhub-gray-dark mb-3">Filtros</h2>
               <SubmissionFilters filters={filters} onFiltersChange={setFilters} />
             </div>
           </div>
@@ -177,10 +177,10 @@ export const ApprovalDashboard: React.FC = () => {
               <ListSkeleton items={5} />
             ) : submissions.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 text-center">
-                <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mb-4">
+                <div className="w-16 h-16 rounded-2xl bg-japhub-gray-light flex items-center justify-center mb-4">
                   <FileText className="w-7 h-7 text-gray-400" />
                 </div>
-                <h3 className="text-base font-semibold text-gray-700 mb-1">Nenhuma submissão</h3>
+                <h3 className="text-base font-semibold text-japhub-gray-dark mb-1">Nenhuma submissão</h3>
                 <p className="text-sm text-gray-400">Não há envios com os filtros selecionados.</p>
               </div>
             ) : (
@@ -197,7 +197,7 @@ export const ApprovalDashboard: React.FC = () => {
                 {hasNextPage && (
                   <div ref={sentinelRef} className="py-6 flex justify-center">
                     {isLoadingMore && (
-                      <div className="flex items-center gap-2 text-sm text-gray-500">
+                      <div className="flex items-center gap-2 text-sm text-japhub-gray-medium">
                         <Loader2 className="w-4 h-4 animate-spin" />
                         Carregando mais...
                       </div>

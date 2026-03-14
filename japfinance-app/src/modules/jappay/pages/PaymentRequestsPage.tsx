@@ -963,7 +963,9 @@ export const PaymentRequestsPage = () => {
       
       if (issGuias.length > 0) {
         const tipoISS = isISSProprioDraft ? 'ISS Próprio' : 'ISS Retido';
-        const guiasDetalhes = issGuias.map((g, i) => {
+        // Ordenar por vencimento para coincidir com a numeração das parcelas no banco
+        const issGuiasSortedDraft = [...issGuias].sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+        const guiasDetalhes = issGuiasSortedDraft.map((g, i) => {
           const mesLabel = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'][g.competenciaMes];
           const venc = g.vencimento ? new Date(g.vencimento + 'T12:00:00').toLocaleDateString('pt-BR') : 'N/D';
           const pessoaTipoLabel = isISSProprioDraft && g.pessoaTipo ? (g.pessoaTipo === 'PF' ? ' (PF)' : ' (PJ)') : '';
@@ -988,9 +990,10 @@ export const PaymentRequestsPage = () => {
         ? issGuias.reduce((min, g) => (!min || g.vencimento < min) ? g.vencimento : min, '')
         : undefined;
 
-      // Criar parcelas a partir das guias (ordenadas por vencimento para validação do backend)
+      // Criar parcelas a partir das guias (mesma lista já ordenada por vencimento)
+      const issGuiasSortedDraftForInstallments = [...issGuias].sort((a, b) => a.vencimento.localeCompare(b.vencimento));
       const installments = issGuias.length > 0
-        ? [...issGuias].sort((a, b) => a.vencimento.localeCompare(b.vencimento)).map((guia, index) => ({
+        ? issGuiasSortedDraftForInstallments.map((guia, index) => ({
             installmentNumber: index + 1,
             amount: guia.valor,
             dueDate: guia.vencimento ? new Date(guia.vencimento + 'T12:00:00').toISOString() : new Date().toISOString(),
@@ -1105,11 +1108,10 @@ export const PaymentRequestsPage = () => {
         const costCenter = costCenters.find((cc) => cc.code === payload.costCenter);
         const shouldHideExpenseUnit = costCenter?.metadata?.hideExpenseUnit;
         
-        // Para ISS, unidade de despesa não é obrigatória no formulário principal (é selecionada na aba de guias)
+        // Para ISS (qualquer tipo, incluindo genérico), unidade de despesa não é obrigatória no
+        // formulário principal pois é selecionada individualmente em cada guia
         const itemNormalizedForExpUnit = payload.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-        const hasISSForExpUnit = /\bISS\b/.test(itemNormalizedForExpUnit);
-        const isISSForExpUnit = (hasISSForExpUnit && itemNormalizedForExpUnit.includes('PROPRIO')) ||
-                                (hasISSForExpUnit && itemNormalizedForExpUnit.includes('RETIDO'));
+        const isISSForExpUnit = /\bISS\b/.test(itemNormalizedForExpUnit);
         
         if (!shouldHideExpenseUnit && !isISSForExpUnit && !payload.expenseUnitId) {
           toast.error('Unidade da despesa é obrigatória');
@@ -1310,9 +1312,10 @@ export const PaymentRequestsPage = () => {
         }
       }
 
-      // Para ISS, criar parcelas automáticas a partir das guias (ordenadas por vencimento)
+      // Para ISS, criar parcelas automáticas a partir das guias (mesma lista já ordenada por vencimento acima)
       if (isISSItem && issGuias.length > 0) {
-        finalInstallments = [...issGuias].sort((a, b) => a.vencimento.localeCompare(b.vencimento)).map((guia, index) => ({
+        const issGuiasSortedForInstallments = [...issGuias].sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+        finalInstallments = issGuiasSortedForInstallments.map((guia, index) => ({
           installmentNumber: index + 1,
           amount: guia.valor,
           dueDate: localDateStringToISO(guia.vencimento),
@@ -1345,8 +1348,9 @@ export const PaymentRequestsPage = () => {
       
       if (isISSItem && issGuias.length > 0) {
         const tipoISS = isISSProprio ? 'ISS Próprio' : 'ISS Retido';
-        
-        const guiasDetalhes = issGuias.map((g, i) => {
+        // Ordenar por vencimento para coincidir com a numeração das parcelas no banco
+        const issGuiasSortedFinal = [...issGuias].sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+        const guiasDetalhes = issGuiasSortedFinal.map((g, i) => {
           const mesLabel = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'][g.competenciaMes];
           const venc = g.vencimento ? new Date(g.vencimento + 'T12:00:00').toLocaleDateString('pt-BR') : 'N/D';
           const pessoaTipoLabel = isISSProprio && g.pessoaTipo ? (g.pessoaTipo === 'PF' ? ' (PF)' : ' (PJ)') : '';
@@ -1540,7 +1544,7 @@ export const PaymentRequestsPage = () => {
       <section className="space-y-4 rounded-lg border border-neutral-200 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold text-japhub-black">Solicitações de Pagamento</h1>
+            <h1 className="text-xl font-semibold text-japhub-text">Solicitações de Pagamento</h1>
           </div>
         </div>
 
@@ -1717,7 +1721,7 @@ export const PaymentRequestsPage = () => {
                   <Tooltip content="Selecione o departamento responsável por esta despesa" />
                 </span>
                 <select
-                className={`rounded-xl border ${errors.departmentId ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200 disabled:bg-neutral-50 disabled:text-neutral-400`}
+                className={`rounded-xl border ${errors.departmentId ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200 disabled:bg-neutral-50 disabled:text-neutral-400`}
                 {...register('departmentId', { required: 'Departamento é obrigatório' })}
                 disabled={departments.length === 0}
               >
@@ -1771,7 +1775,7 @@ export const PaymentRequestsPage = () => {
               ) : (
                 <>
                   <select
-                    className={`rounded-xl border ${errors.costCenter ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                    className={`rounded-xl border ${errors.costCenter ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                     {...register('costCenter', { 
                       required: selectedDepartmentId !== 'COMPRAS_GASTOS_2025' ? 'Centro de custo é obrigatório' : false
                     })}
@@ -1810,7 +1814,7 @@ export const PaymentRequestsPage = () => {
                       <Tooltip content="Unidade organizacional que está realizando esta despesa" />
                     </span>
                     <select
-                      className={`rounded-xl border ${errors.expenseUnitId ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                      className={`rounded-xl border ${errors.expenseUnitId ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                       {...register('expenseUnitId', { 
                         required: (() => {
                           // Verificar dinamicamente se o campo deve ser obrigatório
@@ -1850,7 +1854,7 @@ export const PaymentRequestsPage = () => {
               <>
                 {/* Seletor de modo: Item único ou Lote */}
                 <div className="flex items-center gap-4 p-3 bg-neutral-50 rounded-lg border border-neutral-200">
-                  <span className="text-sm font-medium text-japhub-black">Modo de lançamento:</span>
+                  <span className="text-sm font-medium text-japhub-text">Modo de lançamento:</span>
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -1910,7 +1914,7 @@ export const PaymentRequestsPage = () => {
                           <Tooltip content="Selecione a empresa responsável por esta solicitação" />
                         </span>
                         <select
-                          className={`rounded-xl border ${errors.itemCompany ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                          className={`rounded-xl border ${errors.itemCompany ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                           {...register('itemCompany', { 
                             required: 'Empresa é obrigatória'
                           })}
@@ -2028,7 +2032,7 @@ export const PaymentRequestsPage = () => {
                         <Tooltip content="Selecione a empresa responsável por este item" />
                       </span>
                       <select
-                        className={`rounded-xl border ${errors.itemCompany ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        className={`rounded-xl border ${errors.itemCompany ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                         {...register('itemCompany', { 
                           required: 'Empresa é obrigatória'
                         })}
@@ -2059,7 +2063,7 @@ export const PaymentRequestsPage = () => {
                   // Input simples para "Compras e gastos 2025"
                   <input
                     type="text"
-                    className={`rounded-xl border ${errors.item ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                    className={`rounded-xl border ${errors.item ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                     placeholder="Digite o nome do item"
                     {...register('item', { required: 'Item é obrigatório' })}
                     onChange={(e) => {
@@ -2169,7 +2173,7 @@ export const PaymentRequestsPage = () => {
                     <Tooltip content="Selecione a empresa responsável por esta despesa" />
                   </span>
                   <select
-                    className={`rounded-xl border ${errors.itemCompany ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                    className={`rounded-xl border ${errors.itemCompany ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                     {...register('itemCompany', { 
                       required: 'Empresa é obrigatória'
                     })}
@@ -2198,7 +2202,7 @@ export const PaymentRequestsPage = () => {
                     type="text"
                     readOnly
                     value={watch('itemCode') || ''}
-                    className="rounded-xl border border-neutral-200 bg-gray-50 px-3 py-2 text-sm text-japhub-black shadow-sm cursor-not-allowed"
+                    className="rounded-xl border border-neutral-200 bg-gray-50 px-3 py-2 text-sm text-japhub-text shadow-sm cursor-not-allowed"
                     placeholder="Preenchido automaticamente"
                   />
                 </label>
@@ -2208,7 +2212,7 @@ export const PaymentRequestsPage = () => {
                     type="text"
                     readOnly
                     value={watch('itemCategory') || ''}
-                    className="rounded-xl border border-neutral-200 bg-gray-50 px-3 py-2 text-sm text-japhub-black shadow-sm cursor-not-allowed"
+                    className="rounded-xl border border-neutral-200 bg-gray-50 px-3 py-2 text-sm text-japhub-text shadow-sm cursor-not-allowed"
                     placeholder="Preenchido automaticamente"
                   />
                 </label>
@@ -2218,7 +2222,7 @@ export const PaymentRequestsPage = () => {
                     <Tooltip content="Selecione a empresa responsável por esta despesa" />
                   </span>
                   <select
-                    className={`rounded-xl border ${errors.itemCompany ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                    className={`rounded-xl border ${errors.itemCompany ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                     {...register('itemCompany', { 
                       required: watch('item') ? 'Empresa é obrigatória quando um item é selecionado' : false
                     })}
@@ -2294,7 +2298,7 @@ export const PaymentRequestsPage = () => {
                     </span>
                     <input
                       type="text"
-                      className={`rounded-xl border ${(errors as any).physicalPersonName ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                      className={`rounded-xl border ${(errors as any).physicalPersonName ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                       placeholder="Nome completo"
                       {...register('physicalPersonName' as any, { 
                         required: 'Nome da pessoa física é obrigatório para RPA'
@@ -2315,7 +2319,7 @@ export const PaymentRequestsPage = () => {
                     </span>
                     <input
                       type="text"
-                      className={`rounded-xl border ${cpfError ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                      className={`rounded-xl border ${cpfError ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                       placeholder="000.000.000-00"
                       maxLength={14}
                       {...register('cpf' as any, { 
@@ -2369,7 +2373,7 @@ export const PaymentRequestsPage = () => {
                     </span>
                     <input
                       type="text"
-                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                       placeholder="NF, contrato, recibo..."
                       {...register('documentNumber', { 
                         required: !isUnaccountedExpense && !isDocumentOptionalForDept
@@ -2389,7 +2393,7 @@ export const PaymentRequestsPage = () => {
                       {...register('isUnaccountedExpense')}
                       className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
                     />
-                    <label htmlFor="isUnaccountedExpense" className="flex items-center gap-2 text-sm text-gray-900">
+                    <label htmlFor="isUnaccountedExpense" className="flex items-center gap-2 text-sm text-japhub-text">
                       Despesa não contabilizada
                       <Tooltip content="Marque se esta é uma despesa sem nota fiscal ou documento contábil" />
                     </label>
@@ -2442,7 +2446,7 @@ export const PaymentRequestsPage = () => {
                   </span>
                   <input
                     type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                     placeholder="Razão social do fornecedor"
                     {...register('supplierName', { 
                       required: !isSupplierOptional ? 'Fornecedor é obrigatório' : false
@@ -2463,7 +2467,7 @@ export const PaymentRequestsPage = () => {
                     </span>
                     <input
                       type="text"
-                      className={`rounded-xl border ${cnpjError ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                      className={`rounded-xl border ${cnpjError ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                       placeholder="00.000.000/0000-00"
                       maxLength={18}
                       {...register('supplierCnpj', { 
@@ -2518,7 +2522,7 @@ export const PaymentRequestsPage = () => {
                     </span>
                     <input
                       type="text"
-                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                       placeholder="NF, contrato, recibo..."
                       {...register('documentNumber', { 
                         required: !isUnaccountedExpenseOther && !isDocumentOptionalForDept
@@ -2542,7 +2546,7 @@ export const PaymentRequestsPage = () => {
                     {...register('isUnaccountedExpense')}
                     className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
                   />
-                  <label htmlFor="isUnaccountedExpense" className="flex items-center gap-2 text-sm text-gray-900">
+                  <label htmlFor="isUnaccountedExpense" className="flex items-center gap-2 text-sm text-japhub-text">
                     Despesa não contabilizada
                     <Tooltip content="Marque se esta é uma despesa sem nota fiscal ou documento contábil" />
                   </label>
@@ -2574,7 +2578,7 @@ export const PaymentRequestsPage = () => {
                   }
                 }}
               />
-              <label htmlFor="isAlreadyPaid" className="text-sm font-medium text-japhub-black cursor-pointer">
+              <label htmlFor="isAlreadyPaid" className="text-sm font-medium text-japhub-text cursor-pointer">
                 Lançar pagamento já realizado
               </label>
               <Tooltip content="Marque esta opção se o pagamento já foi realizado e deve ir direto para Pagamentos Realizados sem passar pelo fluxo de aprovação" />
@@ -2589,7 +2593,7 @@ export const PaymentRequestsPage = () => {
                 </span>
                 <input
                   type="date"
-                  className={`rounded-xl border ${(errors as any).executedDate ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                  className={`rounded-xl border ${(errors as any).executedDate ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                   {...register('executedDate' as any, { 
                     required: isAlreadyPaid ? 'Data de pagamento é obrigatória para pagamentos já realizados' : false,
                     validate: (value: any) => {
@@ -2623,7 +2627,7 @@ export const PaymentRequestsPage = () => {
                   className="h-4 w-4 rounded border-neutral-300 text-success-600 focus:ring-success-500"
                   {...register('invoiceLaunched' as any)}
                 />
-                <label htmlFor="invoiceLaunched" className="text-sm font-medium text-japhub-black cursor-pointer flex items-center gap-2">
+                <label htmlFor="invoiceLaunched" className="text-sm font-medium text-japhub-text cursor-pointer flex items-center gap-2">
                   <span>Marque essa opção se a Nota foi lançada e está sendo anexada junto a essa solicitação</span>
                   <Tooltip content="Marque esta opção se a Nota Fiscal já foi lançada no sistema contábil" />
                 </label>
@@ -2652,7 +2656,7 @@ export const PaymentRequestsPage = () => {
                       setValue('amount', value ?? 0);
                       generateInstallments();
                     }}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                     placeholder="0,00"
                     required
                     min={0}
@@ -2665,7 +2669,7 @@ export const PaymentRequestsPage = () => {
                   <Tooltip content="Selecione a forma de pagamento. Parcelamento está disponível para CARTÃO, PIX e BOLETO" />
                 </span>
                 <select
-                  className={`rounded-xl border ${errors.paymentMethod ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                  className={`rounded-xl border ${errors.paymentMethod ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                   {...register('paymentMethod', { 
                     required: isAlreadyPaid ? 'Forma de pagamento é obrigatória para pagamentos já realizados' : 'Forma de pagamento é obrigatória' 
                   })}
@@ -2702,7 +2706,7 @@ export const PaymentRequestsPage = () => {
                       </span>
                       <input
                         type="text"
-                        className={`rounded-xl border ${errors.beneficiaryName ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        className={`rounded-xl border ${errors.beneficiaryName ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                         placeholder="Nome completo ou razão social"
                         {...register('beneficiaryName', { 
                           required: selectedPaymentMethod === 'PIX' ? 'Nome/Razão Social é obrigatório' : false 
@@ -2722,7 +2726,7 @@ export const PaymentRequestsPage = () => {
                       </span>
                       <input
                         type="text"
-                        className={`rounded-xl border ${errors.bankName ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        className={`rounded-xl border ${errors.bankName ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                         placeholder="Ex: Banco do Brasil"
                         {...register('bankName', { 
                           required: selectedPaymentMethod === 'PIX' ? 'Banco é obrigatório' : false 
@@ -2742,7 +2746,7 @@ export const PaymentRequestsPage = () => {
                       </span>
                       <input
                         type="text"
-                        className={`rounded-xl border ${errors.pixKey ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        className={`rounded-xl border ${errors.pixKey ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                         placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"
                         {...register('pixKey', { 
                           required: selectedPaymentMethod === 'PIX' ? 'Chave PIX é obrigatória' : false 
@@ -2767,7 +2771,7 @@ export const PaymentRequestsPage = () => {
                     <input
                       type="text"
                       maxLength={4}
-                      className={`rounded-xl border ${errors.cardLastDigits ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                      className={`rounded-xl border ${errors.cardLastDigits ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                       placeholder="1234"
                       {...register('cardLastDigits', { 
                         required: selectedPaymentMethod === 'CARD' ? 'Últimos 4 dígitos são obrigatórios' : false,
@@ -2801,7 +2805,7 @@ export const PaymentRequestsPage = () => {
                       </span>
                       <input
                         type="text"
-                        className={`rounded-xl border ${errors.bankName ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        className={`rounded-xl border ${errors.bankName ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                         placeholder="Ex: Banco do Brasil"
                         {...register('bankName', { 
                           required: selectedPaymentMethod === 'TRANSFER' ? 'Banco é obrigatório' : false 
@@ -2821,7 +2825,7 @@ export const PaymentRequestsPage = () => {
                       </span>
                       <input
                         type="text"
-                        className={`rounded-xl border ${errors.agency ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        className={`rounded-xl border ${errors.agency ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                         placeholder="0000"
                         {...register('agency', { 
                           required: selectedPaymentMethod === 'TRANSFER' ? 'Agência é obrigatória' : false,
@@ -2849,7 +2853,7 @@ export const PaymentRequestsPage = () => {
                       </span>
                       <input
                         type="text"
-                        className={`rounded-xl border ${errors.account ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        className={`rounded-xl border ${errors.account ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                         placeholder="00000-0"
                         {...register('account', { 
                           required: selectedPaymentMethod === 'TRANSFER' ? 'Conta é obrigatória' : false,
@@ -2881,7 +2885,7 @@ export const PaymentRequestsPage = () => {
                     </span>
                     <input
                       type="date"
-                      className={`rounded-xl border ${errors.dueDate ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                      className={`rounded-xl border ${errors.dueDate ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                       {...register('dueDate', { 
                         required: selectedPaymentMethod === 'ARQUIVO_BANCARIO' ? 'Data é obrigatória' : false 
                       })}
@@ -2909,7 +2913,7 @@ export const PaymentRequestsPage = () => {
                     </span>
                     <input
                       type="date"
-                      className={`rounded-xl border ${errors.dueDate ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                      className={`rounded-xl border ${errors.dueDate ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
                       {...register('dueDate', { 
                         required: selectedPaymentMethod === 'DEBITO_AUTOMATICO' ? 'Data de vencimento é obrigatória' : false 
                       })}
@@ -3004,7 +3008,7 @@ export const PaymentRequestsPage = () => {
               </span>
               <textarea
               rows={4}
-              className={`rounded-2xl border ${errors.description ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+              className={`rounded-2xl border ${errors.description ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
               placeholder="Detalhe itens, contratos associados ou observações importantes para o fluxo."
               {...register('description', { required: 'Descrição detalhada é obrigatória' })}
             />
@@ -3019,7 +3023,7 @@ export const PaymentRequestsPage = () => {
             {/* Seção de Parcelas - Ocultar quando for ISS (parcelas vêm automaticamente das guias) */}
             {['CARD', 'PIX', 'BOLETO', 'TRANSFER'].includes(selectedPaymentMethod || '') && !isISSItem && (
             <div className="border-t border-gray-200 pt-4">
-              <h3 className="text-sm font-medium text-gray-900 mb-4 flex items-center gap-2">
+              <h3 className="text-sm font-medium text-japhub-text mb-4 flex items-center gap-2">
                 Parcelamento {
                   selectedPaymentMethod === 'CARD' ? '(CARTÃO)' : 
                   selectedPaymentMethod === 'PIX' ? '(PIX)' : 
@@ -3045,7 +3049,7 @@ export const PaymentRequestsPage = () => {
                       }}
                       className="h-4 w-4 text-primary-600 focus:ring-primary-500"
                     />
-                    <span className="text-sm text-gray-900">À vista</span>
+                    <span className="text-sm text-japhub-text">À vista</span>
                   </label>
 
                   {selectedPaymentMethod === 'CARD' && (
@@ -3060,7 +3064,7 @@ export const PaymentRequestsPage = () => {
                       }}
                         className="h-4 w-4 text-primary-600 focus:ring-primary-500"
                       />
-                      <span className="text-sm text-gray-900">Parcelado</span>
+                      <span className="text-sm text-japhub-text">Parcelado</span>
                     </label>
                   )}
 
@@ -3077,7 +3081,7 @@ export const PaymentRequestsPage = () => {
                           }}
                           className="h-4 w-4 text-primary-600 focus:ring-primary-500"
                         />
-                        <span className="text-sm text-gray-900">Entrada + Parcela(s)</span>
+                        <span className="text-sm text-japhub-text">Entrada + Parcela(s)</span>
                       </label>
                       <label className="flex items-center gap-2 cursor-pointer">
                         <input
@@ -3090,7 +3094,7 @@ export const PaymentRequestsPage = () => {
                           }}
                           className="h-4 w-4 text-primary-600 focus:ring-primary-500"
                         />
-                        <span className="text-sm text-gray-900">Sem Entrada</span>
+                        <span className="text-sm text-japhub-text">Sem Entrada</span>
                       </label>
                     </>
                   )}
@@ -3112,7 +3116,7 @@ export const PaymentRequestsPage = () => {
                           const count = Math.max(1, Math.min(36, parseInt(e.target.value) || 1));
                           setInstallmentsCount(count);
                         }}
-                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                       />
                     </label>
                     <label className="flex flex-col gap-1 text-sm">
@@ -3122,7 +3126,7 @@ export const PaymentRequestsPage = () => {
                         value={firstInstallmentDate}
                         required
                         onChange={(e) => setFirstInstallmentDate(e.target.value)}
-                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                       />
                       {firstInstallmentDate && isDateInPast(firstInstallmentDate) && !isAlreadyPaid && (
                         <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
@@ -3145,7 +3149,7 @@ export const PaymentRequestsPage = () => {
                           onChange={(value) => {
                             setDownPaymentAmount(value || 0);
                           }}
-                          className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                          className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                         />
                       </label>
                       <label className="flex flex-col gap-1 text-sm">
@@ -3155,7 +3159,7 @@ export const PaymentRequestsPage = () => {
                           value={firstInstallmentDate}
                           required
                           onChange={(e) => setFirstInstallmentDate(e.target.value)}
-                          className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                          className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                         />
                         {firstInstallmentDate && isDateInPast(firstInstallmentDate) && !isAlreadyPaid && (
                           <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
@@ -3170,7 +3174,7 @@ export const PaymentRequestsPage = () => {
                           value={installmentPattern}
                           required
                           onChange={(e) => setInstallmentPattern(e.target.value as InstallmentPattern)}
-                          className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                          className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                         >
                           <option value="">Selecione...</option>
                           {INSTALLMENT_PATTERNS.map((pattern) => (
@@ -3195,7 +3199,7 @@ export const PaymentRequestsPage = () => {
                           value={firstInstallmentDate}
                           required
                           onChange={(e) => setFirstInstallmentDate(e.target.value)}
-                          className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                          className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                         />
                         {firstInstallmentDate && isDateInPast(firstInstallmentDate) && !isAlreadyPaid && (
                           <span className="text-xs text-warning-600 flex items-center gap-1 mt-1">
@@ -3210,7 +3214,7 @@ export const PaymentRequestsPage = () => {
                           value={installmentPattern}
                           required
                           onChange={(e) => setInstallmentPattern(e.target.value as InstallmentPattern)}
-                          className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                          className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                         >
                           <option value="">Selecione...</option>
                           {INSTALLMENT_PATTERNS.map((pattern) => (
@@ -3228,7 +3232,7 @@ export const PaymentRequestsPage = () => {
                 {installments.length > 0 && (
                   <div className="mt-4">
                     <div className="flex items-center justify-between mb-2">
-                      <h4 className="text-sm font-medium text-gray-900">Resumo das Parcelas</h4>
+                      <h4 className="text-sm font-medium text-japhub-text">Resumo das Parcelas</h4>
                       {installmentAmountOverrides.size > 0 && (
                         <button
                           type="button"
@@ -3267,10 +3271,10 @@ export const PaymentRequestsPage = () => {
                             
                             return (
                               <tr key={idx} className={hasOrderError ? 'bg-error-50' : 'hover:bg-gray-50'}>
-                                <td className="px-4 py-2 text-sm text-gray-900">
+                                <td className="px-4 py-2 text-sm text-japhub-text">
                                   {inst.isDownPayment ? 'Entrada' : `${inst.installmentNumber}ª`}
                                 </td>
-                                <td className="px-4 py-2 text-sm text-gray-900">
+                                <td className="px-4 py-2 text-sm text-japhub-text">
                                   <div className="flex items-center gap-1">
                                     <span className="text-gray-500 text-xs">R$</span>
                                     <input
@@ -3284,7 +3288,7 @@ export const PaymentRequestsPage = () => {
                                           handleInstallmentAmountChange(inst.installmentNumber, val);
                                         }
                                       }}
-                                      className="w-28 rounded-lg border border-neutral-200 px-2 py-1 text-sm text-gray-900 focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                                      className="w-28 rounded-lg border border-neutral-200 px-2 py-1 text-sm text-japhub-text focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                                     />
                                   </div>
                                 </td>
@@ -3299,7 +3303,7 @@ export const PaymentRequestsPage = () => {
                                           ? 'border-error-500 bg-error-50 text-error-700 focus:border-error-600 focus:ring-error-200' 
                                           : isDateInPast(inst.dueDate) && !isAlreadyPaid
                                             ? 'border-warning-300 bg-warning-50 text-warning-700 focus:border-warning-500 focus:ring-warning-200'
-                                            : 'border-neutral-200 text-gray-900 focus:border-info-400 focus:ring-info-200'
+                                            : 'border-neutral-200 text-japhub-text focus:border-info-400 focus:ring-info-200'
                                       } focus:outline-none focus:ring-2`}
                                     />
                                     {hasOrderError && (
@@ -3324,10 +3328,10 @@ export const PaymentRequestsPage = () => {
                         </tbody>
                         <tfoot className="bg-gray-50">
                           <tr>
-                            <td colSpan={2} className="px-4 py-2 text-sm font-medium text-gray-900">
+                            <td colSpan={2} className="px-4 py-2 text-sm font-medium text-japhub-text">
                               Total
                             </td>
-                            <td className="px-4 py-2 text-sm font-medium text-gray-900">
+                            <td className="px-4 py-2 text-sm font-medium text-japhub-text">
                               {new Intl.NumberFormat('pt-BR', {
                                 style: 'currency',
                                 currency: 'BRL',
@@ -3386,7 +3390,7 @@ export const PaymentRequestsPage = () => {
                 </span>
                 <input
                   type="date"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('dueDate', { required: true })}
                 />
                 {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
@@ -3407,7 +3411,7 @@ export const PaymentRequestsPage = () => {
                 </span>
                 <input
                   type="date"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('dueDate', { required: true })}
                 />
                 {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
@@ -3428,7 +3432,7 @@ export const PaymentRequestsPage = () => {
                 </span>
                 <input
                   type="date"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('dueDate', { required: true })}
                 />
                 {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
@@ -3449,7 +3453,7 @@ export const PaymentRequestsPage = () => {
                 </span>
                 <input
                   type="date"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('dueDate', { required: true })}
                 />
                 {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (
@@ -3470,7 +3474,7 @@ export const PaymentRequestsPage = () => {
                 </span>
                 <input
                   type="date"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('dueDate', { required: true })}
                 />
                 {watch('dueDate') && isDateInPast(watch('dueDate') as string) && !isAlreadyPaid && (

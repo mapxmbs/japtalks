@@ -55,10 +55,40 @@ export const useAuthGuard = (): AuthGuardState => {
 
         if (authParam) {
           console.log('🔐 [useAuthGuard] Processando authParam da URL');
+<<<<<<< HEAD
           const authData = new URLSearchParams(authParam);
           const urlToken = authData.get('token');
           const urlUser = authData.get('user');
           const urlRefreshToken = authData.get('refreshToken');
+=======
+          let urlToken: string | null = null;
+          let urlUser: string | null = null;
+          let urlRefreshToken: string | null = null;
+          try {
+            const decoded = decodeURIComponent(authParam);
+            if (/^[A-Za-z0-9+/=]+$/.test(decoded) && decoded.length > 50) {
+              try {
+                const payload = JSON.parse(decodeURIComponent(escape(atob(decoded))));
+                urlToken = payload.token ?? null;
+                urlUser = typeof payload.user === 'string' ? payload.user : (payload.user ? JSON.stringify(payload.user) : null);
+                urlRefreshToken = payload.refreshToken ?? null;
+              } catch {
+                // Não é base64 JSON
+              }
+            }
+            if (!urlToken || !urlUser) {
+              const authData = new URLSearchParams(decoded);
+              urlToken = authData.get('token');
+              urlUser = authData.get('user');
+              urlRefreshToken = authData.get('refreshToken');
+            }
+          } catch {
+            const authData = new URLSearchParams(decodeURIComponent(authParam));
+            urlToken = authData.get('token');
+            urlUser = authData.get('user');
+            urlRefreshToken = authData.get('refreshToken');
+          }
+>>>>>>> origin/alteracoes-mai
 
           if (urlToken && urlUser) {
             console.log('🔐 [useAuthGuard] Salvando credenciais do URL');

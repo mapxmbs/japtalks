@@ -57,11 +57,11 @@ export const Button: React.FC<ButtonProps> = ({
   // Cores por variante com gradientes
   const variantColors = {
     primary: {
-      bg: 'linear-gradient(135deg, #3E3F40 0%, #2A2B2C 100%)',
+      bg: 'linear-gradient(135deg, #202121 0%, #2A2B2C 100%)',
       hoverBg: 'linear-gradient(135deg, #1F2937 0%, #111827 100%)',
       text: '#FFFFFF',
-      shadow: '0 10px 25px -5px rgba(62, 63, 64, 0.3)',
-      focusRing: '#3E3F40',
+      shadow: '0 10px 25px -5px rgba(32, 33, 33, 0.3)',
+      focusRing: '#202121',
     },
     success: {
       bg: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',

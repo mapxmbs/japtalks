@@ -4,7 +4,7 @@ import type { FormSubmission } from '../types/form'
 // Cores do design system JAPHub (RGB 0–255 para jsPDF)
 const JAPHU = {
   black: [0, 0, 0] as [number, number, number],
-  grayDark: [62, 63, 64] as [number, number, number], // #3E3F40
+  grayDark: [32, 33, 33] as [number, number, number], // #202121
   grayMedium: [130, 127, 127] as [number, number, number], // #827F7F
   grayLight: [240, 239, 238] as [number, number, number], // #F0EFEE
   white: [255, 255, 255] as [number, number, number],

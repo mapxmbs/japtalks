@@ -272,17 +272,17 @@ export const SchedulingPage = () => {
             <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
               <p className="text-japhub-gray-medium">
                 Valor solicitado:{' '}
-                <span className="font-semibold text-japhub-black">{formatCurrencyBRL(selectedRequest.grossAmount)}</span>
+                <span className="font-semibold text-japhub-text">{formatCurrencyBRL(selectedRequest.grossAmount)}</span>
               </p>
               <p className="text-japhub-gray-medium">
-                Solicitante: <span className="font-semibold text-japhub-black">{selectedRequest.requester?.name ?? '—'}</span>
+                Solicitante: <span className="font-semibold text-japhub-text">{selectedRequest.requester?.name ?? '—'}</span>
               </p>
             </div>
 
             <label className="flex flex-col gap-1 text-sm">
               Forma de pagamento
               <select
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                 {...register('paymentMethod')}
               >
                 {Object.entries(METHOD_LABELS).map(([value, label]) => (
@@ -298,7 +298,7 @@ export const SchedulingPage = () => {
                 Instituição / Banco
                 <input
                   type="text"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('bankName')}
                 />
               </label>
@@ -306,7 +306,7 @@ export const SchedulingPage = () => {
                 Data programada
                 <input
                   type="date"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('scheduledDate', { required: true })}
                 />
               </label>
@@ -318,7 +318,7 @@ export const SchedulingPage = () => {
                   Agência
                   <input
                     type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                     {...register('agency')}
                   />
                 </label>
@@ -326,7 +326,7 @@ export const SchedulingPage = () => {
                   Conta
                   <input
                     type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                     {...register('account')}
                   />
                 </label>
@@ -334,7 +334,7 @@ export const SchedulingPage = () => {
                   Observações
                   <input
                     type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                     {...register('notes')}
                   />
                 </label>
@@ -346,7 +346,7 @@ export const SchedulingPage = () => {
                 Chave PIX
                 <input
                   type="text"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('pixKey')}
                 />
               </label>
@@ -385,14 +385,14 @@ export const SchedulingPage = () => {
             <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
               <p className="text-japhub-gray-medium">
                 Forma de pagamento:{' '}
-                <span className="font-semibold text-japhub-black">
+                <span className="font-semibold text-japhub-text">
                   {METHOD_LABELS[scheduleToExecute.paymentMethod]}
                 </span>
               </p>
               {requestForExecution && (
                 <p className="text-japhub-gray-medium">
                   Solicitação:{' '}
-                  <span className="font-semibold text-japhub-black">
+                  <span className="font-semibold text-japhub-text">
                     {formatCurrencyBRL(requestForExecution.grossAmount)} • {requestForExecution.expenseType || requestForExecution.itemCategory || 'Solicitação'}
                   </span>
                 </p>
@@ -406,7 +406,7 @@ export const SchedulingPage = () => {
               Data de execução
               <input
                 type="date"
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                 {...registerExecution('executedDate')}
               />
             </label>
@@ -414,7 +414,7 @@ export const SchedulingPage = () => {
             <label className="flex flex-col gap-1 text-sm">
               Resultado
               <select
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                 {...registerExecution('status')}
               >
                 <option value="PAID">Pago</option>
@@ -426,7 +426,7 @@ export const SchedulingPage = () => {
               Observações
               <textarea
                 rows={4}
-                className="rounded-2xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-2xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                 placeholder="Informe dados do comprovante, protocolo bancário ou motivo do cancelamento."
                 {...registerExecution('notes')}
               />

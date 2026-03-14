@@ -1,18 +1,19 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { usePermissions } from '../contexts/PermissionContext'
-import { Sidebar } from '../components/dashboard/Sidebar'
 import { FormCard } from '../components/forms/FormCard'
 import { FormCardSkeletonGrid } from '../components/forms/FormCardSkeleton'
-import { ErrorToast, useErrorToast } from '@japhub/shared'
+import { ErrorToast, useErrorToast, redirectTo } from '@japhub/shared'
 import { dashboardApi } from '../services/dashboardApi'
 import { StatsCard } from '../components/ui/StatsCard'
 import { SearchBar } from '../components/ui/SearchBar'
 import { FilterTabs } from '../components/ui/FilterTabs'
 import { EmptyState } from '../components/ui/EmptyState'
 import { PageTransition, StatsCardSkeletonGrid } from '../components/ui'
-import { 
+import { DashboardLayout } from '../components/layout/DashboardLayout'
+import { PageHeader } from '../components/layout/PageHeader'
+import {
   Clock,
   CheckCircle,
   FileText,
@@ -76,7 +77,7 @@ export const FormsPage: React.FC = () => {
     if (isAuthenticated && hasPermission('view_responses')) {
       loadForms()
     } else if (!isAuthenticated) {
-      navigate('/login')
+      redirectTo.login()
     } else if (!hasPermission('view_responses')) {
       navigate('/')
     }
@@ -158,72 +159,70 @@ export const FormsPage: React.FC = () => {
 
   return (
     <PageTransition>
-      <div className="min-h-screen" style={{ backgroundColor: '#F0EFEE' }}>
-        <div className="flex">
-          <Sidebar user={user} />
-          <div className="flex-1 flex flex-col">
-            <main className="flex-1 p-4 md:p-8">
-              <div className="max-w-7xl mx-auto">
-                {/* Header */}
-                <div className="mb-8">
-                  <div className="mb-6">
-                    <h1 className="text-2xl font-bold mb-1" style={{ color: '#000000' }}>
-                      Meus Formulários
-                    </h1>
-                    <p className="text-sm" style={{ color: '#827F7F' }}>
-                      Gerencie todos os seus formulários e submissões
-                    </p>
-                  </div>
+      <DashboardLayout
+        user={user}
+        header={
+          <PageHeader
+            variant="screen"
+            title="Meus Formulários"
+            description="Gerencie todos os seus formulários e submissões"
+          />
+        }
+      >
+        {isLoading ? (
+          <StatsCardSkeletonGrid count={4} />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+            <Link to="/stats/forms" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
+              <StatsCard
+                icon={FileText}
+                label="Formulários"
+                value={overallStats.totalForms}
+                variant="neutral"
+                compact
+              />
+            </Link>
+            <Link to="/stats/responses" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
+              <StatsCard
+                icon={TrendingUp}
+                label="Submissões"
+                value={overallStats.totalSubmissions}
+                variant="success"
+                compact
+              />
+            </Link>
+            <Link to="/stats/pending" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
+              <StatsCard
+                icon={Clock}
+                label="Pendentes"
+                value={overallStats.totalPending}
+                variant="neutral"
+                compact
+              />
+            </Link>
+            <Link to="/approvals" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
+              <StatsCard
+                icon={CheckCircle}
+                label="Com Aprovação"
+                value={overallStats.formsWithApproval}
+                variant="success"
+                compact
+              />
+            </Link>
+          </div>
+        )}
 
-                  {/* Estatísticas Rápidas - Usando StatsCard */}
-                  {isLoading ? (
-                    <StatsCardSkeletonGrid count={4} />
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                      <StatsCard
-                        icon={FileText}
-                        label="Formulários"
-                        value={overallStats.totalForms}
-                        variant="neutral"
-                      />
-                      
-                      <StatsCard
-                        icon={TrendingUp}
-                        label="Submissões"
-                        value={overallStats.totalSubmissions}
-                        variant="success"
-                      />
-                      
-                      <StatsCard
-                        icon={Clock}
-                        label="Pendentes"
-                        value={overallStats.totalPending}
-                        variant="neutral"
-                      />
-                      
-                      <StatsCard
-                        icon={CheckCircle}
-                        label="Com Aprovação"
-                        value={overallStats.formsWithApproval}
-                        variant="success"
-                      />
-                    </div>
-                  )}
-                </div>
+        <div className="mb-4">
+          <SearchBar
+            value={searchTerm}
+            onChange={setSearchTerm}
+            placeholder="Buscar formulários por título ou descrição..."
+          />
+        </div>
 
-              {/* Search Bar - Usando SearchBar Component */}
-              <div className="mb-6">
-                <SearchBar
-                  value={searchTerm}
-                  onChange={setSearchTerm}
-                  placeholder="Buscar formulários por título ou descrição..."
-                />
-              </div>
-
-              {/* Filter Tabs - Usando FilterTabs Component */}
-              <div className="mb-6">
-                <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-                  <FilterTabs
+        <div className="mb-4">
+          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+            <FilterTabs
                     tabs={[
                       { 
                         id: 'all', 
@@ -248,15 +247,11 @@ export const FormsPage: React.FC = () => {
                     onChange={(id) => setFilterStatus(id as FilterStatus)}
                   />
 
-                  {/* Ordenação */}
+                  {/* Ordenação — cinza escuro para contraste com o fundo */}
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as SortBy)}
-                    className="px-3 py-2 text-sm border focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-lg bg-white transition-all"
-                    style={{ 
-                      borderColor: '#827F7F50',
-                      color: '#000000'
-                    }}
+                    className="px-3 py-2 text-sm border border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0 rounded-lg bg-japhub-gray-dark text-white transition-all"
                   >
                     <option value="recent">Mais Recentes</option>
                     <option value="name">Nome (A-Z)</option>
@@ -267,9 +262,9 @@ export const FormsPage: React.FC = () => {
 
                 {/* Contador */}
                 {!isLoading && (
-                  <div className="mt-4 text-sm" style={{ color: '#827F7F' }}>
-                    Exibindo <span className="font-semibold" style={{ color: '#000000' }}>{filteredAndSortedForms.length}</span> de{' '}
-                    <span className="font-semibold" style={{ color: '#000000' }}>{forms.length}</span> formulário(s)
+                  <div className="mt-3 text-sm text-japhub-gray-dark">
+                    Exibindo <span className="font-semibold text-japhub-text">{filteredAndSortedForms.length}</span> de{' '}
+                    <span className="font-semibold text-japhub-text">{forms.length}</span> formulário(s)
                   </div>
                 )}
               </div>
@@ -280,7 +275,6 @@ export const FormsPage: React.FC = () => {
                   <FormCardSkeletonGrid count={6} />
                 </div>
               ) : filteredAndSortedForms.length === 0 ? (
-                // Empty State - Usando EmptyState Component
                 <EmptyState
                   icon={FileText}
                   title="Nenhum formulário encontrado"
@@ -291,18 +285,14 @@ export const FormsPage: React.FC = () => {
                   }
                 />
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {filteredAndSortedForms.map((form) => (
                     <FormCard key={form.id} form={form} />
                   ))}
                 </div>
               )}
-              </div>
-            </main>
-          </div>
-        </div>
-        <ErrorToast error={errorToast} onDismiss={dismissError} />
-      </div>
+      </DashboardLayout>
+      <ErrorToast error={errorToast} onDismiss={dismissError} />
     </PageTransition>
   )
 }

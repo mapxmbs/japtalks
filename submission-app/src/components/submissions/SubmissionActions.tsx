@@ -86,7 +86,7 @@ const ConfirmationDialog: React.FC<{
             ) : (
               <AlertTriangle className="w-6 h-6 text-blue-500" />
             )}
-            <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+            <h3 className="text-lg font-semibold text-japhub-text">{title}</h3>
           </div>
           <p className="text-gray-600 text-sm">{message}</p>
           <div className="flex justify-end space-x-3">

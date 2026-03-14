@@ -29,7 +29,7 @@ export const GoogleAuth: React.FC<GoogleAuthProps> = ({ onSuccess }) => {
     <button
       onClick={handleGoogleLogin}
       disabled={isLoading}
-      className="w-full flex justify-center items-center px-4 py-3 border border-gray-300 rounded-md shadow-sm bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+      className="w-full flex justify-center items-center px-4 py-3 border border-gray-200 rounded-md shadow-sm bg-white text-sm font-medium text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
     >
       {isLoading ? (
         <Loader2 className="w-5 h-5 animate-spin mr-2" />

@@ -1,28 +1,27 @@
-import React, { useCallback } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   Wallet,
-  Home,
-  ChevronRight,
   LayoutGrid,
-  AlertCircle,
-  ArrowLeft,
+  Building2,
+  LogOut,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
 } from 'lucide-react';
-import { redirectTo } from '@japhub/shared';
+import { clearAuth, redirectTo } from '@japhub/shared';
+import toast from 'react-hot-toast';
 import { Module } from '../../hooks/useModuleSidebar';
 import { SingleModuleView } from './SingleModuleView';
 import { Skeleton } from '../ui/Skeleton';
+import { icons } from '../../config/icons';
 
 interface ModuleSidebarContentProps {
+  user: { id?: string; name?: string; email?: string; department?: string } | null;
+  collapsed: boolean;
   activeModule: string | null;
   currentModule: Module | null;
   filteredModules: Module[];
-  filteredRoutes: Array<{
-    to: string;
-    label: string;
-    description: string;
-    hasAccess?: boolean;
-  }>;
+  filteredRoutes: Array<{ to: string; label: string; description: string; hasAccess?: boolean }>;
   getFirstAvailableRoute: (module: Module) => string;
   getModuleRoutes: (module: Module) => Array<{
     to: string;
@@ -34,126 +33,200 @@ interface ModuleSidebarContentProps {
   jappay: any;
   japfinance: any;
   isLoading: boolean;
-  onNavigate?: () => void; // Callback para fechar sidebar mobile ao navegar
+  onNavigate?: () => void;
+  onToggleCollapsed?: () => void;
 }
 
 export const ModuleSidebarContent = ({
+  user,
+  collapsed,
   currentModule,
+  filteredModules,
+  getFirstAvailableRoute,
   getModuleRoutes,
   isLoading,
   onNavigate,
+  onToggleCollapsed,
 }: ModuleSidebarContentProps) => {
-  const navigate = useNavigate();
+  const [logoError, setLogoError] = useState(false);
+  const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>(() => ({
+    ...(currentModule?.id ? { [currentModule.id]: true } : {}),
+  }));
+
+  const toggleModule = useCallback((moduleId: string) => {
+    setExpandedModules((prev) => ({ ...prev, [moduleId]: !prev[moduleId] }));
+  }, []);
+
+  useEffect(() => {
+    if (currentModule?.id) {
+      setExpandedModules((prev) => ({ ...prev, [currentModule.id]: true }));
+    }
+  }, [currentModule?.id]);
 
   const handleReturnToApps = () => {
     redirectTo.apps('japfinance');
   };
 
-  const handleReturnToModuleSelector = () => {
-    navigate('/modules');
-    onNavigate?.();
+  const handleLogout = () => {
+    clearAuth();
+    toast.success('Sessão encerrada');
+    redirectTo.apps('japfinance');
   };
 
-  // Handler para fechar sidebar ao navegar (apenas em mobile)
   const handleNavClick = useCallback(() => {
-    // Só fechar sidebar se estiver em mobile (lg breakpoint = 1024px)
-    if (window.innerWidth < 1024) {
-      onNavigate?.();
-    }
+    if (window.innerWidth < 1024) onNavigate?.();
   }, [onNavigate]);
 
   return (
-    <div className="flex h-full flex-col px-4 sm:px-5 lg:px-6 py-4 sm:py-5 lg:py-6 overflow-y-auto scrollbar-thin">
-      {/* Header Section - Simplificado */}
-      <div className="space-y-3 pb-4 border-b border-neutral-200">
-        <div className="flex items-center justify-between gap-2">
-          <NavLink 
-            to="/modules" 
-            className="block group" 
-            aria-label="Ir para seletor de módulos"
-            onClick={handleNavClick}
-          >
-            <span className="inline-flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-white transition-all group-hover:bg-black">
-              <Wallet className="h-3 w-3" aria-hidden="true" />
-              JAPFINANCE
-            </span>
-          </NavLink>
-          <button
-            onClick={handleReturnToApps}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-japhub-gray-light text-japhub-gray-dark transition-all duration-200 hover:bg-japhub-gray-medium hover:text-japhub-black hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2 active:scale-95"
-            title="Voltar aos aplicativos"
-            aria-label="Voltar para todos os aplicativos"
-          >
-            <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="text-xs font-medium hidden sm:inline">Apps</span>
-          </button>
-        </div>
-        <div>
-          <h1 className="font-sans text-xl sm:text-2xl font-semibold text-japhub-black leading-tight">
-            {currentModule ? currentModule.label : 'Dashboard'}
-          </h1>
-          {currentModule && (
-            <div className="flex items-center gap-1.5 text-xs text-japhub-gray-medium mt-1" aria-label="Breadcrumb">
-              <Home className="h-3 w-3" aria-hidden="true" />
-              <span>JAPFinance</span>
-              <ChevronRight className="h-3 w-3" aria-hidden="true" />
-              <span className="font-medium text-japhub-black">{currentModule.label}</span>
+    <div className="flex flex-col h-full min-h-0 overflow-y-auto overflow-x-hidden sidebar-nav-scroll">
+      {/* Logo + JAPFinance — mesma altura do Topbar (padrão JAPForm/sistema_admin) */}
+      <div className={`flex-shrink-0 border-b border-white/10 flex flex-col justify-center ${collapsed ? 'px-3 py-4' : 'p-5'}`} style={{ height: 'var(--header-height, 120px)' }}>
+        <div className={`flex items-center gap-3 ${collapsed ? 'justify-center' : ''}`}>
+          <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5">
+            {logoError ? (
+              <span className="text-white font-bold text-lg leading-none">J</span>
+            ) : (
+              <img
+                src={icons.logoJaphub}
+                alt="JAPFinance"
+                className="w-full h-full object-contain object-center"
+                onError={() => setLogoError(true)}
+              />
+            )}
+          </div>
+          {!collapsed && (
+            <div className="min-w-0 flex-1">
+              <h1 className="font-display text-xl font-extrabold text-white tracking-tight leading-none">
+                JAPFinance
+              </h1>
+              <p className="text-[10px] font-semibold text-white/70 uppercase tracking-widest mt-0.5">
+                Financeiro
+              </p>
             </div>
           )}
         </div>
-      </div>
-
-      {/* Botão para voltar ao seletor de módulos */}
-      <div className="pb-3">
         <button
-          onClick={handleReturnToModuleSelector}
-          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-japhub-gray-light text-japhub-gray-dark transition-all duration-200 hover:bg-japhub-gray-medium hover:text-japhub-black hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2 active:scale-95"
-          title="Voltar ao seletor de módulos"
-          aria-label="Voltar ao seletor de módulos"
+          onClick={handleReturnToApps}
+          className={`mt-3 w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 text-sm font-medium transition-colors border border-white/10 ${collapsed ? 'justify-center' : ''}`}
+          title="Voltar aos aplicativos"
         >
-          <ArrowLeft className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-          <span className="text-sm font-medium">Selecionar Módulo</span>
+          <LayoutGrid className="w-4 h-4 flex-shrink-0" />
+          {!collapsed && <span className="truncate">Todos os Apps</span>}
         </button>
       </div>
 
-      {/* Separador Visual */}
-      <div className="py-2">
-        <div className="h-px bg-gradient-to-r from-transparent via-neutral-200 to-transparent" />
-      </div>
-
-      {/* Conteúdo da Navegação - Apenas rotas do módulo atual */}
-      {isLoading ? (
-        <div className="flex-1 py-6 space-y-3">
-          <Skeleton variant="rectangular" width="100%" height={80} className="rounded-lg" />
-          <Skeleton variant="rectangular" width="100%" height={80} className="rounded-lg" />
-          <Skeleton variant="rectangular" width="100%" height={60} className="rounded-lg" />
-        </div>
-      ) : !currentModule ? (
-        <div className="flex flex-col items-center justify-center py-12 text-center px-4">
-          <div className="rounded-full bg-japhub-gray-light p-4 mb-4">
-            <AlertCircle className="h-8 w-8 text-japhub-gray-medium" aria-hidden="true" />
+      {/* Seção JAPFINANCE: JAPPay e JAPBudget — mesmo espaçamento do JAPForm */}
+      <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3 px-2 space-y-0.5 sidebar-nav-scroll">
+        {!collapsed && (
+          <p className="px-3 py-1.5 text-[10px] font-semibold text-white/50 uppercase tracking-widest">
+            JAPFINANCE
+          </p>
+        )}
+        {isLoading ? (
+          <div className="space-y-2 py-2">
+            <Skeleton variant="rectangular" width="100%" height={44} className="rounded-xl" />
+            <Skeleton variant="rectangular" width="100%" height={44} className="rounded-xl" />
           </div>
-          <p className="text-sm font-semibold text-japhub-black mb-2">
-            Nenhum módulo selecionado
-          </p>
-          <p className="text-xs text-japhub-gray-medium leading-relaxed max-w-xs mb-4">
-            Selecione um módulo para ver as opções de navegação.
-          </p>
-          <button
-            onClick={handleReturnToModuleSelector}
-            className="px-4 py-2 rounded-lg bg-japhub-gray-dark text-white text-sm font-medium hover:bg-black transition-colors"
+        ) : (
+          <>
+            {filteredModules.map((module) => {
+              const isJappay = module.id === 'jappay';
+              const Icon = isJappay ? Wallet : Building2;
+              const isActive = currentModule?.id === module.id;
+              const isExpanded = !!expandedModules[module.id];
+              return (
+                <React.Fragment key={module.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (collapsed) return;
+                      toggleModule(module.id);
+                    }}
+                    className={`
+                      w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-200 text-left
+                      ${collapsed ? 'justify-center' : ''}
+                      ${isActive
+                        ? 'bg-white/20 text-white'
+                        : 'text-white/85 hover:bg-white/10 hover:text-white'}
+                    `}
+                    title={collapsed ? module.label : isExpanded ? 'Recolher' : 'Ampliar'}
+                  >
+                    <Icon className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
+                    {!collapsed && (
+                      <>
+                        <span className="truncate flex-1">{module.label}</span>
+                        {isExpanded ? (
+                          <ChevronDown className="w-4 h-4 flex-shrink-0 text-white/70" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 flex-shrink-0 text-white/70" />
+                        )}
+                      </>
+                    )}
+                  </button>
+                  {isExpanded && !collapsed && (
+                    <div className="pl-2 mt-1 space-y-0.5 border-l-2 border-white/20 ml-3">
+                      <SingleModuleView
+                        module={module}
+                        routes={getModuleRoutes(module)}
+                        onNavigate={handleNavClick}
+                        darkMode
+                      />
+                    </div>
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </>
+        )}
+      </nav>
+
+      {/* Usuário + Sair + Recolher — padrão JAPHub */}
+      <div className="flex-shrink-0 border-t border-white/10 py-3 px-2 space-y-0.5">
+        {user && (
+          <div
+            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/90 ${collapsed ? 'justify-center' : ''}`}
           >
-            Ir para Seletor de Módulos
+            <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0 text-white text-xs font-semibold">
+              {user.name?.charAt(0)?.toUpperCase() ?? '?'}
+            </div>
+            {!collapsed && (
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium truncate">{user.name ?? 'Usuário'}</p>
+                <p className="text-[11px] text-white/50 truncate">{user.email ?? ''}</p>
+              </div>
+            )}
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={handleLogout}
+          className={`
+            w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/85 hover:bg-white/10 hover:text-white transition-colors
+            ${collapsed ? 'justify-center' : ''}
+          `}
+          title={collapsed ? 'Sair' : undefined}
+        >
+          <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
+            <LogOut className="w-4 h-4" strokeWidth={2} />
+          </div>
+          {!collapsed && <span className="truncate">Sair</span>}
+        </button>
+        {onToggleCollapsed && (
+          <button
+            onClick={onToggleCollapsed}
+            aria-label={collapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'}
+            className={`
+              w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white transition-colors
+              ${collapsed ? 'justify-center' : ''}
+            `}
+          >
+            <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
+              {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            </div>
+            {!collapsed && <span>Recolher</span>}
           </button>
-        </div>
-      ) : (
-        <SingleModuleView
-          module={currentModule}
-          routes={getModuleRoutes(currentModule)}
-          onNavigate={handleNavClick}
-        />
-      )}
+        )}
+      </div>
     </div>
   );
 };
-

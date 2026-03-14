@@ -34,13 +34,13 @@ export const SearchHelp = ({ isOpen, onClose }: SearchHelpProps) => {
               <Search className="h-5 w-5 text-blue-600" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-japhub-black">Ajuda sobre Busca</h2>
+              <h2 className="text-lg font-semibold text-japhub-text">Ajuda sobre Busca</h2>
               <p className="text-sm text-japhub-gray-medium">Campos pesquisáveis e dicas de uso</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="text-japhub-gray-medium hover:text-japhub-black transition-colors"
+            className="text-japhub-gray-medium hover:text-japhub-text transition-colors"
             aria-label="Fechar ajuda"
           >
             <X className="h-5 w-5" />
@@ -66,7 +66,7 @@ export const SearchHelp = ({ isOpen, onClose }: SearchHelpProps) => {
 
           {/* Campos pesquisáveis */}
           <div>
-            <h3 className="text-sm font-semibold text-japhub-black mb-3">Campos Pesquisáveis</h3>
+            <h3 className="text-sm font-semibold text-japhub-text mb-3">Campos Pesquisáveis</h3>
             <div className="grid gap-3">
               {SEARCHABLE_FIELDS.map((field, index) => {
                 const Icon = field.icon;
@@ -79,10 +79,10 @@ export const SearchHelp = ({ isOpen, onClose }: SearchHelpProps) => {
                       <Icon className="h-4 w-4 text-japhub-gray-medium" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-japhub-black">{field.label}</p>
+                      <p className="text-sm font-medium text-japhub-text">{field.label}</p>
                       <p className="text-xs text-japhub-gray-medium mt-0.5">{field.description}</p>
                       {field.example && (
-                        <p className="text-xs text-japhub-gray-dark mt-1 font-mono bg-neutral-50 px-2 py-1 rounded">
+                        <p className="text-xs text-japhub-text mt-1 font-mono bg-neutral-50 px-2 py-1 rounded">
                           Ex: {field.example}
                         </p>
                       )}
@@ -95,8 +95,8 @@ export const SearchHelp = ({ isOpen, onClose }: SearchHelpProps) => {
 
           {/* Dicas */}
           <div>
-            <h3 className="text-sm font-semibold text-japhub-black mb-3">Dicas de Uso</h3>
-            <ul className="space-y-2 text-sm text-japhub-gray-dark">
+            <h3 className="text-sm font-semibold text-japhub-text mb-3">Dicas de Uso</h3>
+            <ul className="space-y-2 text-sm text-japhub-text">
               <li className="flex items-start gap-2">
                 <span className="text-blue-600 shrink-0">•</span>
                 <span><strong>UUID completo:</strong> Digite o ID completo para busca exata</span>

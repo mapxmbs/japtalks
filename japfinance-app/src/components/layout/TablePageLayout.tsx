@@ -26,12 +26,12 @@ export const TablePageLayout = ({ children, user, title = 'Tabela de Solicitaç�
       {/* Header minimalista */}
       <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white shadow-sm">
         <div className="flex h-14 items-center justify-between px-4">
-          <h1 className="text-lg font-semibold text-japhub-gray-dark">{title}</h1>
+          <h1 className="text-lg font-semibold text-japhub-text">{title}</h1>
           
           <div className="flex items-center gap-3">
             <button
               type="button"
-              className="relative rounded-full border border-neutral-200 bg-white p-2 text-japhub-gray-dark transition hover:border-info-300 hover:text-info-700"
+              className="relative rounded-full border border-neutral-200 bg-white p-2 text-japhub-text transition hover:border-info-300 hover:text-info-700"
               aria-label="Notificações"
             >
               <BellRing className="h-4 w-4" strokeWidth={1.6} />
@@ -42,7 +42,7 @@ export const TablePageLayout = ({ children, user, title = 'Tabela de Solicitaç�
                 {user?.name?.slice(0, 2) ?? 'JF'}
               </div>
               <div className="mr-1">
-                <p className="text-xs font-medium text-japhub-black">{user?.name ?? 'Usuário'}</p>
+                <p className="text-xs font-medium text-japhub-text">{user?.name ?? 'Usuário'}</p>
                 <p className="text-[10px] text-japhub-gray-medium">{user?.department ?? 'Financeiro'}</p>
               </div>
               <Button variant="ghost" size="sm" onClick={handleLogout} className="h-7 px-2">

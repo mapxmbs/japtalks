@@ -140,7 +140,7 @@ export const UnifiedFilters = ({
                     className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors ${
                       isActive
                         ? 'bg-japhub-gray-dark text-white'
-                        : 'bg-white border border-neutral-200 text-japhub-gray-dark hover:bg-japhub-gray-light'
+                        : 'bg-white border border-neutral-200 text-japhub-text hover:bg-japhub-gray-light'
                     }`}
                   >
                     {labels[status]}
@@ -164,7 +164,7 @@ export const UnifiedFilters = ({
                     className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors ${
                       isActive
                         ? 'bg-japhub-gray-dark text-white'
-                        : 'bg-white border border-neutral-200 text-japhub-gray-dark hover:bg-japhub-gray-light'
+                        : 'bg-white border border-neutral-200 text-japhub-text hover:bg-japhub-gray-light'
                     }`}
                   >
                     {type === 'all' ? 'Todos' : REQUEST_TYPE_LABELS[type]}
@@ -188,7 +188,7 @@ export const UnifiedFilters = ({
                     className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors ${
                       isActive
                         ? 'bg-japhub-gray-dark text-white'
-                        : 'bg-white border border-neutral-200 text-japhub-gray-dark hover:bg-japhub-gray-light'
+                        : 'bg-white border border-neutral-200 text-japhub-text hover:bg-japhub-gray-light'
                     }`}
                   >
                     {method === 'all' ? 'Todos' : PAYMENT_METHOD_LABELS[method as PaymentMethod]}
@@ -207,7 +207,7 @@ export const UnifiedFilters = ({
                 <select
                   value={value || 'all'}
                   onChange={(e) => updateFilter(cf.key as keyof UnifiedFiltersType, e.target.value === 'all' ? undefined : e.target.value)}
-                  className="px-2.5 py-1 text-xs font-medium rounded-lg border border-neutral-200 bg-white text-japhub-gray-dark hover:bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium"
+                  className="px-2.5 py-1 text-xs font-medium rounded-lg border border-neutral-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium"
                 >
                   <option value="all">Todos</option>
                   {cf.options.map((opt) => (
@@ -359,7 +359,7 @@ export const UnifiedFilters = ({
           <div className="space-y-6">
             {/* Período de Vencimento */}
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-japhub-black">
+              <div className="flex items-center gap-2 text-sm font-semibold text-japhub-text">
                 <Calendar className="h-4 w-4" />
                 Período de Vencimento
               </div>
@@ -370,7 +370,7 @@ export const UnifiedFilters = ({
                     type="date"
                     value={localFilters.dueStart || ''}
                     onChange={(e) => updateFilter('dueStart', e.target.value || undefined)}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
@@ -379,7 +379,7 @@ export const UnifiedFilters = ({
                     type="date"
                     value={localFilters.dueEnd || ''}
                     onChange={(e) => updateFilter('dueEnd', e.target.value || undefined)}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   />
                 </label>
               </div>
@@ -387,7 +387,7 @@ export const UnifiedFilters = ({
 
             {/* Período de Criação */}
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-japhub-black">
+              <div className="flex items-center gap-2 text-sm font-semibold text-japhub-text">
                 <Calendar className="h-4 w-4" />
                 Período de Criação
               </div>
@@ -398,7 +398,7 @@ export const UnifiedFilters = ({
                     type="date"
                     value={localFilters.createdStart || ''}
                     onChange={(e) => updateFilter('createdStart', e.target.value || undefined)}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
@@ -407,7 +407,7 @@ export const UnifiedFilters = ({
                     type="date"
                     value={localFilters.createdEnd || ''}
                     onChange={(e) => updateFilter('createdEnd', e.target.value || undefined)}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   />
                 </label>
               </div>
@@ -415,7 +415,7 @@ export const UnifiedFilters = ({
 
             {/* Faixa de Valor */}
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-japhub-black">
+              <div className="flex items-center gap-2 text-sm font-semibold text-japhub-text">
                 <DollarSign className="h-4 w-4" />
                 Faixa de Valor
               </div>
@@ -425,7 +425,7 @@ export const UnifiedFilters = ({
                   <CurrencyInput
                     value={localFilters.amountMin}
                     onChange={(value) => updateFilter('amountMin', value)}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                     placeholder="0,00"
                     min={0}
                   />
@@ -435,7 +435,7 @@ export const UnifiedFilters = ({
                   <CurrencyInput
                     value={localFilters.amountMax}
                     onChange={(value) => updateFilter('amountMax', value)}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                     placeholder="0,00"
                     min={0}
                   />
@@ -445,7 +445,7 @@ export const UnifiedFilters = ({
 
             {/* Centro de Custo */}
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-japhub-black">
+              <div className="flex items-center gap-2 text-sm font-semibold text-japhub-text">
                 <Building2 className="h-4 w-4" />
                 Centro de Custo
               </div>
@@ -455,7 +455,7 @@ export const UnifiedFilters = ({
                   type="text"
                   value={localFilters.costCenter || ''}
                   onChange={(e) => updateFilter('costCenter', e.target.value || undefined)}
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   placeholder="Ex: TI-INFRA, MKT-CAMPANHAS"
                 />
               </label>
@@ -463,7 +463,7 @@ export const UnifiedFilters = ({
 
             {/* Fornecedor */}
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-japhub-black">
+              <div className="flex items-center gap-2 text-sm font-semibold text-japhub-text">
                 <User className="h-4 w-4" />
                 Fornecedor/Empresa
               </div>
@@ -473,7 +473,7 @@ export const UnifiedFilters = ({
                   type="text"
                   value={localFilters.supplierName || ''}
                   onChange={(e) => updateFilter('supplierName', e.target.value || undefined)}
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   placeholder="Razão social"
                 />
               </label>

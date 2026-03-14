@@ -6,7 +6,8 @@ import { usePermissions } from '../contexts/PermissionContext'
 import { InboxItem } from '../components/inbox/InboxItem'
 import { SubmissionDetails } from '../components/inbox/SubmissionDetails'
 import { ApprovalModal, ApprovalModalMode } from '../components/inbox/ApprovalModal'
-import { LoadingSpinner, ErrorToast, useErrorToast, ApiError, ErrorType } from '@japhub/shared'
+import { LoadingSpinner, ErrorToast, useErrorToast, ApiError, ErrorType, redirectTo } from '@japhub/shared'
+import { DashboardLayout } from '../components/layout/DashboardLayout'
 import { FormSubmission } from '../types/form'
 import { dashboardApi } from '../services/dashboardApi'
 import { requiresApproval } from '../utils/approvalHelpers'
@@ -20,9 +21,10 @@ import {
   ChevronDown,
   Star,
   MailOpen,
-  ArrowLeft,
   SlidersHorizontal,
   Eye,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react'
 
 type FilterStatus = 'pending' | 'all' | 'approved' | 'rejected' | 'starred'
@@ -37,7 +39,7 @@ interface Form {
 export const InboxPage: React.FC = () => {
   const navigate = useNavigate()
   const { formId } = useParams<{ formId?: string }>()
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth()
   const { hasPermission } = usePermissions()
   const { error: errorToast, showError, dismissError } = useErrorToast()
 
@@ -57,6 +59,7 @@ export const InboxPage: React.FC = () => {
   const [starredIds, setStarredIds] = useState<Set<string>>(new Set())
 
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false)
+  const [isFullscreen, setIsFullscreen] = useState(false)
 
   // Paginação
   const PAGE_SIZE = 50
@@ -79,14 +82,15 @@ export const InboxPage: React.FC = () => {
   const filteredSubmissionsRef = useRef<FormSubmission[]>([])
 
   useEffect(() => {
+    if (authLoading) return
     if (isAuthenticated && hasPermission('approve_submissions')) {
       loadData()
     } else if (!isAuthenticated) {
-      navigate('/login')
+      redirectTo.login()
     } else if (!hasPermission('approve_submissions')) {
       navigate('/')
     }
-  }, [isAuthenticated, hasPermission, navigate])
+  }, [authLoading, isAuthenticated, hasPermission, navigate])
 
   useEffect(() => {
     if (formId) setFilterFormId(formId)
@@ -196,13 +200,19 @@ export const InboxPage: React.FC = () => {
     try {
       await dashboardApi.approveSubmission(id, true, comments || undefined)
       toast.success('Submissão aprovada com sucesso!', { duration: 3000, position: 'top-right' })
-      // Atualização otimista: muda status localmente sem recarregar tudo
-      setSubmissions((prev) =>
-        prev.map((s) => (s.id === id ? { ...s, status: 'approved' as const, isApproved: true } : s))
-      )
-      setSelectedSubmission((prev) =>
-        prev?.id === id ? { ...prev, status: 'approved' as const, isApproved: true } : prev
-      )
+      const now = new Date().toISOString()
+      const approverObj = user ? { id: user.id, name: user.name, email: user.email } : undefined
+      const patch = {
+        status: 'approved' as const,
+        isApproved: true,
+        approvedBy: user?.id,
+        approvedAt: now,
+        reviewedAt: now,
+        comments,
+        approver: approverObj,
+      }
+      setSubmissions((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)))
+      setSelectedSubmission((prev) => prev?.id === id ? { ...prev, ...patch } : prev)
     } catch (error: any) {
       if (error.message?.includes('permissão') || error.message?.includes('aprovadores')) {
         showError(new ApiError({ message: error.message, userMessage: error.message, type: ErrorType.FORBIDDEN, timestamp: new Date().toISOString() }))
@@ -210,19 +220,25 @@ export const InboxPage: React.FC = () => {
         showError(error as any)
       }
     }
-  }, [])
+  }, [user])
 
   const handleReject = useCallback(async (id: string, comments?: string) => {
     try {
       await dashboardApi.approveSubmission(id, false, comments || undefined)
       toast.success('Submissão rejeitada', { duration: 3000, position: 'top-right' })
-      // Atualização otimista: muda status localmente sem recarregar tudo
-      setSubmissions((prev) =>
-        prev.map((s) => (s.id === id ? { ...s, status: 'rejected' as const, isApproved: false } : s))
-      )
-      setSelectedSubmission((prev) =>
-        prev?.id === id ? { ...prev, status: 'rejected' as const, isApproved: false } : prev
-      )
+      const now = new Date().toISOString()
+      const rejectorObj = user ? { id: user.id, name: user.name, email: user.email } : undefined
+      const patch = {
+        status: 'rejected' as const,
+        isApproved: false,
+        rejectedBy: user?.id,
+        rejectedAt: now,
+        reviewedAt: now,
+        comments,
+        rejector: rejectorObj,
+      }
+      setSubmissions((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)))
+      setSelectedSubmission((prev) => prev?.id === id ? { ...prev, ...patch } : prev)
     } catch (error: any) {
       if (error.message?.includes('permissão') || error.message?.includes('aprovadores')) {
         showError(new ApiError({ message: error.message, userMessage: error.message, type: ErrorType.FORBIDDEN, timestamp: new Date().toISOString() }))
@@ -230,7 +246,7 @@ export const InboxPage: React.FC = () => {
         showError(error as any)
       }
     }
-  }, [])
+  }, [user])
 
   const handleViewSubmission = useCallback(async (submission: FormSubmission) => {
     setSelectedSubmission(submission)
@@ -248,7 +264,7 @@ export const InboxPage: React.FC = () => {
     const unreadCount = submissions.filter((s) => s.isNew).length
     if (unreadCount === 0) return
     try {
-      await dashboardApi.markAllAsRead(user?.id || '')
+      await dashboardApi.markAllAsRead()
       setSubmissions((prev) => prev.map((s) => ({ ...s, isNew: false })))
       toast.success(`${unreadCount} marcada(s) como lida(s)`, { duration: 2000 })
     } catch (error) {
@@ -331,7 +347,8 @@ export const InboxPage: React.FC = () => {
   const handleSelectAll = useCallback(() => {
     setSelectedIds((prev) => {
       const allIds = filteredSubmissionsRef.current.map((s) => s.id)
-      return prev.size === allIds.length ? new Set() : new Set(allIds)
+      const allSelected = allIds.length > 0 && allIds.every((id) => prev.has(id))
+      return allSelected ? new Set() : new Set(allIds)
     })
   }, [])
 
@@ -398,105 +415,133 @@ export const InboxPage: React.FC = () => {
 
   const sortLabel = sortBy === 'recent' ? 'Mais recentes' : sortBy === 'oldest' ? 'Mais antigos' : 'Por nome'
 
+  // Espaço fixo entre a linha "21 envios" / "Mais recentes" e o primeiro card (evita estrutura antiga de padding)
+  const LIST_TOP_SPACING = 40
+
   // Virtualização: renderiza apenas os itens visíveis na viewport
   const virtualizer = useVirtualizer({
     count: filteredAndSortedSubmissions.length,
     getScrollElement: () => listContainerRef.current,
-    estimateSize: () => 72,
+    estimateSize: () => 68,
     overscan: 8,
   })
 
+  if (authLoading) {
+    return (
+      <DashboardLayout user={user ?? undefined} fullWidthContent>
+        <div className="min-h-screen flex items-center justify-center bg-japhub-gray-light">
+          <LoadingSpinner />
+        </div>
+      </DashboardLayout>
+    )
+  }
+
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#FAFAF9' }}>
-        <LoadingSpinner />
-      </div>
+      <DashboardLayout user={user ?? undefined} fullWidthContent>
+        <div className="min-h-screen flex items-center justify-center bg-japhub-gray-light">
+          <LoadingSpinner />
+        </div>
+      </DashboardLayout>
     )
   }
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#FAFAF9' }}>
-      {/* ── Top Bar ──────────────────────────────────────── */}
-      <header className="bg-white border-b border-gray-200/80 px-4 lg:px-6 flex-shrink-0">
-        <div className="flex items-center justify-between h-14">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => navigate(formId ? '/forms' : '/')}
-              className="flex items-center gap-2 text-gray-500 hover:text-gray-900 transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span className="text-sm font-medium hidden sm:inline">Voltar</span>
-            </button>
-            <div className="h-5 w-px bg-gray-200" />
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center shadow-sm">
-                <Inbox className="w-3.5 h-3.5 text-white" />
+    <DashboardLayout user={user} fullWidthContent>
+      <div className="min-h-screen flex flex-col bg-japhub-gray-light">
+      <main className="flex flex-1 min-h-0 bg-japhub-gray-light p-1 sm:p-2">
+        <div
+          className={`flex flex-1 min-h-0 flex-col transition-[border-radius] ${
+            isFullscreen ? 'fixed inset-0 z-50 p-1 sm:p-2 bg-japhub-gray-light' : ''
+          }`}
+        >
+          <div className="flex flex-1 min-h-0 flex-col rounded-2xl border border-gray-200 overflow-hidden bg-white shadow-xl">
+            {/* Barra superior: Todos + Mais recentes à esquerda, expandir à direita */}
+            <div className="flex-shrink-0 flex items-center justify-between gap-2 h-11 px-3 border-b border-gray-200 bg-gray-50/80">
+              <div className="flex items-center gap-2 min-w-0">
+                <FilterChip dark={false} active={filterStatus === 'all'} onClick={() => setFilterStatus('all')} count={stats.total}>
+                  Todos
+                </FilterChip>
+                <div className="relative" ref={sortDropdownRef}>
+                  <button
+                    onClick={() => setShowSortDropdown(!showSortDropdown)}
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold bg-white border border-gray-200 text-japhub-text hover:bg-gray-50 transition-colors"
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    <span>{sortLabel}</span>
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  </button>
+                  {showSortDropdown && (
+                    <div className="absolute left-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg py-1 z-50 min-w-[180px]">
+                      {[
+                        { value: 'recent' as SortBy, label: 'Mais recentes' },
+                        { value: 'oldest' as SortBy, label: 'Mais antigos' },
+                        { value: 'submitter' as SortBy, label: 'Por nome' },
+                      ].map((opt) => (
+                        <button
+                          key={opt.value}
+                          onClick={() => { setSortBy(opt.value); setShowSortDropdown(false) }}
+                          className={`w-full text-left px-4 py-2.5 text-sm transition-colors rounded-lg mx-1 ${
+                            sortBy === opt.value ? 'bg-japhub-gray-dark text-white font-semibold' : 'text-japhub-gray-dark hover:bg-japhub-gray-light'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-              <div>
-                <h1 className="text-sm font-semibold text-gray-900 leading-tight">
-                  {formId && selectedForm ? selectedForm.title : 'Caixa de Envios'}
-                </h1>
-                {formId && selectedForm && (
-                  <p className="text-[11px] text-gray-400 leading-tight">Visualizar formulário</p>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {stats.unread > 0 && (
               <button
-                onClick={handleMarkAllRead}
-                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
+                type="button"
+                onClick={() => setIsFullscreen((v) => !v)}
+                className="p-1.5 rounded-lg text-japhub-gray-dark hover:bg-gray-200 transition-colors flex-shrink-0"
+                title={isFullscreen ? 'Sair da tela cheia' : 'Ampliar (tela cheia)'}
+                aria-label={isFullscreen ? 'Sair da tela cheia' : 'Ampliar tela'}
               >
-                <MailOpen className="w-3.5 h-3.5" />
-                Marcar lidas ({stats.unread})
+                {isFullscreen ? (
+                  <Minimize2 className="w-4 h-4" strokeWidth={2} />
+                ) : (
+                  <Maximize2 className="w-4 h-4" strokeWidth={2} />
+                )}
               </button>
-            )}
-            <button
-              onClick={() => loadData()}
-              className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
-              title="Atualizar"
-            >
-              <RefreshCw className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* ── Main Layout ──────────────────────────────────── */}
-      <main className="flex flex-1 min-h-0">
-        {/* ── Left Panel: Submissions List ────────────── */}
+            </div>
+            <div className="flex flex-1 flex min-h-0">
         <div
           className={`
-            w-full lg:w-[340px] xl:w-[380px] bg-white border-r border-gray-200/80 flex flex-col flex-shrink-0
+            w-full lg:w-[380px] xl:w-[420px] flex flex-col flex-shrink-0 bg-transparent border-r border-gray-200
             ${mobileDetailOpen ? 'hidden lg:flex' : 'flex'}
           `}
         >
-          {/* Filters & Search */}
-          <div className="p-3 space-y-3 flex-shrink-0 border-b border-gray-100">
-            {/* Tab Filters */}
-            <div className="flex gap-1 overflow-x-auto scrollbar-hide -mx-1 px-1">
-              <FilterChip active={filterStatus === 'all'} onClick={() => setFilterStatus('all')} count={stats.total}>
-                Todos
-              </FilterChip>
+          <div className="p-2 lg:px-3 space-y-1.5 flex-shrink-0 border-b border-gray-200 bg-white min-h-[96px] flex flex-col">
+            <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+              {stats.unread > 0 && (
+                <button
+                  onClick={handleMarkAllRead}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold bg-japhub-gray-dark text-white hover:opacity-90 transition-opacity whitespace-nowrap"
+                >
+                  <MailOpen className="w-3.5 h-3.5" />
+                  Marcar lidas ({stats.unread})
+                </button>
+              )}
               {stats.hasApprovalWorkflow && (
-                <FilterChip active={filterStatus === 'pending'} onClick={() => setFilterStatus('pending')} count={stats.pending} accentColor="#F59E0B">
+                <FilterChip dark={false} active={filterStatus === 'pending'} onClick={() => setFilterStatus('pending')} count={stats.pending} accentColor="#F59E0B">
                   Pendentes
                 </FilterChip>
               )}
               {stats.hasApprovalWorkflow && stats.approved > 0 && (
-                <FilterChip active={filterStatus === 'approved'} onClick={() => setFilterStatus('approved')} count={stats.approved} accentColor="#059669">
+                <FilterChip dark={false} active={filterStatus === 'approved'} onClick={() => setFilterStatus('approved')} count={stats.approved} accentColor="#059669">
                   Aprovados
                 </FilterChip>
               )}
               {stats.hasApprovalWorkflow && stats.rejected > 0 && (
-                <FilterChip active={filterStatus === 'rejected'} onClick={() => setFilterStatus('rejected')} count={stats.rejected} accentColor="#DC2626">
+                <FilterChip dark={false} active={filterStatus === 'rejected'} onClick={() => setFilterStatus('rejected')} count={stats.rejected} accentColor="#DC2626">
                   Rejeitados
                 </FilterChip>
               )}
               {stats.starred > 0 && (
                 <FilterChip
+                  dark={false}
                   active={filterStatus === 'starred'}
                   onClick={() => setFilterStatus('starred')}
                   count={stats.starred}
@@ -508,105 +553,71 @@ export const InboxPage: React.FC = () => {
               )}
             </div>
 
-            {/* Search */}
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-japhub-gray-medium pointer-events-none" aria-hidden />
               <input
                 type="text"
                 placeholder="Pesquisar por nome, email ou formulário..."
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all"
+                className="block w-full h-8 pl-8 pr-2.5 rounded-md border border-gray-200 bg-gray-50 text-sm text-japhub-gray-dark placeholder:text-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-gray-300"
               />
             </div>
 
-            {/* Counter + Sort */}
-            <div className="flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2 text-gray-500">
-                <span>{filteredAndSortedSubmissions.length} envio{filteredAndSortedSubmissions.length !== 1 ? 's' : ''}</span>
-                {stats.unread > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white">
-                    {stats.unread} nova{stats.unread > 1 ? 's' : ''}
-                  </span>
-                )}
-              </div>
-
-              <div className="relative" ref={sortDropdownRef}>
-                <button
-                  onClick={() => setShowSortDropdown(!showSortDropdown)}
-                  className="flex items-center gap-1 px-2 py-1 text-gray-500 hover:text-gray-700 hover:bg-gray-50 rounded transition-colors"
-                >
-                  <SlidersHorizontal className="w-3 h-3" />
-                  <span>{sortLabel}</span>
-                  <ChevronDown className="w-3 h-3" />
-                </button>
-                {showSortDropdown && (
-                  <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-20 min-w-[160px]">
-                    {[
-                      { value: 'recent' as SortBy, label: 'Mais recentes' },
-                      { value: 'oldest' as SortBy, label: 'Mais antigos' },
-                      { value: 'submitter' as SortBy, label: 'Por nome' },
-                    ].map((opt) => (
-                      <button
-                        key={opt.value}
-                        onClick={() => { setSortBy(opt.value); setShowSortDropdown(false) }}
-                        className={`w-full text-left px-3 py-2 text-sm transition-colors ${
-                          sortBy === opt.value ? 'text-blue-700 bg-blue-50 font-medium' : 'text-gray-700 hover:bg-gray-50'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+            <div className="flex items-center gap-1.5 text-sm">
+              <span className="font-semibold text-japhub-text">{filteredAndSortedSubmissions.length} envio{filteredAndSortedSubmissions.length !== 1 ? 's' : ''}</span>
+              {stats.unread > 0 && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-100 text-amber-800">
+                  {stats.unread} nova{stats.unread > 1 ? 's' : ''}
+                </span>
+              )}
             </div>
           </div>
 
-          {/* Bulk Actions Bar */}
           {selectedIds.size > 0 && (
-            <div className="px-3 py-2 bg-blue-50 border-b border-blue-100 flex items-center justify-between flex-shrink-0">
+            <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2 text-sm">
-                <button onClick={handleSelectAll} className="font-medium text-blue-700 hover:underline">
+                <button onClick={handleSelectAll} className="font-semibold text-japhub-gray-dark hover:underline">
                   {selectedIds.size === filteredAndSortedSubmissions.length ? 'Desmarcar' : 'Selecionar todos'}
                 </button>
-                <span className="text-blue-600">{selectedIds.size} selecionado{selectedIds.size > 1 ? 's' : ''}</span>
+                <span className="text-japhub-gray-dark">{selectedIds.size} selecionado{selectedIds.size > 1 ? 's' : ''}</span>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <button
                   onClick={() => handleOpenApproval('bulk-approve')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-success-600 text-white hover:bg-success-700"
                 >
-                  <CheckCircle className="w-3 h-3" />
+                  <CheckCircle className="w-3.5 h-3.5" />
                   Aprovar
                 </button>
                 <button
                   onClick={() => handleOpenApproval('bulk-reject')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-md transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 text-white hover:bg-red-700"
                 >
-                  <XCircle className="w-3 h-3" />
+                  <XCircle className="w-3.5 h-3.5" />
                   Rejeitar
                 </button>
               </div>
             </div>
           )}
 
-          {/* Submissions List — virtualizada */}
-          <div ref={listContainerRef} className="flex-1 overflow-y-auto">
+          <div ref={listContainerRef} className="flex-1 overflow-y-auto main-scroll-clean bg-gray-50/50 px-6">
             {filteredAndSortedSubmissions.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-16 px-6">
-                <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mb-4">
-                  <Inbox className="w-7 h-7 text-gray-400" />
+              <div className="mx-4 mt-6 p-8 bg-gray-100 rounded-xl border border-gray-200 text-center">
+                <div className="w-12 h-12 rounded-xl bg-gray-200 flex items-center justify-center mx-auto mb-4">
+                  <Inbox className="w-6 h-6 text-japhub-gray-dark" strokeWidth={2} />
                 </div>
-                <p className="text-sm font-medium text-gray-500 mb-1">Nenhuma submissão</p>
-                <p className="text-xs text-gray-400 text-center">
+                <p className="text-base font-semibold text-japhub-gray-dark mb-1">Nenhuma submissão</p>
+                <p className="text-sm text-japhub-gray-medium">
                   {searchTerm ? 'Tente outros termos de busca' : 'Ainda não há envios para exibir'}
                 </p>
               </div>
             ) : (
               <div
-                style={{ height: virtualizer.getTotalSize(), position: 'relative' }}
-                className="divide-y divide-gray-100"
+                style={{
+                  height: virtualizer.getTotalSize() + LIST_TOP_SPACING,
+                  position: 'relative',
+                }}
               >
                 {virtualizer.getVirtualItems().map((virtualItem) => {
                   const submission = filteredAndSortedSubmissions[virtualItem.index]
@@ -615,9 +626,10 @@ export const InboxPage: React.FC = () => {
                       key={virtualItem.key}
                       data-index={virtualItem.index}
                       ref={virtualizer.measureElement}
+                      className="pb-3"
                       style={{
                         position: 'absolute',
-                        top: virtualItem.start,
+                        top: virtualItem.start + LIST_TOP_SPACING,
                         left: 0,
                         width: '100%',
                       }}
@@ -630,6 +642,7 @@ export const InboxPage: React.FC = () => {
                         isStarred={starredIds.has(submission.id)}
                         isActive={selectedSubmission?.id === submission.id}
                         onClick={() => handleViewSubmission(submission)}
+                        alternateRow={virtualItem.index % 2 === 1}
                       />
                     </div>
                   )
@@ -641,7 +654,7 @@ export const InboxPage: React.FC = () => {
             {hasNextPage && (
               <div ref={sentinelRef} className="py-4 flex justify-center">
                 {isLoadingMore && (
-                  <div className="flex items-center gap-2 text-xs text-gray-400">
+                  <div className="flex items-center gap-2 text-xs text-japhub-gray-dark">
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                     Carregando mais...
                   </div>
@@ -651,14 +664,13 @@ export const InboxPage: React.FC = () => {
           </div>
         </div>
 
-        {/* ── Right Panel: Submission Detail ──────────── */}
         <div
           className={`
-            flex-1 flex flex-col min-w-0
+            flex-1 flex flex-col min-w-0 bg-transparent
             ${mobileDetailOpen ? 'flex' : 'hidden lg:flex'}
           `}
-          style={{ backgroundColor: '#FAFAF9' }}
         >
+          <div className="flex-1 flex flex-col min-w-0">
           {selectedSubmission ? (
             <SubmissionDetails
               submission={selectedSubmission}
@@ -669,20 +681,24 @@ export const InboxPage: React.FC = () => {
               showBackButton={mobileDetailOpen}
             />
           ) : (
-            <div className="flex-1 flex items-center justify-center">
-              <div className="text-center px-8">
-                <div className="w-20 h-20 rounded-2xl bg-white border border-gray-200 flex items-center justify-center mx-auto mb-5 shadow-sm">
-                  <Eye className="w-8 h-8 text-gray-300" />
+            <div className="flex-1 flex items-center justify-center p-8 bg-gray-50/50">
+              <div className="text-center max-w-sm bg-gray-100 rounded-xl border border-gray-200 p-8 shadow-sm">
+                <div className="w-14 h-14 rounded-xl bg-gray-200 flex items-center justify-center mx-auto mb-4">
+                  <Eye className="w-7 h-7 text-japhub-gray-dark" strokeWidth={2} />
                 </div>
-                <h3 className="text-base font-semibold text-gray-700 mb-2">
+                <h3 className="text-base font-semibold text-japhub-gray-dark mb-1">
                   Selecione uma submissão
                 </h3>
-                <p className="text-sm text-gray-400 max-w-xs mx-auto leading-relaxed">
+                <p className="text-sm text-japhub-gray-medium">
                   Escolha um envio da lista para visualizar os detalhes completos
                 </p>
               </div>
             </div>
           )}
+          </div>
+        </div>
+            </div>
+          </div>
         </div>
       </main>
 
@@ -701,7 +717,8 @@ export const InboxPage: React.FC = () => {
         onClose={() => !isApproving && setApprovalModal(null)}
         isLoading={isApproving}
       />
-    </div>
+      </div>
+    </DashboardLayout>
   )
 }
 
@@ -714,6 +731,7 @@ function FilterChip({
   count,
   accentColor,
   icon,
+  dark,
 }: {
   active: boolean
   onClick: () => void
@@ -721,23 +739,34 @@ function FilterChip({
   count: number
   accentColor?: string
   icon?: React.ReactNode
+  dark?: boolean
 }) {
   return (
     <button
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
-        active
-          ? 'bg-gray-900 text-white shadow-sm'
-          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
+        dark
+          ? active
+            ? 'bg-white text-japhub-gray-dark'
+            : 'bg-white/20 border border-white/30 text-white hover:bg-white/30'
+          : active
+          ? 'bg-japhub-gray-dark text-white'
+          : 'bg-white border border-gray-200 text-japhub-gray-dark hover:border-japhub-gray-dark hover:bg-japhub-gray-light'
       }`}
     >
       {icon}
       {children}
       <span
-        className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
-          active ? 'bg-white/20 text-white' : 'bg-white text-gray-500'
+        className={`px-1.5 py-0.5 rounded text-xs font-bold leading-none ${
+          dark
+            ? active
+              ? 'bg-japhub-gray-dark/15 text-japhub-gray-dark'
+              : 'bg-white/20 text-white'
+            : active
+            ? 'bg-white/25 text-white'
+            : 'bg-japhub-gray-dark/10 text-japhub-gray-dark'
         }`}
-        style={active && accentColor ? { backgroundColor: accentColor } : undefined}
+        style={active && accentColor && !dark ? { backgroundColor: accentColor } : active && accentColor && dark ? { backgroundColor: accentColor } : undefined}
       >
         {count}
       </span>

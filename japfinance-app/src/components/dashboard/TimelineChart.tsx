@@ -58,7 +58,7 @@ export const TimelineChart: React.FC<TimelineChartProps> = ({ data, isLoading, c
             <TrendingUp className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-semibold text-lg text-japhub-black">Evolução Temporal</h3>
+            <h3 className="font-semibold text-lg text-japhub-text">Evolução Temporal</h3>
             <p className="text-sm text-japhub-gray-medium">
               Volume e valores processados ao longo do tempo
             </p>

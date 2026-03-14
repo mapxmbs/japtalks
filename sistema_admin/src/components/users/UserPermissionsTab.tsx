@@ -5,11 +5,6 @@ import toast from 'react-hot-toast'
 import { User } from '../../types/user'
 import { API_BASE_URL, getAuthHeaders } from '../../utils/apiConfig'
 
-interface Form {
-  id: string
-  title: string
-}
-
 interface UserPermissionsTabProps {
   user: User
   onClose: () => void
@@ -18,7 +13,6 @@ interface UserPermissionsTabProps {
 export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, onClose }) => {
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
-  const [forms, setForms] = useState<Form[]>([])
   
   // Permissões de apps
   const [appAccess, setAppAccess] = useState({
@@ -27,9 +21,6 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
     submission: false,
     japfinance: false
   })
-  
-  // Permissões de formulários
-  const [formPermissions, setFormPermissions] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     loadData()
@@ -39,37 +30,19 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
     try {
       setIsLoading(true)
       
-      // Carregar formulários
-      const formsResponse = await axios.get(`${API_BASE_URL}/forms`, {
-        headers: getAuthHeaders()
-      })
-      
-      if (formsResponse.data.success) {
-        setForms(formsResponse.data.data)
-      }
-      
-      // Carregar permissões atuais do usuário
       const permsResponse = await axios.get(
         `${API_BASE_URL}/permissions/user/${user.id}/details`,
         { headers: getAuthHeaders() }
       )
       
       if (permsResponse.data.success) {
-        const { apps, formPermissions: userFormPerms } = permsResponse.data.data
-        
+        const { apps } = permsResponse.data.data
         setAppAccess({
           frontend: !!apps.frontend,
           dashboard: !!apps.dashboard,
           submission: !!apps.submission,
           japfinance: !!apps.japfinance
         })
-        
-        // Converter array de permissões em objeto { formId: canView }
-        const permsMap: Record<string, boolean> = {}
-        userFormPerms.forEach((fp: any) => {
-          permsMap[fp.formId] = fp.canView
-        })
-        setFormPermissions(permsMap)
       }
     } catch (error) {
       console.error('Erro ao carregar permissões:', error)
@@ -83,20 +56,9 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
     try {
       setIsSaving(true)
       
-      // Preparar dados de permissões de formulários
-      const formPermsArray = Object.entries(formPermissions).map(([formId, canView]) => ({
-        formId,
-        canView
-      }))
-      
-      // Salvar todas as permissões em batch
       await axios.post(
         `${API_BASE_URL}/permissions/batch`,
-        {
-          userId: user.id,
-          apps: appAccess,
-          formPermissions: formPermsArray
-        },
+        { userId: user.id, apps: appAccess },
         { headers: { ...getAuthHeaders() } }
       )
       
@@ -123,8 +85,8 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-xl font-semibold text-gray-900">Permissões de {user.name}</h3>
-          <p className="text-sm text-gray-600 mt-1">Gerencie o acesso aos apps e formulários</p>
+          <h3 className="text-xl font-semibold text-japhub-text">Permissões de {user.name}</h3>
+          <p className="text-sm text-gray-600 mt-1">Gerencie o acesso aos aplicativos</p>
         </div>
         <div className="flex gap-2">
           <button
@@ -144,10 +106,10 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-6">
         {/* Acesso aos Apps */}
         <div className="bg-white border rounded-lg p-6">
-          <h4 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+          <h4 className="text-lg font-semibold text-japhub-text mb-4 flex items-center gap-2">
             <Shield className="w-5 h-5" />
             Acesso aos Aplicativos
           </h4>
@@ -161,7 +123,7 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
                 className="w-5 h-5 text-gray-800 rounded focus:ring-2 focus:ring-gray-500"
               />
               <div className="flex-1">
-                <p className="font-medium text-gray-900">Frontend Administrativo</p>
+                <p className="font-medium text-japhub-text">Frontend Administrativo</p>
                 <p className="text-sm text-gray-600">Gerenciar formulários, usuários e configurações</p>
               </div>
             </label>
@@ -174,7 +136,7 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
                 className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
               />
               <div className="flex-1">
-                <p className="font-medium text-gray-900">Dashboard</p>
+                <p className="font-medium text-japhub-text">Dashboard</p>
                 <p className="text-sm text-gray-600">Visualizar relatórios e aprovar submissões</p>
               </div>
             </label>
@@ -187,7 +149,7 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
                 className="w-5 h-5 text-green-600 rounded focus:ring-2 focus:ring-green-500"
               />
               <div className="flex-1">
-                <p className="font-medium text-gray-900">Submission App</p>
+                <p className="font-medium text-japhub-text">Submission App</p>
                 <p className="text-sm text-gray-600">Preencher e enviar formulários</p>
               </div>
             </label>
@@ -200,41 +162,10 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
                 className="w-5 h-5 text-rose-600 rounded focus:ring-2 focus:ring-rose-500"
               />
               <div className="flex-1">
-                <p className="font-medium text-gray-900">JAPFinance</p>
+                <p className="font-medium text-japhub-text">JAPFinance</p>
                 <p className="text-sm text-gray-600">Contas a pagar, compliance e dashboards financeiros</p>
               </div>
             </label>
-          </div>
-        </div>
-
-        {/* Acesso aos Formulários */}
-        <div className="bg-white border rounded-lg p-6">
-          <h4 className="text-lg font-semibold text-gray-900 mb-4">
-            Formulários Visíveis no Dashboard
-          </h4>
-          
-          <div className="space-y-2 max-h-96 overflow-y-auto">
-            {forms.length === 0 ? (
-              <p className="text-sm text-gray-500 text-center py-4">Nenhum formulário cadastrado</p>
-            ) : (
-              forms.map(form => (
-                <label
-                  key={form.id}
-                  className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded cursor-pointer"
-                >
-                  <input
-                    type="checkbox"
-                    checked={formPermissions[form.id] || false}
-                    onChange={(e) => setFormPermissions({
-                      ...formPermissions,
-                      [form.id]: e.target.checked
-                    })}
-                    className="w-4 h-4 text-gray-800 rounded focus:ring-2 focus:ring-gray-500"
-                  />
-                  <span className="text-sm text-gray-900">{form.title}</span>
-                </label>
-              ))
-            )}
           </div>
         </div>
       </div>

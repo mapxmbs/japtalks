@@ -2,64 +2,238 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Animações personalizadas para os filtros */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* Transições suaves para hover */
+.transition-smooth {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Efeito de foco melhorado — paleta JapHub (cinza escuro) */
+.focus-ring {
+  @apply focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2;
+}
+
+/* Gradientes personalizados */
+.gradient-blue {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.gradient-green {
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+}
+
+/* Sombras personalizadas */
+.shadow-soft {
+  box-shadow: 0 2px 15px -3px rgba(0, 0, 0, 0.07), 0 10px 20px -2px rgba(0, 0, 0, 0.04);
+}
+
+.shadow-hover {
+  box-shadow: 0 4px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
 @layer base {
   * {
     @apply border-gray-200;
   }
-
-  html {
-    scroll-behavior: smooth;
-  }
-
+  
   body {
+    @apply text-japhub-text font-sans;
     background-color: #F0EFEE;
-    color: #000000;
-    font-family: 'Inter', system-ui, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
-
-  ::selection {
-    background-color: #3E3F40;
-    color: #FFFFFF;
+  
+  html {
+    scroll-behavior: smooth;
   }
 }
 
 @layer components {
-  /* ========================================
-     LAYOUT UTILITIES (mantidos do original)
-     ======================================== */
-  .spacing-xs { gap: 0.5rem; }
-  .spacing-sm { gap: 1rem; }
-  .spacing-md { gap: 1.5rem; }
-  .spacing-lg { gap: 2rem; }
-  .spacing-xl { gap: 3rem; }
+  /* Sistema de espaçamento baseado em rem para consistência */
+  .spacing-xs { gap: 0.5rem; } /* 0.5rem = 8px */
+  .spacing-sm { gap: 1rem; }   /* 1rem = 16px */
+  .spacing-md { gap: 1.5rem; } /* 1.5rem = 24px */
+  .spacing-lg { gap: 2rem; }   /* 2rem = 32px */
+  .spacing-xl { gap: 3rem; }   /* 3rem = 48px */
 
+  /* Container principal centralizado com max-width */
   .main-container {
     @apply max-w-screen-2xl mx-auto;
     padding-left: 1.5rem;
     padding-right: 1.5rem;
   }
 
+  /* Barra de pesquisa: padding à esquerda evita lupa sobrepor texto (padrão em todos os módulos) */
+  .input-with-icon-left {
+    padding-left: 3.25rem !important;
+  }
+  .input-with-icon-right {
+    padding-right: 3rem;
+  }
+
+  /* Layout de página usando Flexbox */
   .page-layout {
     @apply flex flex-col min-h-screen;
   }
 
+  /* Header fixo com altura consistente */
   .page-header {
     @apply flex-shrink-0;
     height: 4rem;
   }
 
+  /* Conteúdo principal flexível */
   .page-content {
     @apply flex-1 flex flex-col;
   }
 
+  /* Sidebar com largura fixa */
   .sidebar {
     @apply flex-shrink-0;
     width: 16rem;
   }
 
+  /* Botões com sistema de espaçamento consistente — paleta JapHub */
+  .btn {
+    @apply inline-flex items-center justify-center rounded-xl text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+  }
+  
+  .btn-primary {
+    @apply text-white;
+    background-color: #202121;
+  }
+  .btn-primary:hover {
+    opacity: 0.9;
+  }
+  .btn-primary:active {
+    opacity: 0.85;
+  }
+  
+  .btn-secondary {
+    @apply bg-gray-200 text-japhub-text hover:bg-gray-300 active:bg-gray-400;
+  }
+  
+  .btn-outline {
+    @apply border border-gray-300 text-japhub-text hover:bg-gray-50 active:bg-gray-100;
+  }
+  
+  .btn-sm {
+    @apply text-xs;
+    height: 2rem;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+  
+  .btn-md {
+    @apply text-sm;
+    height: 2.5rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  
+  .btn-lg {
+    @apply text-base;
+    height: 3rem;
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+  
+  /* Inputs com espaçamento consistente — paleta JapHub */
+  .input {
+    @apply flex w-full rounded-xl border border-gray-200 bg-white text-sm placeholder:text-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50;
+    height: 2.5rem;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  
+  /* Cards com sistema de espaçamento baseado em rem */
+  .card {
+    @apply rounded-lg border bg-white text-japhub-text shadow-sm;
+  }
+  
+  .card-header {
+    @apply flex flex-col;
+    gap: 0.375rem;
+    padding: 1.5rem;
+  }
+  
+  .card-title {
+    @apply text-2xl font-semibold leading-none tracking-tight;
+  }
+  
+  .card-description {
+    @apply text-sm text-gray-500;
+  }
+  
+  .card-content {
+    padding: 1.5rem;
+    padding-top: 0;
+  }
+  
+  .card-footer {
+    @apply flex items-center;
+    padding: 1.5rem;
+    padding-top: 0;
+  }
+
+  /* Grid layouts responsivos com gap consistente */
+  .grid-responsive {
+    @apply grid grid-cols-1;
+    gap: 1.5rem;
+  }
+
+  .grid-responsive-md {
+    @apply md:grid-cols-2;
+  }
+
+  .grid-responsive-lg {
+    @apply lg:grid-cols-3;
+  }
+
+  .grid-responsive-xl {
+    @apply xl:grid-cols-4;
+  }
+
+  /* Flex layouts com gap consistente */
+  .flex-layout {
+    @apply flex;
+    gap: 1rem;
+  }
+
+  .flex-layout-sm {
+    gap: 0.5rem;
+  }
+
+  .flex-layout-md {
+    gap: 1.5rem;
+  }
+
+  .flex-layout-lg {
+    gap: 2rem;
+  }
+
+  /* Centralização de conteúdo */
   .center-content {
     @apply flex items-center justify-center;
   }
@@ -72,240 +246,215 @@
     @apply flex justify-center;
   }
 
-  .flex-layout {
-    @apply flex;
-    gap: 1rem;
-  }
-
-  .flex-layout-sm { gap: 0.5rem; }
-  .flex-layout-md { gap: 1.5rem; }
-  .flex-layout-lg { gap: 2rem; }
-
-  .grid-responsive {
-    @apply grid grid-cols-1;
-    gap: 1.5rem;
-  }
-
-  .grid-responsive-md { @apply md:grid-cols-2; }
-  .grid-responsive-lg { @apply lg:grid-cols-3; }
-  .grid-responsive-xl { @apply xl:grid-cols-4; }
-
-  /* ========================================
-     BUTTONS - Design System JapHub
-     ======================================== */
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none shadow-sm;
-  }
-
-  .btn-primary {
-    @apply btn bg-japhub-gray-dark text-white hover:bg-japhub-black hover:shadow-lg active:scale-95;
-  }
-
-  .btn-secondary {
-    @apply btn bg-japhub-gray-light text-japhub-gray-dark hover:bg-gray-200 hover:shadow-md active:scale-95;
-  }
-
-  .btn-outline {
-    @apply btn border-2 border-japhub-gray-medium bg-transparent text-japhub-gray-dark hover:bg-japhub-gray-light hover:border-japhub-gray-dark active:scale-95;
-  }
-
-  .btn-danger {
-    @apply btn bg-red-600 text-white hover:bg-red-700 hover:shadow-lg active:scale-95;
-  }
-
-  .btn-ghost {
-    @apply btn bg-transparent text-japhub-gray-dark hover:bg-japhub-gray-light active:scale-95 shadow-none;
-  }
-
-  .btn-sm {
-    @apply px-3 py-1.5 text-xs;
-  }
-
-  .btn-md {
-    @apply text-sm;
-    height: 2.5rem;
-    padding-left: 1rem;
-    padding-right: 1rem;
-  }
-
-  .btn-lg {
-    @apply px-6 py-3 text-base;
-  }
-
-  /* ========================================
-     INPUTS - Design System JapHub
-     ======================================== */
-  .input {
-    @apply flex h-11 w-full rounded-lg border-2 border-gray-200 bg-white px-4 py-2 text-sm text-japhub-black placeholder:text-japhub-gray-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-japhub-gray-light;
-  }
-
-  /* ========================================
-     CARDS - Design System JapHub
-     ======================================== */
-  .card {
-    @apply rounded-xl border border-gray-200 bg-white shadow-sm transition-all duration-200;
-  }
-
-  .card-header {
-    @apply flex flex-col;
-    gap: 0.375rem;
-    padding: 1.5rem;
-  }
-
-  .card-title {
-    @apply text-2xl font-semibold leading-none tracking-tight text-japhub-black;
-  }
-
-  .card-description {
-    @apply text-sm text-japhub-gray-medium;
-  }
-
-  .card-content {
-    padding: 1.5rem;
-    padding-top: 0;
-  }
-
-  .card-footer {
-    @apply flex items-center;
-    padding: 1.5rem;
-    padding-top: 0;
-  }
-
-  /* ========================================
-     FORMS - Design System JapHub
-     ======================================== */
-  .form-label {
-    @apply block text-sm font-semibold text-japhub-gray-dark mb-1.5;
-  }
-
-  .form-error {
-    @apply text-sm font-medium text-red-600 flex items-center gap-1;
-  }
-
-  .form-help {
-    @apply text-sm text-japhub-gray-medium;
-  }
-
-  /* ========================================
-     BADGES - Design System JapHub
-     ======================================== */
-  .badge {
-    @apply inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-semibold transition-colors;
-  }
-
-  .badge-primary {
-    @apply badge bg-japhub-gray-dark text-white;
-  }
-
-  .badge-success {
-    @apply badge bg-japhub-gray-light text-japhub-gray-dark border border-gray-200;
-  }
-
-  .badge-warning {
-    @apply badge bg-yellow-100 text-yellow-800 border border-yellow-200;
-  }
-
-  .badge-danger {
-    @apply badge bg-red-50 text-red-600 border border-red-200;
-  }
-
-  /* ========================================
-     TABLES - Design System JapHub
-     ======================================== */
-  .table {
-    @apply min-w-full divide-y divide-gray-200;
-  }
-
-  .table-header {
-    @apply bg-japhub-gray-light;
-  }
-
-  .table-header-cell {
-    @apply px-6 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider;
-  }
-
-  .table-body {
-    @apply bg-white divide-y divide-gray-200;
-  }
-
-  .table-row {
-    @apply hover:bg-japhub-gray-light transition-colors duration-150;
-  }
-
-  .table-cell {
-    @apply px-6 py-4 whitespace-nowrap text-sm text-japhub-black;
-  }
-
-  /* ========================================
-     ALERTS - Design System JapHub
-     ======================================== */
-  .alert {
-    @apply rounded-lg p-4 border-l-4;
-  }
-
-  .alert-success {
-    @apply alert bg-japhub-gray-light border-japhub-gray-dark text-japhub-black;
-  }
-
-  .alert-warning {
-    @apply alert bg-yellow-50 border-yellow-500 text-yellow-900;
-  }
-
-  .alert-danger {
-    @apply alert bg-red-50 border-red-600 text-red-900;
-  }
-
-  .alert-info {
-    @apply alert bg-japhub-gray-light border-japhub-gray-dark text-japhub-black;
-  }
-
-  /* ========================================
-     ANIMATIONS
-     ======================================== */
+  /* Animações para Toast e Notificações */
   @keyframes slide-in-right {
-    from { transform: translateX(100%); opacity: 0; }
-    to { transform: translateX(0); opacity: 1; }
+    from {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
   }
-
+  
   .animate-slide-in-right {
     animation: slide-in-right 0.3s ease-out;
   }
 
+  /* Slide up animation para elementos */
   @keyframes slide-up {
-    from { transform: translateY(20px); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
+    from {
+      transform: translateY(20px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
   }
 
   .animate-slide-up {
     animation: slide-up 0.5s ease-out forwards;
   }
+
+  /* Barra de rolagem da sidebar — discreta e alinhada ao tema escuro */
+  .sidebar-nav-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+  }
+  .sidebar-nav-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+  .sidebar-nav-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .sidebar-nav-scroll::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+  }
+  .sidebar-nav-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.35);
+  }
+  .sidebar-nav-scroll::-webkit-scrollbar-button {
+    display: none;
+    height: 0;
+    width: 0;
+  }
+
+  /* Barra de rolagem da área principal — mais clean */
+  .main-scroll-clean {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+  }
+  .main-scroll-clean::-webkit-scrollbar {
+    width: 6px;
+  }
+  .main-scroll-clean::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .main-scroll-clean::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.12);
+    border-radius: 3px;
+  }
+  .main-scroll-clean::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.2);
+  }
 }
 
-/* Animações personalizadas para filtros */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-10px); }
-  to { opacity: 1; transform: translateY(0); }
+/* ========================================
+   HIGH CONTRAST MODE - Paleta preto e branco (preferência da tela inicial JAPForm)
+   Aplicado em todo o sistema quando o usuário ativa na home.
+   ======================================== */
+.high-contrast,
+.high-contrast * {
+  color: inherit;
 }
-
-.animate-fadeIn {
-  animation: fadeIn 0.3s ease-out;
+.high-contrast {
+  --bg-base: #ffffff;
+  --text-base: #000000;
+  --border-base: #000000;
 }
-
-/* Transições suaves para hover */
-.transition-smooth {
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+.high-contrast body,
+.high-contrast #root,
+.high-contrast .min-h-screen {
+  background-color: #ffffff !important;
+  color: #000000 !important;
 }
-
-/* Focus ring */
-.focus-ring {
-  @apply focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2;
+.high-contrast [class*="sidebar"],
+.high-contrast aside,
+.high-contrast nav.bg-japhub-gray-dark,
+.high-contrast nav.bg-japhub-sidebar,
+.high-contrast .bg-japhub-gray-dark,
+.high-contrast .bg-japhub-sidebar,
+.high-contrast .bg-gray-900 {
+  background-color: #000000 !important;
+  border-color: #333333 !important;
 }
-
-/* Sombras personalizadas */
-.shadow-soft {
-  box-shadow: 0 2px 15px -3px rgba(0, 0, 0, 0.07), 0 10px 20px -2px rgba(0, 0, 0, 0.04);
+.high-contrast aside *,
+.high-contrast .bg-japhub-gray-dark *,
+.high-contrast .bg-japhub-sidebar *,
+.high-contrast [class*="sidebar"] *,
+.high-contrast .bg-gray-900 * {
+  color: #ffffff !important;
 }
-
-.shadow-hover {
-  box-shadow: 0 4px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+.high-contrast aside a:hover,
+.high-contrast [class*="sidebar"] a:hover {
+  background-color: #333333 !important;
+}
+.high-contrast .card,
+.high-contrast .btn,
+.high-contrast .input,
+.high-contrast [class*="rounded-xl"].bg-white,
+.high-contrast [class*="rounded-lg"].bg-white {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+  box-shadow: none !important;
+}
+.high-contrast .btn-primary,
+.high-contrast .btn-primary:hover,
+.high-contrast .bg-japhub-gray-dark.btn,
+.high-contrast .bg-japhub-sidebar.btn,
+.high-contrast .bg-gray-900.btn {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+.high-contrast .btn-outline,
+.high-contrast .btn-secondary,
+.high-contrast .btn-ghost {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+.high-contrast .btn-outline:hover,
+.high-contrast .btn-secondary:hover {
+  background-color: #f0f0f0 !important;
+}
+.high-contrast .text-japhub-text,
+.high-contrast .text-japhub-gray-medium,
+.high-contrast .text-japhub-text,
+.high-contrast .text-japhub-text,
+.high-contrast .text-gray-700,
+.high-contrast h1, .high-contrast h2, .high-contrast h3,
+.high-contrast p, .high-contrast span:not([class*="sidebar"] *):not(.bg-gray-900 *) {
+  color: #000000 !important;
+}
+.high-contrast .bg-black *,
+.high-contrast aside *,
+.high-contrast .bg-gray-900 * {
+  color: #ffffff !important;
+}
+.high-contrast .badge,
+.high-contrast .badge-success,
+.high-contrast .badge-danger,
+.high-contrast .badge-warning,
+.high-contrast .badge-info,
+.high-contrast .alert,
+.high-contrast .alert-success,
+.high-contrast .alert-danger,
+.high-contrast .alert-warning {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+.high-contrast footer {
+  background-color: #000000 !important;
+  border-color: #333333 !important;
+  color: #ffffff !important;
+}
+.high-contrast footer * {
+  color: #ffffff !important;
+}
+.high-contrast footer img {
+  filter: brightness(0) invert(1);
+}
+.high-contrast a {
+  color: #000000 !important;
+  text-decoration: underline;
+  font-weight: 700;
+}
+.high-contrast aside a,
+.high-contrast .bg-black a,
+.high-contrast .bg-gray-900 a {
+  color: #ffffff !important;
+}
+.high-contrast img:not(aside img):not(footer img) {
+  filter: grayscale(1) contrast(1.2);
+}
+.high-contrast .shadow-sm,
+.high-contrast .shadow-md,
+.high-contrast .shadow-lg,
+.high-contrast [class*="shadow"] {
+  box-shadow: none !important;
+}
+.high-contrast [class*="gradient"] {
+  background-image: none !important;
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+.high-contrast *:focus-visible {
+  outline: 4px solid #000000 !important;
+  outline-offset: 2px !important;
 }

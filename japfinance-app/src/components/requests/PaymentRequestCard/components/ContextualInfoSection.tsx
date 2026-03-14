@@ -30,7 +30,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
       <div className="mt-3 pt-3 border-t border-neutral-200 bg-neutral-50 rounded-lg p-3 space-y-2">
         <div className="flex items-center gap-2 mb-2">
           <ShieldCheck className="h-4 w-4 text-info-600" />
-          <span className="text-xs font-semibold text-japhub-black uppercase tracking-wide">
+          <span className="text-xs font-semibold text-japhub-text uppercase tracking-wide">
             Informações para Compliance
           </span>
         </div>
@@ -41,28 +41,28 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
             {request.supplierName && (
               <div>
                 <span className="text-neutral-500">Fornecedor: </span>
-                <span className="font-medium text-japhub-black">{request.supplierName}</span>
+                <span className="font-medium text-japhub-text">{request.supplierName}</span>
               </div>
             )}
             
             {request.supplierCnpj && (
               <div>
                 <span className="text-neutral-500">CNPJ: </span>
-                <span className="font-medium text-japhub-black">{request.supplierCnpj}</span>
+                <span className="font-medium text-japhub-text">{request.supplierCnpj}</span>
               </div>
             )}
             
             {request.documentNumber && (
               <div>
                 <span className="text-neutral-500">Documento: </span>
-                <span className="font-medium text-japhub-black">{request.documentNumber}</span>
+                <span className="font-medium text-japhub-text">{request.documentNumber}</span>
               </div>
             )}
             
             {(request.expenseType || request.itemCategory) && (
               <div>
                 <span className="text-neutral-500">Tipo de Despesa: </span>
-                <span className="font-medium text-japhub-black">
+                <span className="font-medium text-japhub-text">
                   {request.expenseType || request.itemCategory || '—'}
                 </span>
               </div>
@@ -71,7 +71,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
             {request.paymentMethod && (
               <div>
                 <span className="text-neutral-500">Método de Pagamento: </span>
-                <span className="font-medium text-japhub-black">
+                <span className="font-medium text-japhub-text">
                   {request.paymentMethod === 'PIX' ? 'PIX' :
                    request.paymentMethod === 'BOLETO' ? 'BOLETO' :
                    request.paymentMethod === 'TED' ? 'TED' :
@@ -90,14 +90,14 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
             {request.bankName && (
               <div>
                 <span className="text-neutral-500">Banco: </span>
-                <span className="font-medium text-japhub-black">{request.bankName}</span>
+                <span className="font-medium text-japhub-text">{request.bankName}</span>
               </div>
             )}
             
             {(request.agency || request.account) && (
               <div>
                 <span className="text-neutral-500">Agência/Conta: </span>
-                <span className="font-medium text-japhub-black">
+                <span className="font-medium text-japhub-text">
                   {request.agency && request.account ? `${request.agency} / ${request.account}` :
                    request.agency || request.account || '—'}
                 </span>
@@ -107,14 +107,14 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
             {request.pixKey && (
               <div>
                 <span className="text-neutral-500">Chave PIX: </span>
-                <span className="font-medium text-japhub-black">{request.pixKey}</span>
+                <span className="font-medium text-japhub-text">{request.pixKey}</span>
               </div>
             )}
             
             {attachmentsCount > 0 && (
               <div>
                 <span className="text-neutral-500">Anexos: </span>
-                <span className="font-medium text-japhub-black">{attachmentsCount} arquivo(s)</span>
+                <span className="font-medium text-japhub-text">{attachmentsCount} arquivo(s)</span>
               </div>
             )}
             
@@ -198,7 +198,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
         {request.complianceNotes && (
           <div className="mt-2 pt-2 border-t border-neutral-200">
             <div className="text-xs text-neutral-600 mb-1 font-medium">Notas:</div>
-            <p className="text-xs text-japhub-black">{request.complianceNotes}</p>
+            <p className="text-xs text-japhub-text">{request.complianceNotes}</p>
           </div>
         )}
         
@@ -206,7 +206,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
         {lastCompliance?.notes && lastCompliance.notes !== request.complianceNotes && (
           <div className="mt-2 pt-2 border-t border-neutral-200">
             <div className="text-xs text-neutral-600 mb-1 font-medium">Observações da Revisão:</div>
-            <p className="text-xs text-japhub-black">{lastCompliance.notes}</p>
+            <p className="text-xs text-japhub-text">{lastCompliance.notes}</p>
           </div>
         )}
       </div>
@@ -225,7 +225,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
       <div className="mt-3 pt-3 border-t border-neutral-200 bg-info-50 rounded-lg p-3 space-y-2">
         <div className="flex items-center gap-2 mb-2">
           <CreditCard className="h-4 w-4 text-info-600" />
-          <span className="text-xs font-semibold text-japhub-black uppercase tracking-wide">
+          <span className="text-xs font-semibold text-japhub-text uppercase tracking-wide">
             Informações para Programação
           </span>
         </div>
@@ -234,7 +234,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
           {request.dueDate && (
             <div>
               <span className="text-neutral-500">{getDueDateLabel(request.paymentMethod || null)}: </span>
-              <span className="font-medium text-japhub-black">
+              <span className="font-medium text-japhub-text">
                 {formatDateLocal(request.dueDate)}
               </span>
             </div>
@@ -243,7 +243,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
           {request.paymentMethod && (
             <div>
               <span className="text-neutral-500">Método: </span>
-              <span className="font-medium text-japhub-black">
+              <span className="font-medium text-japhub-text">
                 {request.paymentMethod}
               </span>
             </div>
@@ -252,7 +252,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
           {hasInstallments && (
             <div>
               <span className="text-neutral-500">Parcelas: </span>
-              <span className="font-medium text-japhub-black">
+              <span className="font-medium text-japhub-text">
                 {unpaidInstallments.length} pendente(s) de {request.installments!.length} total
               </span>
             </div>
@@ -261,7 +261,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
           {nextSchedule && (
             <div>
               <span className="text-neutral-500">Programado: </span>
-              <span className="font-medium text-japhub-black">
+              <span className="font-medium text-japhub-text">
                 {formatDateLocal(nextSchedule.scheduledDate)}
               </span>
             </div>
@@ -275,25 +275,25 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
               {request.bankName && (
                 <div>
                   <span className="text-neutral-500">Banco: </span>
-                  <span className="font-medium text-japhub-black">{request.bankName}</span>
+                  <span className="font-medium text-japhub-text">{request.bankName}</span>
                 </div>
               )}
               {request.agency && (
                 <div>
                   <span className="text-neutral-500">Agência: </span>
-                  <span className="font-medium text-japhub-black">{request.agency}</span>
+                  <span className="font-medium text-japhub-text">{request.agency}</span>
                 </div>
               )}
               {request.account && (
                 <div>
                   <span className="text-neutral-500">Conta: </span>
-                  <span className="font-medium text-japhub-black">{request.account}</span>
+                  <span className="font-medium text-japhub-text">{request.account}</span>
                 </div>
               )}
               {request.pixKey && (
                 <div>
                   <span className="text-neutral-500">Chave PIX: </span>
-                  <span className="font-medium text-japhub-black truncate">{request.pixKey}</span>
+                  <span className="font-medium text-japhub-text truncate">{request.pixKey}</span>
                 </div>
               )}
             </div>
@@ -356,7 +356,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
       <div className="mt-3 pt-3 border-t border-neutral-200 bg-warning-50 rounded-lg p-3 space-y-3">
         <div className="flex items-center gap-2 mb-2">
           <Clock className="h-4 w-4 text-warning-600" />
-          <span className="text-xs font-semibold text-japhub-black uppercase tracking-wide">
+          <span className="text-xs font-semibold text-japhub-text uppercase tracking-wide">
             Informações para Pagamento
           </span>
         </div>
@@ -366,7 +366,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
           {scheduledDate && (
             <div>
               <span className="text-neutral-500">Data programada: </span>
-              <span className="font-medium text-japhub-black">
+              <span className="font-medium text-japhub-text">
                 {formatDateLocal(scheduledDate)}
               </span>
             </div>
@@ -375,7 +375,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
           {paymentMethod && (
             <div>
               <span className="text-neutral-500">Método: </span>
-              <span className="font-medium text-japhub-black">
+              <span className="font-medium text-japhub-text">
                 {paymentMethod}
               </span>
             </div>
@@ -383,7 +383,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
           
           <div>
             <span className="text-neutral-500">Valor a pagar: </span>
-            <span className="font-medium text-japhub-black text-warning-700 font-semibold">
+            <span className="font-medium text-japhub-text text-warning-700 font-semibold">
               {formatCurrencyBRL(amountToPay)}
             </span>
           </div>
@@ -391,7 +391,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
           {hasInstallments && installmentToPay && (
             <div>
               <span className="text-neutral-500">Parcela: </span>
-              <span className="font-medium text-japhub-black">
+              <span className="font-medium text-japhub-text">
                 {installmentToPay.isDownPayment ? 'Entrada' : `${installmentToPay.installmentNumber}ª`}
                 {installmentToPay.dueDate && isScheduledDateDifferent && (
                   <span className="text-neutral-400 ml-1">
@@ -405,7 +405,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
           {hasInstallments && (
             <div>
               <span className="text-neutral-500">Parcelas pendentes: </span>
-              <span className="font-medium text-japhub-black">
+              <span className="font-medium text-japhub-text">
                 {unpaidInstallments.length} de {request.installments!.length}
               </span>
             </div>
@@ -420,13 +420,13 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
               {request.supplierName && (
                 <div>
                   <span className="text-neutral-500">Nome: </span>
-                  <span className="font-medium text-japhub-black">{request.supplierName}</span>
+                  <span className="font-medium text-japhub-text">{request.supplierName}</span>
                 </div>
               )}
               {request.supplierCnpj && (
                 <div>
                   <span className="text-neutral-500">CNPJ: </span>
-                  <span className="font-medium text-japhub-black">{request.supplierCnpj}</span>
+                  <span className="font-medium text-japhub-text">{request.supplierCnpj}</span>
                 </div>
               )}
             </div>
@@ -441,31 +441,31 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
               {request.bankName && (
                 <div>
                   <span className="text-neutral-500">Banco: </span>
-                  <span className="font-medium text-japhub-black">{request.bankName}</span>
+                  <span className="font-medium text-japhub-text">{request.bankName}</span>
                 </div>
               )}
               {request.agency && (
                 <div>
                   <span className="text-neutral-500">Agência: </span>
-                  <span className="font-medium text-japhub-black">{request.agency}</span>
+                  <span className="font-medium text-japhub-text">{request.agency}</span>
                 </div>
               )}
               {request.account && (
                 <div>
                   <span className="text-neutral-500">Conta: </span>
-                  <span className="font-medium text-japhub-black">{request.account}</span>
+                  <span className="font-medium text-japhub-text">{request.account}</span>
                 </div>
               )}
               {request.pixKey && (
                 <div>
                   <span className="text-neutral-500">Chave PIX: </span>
-                  <span className="font-medium text-japhub-black break-all">{request.pixKey}</span>
+                  <span className="font-medium text-japhub-text break-all">{request.pixKey}</span>
                 </div>
               )}
               {request.beneficiaryName && (
                 <div>
                   <span className="text-neutral-500">Beneficiário: </span>
-                  <span className="font-medium text-japhub-black">{request.beneficiaryName}</span>
+                  <span className="font-medium text-japhub-text">{request.beneficiaryName}</span>
                 </div>
               )}
             </div>
@@ -512,7 +512,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
       <div className="mt-3 pt-3 border-t border-neutral-200 bg-success-50 rounded-lg p-3 space-y-2">
         <div className="flex items-center gap-2 mb-2">
           <CheckCircle2 className="h-4 w-4 text-success-600" />
-          <span className="text-xs font-semibold text-japhub-black uppercase tracking-wide">
+          <span className="text-xs font-semibold text-japhub-text uppercase tracking-wide">
             Informações de Pagamento
           </span>
         </div>
@@ -521,7 +521,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
           {paidSchedule?.executedDate && (
             <div>
               <span className="text-neutral-500">Data de pagamento: </span>
-              <span className="font-medium text-japhub-black">
+              <span className="font-medium text-japhub-text">
                 {formatDateLocal(paidSchedule.executedDate)}
               </span>
             </div>
@@ -537,7 +537,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
           {hasInstallments && (
             <div>
               <span className="text-neutral-500">Parcelas pagas: </span>
-              <span className="font-medium text-japhub-black">
+              <span className="font-medium text-japhub-text">
                 {paidInstallments.length} de {request.installments!.length}
               </span>
             </div>
@@ -545,7 +545,7 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
           
           <div>
             <span className="text-neutral-500">Comprovantes: </span>
-            <span className="font-medium text-japhub-black">
+            <span className="font-medium text-japhub-text">
               {receiptsCount} arquivo(s)
             </span>
           </div>

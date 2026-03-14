@@ -5,9 +5,12 @@ import { Toaster } from 'react-hot-toast'
 import App from './App.tsx'
 import './styles/simple.css'
 
+// Detecta o basename pelo pathname real do navegador (mais confiável que import.meta.env.BASE_URL via proxy)
+const basename = window.location.pathname.startsWith('/dashboard') ? '/dashboard' : ''
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   // StrictMode desabilitado temporariamente para evitar dupla execução em desenvolvimento
-  <BrowserRouter>
+  <BrowserRouter basename={basename}>
     <App />
     <Toaster
       position="top-right"

@@ -1,11 +1,11 @@
 import { APP_CONFIG } from '@japhub/shared';
 
 const buildApiBaseURL = (): string => {
-  // Usar sempre a base consolidada do shared (já com fallback seguro em prod)
-  const normalized = APP_CONFIG.API_BASE_URL.replace(/\/$/, '');
-  if (normalized.endsWith('/api')) {
-    return normalized;
+  if (typeof window !== 'undefined' && (window.location.port === '3000' || window.location.port === '3002')) {
+    return '/api';
   }
+  const normalized = APP_CONFIG.API_BASE_URL.replace(/\/$/, '');
+  if (normalized.endsWith('/api')) return normalized;
   return `${normalized}/api`;
 };
 
