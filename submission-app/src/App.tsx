@@ -43,10 +43,6 @@ function AppContent() {
     <>
       <Routes>
         <Route path="/" element={<Home />} />
-<<<<<<< HEAD
-        <Route path="/login" element={<Login />} />
-=======
->>>>>>> origin/alteracoes-mai
         <Route path="/form/:id" element={<FormFill />} />
         <Route path="/success" element={<Success />} />
         <Route path="/history" element={<SubmissionHistory />} />

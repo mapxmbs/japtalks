@@ -80,16 +80,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           console.log('🔑 [AuthContext] authParam raw:', authParam);
           console.log('🔑 [AuthContext] authParam decoded:', decodeURIComponent(authParam));
           
-<<<<<<< HEAD
-          // Decodificar parâmetros de autenticação
-          // urlParams.get('auth') já decodifica o primeiro nível de URL encoding
-          const authData = new URLSearchParams(authParam)
-          console.log('🔑 [AuthContext] authData entries:', Array.from(authData.entries()));
-          
-          const urlToken = authData.get('token')
-          const urlUser = authData.get('user')
-          const urlRefreshToken = authData.get('refreshToken')
-=======
           let urlToken: string | null = null
           let urlUser: string | null = null
           let urlRefreshToken: string | null = null
@@ -118,7 +108,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             urlUser = authData.get('user')
             urlRefreshToken = authData.get('refreshToken')
           }
->>>>>>> origin/alteracoes-mai
           
           console.log('🔑 [AuthContext] Dados decodificados:', {
             hasToken: !!urlToken,

@@ -4,16 +4,10 @@ import path from 'path'
 import fs from 'fs'
 
 // https://vitejs.dev/config/
-<<<<<<< HEAD
 export default defineConfig(({ command }) => ({
   // base /submission/ apenas em build (produção com reverse proxy)
   // Em dev cada app roda na sua própria porta sem path prefix
   base: command === 'build' ? '/submission/' : '/',
-  plugins: [
-    react(),
-=======
-export default defineConfig({
-  base: '/submission/',
   plugins: [
     react(),
     // Servir ícones da pasta public em /submission/icons/ para que funcionem quando a URL está em /submission/
@@ -32,7 +26,6 @@ export default defineConfig({
         })
       },
     },
->>>>>>> origin/alteracoes-mai
     // No build: copiar public/icons para dist/submission/icons para /submission/icons/ funcionar em produção
     {
       name: 'copy-icons-under-base',

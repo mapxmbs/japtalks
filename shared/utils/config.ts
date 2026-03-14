@@ -167,14 +167,9 @@ export const redirectTo = {
   },
 
   /**
-<<<<<<< HEAD
-   * Redireciona para login preservando a URL de retorno
-   * @param returnUrl - URL para redirecionar após o login
-=======
    * Redireciona para login preservando a URL de destino.
    * Após o login, o auth-app redirecionará de volta para `returnUrl`.
    * @param returnUrl - URL completa para retornar após login
->>>>>>> origin/alteracoes-mai
    */
   loginWithRedirect: (returnUrl: string): void => {
     const url = new URL(`${APP_CONFIG.AUTH_URL}/login`);

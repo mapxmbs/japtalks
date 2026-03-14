@@ -19,9 +19,6 @@ import { AppsJapfinance } from './pages/AppsJapfinance';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { ErrorBoundary } from '@japhub/shared';
 import { Toaster } from 'react-hot-toast';
-<<<<<<< HEAD
-import { ModernLoading } from './components/ui/ModernLoading';
-=======
 import { TransitionOverlay } from './components/layout/TransitionOverlay';
 
 const TRANSITION_MIN_MS = 500;
@@ -40,7 +37,7 @@ const ROUTE_HEADER_TITLES: Record<string, { title: string; subtitle?: string }> 
   '/apps/japfinance': { title: 'JAPFinance', subtitle: 'Administração do Sistema' },
 };
 
-/** Padrão global: header rola com o conteúdo em todas as telas; só o footer é estático. (Exceção: tela inicial e login não usam este layout.) */
+/** Padrão global: header rola com o conteúdo em todas as telas; só o footer é estático. */
 interface LayoutWithStaticFooterProps {
   sidebarOpen: boolean;
   setSidebarOpen: (v: boolean) => void;
@@ -97,7 +94,6 @@ function useHighContrastSync() {
     }
   }, []);
 }
->>>>>>> origin/alteracoes-mai
 
 // Componente interno que usa o contexto (evita useErrorToast do shared = uma única cópia de React)
 const AppContent: React.FC = () => {
@@ -105,11 +101,8 @@ const AppContent: React.FC = () => {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-<<<<<<< HEAD
-=======
   const [showTransition, setShowTransition] = useState(false);
   const prevKeyRef = useRef<string | null>(null);
->>>>>>> origin/alteracoes-mai
 
   useEffect(() => {
     // Carregamento inicial curto; tela padrão (cubinho + "Carregando") já é exibida
@@ -143,36 +136,10 @@ const AppContent: React.FC = () => {
               path="/*"
               element={
                 <ProtectedRoute>
-<<<<<<< HEAD
-                  {/* Layout principal com sidebar */}
-                  <div className="flex h-screen">
-                    <Sidebar isOpen={sidebarOpen} onToggle={setSidebarOpen} />
-                    <div className="flex-1 flex flex-col min-w-0">
-                      <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
-                      {/* Container principal centralizado com max-width */}
-                      <main className="flex-1 overflow-auto">
-                        <div className="main-container py-1.5rem">
-                          <Routes>
-                            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                            <Route path="/dashboard" element={<Dashboard />} />
-                            <Route path="/users" element={<Users />} />
-                            <Route path="/permissions" element={<Permissions />} />
-                            <Route path="/settings" element={<Settings />} />
-                            <Route path="/finance-governance" element={<FinanceGovernance />} />
-                            <Route path="/departments" element={<Departments />} />
-                            <Route path="/cost-centers" element={<CostCenters />} />
-                            <Route path="/expense-units" element={<ExpenseUnits />} />
-                          </Routes>
-                        </div>
-                      </main>
-                    </div>
-                  </div>
-=======
                   <LayoutWithStaticFooter
                     sidebarOpen={sidebarOpen}
                     setSidebarOpen={setSidebarOpen}
                   />
->>>>>>> origin/alteracoes-mai
                 </ProtectedRoute>
               }
             />

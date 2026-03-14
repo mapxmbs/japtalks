@@ -55,12 +55,6 @@ export const useAuthGuard = (): AuthGuardState => {
 
         if (authParam) {
           console.log('🔐 [useAuthGuard] Processando authParam da URL');
-<<<<<<< HEAD
-          const authData = new URLSearchParams(authParam);
-          const urlToken = authData.get('token');
-          const urlUser = authData.get('user');
-          const urlRefreshToken = authData.get('refreshToken');
-=======
           let urlToken: string | null = null;
           let urlUser: string | null = null;
           let urlRefreshToken: string | null = null;
@@ -88,7 +82,6 @@ export const useAuthGuard = (): AuthGuardState => {
             urlUser = authData.get('user');
             urlRefreshToken = authData.get('refreshToken');
           }
->>>>>>> origin/alteracoes-mai
 
           if (urlToken && urlUser) {
             console.log('🔐 [useAuthGuard] Salvando credenciais do URL');

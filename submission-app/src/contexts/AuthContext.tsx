@@ -77,26 +77,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           let urlUser: string | null = null
           let urlRefreshToken: string | null = null
 
-<<<<<<< HEAD
-          // Auth-app envia payload como URLSearchParams: token=xxx&user=yyy&refreshToken=zzz
-          // urlParams.get('auth') já decodifica o primeiro nível de URL encoding,
-          // então authParam é uma string URLSearchParams válida.
-          try {
-            const authData = new URLSearchParams(authParam)
-            urlToken = authData.get('token')
-            urlUser = authData.get('user')
-            urlRefreshToken = authData.get('refreshToken')
-          } catch (_) {
-            // Fallback: tentar decodificar mais um nível caso tenha sido double-encoded
-            try {
-              const authData = new URLSearchParams(decodeURIComponent(authParam))
-              urlToken = authData.get('token')
-              urlUser = authData.get('user')
-              urlRefreshToken = authData.get('refreshToken')
-            } catch (__) {
-              // ignore
-            }
-=======
           // Auth-app envia payload como base64(JSON); submission-app pode receber também query string
           try {
             const decoded = decodeURIComponent(authParam)
@@ -119,7 +99,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             urlToken = authData.get('token')
             urlUser = authData.get('user')
             urlRefreshToken = authData.get('refreshToken')
->>>>>>> origin/alteracoes-mai
           }
 
           if (urlToken && urlUser) {

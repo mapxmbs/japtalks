@@ -443,16 +443,8 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
           <div className="flex items-end">
             <div className="w-full p-3 bg-gray-50 rounded-lg">
               <p className="text-xs text-gray-600 mb-1">Total Geral</p>
-<<<<<<< HEAD:japfleet/src/components/vehicles/MaintenanceForm.tsx
               <p className="text-lg font-bold text-gray-900" data-testid="maintenance-total-geral">
                 {totalGeralDisplay}
-=======
-              <p className="text-lg font-bold text-japhub-text">
-                {calculateTotalCost().toLocaleString('pt-BR', {
-                  style: 'currency',
-                  currency: 'BRL',
-                })}
->>>>>>> origin/alteracoes-mai:vehicle-app/src/components/vehicles/MaintenanceForm.tsx
               </p>
             </div>
           </div>
