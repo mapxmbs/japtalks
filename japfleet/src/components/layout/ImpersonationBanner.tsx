@@ -81,7 +81,8 @@ export function startImpersonation(
   localStorage.setItem('japhub_user', JSON.stringify(targetUser));
 
   clearPermissionCache();
-  window.location.reload();
+  // Redirecionar para página inicial (como se o usuário tivesse acabado de entrar)
+  window.location.href = '/japfleet';
 }
 
 /** Encerra impersonation: restaura token original */
