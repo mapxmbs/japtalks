@@ -1,24 +1,36 @@
 import React, { useMemo, useEffect, useRef, useState, useCallback } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import Map, { Marker, Popup, Source, Layer } from 'react-map-gl/mapbox';
+import type { MapRef } from 'react-map-gl/mapbox';
+import type { LineLayer } from 'react-map-gl/mapbox';
 import { Vehicle } from '@/types/vehicle';
 import { LocationItem } from './MapVehicleCard';
-import { Truck, Maximize2, Minimize2 } from 'lucide-react';
+import { Truck, Maximize2, Minimize2, Navigation } from 'lucide-react';
 
-// Fix default marker icons (common bundler issue with Leaflet)
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-});
+const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN as string;
 
-/** Limites da América do Sul: impede zoom out e pan fora da região (Brasil/continente) */
+/** Limites da América do Sul: impede pan fora da região (Brasil/continente) */
 const SOUTH_AMERICA_BOUNDS: [[number, number], [number, number]] = [
-  [-55, -82], // SW
-  [12, -35],  // NE
+  [-82, -55], // [swLng, swLat]
+  [-35, 12],  // [neLng, neLat]
 ];
+
+const trafficLayerStyle: LineLayer = {
+  id: 'traffic-layer',
+  type: 'line',
+  'source-layer': 'traffic',
+  paint: {
+    'line-color': [
+      'match',
+      ['get', 'congestion'],
+      'low', '#16a34a',
+      'moderate', '#eab308',
+      'heavy', '#ef4444',
+      'severe', '#7f1d1d',
+      '#6b7280',
+    ],
+    'line-width': 2,
+  },
+};
 
 interface MapViewProps {
   vehicles: Vehicle[];
@@ -27,74 +39,25 @@ interface MapViewProps {
   onSelectVehicle: (id: string | null) => void;
 }
 
-const createVehicleIcon = (status: Vehicle['status'], isSelected: boolean) => {
-  const color =
-    status === 'active'
-      ? isSelected ? '#16a34a' : '#374151'
-      : status === 'maintenance'
-      ? '#eab308'
-      : '#9ca3af';
-
-  const size = isSelected ? 36 : 28;
-
-  return L.divIcon({
-    html: `<div style="
-      width:${size}px;height:${size}px;
-      background:${color};
-      border:2px solid white;
-      border-radius:50%;
-      display:flex;align-items:center;justify-content:center;
-      box-shadow:0 2px 6px rgba(0,0,0,0.3);
-      ${isSelected ? 'animation:pulse 1.5s infinite;' : ''}
-    ">
-      <svg xmlns="http://www.w3.org/2000/svg" width="${isSelected ? 18 : 14}" height="${isSelected ? 18 : 14}" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
-        <path d="M15 18H9"/>
-        <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
-        <circle cx="17" cy="18" r="2"/>
-        <circle cx="7" cy="18" r="2"/>
-      </svg>
-    </div>`,
-    className: '',
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-    popupAnchor: [0, -size / 2],
-  });
-};
-
-/** Component that flies to a selected vehicle */
-const FlyToSelected: React.FC<{
-  selectedVehicleId: string | null;
-  locations: Map<string, LocationItem>;
-}> = ({ selectedVehicleId, locations }) => {
-  const map = useMap();
-  const prevSelected = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (selectedVehicleId && selectedVehicleId !== prevSelected.current) {
-      const loc = locations.get(selectedVehicleId);
-      if (loc) {
-        map.flyTo([Number(loc.lat), Number(loc.lng)], 14, { duration: 1 });
-      }
-    }
-    prevSelected.current = selectedVehicleId;
-  }, [selectedVehicleId, locations, map]);
-
-  return null;
-};
-
-/** Revalidates map size when fullscreen changes (Leaflet needs this to redraw) */
-const MapFullscreenResize: React.FC = () => {
-  const map = useMap();
-  useEffect(() => {
-    const handler = () => {
-      map.invalidateSize();
-    };
-    document.addEventListener('fullscreenchange', handler);
-    return () => document.removeEventListener('fullscreenchange', handler);
-  }, [map]);
-  return null;
-};
+const TruckIcon: React.FC<{ size: number }> = ({ size }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="white"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+    <path d="M15 18H9" />
+    <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+    <circle cx="17" cy="18" r="2" />
+    <circle cx="7" cy="18" r="2" />
+  </svg>
+);
 
 export const MapView: React.FC<MapViewProps> = ({
   vehicles,
@@ -103,7 +66,11 @@ export const MapView: React.FC<MapViewProps> = ({
   onSelectVehicle,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MapRef>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showTraffic, setShowTraffic] = useState(false);
+  const [popupVehicleId, setPopupVehicleId] = useState<string | null>(null);
+  const prevSelected = useRef<string | null>(null);
 
   const toggleFullscreen = useCallback(() => {
     if (!containerRef.current) return;
@@ -115,10 +82,29 @@ export const MapView: React.FC<MapViewProps> = ({
   }, []);
 
   useEffect(() => {
-    const handler = () => setIsFullscreen(!!document.fullscreenElement);
+    const handler = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+      // Mapbox needs resize after fullscreen change
+      setTimeout(() => mapRef.current?.resize(), 100);
+    };
     document.addEventListener('fullscreenchange', handler);
     return () => document.removeEventListener('fullscreenchange', handler);
   }, []);
+
+  // FlyTo selected vehicle
+  useEffect(() => {
+    if (selectedVehicleId && selectedVehicleId !== prevSelected.current) {
+      const loc = locations.get(selectedVehicleId);
+      if (loc && mapRef.current) {
+        mapRef.current.flyTo({
+          center: [Number(loc.lng), Number(loc.lat)],
+          zoom: 14,
+          duration: 1000,
+        });
+      }
+    }
+    prevSelected.current = selectedVehicleId;
+  }, [selectedVehicleId, locations]);
 
   const vehiclesWithLocation = useMemo(
     () => vehicles.filter((v) => locations.has(v.id)),
@@ -133,13 +119,17 @@ export const MapView: React.FC<MapViewProps> = ({
   }, [vehicles]);
 
   // Center on Brazil by default, or on the first vehicle with location
-  const center = useMemo<[number, number]>(() => {
+  const initialView = useMemo(() => {
     if (vehiclesWithLocation.length > 0) {
       const first = locations.get(vehiclesWithLocation[0].id);
-      if (first) return [Number(first.lat), Number(first.lng)];
+      if (first) return { longitude: Number(first.lng), latitude: Number(first.lat) };
     }
-    return [-15.78, -47.93]; // Brasília
+    return { longitude: -47.93, latitude: -15.78 }; // Brasília
   }, [vehiclesWithLocation, locations]);
+
+  // Get popup vehicle data
+  const popupVehicle = popupVehicleId ? vehicles.find((v) => v.id === popupVehicleId) : null;
+  const popupLoc = popupVehicleId ? locations.get(popupVehicleId) : null;
 
   return (
     <div ref={containerRef} className="flex-1 relative overflow-hidden">
@@ -155,87 +145,129 @@ export const MapView: React.FC<MapViewProps> = ({
           </div>
         </div>
       ) : (
-        <MapContainer
-          center={center}
-          zoom={vehiclesWithLocation.length > 1 ? 5 : 12}
+        <Map
+          ref={mapRef}
+          mapboxAccessToken={MAPBOX_TOKEN}
+          initialViewState={{
+            longitude: initialView.longitude,
+            latitude: initialView.latitude,
+            zoom: vehiclesWithLocation.length > 1 ? 5 : 12,
+          }}
+          style={{ width: '100%', height: '100%', minHeight: '100%' }}
+          mapStyle="mapbox://styles/mapbox/streets-v12"
           minZoom={3}
           maxBounds={SOUTH_AMERICA_BOUNDS}
-          maxBoundsViscosity={1}
-          className="w-full h-full"
-          style={{ minHeight: '100%' }}
-          zoomControl={true}
+          onClick={() => setPopupVehicleId(null)}
         >
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-
-          <FlyToSelected selectedVehicleId={selectedVehicleId} locations={locations} />
-          <MapFullscreenResize />
+          {/* Traffic layer */}
+          {showTraffic && (
+            <Source id="mapbox-traffic" type="vector" url="mapbox://mapbox.mapbox-traffic-v1">
+              <Layer {...trafficLayerStyle} />
+            </Source>
+          )}
 
           {vehiclesWithLocation.map((vehicle) => {
             const loc = locations.get(vehicle.id)!;
             const isSelected = vehicle.id === selectedVehicleId;
-            const icon = createVehicleIcon(vehicle.status, isSelected);
+            const color =
+              vehicle.status === 'active'
+                ? isSelected ? '#16a34a' : '#374151'
+                : vehicle.status === 'maintenance'
+                ? '#eab308'
+                : '#9ca3af';
+            const size = isSelected ? 36 : 28;
 
             return (
               <Marker
                 key={vehicle.id}
-                position={[Number(loc.lat), Number(loc.lng)]}
-                icon={icon}
-                eventHandlers={{
-                  click: () => onSelectVehicle(isSelected ? null : vehicle.id),
-                }}
+                longitude={Number(loc.lng)}
+                latitude={Number(loc.lat)}
+                anchor="center"
               >
-                <Popup>
-                  <div className="min-w-[200px]">
-                    <div className="flex justify-between items-start mb-2">
-                      <h3 className="font-bold text-sm text-gray-900">{vehicle.plate}</h3>
-                      <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
-                          vehicle.status === 'active'
-                            ? 'bg-green-100 text-green-700'
-                            : vehicle.status === 'maintenance'
-                            ? 'bg-red-100 text-red-700'
-                            : 'bg-yellow-100 text-yellow-700'
-                        }`}
-                      >
-                        {vehicle.status === 'active'
-                          ? 'Ativo'
-                          : vehicle.status === 'maintenance'
-                          ? 'Manutenção'
-                          : 'Parado'}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div>
-                        <div className="text-gray-500">Veículo</div>
-                        <div className="font-semibold text-gray-900">
-                          {vehicle.brand} {vehicle.model}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-gray-500">Quilometragem</div>
-                        <div className="font-semibold text-gray-900">
-                          {vehicle.currentMileage.toLocaleString('pt-BR')} km
-                        </div>
-                      </div>
-                    </div>
-                    <div className="text-xs border-t border-gray-100 pt-2 mt-2">
-                      <div className="text-gray-500 mb-0.5">Coordenadas:</div>
-                      <div className="font-medium text-gray-900">
-                        {Number(loc.lat).toFixed(5)}, {Number(loc.lng).toFixed(5)}
-                      </div>
-                    </div>
-                  </div>
-                </Popup>
+                <div
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const newId = isSelected ? null : vehicle.id;
+                    onSelectVehicle(newId);
+                    setPopupVehicleId(newId);
+                  }}
+                  style={{
+                    width: size,
+                    height: size,
+                    background: color,
+                    border: '2px solid white',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
+                    cursor: 'pointer',
+                    animation: isSelected ? 'pulse 1.5s infinite' : 'none',
+                  }}
+                >
+                  <TruckIcon size={isSelected ? 18 : 14} />
+                </div>
               </Marker>
             );
           })}
-        </MapContainer>
+
+          {/* Popup for selected vehicle */}
+          {popupVehicle && popupLoc && (
+            <Popup
+              longitude={Number(popupLoc.lng)}
+              latitude={Number(popupLoc.lat)}
+              anchor="bottom"
+              offset={20}
+              closeButton={true}
+              closeOnClick={false}
+              onClose={() => setPopupVehicleId(null)}
+            >
+              <div className="min-w-[200px]">
+                <div className="flex justify-between items-start mb-2">
+                  <h3 className="font-bold text-sm text-gray-900">{popupVehicle.plate}</h3>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
+                      popupVehicle.status === 'active'
+                        ? 'bg-green-100 text-green-700'
+                        : popupVehicle.status === 'maintenance'
+                        ? 'bg-red-100 text-red-700'
+                        : 'bg-yellow-100 text-yellow-700'
+                    }`}
+                  >
+                    {popupVehicle.status === 'active'
+                      ? 'Ativo'
+                      : popupVehicle.status === 'maintenance'
+                      ? 'Manutenção'
+                      : 'Parado'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div>
+                    <div className="text-gray-500">Veículo</div>
+                    <div className="font-semibold text-gray-900">
+                      {popupVehicle.brand} {popupVehicle.model}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-gray-500">Quilometragem</div>
+                    <div className="font-semibold text-gray-900">
+                      {popupVehicle.currentMileage.toLocaleString('pt-BR')} km
+                    </div>
+                  </div>
+                </div>
+                <div className="text-xs border-t border-gray-100 pt-2 mt-2">
+                  <div className="text-gray-500 mb-0.5">Coordenadas:</div>
+                  <div className="font-medium text-gray-900">
+                    {Number(popupLoc.lat).toFixed(5)}, {Number(popupLoc.lng).toFixed(5)}
+                  </div>
+                </div>
+              </div>
+            </Popup>
+          )}
+        </Map>
       )}
 
-      {/* Fullscreen toggle - acima da atribuição Leaflet, com folga para não sobrepor */}
+      {/* Fullscreen toggle */}
       <div className="absolute bottom-14 right-4 z-[1000] flex shrink-0">
         <button
           type="button"
@@ -248,7 +280,7 @@ export const MapView: React.FC<MapViewProps> = ({
         </button>
       </div>
 
-      {/* Status Legend (top-right overlay) */}
+      {/* Status Legend + Traffic toggle (top-right overlay) */}
       <div className="absolute top-4 right-4 z-[1000] bg-white p-3 rounded-lg shadow-lg border border-gray-200 w-48 opacity-90 hover:opacity-100 transition-opacity">
         <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">
           Status da Frota
@@ -275,6 +307,27 @@ export const MapView: React.FC<MapViewProps> = ({
             </div>
             <span className="font-bold">{statusCounts.maintenance}</span>
           </div>
+        </div>
+
+        {/* Traffic toggle */}
+        <div className="mt-3 pt-2 border-t border-gray-100">
+          <button
+            type="button"
+            onClick={() => setShowTraffic((v) => !v)}
+            className={`flex items-center gap-2 w-full text-xs px-2 py-1.5 rounded-md transition-colors ${
+              showTraffic
+                ? 'bg-blue-50 text-blue-700 font-medium'
+                : 'text-gray-600 hover:bg-gray-50'
+            }`}
+          >
+            <Navigation className="w-3.5 h-3.5" />
+            <span>Trânsito</span>
+            <span className={`ml-auto text-[10px] px-1.5 py-0.5 rounded ${
+              showTraffic ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-500'
+            }`}>
+              {showTraffic ? 'ON' : 'OFF'}
+            </span>
+          </button>
         </div>
       </div>
 
