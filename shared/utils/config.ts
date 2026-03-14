@@ -67,7 +67,7 @@ const getDefaultApiBase = (): string => {
   if (isBrowser && origin) {
     try {
       const url = new URL(origin);
-      if (url.port === '5175') return `${origin}/api`;
+      if (url.port === '5177') return `${origin}/api`;
     } catch (_) {}
   }
 
@@ -96,7 +96,7 @@ const getServiceUrl = (
   if (typeof window !== 'undefined') {
     const origin = window.location.origin || '';
     try {
-      if (new URL(origin).port === '5175') return origin;
+      if (new URL(origin).port === '5177') return origin;
     } catch (_) {}
   }
 
@@ -128,14 +128,14 @@ export const APP_CONFIG = {
   AUTH_URL: getServiceUrl(
     'VITE_AUTH_URL',
     'REACT_APP_AUTH_URL',
-    'http://localhost:5175',
+    'http://localhost:5177',
     'https://japhub-authapp.vercel.app'
   ),
   FRONTEND_URL: getEnvVar('VITE_FRONTEND_URL', 'REACT_APP_FRONTEND_URL', 'http://localhost:3000'),
   DASHBOARD_URL: getEnvVar('VITE_DASHBOARD_URL', 'REACT_APP_DASHBOARD_URL', 'http://localhost:5173'),
   SUBMISSION_URL: getEnvVar('VITE_SUBMISSION_URL', 'REACT_APP_SUBMISSION_URL', 'http://localhost:5174'),
   JAPFINANCE_URL: getEnvVar('VITE_JAPFINANCE_URL', 'REACT_APP_JAPFINANCE_URL', 'http://localhost:5176'),
-  VEHICLE_URL: getEnvVar('VITE_VEHICLE_URL', 'REACT_APP_VEHICLE_URL', 'http://localhost:5177'),
+  VEHICLE_URL: getEnvVar('VITE_VEHICLE_URL', 'REACT_APP_VEHICLE_URL', 'http://localhost:5178'),
 
   // Ambiente
   ENVIRONMENT: detectEnv(),
