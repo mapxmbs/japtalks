@@ -3,8 +3,9 @@ import react from '@vitejs/plugin-react'
 import path from 'path'
 
 // https://vitejs.dev/config/
-export default defineConfig({
-  base: '/dashboard/',
+export default defineConfig(({ command }) => ({
+  // base /dashboard/ apenas em build (produção com reverse proxy)
+  base: command === 'build' ? '/dashboard/' : '/',
   test: {
     globals: true,
     environment: 'jsdom',
@@ -53,4 +54,4 @@ export default defineConfig({
       transformMixedEsModules: true,
     },
   },
-})
+}))
