@@ -107,7 +107,6 @@ const App = () => {
     <>
       <ScrollToTop />
       <Routes>
-      <Route path="/modules" element={<ModuleSelectorPage />} />
       <Route path="/japfleet/document/:fileId" element={<DocumentViewerPage />} />
       <Route
         path="*"
@@ -117,6 +116,7 @@ const App = () => {
               <Suspense fallback={<LoadingView message="Carregando..." />}>
                 <Routes>
                   <Route path="/" element={<Navigate to="/modules" replace />} />
+                  <Route path="/modules" element={<ModuleSelectorPage />} />
                   <Route path="/japfleet" element={<JapFleetEntryRedirect user={user} />} />
                   <Route path="/japfleet/fleet" element={<ProtectedRoute permission="vehicle.fleet.view" fallbackTo="deny"><JapFleetFrotaPage user={user} /></ProtectedRoute>} />
                   <Route path="/japfleet/maintenance" element={<ProtectedRoute permission="vehicle.maintenance.view" fallbackTo="deny"><VehicleMaintenance user={user} /></ProtectedRoute>} />
