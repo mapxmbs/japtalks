@@ -68,19 +68,14 @@ router.get('/user/:userId/apps', authenticateToken, async (req: Request, res: Re
         frontend: true,
         dashboard: true,
         submission: true,
-        japfinance: true
+        japfinance: true,
+        vehicle: true
       };
       setCachedApps(userIdString, access);
       logger.info('✅ [BACKEND] Usuário admin detectado, concedendo acesso total');
       return res.json({
         success: true,
-        data: {
-          frontend: true,
-          dashboard: true,
-          submission: true,
-          japfinance: true,
-          vehicle: true
-        }
+        data: access
       });
     }
     
