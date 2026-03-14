@@ -76,7 +76,32 @@ const AppCard: React.FC<{
   </button>
 )
 
-/** Card de módulo bloqueado — mesmo tamanho dos ativos (tela inicial) */
+/** Card de módulo sem acesso — app existe mas o user não tem permissão */
+const NoAccessCard: React.FC<{ title: string; description?: string }> = ({ title, description }) => (
+    <div
+      className="w-full h-[152px] flex flex-col items-center text-center p-4 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card opacity-60 cursor-not-allowed"
+      aria-disabled
+    >
+      <div className="w-full flex flex-col items-center flex-1 min-h-0">
+        <div className="w-9 h-9 flex items-center justify-center mb-2.5 shrink-0">
+          <img src={icons.aro2} alt="" className="w-full h-full object-contain" />
+        </div>
+        <h3 className="text-sm font-semibold text-japhub-gray-dark mb-0.5 leading-tight line-clamp-1">
+          {title}
+        </h3>
+        {description && (
+          <p className="text-xs text-japhub-gray-dark/90 leading-snug line-clamp-2">
+            {description}
+          </p>
+        )}
+        <p className="text-[10px] text-japhub-gray-medium mt-auto">
+          Sem acesso
+        </p>
+      </div>
+    </div>
+)
+
+/** Card de módulo em breve — app ainda não existe */
 const LockedModuleCard: React.FC<{ title: string; description?: string }> = ({ title, description }) => (
     <div
       className="w-full h-[152px] flex flex-col items-center text-center p-4 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card cursor-not-allowed"
@@ -310,7 +335,7 @@ export const AppSelector: React.FC = () => {
                 />
               )}
               {!access?.frontend && (
-                <LockedModuleCard title="Admin do Sistema" />
+                <NoAccessCard title="Admin do Sistema" description="Usuários, permissões e configurações do sistema" />
               )}
               {access?.dashboard && (
                 <AppCard
@@ -321,7 +346,7 @@ export const AppSelector: React.FC = () => {
                 />
               )}
               {!access?.dashboard && (
-                <LockedModuleCard title="JAPForm Admin" />
+                <NoAccessCard title="JAPForm Admin" description="Criar, gerenciar e aprovar formulários" />
               )}
               {access?.japfinance && (
                 <AppCard
@@ -332,7 +357,7 @@ export const AppSelector: React.FC = () => {
                 />
               )}
               {!access?.japfinance && (
-                <LockedModuleCard title="JAPFinance" />
+                <NoAccessCard title="JAPFinance" description="Contas a pagar, compliance e dashboard financeiro" />
               )}
               {access?.submission && (
                 <AppCard
@@ -343,14 +368,19 @@ export const AppSelector: React.FC = () => {
                 />
               )}
               {!access?.submission && (
-                <LockedModuleCard title="JAPForm" />
+                <NoAccessCard title="JAPForm" description="Preencher e enviar formulários" />
               )}
-              <AppCard
-                iconSrc={icons.aro2}
-                title="JAPLog"
-                description="Gestão de frota, manutenções e abastecimentos"
-                onClick={(e) => handleAppClick('vehicle', e)}
-              />
+              {access?.vehicle && (
+                <AppCard
+                  iconSrc={icons.aro2}
+                  title="JAPLog"
+                  description="Gestão de frota, manutenções e abastecimentos"
+                  onClick={(e) => handleAppClick('vehicle', e)}
+                />
+              )}
+              {!access?.vehicle && (
+                <NoAccessCard title="JAPLog" description="Gestão de frota, manutenções e abastecimentos" />
+              )}
               {[
                 { title: 'JAPBid', description: 'Licitação' },
                 { title: 'JAPAccounting', description: 'Contabilidade' },
