@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Car, Package, Ship, Truck, LayoutGrid, LogOut, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import clsx from 'clsx';
 import { clearAuth, redirectTo } from '@japhub/shared';
-import { isImpersonating } from './ImpersonationBanner';
+import { isImpersonating, endImpersonation } from './ImpersonationBanner';
 import toast from 'react-hot-toast';
 import type { Module } from '../../hooks/useModuleSidebar';
 import { SingleModuleView } from './SingleModuleView';
@@ -59,6 +59,10 @@ export const ModuleSidebarContent = ({
   };
 
   const handleLogout = () => {
+    if (isImpersonating()) {
+      endImpersonation();
+      return;
+    }
     clearAuth();
     toast.success('Sessão encerrada');
     redirectTo.apps('vehicle');
@@ -203,12 +207,12 @@ export const ModuleSidebarContent = ({
             'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/85 hover:bg-white/10 hover:text-white transition-colors',
             isCollapsed && 'justify-center',
           )}
-          title={isCollapsed ? 'Sair' : undefined}
+          title={isCollapsed ? (isImpersonating() ? 'Encerrar visualização' : 'Sair') : undefined}
         >
           <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
             <LogOut className="w-4 h-4" strokeWidth={2} />
           </div>
-          {!isCollapsed && <span className="truncate">Sair</span>}
+          {!isCollapsed && <span className="truncate">{isImpersonating() ? 'Encerrar visualização' : 'Sair'}</span>}
         </button>
         {onToggleCollapse && (
           <button
