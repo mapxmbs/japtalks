@@ -113,13 +113,81 @@ router.post('/:userId/profile', requirePermission('vehicle.settings.manage'), as
     return res.status(403).json({ success: false, message: 'Acesso restrito a administradores' });
   }
   const targetId = req.params['userId'] as string;
-  const { profile, overrides } = req.body as { profile: VehicleProfile; overrides?: object };
+  const { profile, overrides, overridesByKey } = req.body as {
+    profile: VehicleProfile | 'personalizado';
+    overrides?: object;
+    overridesByKey?: Record<string, boolean>;
+  };
+
+  // Perfil "personalizado": converter permission keys em flags e salvar diretamente
+  if (profile === 'personalizado') {
+    try {
+      const flagData: Record<string, boolean> = {};
+      if (overridesByKey) {
+        // Importar o mapeamento key→flag
+        const { VEHICLE_PERMISSION_DEFINITIONS } = await import('../services/authorization/seedDefinitions');
+        // Mapeamento manual de permission key para flag do model
+        const keyToFlag: Record<string, string> = {
+          'vehicle.fleet.view': 'canViewFleet',
+          'vehicle.fleet.create': 'canEditFleet',
+          'vehicle.fleet.edit': 'canEditFleet',
+          'vehicle.fleet.delete': 'canEditFleet',
+          'vehicle.maintenance.view': 'canViewMaintenance',
+          'vehicle.maintenance.create': 'canManageMaintenance',
+          'vehicle.maintenance.edit': 'canManageMaintenance',
+          'vehicle.maintenance.delete': 'canManageMaintenance',
+          'vehicle.fuel.view': 'canViewFuel',
+          'vehicle.fuel.create': 'canManageFuel',
+          'vehicle.fuel.edit': 'canManageFuel',
+          'vehicle.fuel.delete': 'canManageFuel',
+          'vehicle.reports.view': 'canViewReports',
+          'vehicle.checklist.view': 'canAccessChecklist',
+          'vehicle.checklist.view_all': 'canViewAllChecklists',
+          'vehicle.checklist.create': 'canManageChecklist',
+          'vehicle.checklist.edit': 'canManageChecklist',
+          'vehicle.checklist.delete': 'canManageChecklist',
+          'vehicle.map.view': 'canAccessMap',
+          'vehicle.settings.manage': 'canManageSettings',
+          'vehicle.routes.view': 'canViewRoutes',
+          'vehicle.routes.create': 'canManageRoutes',
+          'vehicle.routes.edit': 'canManageRoutes',
+          'vehicle.routes.delete': 'canManageRoutes',
+          'vehicle.tyres.view': 'canViewTyres',
+          'vehicle.tyres.manage': 'canManageTyres',
+          'vehicle.dashboard.view': 'canViewDashboard',
+          'vehicle.alerts.view': 'canViewAlerts',
+          'vehicle.alerts.manage': 'canManageAlerts',
+          'vehicle.audit.view': 'canViewAudit',
+        };
+        for (const [key, value] of Object.entries(overridesByKey)) {
+          const flag = keyToFlag[key];
+          if (flag) {
+            // Para flags que multiple keys map to (like canEditFleet), OR the values
+            if (flagData[flag] === undefined) {
+              flagData[flag] = value;
+            } else {
+              flagData[flag] = flagData[flag] || value;
+            }
+          }
+        }
+      }
+      const updated = await VehiclePermissionService.setPermissions(targetId, {
+        vehicleProfile: 'personalizado',
+        ...flagData,
+      });
+      logger.info('VehiclePermissions: perfil personalizado aplicado', { targetId, by: req.user?.id });
+      return res.json({ success: true, data: { ...updated, effectiveByKey: overridesByKey } });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, message: err.message });
+    }
+  }
+
   const validProfiles: VehicleProfile[] = ['motorista', 'mecanico', 'gestor', 'admin'];
-  if (!validProfiles.includes(profile)) {
+  if (!validProfiles.includes(profile as VehicleProfile)) {
     return res.status(400).json({ success: false, message: 'Perfil inválido' });
   }
   try {
-    const updated = await VehiclePermissionService.applyProfile(targetId, profile, overrides);
+    const updated = await VehiclePermissionService.applyProfile(targetId, profile as VehicleProfile, overrides);
     logger.info('VehiclePermissions: perfil aplicado', { targetId, profile, by: req.user?.id });
     return res.json({ success: true, data: updated });
   } catch (err: any) {
