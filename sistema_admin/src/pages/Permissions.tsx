@@ -490,6 +490,7 @@ export const Permissions: React.FC = () => {
       dashboard: 'JAPForm Interno',
       submission: 'JAPForm',
       japfinance: 'JAPFinance',
+      vehicle: 'JAPLog',
     };
     return names[appName] || appName;
   };
