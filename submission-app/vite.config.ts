@@ -4,26 +4,12 @@ import path from 'path'
 import fs from 'fs'
 
 // https://vitejs.dev/config/
-export default defineConfig({
-  base: '/submission/',
+export default defineConfig(({ command }) => ({
+  // base /submission/ apenas em build (produção com reverse proxy)
+  // Em dev cada app roda na sua própria porta sem path prefix
+  base: command === 'build' ? '/submission/' : '/',
   plugins: [
     react(),
-    // Servir ícones da pasta public em /submission/icons/ para que funcionem quando a URL está em /submission/
-    {
-      name: 'serve-icons-under-base',
-      apply: 'serve',
-      configureServer(server) {
-        server.middlewares.use((req, res, next) => {
-          if (!req.url?.startsWith('/submission/icons/')) return next()
-          const filename = decodeURIComponent(req.url.replace(/^\/submission\/icons\//, '').replace(/\?.*$/, ''))
-          if (filename.includes('..')) return next()
-          const filePath = path.join(__dirname, 'public', 'icons', filename)
-          if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) return next()
-          res.setHeader('Content-Type', filename.endsWith('.svg') ? 'image/svg+xml' : 'application/octet-stream')
-          fs.createReadStream(filePath).pipe(res)
-        })
-      },
-    },
     // No build: copiar public/icons para dist/submission/icons para /submission/icons/ funcionar em produção
     {
       name: 'copy-icons-under-base',
@@ -73,4 +59,4 @@ export default defineConfig({
   define: {
     'import.meta.env': 'import.meta.env',
   },
-})
+}))
