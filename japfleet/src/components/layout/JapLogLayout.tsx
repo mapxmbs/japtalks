@@ -47,7 +47,7 @@ export const JapLogLayout = ({ children, user }: JapLogLayoutProps) => {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-w-0 flex-col h-full min-h-screen max-h-screen bg-japhub-gray-light text-japhub-black overflow-hidden lg:[--header-height:140px]" style={{ ['--header-height' as string]: '128px' }}>
+    <div className="flex min-w-0 flex-col h-full min-h-0 bg-japhub-gray-light text-japhub-black overflow-hidden lg:[--header-height:140px]" style={{ ['--header-height' as string]: '128px' }}>
       <ImpersonationBanner />
       <div className="flex flex-1 min-w-0 min-h-0 overflow-hidden">
         <ModuleSidebar user={user} />
