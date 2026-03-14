@@ -730,7 +730,7 @@ export const Permissions: React.FC = () => {
                         1. Acesso aos Aplicativos
                       </h3>
                       <span className="inline-flex items-center rounded-full bg-japhub-gray-dark/10 px-2.5 py-0.5 text-xs font-medium text-japhub-gray-dark">
-                        {summary?.appsCount || 0}/4
+                        {summary?.appsCount || 0}/{Object.keys(permissionDetails?.apps || {}).length}
                       </span>
                     </div>
                     {isAppsExpanded ? <ChevronUp className="h-4 w-4 text-japhub-gray-medium" strokeWidth={2} /> : <ChevronDown className="h-4 w-4 text-japhub-gray-medium" strokeWidth={2} />}
