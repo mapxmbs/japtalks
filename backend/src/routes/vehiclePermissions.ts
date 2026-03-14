@@ -98,9 +98,6 @@ const FLAG_TO_KEYS: Record<string, string[]> = {
   canViewAlerts: ['vehicle.alerts.view'],
   canManageAlerts: ['vehicle.alerts.manage'],
   canViewAudit: ['vehicle.audit.view'],
-  canAccessDistribution: ['vehicle.distribution.access'],
-  canAccessDock: ['vehicle.dock.access'],
-  canAccessLoad: ['vehicle.load.access'],
 };
 
 function buildEffectiveByKey(perms: Record<string, unknown>): Record<string, boolean> {
@@ -204,9 +201,6 @@ router.post('/:userId/profile', requirePermission('vehicle.settings.manage'), as
           'vehicle.alerts.view': 'canViewAlerts',
           'vehicle.alerts.manage': 'canManageAlerts',
           'vehicle.audit.view': 'canViewAudit',
-          'vehicle.distribution.access': 'canAccessDistribution',
-          'vehicle.dock.access': 'canAccessDock',
-          'vehicle.load.access': 'canAccessLoad',
         };
         for (const [key, value] of Object.entries(overridesByKey)) {
           const flag = keyToFlag[key];

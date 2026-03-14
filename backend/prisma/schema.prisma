@@ -380,9 +380,6 @@ model VehicleModulePermission {
   canViewAudit         Boolean  @default(false) @map("can_view_audit")
   canViewRoutes        Boolean  @default(false) @map("can_view_routes")
   canManageRoutes      Boolean  @default(false) @map("can_manage_routes")
-  canAccessDistribution Boolean @default(false) @map("can_access_distribution")
-  canAccessDock         Boolean @default(false) @map("can_access_dock")
-  canAccessLoad         Boolean @default(false) @map("can_access_load")
   createdAt            DateTime @default(now()) @map("created_at")
   updatedAt            DateTime @updatedAt      @map("updated_at")
 

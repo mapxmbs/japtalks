@@ -108,19 +108,12 @@ export const useModuleSidebar = (opts: UseModuleSidebarOptions = {}) => {
 
   const activeModule = getActiveModule();
 
+  const isAdmin = opts.userRole === 'admin';
   const filteredModules = useMemo(() => {
-    if (!permissions) return MODULES;
-    const MODULE_ACCESS_FLAGS: Record<string, keyof VehiclePermissionData> = {
-      japdistribution: 'canAccessDistribution',
-      japdock: 'canAccessDock',
-      japload: 'canAccessLoad',
-    };
-    return MODULES.map((m) => {
-      const flag = MODULE_ACCESS_FLAGS[m.id];
-      if (!flag) return m;
-      return { ...m, enabled: Boolean(permissions[flag]) };
-    });
-  }, [permissions]);
+    // Usuários comuns não veem módulos em desenvolvimento
+    if (!isAdmin) return MODULES.filter((m) => m.enabled);
+    return MODULES;
+  }, [isAdmin]);
 
   const currentModule = activeModule ? MODULES.find((m) => m.id === activeModule) ?? null : null;
 
