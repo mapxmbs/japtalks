@@ -79,7 +79,7 @@ export class ChecklistTemplateService {
       name: input.name,
       ...(input.description != null && { description: input.description }),
       ...(input.isActive !== undefined && { isActive: input.isActive }),
-      ...(input.createdBy != null && { creator: { connect: { id: input.createdBy } } }),
+      ...(input.createdBy != null && { createdBy: { connect: { id: input.createdBy } } }),
     };
     return prisma.checklistTemplate.create({ data });
   }
