@@ -134,7 +134,7 @@ export const MapSidebar: React.FC<MapSidebarProps> = ({
             placeholder="Buscar veículo por placa..."
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-md text-sm text-gray-900 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+            className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-md text-sm text-gray-900 focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark outline-none transition-all"
           />
         </div>
         <div className="flex gap-2 mt-3 overflow-x-auto pb-1">
@@ -166,7 +166,7 @@ export const MapSidebar: React.FC<MapSidebarProps> = ({
         <select
           value={testVehicleId}
           onChange={(e) => setTestVehicleId(e.target.value)}
-          className="w-full mb-2 px-3 py-2 border border-gray-200 rounded-md text-sm bg-white text-gray-900 focus:ring-2 focus:ring-green-500 focus:border-transparent"
+          className="w-full mb-2 px-3 py-2 border border-gray-200 rounded-md text-sm bg-white text-gray-900 focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
         >
           <option value="">Selecione o veículo para teste</option>
           {vehiclesForTest.map((v) => (

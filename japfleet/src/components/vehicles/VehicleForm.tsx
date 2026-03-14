@@ -146,7 +146,7 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
                 },
               })}
               placeholder="ABC1D23"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 uppercase"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark uppercase"
               maxLength={7}
             />
             {errors.plate && <p className="text-xs text-red-500 mt-1">{errors.plate.message}</p>}
@@ -161,7 +161,7 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
                 min: { value: 1990, message: 'Mínimo 1990' },
                 max: { value: new Date().getFullYear() + 1, message: 'Ano inválido' },
               })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
             />
             {errors.year && <p className="text-xs text-red-500 mt-1">{errors.year.message}</p>}
           </div>
@@ -174,7 +174,7 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
             <input
               {...register('brand', { required: 'Marca é obrigatória' })}
               placeholder="Volkswagen"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
             />
             {errors.brand && <p className="text-xs text-red-500 mt-1">{errors.brand.message}</p>}
           </div>
@@ -183,7 +183,7 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
             <input
               {...register('model', { required: 'Modelo é obrigatório' })}
               placeholder="Constellation 24.280"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
             />
             {errors.model && <p className="text-xs text-red-500 mt-1">{errors.model.message}</p>}
           </div>
@@ -196,14 +196,14 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
             <input
               {...register('color')}
               placeholder="Branco"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
             />
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Tipo de Combustível</label>
             <select
               {...register('fuelType')}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 bg-white"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark bg-white"
             >
               <option value="diesel">Diesel</option>
               <option value="gasoline">Gasolina</option>
@@ -220,7 +220,7 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
             <input
               {...register('chassisNumber')}
               placeholder="9BWZZZ377VT004251"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
             />
           </div>
           <div>
@@ -229,7 +229,7 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
               {...register('renavam')}
               placeholder="00123456789"
               maxLength={11}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
             />
           </div>
         </div>
@@ -277,7 +277,7 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
             type="number"
             {...register('currentMileage', { valueAsNumber: true })}
             placeholder="0"
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
           />
         </div>
 
@@ -286,7 +286,7 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
           <label className="block text-sm font-medium text-gray-700 mb-1">Status do veículo</label>
           <select
             {...register('status')}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 bg-white"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark bg-white"
           >
             <option value="active">Ativo</option>
             <option value="maintenance">Em manutenção</option>
@@ -304,7 +304,7 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
             {...register('notes')}
             rows={2}
             placeholder="Observações sobre o veículo..."
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 resize-none"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark resize-none"
           />
         </div>
 
@@ -341,7 +341,7 @@ export const VehicleForm: React.FC<VehicleFormProps> = ({
             <Button type="button" variant="outline" icon={X} onClick={handleClose}>
               Cancelar
             </Button>
-            <Button type="submit" variant="success" icon={Save} disabled={isSubmitting}>
+            <Button type="submit" variant="primary" icon={Save} disabled={isSubmitting}>
               {isSubmitting ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Cadastrar Veículo'}
             </Button>
           </div>

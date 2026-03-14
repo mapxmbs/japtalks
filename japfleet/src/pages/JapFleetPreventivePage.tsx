@@ -270,7 +270,7 @@ export const JapFleetPreventivePage: React.FC = () => {
             Gerenciar serviços
           </Button>
           <Button
-            variant="success"
+            variant="primary"
             icon={Plus}
             onClick={() => {
               setEditingPlan(null);

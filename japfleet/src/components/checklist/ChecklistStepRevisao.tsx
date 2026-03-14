@@ -104,7 +104,7 @@ export const ChecklistStepRevisao: React.FC<ChecklistStepRevisaoProps> = ({
           onChange={(e) => onNotesChange(e.target.value)}
           placeholder="Observações gerais sobre a inspeção..."
           rows={3}
-          className="w-full text-sm px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 resize-none"
+          className="w-full text-sm px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark resize-none"
         />
       </div>
     </div>

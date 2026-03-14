@@ -91,7 +91,7 @@ export function TyreFormModal({ isOpen, onClose, onSubmit, initialTyre, vehicles
     }
   };
 
-  const inp = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500';
+  const inp = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark';
   const lbl = 'block text-xs font-medium text-gray-700 mb-1';
 
   return createPortal(

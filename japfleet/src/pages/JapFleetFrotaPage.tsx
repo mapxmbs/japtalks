@@ -246,7 +246,7 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-white border border-gray-300 text-gray-700 py-2 pl-3 pr-7 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer shadow-sm"
+            className="bg-white border border-gray-200 text-gray-700 py-1.5 pl-2.5 pr-7 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 cursor-pointer"
           >
             <option value="all">Todos os status</option>
             <option value="active">Ativos</option>
@@ -260,7 +260,7 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
           <Button variant="outline" icon={FileSpreadsheet} onClick={() => setIsImportOpen(true)}>
             Planilha
           </Button>
-          <Button variant="success" icon={Plus} onClick={openNewForm}>
+          <Button variant="primary" icon={Plus} onClick={openNewForm}>
             Novo Veículo
           </Button>
         </div>

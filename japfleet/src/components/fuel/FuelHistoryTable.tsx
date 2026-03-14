@@ -84,7 +84,7 @@ export const FuelHistoryTable: React.FC<FuelHistoryTableProps> = ({ entries, loa
               onSearchChange?.(e.target.value);
             }}
             placeholder="Buscar por placa, posto..."
-            className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-green-500 focus:border-green-500"
+            className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:ring-1 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
           />
         </div>
       </div>

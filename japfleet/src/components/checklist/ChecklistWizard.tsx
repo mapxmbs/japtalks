@@ -489,7 +489,7 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') addInlineItem(currentSection.id);
                       }}
-                      className="flex-1 text-sm px-3 py-2 border border-dashed border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 bg-transparent"
+                      className="flex-1 text-sm px-3 py-2 border border-dashed border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark bg-transparent"
                     />
                     {(inlineInputs[currentSection.id] ?? '').trim() && (
                       <button
@@ -534,7 +534,7 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
         {isReviewStep ? (
           <Button
             type="button"
-            variant="success"
+            variant="primary"
             icon={Send}
             onClick={handleSubmit}
             disabled={submitting}
@@ -544,7 +544,7 @@ export const ChecklistWizard: React.FC<ChecklistWizardProps> = ({
         ) : (
           <Button
             type="button"
-            variant="success"
+            variant="primary"
             icon={ChevronRight}
             iconPosition="right"
             onClick={() => setCurrentStep((s) => Math.min(totalSteps - 1, s + 1))}

@@ -424,7 +424,7 @@ export function JapFleetFuelAuditPage() {
             <select
               value={vehicleId}
               onChange={e => { setVehicleId(e.target.value); setOffset(0); }}
-              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-amber-500/30 min-w-[120px]"
+              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 min-w-[120px]"
             >
               <option value="">Todos veículos</option>
               {vehicles.map(v => <option key={v.id} value={v.id}>{v.plate}</option>)}
@@ -432,7 +432,7 @@ export function JapFleetFuelAuditPage() {
             <select
               value={gasStationState}
               onChange={e => { setGasStationState(e.target.value); setOffset(0); }}
-              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-amber-500/30 min-w-[100px]"
+              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 min-w-[100px]"
             >
               <option value="">Todos estados</option>
               {(data?.summary.availableStates ?? []).map(st => <option key={st} value={st}>{st}</option>)}
@@ -442,12 +442,12 @@ export function JapFleetFuelAuditPage() {
               value={driverName}
               onChange={e => { setDriverName(e.target.value); setOffset(0); }}
               placeholder="Motorista..."
-              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-amber-500/30 w-[120px]"
+              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 w-[120px]"
             />
             <select
               value={source}
               onChange={e => { setSource(e.target.value); setOffset(0); }}
-              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30"
             >
               <option value="">Todas fontes</option>
               <option value="manual">Manual</option>
@@ -458,14 +458,14 @@ export function JapFleetFuelAuditPage() {
               value={fuelType}
               onChange={e => { setFuelType(e.target.value); setOffset(0); }}
               placeholder="Combustível..."
-              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-amber-500/30 w-[110px]"
+              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 w-[110px]"
             />
             <input
               type="text"
               value={stationName}
               onChange={e => { setStationName(e.target.value); setOffset(0); }}
               placeholder="Posto..."
-              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-amber-500/30 w-[110px]"
+              className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 w-[110px]"
             />
           </>
         }

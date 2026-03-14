@@ -238,7 +238,7 @@ export function FilterBar({
               value={period.from}
               max={period.to || today}
               onChange={(e) => handleFromChange(e.target.value)}
-              className="border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-900 bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+              className="border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-900 bg-white focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark outline-none"
             />
             <span className="text-xs text-neutral-500 font-medium">até</span>
             <input
@@ -247,7 +247,7 @@ export function FilterBar({
               min={period.from || undefined}
               max={today}
               onChange={(e) => handleToChange(e.target.value)}
-              className="border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-900 bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+              className="border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-900 bg-white focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark outline-none"
             />
           </div>
 

@@ -48,7 +48,7 @@ const KpiCard: React.FC<KpiCardProps> = ({
     tabIndex={to ? 0 : undefined}
     onClick={handleClick}
     onKeyDown={to ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(to); } } : undefined}
-    className={`bg-white p-6 rounded-xl shadow-card border border-gray-200 flex flex-col justify-between h-32 relative overflow-hidden ${to ? 'cursor-pointer hover:shadow-md hover:border-gray-300 transition-shadow transition-colors focus:outline-none focus:ring-2 focus:ring-green-500/30' : ''}`}
+    className={`bg-white p-4 rounded-xl shadow-card border border-gray-200 flex flex-col justify-between h-28 relative overflow-hidden ${to ? 'cursor-pointer hover:shadow-card-elevated hover:border-gray-300 transition-shadow transition-colors focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30' : ''}`}
   >
     <div className={`absolute right-1 top-1 opacity-10 pointer-events-none ${ghostColor}`} aria-hidden>
       <GhostIcon className="w-10 h-10" />
@@ -58,7 +58,7 @@ const KpiCard: React.FC<KpiCardProps> = ({
       {loading ? (
         <div className="h-9 w-20 bg-gray-200 animate-pulse rounded mt-1" />
       ) : (
-        <h4 className="text-3xl font-bold text-gray-900 mt-1">{value}</h4>
+        <h4 className="text-2xl font-bold text-gray-900 mt-1">{value}</h4>
       )}
     </div>
     {loading ? (

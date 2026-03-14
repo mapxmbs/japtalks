@@ -160,7 +160,7 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
   };
 
   const selectClass =
-    'border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer';
+    'border border-gray-200 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 cursor-pointer';
 
   return (
     <div className="max-w-7xl mx-auto space-y-8">
@@ -180,7 +180,7 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
             Nota Fiscal
           </Button>
           <Button
-            variant="success"
+            variant="primary"
             icon={Plus}
             onClick={() => setIsFormOpen(true)}
           >
@@ -197,7 +197,7 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
             onClick={() => setSourceTab('registered')}
             className={`px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 transition-colors ${
               sourceTab === 'registered'
-                ? 'border-green-500 text-green-600 bg-white'
+                ? 'border-gray-900 text-gray-900 bg-white'
                 : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}
           >
@@ -208,7 +208,7 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
             onClick={() => setSourceTab('requested')}
             className={`px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 transition-colors ${
               sourceTab === 'requested'
-                ? 'border-green-500 text-green-600 bg-white'
+                ? 'border-gray-900 text-gray-900 bg-white'
                 : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}
           >

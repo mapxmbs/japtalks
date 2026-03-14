@@ -228,7 +228,7 @@ export const JapFleetChecklistPage: React.FC = () => {
                   <select
                     value={filterVehicleId}
                     onChange={(e) => setFilterVehicleId(e.target.value)}
-                    className="border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer"
+                    className="border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 cursor-pointer"
                   >
                     <option value="">Todos os veículos</option>
                     {vehicles.map((v) => (
@@ -238,7 +238,7 @@ export const JapFleetChecklistPage: React.FC = () => {
                   <select
                     value={filterTemplateId}
                     onChange={(e) => setFilterTemplateId(e.target.value)}
-                    className="border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer"
+                    className="border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 cursor-pointer"
                   >
                     <option value="">Todos os checklists</option>
                     {allTemplates.map((t) => (
@@ -248,7 +248,7 @@ export const JapFleetChecklistPage: React.FC = () => {
                   <select
                     value={filterReviewStatus}
                     onChange={(e) => setFilterReviewStatus((e.target.value || '') as ReviewStatus | '')}
-                    className="border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer"
+                    className="border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 cursor-pointer"
                   >
                     <option value="">Todos os status</option>
                     <option value="PENDING_REVIEW">Pendente revisão</option>
@@ -348,7 +348,7 @@ export const JapFleetChecklistPage: React.FC = () => {
             </Button>
             <Button
               type="button"
-              variant="success"
+              variant="primary"
               onClick={handleVehicleConfirm}
               disabled={!selectedVehicle || !selectedAssignment || confirming}
             >

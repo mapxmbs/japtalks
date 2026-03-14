@@ -176,7 +176,7 @@ export const PreventivePlanForm: React.FC<PreventivePlanFormProps> = ({
           <select
             {...register('vehicleId', { required: 'Selecione um veículo' })}
             disabled={isEditing}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 bg-white disabled:bg-gray-100 disabled:cursor-not-allowed"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark bg-white disabled:bg-gray-100 disabled:cursor-not-allowed"
           >
             <option value="">Selecione...</option>
             {vehicles.map((v) => (
@@ -193,7 +193,7 @@ export const PreventivePlanForm: React.FC<PreventivePlanFormProps> = ({
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Usar regra geral</label>
             <select
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 bg-white"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark bg-white"
               value=""
               onChange={(e) => {
                 const id = e.target.value
@@ -224,7 +224,7 @@ export const PreventivePlanForm: React.FC<PreventivePlanFormProps> = ({
               setValue('serviceId', v === VALUE_OTHER || !v ? null : v)
               if (v && v !== VALUE_OTHER) setValue('description', '')
             }}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 bg-white"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark bg-white"
           >
             <option value="">Selecione um serviço</option>
             {services.map((s) => (
@@ -238,7 +238,7 @@ export const PreventivePlanForm: React.FC<PreventivePlanFormProps> = ({
             <input
               {...register('description')}
               placeholder="Nome do novo serviço"
-              className="mt-2 w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+              className="mt-2 w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
             />
           )}
           {errors.description && <p className="text-xs text-red-500 mt-1">{errors.description.message}</p>}
@@ -284,7 +284,7 @@ export const PreventivePlanForm: React.FC<PreventivePlanFormProps> = ({
                 type="number"
                 {...register('intervalKm', { valueAsNumber: true })}
                 placeholder="Ex: 10000"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
               />
             </div>
             <div>
@@ -293,7 +293,7 @@ export const PreventivePlanForm: React.FC<PreventivePlanFormProps> = ({
                 type="number"
                 {...register('lastKm', { valueAsNumber: true })}
                 placeholder="Km da última revisão"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
               />
             </div>
           </div>
@@ -308,7 +308,7 @@ export const PreventivePlanForm: React.FC<PreventivePlanFormProps> = ({
                 type="number"
                 {...register('intervalMonths', { valueAsNumber: true })}
                 placeholder="Ex: 6"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
               />
             </div>
             <div>
@@ -316,7 +316,7 @@ export const PreventivePlanForm: React.FC<PreventivePlanFormProps> = ({
               <input
                 type="date"
                 {...register('lastDate')}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
               />
             </div>
           </div>
@@ -333,7 +333,7 @@ export const PreventivePlanForm: React.FC<PreventivePlanFormProps> = ({
                   type="number"
                   {...register('nextDueKm', { valueAsNumber: true })}
                   placeholder={computedNextDueKm ? String(computedNextDueKm) : 'Auto'}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
                 />
               </div>
             )}
@@ -344,7 +344,7 @@ export const PreventivePlanForm: React.FC<PreventivePlanFormProps> = ({
                   type="date"
                   {...register('nextDueDate')}
                   defaultValue={computedNextDueDate}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
                 />
               </div>
             )}
@@ -356,7 +356,7 @@ export const PreventivePlanForm: React.FC<PreventivePlanFormProps> = ({
           <Button type="button" variant="outline" icon={X} onClick={handleClose}>
             Cancelar
           </Button>
-          <Button type="submit" variant="success" icon={Save} disabled={isSubmitting || !canSubmitService}>
+          <Button type="submit" variant="primary" icon={Save} disabled={isSubmitting || !canSubmitService}>
             {isSubmitting ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Criar Plano'}
           </Button>
         </div>

@@ -29,7 +29,7 @@ export const ChecklistAnalyticsTab: React.FC<ChecklistAnalyticsTabProps> = ({ ve
   }, [days, vehicleId]);
 
   const selectClass =
-    'border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer';
+    'border border-gray-200 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 cursor-pointer';
 
   const ov = data?.overview;
 

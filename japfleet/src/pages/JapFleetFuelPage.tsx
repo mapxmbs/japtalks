@@ -209,7 +209,7 @@ export const JapFleetFuelPage: React.FC = () => {
   };
 
   const selectClass =
-    'border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer';
+    'border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/30 cursor-pointer';
 
   const hasDateFilter = !!(filterFrom || filterTo);
 
@@ -262,7 +262,7 @@ export const JapFleetFuelPage: React.FC = () => {
           <Button variant="outline" icon={FileSpreadsheet} onClick={() => setIsImportOpen(true)}>
             Importar planilha
           </Button>
-          <Button variant="success" icon={Plus} onClick={() => { setEditingEntry(null); setIsFormOpen(true); }}>
+          <Button variant="primary" icon={Plus} onClick={() => { setEditingEntry(null); setIsFormOpen(true); }}>
             Novo Abastecimento
           </Button>
         </div>

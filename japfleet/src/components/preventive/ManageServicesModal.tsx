@@ -90,12 +90,12 @@ export const ManageServicesModal: React.FC<ManageServicesModalProps> = ({
           onChange={(e) => setNewServiceName(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
           placeholder="Nome do serviço (ex: Troca de óleo)"
-          className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+          className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
           disabled={adding}
         />
         <Button
           type="button"
-          variant="success"
+          variant="primary"
           size="sm"
           icon={Plus}
           onClick={handleAdd}

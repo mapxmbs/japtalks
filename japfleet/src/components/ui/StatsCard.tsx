@@ -57,7 +57,7 @@ export const StatsCard: React.FC<StatsCardProps> = ({
 
   return (
     <motion.div
-      className="group relative overflow-hidden rounded-2xl bg-white border shadow-lg"
+      className="group relative overflow-hidden rounded-xl bg-white border shadow-card"
       style={{ borderColor: config.borderColor }}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}

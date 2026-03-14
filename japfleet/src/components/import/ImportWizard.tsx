@@ -339,7 +339,7 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
                 Voltar
               </Button>
               <Button
-                variant="success"
+                variant="primary"
                 type="button"
                 onClick={handleConfirm}
                 disabled={loading || preview.imported === 0}
@@ -391,7 +391,7 @@ export const ImportWizard: React.FC<ImportWizardProps> = ({
               <Button variant="outline" type="button" onClick={() => { setStep('upload'); setFile(null); setPreview(null); setResult(null); }}>
                 Importar outro arquivo
               </Button>
-              <Button variant="success" type="button" onClick={handleClose}>
+              <Button variant="primary" type="button" onClick={handleClose}>
                 Concluir
               </Button>
             </div>

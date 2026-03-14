@@ -187,7 +187,7 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
                 <select
                   value={selectedVehicleId}
                   onChange={(e) => setSelectedVehicleId(e.target.value)}
-                  className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm text-gray-800 bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none appearance-none pr-8"
+                  className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm text-gray-800 bg-white focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark outline-none appearance-none pr-8"
                 >
                   <option value="">Selecione o veículo...</option>
                   {vehicles.map((v) => (
@@ -288,7 +288,7 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
                 <select
                   value={form.maintenanceType}
                   onChange={(e) => setForm((f) => ({ ...f, maintenanceType: e.target.value }))}
-                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
                 >
                   {Object.entries(TYPE_LABELS).map(([k, v]) => (
                     <option key={k} value={k}>{v}</option>
@@ -304,7 +304,7 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
                   value={form.completedDate}
                   max={new Date().toISOString().slice(0, 10)}
                   onChange={(e) => setForm((f) => ({ ...f, completedDate: e.target.value }))}
-                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
                 />
               </div>
 
@@ -316,7 +316,7 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
                   value={form.serviceProvider}
                   onChange={(e) => setForm((f) => ({ ...f, serviceProvider: e.target.value }))}
                   placeholder="Nome da oficina/empresa"
-                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
                 />
               </div>
 
@@ -328,7 +328,7 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
                   value={form.serviceProviderCnpj}
                   onChange={(e) => setForm((f) => ({ ...f, serviceProviderCnpj: e.target.value }))}
                   placeholder="XX.XXX.XXX/XXXX-XX"
-                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
                 />
               </div>
 
@@ -342,7 +342,7 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
                   value={form.totalCost}
                   onChange={(e) => setForm((f) => ({ ...f, totalCost: e.target.value }))}
                   placeholder="0.00"
-                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
                 />
               </div>
 
@@ -356,7 +356,7 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
                   value={form.laborCost}
                   onChange={(e) => setForm((f) => ({ ...f, laborCost: e.target.value }))}
                   placeholder="0.00"
-                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
                 />
               </div>
 
@@ -368,7 +368,7 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                   rows={2}
                   placeholder="Descrição do serviço realizado"
-                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none"
+                  className="w-full border border-neutral-200 rounded-lg px-2.5 py-1.5 text-xs text-gray-800 bg-white outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark resize-none"
                 />
               </div>
             </div>
@@ -464,7 +464,7 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
                 Voltar
               </Button>
               <Button
-                variant="success"
+                variant="primary"
                 type="button"
                 onClick={handleConfirm}
                 disabled={saving || !form.totalCost}
@@ -495,7 +495,7 @@ export const InvoiceImportModal: React.FC<InvoiceImportModalProps> = ({
               }}>
                 Nova nota fiscal
               </Button>
-              <Button variant="success" type="button" onClick={resetAndClose}>
+              <Button variant="primary" type="button" onClick={resetAndClose}>
                 Concluir
               </Button>
             </div>

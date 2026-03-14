@@ -21,7 +21,7 @@ export const ChecklistItemRow: React.FC<ChecklistItemRowProps> = ({ item, onUpda
           onChange={(e) => onUpdate({ ...item, description: e.target.value || undefined })}
           placeholder="Observações sobre este item..."
           rows={2}
-          className="w-full text-sm px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 resize-none bg-white"
+          className="w-full text-sm px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark resize-none bg-white"
         />
         <label className="flex items-center gap-2 text-xs text-gray-500 cursor-pointer hover:text-gray-700 transition-colors w-fit mt-2">
           <Camera className="w-4 h-4" />

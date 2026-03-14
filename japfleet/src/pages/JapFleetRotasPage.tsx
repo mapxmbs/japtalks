@@ -115,7 +115,7 @@ export const JapFleetRotasPage: React.FC<JapFleetRotasPageProps> = () => {
   };
 
   const selectClass =
-    'border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-1 focus:ring-green-500 cursor-pointer';
+    'border border-gray-300 rounded-lg bg-white text-gray-700 text-xs py-1.5 pl-2.5 pr-7 focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/30 cursor-pointer';
 
   // KPI counts
   const kpis = {
@@ -134,7 +134,7 @@ export const JapFleetRotasPage: React.FC<JapFleetRotasPageProps> = () => {
           <h1 className="text-2xl font-bold text-gray-900">Rotas e Atividades</h1>
           <p className="text-sm text-gray-500 mt-1">Planeje e monitore rotas de entrega e serviços.</p>
         </div>
-        <Button variant="success" icon={Plus} onClick={() => { setEditingRoute(null); setIsTypePickerOpen(true); }}>
+        <Button variant="primary" icon={Plus} onClick={() => { setEditingRoute(null); setIsTypePickerOpen(true); }}>
           Criar rota
         </Button>
       </div>

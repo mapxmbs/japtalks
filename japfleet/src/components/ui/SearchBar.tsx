@@ -38,7 +38,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       >
         <Search
           className="h-5 w-5"
-          style={{ color: isFocused ? '#3B82F6' : '#9CA3AF' }}
+          style={{ color: isFocused ? '#3E3F40' : '#9CA3AF' }}
         />
       </motion.div>
 
@@ -49,11 +49,11 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         onChange={(e) => onChange(e.target.value)}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
-        className="block w-full pl-11 pr-11 py-3 border-2 rounded-xl text-sm font-medium bg-white text-japhub-black focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 hover:border-gray-400 hover:shadow-md transition-all duration-300 shadow-sm focus:shadow-lg placeholder:text-gray-400"
+        className="block w-full pl-11 pr-11 py-3 border-2 rounded-xl text-sm font-medium bg-white text-japhub-black focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark hover:border-gray-400 hover:shadow-md transition-all duration-300 shadow-sm focus:shadow-lg placeholder:text-gray-400"
         style={{
-          borderColor: isFocused ? '#3B82F6' : '#D1D5DB',
+          borderColor: isFocused ? '#3E3F40' : '#D1D5DB',
           boxShadow: isFocused
-            ? '0 0 0 3px rgba(59, 130, 246, 0.1), 0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+            ? '0 0 0 3px rgba(62, 63, 64, 0.15), 0 4px 6px -1px rgba(0, 0, 0, 0.1)'
             : '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
         }}
       />

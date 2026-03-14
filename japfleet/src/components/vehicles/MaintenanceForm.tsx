@@ -264,7 +264,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
           </label>
           <select
             {...register('vehicleId', { required: 'Selecione um veículo' })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
           >
             <option value="">Selecione um veículo</option>
             {vehicles.map((vehicle) => (
@@ -288,7 +288,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
             <input
               type="date"
               {...register('date', { required: 'Data é obrigatória' })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
             />
             {errors.date && (
               <p className="mt-1 text-sm text-red-600">{errors.date.message}</p>
@@ -306,7 +306,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
                 required: 'Quilometragem é obrigatória',
                 min: { value: 0, message: 'Quilometragem deve ser positiva' },
               })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
               placeholder="0"
             />
             {errors.mileage && (
@@ -323,7 +323,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
             </label>
             <select
               {...register('type', { required: 'Tipo é obrigatório' })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
             >
               <option value="preventive">Preventiva</option>
               <option value="corrective">Corretiva</option>
@@ -353,7 +353,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
                 }
               }}
               disabled={servicesLoading}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:opacity-60 disabled:bg-gray-50"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark disabled:opacity-60 disabled:bg-gray-50"
             >
               <option value="">
                 {servicesLoading ? 'Carregando...' : 'Selecione um serviço ou fornecedor'}
@@ -369,7 +369,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
               <input
                 type="text"
                 {...register('serviceProvider', { required: isOtherSelected ? 'Informe o fornecedor ou serviço' : false })}
-                className="mt-2 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="mt-2 w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
                 placeholder="Nome do fornecedor ou oficina"
               />
             )}
@@ -393,7 +393,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
           <textarea
             {...register('description', { required: 'Descrição é obrigatória' })}
             rows={3}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
             placeholder="Descreva o serviço realizado..."
           />
           {errors.description && (
@@ -415,7 +415,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
                 min: { value: 0, message: 'Valor deve ser positivo' },
                 setValueAs: (v) => (v === '' || v == null ? 0 : Number(v)),
               })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
               placeholder="0.00"
             />
             {errors.totalCost && (
@@ -432,7 +432,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
               {...register('warrantyMonths', {
                 min: { value: 0, message: 'Deve ser positivo' },
               })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
               placeholder="0"
             />
             {errors.warrantyMonths && (
@@ -543,7 +543,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
                         type="text"
                         value={part.name}
                         onChange={(e) => updatePart(index, 'name', e.target.value)}
-                        className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
                         placeholder="Ex: Filtro de óleo"
                       />
                     </div>
@@ -555,7 +555,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
                         type="text"
                         value={part.partNumber || ''}
                         onChange={(e) => updatePart(index, 'partNumber', e.target.value)}
-                        className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
                         placeholder="Código/Referência"
                       />
                     </div>
@@ -570,7 +570,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
                         onChange={(e) =>
                           updatePart(index, 'quantity', parseInt(e.target.value) || 0)
                         }
-                        className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
                         min="1"
                       />
                     </div>
@@ -585,7 +585,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
                         onChange={(e) =>
                           updatePart(index, 'unitPrice', parseFloat(e.target.value) || 0)
                         }
-                        className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
                       />
                     </div>
                     <div>
@@ -602,7 +602,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
                             parseInt(e.target.value) || 0
                           )
                         }
-                        className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
                         min="0"
                       />
                     </div>
@@ -629,7 +629,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
           <Button type="button" variant="outline" onClick={handleClose}>
             Cancelar
           </Button>
-            <Button type="submit" variant="success" disabled={isSubmitting}>
+            <Button type="submit" variant="primary" disabled={isSubmitting}>
             {isSubmitting ? 'Salvando...' : 'Registrar Manutenção'}
           </Button>
         </div>

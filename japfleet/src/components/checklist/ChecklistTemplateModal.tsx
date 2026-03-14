@@ -214,7 +214,7 @@ export function ChecklistTemplateModal({ isOpen, onClose, onCreated }: Checklist
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Definir nome para o template"
-              className="w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
             />
           </div>
 
@@ -306,7 +306,7 @@ export function ChecklistTemplateModal({ isOpen, onClose, onCreated }: Checklist
                                 })
                               }
                               placeholder="Digite sua pergunta"
-                              className="flex-1 min-w-0 rounded border border-neutral-200 px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                              className="flex-1 min-w-0 rounded border border-neutral-200 px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark"
                             />
                             <div className="flex items-center gap-1.5 shrink-0">
                               <TogglePill

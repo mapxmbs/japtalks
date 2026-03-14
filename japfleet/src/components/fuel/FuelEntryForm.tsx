@@ -89,7 +89,7 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
           <label className="block text-sm font-medium text-gray-700 mb-1">Veículo *</label>
           <select
             {...register('vehicleId', { required: 'Selecione um veículo' })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 bg-white"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark bg-white"
           >
             <option value="">Selecione...</option>
             {vehicles.map((v) => (
@@ -108,7 +108,7 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
             <input
               type="date"
               {...register('refuelDate', { required: 'Data é obrigatória' })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
             />
             {errors.refuelDate && <p className="text-xs text-red-500 mt-1">{errors.refuelDate.message}</p>}
           </div>
@@ -123,7 +123,7 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
                 min: { value: 0.01, message: 'Deve ser maior que 0' },
               })}
               placeholder="0,00"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
             />
             {errors.liters && <p className="text-xs text-red-500 mt-1">{errors.liters.message}</p>}
           </div>
@@ -142,7 +142,7 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
                 min: { value: 0, message: 'Deve ser positivo' },
               })}
               placeholder="0,00"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
             />
             {errors.amount && <p className="text-xs text-red-500 mt-1">{errors.amount.message}</p>}
           </div>
@@ -151,7 +151,7 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
             <input
               {...register('stationName')}
               placeholder="Nome do posto"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
             />
           </div>
         </div>
@@ -163,7 +163,7 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
             type="number"
             {...register('odometerKm', { valueAsNumber: true })}
             placeholder="Quilometragem no momento do abastecimento"
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark"
           />
           <p className="text-xs text-gray-400 mt-1">Registrar o odômetro melhora o cálculo de consumo (km/L)</p>
         </div>
@@ -216,7 +216,7 @@ export const FuelEntryForm: React.FC<FuelEntryFormProps> = ({
           <Button type="button" variant="outline" icon={X} onClick={handleClose}>
             Cancelar
           </Button>
-          <Button type="submit" variant="success" icon={Save} disabled={isSubmitting}>
+          <Button type="submit" variant="primary" icon={Save} disabled={isSubmitting}>
             {isSubmitting ? 'Salvando...' : 'Registrar'}
           </Button>
         </div>

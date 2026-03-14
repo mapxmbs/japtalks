@@ -286,7 +286,7 @@ export function ChecklistTemplateDrawer({
               onBlur={handleSaveTemplateName}
               onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
               disabled={updatingId === template.id}
-              className="w-full text-lg font-semibold text-neutral-900 bg-transparent border-0 border-b border-transparent hover:border-neutral-200 focus:border-blue-500 focus:ring-0 px-0 py-0"
+              className="w-full text-lg font-semibold text-neutral-900 bg-transparent border-0 border-b border-transparent hover:border-neutral-200 focus:border-japhub-gray-dark focus:ring-0 px-0 py-0"
             />
             <div className="flex items-center gap-2 mt-1">
               <button
@@ -348,7 +348,7 @@ export function ChecklistTemplateDrawer({
                             }}
                             onBlur={() => handleSaveSectionName(section.id)}
                             autoFocus
-                            className="flex-1 min-w-0 rounded border border-neutral-200 px-2 py-1 text-sm font-medium focus:ring-2 focus:ring-blue-500"
+                            className="flex-1 min-w-0 rounded border border-neutral-200 px-2 py-1 text-sm font-medium focus:ring-2 focus:ring-japhub-gray-dark/30"
                             onClick={(e) => e.stopPropagation()}
                           />
                         ) : (
@@ -398,7 +398,7 @@ export function ChecklistTemplateDrawer({
                                   }}
                                   onBlur={() => handleSaveItemName(item.id, section.id)}
                                   autoFocus
-                                  className="flex-1 min-w-0 rounded border border-neutral-200 px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-blue-500"
+                                  className="flex-1 min-w-0 rounded border border-neutral-200 px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-japhub-gray-dark/30"
                                 />
                               ) : (
                                 <span

@@ -53,23 +53,13 @@ export const FleetKpiCards: React.FC<FleetKpiCardsProps> = ({
         icon={CheckCircle}
         variant="success"
       />
-      {/* Cartão Gastos Mensais: total em destaque + detalhe em duas linhas + ícone esmaecido */}
-      <div className="relative bg-white rounded-xl p-5 shadow-card overflow-hidden">
-        <DollarSign
-          className="absolute right-1 top-1 w-10 h-10 text-emerald-200/40 pointer-events-none"
-          aria-hidden
-        />
-        <div className="relative pr-12">
-          <p className="text-sm text-gray-500 mb-1">Gastos Mensais</p>
-          <p className="text-2xl font-bold text-gray-900">
-            {formatCurrencyOfficial(totalMonthlyCost)}
-          </p>
-          <div className="text-xs text-gray-500 mt-1.5 flex flex-col gap-0.5">
-            <span>Manut.: {formatCurrencyOfficial(monthlyMaintenanceCost)}</span>
-            <span>Comb.: {formatCurrencyOfficial(monthlyFuelCost)}</span>
-          </div>
-        </div>
-      </div>
+      <StatsCard
+        label="Gastos Mensais"
+        value={formatCurrencyOfficial(totalMonthlyCost)}
+        icon={DollarSign}
+        variant="neutral"
+        change={`Manut.: ${formatCurrencyOfficial(monthlyMaintenanceCost)} · Comb.: ${formatCurrencyOfficial(monthlyFuelCost)}`}
+      />
     </div>
   );
 };

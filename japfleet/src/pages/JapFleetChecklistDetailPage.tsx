@@ -542,7 +542,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
             />
             <div className="flex gap-2">
               <Button
-                variant="success"
+                variant="primary"
                 onClick={() => handleReview('approve')}
                 disabled={reviewSubmitting}
               >
@@ -829,7 +829,7 @@ export const JapFleetChecklistDetailPage: React.FC = () => {
                 <p className="text-xs text-gray-400">Aprove ou reprove a inspeção para criar uma OS.</p>
               ) : (
                 <Button
-                  variant="success"
+                  variant="primary"
                   icon={Wrench}
                   className="w-full justify-center"
                   onClick={handleCreateMaintenance}

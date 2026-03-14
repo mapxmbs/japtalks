@@ -86,7 +86,7 @@ export const FineForm: React.FC<FineFormProps> = ({
   };
 
   const inputClass =
-    'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500';
+    'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark';
   const labelClass = 'block text-sm font-medium text-gray-700 mb-1';
 
   return (
@@ -217,7 +217,7 @@ export const FineForm: React.FC<FineFormProps> = ({
             <Button variant="outline" type="button" onClick={onClose}>
               Cancelar
             </Button>
-            <Button variant="success" type="submit" isLoading={isSubmitting}>
+            <Button variant="primary" type="submit" isLoading={isSubmitting}>
               {initialFine ? 'Salvar alterações' : 'Adicionar multa'}
             </Button>
           </div>
