@@ -113,7 +113,7 @@ router.delete('/:id', requirePermission('vehicle.fuel.delete'), async (req: Requ
 
 // ─── Auditoria de Combustível ─────────────────────────────────────────────────
 
-router.get('/audit', requirePermission('vehicle.fuel.view'), async (req: Request, res: Response) => {
+router.get('/audit', requirePermission('vehicle.audit.view'), async (req: Request, res: Response) => {
   try {
     const fromRaw = req.query['from'];
     const toRaw = req.query['to'];

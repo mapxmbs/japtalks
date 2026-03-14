@@ -121,12 +121,14 @@ export class ChecklistService {
     reviewStatus?: string;
     from?: string;
     to?: string;
+    performedByUserId?: string;
   }) {
     const limit = Math.min(params.limit ?? 50, 200);
     const where: any = {};
     if (params.vehicleId) where.vehicleId = params.vehicleId;
     if (params.reviewStatus) where.reviewStatus = params.reviewStatus;
     if (params.templateId) where.templateId = params.templateId;
+    if (params.performedByUserId) where.userId = params.performedByUserId;
     if (params.from || params.to) {
       where.inspectedAt = {};
       if (params.from) where.inspectedAt.gte = new Date(params.from);

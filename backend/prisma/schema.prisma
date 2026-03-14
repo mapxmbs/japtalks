@@ -372,6 +372,12 @@ model VehicleModulePermission {
   canManageChecklist   Boolean  @default(false) @map("can_manage_checklist")
   canAccessMap         Boolean  @default(false) @map("can_access_map")
   canManageSettings    Boolean  @default(false) @map("can_manage_settings")
+  canViewDashboard     Boolean  @default(true)  @map("can_view_dashboard")
+  canViewAlerts        Boolean  @default(false) @map("can_view_alerts")
+  canManageAlerts      Boolean  @default(false) @map("can_manage_alerts")
+  canViewAudit         Boolean  @default(false) @map("can_view_audit")
+  canViewRoutes        Boolean  @default(false) @map("can_view_routes")
+  canManageRoutes      Boolean  @default(false) @map("can_manage_routes")
   createdAt            DateTime @default(now()) @map("created_at")
   updatedAt            DateTime @updatedAt      @map("updated_at")
 

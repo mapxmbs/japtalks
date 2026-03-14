@@ -18,6 +18,12 @@ export interface VehiclePermissionData {
   canManageChecklist: boolean;
   canAccessMap: boolean;
   canManageSettings: boolean;
+  canViewDashboard: boolean;
+  canViewAlerts: boolean;
+  canManageAlerts: boolean;
+  canViewAudit: boolean;
+  canViewRoutes: boolean;
+  canManageRoutes: boolean;
 }
 
 /** Flags padrão para cada perfil */
@@ -35,6 +41,12 @@ const PROFILE_FLAGS: Record<VehicleProfile, Omit<VehiclePermissionData, 'userId'
     canManageChecklist: false,
     canAccessMap: true,
     canManageSettings: false,
+    canViewDashboard: true,
+    canViewAlerts: false,
+    canManageAlerts: false,
+    canViewAudit: false,
+    canViewRoutes: false,
+    canManageRoutes: false,
   },
   mecanico: {
     canViewFleet: true,
@@ -49,6 +61,12 @@ const PROFILE_FLAGS: Record<VehicleProfile, Omit<VehiclePermissionData, 'userId'
     canManageChecklist: false,
     canAccessMap: false,
     canManageSettings: false,
+    canViewDashboard: true,
+    canViewAlerts: true,
+    canManageAlerts: false,
+    canViewAudit: false,
+    canViewRoutes: false,
+    canManageRoutes: false,
   },
   gestor: {
     canViewFleet: true,
@@ -63,6 +81,12 @@ const PROFILE_FLAGS: Record<VehicleProfile, Omit<VehiclePermissionData, 'userId'
     canManageChecklist: true,
     canAccessMap: true,
     canManageSettings: false,
+    canViewDashboard: true,
+    canViewAlerts: true,
+    canManageAlerts: true,
+    canViewAudit: false,
+    canViewRoutes: true,
+    canManageRoutes: true,
   },
   admin: {
     canViewFleet: true,
@@ -77,6 +101,12 @@ const PROFILE_FLAGS: Record<VehicleProfile, Omit<VehiclePermissionData, 'userId'
     canManageChecklist: true,
     canAccessMap: true,
     canManageSettings: true,
+    canViewDashboard: true,
+    canViewAlerts: true,
+    canManageAlerts: true,
+    canViewAudit: true,
+    canViewRoutes: true,
+    canManageRoutes: true,
   },
 };
 
@@ -132,6 +162,12 @@ export class VehiclePermissionService {
         canManageChecklist: record.canManageChecklist,
         canAccessMap: record.canAccessMap,
         canManageSettings: record.canManageSettings,
+        canViewDashboard: record.canViewDashboard,
+        canViewAlerts: record.canViewAlerts,
+        canManageAlerts: record.canManageAlerts,
+        canViewAudit: record.canViewAudit,
+        canViewRoutes: record.canViewRoutes,
+        canManageRoutes: record.canManageRoutes,
       };
       cache.set(userId, { data, expiresAt: Date.now() + CACHE_TTL_MS });
       return data;
@@ -173,6 +209,12 @@ export class VehiclePermissionService {
       canManageChecklist: record.canManageChecklist,
       canAccessMap: record.canAccessMap,
       canManageSettings: record.canManageSettings,
+      canViewDashboard: record.canViewDashboard,
+      canViewAlerts: record.canViewAlerts,
+      canManageAlerts: record.canManageAlerts,
+      canViewAudit: record.canViewAudit,
+      canViewRoutes: record.canViewRoutes,
+      canManageRoutes: record.canManageRoutes,
     };
   }
 

@@ -59,7 +59,7 @@ router.get('/stats/dashboard', requirePermission('vehicle.fleet.view'), async (_
 });
 
 // GET /api/vehicles/alerts - Alertas da frota
-router.get('/alerts', requirePermission('vehicle.fleet.view'), async (_req: Request, res: Response) => {
+router.get('/alerts', requirePermission('vehicle.alerts.view'), async (_req: Request, res: Response) => {
   try {
     const alerts = await VehicleService.getAlerts();
     return res.json({ success: true, data: alerts });
@@ -69,7 +69,7 @@ router.get('/alerts', requirePermission('vehicle.fleet.view'), async (_req: Requ
 });
 
 // POST /api/vehicles/alerts/generate - Gerar alertas manualmente
-router.post('/alerts/generate', requirePermission('vehicle.fleet.edit'), async (_req: Request, res: Response) => {
+router.post('/alerts/generate', requirePermission('vehicle.alerts.manage'), async (_req: Request, res: Response) => {
   try {
     const { AlertService } = await import('../services/vehicle/alertService');
     const result = await AlertService.generateAlerts();
@@ -80,7 +80,7 @@ router.post('/alerts/generate', requirePermission('vehicle.fleet.edit'), async (
 });
 
 // POST /api/vehicles/alerts/:id/resolve - Marcar alerta como resolvido
-router.post('/alerts/:id/resolve', requirePermission('vehicle.fleet.edit'), async (req: AuthRequest, res: Response) => {
+router.post('/alerts/:id/resolve', requirePermission('vehicle.alerts.manage'), async (req: AuthRequest, res: Response) => {
   try {
     const alertId = req.params['id'];
     if (!alertId) return res.status(400).json({ success: false, message: 'ID é obrigatório' });
@@ -97,7 +97,7 @@ router.post('/alerts/:id/resolve', requirePermission('vehicle.fleet.edit'), asyn
 });
 
 // POST /api/vehicles/alerts/resolve-all - Marcar todos os alertas como resolvidos
-router.post('/alerts/resolve-all', requirePermission('vehicle.fleet.edit'), async (req: AuthRequest, res: Response) => {
+router.post('/alerts/resolve-all', requirePermission('vehicle.alerts.manage'), async (req: AuthRequest, res: Response) => {
   try {
     const resolvedBy = getUserId(req);
     if (!resolvedBy) return res.status(401).json({ success: false, message: 'Usuário não autenticado' });
@@ -112,7 +112,7 @@ router.post('/alerts/resolve-all', requirePermission('vehicle.fleet.edit'), asyn
 });
 
 // DELETE /api/vehicles/alerts/:id - Deletar alerta
-router.delete('/alerts/:id', requirePermission('vehicle.fleet.delete'), async (req: Request, res: Response) => {
+router.delete('/alerts/:id', requirePermission('vehicle.alerts.manage'), async (req: Request, res: Response) => {
   try {
     const alertId = req.params['id'];
     if (!alertId) return res.status(400).json({ success: false, message: 'ID é obrigatório' });

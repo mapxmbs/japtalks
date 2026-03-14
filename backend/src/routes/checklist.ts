@@ -152,20 +152,32 @@ router.delete('/sections/:sectionId', requirePermission('vehicle.checklist.delet
 });
 
 // GET /api/checklist/executions
-router.get('/executions', requirePermission('vehicle.checklist.view'), async (req, res: Response) => {
+router.get('/executions', requirePermission('vehicle.checklist.view'), async (req: AuthRequest, res: Response) => {
   try {
+    const userId = getUserId(req);
     const vehicleId = typeof req.query['vehicleId'] === 'string' ? req.query['vehicleId'] : undefined;
     const templateId = typeof req.query['templateId'] === 'string' ? req.query['templateId'] : undefined;
     const reviewStatus = typeof req.query['reviewStatus'] === 'string' ? req.query['reviewStatus'] : undefined;
     const from = typeof req.query['from'] === 'string' ? req.query['from'] : undefined;
     const to = typeof req.query['to'] === 'string' ? req.query['to'] : undefined;
     const limit = req.query['limit'] != null ? Number(req.query['limit']) : 50;
-    const params: { vehicleId?: string; templateId?: string; reviewStatus?: string; from?: string; to?: string; limit?: number } = { limit };
+    const params: { vehicleId?: string; templateId?: string; reviewStatus?: string; from?: string; to?: string; limit?: number; performedByUserId?: string } = { limit };
     if (vehicleId) params.vehicleId = vehicleId;
     if (templateId) params.templateId = templateId;
     if (reviewStatus) params.reviewStatus = reviewStatus;
     if (from) params.from = from;
     if (to) params.to = to;
+
+    // Se o usuário NÃO tem canViewAllChecklists, filtrar apenas pelos seus próprios
+    const user = req.user as { id: string; role?: string } | undefined;
+    const isAdmin = user?.role === 'admin' || user?.role === 'superadmin';
+    if (!isAdmin) {
+      const perms = await prisma.vehicleModulePermission.findUnique({ where: { userId } });
+      if (!perms?.canViewAllChecklists) {
+        params.performedByUserId = userId;
+      }
+    }
+
     const data = await ChecklistService.listExecutions(params);
     return res.json({ success: true, data });
   } catch (error: any) {

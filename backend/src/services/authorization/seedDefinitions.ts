@@ -31,6 +31,10 @@ export const VEHICLE_PERMISSION_DEFINITIONS = [
   { key: 'vehicle.routes.create', module: 'vehicle', section: 'routes', action: 'create', description: 'Criar rota' },
   { key: 'vehicle.routes.edit', module: 'vehicle', section: 'routes', action: 'edit', description: 'Editar rota' },
   { key: 'vehicle.routes.delete', module: 'vehicle', section: 'routes', action: 'delete', description: 'Excluir rota' },
+  { key: 'vehicle.dashboard.view', module: 'vehicle', section: 'dashboard', action: 'view', description: 'Ver resumo/dashboard' },
+  { key: 'vehicle.alerts.view', module: 'vehicle', section: 'alerts', action: 'view', description: 'Ver alertas' },
+  { key: 'vehicle.alerts.manage', module: 'vehicle', section: 'alerts', action: 'manage', description: 'Confirmar/resolver alertas' },
+  { key: 'vehicle.audit.view', module: 'vehicle', section: 'audit', action: 'view', description: 'Ver auditoria de combustível' },
 ];
 
 export async function seedVehiclePermissionDefinitions(): Promise<void> {

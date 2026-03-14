@@ -8,6 +8,7 @@
  * POST   /api/vehicle-permissions/:userId/profile — admin: aplicar perfil pré-definido
  */
 import { Router, Response } from 'express';
+import jwt from 'jsonwebtoken';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { requirePermission } from '../middleware/authorize';
 import { prisma } from '../lib/prisma';
@@ -122,6 +123,83 @@ router.post('/:userId/profile', requirePermission('vehicle.settings.manage'), as
     logger.info('VehiclePermissions: perfil aplicado', { targetId, profile, by: req.user?.id });
     return res.json({ success: true, data: updated });
   } catch (err: any) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ── POST /api/vehicle-permissions/impersonate/:userId — admin: gerar token temporário ──
+router.post('/impersonate/:userId', requirePermission('vehicle.settings.manage'), async (req: AuthRequest, res: Response) => {
+  const requesterRole = req.user?.role ?? 'user';
+  const requesterId = req.user?.id;
+  if (!VehiclePermissionService.isAdmin(requesterRole)) {
+    return res.status(403).json({ success: false, message: 'Acesso restrito a administradores' });
+  }
+
+  // Bloquear impersonation aninhada
+  const authHeader = req.headers['authorization'];
+  const currentToken = typeof authHeader === 'string' ? authHeader.split(' ')[1] : undefined;
+  if (currentToken) {
+    try {
+      const jwtSecret = process.env['JWT_SECRET'] || 'japhub-jwt-secret-key-2024';
+      const decoded = jwt.verify(currentToken, jwtSecret) as Record<string, unknown>;
+      if (decoded['isImpersonation']) {
+        return res.status(403).json({ success: false, message: 'Não é possível impersonar enquanto já está em modo impersonation' });
+      }
+    } catch { /* token inválido será tratado pelo auth middleware */ }
+  }
+
+  const targetId = req.params['userId'] as string;
+  try {
+    const targetUser = await prisma.user.findUnique({
+      where: { id: targetId },
+      select: { id: true, name: true, email: true, role: true, isActive: true },
+    });
+    if (!targetUser) {
+      return res.status(404).json({ success: false, message: 'Usuário não encontrado' });
+    }
+    if (!targetUser.isActive) {
+      return res.status(400).json({ success: false, message: 'Usuário inativo' });
+    }
+
+    const jwtSecret = process.env['JWT_SECRET'] || 'japhub-jwt-secret-key-2024';
+    const expiresInSeconds = 30 * 60; // 30 minutos
+    const impersonationToken = jwt.sign(
+      {
+        id: targetUser.id,
+        email: targetUser.email,
+        role: targetUser.role,
+        isImpersonation: true,
+        originalUserId: requesterId,
+      },
+      jwtSecret,
+      { expiresIn: expiresInSeconds },
+    );
+
+    const expiresAt = new Date(Date.now() + expiresInSeconds * 1000).toISOString();
+
+    // Audit log
+    logger.info('VehiclePermissions: impersonation iniciada', {
+      originalUserId: requesterId,
+      targetUserId: targetId,
+      targetEmail: targetUser.email,
+      expiresAt,
+    });
+
+    return res.json({
+      success: true,
+      data: {
+        token: impersonationToken,
+        user: {
+          id: targetUser.id,
+          name: targetUser.name,
+          email: targetUser.email,
+          role: targetUser.role,
+        },
+        expiresAt,
+      },
+    });
+  } catch (err: any) {
+    logger.error('VehiclePermissions: erro ao gerar token de impersonation', { error: err.message });
     return res.status(500).json({ success: false, message: err.message });
   }
 });
