@@ -41,49 +41,6 @@ function AnimatedRoutes() {
   }, [location.key])
 
   return (
-<<<<<<< HEAD
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div
-        key={location.pathname}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ 
-          type: 'tween', 
-          ease: [0.4, 0, 0.2, 1], 
-          duration: 0.2 
-        }}
-        style={{ 
-          width: '100%', 
-          height: '100%', 
-          minHeight: '100vh',
-          backgroundColor: '#F0EFEE'
-        }}
-      >
-        <Routes location={location}>
-          <Route path="/" element={<MainDashboard />} />
-          <Route path="/login" element={<Login />} />
-          
-          {/* Novas rotas - Estilo Jotform */}
-          <Route path="/forms" element={<FormsPage />} />
-          <Route path="/forms/manage" element={<ManageForms />} />
-          <Route path="/forms/sectors" element={<Sectors />} />
-          <Route path="/forms/builder/new" element={<FormBuilder />} />
-          <Route path="/forms/builder/:id" element={<FormBuilder />} />
-          <Route path="/forms/migration" element={<JotformMigration />} />
-          <Route path="/forms/:formId/table" element={<FormTableV2Page />} />
-          <Route path="/t/:shareToken" element={<SharedFormTableV2Page />} />
-          <Route path="/forms/:formId/inbox" element={<InboxPage />} />
-          <Route path="/forms/:formId/dashboard" element={<MainDashboard />} />
-          <Route path="/inbox" element={<InboxPage />} />
-          <Route path="/approvals" element={<FormApprovals />} />
-          <Route path="/reports" element={<ReportsDashboard />} />
-          
-          <Route path="/loading" element={<Loading />} />
-        </Routes>
-      </motion.div>
-    </AnimatePresence>
-=======
     <>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
@@ -119,6 +76,7 @@ function AnimatedRoutes() {
             <Route path="/forms/:formId/dashboard" element={<MainDashboard />} />
             <Route path="/inbox" element={<InboxPage />} />
             <Route path="/approvals" element={<FormApprovals />} />
+            <Route path="/reports" element={<ReportsDashboard />} />
             <Route path="/stats/forms" element={<StatsFormsPage />} />
             <Route path="/stats/responses" element={<StatsResponsesPage />} />
             <Route path="/stats/today" element={<StatsTodayPage />} />
@@ -130,7 +88,6 @@ function AnimatedRoutes() {
       </AnimatePresence>
       {showTransition && <TransitionOverlay />}
     </>
->>>>>>> origin/alteracoes-mai
   )
 }
 
