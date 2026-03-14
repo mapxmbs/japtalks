@@ -80,7 +80,7 @@ export const ModuleSidebarContent = ({
               <span className="text-white font-bold text-lg leading-none">J</span>
             ) : (
               <img
-                src={icons.circuloJapurabilidade}
+                src={icons.logoJaphub}
                 alt="JAPLog"
                 className="w-full h-full object-contain object-center"
                 onError={() => setLogoError(true)}

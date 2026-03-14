@@ -9,6 +9,8 @@ function iconPath(filename: string): string {
 }
 
 export const icons = {
+  logoJaphub: iconPath('LOGO JAPHUB SVG.svg'),
+  logoJapuraHorizontal: iconPath('LOGOTIPO JAPURÁ BRANCO HORIZONTAL SVG.svg'),
   circuloJapurabilidade: iconPath('CIRCULO JAPURABILIDADE.svg'),
   sloganHorizontal: iconPath('SLOGAN REDE QUADRICULADO - HORIZONTAL SVG.svg'),
 } as const;
