@@ -17,7 +17,7 @@ const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
   '/modules': { title: 'Logística', subtitle: 'Escolha o módulo que deseja acessar' },
   '/japfleet/fleet': { title: 'Frota', subtitle: 'Gestão de Veículos' },
   '/japfleet/maintenance': { title: 'Manutenções', subtitle: 'Gestão da Frota' },
-  '/japfleet/preventive': { title: 'Preventivas', subtitle: 'Planos Preventivos' },
+  '/japfleet/preventive': { title: 'Alertas', subtitle: 'Gestão de Alertas e Regras Preventivas' },
   '/japfleet/fuel': { title: 'Abastecimentos', subtitle: 'Gestão da Frota' },
   '/japfleet/fuel-audit': { title: 'Auditoria de Combustível', subtitle: 'Gestão da Frota' },
   '/japfleet/map': { title: 'Mapa', subtitle: 'Localização em Tempo Real' },
@@ -40,10 +40,12 @@ export const JapLogLayout = ({ children, user }: JapLogLayoutProps) => {
   }, [location.pathname]);
 
   const current = useMemo(() => {
-    const match = Object.entries(PAGE_METADATA).find(([path]) =>
+    const matches = Object.entries(PAGE_METADATA).filter(([path]) =>
       location.pathname.startsWith(path),
     );
-    return match?.[1] ?? DEFAULT_META;
+    // Pick the most specific (longest) matching path
+    matches.sort((a, b) => b[0].length - a[0].length);
+    return matches[0]?.[1] ?? DEFAULT_META;
   }, [location.pathname]);
 
   return (
