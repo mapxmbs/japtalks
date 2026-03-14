@@ -108,7 +108,19 @@ export const useModuleSidebar = (opts: UseModuleSidebarOptions = {}) => {
 
   const activeModule = getActiveModule();
 
-  const filteredModules = useMemo(() => MODULES, []);
+  const filteredModules = useMemo(() => {
+    if (!permissions) return MODULES;
+    const MODULE_ACCESS_FLAGS: Record<string, keyof VehiclePermissionData> = {
+      japdistribution: 'canAccessDistribution',
+      japdock: 'canAccessDock',
+      japload: 'canAccessLoad',
+    };
+    return MODULES.map((m) => {
+      const flag = MODULE_ACCESS_FLAGS[m.id];
+      if (!flag) return m;
+      return { ...m, enabled: Boolean(permissions[flag]) };
+    });
+  }, [permissions]);
 
   const currentModule = activeModule ? MODULES.find((m) => m.id === activeModule) ?? null : null;
 

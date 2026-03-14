@@ -219,26 +219,28 @@ app.use('/api/integrations', integrationRoutes); // Form Integrations
 app.use('/api/integrations/oauth', integrationOAuthRoutes); // Integration OAuth
 app.use('/api/slack-org', slackOrgRoutes); // Slack organizacional (DM por notificação)
 app.use('/api/jotform', jotformRoutes); // JotForm Migration
-app.use('/api/vehicles', vehicleRoutes); // JapLog / JapFleet - Veículos
-app.use('/api/maintenances', maintenanceRoutes); // JapLog / JapFleet - Manutenções
-app.use('/api/fuel-entries', fuelRoutes); // JapFleet - Abastecimentos / Veloe
-app.use('/api/vehicle-locations', locationRoutes); // JapFleet - Mapa / localizações
-app.use('/api/preventive-plans', preventiveRoutes); // JapFleet - Planos preventivos
-app.use('/api/preventive-services', preventiveServicesRoutes); // JapFleet - Catálogo de serviços
-app.use('/api/preventive-rules', preventiveRulesRoutes); // JapFleet - Regras gerais
-app.use('/api/vehicle-check-ins', checkInRoutes); // JapFleet Mobile - Check-ins
-app.use('/api/checklist', checklistRoutes); // JapFleet - Checklist de inspeção
-app.use('/api/checklist-templates', checklistTemplateRoutes);
-app.use('/api/groups', groupRoutes);
-app.use('/api/vehicle-drivers', vehicleDriverRoutes);
-app.use('/api/checklist-assignments', assignmentRoutes);
-app.use('/api/drivers', driverRoutes);
-app.use('/api/v2', tableV2Routes); // Tabela V2
-app.use('/api/vehicle-import', vehicleImportRoutes); // Import de planilhas Excel
-app.use('/api/vehicle-permissions', vehiclePermissionsRoutes); // JapFleet - Permissões do módulo
-app.use('/api/fines', finesRoutes); // JapFleet - Multas e infrações
-app.use('/api/routes', routeRoutes); // JapFleet - Gestão de rotas e entregas
-app.use('/api/tyres', tyreRoutes);   // JapFleet - Controle de pneus
+// Impersonação read-only: bloqueia escrita nas rotas JapFleet durante "Visualizar como"
+import { impersonationReadOnly } from './middleware/impersonationGuard';
+app.use('/api/vehicles', impersonationReadOnly, vehicleRoutes); // JapLog / JapFleet - Veículos
+app.use('/api/maintenances', impersonationReadOnly, maintenanceRoutes); // JapLog / JapFleet - Manutenções
+app.use('/api/fuel-entries', impersonationReadOnly, fuelRoutes); // JapFleet - Abastecimentos / Veloe
+app.use('/api/vehicle-locations', impersonationReadOnly, locationRoutes); // JapFleet - Mapa / localizações
+app.use('/api/preventive-plans', impersonationReadOnly, preventiveRoutes); // JapFleet - Planos preventivos
+app.use('/api/preventive-services', impersonationReadOnly, preventiveServicesRoutes); // JapFleet - Catálogo de serviços
+app.use('/api/preventive-rules', impersonationReadOnly, preventiveRulesRoutes); // JapFleet - Regras gerais
+app.use('/api/vehicle-check-ins', impersonationReadOnly, checkInRoutes); // JapFleet Mobile - Check-ins
+app.use('/api/checklist', impersonationReadOnly, checklistRoutes); // JapFleet - Checklist de inspeção
+app.use('/api/checklist-templates', impersonationReadOnly, checklistTemplateRoutes);
+app.use('/api/groups', impersonationReadOnly, groupRoutes);
+app.use('/api/vehicle-drivers', impersonationReadOnly, vehicleDriverRoutes);
+app.use('/api/checklist-assignments', impersonationReadOnly, assignmentRoutes);
+app.use('/api/drivers', impersonationReadOnly, driverRoutes);
+app.use('/api/v2', tableV2Routes); // Tabela V2 - mantém sem guard (compartilhado)
+app.use('/api/vehicle-import', impersonationReadOnly, vehicleImportRoutes); // Import de planilhas Excel
+app.use('/api/vehicle-permissions', vehiclePermissionsRoutes); // Permissões - mantém sem guard (admin precisa gerenciar)
+app.use('/api/fines', impersonationReadOnly, finesRoutes); // JapFleet - Multas e infrações
+app.use('/api/routes', impersonationReadOnly, routeRoutes); // JapFleet - Gestão de rotas e entregas
+app.use('/api/tyres', impersonationReadOnly, tyreRoutes);   // JapFleet - Controle de pneus
 app.use('/api/home', homeContactRoutes); // Feedback e Suporte da home
 
 // Rota de health check

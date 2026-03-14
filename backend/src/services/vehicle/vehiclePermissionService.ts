@@ -26,6 +26,9 @@ export interface VehiclePermissionData {
   canViewAudit: boolean;
   canViewRoutes: boolean;
   canManageRoutes: boolean;
+  canAccessDistribution: boolean;
+  canAccessDock: boolean;
+  canAccessLoad: boolean;
 }
 
 /** Flags padrão para cada perfil */
@@ -51,6 +54,9 @@ const PROFILE_FLAGS: Record<VehicleProfile, Omit<VehiclePermissionData, 'userId'
     canViewAudit: false,
     canViewRoutes: false,
     canManageRoutes: false,
+    canAccessDistribution: false,
+    canAccessDock: false,
+    canAccessLoad: false,
   },
   mecanico: {
     canViewFleet: true,
@@ -73,6 +79,9 @@ const PROFILE_FLAGS: Record<VehicleProfile, Omit<VehiclePermissionData, 'userId'
     canViewAudit: false,
     canViewRoutes: false,
     canManageRoutes: false,
+    canAccessDistribution: false,
+    canAccessDock: false,
+    canAccessLoad: false,
   },
   gestor: {
     canViewFleet: true,
@@ -95,6 +104,9 @@ const PROFILE_FLAGS: Record<VehicleProfile, Omit<VehiclePermissionData, 'userId'
     canViewAudit: false,
     canViewRoutes: true,
     canManageRoutes: true,
+    canAccessDistribution: false,
+    canAccessDock: false,
+    canAccessLoad: false,
   },
   admin: {
     canViewFleet: true,
@@ -117,6 +129,9 @@ const PROFILE_FLAGS: Record<VehicleProfile, Omit<VehiclePermissionData, 'userId'
     canViewAudit: true,
     canViewRoutes: true,
     canManageRoutes: true,
+    canAccessDistribution: true,
+    canAccessDock: true,
+    canAccessLoad: true,
   },
 };
 
@@ -180,6 +195,9 @@ export class VehiclePermissionService {
         canViewAudit: record.canViewAudit,
         canViewRoutes: record.canViewRoutes,
         canManageRoutes: record.canManageRoutes,
+        canAccessDistribution: record.canAccessDistribution,
+        canAccessDock: record.canAccessDock,
+        canAccessLoad: record.canAccessLoad,
       };
       cache.set(userId, { data, expiresAt: Date.now() + CACHE_TTL_MS });
       return data;
@@ -229,6 +247,9 @@ export class VehiclePermissionService {
       canManageRoutes: record.canManageRoutes,
       canPerformChecklist: record.canPerformChecklist,
       canViewChecklistHistory: record.canViewChecklistHistory,
+      canAccessDistribution: record.canAccessDistribution,
+      canAccessDock: record.canAccessDock,
+      canAccessLoad: record.canAccessLoad,
     };
   }
 

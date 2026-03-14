@@ -37,6 +37,9 @@ export const VEHICLE_PERMISSION_DEFINITIONS = [
   { key: 'vehicle.alerts.view', module: 'vehicle', section: 'alerts', action: 'view', description: 'Ver alertas' },
   { key: 'vehicle.alerts.manage', module: 'vehicle', section: 'alerts', action: 'manage', description: 'Confirmar/resolver alertas' },
   { key: 'vehicle.audit.view', module: 'vehicle', section: 'audit', action: 'view', description: 'Ver auditoria de combustível' },
+  { key: 'vehicle.distribution.access', module: 'vehicle', section: 'distribution', action: 'access', description: 'Acessar módulo JapDistribution' },
+  { key: 'vehicle.dock.access', module: 'vehicle', section: 'dock', action: 'access', description: 'Acessar módulo JapDock' },
+  { key: 'vehicle.load.access', module: 'vehicle', section: 'load', action: 'access', description: 'Acessar módulo JapLoad' },
 ];
 
 export async function seedVehiclePermissionDefinitions(): Promise<void> {

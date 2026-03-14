@@ -1,5 +1,6 @@
 import React from 'react';
-import { Eye, X } from 'lucide-react';
+import { Eye, X, ShieldAlert } from 'lucide-react';
+import { clearPermissionCache } from '../../hooks/useVehiclePermissions';
 
 const IMPERSONATION_ORIGINAL_TOKEN_KEY = 'japhub_impersonation_original_token';
 const IMPERSONATION_ORIGINAL_USER_KEY = 'japhub_impersonation_original_user';
@@ -30,6 +31,7 @@ export function startImpersonation(
   localStorage.setItem('japhub_token', targetToken);
   localStorage.setItem('japhub_user', JSON.stringify(targetUser));
 
+  clearPermissionCache();
   window.location.reload();
 }
 
@@ -45,6 +47,7 @@ export function endImpersonation(): void {
   sessionStorage.removeItem(IMPERSONATION_ORIGINAL_USER_KEY);
   sessionStorage.removeItem(IMPERSONATION_TARGET_NAME_KEY);
 
+  clearPermissionCache();
   window.location.reload();
 }
 
@@ -58,6 +61,10 @@ export const ImpersonationBanner: React.FC = () => {
       <Eye className="h-4 w-4 shrink-0" />
       <span>
         Visualizando como: <strong>{targetName}</strong>
+      </span>
+      <span className="hidden sm:inline-flex items-center gap-1 text-xs opacity-80">
+        <ShieldAlert className="h-3 w-3" />
+        Somente leitura
       </span>
       <button
         onClick={endImpersonation}

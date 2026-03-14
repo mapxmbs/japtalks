@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Car, Package, Ship, Truck, LayoutGrid, LogOut, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import clsx from 'clsx';
 import { clearAuth, redirectTo } from '@japhub/shared';
+import { isImpersonating } from './ImpersonationBanner';
 import toast from 'react-hot-toast';
 import type { Module } from '../../hooks/useModuleSidebar';
 import { SingleModuleView } from './SingleModuleView';
@@ -98,14 +99,16 @@ export const ModuleSidebarContent = ({
             </div>
           )}
         </div>
-        <button
-          onClick={handleReturnToApps}
-          className={`mt-3 w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 text-sm font-medium transition-colors border border-white/10 ${isCollapsed ? 'justify-center' : ''}`}
-          title="Voltar aos aplicativos"
-        >
-          <LayoutGrid className="w-4 h-4 flex-shrink-0" />
-          {!isCollapsed && <span className="truncate">Todos os Apps</span>}
-        </button>
+        {!isImpersonating() && (
+          <button
+            onClick={handleReturnToApps}
+            className={`mt-3 w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 text-sm font-medium transition-colors border border-white/10 ${isCollapsed ? 'justify-center' : ''}`}
+            title="Voltar aos aplicativos"
+          >
+            <LayoutGrid className="w-4 h-4 flex-shrink-0" />
+            {!isCollapsed && <span className="truncate">Todos os Apps</span>}
+          </button>
+        )}
       </div>
 
       {/* Nav area — lista de módulos expansível */}

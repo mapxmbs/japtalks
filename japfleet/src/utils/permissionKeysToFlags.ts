@@ -34,4 +34,7 @@ export const PERMISSION_KEY_TO_FLAG: Record<string, keyof VehiclePermissionData>
   'vehicle.alerts.view': 'canViewAlerts',
   'vehicle.alerts.manage': 'canManageAlerts',
   'vehicle.audit.view': 'canViewAudit',
+  'vehicle.distribution.access': 'canAccessDistribution',
+  'vehicle.dock.access': 'canAccessDock',
+  'vehicle.load.access': 'canAccessLoad',
 };
