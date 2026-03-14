@@ -17,11 +17,11 @@ const variantClasses: Record<ButtonVariant, string> = {
   primary:
     'bg-japhub-gray-dark text-japhub-white shadow-md hover:bg-japhub-black hover:shadow-lg active:scale-[0.98] disabled:bg-japhub-gray-medium disabled:shadow-none',
   secondary:
-    'bg-japhub-white border border-neutral-300 text-japhub-black shadow-sm hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:shadow-md active:scale-[0.98] disabled:text-neutral-400 disabled:border-neutral-200',
+    'bg-japhub-white border border-neutral-300 text-japhub-text shadow-sm hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:shadow-md active:scale-[0.98] disabled:text-neutral-400 disabled:border-neutral-200',
   ghost:
-    'bg-transparent text-japhub-gray-dark hover:bg-japhub-gray-light active:scale-[0.98] disabled:text-neutral-400',
+    'bg-transparent text-japhub-text hover:bg-japhub-gray-light active:scale-[0.98] disabled:text-neutral-400',
   outline:
-    'border border-neutral-300 bg-japhub-white text-japhub-gray-dark shadow-sm hover:border-japhub-gray-dark hover:bg-japhub-gray-light hover:shadow-md active:scale-[0.98] disabled:text-neutral-400 disabled:border-neutral-200',
+    'border border-neutral-300 bg-japhub-white text-japhub-text shadow-sm hover:border-japhub-gray-dark hover:bg-japhub-gray-light hover:shadow-md active:scale-[0.98] disabled:text-neutral-400 disabled:border-neutral-200',
   success:
     'bg-success-600 text-white shadow-md hover:bg-success-700 hover:shadow-lg active:scale-[0.98] disabled:bg-success-300 disabled:shadow-none',
   error:

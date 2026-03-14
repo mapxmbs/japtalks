@@ -101,7 +101,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
           ? 'text-gray-300 cursor-not-allowed'
           : destructive
           ? 'text-red-600 hover:bg-red-50'
-          : 'text-japhub-gray-dark hover:bg-japhub-gray-light'
+          : 'text-japhub-text hover:bg-japhub-gray-light'
       }`}
       onClick={() => {
         if (!disabled) {

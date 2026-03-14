@@ -15,8 +15,8 @@ export const AccessibilityMenu: React.FC<AccessibilityMenuProps> = ({ className 
       {isOpen && (
         <div className="absolute bottom-16 right-0 bg-white rounded-xl shadow-xl border border-gray-200 p-4 w-72 animate-slide-up">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-bold text-japhub-black flex items-center gap-2">
-              <Accessibility className="w-5 h-5 text-japhub-gray-dark" />
+            <h3 className="text-lg font-bold text-japhub-text flex items-center gap-2">
+              <Accessibility className="w-5 h-5 text-japhub-text" />
               Acessibilidade
             </h3>
             <button
@@ -34,8 +34,8 @@ export const AccessibilityMenu: React.FC<AccessibilityMenuProps> = ({ className 
               className={`
                 w-full flex items-center justify-between p-3 rounded-xl border-2 transition-all duration-200
                 ${highContrast 
-                  ? 'bg-japhub-gray-light border-japhub-gray-dark text-japhub-black' 
-                  : 'bg-white border-gray-200 text-japhub-gray-dark hover:bg-japhub-gray-light/50'
+                  ? 'bg-japhub-gray-light border-japhub-gray-dark text-japhub-text' 
+                  : 'bg-white border-gray-200 text-japhub-text hover:bg-japhub-gray-light/50'
                 }
               `}
             >
@@ -54,7 +54,7 @@ export const AccessibilityMenu: React.FC<AccessibilityMenuProps> = ({ className 
                 </div>
               </div>
               {highContrast && (
-                <Check className="w-5 h-5 text-japhub-gray-dark" />
+                <Check className="w-5 h-5 text-japhub-text" />
               )}
             </button>
 

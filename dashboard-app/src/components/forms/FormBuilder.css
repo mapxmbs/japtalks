@@ -8,13 +8,13 @@
               box-shadow 0.2s ease;
 }
 
-/* Drop zone animation - cores do design system (japhub-gray-dark #3E3F40) */
+/* Drop zone animation - cores do design system (japhub-gray-dark #202121) */
 @keyframes pulse-border {
   0%, 100% {
-    border-color: rgba(62, 63, 64, 0.4);
+    border-color: rgba(32, 33, 33, 0.4);
   }
   50% {
-    border-color: #3E3F40;
+    border-color: #202121;
   }
 }
 

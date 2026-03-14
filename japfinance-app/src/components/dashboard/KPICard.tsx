@@ -25,10 +25,10 @@ export const KPICard = ({ label, value, icon: Icon, variant = 'neutral' }: KPICa
         <p className="text-xs font-medium uppercase tracking-wide text-japhub-gray-medium truncate">
           {label}
         </p>
-        <p className="mt-1 text-lg font-bold text-japhub-black truncate">{value}</p>
+        <p className="mt-1 text-lg font-bold text-japhub-text truncate">{value}</p>
       </div>
       <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-japhub-gray-light border border-gray-200 flex items-center justify-center">
-        <Icon className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
+        <Icon className="h-4 w-4 text-japhub-text" strokeWidth={2} />
       </div>
     </div>
   </div>

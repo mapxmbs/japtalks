@@ -101,15 +101,15 @@ export const Login: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex font-sans antialiased" style={{ backgroundColor: '#3E3F40' }}>
-      {/* Painel esquerdo — marca */}
-      <div
-        className="hidden lg:flex lg:w-[50%] xl:w-[55%] flex-col relative overflow-hidden"
-        style={{ backgroundColor: '#3E3F40' }}
-      >
+    <div className="min-h-screen flex font-sans antialiased bg-japhub-sidebar">
+      {/* Painel esquerdo — marca (mesmo cinza e textura das sidebars) */}
+      <div className="hidden lg:flex lg:w-[50%] xl:w-[55%] flex-col relative overflow-hidden bg-japhub-sidebar">
         <div
-          className="absolute inset-0 opacity-[0.12] bg-cover bg-center"
-          style={{ backgroundImage: `url(${icons.circuloJapurabilidade})` }}
+          className="absolute inset-0 pointer-events-none bg-cover bg-center"
+          style={{
+            backgroundImage: `url(${icons.circuloJapurabilidade})`,
+            opacity: 0.14,
+          }}
           aria-hidden
         />
         <div className="relative flex flex-col flex-1 p-10 xl:p-14 min-h-0">
@@ -158,7 +158,7 @@ export const Login: React.FC = () => {
           {/* Formulário */}
           <form onSubmit={handleLogin} className="login-form flex flex-col gap-6">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider mb-2 text-[#3E3F40]">
+              <label className="block text-xs font-semibold uppercase tracking-wider mb-2 text-japhub-gray-dark">
                 E-mail
               </label>
               <div className="relative">
@@ -167,7 +167,7 @@ export const Login: React.FC = () => {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-12 pr-5 py-4 rounded-xl border border-gray-300 bg-gray-50 text-[#3E3F40] text-base placeholder-[#827F7F] focus:ring-2 focus:ring-[#3E3F40]/20 focus:border-[#3E3F40] focus:outline-none transition-colors"
+                  className="w-full pl-12 pr-5 py-4 rounded-xl border border-gray-300 bg-gray-50 text-japhub-gray-dark text-base placeholder-[#827F7F] focus:ring-2 focus:ring-[#202121]/20 focus:border-[#202121] focus:outline-none transition-colors"
                   placeholder="admin@japura.com.br"
                   required
                   disabled={isLoading}
@@ -175,7 +175,7 @@ export const Login: React.FC = () => {
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider mb-2 text-[#3E3F40]">
+              <label className="block text-xs font-semibold uppercase tracking-wider mb-2 text-japhub-gray-dark">
                 Senha
               </label>
               <div className="relative">
@@ -184,7 +184,7 @@ export const Login: React.FC = () => {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-12 pr-12 py-4 rounded-xl border border-gray-300 bg-gray-50 text-[#3E3F40] text-base placeholder-[#827F7F] focus:ring-2 focus:ring-[#3E3F40]/20 focus:border-[#3E3F40] focus:outline-none transition-colors"
+                  className="w-full pl-12 pr-12 py-4 rounded-xl border border-gray-300 bg-gray-50 text-japhub-gray-dark text-base placeholder-[#827F7F] focus:ring-2 focus:ring-[#202121]/20 focus:border-[#202121] focus:outline-none transition-colors"
                   placeholder="••••••••"
                   required
                   disabled={isLoading}
@@ -192,7 +192,7 @@ export const Login: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[#827F7F] hover:text-[#3E3F40] focus:outline-none focus:ring-2 focus:ring-[#3E3F40]/30"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[#827F7F] hover:text-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-[#202121]/30"
                   aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                 >
                   {showPassword ? (
@@ -206,7 +206,7 @@ export const Login: React.FC = () => {
             <button
               type="submit"
               disabled={isLoading || isGoogleLoading}
-              className="w-full py-4 rounded-xl font-semibold text-base flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-[#3E3F40] text-white hover:bg-[#2e2e2f]"
+              className="w-full py-4 rounded-xl font-semibold text-base flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-japhub-sidebar text-white hover:opacity-90"
             >
               {isLoading ? (
                 <>
@@ -253,7 +253,7 @@ export const Login: React.FC = () => {
 
           {!isGoogleAuthEnabled && (
             <p className="mt-8 text-center text-sm text-[#827F7F]">
-              Configure <code className="px-2 py-1 rounded bg-gray-100 text-[#3E3F40]">VITE_GOOGLE_CLIENT_ID</code> no .env para login com Google.
+              Configure <code className="px-2 py-1 rounded bg-gray-100 text-japhub-gray-dark">VITE_GOOGLE_CLIENT_ID</code> no .env para login com Google.
             </p>
           )}
         </div>

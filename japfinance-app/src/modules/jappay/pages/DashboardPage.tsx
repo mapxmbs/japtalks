@@ -9,7 +9,7 @@ import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { Button } from '../../../components/ui/Button';
 import toast from 'react-hot-toast';
 
-const PIE_COLORS = ['#3E3F40', '#059669', '#2563EB', '#DC2626'];
+const PIE_COLORS = ['#202121', '#059669', '#2563EB', '#DC2626'];
 
 export const JAPPayDashboardPage = () => {
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
@@ -129,7 +129,7 @@ export const JAPPayDashboardPage = () => {
       <section className="grid gap-6 lg:grid-cols-2">
         <div className="glass-card p-8">
           <div className="flex flex-col items-center justify-center mb-6">
-            <h3 className="font-sans text-2xl font-semibold text-japhub-black text-center mb-2">Distribuição por tipo</h3>
+            <h3 className="font-sans text-2xl font-semibold text-japhub-text text-center mb-2">Distribuição por tipo</h3>
             <p className="text-sm text-japhub-gray-medium text-center mb-4">
               Proporção entre pagamentos internos e fornecedores.
             </p>
@@ -175,7 +175,7 @@ export const JAPPayDashboardPage = () => {
 
         <div className="glass-card p-8">
           <div className="flex flex-col items-center justify-center mb-6">
-            <h3 className="font-sans text-2xl font-semibold text-japhub-black text-center">Status do fluxo</h3>
+            <h3 className="font-sans text-2xl font-semibold text-japhub-text text-center">Status do fluxo</h3>
             <p className="text-sm text-japhub-gray-medium text-center mt-2">Monitore a evolução de cada etapa da jornada de pagamento.</p>
           </div>
           <div className="mt-6 grid gap-4">
@@ -187,7 +187,7 @@ export const JAPPayDashboardPage = () => {
                 <div className="flex flex-col gap-1">
                   <StatusBadge value={item.status} withDescription />
                 </div>
-                <span className="text-lg font-semibold text-japhub-black">{item.count}</span>
+                <span className="text-lg font-semibold text-japhub-text">{item.count}</span>
               </div>
             ))}
           </div>

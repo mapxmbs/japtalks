@@ -87,7 +87,7 @@ const SubmissionCardComponent: React.FC<SubmissionCardProps> = ({
             <div className="w-10 h-10 rounded-xl bg-japhub-gray-dark flex items-center justify-center flex-shrink-0">
               <FileText className="w-5 h-5 text-white" strokeWidth={2} />
             </div>
-            <h3 className="text-lg font-bold text-japhub-black tracking-tight">
+            <h3 className="text-lg font-bold text-japhub-text tracking-tight">
               {submission.form?.title || 'N/A'}
             </h3>
             <span className={`badge ${getStatusColor(submission.status)}`}>
@@ -116,7 +116,7 @@ const SubmissionCardComponent: React.FC<SubmissionCardProps> = ({
           {/* Dados da submissão */}
           {isExpanded && (
             <div className="mt-4 p-4 bg-japhub-gray-light rounded-lg">
-              <h4 className="text-sm font-medium text-japhub-black mb-3">
+              <h4 className="text-sm font-medium text-japhub-text mb-3">
                 Dados da Submissão
               </h4>
               <div className="space-y-2">
@@ -125,7 +125,7 @@ const SubmissionCardComponent: React.FC<SubmissionCardProps> = ({
                     <span className="font-medium text-japhub-gray-medium">
                       {label}:
                     </span>
-                    <span className="text-japhub-black">{String(value)}</span>
+                    <span className="text-japhub-text">{String(value)}</span>
                   </div>
                 ))}
               </div>
@@ -135,7 +135,7 @@ const SubmissionCardComponent: React.FC<SubmissionCardProps> = ({
           {/* Comentários */}
           {showComments && (
             <div className="mt-4">
-              <label className="block text-sm font-medium text-japhub-gray-dark mb-2">
+              <label className="block text-sm font-medium text-japhub-text mb-2">
                 Comentários (opcional)
               </label>
               <textarea
@@ -170,7 +170,7 @@ const SubmissionCardComponent: React.FC<SubmissionCardProps> = ({
       {submission.status === 'pending' && !requiresApproval && (
         <div className="mt-6 pt-4 border-t border-gray-200">
           <div className="flex items-center space-x-2 text-sm text-japhub-gray-medium bg-blue-50 p-3 rounded-lg">
-            <FileText className="w-4 h-4 text-japhub-gray-dark" />
+            <FileText className="w-4 h-4 text-japhub-text" />
             <span>Este formulário não requer aprovação manual</span>
           </div>
         </div>
@@ -225,7 +225,7 @@ const SubmissionCardComponent: React.FC<SubmissionCardProps> = ({
               <span className="text-japhub-gray-medium">
                 {submission.status === 'approved' ? 'Aprovada por' : 'Rejeitada por'}:
               </span>
-              <span className="font-medium text-japhub-black">
+              <span className="font-medium text-japhub-text">
                 {submission.approvedBy || 'Sistema'}
               </span>
             </div>
@@ -237,7 +237,7 @@ const SubmissionCardComponent: React.FC<SubmissionCardProps> = ({
           </div>
           {submission.comments && (
             <div className="mt-2 p-3 bg-japhub-gray-light rounded-lg">
-              <p className="text-sm text-japhub-gray-dark">
+              <p className="text-sm text-japhub-text">
                 <strong>Comentários:</strong> {submission.comments}
               </p>
             </div>

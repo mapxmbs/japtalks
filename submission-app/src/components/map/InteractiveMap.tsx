@@ -87,12 +87,12 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                       onClick={() => onSelectState(state.id)}
                       title={`${state.name} (${state.id}) — Clique para selecionar`}
                       aria-label={`Selecionar ${state.name} (${state.id})`}
-                      className="absolute flex items-center justify-center w-[6%] min-w-[26px] max-w-[32px] aspect-square rounded-full cursor-pointer transform -translate-x-1/2 -translate-y-1/2 transition-all duration-200 border font-semibold text-[10px] leading-none tracking-tight text-japhub-black hover:scale-110 focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-japhub-gray-dark/40"
+                      className="absolute flex items-center justify-center w-[6%] min-w-[26px] max-w-[32px] aspect-square rounded-full cursor-pointer transform -translate-x-1/2 -translate-y-1/2 transition-all duration-200 border font-semibold text-[10px] leading-none tracking-tight text-japhub-text hover:scale-110 focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-japhub-gray-dark/40"
                       style={{
                         left: pos.left,
                         top: pos.top,
                         backgroundColor: isSelected ? '#fff' : 'rgba(255,255,255,0.92)',
-                        borderColor: isSelected ? 'rgba(62,63,64,0.35)' : 'rgba(62,63,64,0.18)',
+                        borderColor: isSelected ? 'rgba(32,33,33,0.35)' : 'rgba(32,33,33,0.18)',
                         boxShadow: isSelected ? '0 1px 3px rgba(0,0,0,0.08)' : '0 1px 2px rgba(0,0,0,0.06)',
                       }}
                     >

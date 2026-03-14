@@ -25,12 +25,12 @@
   }
   
   ::selection {
-    background-color: #3E3F40;
+    background-color: #202121;
     color: #FFFFFF;
   }
   
   ::-moz-selection {
-    background-color: #3E3F40;
+    background-color: #202121;
     color: #FFFFFF;
   }
 }
@@ -39,7 +39,7 @@
    GRADIENTS - Definidos antes dos layers para uso em @apply
    ======================================== */
 .bg-gradient-primary {
-  background: linear-gradient(135deg, #3E3F40 0%, #000000 100%);
+  background: linear-gradient(135deg, #202121 0%, #000000 100%);
 }
 
 .bg-gradient-success {
@@ -60,11 +60,11 @@
      ======================================== */
   .btn {
     @apply inline-flex items-center justify-center rounded-lg text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none ring-offset-white shadow-sm;
-    --tw-ring-color: #3E3F40;
+    --tw-ring-color: #202121;
   }
   
   .btn-primary {
-    background-color: #3E3F40;
+    background-color: #202121;
     @apply btn text-white hover:shadow-md active:scale-95;
   }
 
@@ -107,8 +107,8 @@
   
   .btn-outline-primary {
     @apply btn border-2 bg-transparent active:scale-95;
-    border-color: #3E3F40;
-    color: #3E3F40;
+    border-color: #202121;
+    color: #202121;
   }
 
   .btn-outline-primary:hover {
@@ -136,8 +136,8 @@
   }
 
   .input:focus-visible {
-    border-color: #3E3F40;
-    box-shadow: 0 0 0 3px rgba(62, 63, 64, 0.1);
+    border-color: #202121;
+    box-shadow: 0 0 0 3px rgba(32, 33, 33, 0.1);
   }
   
   .input-success {
@@ -232,7 +232,7 @@
 
   .loading-spinner {
     @apply animate-spin rounded-full border-2 border-gray-200;
-    border-top-color: #3E3F40;
+    border-top-color: #202121;
   }
   
   /* ========================================
@@ -273,7 +273,7 @@
   /* Badges com fundo sólido */
   .badge-solid-primary {
     @apply badge text-white;
-    background-color: #3E3F40;
+    background-color: #202121;
   }
   
   .badge-solid-success {
@@ -425,7 +425,7 @@
   }
   
   .hover-glow:hover {
-    box-shadow: 0 0 20px rgba(62, 63, 64, 0.2);
+    box-shadow: 0 0 20px rgba(32, 33, 33, 0.2);
   }
   
   /* ========================================
@@ -444,7 +444,7 @@
      ======================================== */
   .text-gradient-primary {
     @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, #3E3F40 0%, #000000 100%);
+    background-image: linear-gradient(135deg, #202121 0%, #000000 100%);
   }
   
   .text-gradient-success {
@@ -456,12 +456,12 @@
      ======================================== */
   .focus-ring {
     @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2;
-    --tw-ring-color: #3E3F40;
+    --tw-ring-color: #202121;
   }
   
   .focus-ring-inset {
     @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-inset;
-    --tw-ring-color: #3E3F40;
+    --tw-ring-color: #202121;
   }
 }
 
@@ -555,13 +555,16 @@
 .high-contrast [class*="sidebar"],
 .high-contrast aside,
 .high-contrast nav.bg-japhub-gray-dark,
-.high-contrast .bg-japhub-gray-dark {
+.high-contrast nav.bg-japhub-sidebar,
+.high-contrast .bg-japhub-gray-dark,
+.high-contrast .bg-japhub-sidebar {
   background-color: #000000 !important;
   border-color: #333333 !important;
 }
 
 .high-contrast aside *,
 .high-contrast .bg-japhub-gray-dark *,
+.high-contrast .bg-japhub-sidebar *,
 .high-contrast [class*="sidebar"] * {
   color: #ffffff !important;
 }
@@ -585,7 +588,8 @@
 
 .high-contrast .btn-primary,
 .high-contrast .btn-primary:hover,
-.high-contrast .bg-japhub-gray-dark.btn {
+.high-contrast .bg-japhub-gray-dark.btn,
+.high-contrast .bg-japhub-sidebar.btn {
   background-color: #000000 !important;
   color: #ffffff !important;
   border: 2px solid #000000 !important;

@@ -5,7 +5,7 @@ export interface TableProps extends React.HTMLAttributes<HTMLTableElement> {}
 export function Table({ className, ...props }: TableProps) {
   return (
     <div className="w-full overflow-x-auto">
-      <table className={cn('w-full border-collapse text-left text-sm text-japhub-black', className)} {...props} />
+      <table className={cn('w-full border-collapse text-left text-sm text-japhub-text', className)} {...props} />
     </div>
   );
 }

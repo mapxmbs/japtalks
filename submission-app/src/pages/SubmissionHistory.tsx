@@ -12,6 +12,7 @@ import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useAuth } from '../contexts/AuthContext'
+import { redirectTo } from '@japhub/shared'
 import { generateSubmissionPdf } from '../utils/submissionPdf'
 import { formApi } from '../services/formApi'
 import { AppLayout } from '../components/layout/AppLayout'
@@ -46,14 +47,14 @@ const StatsCard = ({ stats, activeStatus, onStatusClick }: { stats: any; activeS
   if (!stats) return null
 
   const statsConfig = [
-    { label: 'Total', value: stats.total, icon: ClipboardList, bgColor: 'bg-japhub-gray-light', textColor: 'text-japhub-gray-dark', status: 'all' as const },
-    { label: 'Pendentes', value: stats.pending, icon: Clock, bgColor: 'bg-japhub-gray-light', textColor: 'text-japhub-gray-dark', status: 'pending' as const },
+    { label: 'Total', value: stats.total, icon: ClipboardList, bgColor: 'bg-japhub-gray-light', textColor: 'text-japhub-text', status: 'all' as const },
+    { label: 'Pendentes', value: stats.pending, icon: Clock, bgColor: 'bg-japhub-gray-light', textColor: 'text-japhub-text', status: 'pending' as const },
     { label: 'Aprovadas', value: stats.approved, icon: CheckCircle, bgColor: 'bg-emerald-50', textColor: 'text-emerald-700', status: 'approved' as const },
     { label: 'Rejeitadas', value: stats.rejected, icon: XCircle, bgColor: 'bg-red-50', textColor: 'text-red-700', status: 'rejected' as const },
   ]
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
       {statsConfig.map((stat, index) => {
         const Icon = stat.icon
         const isActive = activeStatus === stat.status
@@ -62,20 +63,20 @@ const StatsCard = ({ stats, activeStatus, onStatusClick }: { stats: any; activeS
             type="button"
             key={stat.label}
             onClick={() => onStatusClick(stat.status)}
-            className={`w-full text-left bg-white rounded-xl border border-gray-200 shadow-sm p-5 hover:shadow-md transition-all duration-200 cursor-pointer ${
+            className={`w-full text-left bg-[#ffffff] rounded-xl border border-gray-200 shadow-card p-3 sm:p-4 hover:shadow-md transition-all duration-200 cursor-pointer ${
               isActive ? 'border-japhub-gray-dark ring-2 ring-japhub-gray-dark/20' : 'hover:border-japhub-gray-dark/30'
             }`}
             style={{ animationDelay: `${index * 100}ms` }}
           >
-            <div className="flex items-center gap-4">
-              <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${stat.bgColor} border border-gray-200`}>
-                <Icon className={`w-5 h-5 ${stat.textColor}`} strokeWidth={2} />
+            <div className="flex items-center gap-3">
+              <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${stat.bgColor} border border-gray-200`}>
+                <Icon className={`w-4 h-4 ${stat.textColor}`} strokeWidth={2} />
               </div>
-              <div>
-                <div className="text-3xl font-bold text-japhub-black tabular-nums">
+              <div className="min-w-0">
+                <div className="text-xl sm:text-2xl font-bold text-japhub-text tabular-nums leading-tight">
                   {stat.value}
                 </div>
-                <div className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                <div className="text-[11px] sm:text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide mt-0.5">
                   {stat.label}
                 </div>
               </div>
@@ -219,60 +220,35 @@ export const SubmissionHistory: React.FC = () => {
           <div className="w-20 h-20 bg-warning-100 rounded-full flex items-center justify-center mx-auto mb-6">
             <AlertCircle className="w-10 h-10 text-warning-600" />
           </div>
-          <h2 className="text-2xl font-bold text-neutral-900 mb-3">Acesso Restrito</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-japhub-text mb-3">Acesso Restrito</h2>
           <p className="text-neutral-600 mb-8">
             Você precisa estar logado para acessar o histórico de submissões.
           </p>
-          <Link
-            to="/login"
+          <button
+            type="button"
+            onClick={() => redirectTo.login()}
             className="inline-flex items-center gap-2 btn btn-primary px-6 py-3"
           >
             Fazer Login
-          </Link>
+          </button>
         </div>
       </div>
     )
   }
 
   return (
-    <AppLayout user={user}>
+    <AppLayout
+      user={user}
+      headerTitle="Histórico de Submissões"
+      headerSubtitle="Visualize e acompanhe o status de todas as suas respostas enviadas"
+    >
       <div className="flex-1 overflow-auto">
-        <div className="relative min-h-full bg-japhub-gray-light">
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background: `
-                linear-gradient(135deg, rgba(62,63,64,0.04) 0%, transparent 45%),
-                linear-gradient(225deg, rgba(240,239,238,0.9) 0%, transparent 40%),
-                radial-gradient(ellipse 80% 50% at 80% 0%, rgba(62,63,64,0.05) 0%, transparent 50%)
-              `,
-            }}
-          />
+        <div className="min-h-full bg-japhub-gray-light">
           <TouchGestures
             onPullToRefresh={refreshSubmissions}
             enablePullToRefresh={true}
           >
-            <div className="relative p-6 lg:p-8 xl:p-10">
-              {/* Header padronizado: Círculo da Japurabilidade + título + subtítulo (design system) */}
-              <div className="mb-6">
-                <div className="flex items-center gap-4">
-                  <img
-                    src={icons.circuloJapurabilidade}
-                    alt=""
-                    className="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 object-contain"
-                    aria-hidden
-                  />
-                  <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-japhub-gray-dark">
-                      Histórico de Submissões
-                    </h1>
-                    <p className="text-base text-japhub-gray-medium mt-0.5">
-                      Visualize e acompanhe o status de todas as suas respostas enviadas
-                    </p>
-                  </div>
-                </div>
-              </div>
-
+            <div className="pt-0 px-6 pb-6 lg:px-8 lg:pb-8 xl:px-10">
               {/* Stats Cards — clicáveis como filtro por status */}
               <StatsCard
                 stats={stats}
@@ -281,7 +257,7 @@ export const SubmissionHistory: React.FC = () => {
               />
 
               {/* Barra de Busca e Ordenação */}
-              <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 mb-6">
+              <div className="bg-[#ffffff] rounded-xl border border-gray-200 shadow-card p-4 mb-6">
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex-1 relative">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-japhub-gray-medium" />
@@ -290,12 +266,12 @@ export const SubmissionHistory: React.FC = () => {
                   value={searchQuery}
                   onChange={(e) => handleSearch(e.target.value)}
                   placeholder="Buscar por formulário..."
-                  className="w-full input-with-icon-left input-with-icon-right pr-4 py-3 bg-japhub-gray-light/50 border border-gray-200 rounded-xl focus:bg-white focus:border-japhub-gray-dark/40 focus:ring-2 focus:ring-japhub-gray-dark/10 outline-none transition-all text-japhub-black"
+                  className="w-full input-with-icon-left input-with-icon-right pr-4 py-3 bg-japhub-gray-light/50 border border-gray-200 rounded-xl focus:bg-white focus:border-japhub-gray-dark/40 focus:ring-2 focus:ring-japhub-gray-dark/10 outline-none transition-all text-japhub-text"
                 />
                 {searchQuery && (
                   <button
                     onClick={handleSearchClear}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-japhub-gray-medium hover:text-japhub-black"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-japhub-gray-medium hover:text-japhub-text"
                   >
                     ✕
                   </button>
@@ -387,18 +363,18 @@ export const SubmissionHistory: React.FC = () => {
                   className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin"
                   aria-hidden
                 />
-                <p className="text-japhub-gray-dark text-sm font-medium">Carregando</p>
+                <p className="text-japhub-text text-sm font-medium">Carregando</p>
               </div>
             </div>
           )}
 
           {/* Empty State — mensagem conforme filtro de status ou busca */}
           {isEmpty && !isLoading && (
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 lg:p-8 text-center">
+            <div className="bg-[#ffffff] rounded-xl border border-gray-200 shadow-card p-6 lg:p-8 text-center">
               <div className="w-16 h-16 bg-japhub-gray-light rounded-xl flex items-center justify-center mx-auto mb-5 border border-gray-200">
                 <FileText className="w-8 h-8 text-japhub-gray-medium" strokeWidth={2} />
               </div>
-              <h3 className="text-lg font-bold text-japhub-black mb-1">
+              <h3 className="text-lg font-bold tracking-tight text-japhub-text mb-1">
                 {searchQuery
                   ? 'Nenhuma submissão encontrada'
                   : filters.status === 'approved'
@@ -426,7 +402,7 @@ export const SubmissionHistory: React.FC = () => {
               ) : filters.status && filters.status !== 'all' ? (
                 <button
                   onClick={() => setStatusFilter('all')}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-gray-200 bg-white text-japhub-gray-dark font-medium hover:bg-japhub-gray-light transition-colors"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-gray-200 bg-white text-japhub-text font-medium hover:bg-japhub-gray-light transition-colors"
                 >
                   Ver todas as submissões
                 </button>

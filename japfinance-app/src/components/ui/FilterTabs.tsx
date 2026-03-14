@@ -18,7 +18,7 @@ interface FilterTabsProps {
 }
 
 const variantMap: Record<NonNullable<FilterTab['variant']>, { bg: string; text: string; border: string }> = {
-  neutral: { bg: '#3E3F40', text: '#FFFFFF', border: '#3E3F40' },
+  neutral: { bg: '#202121', text: '#FFFFFF', border: '#202121' },
   success: { bg: '#059669', text: '#FFFFFF', border: '#059669' },
   info: { bg: '#2563EB', text: '#FFFFFF', border: '#2563EB' },
   warning: { bg: '#F59E0B', text: '#FFFFFF', border: '#F59E0B' },
@@ -65,7 +65,7 @@ export const FilterTabs = ({
                 'rounded-full px-2.5 py-1 text-xs font-semibold transition-colors duration-200 whitespace-nowrap',
                 'border border-neutral-200 bg-white shadow-sm',
                 stretch && 'flex-1',
-                !isActive && 'text-japhub-gray-medium hover:border-info-200 hover:text-japhub-black',
+                !isActive && 'text-japhub-gray-medium hover:border-info-200 hover:text-japhub-text',
                 isChanging && 'opacity-50 cursor-wait',
               )}
               style={

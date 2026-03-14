@@ -45,7 +45,7 @@ export function Pagination({
         >
           <ChevronLeft className="h-4 w-4" />
         </Button>
-        <span className="min-w-[6rem] text-center text-sm font-medium text-japhub-black">
+        <span className="min-w-[6rem] text-center text-sm font-medium text-japhub-text">
           Página {page} de {totalPages}
         </span>
         <Button

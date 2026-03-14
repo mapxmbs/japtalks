@@ -6,10 +6,11 @@ export default {
       colors: {
         japhub: {
           black: '#000000',
-          'gray-dark': '#3E3F40',
+          'gray-dark': '#202121',
           'gray-medium': '#827F7F',
           'gray-light': '#F0EFEE',
           white: '#FFFFFF',
+          sidebar: '#202121',
         },
         success: {
           50: '#F0FDF4',
@@ -77,7 +78,7 @@ export default {
       },
       boxShadow: {
         'soft-lg': '0 15px 40px rgba(0, 0, 0, 0.08)',
-        card: '0 8px 30px rgba(130, 127, 127, 0.18)',
+        card: '0 8px 24px rgba(0, 0, 0, 0.1), 0 4px 10px rgba(0, 0, 0, 0.06)',
       },
       animation: {
         'fade-in': 'fadeIn 0.4s ease-in-out',

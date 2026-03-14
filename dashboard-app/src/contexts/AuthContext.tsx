@@ -5,7 +5,7 @@ import axios from 'axios'
 import toast from 'react-hot-toast'
 import { APP_CONFIG, redirectTo, apiUrl } from '@japhub/shared'
 import { useDiagnostics } from '../hooks/useDiagnostics'
-import { isTokenExpired, getToken, getUser, clearAuth } from '@japhub/shared'
+import { isTokenExpired, getToken, getUser, clearAuth, saveUser } from '@japhub/shared'
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
@@ -310,6 +310,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       
       setUser(user)
       setError(null)
+      saveUser(user)
     } catch (error: any) {
       console.error('Erro ao atualizar dados do usuário:', error)
       setError(error.message || 'Erro ao atualizar dados do usuário')

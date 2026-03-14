@@ -75,7 +75,7 @@ const COLOR_PRESETS: ColorPreset[] = [
 const COLUMN_TYPES: ColumnTypeOption[] = [
   { value: 'text',     label: 'Texto',       icon: <Type className="w-4 h-4" />,        description: 'Texto livre' },
   { value: 'number',   label: 'Número',      icon: <Hash className="w-4 h-4" />,        description: 'Valores numéricos' },
-  { value: 'date',     label: 'Data',        icon: <Calendar className="w-4 h-4" />,    description: 'Data / hora' },
+  { value: 'date',     label: 'Data',        icon: <Calendar className="w-4 h-4" />,    description: 'Data (sem hora)' },
   { value: 'select',   label: 'Seleção',     icon: <ChevronDown className="w-4 h-4" />, description: 'Lista de opções com cores' },
   { value: 'textarea', label: 'Texto longo', icon: <AlignLeft className="w-4 h-4" />,   description: 'Texto com múltiplas linhas' },
   { value: 'email',    label: 'E-mail',      icon: <Mail className="w-4 h-4" />,        description: 'Endereço de e-mail' },
@@ -265,13 +265,13 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
-              <Plus className="w-4 h-4 text-japhub-gray-dark" />
+              <Plus className="w-4 h-4 text-japhub-text" />
             </div>
-            <h2 className="text-base font-semibold text-japhub-black">Nova coluna</h2>
+            <h2 className="text-base font-semibold text-japhub-text">Nova coluna</h2>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-japhub-gray-dark hover:bg-japhub-gray-light transition-colors"
+            className="p-1.5 rounded-lg text-gray-400 hover:text-japhub-text hover:bg-japhub-gray-light transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -308,8 +308,8 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
                     onClick={() => setType(ct.value)}
                     className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-left text-sm transition-all ${
                       type === ct.value
-                        ? 'border-blue-400 bg-blue-50 text-japhub-gray-dark shadow-sm shadow-blue-100'
-                        : 'border-gray-200 text-japhub-gray-dark hover:bg-japhub-gray-light hover:border-gray-200'
+                        ? 'border-blue-400 bg-blue-50 text-japhub-text shadow-sm shadow-blue-100'
+                        : 'border-gray-200 text-japhub-text hover:bg-japhub-gray-light hover:border-gray-200'
                     }`}
                   >
                     <span className={type === ct.value ? 'text-blue-500' : 'text-gray-400'}>
@@ -377,7 +377,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
                 <button
                   type="button"
                   onClick={addOption}
-                  className="flex items-center gap-1.5 text-sm text-japhub-gray-dark hover:text-japhub-gray-dark font-medium px-1 py-1 self-start rounded-lg hover:bg-japhub-gray-light transition-colors"
+                  className="flex items-center gap-1.5 text-sm text-japhub-text hover:text-japhub-text font-medium px-1 py-1 self-start rounded-lg hover:bg-japhub-gray-light transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Adicionar opção
@@ -399,7 +399,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="px-4 py-2 text-sm font-medium text-japhub-gray-dark bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-50"
+              className="px-4 py-2 text-sm font-medium text-japhub-text bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-50"
             >
               Cancelar
             </button>

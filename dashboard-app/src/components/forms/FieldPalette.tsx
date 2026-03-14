@@ -73,17 +73,17 @@ const DraggableField: React.FC<DraggableFieldProps> = ({ fieldType, onAddField }
       {...attributes}
       onClick={() => onAddField(fieldType.type)}
       title={fieldType.description}
-      className={`group relative flex items-center gap-3 w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-left transition-all duration-200 ${
+      className={`group relative flex items-center gap-2.5 w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-left transition-all duration-200 shadow-sm ${
         isDragging 
-          ? 'opacity-40 scale-[0.98] border-japhub-gray-dark bg-japhub-gray-light shadow-lg z-50' 
-          : 'hover:border-japhub-gray-dark hover:bg-japhub-gray-light hover:shadow-md active:scale-[0.99]'
+          ? 'opacity-50 scale-[0.98] border-japhub-gray-dark shadow-lg z-50' 
+          : 'hover:border-japhub-gray-dark/40 hover:bg-gray-50 hover:shadow active:scale-[0.99]'
       }`}
     >
-      <div className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center bg-japhub-gray-light transition-colors group-hover:bg-japhub-gray-dark/10">
-        <Icon className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
+      <div className="flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center bg-gray-100 border border-gray-200 transition-colors group-hover:bg-gray-200">
+        <Icon className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
       </div>
       <div className="flex-1 min-w-0">
-        <span className="block text-sm font-semibold text-japhub-black truncate">
+        <span className="block text-sm font-semibold text-japhub-text truncate">
           {fieldType.label}
         </span>
         <span className="block text-xs text-japhub-gray-medium truncate mt-0.5">
@@ -113,7 +113,7 @@ const fieldCategories: FieldCategory[] = [
     fields: [
       { type: 'date', label: 'Data', icon: Calendar, description: 'Seletor de data' },
       { type: 'time', label: 'Horário', icon: Clock, description: 'Seletor de horário' },
-      { type: 'datetime', label: 'Data e Hora', icon: CalendarClock, description: 'Seletor de data e horário' },
+      { type: 'datetime', label: 'Data', icon: CalendarClock, description: 'Seletor de data (sem hora)' },
     ]
   },
   {
@@ -181,22 +181,21 @@ export const FieldPalette: React.FC<FieldPaletteProps> = ({ onAddField }) => {
   }, [searchQuery]);
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
-      {/* Busca - ícone nunca sobrepõe o texto (input-with-icon-left no sistema) */}
-      <div className="p-4 pb-2 flex-shrink-0">
+    <div className="h-full flex flex-col overflow-hidden bg-white">
+      <div className="p-4 pb-3 flex-shrink-0 border-b border-gray-200">
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-japhub-gray-dark pointer-events-none" strokeWidth={2} aria-hidden />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-japhub-gray-medium pointer-events-none" strokeWidth={2} aria-hidden />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Buscar campo..."
-            className="input input-with-icon-left input-with-icon-right h-11 rounded-xl border-gray-300 text-japhub-black placeholder:text-japhub-gray-medium"
+            className="block w-full h-10 pl-10 pr-9 rounded-lg border border-gray-200 bg-gray-50 text-sm text-japhub-text placeholder:text-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-gray-300"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="btn btn-ghost absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-japhub-gray-dark hover:text-japhub-black"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-japhub-gray-medium hover:text-japhub-text hover:bg-gray-100"
               type="button"
               aria-label="Limpar busca"
             >
@@ -205,64 +204,51 @@ export const FieldPalette: React.FC<FieldPaletteProps> = ({ onAddField }) => {
           )}
         </div>
       </div>
-      
-      {/* Fields - lista vertical legível */}
-      <div className="flex-1 overflow-y-auto main-scroll-clean px-3 pb-6">
+
+      <div className="flex-1 overflow-y-auto main-scroll-clean px-3 py-4 space-y-4">
         {filteredFields !== null ? (
           <div>
-            <p className="text-xs font-bold text-japhub-gray-dark uppercase tracking-wider mb-3 px-0.5">
+            <p className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider mb-3 px-1">
               {filteredFields.length} resultado{filteredFields.length !== 1 ? 's' : ''}
             </p>
             {filteredFields.length > 0 ? (
               <div className="space-y-2">
                 {filteredFields.map((fieldType) => (
-                  <DraggableField
-                    key={fieldType.type}
-                    fieldType={fieldType}
-                    onAddField={onAddField}
-                  />
+                  <DraggableField key={fieldType.type} fieldType={fieldType} onAddField={onAddField} />
                 ))}
               </div>
             ) : (
-              <div className="py-10 text-center">
-                <div className="w-14 h-14 rounded-2xl bg-japhub-gray-light flex items-center justify-center mx-auto mb-3 border border-gray-200">
-                  <Search className="h-7 w-7 text-japhub-gray-medium" strokeWidth={1.75} />
+              <div className="py-8 text-center">
+                <div className="w-12 h-12 rounded-xl bg-gray-100 border border-gray-200 flex items-center justify-center mx-auto mb-3">
+                  <Search className="h-6 w-6 text-japhub-gray-medium" strokeWidth={1.75} />
                 </div>
-                <p className="text-sm font-semibold text-japhub-black">Nenhum campo encontrado</p>
+                <p className="text-sm font-medium text-japhub-text">Nenhum campo encontrado</p>
                 <p className="text-xs text-japhub-gray-medium mt-1">Tente outro termo na busca</p>
               </div>
             )}
           </div>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-4">
             {fieldCategories.map((category) => {
               const isCollapsed = collapsedCategories.has(category.id);
-              
               return (
                 <div key={category.id}>
                   <button
                     onClick={() => toggleCategory(category.id)}
-                    className="flex items-center justify-between w-full px-2 py-2 rounded-lg btn btn-ghost hover:bg-japhub-gray-light text-japhub-gray-dark"
+                    className="flex items-center justify-between w-full px-2 py-2 rounded-lg text-japhub-gray-medium hover:bg-gray-100 hover:text-japhub-text transition-colors"
                   >
-                    <span className="text-[11px] font-bold text-japhub-gray-dark uppercase tracking-widest">
+                    <span className="text-[11px] font-bold text-japhub-text uppercase tracking-widest">
                       {category.label}
                     </span>
-                    <ChevronDown 
-                      className={`h-4 w-4 text-japhub-gray-dark transition-transform duration-200 ${
-                        isCollapsed ? '-rotate-90' : 'rotate-0'
-                      }`} 
+                    <ChevronDown
+                      className={`h-4 w-4 text-japhub-gray-medium transition-transform duration-200 ${isCollapsed ? '-rotate-90' : 'rotate-0'}`}
                       strokeWidth={2}
                     />
                   </button>
-                  
                   {!isCollapsed && (
                     <div className="space-y-2">
                       {category.fields.map((fieldType) => (
-                        <DraggableField
-                          key={fieldType.type}
-                          fieldType={fieldType}
-                          onAddField={onAddField}
-                        />
+                        <DraggableField key={fieldType.type} fieldType={fieldType} onAddField={onAddField} />
                       ))}
                     </div>
                   )}

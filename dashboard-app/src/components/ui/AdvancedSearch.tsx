@@ -99,7 +99,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-2">
           <Search className="w-5 h-5 text-japhub-gray-medium" />
-          <h3 className="text-lg font-medium text-japhub-black">
+          <h3 className="text-lg font-medium text-japhub-text">
             Busca Avançada
           </h3>
           {hasActiveFilters && (
@@ -131,7 +131,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
       {/* Busca rápida */}
       <div className="flex items-center space-x-4 mb-4">
         <div className="flex-1 relative">
-          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-gray-dark pointer-events-none" aria-hidden />
+          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-text pointer-events-none" aria-hidden />
           <input
             type="text"
             placeholder="Buscar por título, descrição, submetido por..."
@@ -189,7 +189,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
           <div className="form-field">
             <label className="form-label">Submetido por</label>
             <div className="relative">
-              <User className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-gray-dark pointer-events-none" aria-hidden />
+              <User className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-text pointer-events-none" aria-hidden />
               <input
                 type="text"
                 placeholder="Nome ou email"
@@ -204,7 +204,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
           <div className="form-field">
             <label className="form-label">Data Início</label>
             <div className="relative">
-              <Calendar className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-gray-dark pointer-events-none" aria-hidden />
+              <Calendar className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-text pointer-events-none" aria-hidden />
               <input
                 type="date"
                 value={filters.dateRange.start}
@@ -218,7 +218,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
           <div className="form-field">
             <label className="form-label">Data Fim</label>
             <div className="relative">
-              <Calendar className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-gray-dark pointer-events-none" aria-hidden />
+              <Calendar className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-text pointer-events-none" aria-hidden />
               <input
                 type="date"
                 value={filters.dateRange.end}

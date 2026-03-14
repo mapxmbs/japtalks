@@ -20,7 +20,7 @@ import {
   FormCardSkeletonGrid,
 } from '../../components/ui';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
-import { DashboardPageHeader } from '../../components/layout/DashboardPageHeader';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { useAuth } from '../../contexts/AuthContext';
 import { icons } from '../../config/icons';
 import toast from 'react-hot-toast';
@@ -132,28 +132,32 @@ export const Sectors: React.FC = () => {
 
   return (
     <PageTransition>
-      <DashboardLayout user={user}>
-        <DashboardPageHeader
-          title="Setores"
-          description="Gerencie os setores e departamentos da organização"
-          action={
-            <div className="flex items-center gap-3">
-              <Button
-                onClick={handleRefresh}
-                disabled={isRefreshing}
-                variant="outline"
-                icon={RefreshCw}
-                loading={isRefreshing}
-              >
-                Atualizar
-              </Button>
-              <Button variant="primary" icon={Plus} onClick={() => setShowCreateModal(true)}>
-                Novo Setor
-              </Button>
-            </div>
-          }
-        />
-
+      <DashboardLayout
+        user={user}
+        header={
+          <PageHeader
+            variant="screen"
+            title="Setores"
+            description="Gerencie os setores e departamentos da organização"
+            action={
+              <div className="flex items-center gap-3">
+                <Button
+                  onClick={handleRefresh}
+                  disabled={isRefreshing}
+                  variant="outline"
+                  icon={RefreshCw}
+                  loading={isRefreshing}
+                >
+                  Atualizar
+                </Button>
+                <Button variant="primary" icon={Plus} onClick={() => setShowCreateModal(true)}>
+                  Novo Setor
+                </Button>
+              </div>
+            }
+          />
+        }
+      >
         {/* Stats Cards — Design System */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
           <StatsCard

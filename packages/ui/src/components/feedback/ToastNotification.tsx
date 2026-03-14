@@ -41,7 +41,7 @@ const variantStyles: Record<ToastVariant, { bg: string; border: string; icon: Re
   neutral: {
     bg: 'bg-japhub-gray-light',
     border: 'border-neutral-200',
-    icon: <Info className="h-5 w-5 text-japhub-gray-dark" />,
+    icon: <Info className="h-5 w-5 text-japhub-text" />,
   },
 };
 
@@ -76,13 +76,13 @@ export function ToastNotification({
           >
             <span className="shrink-0">{styles.icon}</span>
             <div className="min-w-0 flex-1">
-              <p className="font-semibold text-japhub-black">{title}</p>
+              <p className="font-semibold text-japhub-text">{title}</p>
               {message && <p className="mt-0.5 text-sm text-japhub-gray-medium">{message}</p>}
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="shrink-0 rounded p-1 text-japhub-gray-medium hover:bg-black/5 hover:text-japhub-black focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2"
+              className="shrink-0 rounded p-1 text-japhub-gray-medium hover:bg-black/5 hover:text-japhub-text focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2"
               aria-label="Fechar"
             >
               <X className="h-4 w-4" />

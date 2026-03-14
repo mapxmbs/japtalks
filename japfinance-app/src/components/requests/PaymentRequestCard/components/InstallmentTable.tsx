@@ -58,15 +58,15 @@ export const InstallmentTable = memo(({ installments }: InstallmentTableProps) =
                       : 'hover:bg-neutral-50/50 transition-colors'
                   }
                 >
-                  <td className="px-2 py-1.5 text-xs font-medium text-japhub-black">
+                  <td className="px-2 py-1.5 text-xs font-medium text-japhub-text">
                     {inst.isDownPayment ? 'Entrada' : `${inst.installmentNumber}ª`}
                   </td>
-                  <td className="px-2 py-1.5 text-xs font-semibold text-japhub-black">
+                  <td className="px-2 py-1.5 text-xs font-semibold text-japhub-text">
                     {formatCurrencyBRL(inst.amount)}
                   </td>
                   <td
                     className={`px-2 py-1.5 text-xs ${
-                      isOverdue ? 'text-red-600 font-semibold' : 'text-japhub-black'
+                      isOverdue ? 'text-red-600 font-semibold' : 'text-japhub-text'
                     }`}
                   >
                     {dueDate ? dueDate.toLocaleDateString('pt-BR') : '—'}

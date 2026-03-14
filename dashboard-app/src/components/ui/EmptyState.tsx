@@ -79,7 +79,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 
       {/* Título */}
       <motion.h3 
-        className="text-2xl font-extrabold text-japhub-black mb-3 relative z-10" 
+        className="text-2xl font-extrabold text-japhub-text mb-3 relative z-10" 
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}

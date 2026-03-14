@@ -11,7 +11,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
       <div
         ref={ref}
         className={cn(
-          'rounded-japhub-xl border border-neutral-200 bg-japhub-white p-6 text-japhub-black shadow-sm',
+          'rounded-japhub-xl border border-neutral-200 bg-japhub-white p-6 text-japhub-text shadow-sm',
           variant === 'elevated' && 'shadow-md',
           variant === 'flat' && 'border-neutral-100 shadow-none',
           className

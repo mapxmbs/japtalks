@@ -17,6 +17,7 @@ export const FormBuilder: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [initialTab, setInitialTab] = useState<string | undefined>(undefined);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
     const authorized = searchParams.get('integration_authorized');
@@ -98,13 +99,25 @@ export const FormBuilder: React.FC = () => {
 
   return (
     <DashboardLayout user={user} fullWidthContent>
-      <div className="min-h-screen bg-japhub-gray-light">
-        <FormBuilderComponent 
-          initialForm={form || undefined}
-          onSave={handleSave}
-          onBack={handleBack}
-          initialTab={initialTab as any}
-        />
+      <div className="min-h-screen flex flex-col bg-japhub-gray-light">
+        <main className="flex-1 min-h-0 p-1 sm:p-2">
+          <div
+            className={`flex flex-1 min-h-0 flex-col transition-[border-radius] ${
+              isFullscreen ? 'fixed inset-0 z-50 p-1 sm:p-2 bg-japhub-gray-light' : ''
+            }`}
+          >
+            <div className="flex-1 min-h-0 rounded-2xl border border-gray-200 overflow-hidden bg-white shadow-xl flex flex-col">
+              <FormBuilderComponent
+                initialForm={form || undefined}
+                onSave={handleSave}
+                onBack={handleBack}
+                initialTab={initialTab as any}
+                isFullscreen={isFullscreen}
+                onToggleFullscreen={() => setIsFullscreen((v) => !v)}
+              />
+            </div>
+          </div>
+        </main>
       </div>
     </DashboardLayout>
   );

@@ -199,7 +199,7 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
 
             {/* File info */}
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-japhub-black truncate" title={att.meta?.originalName}>
+              <p className="text-sm font-medium text-japhub-text truncate" title={att.meta?.originalName}>
                 {att.meta?.originalName || att.fileId.slice(0, 16) + '...'}
               </p>
               <div className="flex items-center gap-2 mt-0.5">
@@ -219,7 +219,7 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
               {att.meta && (isImage(att.meta.mimeType) || isPdf(att.meta.mimeType)) && (
                 <button
                   onClick={() => handlePreview(idx)}
-                  className="p-1.5 text-gray-400 hover:text-japhub-gray-dark hover:bg-japhub-gray-light rounded-md transition-colors"
+                  className="p-1.5 text-gray-400 hover:text-japhub-text hover:bg-japhub-gray-light rounded-md transition-colors"
                   title="Visualizar"
                 >
                   <Eye className="w-4 h-4" />
@@ -228,7 +228,7 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
               {att.meta && (
                 <button
                   onClick={() => handleDownload(att)}
-                  className="p-1.5 text-gray-400 hover:text-japhub-gray-dark hover:bg-japhub-gray-light rounded-md transition-colors"
+                  className="p-1.5 text-gray-400 hover:text-japhub-text hover:bg-japhub-gray-light rounded-md transition-colors"
                   title="Baixar"
                   disabled={downloading.has(att.fileId)}
                 >
@@ -286,13 +286,13 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
             <>
               <button
                 onClick={() => navigatePreview(-1)}
-                className="absolute left-3 top-1/2 -translate-y-1/2 p-2 bg-white/90 hover:bg-white text-japhub-gray-dark rounded-full shadow-md transition-colors"
+                className="absolute left-3 top-1/2 -translate-y-1/2 p-2 bg-white/90 hover:bg-white text-japhub-text rounded-full shadow-md transition-colors"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
               <button
                 onClick={() => navigatePreview(1)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-white/90 hover:bg-white text-japhub-gray-dark rounded-full shadow-md transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-white/90 hover:bg-white text-japhub-text rounded-full shadow-md transition-colors"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>

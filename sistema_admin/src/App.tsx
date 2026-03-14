@@ -16,14 +16,26 @@ import { CostCenters } from './pages/CostCenters';
 import { ExpenseUnits } from './pages/ExpenseUnits';
 import { AppsJapformAdmin } from './pages/AppsJapformAdmin';
 import { AppsJapfinance } from './pages/AppsJapfinance';
-import { Login } from './pages/Login';
-import LoginGoogle from './pages/LoginGoogle';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { ErrorBoundary } from '@japhub/shared';
 import { Toaster } from 'react-hot-toast';
 import { TransitionOverlay } from './components/layout/TransitionOverlay';
 
 const TRANSITION_MIN_MS = 500;
+
+/** Título do header por rota (nome da funcionalidade em vez de "Olá, Administrador"). */
+const ROUTE_HEADER_TITLES: Record<string, { title: string; subtitle?: string }> = {
+  '/dashboard': { title: 'Visão Geral', subtitle: 'Administração do Sistema' },
+  '/users': { title: 'Usuários', subtitle: 'Administração do Sistema' },
+  '/permissions': { title: 'Permissões', subtitle: 'Administração do Sistema' },
+  '/settings': { title: 'Configurações', subtitle: 'Administração do Sistema' },
+  '/finance-governance': { title: 'Governança', subtitle: 'Administração do Sistema' },
+  '/departments': { title: 'Departamentos', subtitle: 'Administração do Sistema' },
+  '/cost-centers': { title: 'Centros de Custo', subtitle: 'Administração do Sistema' },
+  '/expense-units': { title: 'Unidades de Despesa', subtitle: 'Administração do Sistema' },
+  '/apps/japform-admin': { title: 'JAPForm Admin', subtitle: 'Administração do Sistema' },
+  '/apps/japfinance': { title: 'JAPFinance', subtitle: 'Administração do Sistema' },
+};
 
 /** Padrão global: header rola com o conteúdo em todas as telas; só o footer é estático. (Exceção: tela inicial e login não usam este layout.) */
 interface LayoutWithStaticFooterProps {
@@ -34,32 +46,42 @@ interface LayoutWithStaticFooterProps {
 const LayoutWithStaticFooter: React.FC<LayoutWithStaticFooterProps> = ({
   sidebarOpen,
   setSidebarOpen,
-}) => (
-  <div className="flex min-h-screen h-screen overflow-hidden bg-japhub-gray-light">
-    <Sidebar isOpen={sidebarOpen} onToggle={setSidebarOpen} />
-    <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
-      <main className="flex-1 overflow-x-hidden overflow-y-auto bg-japhub-gray-light flex flex-col main-scroll-clean">
-        <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
-        <div className="main-container pt-4 pb-6 lg:pt-5 lg:pb-8 px-6 lg:px-8 xl:px-10 flex-1">
-          <Routes>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/users" element={<Users />} />
-            <Route path="/permissions" element={<Permissions />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/finance-governance" element={<FinanceGovernance />} />
-            <Route path="/departments" element={<Departments />} />
-            <Route path="/cost-centers" element={<CostCenters />} />
-            <Route path="/expense-units" element={<ExpenseUnits />} />
-            <Route path="/apps/japform-admin" element={<AppsJapformAdmin />} />
-            <Route path="/apps/japfinance" element={<AppsJapfinance />} />
-          </Routes>
-        </div>
-      </main>
-      <Footer />
+}) => {
+  const location = useLocation();
+  const pathname = location.pathname || '/dashboard';
+  const headerMeta = ROUTE_HEADER_TITLES[pathname];
+
+  return (
+    <div className="flex min-h-screen h-screen overflow-hidden bg-japhub-gray-light lg:[--header-height:140px]" style={{ ['--header-height' as string]: '128px' }}>
+      <Sidebar isOpen={sidebarOpen} onToggle={setSidebarOpen} />
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+        <main className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto bg-japhub-gray-light main-scroll-clean">
+          <Header
+            onMenuClick={() => setSidebarOpen(!sidebarOpen)}
+            title={headerMeta?.title}
+            subtitle={headerMeta?.subtitle}
+          />
+          <div className="main-container pt-3 pb-6 lg:pt-4 lg:pb-8 px-6 lg:px-8 xl:px-10">
+            <Routes>
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/users" element={<Users />} />
+              <Route path="/permissions" element={<Permissions />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/finance-governance" element={<FinanceGovernance />} />
+              <Route path="/departments" element={<Departments />} />
+              <Route path="/cost-centers" element={<CostCenters />} />
+              <Route path="/expense-units" element={<ExpenseUnits />} />
+              <Route path="/apps/japform-admin" element={<AppsJapformAdmin />} />
+              <Route path="/apps/japfinance" element={<AppsJapfinance />} />
+            </Routes>
+          </div>
+        </main>
+        <Footer />
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 // Sincroniza preferência de alto contraste (definida na tela inicial do JAPForm) em todo o sistema
 function useHighContrastSync() {
@@ -109,9 +131,7 @@ const AppContent: React.FC = () => {
       <AuthProvider>
         <div className="page-layout bg-japhub-gray-light">
           <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/login-google" element={<LoginGoogle />} />
-            {/* Todas as telas (exceto login): header rola com conteúdo; footer sempre estático */}
+            {/* Todas as telas: header rola com conteúdo; footer sempre estático. Login único via auth-app. */}
             <Route
               path="/*"
               element={

@@ -73,11 +73,11 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
       {/* Header do módulo */}
       <div className="mb-4 pb-4 border-b border-neutral-200">
         <div className="flex items-center gap-3">
-          <div className="rounded-lg bg-japhub-gray-light p-2 text-japhub-gray-dark">
+          <div className="rounded-lg bg-japhub-gray-light p-2 text-japhub-text">
             <Icon className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-japhub-black">{module.label}</h2>
+            <h2 className="text-lg font-semibold text-japhub-text">{module.label}</h2>
             <p className="text-xs text-japhub-gray-medium">
               {module.id === 'jappay' ? 'Módulo de pagamentos' : 'Gestão de orçamento por departamento'}
             </p>
@@ -117,7 +117,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
                     <h2 className="font-semibold text-sm text-japhub-gray-medium">
                       {route.label}
                     </h2>
-                    <span className="text-xs bg-japhub-gray-light text-japhub-gray-dark px-2 py-0.5 rounded font-medium">
+                    <span className="text-xs bg-japhub-gray-light text-japhub-text px-2 py-0.5 rounded font-medium">
                       Acesso Restrito
                     </span>
                   </div>
@@ -143,7 +143,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
                 'active:scale-[0.98]',
                 active
                   ? 'border-japhub-gray-dark bg-japhub-gray-dark text-white shadow-md'
-                  : 'border-neutral-200 bg-white text-japhub-black hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:shadow-sm',
+                  : 'border-neutral-200 bg-white text-japhub-text hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:shadow-sm',
               );
             }}
             aria-current={location.pathname === route.to ? 'page' : undefined}
@@ -154,7 +154,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
                   'rounded-lg p-2 transition-all duration-200 flex-shrink-0',
                   isActive
                     ? 'bg-white/20 text-white'
-                    : 'bg-japhub-gray-light text-japhub-gray-dark group-hover:bg-japhub-gray-medium group-hover:text-white',
+                    : 'bg-japhub-gray-light text-japhub-text group-hover:bg-japhub-gray-medium group-hover:text-white',
                 )}
               >
                 <RouteIcon className="h-5 w-5" strokeWidth={isActive ? 2 : 1.5} aria-hidden="true" />
@@ -162,7 +162,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
               <div className="flex-1 min-w-0">
                 <h2 className={clsx(
                   'font-semibold text-sm transition-colors',
-                  isActive ? 'text-white' : 'text-japhub-black group-hover:text-japhub-gray-dark'
+                  isActive ? 'text-white' : 'text-japhub-text group-hover:text-japhub-text'
                 )}>
                   {route.label}
                 </h2>
@@ -170,7 +170,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
                   'text-xs leading-relaxed mt-0.5 transition-colors',
                   isActive 
                     ? 'text-white/90' 
-                    : 'text-japhub-gray-medium group-hover:text-japhub-gray-dark'
+                    : 'text-japhub-gray-medium group-hover:text-japhub-text'
                 )}>
                   {route.description}
                 </p>

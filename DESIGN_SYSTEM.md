@@ -62,7 +62,7 @@ Estas são as cores que compõem a interface no dia-a-dia. Toda estrutura visual
 | Token Tailwind | Hex | Uso |
 |---|---|---|
 | `japhub-black` | `#000000` | Texto principal, títulos, headings |
-| `japhub-gray-dark` | `#3E3F40` | Elementos ativos, botões primários, ícones |
+| `japhub-gray-dark` | `#202121` | Cinza escuro oficial — elementos ativos, botões primários, sidebar, ícones, texto primário |
 | `japhub-gray-medium` | `#827F7F` | Texto secundário, bordas, placeholders |
 | `japhub-gray-light` | `#F0EFEE` | Background geral da aplicação, cards neutros |
 | `japhub-white` | `#FFFFFF` | Background de cards, modais, áreas de conteúdo |
@@ -672,6 +672,18 @@ export function cn(...inputs: ClassValue[]) {
 | `gap-4` | Gap em grids de cards |
 | `gap-6` | Gap em grids com mais respiro |
 
+#### 9.3.1 Espaçamento entre header e conteúdo (obrigatório)
+
+Em todas as telas com layout sidebar + header, o **espaço vertical entre a borda inferior do header e o primeiro elemento do conteúdo** deve ser padronizado para evitar telas “soltas” ou com excesso de espaço.
+
+| Token | Classe Tailwind | Valor | Uso |
+|-------|------------------|--------|-----|
+| **Header-to-content (top)** | `pt-3` (base) / `lg:pt-4` (desktop) | 12px / 16px | Padding-top da área de conteúdo (`.main-container` ou equivalente). **Não** somar outro padding-top no primeiro bloco da página. |
+| **Conteúdo (bottom)** | `pb-6` / `lg:pb-8` | 24px / 32px | Padding-bottom da área de conteúdo. |
+| **Conteúdo (horizontal)** | `px-6 lg:px-8 xl:px-10` | 24px / 32px / 40px | Padding horizontal da área de conteúdo. |
+
+**Regra:** O container principal do conteúdo (ex.: `main-container`) deve usar `pt-3 pb-6 lg:pt-4 lg:pb-8` e `px-6 lg:px-8 xl:px-10`. As páginas **não** devem adicionar um wrapper com `p-6` ou `pt-6` em volta do conteúdo, pois isso duplica o espaço e quebra o alinhamento entre telas.
+
 ### 9.4 Grid de Cards
 
 ```html
@@ -718,7 +730,7 @@ Todas as telas internas (exceto home e login) devem seguir este padrão para man
 
 #### Padding da área de conteúdo
 
-- **Padrão:** `px-6 lg:px-8 xl:px-10` (horizontal) e `py-6 lg:py-8` (vertical). Não usar `px-4` no mobile.
+- **Padrão:** `px-6 lg:px-8 xl:px-10` (horizontal). **Top:** `pt-3 lg:pt-4` (espaço entre header e primeiro conteúdo — ver [9.3.1](#931-espaçamento-entre-header-e-conteúdo-obrigatório)). **Bottom:** `pb-6 lg:pb-8`. Não usar `px-4` no mobile. Não duplicar padding-top em wrappers internos da página.
 - O container da coluna principal deve ter `overflow-hidden` para evitar vazamento de layout; o root da tela deve ter `min-h-screen` (e `h-screen` quando o layout for fixo).
 
 #### Footer

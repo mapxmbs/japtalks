@@ -18,7 +18,6 @@ import { StatsFormsPage } from './pages/stats/StatsFormsPage'
 import { StatsResponsesPage } from './pages/stats/StatsResponsesPage'
 import { StatsTodayPage } from './pages/stats/StatsTodayPage'
 import { StatsPendingPage } from './pages/stats/StatsPendingPage'
-import { Login } from './pages/Login'
 import { Loading } from './components/ui/Loading'
 import { TransitionOverlay } from './components/ui/TransitionOverlay'
 import { ErrorBoundary } from '@japhub/shared'
@@ -62,7 +61,6 @@ function AnimatedRoutes() {
         >
           <Routes location={location}>
             <Route path="/" element={<MainDashboard />} />
-            <Route path="/login" element={<Login />} />
 
             {/* Novas rotas - Estilo Jotform */}
             <Route path="/forms" element={<FormsPage />} />

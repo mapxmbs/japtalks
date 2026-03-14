@@ -21,7 +21,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           id={id}
           className={cn(
-            'h-11 w-full rounded-japhub-md border-2 bg-japhub-white px-3 py-2 text-sm text-japhub-black placeholder:text-japhub-gray-medium transition-colors duration-motion-base focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60',
+            'h-11 w-full rounded-japhub-md border-2 bg-japhub-white px-3 py-2 text-sm text-japhub-text placeholder:text-japhub-gray-medium transition-colors duration-motion-base focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60',
             leftIcon && 'pl-10',
             rightIcon && 'pr-10',
             error && 'border-error-500 focus:border-error-500 focus:ring-error-400',

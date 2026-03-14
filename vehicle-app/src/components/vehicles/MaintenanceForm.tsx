@@ -285,7 +285,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
           <div className="flex items-end">
             <div className="w-full p-3 bg-gray-50 rounded-lg">
               <p className="text-xs text-gray-600 mb-1">Total Geral</p>
-              <p className="text-lg font-bold text-gray-900">
+              <p className="text-lg font-bold text-japhub-text">
                 {calculateTotalCost().toLocaleString('pt-BR', {
                   style: 'currency',
                   currency: 'BRL',
@@ -406,7 +406,7 @@ export const MaintenanceForm: React.FC<MaintenanceFormProps> = ({
                     <div className="flex items-end">
                       <div className="w-full p-2 bg-white rounded border border-gray-300">
                         <p className="text-xs text-gray-600 mb-0.5">Total</p>
-                        <p className="text-sm font-bold text-gray-900">
+                        <p className="text-sm font-bold text-japhub-text">
                           {part.totalPrice.toLocaleString('pt-BR', {
                             style: 'currency',
                             currency: 'BRL',

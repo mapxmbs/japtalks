@@ -12,7 +12,7 @@ export interface InteractiveCardProps extends HTMLAttributes<HTMLDivElement> {
 export const InteractiveCard = forwardRef<HTMLDivElement, InteractiveCardProps>(
   ({ as: Comp = 'div', className, children, ...props }, ref) => {
     const baseClasses =
-      'rounded-japhub-xl border border-neutral-200 bg-japhub-white p-6 text-left text-japhub-black shadow-sm transition-all duration-motion-base cursor-pointer hover:border-neutral-300 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2';
+      'rounded-japhub-xl border border-neutral-200 bg-japhub-white p-6 text-left text-japhub-text shadow-sm transition-all duration-motion-base cursor-pointer hover:border-neutral-300 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2';
 
     return (
       <motion.div

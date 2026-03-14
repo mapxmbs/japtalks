@@ -104,7 +104,7 @@ export const FormCard: React.FC<FormCardProps> = ({ form }) => {
 
           {/* Nome do Formulário */}
           <div className="flex-1 min-w-0">
-            <h3 className="text-base font-bold text-japhub-black line-clamp-1 mb-1 tracking-tight">
+            <h3 className="text-base font-bold text-japhub-text line-clamp-1 mb-1 tracking-tight">
               {form.title}
             </h3>
             <div className="flex items-center gap-3">
@@ -125,13 +125,13 @@ export const FormCard: React.FC<FormCardProps> = ({ form }) => {
 
           {/* Número de Envios */}
           <div className="flex-shrink-0 text-center px-4">
-            <div className="text-2xl font-bold text-japhub-black tabular-nums">{stats.total}</div>
-            <div className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">envios</div>
+            <div className="text-2xl font-bold text-japhub-text tabular-nums">{stats.total}</div>
+            <div className="text-xs font-semibold text-japhub-gray-dark uppercase tracking-wide">envios</div>
           </div>
 
           {/* Data de Criação */}
           <div className="flex-shrink-0 text-center px-4 border-l border-gray-200">
-            <div className="flex items-center gap-1.5 text-sm font-medium text-japhub-gray-medium">
+            <div className="flex items-center gap-1.5 text-sm font-medium text-japhub-gray-dark">
               <Calendar className="w-4 h-4" strokeWidth={2} />
               <span>{formatDate(form.createdAt)}</span>
             </div>
@@ -146,21 +146,21 @@ export const FormCard: React.FC<FormCardProps> = ({ form }) => {
               }}
               className="relative flex items-center justify-center gap-2 h-10 px-4 rounded-xl border-2 border-gray-200 bg-white text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
               style={{
-                borderColor: stats.unread > 0 ? '#2563EB50' : '#827F7F30',
-                color: stats.unread > 0 ? '#2563EB' : '#827F7F',
+                borderColor: stats.unread > 0 ? '#2563EB50' : 'rgba(32, 33, 33, 0.3)',
+                color: stats.unread > 0 ? '#2563EB' : '#202121',
               }}
               onMouseEnter={(e) => {
                 if (stats.unread > 0) {
                   e.currentTarget.style.backgroundColor = '#EFF6FF'
                   e.currentTarget.style.borderColor = '#2563EB'
                 } else {
-                  e.currentTarget.style.backgroundColor = '#F0EFEE'
-                  e.currentTarget.style.borderColor = '#827F7F'
+                  e.currentTarget.style.backgroundColor = 'rgba(32, 33, 33, 0.06)'
+                  e.currentTarget.style.borderColor = '#202121'
                 }
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.backgroundColor = '#FFFFFF'
-                e.currentTarget.style.borderColor = stats.unread > 0 ? '#2563EB50' : '#827F7F30'
+                e.currentTarget.style.borderColor = stats.unread > 0 ? '#2563EB50' : 'rgba(32, 33, 33, 0.3)'
               }}
             >
               <Inbox className="w-4 h-4" strokeWidth={2} />
@@ -183,7 +183,7 @@ export const FormCard: React.FC<FormCardProps> = ({ form }) => {
                 e.stopPropagation()
                 handleViewTable(e)
               }}
-              className="flex items-center justify-center gap-2 h-10 px-4 border-2 border-gray-200 rounded-xl shadow-sm text-sm font-semibold bg-white text-japhub-gray-medium transition-all duration-200 hover:bg-japhub-gray-light hover:border-japhub-gray-dark hover:text-japhub-black hover:shadow-md hover:-translate-y-0.5"
+              className="flex items-center justify-center gap-2 h-10 px-4 border-2 border-japhub-gray-dark/30 rounded-xl shadow-sm text-sm font-semibold bg-white text-japhub-gray-dark transition-all duration-200 hover:bg-japhub-gray-dark hover:text-white hover:border-japhub-gray-dark hover:shadow-md hover:-translate-y-0.5"
             >
               <Table className="w-4 h-4" strokeWidth={2} />
               <span>Tabela</span>

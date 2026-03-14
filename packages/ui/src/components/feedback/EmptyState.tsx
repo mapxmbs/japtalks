@@ -26,7 +26,7 @@ export function EmptyState({ icon: Icon, title, description, action, className }
       <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-neutral-100">
         <Icon className="h-10 w-10 text-japhub-gray-medium opacity-50" aria-hidden />
       </div>
-      <h3 className="mb-2 font-sans text-xl font-semibold text-japhub-black">{title}</h3>
+      <h3 className="mb-2 font-sans text-xl font-semibold text-japhub-text">{title}</h3>
       <p className="mx-auto mb-6 max-w-md text-sm text-japhub-gray-medium">{description}</p>
       {action && (
         <Button onClick={action.onClick}>{action.label}</Button>

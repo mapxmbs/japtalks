@@ -36,7 +36,7 @@ export const ModernLoading: React.FC<ModernLoadingProps> = ({
 
       {/* Texto com animação */}
       <div className="flex flex-col items-center gap-3">
-        <p className={`${sizes.text} font-semibold text-gray-900 animate-pulse`}>
+        <p className={`${sizes.text} font-semibold text-japhub-text animate-pulse`}>
           {text}
         </p>
         
@@ -113,7 +113,7 @@ export const ProgressLoading: React.FC<ProgressLoadingProps> = ({ progress, text
         </div>
 
         {/* Texto */}
-        <p className="text-lg font-semibold text-gray-900">{text}</p>
+        <p className="text-lg font-semibold text-japhub-text">{text}</p>
 
         {/* Barra de Progresso */}
         <div className="w-full">

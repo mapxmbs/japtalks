@@ -131,7 +131,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
 
       case 'datetime':
         return (
-          <input type="datetime-local" className={inputClasses} disabled={!isPreview} onChange={(e) => onChange?.(e.target.value)} />
+          <input type="date" className={inputClasses} disabled={!isPreview} onChange={(e) => onChange?.(e.target.value)} />
         );
 
       case 'textarea':
@@ -164,11 +164,11 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
                 <input
                   type="checkbox"
                   value={option}
-                  className="h-4 w-4 text-japhub-gray-dark rounded border-gray-200 focus:ring-japhub-gray-dark/20"
+                  className="h-4 w-4 text-japhub-text rounded border-gray-200 focus:ring-japhub-gray-dark/20"
                   disabled={!isPreview}
                   onChange={(e) => onChange?.(e.target.checked)}
                 />
-                <span className="text-sm text-japhub-gray-dark group-hover:text-japhub-black">{option}</span>
+                <span className="text-sm text-japhub-text group-hover:text-japhub-text">{option}</span>
               </label>
             ))}
             {(!field.options || field.options.length === 0) && (
@@ -186,11 +186,11 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
                   type="radio"
                   name={field.id}
                   value={option}
-                  className="h-4 w-4 text-japhub-gray-dark border-gray-200 focus:ring-japhub-gray-dark/20"
+                  className="h-4 w-4 text-japhub-text border-gray-200 focus:ring-japhub-gray-dark/20"
                   disabled={!isPreview}
                   onChange={(e) => onChange?.(e.target.value)}
                 />
-                <span className="text-sm text-japhub-gray-dark group-hover:text-japhub-black">{option}</span>
+                <span className="text-sm text-japhub-text group-hover:text-japhub-text">{option}</span>
               </label>
             ))}
             {(!field.options || field.options.length === 0) && (
@@ -276,7 +276,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
         return (
           <div className="border border-dashed border-gray-200 rounded-lg p-4 text-center bg-blue-50/30">
             <Navigation className="h-6 w-6 text-blue-400 mx-auto mb-1.5" />
-            <p className="text-xs text-japhub-gray-dark font-medium">Captura de Localização GPS</p>
+            <p className="text-xs text-japhub-text font-medium">Captura de Localização GPS</p>
           </div>
         );
 
@@ -303,14 +303,14 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
           onChange={(e) => onLabelChange?.(e.target.value)}
           onKeyDown={onKeyPress}
           onBlur={onLabelSave}
-          className="w-full px-0 py-0.5 text-sm font-medium text-japhub-black bg-transparent border-b-2 border-blue-500 focus:outline-none"
+          className="w-full px-0 py-0.5 text-sm font-medium text-japhub-text bg-transparent border-b-2 border-blue-500 focus:outline-none"
           autoFocus
           placeholder="Nome do campo"
         />
       ) : (
         <label 
-          className={`flex items-center gap-1.5 text-sm font-medium text-japhub-gray-dark ${
-            !isPreview ? 'cursor-pointer hover:text-japhub-gray-dark transition-colors select-none' : ''
+          className={`flex items-center gap-1.5 text-sm font-medium text-japhub-text ${
+            !isPreview ? 'cursor-pointer hover:text-japhub-text transition-colors select-none' : ''
           }`}
           onClick={(e) => {
             if (!isPreview) {

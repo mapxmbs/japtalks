@@ -29,7 +29,7 @@ export const NavigationCards: React.FC<NavigationCardsProps> = ({ stats }) => {
               <Table className="w-5 h-5 text-white" strokeWidth={2} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-japhub-black mb-1">
+              <h2 className="text-lg font-bold text-japhub-text mb-1">
                 Formulários
               </h2>
               <p className="text-sm text-japhub-gray-medium">
@@ -39,15 +39,15 @@ export const NavigationCards: React.FC<NavigationCardsProps> = ({ stats }) => {
           </div>
           <div className="grid grid-cols-3 gap-2 mb-5">
             <div className="bg-japhub-gray-light rounded-lg p-3 text-center border border-gray-200">
-              <div className="text-xl font-bold text-japhub-black tabular-nums">{stats.totalForms}</div>
+              <div className="text-xl font-bold text-japhub-text tabular-nums">{stats.totalForms}</div>
               <div className="text-[10px] font-semibold uppercase tracking-wider text-japhub-gray-medium">Forms</div>
             </div>
             <div className="bg-japhub-gray-light rounded-lg p-3 text-center border border-gray-200">
-              <div className="text-xl font-bold text-japhub-black tabular-nums">{stats.totalSubmissions}</div>
+              <div className="text-xl font-bold text-japhub-text tabular-nums">{stats.totalSubmissions}</div>
               <div className="text-[10px] font-semibold uppercase tracking-wider text-japhub-gray-medium">Total</div>
             </div>
             <div className="bg-japhub-gray-light rounded-lg p-3 text-center border border-gray-200">
-              <div className="text-xl font-bold text-japhub-black tabular-nums">{stats.responsesToday}</div>
+              <div className="text-xl font-bold text-japhub-text tabular-nums">{stats.responsesToday}</div>
               <div className="text-[10px] font-semibold uppercase tracking-wider text-japhub-gray-medium">Hoje</div>
             </div>
           </div>
@@ -69,7 +69,7 @@ export const NavigationCards: React.FC<NavigationCardsProps> = ({ stats }) => {
               <Inbox className="w-5 h-5 text-white" strokeWidth={2} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-japhub-black mb-1">
+              <h2 className="text-lg font-bold text-japhub-text mb-1">
                 Inbox
               </h2>
               <p className="text-sm text-japhub-gray-medium">
@@ -79,15 +79,15 @@ export const NavigationCards: React.FC<NavigationCardsProps> = ({ stats }) => {
           </div>
           <div className="grid grid-cols-3 gap-2 mb-5">
             <div className="bg-japhub-gray-light rounded-lg p-3 text-center border border-gray-200">
-              <div className="text-xl font-bold text-japhub-black tabular-nums">{stats.pendingReviews}</div>
+              <div className="text-xl font-bold text-japhub-text tabular-nums">{stats.pendingReviews}</div>
               <div className="text-[10px] font-semibold uppercase tracking-wider text-japhub-gray-medium">Pend.</div>
             </div>
             <div className="bg-japhub-gray-light rounded-lg p-3 text-center border border-gray-200">
-              <div className="text-xl font-bold text-japhub-gray-dark tabular-nums">{stats.approvedRecent}</div>
+              <div className="text-xl font-bold text-japhub-text tabular-nums">{stats.approvedRecent}</div>
               <div className="text-[10px] font-semibold uppercase tracking-wider text-japhub-gray-medium">Aprov.</div>
             </div>
             <div className="bg-japhub-gray-light rounded-lg p-3 text-center border border-gray-200">
-              <div className="text-xl font-bold text-japhub-black tabular-nums">{stats.newToday}</div>
+              <div className="text-xl font-bold text-japhub-text tabular-nums">{stats.newToday}</div>
               <div className="text-[10px] font-semibold uppercase tracking-wider text-japhub-gray-medium">Novas</div>
             </div>
           </div>

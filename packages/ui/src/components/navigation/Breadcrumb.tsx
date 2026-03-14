@@ -23,13 +23,13 @@ export function Breadcrumb({ items, separator, className }: BreadcrumbProps) {
           <span key={index} className="flex items-center gap-2">
             {index > 0 && Separator}
             {isLast ? (
-              <span className="font-medium text-japhub-black" aria-current="page">
+              <span className="font-medium text-japhub-text" aria-current="page">
                 {item.label}
               </span>
             ) : item.href ? (
               <a
                 href={item.href}
-                className="text-japhub-gray-medium hover:text-japhub-black transition-colors duration-motion-base"
+                className="text-japhub-gray-medium hover:text-japhub-text transition-colors duration-motion-base"
               >
                 {item.label}
               </a>

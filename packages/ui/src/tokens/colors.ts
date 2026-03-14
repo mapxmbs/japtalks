@@ -4,10 +4,15 @@
 export const colors = {
   japhub: {
     black: '#000000',
-    grayDark: '#3E3F40',
+    /** Cinza escuro oficial do sistema (sidebar, botões, texto primário) */
+    grayDark: '#202121',
+    /** Cinza escuro legado (#3E3F40) — evitar uso; preferir grayDark */
+    grayDarkLegacy: '#3E3F40',
     grayMedium: '#827F7F',
     grayLight: '#F0EFEE',
     white: '#FFFFFF',
+    /** Alias do grayDark — sidebar e áreas escuras */
+    sidebar: '#202121',
   },
   success: {
     50: '#F0FDF4',

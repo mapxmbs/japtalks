@@ -75,7 +75,7 @@ export const MaintenanceHistory: React.FC<MaintenanceHistoryProps> = ({
                   <p className="text-sm text-gray-700 mb-2">{maintenance.description}</p>
                 </div>
                 <div className="text-right">
-                  <div className="flex items-center gap-1 text-lg font-bold text-gray-900 mb-1">
+                  <div className="flex items-center gap-1 text-lg font-bold text-japhub-text mb-1">
                     <DollarSign className="w-4 h-4" />
                     {maintenance.totalCost.toLocaleString('pt-BR', {
                       style: 'currency',

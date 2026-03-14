@@ -18,7 +18,7 @@ export function NavLink({
     <a
       className={cn(
         'text-sm font-medium transition-colors duration-motion-base',
-        active ? 'text-japhub-gray-dark font-semibold' : 'text-japhub-gray-medium hover:text-japhub-black',
+        active ? 'text-japhub-text font-semibold' : 'text-japhub-gray-medium hover:text-japhub-text',
         active && activeClassName,
         className
       )}

@@ -15,7 +15,7 @@ import { sectorService, Sector } from '../../services/sectorService';
 import { FormStats } from '../../services/formStatsService';
 import { Sidebar } from '../../components/dashboard/Sidebar';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
-import { DashboardPageHeader } from '../../components/layout/DashboardPageHeader';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { StatsCard } from '../../components/ui/StatsCard';
 import { useAuth } from '../../contexts/AuthContext';
 import { APP_CONFIG } from '@japhub/shared';
@@ -100,7 +100,7 @@ const ActionMenu: React.FC<ActionMenuProps> = ({
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen(v => !v)}
-        className="p-2 rounded-lg border border-gray-200 bg-white text-japhub-gray-medium hover:border-japhub-gray-medium hover:text-japhub-black transition-colors"
+        className="p-2 rounded-lg border border-gray-200 bg-white text-japhub-gray-medium hover:border-japhub-gray-medium hover:text-japhub-text transition-colors"
         aria-label="Mais ações"
       >
         <MoreVertical className="w-4 h-4" strokeWidth={2} />
@@ -120,7 +120,7 @@ const ActionMenu: React.FC<ActionMenuProps> = ({
               <button
                 onClick={() => { onPreview(); close(); }}
                 disabled={!hasFields}
-                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-japhub-text hover:bg-japhub-gray-light disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 <ExternalLink className="w-4 h-4" />
                 <span>Visualizar formulário</span>
@@ -130,7 +130,7 @@ const ActionMenu: React.FC<ActionMenuProps> = ({
               <button
                 onClick={() => { onCopyLink(); close(); }}
                 disabled={!hasFields || !form.isPublished}
-                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-japhub-text hover:bg-japhub-gray-light disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 <LinkIcon className="w-4 h-4" />
                 <span>Copiar link público</span>
@@ -139,7 +139,7 @@ const ActionMenu: React.FC<ActionMenuProps> = ({
               {/* Duplicar */}
               <button
                 onClick={() => { onDuplicate(); close(); }}
-                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light transition-colors"
+                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-japhub-text hover:bg-japhub-gray-light transition-colors"
               >
                 <Copy className="w-4 h-4" />
                 <span>Duplicar formulário</span>
@@ -203,7 +203,7 @@ const SortButton: React.FC<SortButtonProps> = ({ label, sortKey, currentKey, cur
       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-200 ${
         active
           ? 'bg-japhub-gray-dark text-white'
-          : 'text-japhub-gray-dark hover:bg-japhub-gray-light border border-gray-200'
+          : 'text-japhub-text hover:bg-japhub-gray-light border border-gray-200'
       }`}
       whileHover={{ scale: 1.03 }}
       whileTap={{ scale: 0.97 }}
@@ -610,65 +610,69 @@ export const ManageForms: React.FC = () => {
   /* ─────────────────────────────────────────────────────────────────── */
   return (
     <PageTransition>
-      <DashboardLayout user={user}>
-        <DashboardPageHeader
-          title="Meus Formulários"
-          description="Gerencie todos os seus formulários e submissões"
-          action={
-            <Link to="/forms/builder/new" className="inline-block">
-              <Button variant="primary" icon={Plus} iconPosition="left" className="self-start sm:self-auto">
-                Novo Formulário
-              </Button>
-            </Link>
-          }
-        >
+      <DashboardLayout
+        user={user}
+        header={
+          <PageHeader
+            variant="screen"
+            title="Gerenciar Formulários"
+            description="Gerencie todos os seus formulários e submissões"
+          />
+        }
+      >
           {isLoading ? (
-            <div className="grid grid-cols-2 xl:grid-cols-4 gap-5">
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-28 bg-japhub-gray-light rounded-xl animate-pulse" />
+                <div key={i} className="h-24 bg-japhub-gray-light rounded-xl animate-pulse" />
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 xl:grid-cols-4 gap-5">
-              <StatsCard icon={FileText} label="Total" value={totalForms} variant="neutral" index={0} />
-              <StatsCard icon={CheckCircle} label="Publicados" value={publishedCount} variant="success" index={1} />
-              <StatsCard icon={Clock} label="Rascunhos" value={draftCount} variant="neutral" index={2} />
-              <StatsCard icon={AlertCircle} label="Sem campos" value={emptyCount} variant="error" index={3} />
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
+              <StatsCard icon={FileText} label="Total" value={totalForms} variant="neutral" index={0} compact />
+              <StatsCard icon={CheckCircle} label="Publicados" value={publishedCount} variant="success" index={1} compact />
+              <StatsCard icon={Clock} label="Rascunhos" value={draftCount} variant="neutral" index={2} compact />
+              <StatsCard icon={AlertCircle} label="Sem campos" value={emptyCount} variant="error" index={3} compact />
             </div>
           )}
-        </DashboardPageHeader>
 
                   {/* ── Toolbar (design system: espaçamento generoso) ── */}
                   <motion.div
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-                    className="mt-8 bg-white rounded-xl border border-gray-200 shadow-sm p-6 sm:p-6 space-y-6 transition-shadow duration-200 hover:shadow-md"
+                    className="mt-5 bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-5 space-y-4 transition-shadow duration-200 hover:shadow-md"
                   >
-                    {/* Search */}
-                    <div className="relative">
-                      <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-japhub-gray-dark pointer-events-none" strokeWidth={2} aria-hidden />
-                      <input
-                        type="text"
-                        placeholder="Buscar formulários por título ou descrição..."
-                        value={searchInput}
-                        onChange={e => setSearchInput(e.target.value)}
-                        className="input input-with-icon-left input-with-icon-right"
-                      />
-                      {searchInput && (
-                        <button
-                          onClick={() => setSearchInput('')}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-japhub-gray-medium transition-colors"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      )}
+                    {/* Search + Novo Formulário */}
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+                      <div className="relative flex-1 min-w-0">
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-japhub-text pointer-events-none" strokeWidth={2} aria-hidden />
+                        <input
+                          type="text"
+                          placeholder="Buscar formulários por título ou descrição..."
+                          value={searchInput}
+                          onChange={e => setSearchInput(e.target.value)}
+                          className="input input-with-icon-left input-with-icon-right w-full"
+                        />
+                        {searchInput && (
+                          <button
+                            onClick={() => setSearchInput('')}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-japhub-gray-medium transition-colors"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                      <Link to="/forms/builder/new" className="flex-shrink-0 order-first sm:order-none">
+                        <Button variant="primary" icon={Plus} iconPosition="left" className="w-full sm:w-auto">
+                          Novo Formulário
+                        </Button>
+                      </Link>
                     </div>
 
                     {/* Filters row */}
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                       {/* Status + Setor */}
-                      <div className="flex items-center gap-4 flex-wrap">
+                      <div className="flex items-center gap-3 flex-wrap">
                         {/* Status tabs — cores sólidas, sem gradiente */}
                         <div className="flex items-center gap-0.5 p-1 bg-japhub-gray-light rounded-lg border border-gray-200">
                           {([
@@ -679,16 +683,16 @@ export const ManageForms: React.FC = () => {
                             <motion.button
                               key={tab.key}
                               onClick={() => setStatusFilter(tab.key)}
-                              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors duration-200 ${
+                              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-200 ${
                                 statusFilter === tab.key
                                   ? 'bg-japhub-gray-dark text-white'
-                                  : 'text-japhub-gray-dark hover:bg-white hover:shadow-sm'
+                                  : 'text-japhub-text hover:bg-white hover:shadow-sm'
                               }`}
                               whileHover={{ scale: 1.02 }}
                               whileTap={{ scale: 0.98 }}
                             >
                               <span>{tab.label}</span>
-                              <span className={`text-xs px-1.5 py-0.5 rounded-full font-bold tabular-nums ${
+                              <span className={`text-[10px] px-1 py-0.5 rounded-full font-bold tabular-nums ${
                                 statusFilter === tab.key ? 'bg-white/20 text-white' : 'bg-gray-200 text-japhub-gray-medium'
                               }`}>
                                 {tab.count}
@@ -703,7 +707,7 @@ export const ManageForms: React.FC = () => {
                             <select
                               value={sectorFilter}
                               onChange={e => setSectorFilter(e.target.value)}
-                              className="appearance-none pl-8 pr-8 py-2 rounded-lg border-2 border-gray-200 bg-white text-sm font-semibold text-japhub-gray-dark focus:outline-none focus:border-japhub-gray-dark transition-colors cursor-pointer"
+                              className="appearance-none pl-8 pr-8 py-1.5 rounded-lg border-2 border-gray-200 bg-white text-xs font-semibold text-japhub-text focus:outline-none focus:border-japhub-gray-dark transition-colors cursor-pointer"
                             >
                               <option value="all">Todos os setores</option>
                               {sectors.map(s => (
@@ -751,9 +755,9 @@ export const ManageForms: React.FC = () => {
                     </div>
 
                     {/* Sort row — espaçamento consistente */}
-                    <div className="flex items-center gap-4 flex-wrap">
+                    <div className="flex items-center gap-3 flex-wrap">
                       <span className="text-xs text-japhub-gray-medium font-semibold uppercase tracking-wide">Ordenar:</span>
-                      <div className="flex items-center gap-3 flex-wrap">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <SortButton label="Data" sortKey="createdAt" currentKey={sortKey} currentDir={sortDir} onChange={handleSort} />
                         <SortButton label="Título" sortKey="title" currentKey={sortKey} currentDir={sortDir} onChange={handleSort} />
                         <SortButton label="Envios" sortKey="total" currentKey={sortKey} currentDir={sortDir} onChange={handleSort} />
@@ -765,15 +769,15 @@ export const ManageForms: React.FC = () => {
                     <div className="flex items-center justify-between pt-0.5">
                       <p className="text-sm text-japhub-gray-medium">
                         Exibindo{' '}
-                        <span className="font-semibold text-japhub-black tabular-nums">{filteredForms.length}</span>{' '}
+                        <span className="font-semibold text-japhub-text tabular-nums">{filteredForms.length}</span>{' '}
                         de{' '}
-                        <span className="font-semibold text-japhub-black tabular-nums">{forms.length}</span>{' '}
+                        <span className="font-semibold text-japhub-text tabular-nums">{forms.length}</span>{' '}
                         formulário{forms.length !== 1 ? 's' : ''}
                       </p>
                       {filteredForms.length > 0 && viewMode === 'list' && (
                         <button
                           onClick={toggleSelectAll}
-                          className="text-xs font-semibold text-japhub-gray-dark hover:text-japhub-black transition-colors"
+                          className="text-xs font-semibold text-japhub-text hover:text-japhub-text transition-colors"
                         >
                           {allFilteredSelected ? 'Desmarcar todos' : 'Selecionar todos'}
                         </button>
@@ -795,7 +799,7 @@ export const ManageForms: React.FC = () => {
                   </motion.div>
 
                   {/* ── Content ────────────────────────────────────── */}
-                  <div className="mt-8">
+                  <div className="mt-5">
                   {isLoading ? (
                     <FormCardSkeletonGrid count={6} />
                   ) : forms.length === 0 ? (
@@ -844,7 +848,7 @@ const EmptyFormsState: React.FC = () => (
     <div className="w-12 h-12 mx-auto mb-4 rounded-lg bg-japhub-gray-light flex items-center justify-center border border-gray-200">
       <FileText className="w-6 h-6 text-japhub-gray-medium" strokeWidth={2} />
     </div>
-    <h3 className="text-display-sm font-bold text-japhub-black mb-2">Nenhum formulário criado</h3>
+    <h3 className="text-display-sm font-bold text-japhub-text mb-2">Nenhum formulário criado</h3>
     <p className="text-sm text-japhub-gray-medium mb-8 max-w-sm mx-auto">
       Crie seu primeiro formulário para começar a coletar respostas de forma organizada.
     </p>
@@ -873,7 +877,7 @@ const NoResultsState: React.FC<{ onClear: () => void }> = ({ onClear }) => (
     <div className="w-12 h-12 mx-auto mb-4 rounded-lg bg-japhub-gray-light flex items-center justify-center border border-gray-200">
       <Search className="w-6 h-6 text-japhub-gray-medium" strokeWidth={2} />
     </div>
-    <h3 className="text-display-sm font-bold text-japhub-black mb-2">Nenhum resultado encontrado</h3>
+    <h3 className="text-display-sm font-bold text-japhub-text mb-2">Nenhum resultado encontrado</h3>
     <p className="text-sm text-japhub-gray-medium mb-8 max-w-sm mx-auto">
       Tente buscar por outro termo ou limpe os filtros.
     </p>
@@ -903,7 +907,7 @@ const ListView: React.FC<ViewProps> = ({
   forms, getStats, navigate, selectedIds, onToggleSelect,
   onDelete, onPublish, onUnpublish, onPreview, onCopyLink, onDuplicate,
 }) => (
-  <div className="space-y-4">
+  <div className="space-y-2">
     {forms.map((form, idx) => {
       const stats = getStats(form.id);
       const hasFields = (form.formSchema?.fields?.length || 0) > 0;
@@ -912,23 +916,23 @@ const ListView: React.FC<ViewProps> = ({
       return (
         <motion.div
           key={form.id}
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: idx * 0.03, duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-          whileHover={{ y: -2 }}
-          className={`group bg-white rounded-xl border border-gray-200 shadow-sm transition-shadow duration-200 cursor-pointer hover:shadow-md ${
+          transition={{ delay: idx * 0.02, duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
+          whileHover={{ y: -1 }}
+          className={`group bg-white rounded-lg border border-gray-200 shadow-sm transition-shadow duration-200 cursor-pointer hover:shadow-md ${
             isSelected
               ? 'border-japhub-gray-dark shadow-md'
               : ''
           }`}
         >
-          <div className="p-6 flex items-center gap-5">
+          <div className="px-4 py-3 flex items-center gap-3">
             {/* Checkbox */}
             <input
               type="checkbox"
               checked={isSelected}
               onChange={() => onToggleSelect(form.id)}
-              className="w-4 h-4 rounded border-gray-200 text-japhub-gray-dark cursor-pointer flex-shrink-0"
+              className="w-4 h-4 rounded border-gray-200 text-japhub-text cursor-pointer flex-shrink-0"
             />
 
             {/* Ícone — design system: sólido, sem gradiente */}
@@ -941,7 +945,7 @@ const ListView: React.FC<ViewProps> = ({
             {/* Title & badges — paleta Japurá, acentos contextuais */}
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                <h3 className="text-sm font-bold text-japhub-black truncate">{form.title}</h3>
+                <h3 className="text-sm font-bold text-japhub-text truncate">{form.title}</h3>
                 {form.isPublished ? (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-success-50 text-success-700 border border-success-200">
                     <CheckCircle className="w-3 h-3" strokeWidth={2} />Publicado
@@ -968,32 +972,32 @@ const ListView: React.FC<ViewProps> = ({
             </div>
 
             {/* Metrics — tipografia design system */}
-            <div className="hidden md:flex items-center gap-6 flex-shrink-0">
+            <div className="hidden md:flex items-center gap-4 flex-shrink-0">
               <div className="text-center">
-                <div className="text-base font-bold text-japhub-black leading-none tabular-nums">{stats.total}</div>
+                <div className="text-sm font-bold text-japhub-text leading-none tabular-nums">{stats.total}</div>
                 <div className="text-[10px] text-japhub-gray-medium font-semibold uppercase tracking-wide mt-0.5">envios</div>
               </div>
               {stats.requiresApproval && (
-                <div className="text-center border-l border-gray-200 pl-6">
-                  <div className="text-base font-bold text-warning-600 leading-none tabular-nums">{stats.pending}</div>
+                <div className="text-center border-l border-gray-200 pl-4">
+                  <div className="text-sm font-bold text-warning-600 leading-none tabular-nums">{stats.pending}</div>
                   <div className="text-[10px] text-japhub-gray-medium font-semibold uppercase tracking-wide mt-0.5">pendentes</div>
                 </div>
               )}
-              <div className="text-center border-l border-gray-200 pl-6">
-                <div className="text-xs text-japhub-gray-medium flex items-center gap-1.5 whitespace-nowrap">
-                  <Calendar className="w-3.5 h-3.5" strokeWidth={2} />
+              <div className="text-center border-l border-gray-200 pl-4">
+                <div className="text-[11px] text-japhub-gray-medium flex items-center gap-1 whitespace-nowrap">
+                  <Calendar className="w-3 h-3" strokeWidth={2} />
                   {new Date(form.createdAt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
                 </div>
               </div>
             </div>
 
             {/* Actions — botões flat, bordas consistentes */}
-            <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex items-center gap-1.5 flex-shrink-0">
               <button
                 onClick={() => navigate(`/forms/${form.id}/inbox`)}
-                className="relative flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 bg-white text-japhub-gray-dark hover:border-japhub-gray-medium hover:bg-japhub-gray-light transition-colors text-xs font-semibold"
+                className="relative flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-japhub-text hover:border-japhub-gray-medium hover:bg-japhub-gray-light transition-colors text-xs font-semibold"
               >
-                <Inbox className="w-3.5 h-3.5" strokeWidth={2} />
+                <Inbox className="w-3 h-3" strokeWidth={2} />
                 <span className="hidden sm:inline">Inbox</span>
                 {stats.unread > 0 && (
                   <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] bg-japhub-gray-dark text-white rounded-full text-[10px] font-bold flex items-center justify-center border-2 border-white px-1">
@@ -1003,16 +1007,16 @@ const ListView: React.FC<ViewProps> = ({
               </button>
               <button
                 onClick={() => navigate(`/forms/${form.id}/table`)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 bg-white text-japhub-gray-dark hover:border-japhub-gray-medium hover:bg-japhub-gray-light transition-colors text-xs font-semibold"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-japhub-text hover:border-japhub-gray-medium hover:bg-japhub-gray-light transition-colors text-xs font-semibold"
               >
-                <Table className="w-3.5 h-3.5" strokeWidth={2} />
+                <Table className="w-3 h-3" strokeWidth={2} />
                 <span className="hidden sm:inline">Tabela</span>
               </button>
               <button
                 onClick={() => navigate(`/forms/builder/${form.id}`)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-japhub-gray-dark text-white hover:bg-japhub-black transition-colors text-xs font-semibold"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-japhub-gray-dark text-white hover:bg-japhub-black transition-colors text-xs font-semibold"
               >
-                <Edit className="w-3.5 h-3.5" strokeWidth={2} />
+                <Edit className="w-3 h-3" strokeWidth={2} />
                 <span className="hidden sm:inline">Editar</span>
               </button>
               <ActionMenu
@@ -1038,7 +1042,7 @@ const GridView: React.FC<ViewProps> = ({
   forms, getStats, navigate,
   onDelete, onPublish, onUnpublish, onPreview, onCopyLink, onDuplicate,
 }) => (
-  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
     {forms.map((form, idx) => {
       const stats = getStats(form.id);
       const hasFields = (form.formSchema?.fields?.length || 0) > 0;
@@ -1046,16 +1050,16 @@ const GridView: React.FC<ViewProps> = ({
       return (
         <motion.div
           key={form.id}
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: idx * 0.04, duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-          whileHover={{ y: -2 }}
-          className="bg-white rounded-xl border border-gray-200 flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200 cursor-pointer"
+          transition={{ delay: idx * 0.03, duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
+          whileHover={{ y: -1 }}
+          className="bg-white rounded-lg border border-gray-200 flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200 cursor-pointer"
         >
           {/* Barra de status — cor sólida, design system */}
           <div className={`h-1 ${form.isPublished ? 'bg-japhub-gray-dark' : 'bg-gray-200'}`} />
 
-          <div className="p-5 flex flex-col flex-1 gap-4">
+          <div className="p-4 flex flex-col flex-1 gap-3">
             {/* Title row */}
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -1063,7 +1067,7 @@ const GridView: React.FC<ViewProps> = ({
                   <FileText className="w-5 h-5" strokeWidth={2} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-japhub-black text-sm leading-tight line-clamp-2">{form.title}</h3>
+                  <h3 className="font-bold text-japhub-text text-sm leading-tight line-clamp-2">{form.title}</h3>
                 </div>
               </div>
               <ActionMenu
@@ -1098,38 +1102,38 @@ const GridView: React.FC<ViewProps> = ({
             </div>
 
             {/* Stats — cores sólidas */}
-            <div className="grid grid-cols-3 gap-2 py-3 border-y border-gray-100">
+            <div className="grid grid-cols-3 gap-2 py-2 border-y border-gray-100">
               <div className="text-center">
-                <div className="text-base font-bold text-japhub-black tabular-nums">{stats.total}</div>
+                <div className="text-sm font-bold text-japhub-text tabular-nums">{stats.total}</div>
                 <div className="text-[10px] text-japhub-gray-medium uppercase font-semibold tracking-wide">envios</div>
               </div>
               <div className="text-center border-x border-gray-100">
-                <div className="text-base font-bold text-japhub-gray-dark tabular-nums">{stats.unread}</div>
+                <div className="text-sm font-bold text-japhub-text tabular-nums">{stats.unread}</div>
                 <div className="text-[10px] text-japhub-gray-medium uppercase font-semibold tracking-wide">não lidos</div>
               </div>
               <div className="text-center">
-                <div className="text-base font-bold text-warning-600 tabular-nums">{stats.pending}</div>
+                <div className="text-sm font-bold text-warning-600 tabular-nums">{stats.pending}</div>
                 <div className="text-[10px] text-japhub-gray-medium uppercase font-semibold tracking-wide">pendentes</div>
               </div>
             </div>
 
             {/* Date */}
-            <div className="flex items-center gap-1.5 text-xs text-japhub-gray-medium">
-              <Calendar className="w-3.5 h-3.5" strokeWidth={2} />
+            <div className="flex items-center gap-1 text-[11px] text-japhub-gray-medium">
+              <Calendar className="w-3 h-3" strokeWidth={2} />
               Criado em {new Date(form.createdAt).toLocaleDateString('pt-BR')}
             </div>
 
             {/* Actions — botões flat */}
-            <div className="grid grid-cols-2 gap-2 mt-auto">
+            <div className="grid grid-cols-2 gap-1.5 mt-auto">
               <button
                 onClick={() => navigate(`/forms/builder/${form.id}`)}
-                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-japhub-gray-dark text-white hover:bg-japhub-black transition-colors text-xs font-semibold"
+                className="flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg bg-japhub-gray-dark text-white hover:bg-japhub-black transition-colors text-xs font-semibold"
               >
-                <Edit className="w-3.5 h-3.5" strokeWidth={2} /> Editar
+                <Edit className="w-3 h-3" strokeWidth={2} /> Editar
               </button>
               <button
                 onClick={() => navigate(`/forms/${form.id}/inbox`)}
-                className="relative flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-japhub-gray-dark hover:bg-japhub-gray-light transition-colors text-xs font-semibold"
+                className="relative flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg border border-gray-200 bg-white text-japhub-text hover:bg-japhub-gray-light transition-colors text-xs font-semibold"
               >
                 <Inbox className="w-3.5 h-3.5" strokeWidth={2} /> Inbox
                 {stats.unread > 0 && (
@@ -1140,7 +1144,7 @@ const GridView: React.FC<ViewProps> = ({
               </button>
               <button
                 onClick={() => navigate(`/forms/${form.id}/table`)}
-                className="col-span-2 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-japhub-gray-dark hover:bg-japhub-gray-light transition-colors text-xs font-semibold"
+                className="col-span-2 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-japhub-text hover:bg-japhub-gray-light transition-colors text-xs font-semibold"
               >
                 <Table className="w-3.5 h-3.5" strokeWidth={2} /> Ver tabela de respostas
               </button>

@@ -95,7 +95,7 @@ const FieldResponse: React.FC<{
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center space-x-2">
-            <label className="text-sm font-medium text-gray-900">
+            <label className="text-sm font-medium text-japhub-text">
               {field.label}
             </label>
             {field.required && (
@@ -242,7 +242,7 @@ export const SubmissionResponsesCompact: React.FC<{
     <div className={`space-y-2 ${className}`}>
       {responseEntries.map(([key, value]) => (
         <div key={key} className="text-sm">
-          <span className="font-medium text-gray-900">
+          <span className="font-medium text-japhub-text">
             {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}:
           </span>
           <span className="ml-2 text-gray-600">

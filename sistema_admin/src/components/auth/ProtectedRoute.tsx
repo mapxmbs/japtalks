@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { redirectTo } from '@japhub/shared';
 import { useAuth } from '../../contexts/AuthContext';
 import { TransitionOverlay } from '../layout/TransitionOverlay';
 
@@ -21,7 +22,8 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    redirectTo.login();
+    return <TransitionOverlay />;
   }
 
   if (requiredRole && user?.role !== requiredRole) {

@@ -173,7 +173,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
         <div className="space-y-6">
           {/* Filtro por Período de Vencimento */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-japhub-black">
+            <div className="flex items-center gap-2 text-sm font-semibold text-japhub-text">
               <Calendar className="h-4 w-4" />
               Período de Vencimento
             </div>
@@ -202,7 +202,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                       'px-2.5 py-1.5 text-xs rounded-lg border transition-all text-center',
                       selectedDuePeriod === period.id
                         ? 'border-info-500 bg-info-50 text-info-700 font-medium'
-                        : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 text-japhub-gray-dark'
+                        : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 text-japhub-text'
                     )}
                   >
                     {period.label}
@@ -224,7 +224,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                       setLocalFilters({ ...localFilters, dueStart: e.target.value || undefined });
                       setSelectedDuePeriod(null);
                     }}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
@@ -237,7 +237,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                       setSelectedDuePeriod(null);
                     }}
                     min={localFilters.dueStart || undefined}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   />
                 </label>
               </div>
@@ -246,7 +246,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
 
           {/* Filtro por Período de Criação */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-japhub-black">
+            <div className="flex items-center gap-2 text-sm font-semibold text-japhub-text">
               <Calendar className="h-4 w-4" />
               Período de Criação
             </div>
@@ -275,7 +275,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                       'px-2.5 py-1.5 text-xs rounded-lg border transition-all text-center',
                       selectedCreatedPeriod === period.id
                         ? 'border-info-500 bg-info-50 text-info-700 font-medium'
-                        : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 text-japhub-gray-dark'
+                        : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 text-japhub-text'
                     )}
                   >
                     {period.label}
@@ -297,7 +297,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                       setLocalFilters({ ...localFilters, createdStart: e.target.value || undefined });
                       setSelectedCreatedPeriod(null);
                     }}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
@@ -310,7 +310,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                       setSelectedCreatedPeriod(null);
                     }}
                     min={localFilters.createdStart || undefined}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   />
                 </label>
               </div>
@@ -319,7 +319,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
 
           {/* Filtro por Valor */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-japhub-black">
+            <div className="flex items-center gap-2 text-sm font-semibold text-japhub-text">
               <DollarSign className="h-4 w-4" />
               Faixa de Valor
             </div>
@@ -332,7 +332,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                     ...localFilters, 
                     amountMin: value 
                   })}
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   placeholder="0,00"
                   min={0}
                 />
@@ -345,7 +345,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                     ...localFilters, 
                     amountMax: value 
                   })}
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   placeholder="0,00"
                   min={0}
                 />
@@ -355,7 +355,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
 
           {/* Filtro por Centro de Custo */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-japhub-black">
+            <div className="flex items-center gap-2 text-sm font-semibold text-japhub-text">
               <Building2 className="h-4 w-4" />
               Centro de Custo
             </div>
@@ -365,7 +365,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                 type="text"
                 value={localFilters.costCenter || ''}
                 onChange={(e) => setLocalFilters({ ...localFilters, costCenter: e.target.value || undefined })}
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                 placeholder="Ex: TI-INFRA, MKT-CAMPANHAS"
               />
             </label>
@@ -373,7 +373,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
 
           {/* Filtro por Fornecedor/Empresa */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-japhub-black">
+            <div className="flex items-center gap-2 text-sm font-semibold text-japhub-text">
               <User className="h-4 w-4" />
               Fornecedor/Empresa
             </div>
@@ -383,7 +383,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                 type="text"
                 value={localFilters.supplierName || ''}
                 onChange={(e) => setLocalFilters({ ...localFilters, supplierName: e.target.value || undefined })}
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                 placeholder="Razão social"
               />
             </label>

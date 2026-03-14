@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { usePermissions } from '../contexts/PermissionContext'
 import { FormCard } from '../components/forms/FormCard'
 import { FormCardSkeletonGrid } from '../components/forms/FormCardSkeleton'
-import { ErrorToast, useErrorToast } from '@japhub/shared'
+import { ErrorToast, useErrorToast, redirectTo } from '@japhub/shared'
 import { dashboardApi } from '../services/dashboardApi'
 import { StatsCard } from '../components/ui/StatsCard'
 import { SearchBar } from '../components/ui/SearchBar'
@@ -12,7 +12,7 @@ import { FilterTabs } from '../components/ui/FilterTabs'
 import { EmptyState } from '../components/ui/EmptyState'
 import { PageTransition, StatsCardSkeletonGrid } from '../components/ui'
 import { DashboardLayout } from '../components/layout/DashboardLayout'
-import { DashboardPageHeader } from '../components/layout/DashboardPageHeader'
+import { PageHeader } from '../components/layout/PageHeader'
 import {
   Clock,
   CheckCircle,
@@ -77,7 +77,7 @@ export const FormsPage: React.FC = () => {
     if (isAuthenticated && hasPermission('view_responses')) {
       loadForms()
     } else if (!isAuthenticated) {
-      navigate('/login')
+      redirectTo.login()
     } else if (!hasPermission('view_responses')) {
       navigate('/')
     }
@@ -159,52 +159,60 @@ export const FormsPage: React.FC = () => {
 
   return (
     <PageTransition>
-      <DashboardLayout user={user}>
-        <DashboardPageHeader
-          title="Meus Formulários"
-          description="Gerencie todos os seus formulários e submissões"
-        >
-          {isLoading ? (
-            <StatsCardSkeletonGrid count={4} />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <Link to="/stats/forms" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
-                <StatsCard
-                  icon={FileText}
-                  label="Formulários"
-                  value={overallStats.totalForms}
-                  variant="neutral"
-                />
-              </Link>
-              <Link to="/stats/responses" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
-                <StatsCard
-                  icon={TrendingUp}
-                  label="Submissões"
-                  value={overallStats.totalSubmissions}
-                  variant="success"
-                />
-              </Link>
-              <Link to="/stats/pending" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
-                <StatsCard
-                  icon={Clock}
-                  label="Pendentes"
-                  value={overallStats.totalPending}
-                  variant="neutral"
-                />
-              </Link>
-              <Link to="/approvals" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
-                <StatsCard
-                  icon={CheckCircle}
-                  label="Com Aprovação"
-                  value={overallStats.formsWithApproval}
-                  variant="success"
-                />
-              </Link>
-            </div>
-          )}
-        </DashboardPageHeader>
+      <DashboardLayout
+        user={user}
+        header={
+          <PageHeader
+            variant="screen"
+            title="Meus Formulários"
+            description="Gerencie todos os seus formulários e submissões"
+          />
+        }
+      >
+        {isLoading ? (
+          <StatsCardSkeletonGrid count={4} />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+            <Link to="/stats/forms" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
+              <StatsCard
+                icon={FileText}
+                label="Formulários"
+                value={overallStats.totalForms}
+                variant="neutral"
+                compact
+              />
+            </Link>
+            <Link to="/stats/responses" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
+              <StatsCard
+                icon={TrendingUp}
+                label="Submissões"
+                value={overallStats.totalSubmissions}
+                variant="success"
+                compact
+              />
+            </Link>
+            <Link to="/stats/pending" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
+              <StatsCard
+                icon={Clock}
+                label="Pendentes"
+                value={overallStats.totalPending}
+                variant="neutral"
+                compact
+              />
+            </Link>
+            <Link to="/approvals" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
+              <StatsCard
+                icon={CheckCircle}
+                label="Com Aprovação"
+                value={overallStats.formsWithApproval}
+                variant="success"
+                compact
+              />
+            </Link>
+          </div>
+        )}
 
-        <div className="mb-6">
+        <div className="mb-4">
           <SearchBar
             value={searchTerm}
             onChange={setSearchTerm}
@@ -212,8 +220,8 @@ export const FormsPage: React.FC = () => {
           />
         </div>
 
-        <div className="mb-6">
-          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+        <div className="mb-4">
+          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
             <FilterTabs
                     tabs={[
                       { 
@@ -239,11 +247,11 @@ export const FormsPage: React.FC = () => {
                     onChange={(id) => setFilterStatus(id as FilterStatus)}
                   />
 
-                  {/* Ordenação */}
+                  {/* Ordenação — cinza escuro para contraste com o fundo */}
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as SortBy)}
-                    className="px-3 py-2 text-sm border border-gray-200 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark rounded-lg bg-white text-japhub-black transition-all"
+                    className="px-3 py-2 text-sm border border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0 rounded-lg bg-japhub-gray-dark text-white transition-all"
                   >
                     <option value="recent">Mais Recentes</option>
                     <option value="name">Nome (A-Z)</option>
@@ -254,9 +262,9 @@ export const FormsPage: React.FC = () => {
 
                 {/* Contador */}
                 {!isLoading && (
-                  <div className="mt-4 text-sm text-japhub-gray-medium">
-                    Exibindo <span className="font-semibold text-japhub-black">{filteredAndSortedForms.length}</span> de{' '}
-                    <span className="font-semibold text-japhub-black">{forms.length}</span> formulário(s)
+                  <div className="mt-3 text-sm text-japhub-gray-dark">
+                    Exibindo <span className="font-semibold text-japhub-text">{filteredAndSortedForms.length}</span> de{' '}
+                    <span className="font-semibold text-japhub-text">{forms.length}</span> formulário(s)
                   </div>
                 )}
               </div>
@@ -277,7 +285,7 @@ export const FormsPage: React.FC = () => {
                   }
                 />
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {filteredAndSortedForms.map((form) => (
                     <FormCard key={form.id} form={form} />
                   ))}

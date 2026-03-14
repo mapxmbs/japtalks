@@ -207,11 +207,11 @@ export const DepartmentDetailPage = () => {
       <section className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
         {/* Breadcrumbs */}
         <div className="mb-4 flex items-center gap-2 text-sm text-japhub-gray-medium">
-          <Link to="/cost-centers" className="hover:text-japhub-black transition-colors">
+          <Link to="/cost-centers" className="hover:text-japhub-text transition-colors">
             Departamentos
           </Link>
           <span>/</span>
-          <span className="text-japhub-black font-medium">{department.name}</span>
+          <span className="text-japhub-text font-medium">{department.name}</span>
         </div>
 
         {/* Header principal com botão voltar, info e seletor de ano */}
@@ -220,14 +220,14 @@ export const DepartmentDetailPage = () => {
           <div className="flex items-start gap-4 flex-1 min-w-0">
             <Link
               to="/cost-centers"
-              className="rounded-xl border border-gray-200 bg-white p-2 text-japhub-gray-medium transition-colors hover:bg-japhub-gray-light hover:text-japhub-black flex-shrink-0 shadow-sm"
+              className="rounded-xl border border-gray-200 bg-white p-2 text-japhub-gray-medium transition-colors hover:bg-japhub-gray-light hover:text-japhub-text flex-shrink-0 shadow-sm"
               title="Voltar para Departamentos"
             >
               <ArrowLeft className="h-5 w-5" />
             </Link>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-3 flex-wrap">
-                <h2 className="font-sans text-2xl font-semibold text-japhub-black truncate">
+                <h2 className="font-sans text-2xl font-semibold text-japhub-text truncate">
                   {department.name}
                 </h2>
                 {metrics.hasNegativeBalance && (
@@ -259,7 +259,7 @@ export const DepartmentDetailPage = () => {
               <select
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(Number(e.target.value))}
-                className="mt-1 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-japhub-black focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                className="mt-1 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-japhub-text focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
               >
                 {availableYears.map((year) => (
                   <option key={year} value={year}>
@@ -309,7 +309,7 @@ export const DepartmentDetailPage = () => {
         <section className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
           {/* Título da seção */}
           <div className="mb-6 flex items-center justify-between flex-wrap gap-3">
-            <h3 className="font-sans text-xl font-semibold text-japhub-black">Resumo do Centro de Custo</h3>
+            <h3 className="font-sans text-xl font-semibold text-japhub-text">Resumo do Centro de Custo</h3>
           </div>
 
           <div className="grid gap-6 lg:grid-cols-3">
@@ -322,7 +322,7 @@ export const DepartmentDetailPage = () => {
                   <Hash className="h-3.5 w-3.5" />
                   <span>Código</span>
                 </div>
-                <p className="font-semibold text-japhub-black truncate" title={costCenter.code}>{costCenter.code}</p>
+                <p className="font-semibold text-japhub-text truncate" title={costCenter.code}>{costCenter.code}</p>
               </div>
 
               {costCenter.description && (
@@ -331,7 +331,7 @@ export const DepartmentDetailPage = () => {
                     <FileText className="h-3.5 w-3.5" />
                     <span>Descrição</span>
                   </div>
-                  <p className="text-sm text-japhub-black line-clamp-2" title={costCenter.description}>
+                  <p className="text-sm text-japhub-text line-clamp-2" title={costCenter.description}>
                     {costCenter.description}
                   </p>
                 </div>
@@ -346,7 +346,7 @@ export const DepartmentDetailPage = () => {
                         <FileText className="h-3.5 w-3.5" />
                         <span>Itens</span>
                       </div>
-                      <div className="text-lg font-semibold text-japhub-black">
+                      <div className="text-lg font-semibold text-japhub-text">
                         {costCenter._count.expenseItems || 0}
                       </div>
                     </div>
@@ -356,7 +356,7 @@ export const DepartmentDetailPage = () => {
                         <Receipt className="h-3.5 w-3.5" />
                         <span>Solicitações</span>
                       </div>
-                      <div className="text-lg font-semibold text-japhub-black">
+                      <div className="text-lg font-semibold text-japhub-text">
                         {costCenter._count.paymentRequests || 0}
                       </div>
                     </div>
@@ -369,7 +369,7 @@ export const DepartmentDetailPage = () => {
                       <Percent className="h-3.5 w-3.5" />
                       <span>Tolerância</span>
                     </div>
-                    <div className="text-lg font-semibold text-japhub-black">
+                    <div className="text-lg font-semibold text-japhub-text">
                       {(costCenter.tolerancePercentage * 100).toFixed(0)}%
                     </div>
                   </div>
@@ -381,7 +381,7 @@ export const DepartmentDetailPage = () => {
                       <Star className="h-3.5 w-3.5" />
                       <span>Prioridade</span>
                     </div>
-                    <div className="text-lg font-semibold text-japhub-black">
+                    <div className="text-lg font-semibold text-japhub-text">
                       {costCenter.priority}
                     </div>
                   </div>
@@ -409,7 +409,7 @@ export const DepartmentDetailPage = () => {
                 <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-3 shadow-sm">
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-japhub-gray-medium">Orçamento Total</span>
-                    <span className="font-semibold text-japhub-black">{formatCurrencyBRL(balance.budgetTotal)}</span>
+                    <span className="font-semibold text-japhub-text">{formatCurrencyBRL(balance.budgetTotal)}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-japhub-gray-medium">Comprometido</span>
@@ -417,7 +417,7 @@ export const DepartmentDetailPage = () => {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-japhub-gray-medium">Gasto</span>
-                    <span className="font-semibold text-japhub-black">{formatCurrencyBRL(balance.budgetSpent)}</span>
+                    <span className="font-semibold text-japhub-text">{formatCurrencyBRL(balance.budgetSpent)}</span>
                   </div>
                   <div className="border-t border-gray-200 pt-3">
                     <div className="flex items-center justify-between">
@@ -443,7 +443,7 @@ export const DepartmentDetailPage = () => {
                 <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                   <div className="mb-3 flex items-center justify-between">
                     <span className="text-sm text-japhub-gray-medium">Percentual Utilizado</span>
-                    <span className="text-2xl font-bold text-japhub-black">
+                    <span className="text-2xl font-bold text-japhub-text">
                       {((balance.budgetSpent / balance.budgetTotal) * 100).toFixed(1)}%
                     </span>
                   </div>
@@ -483,7 +483,7 @@ export const DepartmentDetailPage = () => {
                     {costCenter.createdAt && (
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-japhub-gray-medium">Criado em:</span>
-                        <span className="font-medium text-japhub-black">
+                        <span className="font-medium text-japhub-text">
                           {new Date(costCenter.createdAt).toLocaleDateString('pt-BR')}
                         </span>
                       </div>

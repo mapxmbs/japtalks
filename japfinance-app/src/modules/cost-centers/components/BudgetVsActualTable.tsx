@@ -172,8 +172,8 @@ export const BudgetVsActualTable = ({ costCenterId, year }: BudgetVsActualTableP
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex-1 min-w-0">
-          <h3 className="font-sans text-xl font-semibold text-japhub-black flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-japhub-gray-dark" />
+          <h3 className="font-sans text-xl font-semibold text-japhub-text flex items-center gap-2">
+            <BarChart3 className="h-5 w-5 text-japhub-text" />
             Orçado x Realizado
           </h3>
           <p className="mt-1 text-sm text-japhub-gray-medium">
@@ -186,11 +186,11 @@ export const BudgetVsActualTable = ({ costCenterId, year }: BudgetVsActualTableP
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
         <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-4">
           <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Orçado</p>
-          <p className="mt-1 text-xl font-bold text-japhub-black">{formatCurrencyBRL(grandTotal.budgeted)}</p>
+          <p className="mt-1 text-xl font-bold text-japhub-text">{formatCurrencyBRL(grandTotal.budgeted)}</p>
         </div>
         <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-4">
           <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Realizado</p>
-          <p className="mt-1 text-xl font-bold text-japhub-black">{formatCurrencyBRL(grandTotal.actual)}</p>
+          <p className="mt-1 text-xl font-bold text-japhub-text">{formatCurrencyBRL(grandTotal.actual)}</p>
           {grandTotal.budgeted > 0 && (
             <p className="mt-0.5 text-xs text-japhub-gray-medium">
               {((grandTotal.actual / grandTotal.budgeted) * 100).toFixed(1)}% do orçamento
@@ -223,7 +223,7 @@ export const BudgetVsActualTable = ({ costCenterId, year }: BudgetVsActualTableP
             className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
               activeTab === 'costCenter'
                 ? 'text-info-600 border-b-2 border-info-500 bg-info-50/50'
-                : 'text-japhub-gray-medium hover:text-japhub-black hover:bg-japhub-gray-light/50'
+                : 'text-japhub-gray-medium hover:text-japhub-text hover:bg-japhub-gray-light/50'
             }`}
           >
             Por Centro de Custo
@@ -233,7 +233,7 @@ export const BudgetVsActualTable = ({ costCenterId, year }: BudgetVsActualTableP
             className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
               activeTab === 'item'
                 ? 'text-info-600 border-b-2 border-info-500 bg-info-50/50'
-                : 'text-japhub-gray-medium hover:text-japhub-black hover:bg-japhub-gray-light/50'
+                : 'text-japhub-gray-medium hover:text-japhub-text hover:bg-japhub-gray-light/50'
             }`}
           >
             Por Item
@@ -300,8 +300,8 @@ function CostCenterView({
             const barWidth = Math.min(pct, 100);
             return (
               <tr key={mt.month} className="border-b border-neutral-100 hover:bg-japhub-gray-light/30 transition-colors">
-                <td className="px-4 py-3 font-medium text-japhub-black">{MONTH_LABELS[mt.month]}</td>
-                <td className="px-4 py-3 text-right text-japhub-black tabular-nums">{formatCurrencyBRL(mt.budgeted)}</td>
+                <td className="px-4 py-3 font-medium text-japhub-text">{MONTH_LABELS[mt.month]}</td>
+                <td className="px-4 py-3 text-right text-japhub-text tabular-nums">{formatCurrencyBRL(mt.budgeted)}</td>
                 <td className="px-4 py-3 text-right tabular-nums">
                   {mt.actual > 0 ? (
                     <button
@@ -312,7 +312,7 @@ function CostCenterView({
                       {formatCurrencyBRL(mt.actual)}
                     </button>
                   ) : (
-                    <span className="text-japhub-black">{formatCurrencyBRL(mt.actual)}</span>
+                    <span className="text-japhub-text">{formatCurrencyBRL(mt.actual)}</span>
                   )}
                 </td>
                 <td className={`px-4 py-3 text-right font-medium tabular-nums ${getAvailabilityColor(mt.budgeted, mt.available)}`}>
@@ -337,11 +337,11 @@ function CostCenterView({
         </tbody>
         <tfoot>
           <tr className="border-t-2 border-neutral-300 bg-japhub-gray-light/40">
-            <td className="px-4 py-3 font-bold text-japhub-black">Total</td>
-            <td className="px-4 py-3 text-right font-bold text-japhub-black tabular-nums">
+            <td className="px-4 py-3 font-bold text-japhub-text">Total</td>
+            <td className="px-4 py-3 text-right font-bold text-japhub-text tabular-nums">
               {formatCurrencyBRL(grandTotal.budgeted)}
             </td>
-            <td className="px-4 py-3 text-right font-bold text-japhub-black tabular-nums">
+            <td className="px-4 py-3 text-right font-bold text-japhub-text tabular-nums">
               {formatCurrencyBRL(grandTotal.actual)}
             </td>
             <td className={`px-4 py-3 text-right font-bold tabular-nums ${getAvailabilityColor(grandTotal.budgeted, grandTotal.available)}`}>
@@ -400,7 +400,7 @@ function ItemView({
           placeholder="Buscar item..."
           value={searchTerm}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-japhub-black placeholder:text-neutral-400 focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+          className="w-full rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm text-japhub-text placeholder:text-neutral-400 focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
         />
       </div>
 
@@ -442,14 +442,14 @@ function ItemView({
             </tbody>
             <tfoot>
               <tr className="border-t-2 border-neutral-300 bg-japhub-gray-light/40">
-                <td className="px-3 py-3 font-bold text-japhub-black sticky left-0 bg-japhub-gray-light/40 z-10">
+                <td className="px-3 py-3 font-bold text-japhub-text sticky left-0 bg-japhub-gray-light/40 z-10">
                   Total
                 </td>
                 {monthlyTotals.map((mt) => (
                   <td key={mt.month} className="px-2 py-2 text-center">
                     <div className="space-y-0.5">
                       <div className="text-xs text-japhub-gray-medium">{formatCompact(mt.budgeted)}</div>
-                      <div className="text-xs font-semibold text-japhub-black">{formatCompact(mt.actual)}</div>
+                      <div className="text-xs font-semibold text-japhub-text">{formatCompact(mt.actual)}</div>
                       <div className={`text-xs font-semibold ${getAvailabilityColor(mt.budgeted, mt.available)}`}>
                         {formatCompact(mt.available)}
                       </div>
@@ -459,7 +459,7 @@ function ItemView({
                 <td className="px-3 py-2 text-center bg-japhub-gray-light/60">
                   <div className="space-y-0.5">
                     <div className="text-xs text-japhub-gray-medium">{formatCurrencyBRL(grandTotal.budgeted)}</div>
-                    <div className="text-xs font-bold text-japhub-black">{formatCurrencyBRL(grandTotal.actual)}</div>
+                    <div className="text-xs font-bold text-japhub-text">{formatCurrencyBRL(grandTotal.actual)}</div>
                     <div className={`text-xs font-bold ${getAvailabilityColor(grandTotal.budgeted, grandTotal.available)}`}>
                       {formatCurrencyBRL(grandTotal.available)}
                     </div>
@@ -526,7 +526,7 @@ function ItemRow({
               <ChevronRight className="h-4 w-4 text-japhub-gray-medium flex-shrink-0" />
             )}
             <div className="min-w-0">
-              <div className="font-medium text-japhub-black truncate" title={item.itemName}>
+              <div className="font-medium text-japhub-text truncate" title={item.itemName}>
                 {item.itemName}
               </div>
               {item.itemCode && (
@@ -551,7 +551,7 @@ function ItemRow({
                     {formatCompact(m.actual)}
                   </button>
                 ) : (
-                  <div className="text-xs font-semibold text-japhub-black">{formatCompact(m.actual)}</div>
+                  <div className="text-xs font-semibold text-japhub-text">{formatCompact(m.actual)}</div>
                 )}
               </div>
             )}
@@ -560,7 +560,7 @@ function ItemRow({
         <td className="px-3 py-2 text-center bg-japhub-gray-light/40">
           <div className="space-y-0.5">
             <div className="text-xs text-japhub-gray-medium">{formatCompact(item.totalBudgeted)}</div>
-            <div className="text-xs font-bold text-japhub-black">{formatCompact(item.totalActual)}</div>
+            <div className="text-xs font-bold text-japhub-text">{formatCompact(item.totalActual)}</div>
             <div className={`text-xs font-bold ${getAvailabilityColor(item.totalBudgeted, item.totalAvailable)}`}>
               {formatCompact(item.totalAvailable)}
             </div>
@@ -575,7 +575,7 @@ function ItemRow({
             <div className="pl-6 space-y-1">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-japhub-gray-medium">Utilização</span>
-                <span className="text-xs font-semibold text-japhub-black">
+                <span className="text-xs font-semibold text-japhub-text">
                   {item.totalBudgeted > 0 ? `${pct.toFixed(1)}%` : '—'}
                 </span>
               </div>
@@ -603,7 +603,7 @@ function ItemRow({
               ) : (
                 <div className="space-y-0.5">
                   <div className="text-[10px] text-japhub-gray-medium">O: {formatCompact(m.budgeted)}</div>
-                  <div className="text-[10px] font-semibold text-japhub-black">R: {formatCompact(m.actual)}</div>
+                  <div className="text-[10px] font-semibold text-japhub-text">R: {formatCompact(m.actual)}</div>
                   <div className={`text-[10px] font-semibold ${getAvailabilityColor(m.budgeted, m.available)}`}>
                     D: {formatCompact(m.available)}
                   </div>
@@ -614,7 +614,7 @@ function ItemRow({
           <td className="px-3 py-2 text-center bg-japhub-gray-light/60">
             <div className="space-y-0.5">
               <div className="text-[10px] text-japhub-gray-medium">O: {formatCurrencyBRL(item.totalBudgeted)}</div>
-              <div className="text-[10px] font-bold text-japhub-black">R: {formatCurrencyBRL(item.totalActual)}</div>
+              <div className="text-[10px] font-bold text-japhub-text">R: {formatCurrencyBRL(item.totalActual)}</div>
               <div className={`text-[10px] font-bold ${getAvailabilityColor(item.totalBudgeted, item.totalAvailable)}`}>
                 D: {formatCurrencyBRL(item.totalAvailable)}
               </div>
@@ -701,12 +701,12 @@ function DrillDownModal({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
           <div>
-            <h3 className="text-lg font-semibold text-japhub-black">Solicitações — Realizado</h3>
+            <h3 className="text-lg font-semibold text-japhub-text">Solicitações — Realizado</h3>
             <p className="text-sm text-japhub-gray-medium mt-0.5">{title}</p>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-2 text-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-black transition-colors"
+            className="rounded-lg p-2 text-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-text transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
@@ -716,7 +716,7 @@ function DrillDownModal({
         <div className="flex-1 overflow-y-auto p-6">
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-6 w-6 text-japhub-gray-dark animate-spin" />
+              <Loader2 className="h-6 w-6 text-japhub-text animate-spin" />
               <span className="ml-2 text-sm text-japhub-gray-medium">Carregando...</span>
             </div>
           ) : requests.length === 0 ? (
@@ -729,7 +729,7 @@ function DrillDownModal({
                 <span className="text-sm text-japhub-gray-medium">
                   {requests.length} solicitação{requests.length !== 1 ? 'ões' : ''}
                 </span>
-                <span className="text-sm font-semibold text-japhub-black">
+                <span className="text-sm font-semibold text-japhub-text">
                   Total: {formatCurrencyBRL(total)}
                 </span>
               </div>
@@ -753,12 +753,12 @@ function DrillDownModal({
                             {STATUS_LABELS[r.status] || r.status}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 text-japhub-black max-w-[200px]">
+                        <td className="px-4 py-2.5 text-japhub-text max-w-[200px]">
                           <div className="truncate" title={r.supplierName || 'Sem fornecedor'}>
                             {r.supplierName || 'Sem fornecedor'}
                           </div>
                         </td>
-                        <td className="px-4 py-2.5 text-japhub-black max-w-[200px]">
+                        <td className="px-4 py-2.5 text-japhub-text max-w-[200px]">
                           <div className="truncate" title={r.expenseItem?.item || r.item || '—'}>
                             {r.expenseItem?.item || r.item || '—'}
                           </div>
@@ -766,7 +766,7 @@ function DrillDownModal({
                         <td className="px-4 py-2.5 text-japhub-gray-medium tabular-nums whitespace-nowrap">
                           {r.dueDate ? new Date(r.dueDate).toLocaleDateString('pt-BR') : '—'}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-medium text-japhub-black tabular-nums whitespace-nowrap">
+                        <td className="px-4 py-2.5 text-right font-medium text-japhub-text tabular-nums whitespace-nowrap">
                           {formatCurrencyBRL(Number(r.grossAmount))}
                         </td>
                       </tr>

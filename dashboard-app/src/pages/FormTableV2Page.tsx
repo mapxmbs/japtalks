@@ -7,13 +7,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import {
-  ArrowLeft,
-  Loader2,
-  Table2,
-  AlertTriangle,
-  RefreshCw,
-} from 'lucide-react'
+import { ArrowLeft, AlertTriangle, RefreshCw } from 'lucide-react'
 import toast from 'react-hot-toast'
 import type {
   TableColumn,
@@ -23,7 +17,7 @@ import type {
   TableView,
   TableRole,
 } from '@japhub/shared'
-import { hasMinRole } from '@japhub/shared'
+import { hasMinRole, LoadingSpinner, redirectTo } from '@japhub/shared'
 import { tableV2Api, type TableMeta } from '../services/tableV2Api'
 import { DataGridV2, type DataGridV2Handle } from '../components/table-v2/DataGridV2'
 import { GridToolbar } from '../components/table-v2/GridToolbar'
@@ -38,7 +32,7 @@ import { DashboardLayout } from '../components/layout/DashboardLayout'
 
 const ROLE_BADGE: Record<string, { label: string; cls: string }> = {
   admin: { label: 'Admin', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-  editor: { label: 'Editor', cls: 'bg-blue-50 text-japhub-gray-dark border-gray-200' },
+  editor: { label: 'Editor', cls: 'bg-blue-50 text-japhub-text border-gray-200' },
   viewer: { label: 'Leitura', cls: 'bg-japhub-gray-light text-japhub-gray-medium border-gray-200' },
 }
 
@@ -84,6 +78,9 @@ export const FormTableV2Page: React.FC = () => {
   // Detail modal
   const [detailRowId, setDetailRowId] = useState<string | null>(null)
 
+  // Tela cheia (mesmo princípio do Inbox)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+
   // Context menu
   const [contextMenu, setContextMenu] = useState<{
     x: number
@@ -126,7 +123,7 @@ export const FormTableV2Page: React.FC = () => {
   useEffect(() => {
     if (authLoading) return
     if (!isAuthenticated) {
-      navigate('/login')
+      redirectTo.login()
       return
     }
     if (!formId) return
@@ -599,20 +596,7 @@ export const FormTableV2Page: React.FC = () => {
     return (
       <DashboardLayout user={user} fullWidthContent>
         <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center">
-          <div className="flex flex-col items-center gap-4">
-            <div className="relative">
-              <div className="w-16 h-16 rounded-2xl bg-white shadow-lg shadow-gray-200/50 flex items-center justify-center">
-                <Table2 className="w-8 h-8 text-blue-500" />
-              </div>
-              <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-japhub-gray-dark flex items-center justify-center shadow-sm">
-                <Loader2 className="w-4 h-4 text-white animate-spin" />
-              </div>
-            </div>
-            <div className="text-center">
-              <p className="text-sm font-medium text-japhub-gray-dark">Carregando tabela...</p>
-              <p className="text-[12px] text-gray-400 mt-1">Buscando dados e permissões</p>
-            </div>
-          </div>
+          <LoadingSpinner />
         </div>
       </DashboardLayout>
     )
@@ -626,12 +610,12 @@ export const FormTableV2Page: React.FC = () => {
             <div className="w-16 h-16 rounded-2xl bg-red-50 flex items-center justify-center mx-auto mb-5">
               <AlertTriangle className="w-8 h-8 text-red-500" />
             </div>
-            <h2 className="text-lg font-semibold text-japhub-black mb-2">Erro ao carregar</h2>
+            <h2 className="text-lg font-semibold text-japhub-text mb-2">Erro ao carregar</h2>
             <p className="text-sm text-japhub-gray-medium mb-6">{error}</p>
             <div className="flex items-center justify-center gap-3">
               <button
                 onClick={handleNavForms}
-                className="inline-flex items-center justify-center p-2.5 text-japhub-gray-dark bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors"
+                className="inline-flex items-center justify-center p-2.5 text-japhub-text bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors"
                 title="Voltar"
                 aria-label="Voltar"
               >
@@ -657,140 +641,152 @@ export const FormTableV2Page: React.FC = () => {
 
   return (
     <DashboardLayout user={user} fullWidthContent>
-    <div className="h-screen flex flex-col bg-japhub-gray-light overflow-hidden">
-      {/* Unified toolbar (header + tools) */}
-      <GridToolbar
-        title={meta?.title || 'Tabela'}
-        onNavigateBack={handleNavForms}
-        stats={stats}
-        requiresApproval={meta?.requiresApproval}
-        roleBadge={roleBadge}
-        onNavigateInbox={formId ? handleNavInbox : undefined}
-        searchText={searchInput}
-        onSearchChange={handleSearchChange}
-        userRole={userRole}
-        selectionCount={selectedRowIds.size}
-        views={views}
-        activeViewId={activeViewId}
-        onApplyView={handleApplyView}
-        onSaveView={handleSaveView}
-        onOpenShare={handleOpenShare}
-        onBulkApprove={meta?.requiresApproval ? handleBulkApprove : undefined}
-        onBulkReject={meta?.requiresApproval ? handleBulkReject : undefined}
-        onBulkDelete={handleBulkDelete}
-        filterCount={filters.length}
-        onToggleFilters={handleToggleFilters}
-        onRefresh={loadData}
-        onExportCSV={handleExportCSV}
-        columns={columns}
-        onToggleColumnVisibility={handleToggleColumnVisibility}
-        onAddColumn={handleAddColumnForRole}
-        sortCount={sorts.length}
-        onClearSorts={handleClearSorts}
-        rowHeight={rowHeight}
-        onRowHeightChange={setRowHeight}
-      />
+      <div className="h-screen flex flex-col bg-japhub-gray-light overflow-hidden">
+        <main className="flex flex-1 min-h-0 bg-japhub-gray-light p-1 sm:p-2 overflow-hidden">
+          <div
+            className={`flex flex-1 min-h-0 flex-col transition-[border-radius] overflow-hidden ${
+              isFullscreen ? 'fixed inset-0 z-50 p-1 sm:p-2 bg-japhub-gray-light' : ''
+            }`}
+          >
+            {/* Container único escuro (mesmo princípio do Inbox) */}
+            <div className="flex flex-1 min-h-0 flex-col rounded-2xl border-2 border-japhub-gray-dark overflow-hidden bg-japhub-gray-dark shadow-sm min-w-0">
+              <GridToolbar
+                title={meta?.title || 'Tabela'}
+                onNavigateBack={handleNavForms}
+                stats={stats}
+                requiresApproval={meta?.requiresApproval}
+                roleBadge={roleBadge}
+                onNavigateInbox={formId ? handleNavInbox : undefined}
+                searchText={searchInput}
+                onSearchChange={handleSearchChange}
+                userRole={userRole}
+                selectionCount={selectedRowIds.size}
+                views={views}
+                activeViewId={activeViewId}
+                onApplyView={handleApplyView}
+                onSaveView={handleSaveView}
+                onOpenShare={handleOpenShare}
+                onBulkApprove={meta?.requiresApproval ? handleBulkApprove : undefined}
+                onBulkReject={meta?.requiresApproval ? handleBulkReject : undefined}
+                onBulkDelete={handleBulkDelete}
+                filterCount={filters.length}
+                onToggleFilters={handleToggleFilters}
+                onRefresh={loadData}
+                onExportCSV={handleExportCSV}
+                columns={columns}
+                onToggleColumnVisibility={handleToggleColumnVisibility}
+                onAddColumn={handleAddColumnForRole}
+                sortCount={sorts.length}
+                onClearSorts={handleClearSorts}
+                rowHeight={rowHeight}
+                onRowHeightChange={setRowHeight}
+                embedded
+                isFullscreen={isFullscreen}
+                onToggleFullscreen={() => setIsFullscreen((v) => !v)}
+              />
 
-      {/* Filter panel */}
-      {showFilters && (
-        <FilterPanel
-          columns={columns}
-          filters={filters}
-          onFiltersChange={setFilters}
-          onClose={handleCloseFilters}
-        />
-      )}
+              {/* Filter panel */}
+              {showFilters && (
+                <FilterPanel
+                  columns={columns}
+                  filters={filters}
+                  onFiltersChange={setFilters}
+                  onClose={handleCloseFilters}
+                />
+              )}
 
-      {/* Main content */}
-      <div className="flex-1 flex min-h-0">
-        {/* Grid */}
-        <div className="flex-1 min-w-0 p-2 sm:p-3">
-          <DataGridV2
-            ref={gridRef}
-            columns={columns}
-            rows={rows}
-            userRole={userRole}
-            config={{ rowHeight }}
-            onCellChange={handleCellChange}
-            onInsertRow={handleInsertRow}
-            onContextMenu={handleContextMenu}
-            onColumnSelect={setSelectedColumnId}
-            onColumnResize={handleColumnResize}
-            onSelectionChange={setSelectedRowIds}
-            onRowClick={setDetailRowId}
-            searchText={searchText}
-            filters={filters}
-            sorts={sorts}
-            onSortsChange={setSorts}
-            overlayActive={showFilters || showShare || showAddColumn || !!selectedColumnId || !!contextMenu}
-          />
-        </div>
+              {/* Main content: grid + painel de propriedades */}
+              <div className="flex-1 flex min-h-0 min-w-0 overflow-hidden">
+                <div className="flex-1 min-w-0 min-h-0 overflow-hidden p-2 sm:p-3">
+                  <DataGridV2
+                    ref={gridRef}
+                    columns={columns}
+                    rows={rows}
+                    userRole={userRole}
+                    config={{ rowHeight }}
+                    onCellChange={handleCellChange}
+                    onInsertRow={handleInsertRow}
+                    onContextMenu={handleContextMenu}
+                    onColumnSelect={setSelectedColumnId}
+                    onColumnResize={handleColumnResize}
+                    onSelectionChange={setSelectedRowIds}
+                    onRowClick={setDetailRowId}
+                    searchText={searchText}
+                    filters={filters}
+                    sorts={sorts}
+                    onSortsChange={setSorts}
+                    overlayActive={showFilters || showShare || showAddColumn || !!selectedColumnId || !!contextMenu}
+                  />
+                </div>
 
-        {/* Properties panel */}
-        {selectedColumn && (
-          <GridPropertiesPanel
-            column={selectedColumn}
-            userRole={userRole}
-            onClose={handleCloseSelectedColumn}
-            onUpdateColumn={handleColumnUpdate}
-            onDeleteColumn={handleDeleteColumn}
-          />
-        )}
+                {/* Properties panel */}
+                {selectedColumn && (
+                  <GridPropertiesPanel
+                    column={selectedColumn}
+                    userRole={userRole}
+                    onClose={handleCloseSelectedColumn}
+                    onUpdateColumn={handleColumnUpdate}
+                    onDeleteColumn={handleDeleteColumn}
+                  />
+                )}
+              </div>
+
+              {/* Context menu */}
+              {contextMenu && (
+                <GridContextMenu
+                  x={contextMenu.x}
+                  y={contextMenu.y}
+                  target={contextMenu.target}
+                  userRole={userRole}
+                  onClose={handleCloseContextMenu}
+                  onCopy={handleGridCopy}
+                  onPaste={handleGridPaste}
+                  onClear={handleGridClear}
+                  onInsertRowBelow={handleInsertRow}
+                  onHideColumn={handleHideColumn}
+                  onPinColumn={handlePinColumn}
+                  onUnpinColumn={handleUnpinColumn}
+                  onEditColumn={handleEditColumnFromMenu}
+                  onSortColumn={handleSortColumn}
+                  isPinned={
+                    contextMenu.target.columnId
+                      ? columns.find((c) => c.id === contextMenu.target.columnId)?.pinned
+                      : false
+                  }
+                />
+              )}
+
+              {/* Submission detail modal */}
+              <SubmissionDetailModal
+                isOpen={!!detailRowId}
+                onClose={handleCloseDetailRow}
+                row={detailRow}
+                columns={columns}
+                userRole={userRole}
+                requiresApproval={meta?.requiresApproval ?? false}
+                onApprove={handleApprove}
+                onReject={handleReject}
+              />
+
+              {/* Share modal */}
+              {formId && (
+                <ShareModal
+                  formId={formId}
+                  isOpen={showShare}
+                  onClose={handleCloseShare}
+                />
+              )}
+
+              {/* Add column modal */}
+              <AddColumnModal
+                isOpen={showAddColumn}
+                onClose={handleCloseAddColumn}
+                onAdd={handleAddColumn}
+              />
+            </div>
+          </div>
+        </main>
       </div>
-
-      {/* Context menu */}
-      {contextMenu && (
-        <GridContextMenu
-          x={contextMenu.x}
-          y={contextMenu.y}
-          target={contextMenu.target}
-          userRole={userRole}
-          onClose={handleCloseContextMenu}
-          onCopy={handleGridCopy}
-          onPaste={handleGridPaste}
-          onClear={handleGridClear}
-          onInsertRowBelow={handleInsertRow}
-          onHideColumn={handleHideColumn}
-          onPinColumn={handlePinColumn}
-          onUnpinColumn={handleUnpinColumn}
-          onEditColumn={handleEditColumnFromMenu}
-          onSortColumn={handleSortColumn}
-          isPinned={
-            contextMenu.target.columnId
-              ? columns.find((c) => c.id === contextMenu.target.columnId)?.pinned
-              : false
-          }
-        />
-      )}
-
-      {/* Submission detail modal */}
-      <SubmissionDetailModal
-        isOpen={!!detailRowId}
-        onClose={handleCloseDetailRow}
-        row={detailRow}
-        columns={columns}
-        userRole={userRole}
-        requiresApproval={meta?.requiresApproval ?? false}
-        onApprove={handleApprove}
-        onReject={handleReject}
-      />
-
-      {/* Share modal */}
-      {formId && (
-        <ShareModal
-          formId={formId}
-          isOpen={showShare}
-          onClose={handleCloseShare}
-        />
-      )}
-
-      {/* Add column modal */}
-      <AddColumnModal
-        isOpen={showAddColumn}
-        onClose={handleCloseAddColumn}
-        onAdd={handleAddColumn}
-      />
-    </div>
     </DashboardLayout>
   )
 }

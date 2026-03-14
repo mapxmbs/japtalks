@@ -26,7 +26,7 @@ export function StatsCard({ label, value, change, icon: Icon, className }: Stats
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium uppercase tracking-wide text-japhub-gray-medium">{label}</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight text-japhub-black sm:text-3xl">{value}</p>
+          <p className="mt-1 text-2xl font-bold tracking-tight text-japhub-text sm:text-3xl">{value}</p>
           {change && (
             <p
               className={cn(

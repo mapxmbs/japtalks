@@ -545,7 +545,7 @@ export const AccountsPayablePage = () => {
           <form onSubmit={onMarkAsPaid} className="space-y-6">
             <div className="space-y-4">
               <div>
-                <p className="text-sm font-medium text-japhub-black mb-1">Solicitação</p>
+                <p className="text-sm font-medium text-japhub-text mb-1">Solicitação</p>
                 <p className="text-sm text-japhub-gray-medium">
                   {selectedRequestForPayment.expenseType || selectedRequestForPayment.itemCategory || 'Solicitação'}
                 </p>
@@ -556,7 +556,7 @@ export const AccountsPayablePage = () => {
 
               {scheduleToExecute && (
                 <div>
-                  <p className="text-sm font-medium text-japhub-black mb-1">Programação</p>
+                  <p className="text-sm font-medium text-japhub-text mb-1">Programação</p>
                   <p className="text-sm text-japhub-gray-medium">
                     Data programada: {formatDateLocal(scheduleToExecute.scheduledDate)}
                   </p>
@@ -574,7 +574,7 @@ export const AccountsPayablePage = () => {
                         if (!installment) return null;
                         return (
                           <div className="space-y-1">
-                            <p className="text-sm text-japhub-black">
+                            <p className="text-sm text-japhub-text">
                               <span className="font-semibold">
                                 {installment.isDownPayment ? 'Entrada' : `${installment.installmentNumber}ª Parcela`}
                               </span>
@@ -602,30 +602,30 @@ export const AccountsPayablePage = () => {
               )}
 
               <div>
-                <label className="block text-sm font-medium text-japhub-black mb-2">
+                <label className="block text-sm font-medium text-japhub-text mb-2">
                   Data de pagamento *
                 </label>
                 <input
                   type="date"
                   {...registerPayment('executedDate', { required: true })}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-japhub-black mb-2">
+                <label className="block text-sm font-medium text-japhub-text mb-2">
                   Observações
                 </label>
                 <textarea
                   {...registerPayment('notes')}
                   rows={3}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                   placeholder="Observações sobre o pagamento..."
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-japhub-black mb-2">
+                <label className="block text-sm font-medium text-japhub-text mb-2">
                   Comprovante de pagamento
                 </label>
                 <FileUpload

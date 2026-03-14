@@ -32,7 +32,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(({ label, classN
           )}
         />
       </div>
-      {label && <span className="text-sm font-medium text-japhub-black">{label}</span>}
+      {label && <span className="text-sm font-medium text-japhub-text">{label}</span>}
     </label>
   );
 });

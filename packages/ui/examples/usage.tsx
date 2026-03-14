@@ -56,15 +56,15 @@ export function CardExamples() {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <Card variant="outline" className="p-6">
-        <h3 className="font-semibold text-japhub-black">Card outline</h3>
+        <h3 className="font-semibold text-japhub-text">Card outline</h3>
         <p className="mt-2 text-sm text-japhub-gray-medium">Content here.</p>
       </Card>
       <Card variant="elevated" className="p-6">
-        <h3 className="font-semibold text-japhub-black">Card elevated</h3>
+        <h3 className="font-semibold text-japhub-text">Card elevated</h3>
         <p className="mt-2 text-sm text-japhub-gray-medium">With shadow.</p>
       </Card>
       <Card variant="flat" className="p-6">
-        <h3 className="font-semibold text-japhub-black">Card flat</h3>
+        <h3 className="font-semibold text-japhub-text">Card flat</h3>
         <p className="mt-2 text-sm text-japhub-gray-medium">No shadow.</p>
       </Card>
     </div>
@@ -74,7 +74,7 @@ export function CardExamples() {
 // ----- Sidebar + Topbar + PageHeader example -----
 export function LayoutExample() {
   return (
-    <div className="flex min-h-screen bg-japhub-gray-light text-japhub-black">
+    <div className="flex min-h-screen bg-japhub-gray-light text-japhub-text">
       <Sidebar
         width="md"
         header={
@@ -248,7 +248,7 @@ export function FeedbackExamples() {
   return (
     <div className="space-y-8">
       <div>
-        <h3 className="mb-2 font-semibold text-japhub-black">EmptyState</h3>
+        <h3 className="mb-2 font-semibold text-japhub-text">EmptyState</h3>
         <EmptyState
           icon={FileText}
           title="Nenhum item encontrado"
@@ -257,7 +257,7 @@ export function FeedbackExamples() {
         />
       </div>
       <div>
-        <h3 className="mb-2 font-semibold text-japhub-black">Spinner</h3>
+        <h3 className="mb-2 font-semibold text-japhub-text">Spinner</h3>
         <div className="flex gap-6">
           <Spinner size="sm" />
           <Spinner size="md" />
@@ -266,7 +266,7 @@ export function FeedbackExamples() {
         </div>
       </div>
       <div>
-        <h3 className="mb-2 font-semibold text-japhub-black">Skeleton</h3>
+        <h3 className="mb-2 font-semibold text-japhub-text">Skeleton</h3>
         <div className="space-y-2">
           <Skeleton width="100%" height={24} />
           <Skeleton width="80%" height={24} />

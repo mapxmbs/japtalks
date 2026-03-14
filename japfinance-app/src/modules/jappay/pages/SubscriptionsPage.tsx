@@ -338,7 +338,7 @@ export const SubscriptionsPage = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Gestão de Assinaturas</h1>
+          <h1 className="text-2xl font-bold text-japhub-text">Gestão de Assinaturas</h1>
           <p className="text-gray-600 mt-1">Gerencie suas assinaturas recorrentes por cartão</p>
         </div>
         <div className="flex gap-2">
@@ -364,11 +364,11 @@ export const SubscriptionsPage = () => {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-200">
           <p className="text-sm text-gray-600 mb-1">Total Mensal</p>
-          <p className="text-2xl font-bold text-gray-900">{formatCurrencyBRL(stats.totalMonthly)}</p>
+          <p className="text-2xl font-bold text-japhub-text">{formatCurrencyBRL(stats.totalMonthly)}</p>
         </div>
         <div className="bg-white rounded-lg p-4 border border-gray-200">
           <p className="text-sm text-gray-600 mb-1">Total Anual</p>
-          <p className="text-2xl font-bold text-gray-900">{formatCurrencyBRL(stats.totalYearly)}</p>
+          <p className="text-2xl font-bold text-japhub-text">{formatCurrencyBRL(stats.totalYearly)}</p>
         </div>
         <div className="bg-white rounded-lg p-4 border border-gray-200">
           <p className="text-sm text-gray-600 mb-1">Assinaturas Ativas</p>
@@ -376,7 +376,7 @@ export const SubscriptionsPage = () => {
         </div>
         <div className="bg-white rounded-lg p-4 border border-gray-200">
           <p className="text-sm text-gray-600 mb-1">Total de Assinaturas</p>
-          <p className="text-2xl font-bold text-gray-900">{stats.total}</p>
+          <p className="text-2xl font-bold text-japhub-text">{stats.total}</p>
         </div>
       </div>
 
@@ -476,7 +476,7 @@ export const SubscriptionsPage = () => {
           <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-neutral-100 mb-6">
             <Package className="h-10 w-10 text-japhub-gray-medium opacity-50" />
           </div>
-          <h3 className="mb-2 font-sans text-xl font-semibold text-japhub-black">
+          <h3 className="mb-2 font-sans text-xl font-semibold text-japhub-text">
             {hasActiveFilters ? "Nenhuma assinatura encontrada" : "Nenhuma assinatura cadastrada"}
           </h3>
           <p className="mb-6 text-sm text-japhub-gray-medium max-w-md mx-auto">
@@ -519,14 +519,14 @@ export const SubscriptionsPage = () => {
                       <CreditCard className="w-5 h-5 text-blue-600" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-gray-900">{group.card.name}</h3>
+                      <h3 className="font-semibold text-japhub-text">{group.card.name}</h3>
                       <p className="text-sm text-gray-600">**** {group.card.lastDigits}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-4">
                     <div className="text-right">
                       <p className="text-xs text-gray-600">Total Mensal</p>
-                      <p className="text-lg font-bold text-gray-900">
+                      <p className="text-lg font-bold text-japhub-text">
                         {formatCurrencyBRL(Number(group.total))}
                       </p>
                     </div>
@@ -535,7 +535,7 @@ export const SubscriptionsPage = () => {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleEditCard(cards.find(c => c.id === group.card.id)!)}
-                        className="text-gray-600 hover:text-gray-900"
+                        className="text-gray-600 hover:text-japhub-text"
                       >
                         <Edit className="w-4 h-4" />
                       </Button>
@@ -578,7 +578,7 @@ export const SubscriptionsPage = () => {
                           </div>
                           <div className="flex-1">
                             <div className="flex items-center gap-2">
-                              <h4 className="font-medium text-gray-900">{subscription.serviceName}</h4>
+                              <h4 className="font-medium text-japhub-text">{subscription.serviceName}</h4>
                               {subscription.status === 'ACTIVE' ? (
                                 <span className="px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800 rounded-full">
                                   Ativa

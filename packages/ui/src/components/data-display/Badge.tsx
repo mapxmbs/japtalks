@@ -8,7 +8,7 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 const variantClasses: Record<BadgeVariant, string> = {
-  neutral: 'bg-japhub-gray-light text-japhub-gray-dark border-neutral-200',
+  neutral: 'bg-japhub-gray-light text-japhub-text border-neutral-200',
   primary: 'bg-japhub-gray-dark text-japhub-white border-japhub-gray-dark',
   success: 'bg-success-50 text-success-700 border-success-200',
   error: 'bg-error-50 text-error-700 border-error-200',

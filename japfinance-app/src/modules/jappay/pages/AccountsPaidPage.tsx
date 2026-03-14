@@ -657,7 +657,7 @@ export const AccountsPaidPage = () => {
       <section className="space-y-4 rounded-lg border border-gray-200 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold text-japhub-black">Pagamentos Realizados</h1>
+            <h1 className="text-xl font-semibold text-japhub-text">Pagamentos Realizados</h1>
             <p className="text-sm text-japhub-gray-medium">Visualize pagamentos concluídos e insira comprovantes.</p>
           </div>
         </div>
@@ -838,7 +838,7 @@ export const AccountsPaidPage = () => {
           <div className="space-y-6">
             <div className="space-y-4">
               <div>
-                <p className="text-sm font-medium text-japhub-black mb-1">Solicitação</p>
+                <p className="text-sm font-medium text-japhub-text mb-1">Solicitação</p>
                 <p className="text-sm text-japhub-gray-medium">
                   {selectedRequestForReceipt.expenseType || selectedRequestForReceipt.itemCategory || 'Solicitação'}
                 </p>
@@ -849,7 +849,7 @@ export const AccountsPaidPage = () => {
 
               {selectedSchedule && (
                 <div>
-                  <p className="text-sm font-medium text-japhub-black mb-1">Informações do Pagamento</p>
+                  <p className="text-sm font-medium text-japhub-text mb-1">Informações do Pagamento</p>
                   <p className="text-sm text-japhub-gray-medium">
                     Data de pagamento: {selectedSchedule.executedDate 
                       ? formatDateLocal(selectedSchedule.executedDate)
@@ -875,7 +875,7 @@ export const AccountsPaidPage = () => {
                       )}
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-japhub-black">Nota Fiscal Lançada</p>
+                      <p className="text-sm font-semibold text-japhub-text">Nota Fiscal Lançada</p>
                       <p className="text-xs text-japhub-gray-medium">
                         {selectedRequestForReceipt.invoiceLaunched 
                           ? 'NF já foi lançada no sistema contábil' 
@@ -904,7 +904,7 @@ export const AccountsPaidPage = () => {
                 <div className="text-sm text-japhub-gray-medium">Carregando comprovantes...</div>
               ) : existingReceipts.length > 0 ? (
                 <div>
-                  <p className="text-sm font-medium text-japhub-black mb-2">Comprovantes existentes</p>
+                  <p className="text-sm font-medium text-japhub-text mb-2">Comprovantes existentes</p>
                   {(() => {
                     const hasInstallments = selectedRequestForReceipt.installments && selectedRequestForReceipt.installments.length > 0;
                     
@@ -941,7 +941,7 @@ export const AccountsPaidPage = () => {
                                     >
                                       <div className="flex items-center gap-2">
                                         <FileText className="h-4 w-4 text-japhub-gray-medium" />
-                                        <span className="text-sm text-japhub-black">{receipt.originalName || receipt.filename}</span>
+                                        <span className="text-sm text-japhub-text">{receipt.originalName || receipt.filename}</span>
                                       </div>
                                       <button
                                         onClick={() => handleDownloadReceipt(receipt.id, receipt.originalName || receipt.filename || 'comprovante')}
@@ -969,7 +969,7 @@ export const AccountsPaidPage = () => {
                             >
                               <div className="flex items-center gap-2">
                                 <FileText className="h-4 w-4 text-japhub-gray-medium" />
-                                <span className="text-sm text-japhub-black">{receipt.originalName || receipt.filename}</span>
+                                <span className="text-sm text-japhub-text">{receipt.originalName || receipt.filename}</span>
                               </div>
                               <button
                                 onClick={() => handleDownloadReceipt(receipt.id, receipt.originalName || receipt.filename || 'comprovante')}
@@ -991,7 +991,7 @@ export const AccountsPaidPage = () => {
 
               {/* Upload de novos comprovantes */}
               <div>
-                <label className="block text-sm font-medium text-japhub-black mb-2">
+                <label className="block text-sm font-medium text-japhub-text mb-2">
                   Adicionar comprovantes
                 </label>
                 <div className="space-y-4">
@@ -1038,7 +1038,7 @@ export const AccountsPaidPage = () => {
                               <div key={installment.id} className="border border-gray-200 rounded-lg p-4 space-y-2">
                                 <div className="flex items-center justify-between mb-2">
                                   <div>
-                                    <p className="text-sm font-medium text-japhub-black">
+                                    <p className="text-sm font-medium text-japhub-text">
                                       {installmentLabel}
                                     </p>
                                     <p className="text-xs text-japhub-gray-medium">
@@ -1052,7 +1052,7 @@ export const AccountsPaidPage = () => {
                                     multiple
                                     accept="image/*,.pdf"
                                     onChange={(e) => handleFileSelectForInstallment(installment.id!, e)}
-                                    className="w-full text-sm text-japhub-black file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-info-50 file:text-info-700 hover:file:bg-info-100"
+                                    className="w-full text-sm text-japhub-text file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-info-50 file:text-info-700 hover:file:bg-info-100"
                                   />
                                   <p className="text-xs text-japhub-gray-medium mt-2">
                                     Formatos aceitos: imagens e PDF.
@@ -1067,7 +1067,7 @@ export const AccountsPaidPage = () => {
                                       >
                                         <div className="flex items-center gap-2">
                                           <FileText className="h-4 w-4 text-japhub-gray-medium" />
-                                          <span className="text-sm text-japhub-black">{file.name}</span>
+                                          <span className="text-sm text-japhub-text">{file.name}</span>
                                           <span className="text-xs text-japhub-gray-medium">
                                             ({(file.size / 1024 / 1024).toFixed(2)} MB)
                                           </span>
@@ -1098,7 +1098,7 @@ export const AccountsPaidPage = () => {
                               multiple
                               accept="image/*,.pdf"
                               onChange={handleFileSelect}
-                              className="w-full text-sm text-japhub-black file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-info-50 file:text-info-700 hover:file:bg-info-100"
+                              className="w-full text-sm text-japhub-text file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-info-50 file:text-info-700 hover:file:bg-info-100"
                             />
                             <p className="text-xs text-japhub-gray-medium mt-2">
                               Máximo 10 arquivos. Formatos aceitos: imagens e PDF.
@@ -1114,7 +1114,7 @@ export const AccountsPaidPage = () => {
                                 >
                                   <div className="flex items-center gap-2">
                                     <FileText className="h-4 w-4 text-japhub-gray-medium" />
-                                    <span className="text-sm text-japhub-black">{file.name}</span>
+                                    <span className="text-sm text-japhub-text">{file.name}</span>
                                     <span className="text-xs text-japhub-gray-medium">
                                       ({(file.size / 1024 / 1024).toFixed(2)} MB)
                                     </span>

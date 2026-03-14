@@ -53,16 +53,16 @@ export const MOCK_STATES = [
 
 /** Setores (sem Geral) — inclui diretórios principais como no print (BOA VISTA, Financeiro, etc.) */
 export const MOCK_SECTORS = [
-  { id: 'boa-vista', name: 'BOA VISTA', description: 'BOA VISTA', color: '#3E3F40', icon: 'folder' },
-  { id: 'financeiro', name: 'Financeiro', description: 'Financeiro', color: '#3E3F40', icon: 'dollar' },
-  { id: 'infraestrutura', name: 'Infraestrutura', description: 'Infraestrutura', color: '#3E3F40', icon: 'settings' },
-  { id: 'logistica', name: 'Logística', description: 'Logística', color: '#3E3F40', icon: 'truck' },
-  { id: 'tecnologia', name: 'Tecnologia', description: 'Tecnologia', color: '#3E3F40', icon: 'folder' },
-  { id: 'recursos-humanos', name: 'Recursos Humanos', description: 'RH', color: '#3E3F40', icon: 'users' },
-  { id: 'departamento-pessoal', name: 'Departamento Pessoal', description: 'DP', color: '#3E3F40', icon: 'users' },
-  { id: 'inovacao', name: 'Inovação', description: 'Inovação', color: '#3E3F40', icon: 'clipboard' },
-  { id: 'marketing', name: 'Marketing', description: 'Marketing', color: '#3E3F40', icon: 'megaphone' },
-  { id: 'comercial', name: 'Comercial', description: 'Comercial', color: '#3E3F40', icon: 'building' },
+  { id: 'boa-vista', name: 'BOA VISTA', description: 'BOA VISTA', color: '#202121', icon: 'folder' },
+  { id: 'financeiro', name: 'Financeiro', description: 'Financeiro', color: '#202121', icon: 'dollar' },
+  { id: 'infraestrutura', name: 'Infraestrutura', description: 'Infraestrutura', color: '#202121', icon: 'settings' },
+  { id: 'logistica', name: 'Logística', description: 'Logística', color: '#202121', icon: 'truck' },
+  { id: 'tecnologia', name: 'Tecnologia', description: 'Tecnologia', color: '#202121', icon: 'folder' },
+  { id: 'recursos-humanos', name: 'Recursos Humanos', description: 'RH', color: '#202121', icon: 'users' },
+  { id: 'departamento-pessoal', name: 'Departamento Pessoal', description: 'DP', color: '#202121', icon: 'users' },
+  { id: 'inovacao', name: 'Inovação', description: 'Inovação', color: '#202121', icon: 'clipboard' },
+  { id: 'marketing', name: 'Marketing', description: 'Marketing', color: '#202121', icon: 'megaphone' },
+  { id: 'comercial', name: 'Comercial', description: 'Comercial', color: '#202121', icon: 'building' },
 ]
 
 /** Formulários por setor — dados fictícios */

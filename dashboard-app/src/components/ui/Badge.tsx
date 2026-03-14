@@ -42,9 +42,9 @@ export const Badge: React.FC<BadgeProps> = ({
   // Cores por variante com gradientes
   const variantColors = {
     neutral: { 
-      bg: 'linear-gradient(135deg, #3E3F40 0%, #2A2B2C 100%)', 
+      bg: 'linear-gradient(135deg, #202121 0%, #2A2B2C 100%)', 
       text: '#FFFFFF',
-      shadow: '0 4px 6px -1px rgba(62, 63, 64, 0.3)'
+      shadow: '0 4px 6px -1px rgba(32, 33, 33, 0.3)'
     },
     success: { 
       bg: 'linear-gradient(135deg, #10B981 0%, #059669 100%)', 

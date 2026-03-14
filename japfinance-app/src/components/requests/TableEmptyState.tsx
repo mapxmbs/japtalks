@@ -9,7 +9,7 @@ export const TableEmptyState = ({ onClearFilters }: TableEmptyStateProps) => {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-neutral-200 bg-white py-16">
       <FileSearch className="h-16 w-16 text-japhub-gray-medium" />
-      <h3 className="mt-4 text-lg font-semibold text-japhub-gray-dark">
+      <h3 className="mt-4 text-lg font-semibold text-japhub-text">
         Nenhuma solicitação encontrada
       </h3>
       <p className="mt-2 text-sm text-japhub-gray-medium">

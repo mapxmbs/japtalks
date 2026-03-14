@@ -13,7 +13,7 @@ export const AppsJapfinance: React.FC = () => {
             <DollarSign className="w-6 h-6 text-white" strokeWidth={2} />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-japhub-black">JAPFinance Admin</h1>
+            <h1 className="text-xl font-bold text-japhub-text">JAPFinance Admin</h1>
             <p className="text-sm text-japhub-gray-medium">Contas a pagar, compliance e dashboard financeiro</p>
           </div>
         </div>

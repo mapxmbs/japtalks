@@ -65,10 +65,10 @@ export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
       <div className="lg:hidden fixed top-4 left-4 z-50">
         <button
           onClick={() => setIsMobileOpen(!isMobileOpen)}
-          className="p-3 rounded-xl bg-white border border-gray-200 shadow-sm hover:bg-japhub-gray-light transition-colors"
+          className="p-3 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card hover:bg-japhub-gray-light transition-colors"
           aria-label={isMobileOpen ? 'Fechar menu' : 'Abrir menu'}
         >
-          <Menu className="w-5 h-5 text-japhub-gray-dark" />
+          <Menu className="w-5 h-5 text-japhub-text" />
         </button>
       </div>
 
@@ -82,7 +82,7 @@ export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
         )}
         aria-label="Navegação principal"
       >
-        <div className="relative flex flex-col h-full min-h-0 w-full bg-japhub-gray-dark border-r border-white/5 flex-shrink-0 shadow-xl overflow-hidden">
+        <div className="relative flex flex-col h-full min-h-0 w-full bg-japhub-sidebar flex-shrink-0 shadow-xl overflow-hidden" style={{ borderRight: '1px solid rgba(255,255,255,0.12)', backgroundColor: '#202121' }}>
           {/* Textura de fundo — padrão JAPHub (igual JAPForm e sistema_admin) */}
           <div
             className="absolute inset-0 pointer-events-none z-0"
@@ -91,7 +91,7 @@ export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
               backgroundImage: `url(${icons.circuloJapurabilidade})`,
               backgroundRepeat: 'repeat',
               backgroundSize: '420px',
-              opacity: 0.12,
+              opacity: 0.16,
             }}
           />
           <div className="relative z-10 flex flex-col h-full min-h-0">
@@ -116,7 +116,7 @@ export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
 
       {isMobileOpen && (
         <div
-          className="fixed inset-0 z-30 bg-japhub-gray-dark/60 lg:hidden"
+          className="fixed inset-0 z-30 bg-japhub-sidebar/60 lg:hidden"
           onClick={() => setIsMobileOpen(false)}
           aria-hidden="true"
         />

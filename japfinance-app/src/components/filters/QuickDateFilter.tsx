@@ -219,7 +219,7 @@ export const QuickDateFilter = ({
                       'px-2.5 py-1.5 text-xs rounded-lg border transition-all text-left',
                       selectedPeriod === period.id
                         ? 'border-info-500 bg-info-50 text-info-700 font-medium'
-                        : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 text-japhub-gray-dark'
+                        : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 text-japhub-text'
                     )}
                   >
                     {period.label}
@@ -243,7 +243,7 @@ export const QuickDateFilter = ({
                       setCustomStart(e.target.value);
                       setSelectedPeriod('custom');
                     }}
-                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-japhub-black focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-japhub-text focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   />
                 </div>
                 <div>
@@ -255,7 +255,7 @@ export const QuickDateFilter = ({
                       setCustomEnd(e.target.value);
                       setSelectedPeriod('custom');
                     }}
-                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-japhub-black focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-japhub-text focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   />
                 </div>
                 <div className="flex gap-2 pt-1">

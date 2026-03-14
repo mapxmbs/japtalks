@@ -85,7 +85,7 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-xl font-semibold text-gray-900">Permissões de {user.name}</h3>
+          <h3 className="text-xl font-semibold text-japhub-text">Permissões de {user.name}</h3>
           <p className="text-sm text-gray-600 mt-1">Gerencie o acesso aos aplicativos</p>
         </div>
         <div className="flex gap-2">
@@ -109,7 +109,7 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
       <div className="grid grid-cols-1 gap-6">
         {/* Acesso aos Apps */}
         <div className="bg-white border rounded-lg p-6">
-          <h4 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+          <h4 className="text-lg font-semibold text-japhub-text mb-4 flex items-center gap-2">
             <Shield className="w-5 h-5" />
             Acesso aos Aplicativos
           </h4>
@@ -123,7 +123,7 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
                 className="w-5 h-5 text-gray-800 rounded focus:ring-2 focus:ring-gray-500"
               />
               <div className="flex-1">
-                <p className="font-medium text-gray-900">Frontend Administrativo</p>
+                <p className="font-medium text-japhub-text">Frontend Administrativo</p>
                 <p className="text-sm text-gray-600">Gerenciar formulários, usuários e configurações</p>
               </div>
             </label>
@@ -136,7 +136,7 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
                 className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
               />
               <div className="flex-1">
-                <p className="font-medium text-gray-900">Dashboard</p>
+                <p className="font-medium text-japhub-text">Dashboard</p>
                 <p className="text-sm text-gray-600">Visualizar relatórios e aprovar submissões</p>
               </div>
             </label>
@@ -149,7 +149,7 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
                 className="w-5 h-5 text-green-600 rounded focus:ring-2 focus:ring-green-500"
               />
               <div className="flex-1">
-                <p className="font-medium text-gray-900">Submission App</p>
+                <p className="font-medium text-japhub-text">Submission App</p>
                 <p className="text-sm text-gray-600">Preencher e enviar formulários</p>
               </div>
             </label>
@@ -162,7 +162,7 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
                 className="w-5 h-5 text-rose-600 rounded focus:ring-2 focus:ring-rose-500"
               />
               <div className="flex-1">
-                <p className="font-medium text-gray-900">JAPFinance</p>
+                <p className="font-medium text-japhub-text">JAPFinance</p>
                 <p className="text-sm text-gray-600">Contas a pagar, compliance e dashboards financeiros</p>
               </div>
             </label>

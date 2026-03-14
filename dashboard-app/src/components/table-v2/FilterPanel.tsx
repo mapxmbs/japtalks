@@ -70,7 +70,7 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
           <Filter className="w-3.5 h-3.5 text-japhub-gray-medium" />
           <span className="text-[12px] font-semibold text-japhub-gray-medium uppercase tracking-wider">Filtros</span>
           {filters.length > 0 && (
-            <span className="text-[10px] font-bold bg-blue-100 text-japhub-gray-dark px-1.5 py-0.5 rounded-full">
+            <span className="text-[10px] font-bold bg-blue-100 text-japhub-text px-1.5 py-0.5 rounded-full">
               {filters.length}
             </span>
           )}
@@ -101,8 +101,7 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
 
           const isBetween = filter.operator === 'between'
           const inputType = col?.type === 'number' ? 'number'
-            : col?.type === 'date' ? 'date'
-            : col?.type === 'datetime' ? 'datetime-local'
+            : col?.type === 'date' || col?.type === 'datetime' ? 'date'
             : col?.type === 'time' ? 'time'
             : 'text'
           const inputCls = 'px-2.5 py-1.5 text-[13px] border border-gray-200 rounded-lg bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 focus:bg-white transition-all placeholder:text-gray-400'
@@ -212,7 +211,7 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
 
       {/* Adicionar filtro */}
       <button
-        className="flex items-center gap-1.5 mt-2 px-3 py-1.5 text-[13px] text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg font-medium transition-colors"
+        className="flex items-center gap-1.5 mt-2 px-3 py-1.5 text-[13px] text-japhub-text hover:bg-japhub-gray-light rounded-lg font-medium transition-colors"
         onClick={addFilter}
       >
         <Plus className="w-3.5 h-3.5" />

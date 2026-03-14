@@ -71,7 +71,7 @@ export function MetricCard({
           {typeof Icon === 'function' ? <Icon className="h-5 w-5" /> : Icon}
         </div>
       </div>
-      <p className="text-xl font-bold tracking-tight text-japhub-black sm:text-2xl md:text-3xl">{value}</p>
+      <p className="text-xl font-bold tracking-tight text-japhub-text sm:text-2xl md:text-3xl">{value}</p>
       {(caption || trend) && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           {caption && <p className="text-xs text-neutral-600">{caption}</p>}

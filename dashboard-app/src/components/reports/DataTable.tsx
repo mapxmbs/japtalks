@@ -102,7 +102,7 @@ export const DataTable: React.FC<DataTableProps> = ({
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <div className="relative">
-              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-gray-dark pointer-events-none" aria-hidden />
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-japhub-text pointer-events-none" aria-hidden />
               <input
                 type="text"
                 placeholder="Buscar submissões..."
@@ -186,7 +186,7 @@ export const DataTable: React.FC<DataTableProps> = ({
               <tr key={submission.id} className="table-row">
                 <td className="table-cell">
                   <div>
-                    <div className="font-medium text-japhub-black">
+                    <div className="font-medium text-japhub-text">
                       {submission.form?.title || 'N/A'}
                     </div>
                     {submission.form?.description && (
@@ -198,7 +198,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                 </td>
                 <td className="table-cell">
                   <div>
-                    <div className="font-medium text-japhub-black">
+                    <div className="font-medium text-japhub-text">
                       {submission.submitter?.name || submission.submittedBy}
                     </div>
                     <div className="text-sm text-japhub-gray-medium">
@@ -210,12 +210,12 @@ export const DataTable: React.FC<DataTableProps> = ({
                   {getStatusBadge(submission.status)}
                 </td>
                 <td className="table-cell">
-                  <div className="text-sm text-japhub-black">
+                  <div className="text-sm text-japhub-text">
                     {formatDate(submission.submittedAt || '')}
                   </div>
                 </td>
                 <td className="table-cell">
-                  <div className="text-sm text-japhub-black">
+                  <div className="text-sm text-japhub-text">
                     {submission.reviewedAt ? formatDate(submission.reviewedAt) : '-'}
                   </div>
                 </td>

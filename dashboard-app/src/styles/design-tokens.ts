@@ -1,7 +1,7 @@
 /**
  * JapHub Design System - Design Tokens
  * Alinhado ao Manual Rápido IDV 2025 (Japurá Pneus)
- * Tipografia: Old Sans Black (títulos) + Inter (textos). Cores: #000, #3E3F40, #827f7f, #F0EFEE, #FFF.
+ * Tipografia: Old Sans Black (títulos) + Inter (textos). Cores: #000, #202121 (cinza escuro oficial), #827f7f, #F0EFEE, #FFF.
  * 
  * IMPORTANTE: Use estes valores em style={{}} quando classes Tailwind customizadas
  * não estiverem funcionando corretamente.
@@ -15,7 +15,7 @@ export const colors = {
   // Base (95% do design)
   base: {
     black: '#000000',        // Texto principal, títulos
-    grayDark: '#3E3F40',     // Elementos ativos, botões, ícones
+    grayDark: '#202121',     // Elementos ativos, botões, ícones
     grayMedium: '#827F7F',   // Texto secundário, bordas
     grayLight: '#F0EFEE',    // Background geral, cards neutros
     white: '#FFFFFF',        // Background de cards, texto em contraste
@@ -33,7 +33,7 @@ export const colors = {
     primary: '#F0EFEE',      // Fundo da página
     card: '#FFFFFF',         // Fundo dos cards
     hover: '#F8F8F8',        // Hover sutil em cards
-    active: '#3E3F40',       // Elementos ativos
+    active: '#202121',       // Elementos ativos
   },
 
   // Textos
@@ -47,7 +47,7 @@ export const colors = {
   // Bordas
   border: {
     default: '#827F7F',      // Bordas de cards, divisores
-    active: '#3E3F40',       // Bordas de elementos ativos
+    active: '#202121',       // Bordas de elementos ativos
     subtle: '#E5E7EB',       // Bordas muito sutis
     hover: '#D1D5DB',        // Bordas no hover
   },
@@ -87,8 +87,8 @@ export const gradients = {
     card: 'linear-gradient(135deg, #FFFFFF 0%, #F0EFEE 100%)',
   },
   highlight: {
-    primary: 'linear-gradient(135deg, #3E3F40 0%, #000000 100%)',
-    secondary: 'linear-gradient(135deg, #827F7F 0%, #3E3F40 100%)',
+    primary: 'linear-gradient(135deg, #202121 0%, #000000 100%)',
+    secondary: 'linear-gradient(135deg, #827F7F 0%, #202121 100%)',
   },
   contextual: {
     success: 'linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%)',

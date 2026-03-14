@@ -172,18 +172,18 @@ export const ComplianceReviewPage = () => {
           <form className="space-y-4">
             <div className="rounded-xl border border-gray-200 bg-japhub-gray-light p-4 text-sm">
               <p className="text-japhub-gray-medium">
-                CNPJ: <span className="font-semibold text-japhub-black">{selectedRequest.supplierCnpj ?? 'Não informado'}</span>
+                CNPJ: <span className="font-semibold text-japhub-text">{selectedRequest.supplierCnpj ?? 'Não informado'}</span>
               </p>
               <p className="text-japhub-gray-medium mt-1">
-                Tipo de Despesa: <span className="font-semibold text-japhub-black">{selectedRequest.expenseType || selectedRequest.itemCategory || '—'}</span>
+                Tipo de Despesa: <span className="font-semibold text-japhub-text">{selectedRequest.expenseType || selectedRequest.itemCategory || '—'}</span>
               </p>
             </div>
 
             <div className="grid gap-3 md:grid-cols-2">
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-japhub-black">
+              <label className="flex flex-col gap-1.5 text-sm font-medium text-japhub-text">
                 Resultado
                 <select
-                  className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                  className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                   {...register('status')}
                 >
                   <option value="APPROVED">Aprovado</option>
@@ -205,18 +205,18 @@ export const ComplianceReviewPage = () => {
                 { field: 'policyCompliant', label: 'Aderência às políticas internas' },
                 { field: 'bankDataVerified', label: 'Dados bancários conferidos' },
               ].map((item) => (
-                <label key={item.field} className="flex items-center gap-2 text-sm text-japhub-black">
-                  <input type="checkbox" className="h-4 w-4 rounded border-gray-300 text-japhub-gray-dark focus:ring-2 focus:ring-japhub-gray-dark/20" {...register(item.field as keyof ComplianceReviewPayload)} />
+                <label key={item.field} className="flex items-center gap-2 text-sm text-japhub-text">
+                  <input type="checkbox" className="h-4 w-4 rounded border-gray-300 text-japhub-text focus:ring-2 focus:ring-japhub-gray-dark/20" {...register(item.field as keyof ComplianceReviewPayload)} />
                   {item.label}
                 </label>
               ))}
             </div>
 
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-japhub-black">
+            <label className="flex flex-col gap-1.5 text-sm font-medium text-japhub-text">
               Observações
               <textarea
                 rows={4}
-                className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-black shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 resize-none"
+                className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 resize-none"
                 placeholder="Inclua orientações, pendências ou motivos da reprovação."
                 {...register('notes')}
               />

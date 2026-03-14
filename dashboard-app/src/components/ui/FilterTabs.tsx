@@ -27,7 +27,7 @@ interface FilterTabsProps {
  * FilterTabs - Componente de abas de filtro do Design System JapHub
  * 
  * Abas de filtro com contadores opcionais
- * - Aba ativa: fundo cinza escuro (#3E3F40), texto branco
+ * - Aba ativa: fundo cinza escuro (#202121), texto branco
  * - Aba inativa: texto cinza médio, hover cinza claro
  * 
  * @example
@@ -49,16 +49,17 @@ export const FilterTabs: React.FC<FilterTabsProps> = ({
   className = '',
 }) => {
   const getVariantColors = (variant: FilterTab['variant'] = 'neutral', isActive: boolean) => {
+    /* Inativas: cinza escuro para contraste com o fundo claro da tela */
     if (!isActive) {
       return {
-        bg: 'transparent',
-        text: '#827F7F',
-        hoverBg: '#F0EFEE',
+        bg: '#202121',
+        text: '#FFFFFF',
+        hoverBg: 'rgba(32, 33, 33, 0.85)',
       }
     }
 
     const variantMap = {
-      neutral: { bg: '#3E3F40', text: '#FFFFFF' },
+      neutral: { bg: '#202121', text: '#FFFFFF' },
       success: { bg: '#059669', text: '#FFFFFF' },
       info: { bg: '#2563EB', text: '#FFFFFF' },
       warning: { bg: '#F59E0B', text: '#FFFFFF' },
@@ -69,7 +70,7 @@ export const FilterTabs: React.FC<FilterTabsProps> = ({
 
   return (
     <motion.div 
-      className={`flex space-x-1.5 p-1.5 rounded-2xl bg-japhub-gray-light border border-gray-200 shadow-sm ${className}`}
+      className={`flex space-x-1.5 p-1.5 rounded-2xl bg-white border border-gray-200 shadow-sm ${className}`}
       initial={{ opacity: 0, y: -5 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
@@ -83,12 +84,12 @@ export const FilterTabs: React.FC<FilterTabsProps> = ({
             key={tab.id}
             onClick={() => onChange(tab.id)}
             className={`
-              relative flex-1 px-5 py-3 text-sm font-bold rounded-xl
+              relative flex-1 px-4 py-2.5 text-sm font-bold rounded-xl
               transition-colors duration-200
-              ${!isActive ? 'hover:bg-white hover:shadow-sm' : ''}
+              ${!isActive ? 'hover:opacity-90' : ''}
             `}
             style={{
-              background: isActive ? colors.bg : colors.bg,
+              background: colors.bg,
               color: colors.text,
             }}
             initial={{ opacity: 0, x: -10 }}
@@ -101,7 +102,7 @@ export const FilterTabs: React.FC<FilterTabsProps> = ({
               {tab.label}
               {typeof tab.count !== 'undefined' && (
                 <motion.span 
-                  className={`px-1.5 py-0.5 rounded-md font-bold text-xs ${isActive ? 'bg-white/20' : 'bg-gray-200/80 text-japhub-gray-dark'}`}
+                  className={`px-1.5 py-0.5 rounded-md font-bold text-xs ${isActive ? 'bg-white/20' : 'bg-white/20 text-white'}`}
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ delay: 0.1 + index * 0.05 }}

@@ -158,7 +158,7 @@ const ApprovalConfigModal: React.FC<ApprovalConfigModalProps> = ({
         <div className="px-6 py-4 border-b border-gray-200">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-semibold text-japhub-black">
+              <h2 className="text-xl font-semibold text-japhub-text">
                 Workflows
               </h2>
               <p className="text-sm text-japhub-gray-medium mt-1">{formTitle}</p>
@@ -179,7 +179,7 @@ const ApprovalConfigModal: React.FC<ApprovalConfigModalProps> = ({
         <div className="px-6 py-4 space-y-6">
           {/* Loading State */}
           {loading && !error && (
-            <div className="bg-blue-50 border border-gray-200 text-japhub-gray-dark px-4 py-3 rounded flex items-center">
+            <div className="bg-blue-50 border border-gray-200 text-japhub-text px-4 py-3 rounded flex items-center">
               <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-700 mr-3"></div>
               <span>Carregando configurações...</span>
             </div>
@@ -212,7 +212,7 @@ const ApprovalConfigModal: React.FC<ApprovalConfigModalProps> = ({
           {/* Ativar/Desativar Aprovação */}
           <div className="flex items-center justify-between">
             <div>
-              <label className="text-sm font-medium text-japhub-gray-dark">
+              <label className="text-sm font-medium text-japhub-text">
                 Requer Aprovação
               </label>
               <p className="text-sm text-japhub-gray-medium">
@@ -238,7 +238,7 @@ const ApprovalConfigModal: React.FC<ApprovalConfigModalProps> = ({
             <>
               {/* Tipo de Aprovação */}
               <div>
-                <label className="block text-sm font-medium text-japhub-gray-dark mb-2">
+                <label className="block text-sm font-medium text-japhub-text mb-2">
                   Tipo de Aprovação
                 </label>
                 <select
@@ -264,7 +264,7 @@ const ApprovalConfigModal: React.FC<ApprovalConfigModalProps> = ({
               {/* Número Mínimo de Aprovações */}
               {config.approvalType === 'multiple' && (
                 <div>
-                  <label className="block text-sm font-medium text-japhub-gray-dark mb-2">
+                  <label className="block text-sm font-medium text-japhub-text mb-2">
                     Número Mínimo de Aprovações
                   </label>
                   <input
@@ -280,7 +280,7 @@ const ApprovalConfigModal: React.FC<ApprovalConfigModalProps> = ({
 
               {/* Seleção de Aprovadores */}
               <div>
-                <label className="block text-sm font-medium text-japhub-gray-dark mb-2">
+                <label className="block text-sm font-medium text-japhub-text mb-2">
                   Aprovadores ({config.approvers.length} selecionado{config.approvers.length !== 1 ? 's' : ''})
                 </label>
                 {loadingApprovers ? (
@@ -311,17 +311,17 @@ const ApprovalConfigModal: React.FC<ApprovalConfigModalProps> = ({
                             console.log('🔄 Toggle aprovador:', approver.id);
                             toggleApprover(approver.id);
                           }}
-                          className="h-4 w-4 text-japhub-gray-dark focus:ring-japhub-gray-dark border-gray-200 rounded"
+                          className="h-4 w-4 text-japhub-text focus:ring-japhub-gray-dark border-gray-200 rounded"
                           disabled={loading}
                         />
                         <div className="ml-3 flex-1">
-                          <p className="text-sm font-medium text-japhub-black">{approver.name}</p>
+                          <p className="text-sm font-medium text-japhub-text">{approver.name}</p>
                           <p className="text-xs text-japhub-gray-medium">
                             {approver.email} • {approver.department || 'Sem departamento'}
                           </p>
                         </div>
                         {config.approvers.includes(approver.id) && (
-                          <svg className="w-5 h-5 text-japhub-gray-dark" fill="currentColor" viewBox="0 0 20 20">
+                          <svg className="w-5 h-5 text-japhub-text" fill="currentColor" viewBox="0 0 20 20">
                             <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                           </svg>
                         )}
@@ -333,16 +333,16 @@ const ApprovalConfigModal: React.FC<ApprovalConfigModalProps> = ({
 
               {/* Configurações Adicionais */}
               <div className="space-y-3">
-                <h3 className="text-sm font-medium text-japhub-gray-dark">Configurações Adicionais</h3>
+                <h3 className="text-sm font-medium text-japhub-text">Configurações Adicionais</h3>
 
                 <label className="flex items-center">
                   <input
                     type="checkbox"
                     checked={config.allowSelfApproval}
                     onChange={(e) => setConfig({ ...config, allowSelfApproval: e.target.checked })}
-                    className="h-4 w-4 text-japhub-gray-dark focus:ring-japhub-gray-dark border-gray-200 rounded"
+                    className="h-4 w-4 text-japhub-text focus:ring-japhub-gray-dark border-gray-200 rounded"
                   />
-                  <span className="ml-2 text-sm text-japhub-gray-dark">Permitir auto-aprovação</span>
+                  <span className="ml-2 text-sm text-japhub-text">Permitir auto-aprovação</span>
                 </label>
 
                 <label className="flex items-center">
@@ -350,9 +350,9 @@ const ApprovalConfigModal: React.FC<ApprovalConfigModalProps> = ({
                     type="checkbox"
                     checked={config.notifyApprovers}
                     onChange={(e) => setConfig({ ...config, notifyApprovers: e.target.checked })}
-                    className="h-4 w-4 text-japhub-gray-dark focus:ring-japhub-gray-dark border-gray-200 rounded"
+                    className="h-4 w-4 text-japhub-text focus:ring-japhub-gray-dark border-gray-200 rounded"
                   />
-                  <span className="ml-2 text-sm text-japhub-gray-dark">Notificar aprovadores</span>
+                  <span className="ml-2 text-sm text-japhub-text">Notificar aprovadores</span>
                 </label>
 
                 <label className="flex items-center">
@@ -360,15 +360,15 @@ const ApprovalConfigModal: React.FC<ApprovalConfigModalProps> = ({
                     type="checkbox"
                     checked={config.notifySubmitter}
                     onChange={(e) => setConfig({ ...config, notifySubmitter: e.target.checked })}
-                    className="h-4 w-4 text-japhub-gray-dark focus:ring-japhub-gray-dark border-gray-200 rounded"
+                    className="h-4 w-4 text-japhub-text focus:ring-japhub-gray-dark border-gray-200 rounded"
                   />
-                  <span className="ml-2 text-sm text-japhub-gray-dark">Notificar submissor após aprovação/rejeição</span>
+                  <span className="ml-2 text-sm text-japhub-text">Notificar submissor após aprovação/rejeição</span>
                 </label>
               </div>
 
               {/* Tempo Limite */}
               <div>
-                <label className="block text-sm font-medium text-japhub-gray-dark mb-2">
+                <label className="block text-sm font-medium text-japhub-text mb-2">
                   Tempo Limite para Aprovação (horas - opcional)
                 </label>
                 <input
@@ -386,7 +386,7 @@ const ApprovalConfigModal: React.FC<ApprovalConfigModalProps> = ({
 
               {/* Mensagem para Aprovadores */}
               <div>
-                <label className="block text-sm font-medium text-japhub-gray-dark mb-2">
+                <label className="block text-sm font-medium text-japhub-text mb-2">
                   Mensagem para Aprovadores (opcional)
                 </label>
                 <textarea
@@ -406,7 +406,7 @@ const ApprovalConfigModal: React.FC<ApprovalConfigModalProps> = ({
           <button
             onClick={onClose}
             disabled={loading}
-            className="px-4 py-2 text-sm font-medium text-japhub-gray-dark bg-white border border-gray-200 rounded-md hover:bg-japhub-gray-light disabled:opacity-50"
+            className="px-4 py-2 text-sm font-medium text-japhub-text bg-white border border-gray-200 rounded-md hover:bg-japhub-gray-light disabled:opacity-50"
           >
             Cancelar
           </button>

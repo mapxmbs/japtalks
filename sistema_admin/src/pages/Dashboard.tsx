@@ -90,7 +90,7 @@ export const Dashboard: React.FC = () => {
       <div className="flex flex-1 items-center justify-center bg-japhub-gray-light min-h-screen">
         <div className="text-center">
           <img src={icons.logoJaphub} alt="" className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin object-contain" aria-hidden />
-          <p className="text-japhub-gray-dark text-sm font-medium">Carregando</p>
+          <p className="text-japhub-text text-sm font-medium">Carregando</p>
         </div>
       </div>
     );
@@ -101,60 +101,60 @@ export const Dashboard: React.FC = () => {
       <div className="max-w-7xl mx-auto px-6 pt-0 pb-8">
         <section className="mb-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
-            <h2 className="text-[10px] font-semibold uppercase tracking-widest text-japhub-gray-medium">
+            <h2 className="text-[10px] font-semibold uppercase tracking-widest text-japhub-gray-dark">
               Indicadores principais
             </h2>
             <button
               onClick={() => loadUsers(false)}
               disabled={isRefreshing}
-              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-japhub-gray-dark hover:bg-white bg-white shadow-sm disabled:opacity-50 transition-colors self-start sm:self-center"
+              className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-4 py-2 text-sm font-medium text-white shadow-card hover:opacity-90 disabled:opacity-50 transition-colors self-start sm:self-center"
             >
               <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} strokeWidth={2} />
               Atualizar métricas
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <div className="rounded-2xl border border-gray-200 bg-[#ffffff] p-6 shadow-card">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-japhub-gray-medium">Total de usuários</p>
-                  <p className="mt-2 text-3xl font-bold text-japhub-black">{stats.total}</p>
+                  <p className="text-xs font-medium uppercase tracking-wide text-japhub-gray-dark">Total de usuários</p>
+                  <p className="mt-2 text-3xl font-bold text-japhub-text">{stats.total}</p>
                 </div>
-                <div className="rounded-xl bg-japhub-gray-light p-3">
-                  <UsersIcon className="h-6 w-6 text-japhub-gray-dark" strokeWidth={2} />
+                <div className="rounded-xl bg-japhub-gray-dark p-3">
+                  <UsersIcon className="h-6 w-6 text-white" strokeWidth={2} />
                 </div>
               </div>
             </div>
-            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <div className="rounded-2xl border border-gray-200 bg-[#ffffff] p-6 shadow-card">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs font-medium uppercase tracking-wide text-japhub-gray-medium">Usuários ativos</p>
-                  <p className="mt-2 text-3xl font-bold text-japhub-black">{stats.active}</p>
+                  <p className="mt-2 text-3xl font-bold text-japhub-text">{stats.active}</p>
                 </div>
-                <div className="rounded-xl bg-japhub-gray-light p-3">
-                  <UserCheck className="h-6 w-6 text-japhub-gray-dark" strokeWidth={2} />
+                <div className="rounded-xl bg-japhub-gray-dark p-3">
+                  <UserCheck className="h-6 w-6 text-white" strokeWidth={2} />
                 </div>
               </div>
             </div>
-            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <div className="rounded-2xl border border-gray-200 bg-[#ffffff] p-6 shadow-card">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs font-medium uppercase tracking-wide text-japhub-gray-medium">Usuários inativos</p>
-                  <p className="mt-2 text-3xl font-bold text-japhub-black">{stats.inactive}</p>
+                  <p className="mt-2 text-3xl font-bold text-japhub-text">{stats.inactive}</p>
                 </div>
-                <div className="rounded-xl bg-japhub-gray-light p-3">
-                  <UserX className="h-6 w-6 text-japhub-gray-dark" strokeWidth={2} />
+                <div className="rounded-xl bg-japhub-gray-dark p-3">
+                  <UserX className="h-6 w-6 text-white" strokeWidth={2} />
                 </div>
               </div>
             </div>
-            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+            <div className="rounded-2xl border border-gray-200 bg-[#ffffff] p-6 shadow-card">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs font-medium uppercase tracking-wide text-japhub-gray-medium">Admins & gestores</p>
-                  <p className="mt-2 text-3xl font-bold text-japhub-black">{stats.admins}</p>
+                  <p className="mt-2 text-3xl font-bold text-japhub-text">{stats.admins}</p>
                 </div>
-                <div className="rounded-xl bg-japhub-gray-light p-3">
-                  <Shield className="h-6 w-6 text-japhub-gray-dark" strokeWidth={2} />
+                <div className="rounded-xl bg-japhub-gray-dark p-3">
+                  <Shield className="h-6 w-6 text-white" strokeWidth={2} />
                 </div>
               </div>
             </div>
@@ -172,16 +172,16 @@ export const Dashboard: React.FC = () => {
                 <Link
                   key={action.title}
                   to={action.to}
-                  className="group flex h-full flex-col justify-between rounded-2xl border border-gray-200 bg-white p-6 shadow-sm hover:border-japhub-gray-dark/30 hover:shadow-md transition-all"
+                  className="group flex h-full flex-col justify-between rounded-2xl border border-gray-200 bg-[#ffffff] p-6 shadow-card hover:border-japhub-gray-dark/30 hover:shadow-md transition-all"
                 >
                   <div>
                     <div className="inline-flex items-center justify-center rounded-xl w-10 h-10 bg-japhub-gray-dark p-3">
                       <Icon className="h-5 w-5 text-white" strokeWidth={2} />
                     </div>
-                    <h3 className="mt-4 text-lg font-bold text-japhub-black">{action.title}</h3>
+                    <h3 className="mt-4 text-lg font-bold text-japhub-text">{action.title}</h3>
                     <p className="mt-2 text-sm text-japhub-gray-medium leading-relaxed">{action.description}</p>
                   </div>
-                  <div className="mt-6 inline-flex items-center text-sm font-semibold text-japhub-gray-dark group-hover:underline">
+                  <div className="mt-6 inline-flex items-center text-sm font-semibold text-japhub-text group-hover:underline">
                     Acessar
                     <Activity className="ml-2 h-4 w-4" strokeWidth={2} />
                   </div>
@@ -192,12 +192,12 @@ export const Dashboard: React.FC = () => {
         </section>
 
         <section>
-          <h2 className="text-[10px] font-semibold uppercase tracking-widest text-japhub-gray-medium mb-4">
+          <h2 className="text-[10px] font-semibold uppercase tracking-widest text-japhub-gray-dark mb-4">
             Última sincronização
           </h2>
-          <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-6 text-sm text-japhub-gray-medium shadow-sm">
+          <div className="rounded-2xl border border-dashed border-gray-200 bg-[#ffffff] p-6 text-sm text-japhub-gray-medium shadow-card">
             <p>
-              Dados atualizados a partir do endpoint <code className="rounded bg-japhub-gray-light px-1.5 py-0.5 text-japhub-gray-dark">/api/users</code>.
+              Dados atualizados a partir do endpoint <code className="rounded bg-japhub-gray-dark/15 px-1.5 py-0.5 text-japhub-text">/api/users</code>.
               As métricas refletem o número de contas ativas no ecossistema JAPHub.
             </p>
             <p className="mt-2">

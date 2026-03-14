@@ -23,7 +23,7 @@ export const EmptyState = ({
     <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-japhub-gray-light border border-gray-200 mb-5">
       <Icon className="h-7 w-7 text-japhub-gray-medium" strokeWidth={2} />
     </div>
-    <h3 className="mb-2 text-lg font-semibold text-japhub-black">
+    <h3 className="mb-2 text-lg font-semibold text-japhub-text">
       {title}
     </h3>
     <p className="mb-6 text-sm text-japhub-gray-medium max-w-md mx-auto leading-relaxed">

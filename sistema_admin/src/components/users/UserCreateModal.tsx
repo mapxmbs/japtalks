@@ -93,7 +93,7 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
       <div className="bg-white rounded-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900">Criar Novo Usuário</h3>
+          <h3 className="text-lg font-semibold text-japhub-text">Criar Novo Usuário</h3>
           <button
             onClick={handleClose}
             className="text-gray-400 hover:text-gray-600 transition-colors"
@@ -164,7 +164,7 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
               className="mt-1 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
             />
             <div className="flex-1">
-              <label htmlFor="isPendingGoogleAuth" className="text-sm font-medium text-gray-900 cursor-pointer">
+              <label htmlFor="isPendingGoogleAuth" className="text-sm font-medium text-japhub-text cursor-pointer">
                 Criar usuário pendente de autenticação Google
               </label>
               <p className="text-xs text-gray-600 mt-1">
@@ -269,7 +269,7 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
 
           {/* Descrição das funções */}
           <div className="bg-gray-50 p-4 rounded-lg">
-            <h4 className="text-sm font-medium text-gray-900 mb-2">Descrição das Funções:</h4>
+            <h4 className="text-sm font-medium text-japhub-text mb-2">Descrição das Funções:</h4>
             <ul className="text-xs text-gray-600 space-y-1">
               <li><strong>Administrador:</strong> Acesso total ao sistema</li>
               <li><strong>Usuário:</strong> Acesso padrão ao sistema</li>

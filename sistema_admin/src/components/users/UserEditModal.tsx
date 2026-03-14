@@ -103,7 +103,7 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
       <div className="bg-white rounded-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900">Editar Usuário</h3>
+          <h3 className="text-lg font-semibold text-japhub-text">Editar Usuário</h3>
           <button
             onClick={handleClose}
             className="text-gray-400 hover:text-gray-600 transition-colors"
@@ -272,7 +272,7 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
 
           {/* Informações do usuário */}
           <div className="bg-gray-50 p-4 rounded-lg">
-            <h4 className="text-sm font-medium text-gray-900 mb-2">Informações:</h4>
+            <h4 className="text-sm font-medium text-japhub-text mb-2">Informações:</h4>
             <div className="text-xs text-gray-600 space-y-1">
               <p><strong>ID:</strong> {user.id}</p>
               <p><strong>Criado em:</strong> {new Date(user.createdAt).toLocaleDateString('pt-BR')}</p>

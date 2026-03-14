@@ -23,7 +23,7 @@ export function Spinner({ children, size = 'md', className }: SpinnerProps) {
   return (
     <div
       className={cn(
-        'inline-flex items-center justify-center text-japhub-gray-dark',
+        'inline-flex items-center justify-center text-japhub-text',
         sizeClasses[size],
         className
       )}

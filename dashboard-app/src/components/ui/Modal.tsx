@@ -94,7 +94,7 @@ export const Modal: React.FC<ModalProps> = ({
                   {title && (
                     <motion.h3 
                       id="modal-title" 
-                      className="text-xl font-extrabold text-japhub-black"
+                      className="text-xl font-extrabold text-japhub-text"
                       initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.1 }}
@@ -105,7 +105,7 @@ export const Modal: React.FC<ModalProps> = ({
                   {showCloseButton && (
                     <motion.button
                       onClick={onClose}
-                      className="text-gray-400 hover:text-japhub-gray-dark transition-colors p-2 rounded-xl hover:bg-gradient-to-br hover:from-gray-100 hover:to-gray-200"
+                      className="text-gray-400 hover:text-japhub-text transition-colors p-2 rounded-xl hover:bg-gradient-to-br hover:from-gray-100 hover:to-gray-200"
                       aria-label="Fechar modal"
                       whileHover={{ scale: 1.15, rotate: 90 }}
                       whileTap={{ scale: 0.9 }}
@@ -172,7 +172,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
       default:
         return {
           button: 'btn-primary',
-          icon: 'text-japhub-gray-dark'
+          icon: 'text-japhub-text'
         }
     }
   }

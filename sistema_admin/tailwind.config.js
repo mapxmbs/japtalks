@@ -9,10 +9,11 @@ module.exports = {
         // Paleta JapHub (igual ao submission-app)
         japhub: {
           black: '#000000',
-          'gray-dark': '#3E3F40',
+          'gray-dark': '#202121',
           'gray-medium': '#827F7F',
           white: '#FFFFFF',
           'gray-light': '#F0EFEE',
+          sidebar: '#202121',
         },
         primary: {
           50: '#f8f9fa',
@@ -119,6 +120,9 @@ module.exports = {
         '4rem': '4rem',
         '16rem': '16rem',
         '20rem': '20rem',
+      },
+      boxShadow: {
+        card: '0 8px 24px rgba(0, 0, 0, 0.1), 0 4px 10px rgba(0, 0, 0, 0.06)',
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-in-out',

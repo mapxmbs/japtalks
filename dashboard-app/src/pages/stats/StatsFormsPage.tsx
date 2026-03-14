@@ -3,10 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { usePermissions } from '../../contexts/PermissionContext'
 import { DashboardLayout } from '../../components/layout/DashboardLayout'
-import { DashboardPageHeader } from '../../components/layout/DashboardPageHeader'
+import { PageHeader } from '../../components/layout/PageHeader'
 import { dashboardApi } from '../../services/dashboardApi'
 import { sectorService, Sector } from '../../services/sectorService'
-import { ErrorToast, useErrorToast } from '@japhub/shared'
+import { ErrorToast, useErrorToast, redirectTo } from '@japhub/shared'
 import { ESTADOS_BR, SEM_ESTADO_ID } from '../../constants/estados'
 import { ChevronRight, ArrowLeft, Building2, FileText, MapPin } from 'lucide-react'
 
@@ -42,7 +42,7 @@ export const StatsFormsPage: React.FC = () => {
 
   useEffect(() => {
     if (!isAuthenticated) {
-      navigate('/login')
+      redirectTo.login()
       return
     }
     if (!hasPermission('view_responses')) {
@@ -177,22 +177,26 @@ export const StatsFormsPage: React.FC = () => {
         : `Formulários de ${selectedEstadoName} › ${selectedSectorName}. Clique para ver as respostas.`
 
   return (
-    <DashboardLayout user={user}>
-      <DashboardPageHeader
-        title="Total de Formulários"
-        description={subtitleText}
-        action={
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center p-2.5 rounded-xl border border-gray-200 bg-white text-japhub-gray-dark shadow-sm transition-colors hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
-            title="Voltar"
-            aria-label="Voltar"
-          >
-            <ArrowLeft className="w-4 h-4" strokeWidth={2} />
-          </Link>
-        }
-      />
-
+    <DashboardLayout
+      user={user}
+      header={
+        <PageHeader
+          variant="screen"
+          title="Total de Formulários"
+          description={subtitleText}
+          action={
+            <Link
+              to="/"
+              className="inline-flex items-center justify-center p-2.5 rounded-xl border border-gray-200 bg-white text-japhub-text shadow-sm transition-colors hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              title="Voltar"
+              aria-label="Voltar"
+            >
+              <ArrowLeft className="w-4 h-4" strokeWidth={2} />
+            </Link>
+          }
+        />
+      }
+    >
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -212,7 +216,7 @@ export const StatsFormsPage: React.FC = () => {
             <button
               type="button"
               onClick={handleBackToSectors}
-              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-japhub-gray-dark hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
               title="Voltar aos setores"
               aria-label="Voltar aos setores"
             >
@@ -244,7 +248,7 @@ export const StatsFormsPage: React.FC = () => {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <h2 className="text-lg font-bold text-japhub-black tracking-tight truncate">
+                        <h2 className="text-lg font-bold text-japhub-text tracking-tight truncate">
                           {form.title}
                         </h2>
                         {form.description && (
@@ -252,11 +256,11 @@ export const StatsFormsPage: React.FC = () => {
                             {form.description}
                           </p>
                         )}
-                        <p className="mt-3 text-sm font-semibold text-japhub-gray-dark">
+                        <p className="mt-3 text-sm font-semibold text-japhub-text">
                           {count} resposta{count !== 1 ? 's' : ''}
                         </p>
                       </div>
-                      <ChevronRight className="w-5 h-5 text-japhub-gray-medium flex-shrink-0 group-hover:text-japhub-gray-dark transition-colors" />
+                      <ChevronRight className="w-5 h-5 text-japhub-gray-medium flex-shrink-0 group-hover:text-japhub-text transition-colors" />
                     </div>
                   </Link>
                 )
@@ -270,7 +274,7 @@ export const StatsFormsPage: React.FC = () => {
             <button
               type="button"
               onClick={handleBackToEstados}
-              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-japhub-gray-dark hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
               title="Voltar aos estados"
               aria-label="Voltar aos estados"
             >
@@ -281,11 +285,11 @@ export const StatsFormsPage: React.FC = () => {
             <p className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
               Formulários no estado: {selectedEstadoName}
             </p>
-            <p className="text-2xl font-bold text-japhub-black tabular-nums mt-0.5">
+            <p className="text-2xl font-bold text-japhub-text tabular-nums mt-0.5">
               {formsInSelectedEstado.length}
             </p>
           </div>
-          <h2 className="text-lg font-bold text-japhub-black mb-3">Por setor</h2>
+          <h2 className="text-lg font-bold text-japhub-text mb-3">Por setor</h2>
           {sectorListInEstado.length === 0 ? (
             <div className="rounded-xl border border-gray-200 bg-white p-10 text-center">
               <p className="text-japhub-gray-medium">Nenhum setor com formulários neste estado.</p>
@@ -303,17 +307,17 @@ export const StatsFormsPage: React.FC = () => {
                   className="group flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
                 >
                   <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
-                    <Building2 className="w-6 h-6 text-japhub-gray-dark" strokeWidth={2} />
+                    <Building2 className="w-6 h-6 text-japhub-text" strokeWidth={2} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-lg font-bold text-japhub-black tracking-tight truncate">
+                    <h2 className="text-lg font-bold text-japhub-text tracking-tight truncate">
                       {item.name}
                     </h2>
-                    <p className="mt-1 text-sm font-semibold text-japhub-gray-dark">
+                    <p className="mt-1 text-sm font-semibold text-japhub-text">
                       {item.count} formulário{item.count !== 1 ? 's' : ''}
                     </p>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-japhub-gray-medium flex-shrink-0 group-hover:text-japhub-gray-dark transition-colors" />
+                  <ChevronRight className="w-5 h-5 text-japhub-gray-medium flex-shrink-0 group-hover:text-japhub-text transition-colors" />
                 </button>
               ))}
             </div>
@@ -326,7 +330,7 @@ export const StatsFormsPage: React.FC = () => {
               <span className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
                 Formulários
               </span>
-              <p className="text-2xl font-bold text-japhub-black tabular-nums mt-0.5">
+              <p className="text-2xl font-bold text-japhub-text tabular-nums mt-0.5">
                 {totalForms}
               </p>
             </div>
@@ -334,19 +338,19 @@ export const StatsFormsPage: React.FC = () => {
               <span className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
                 Total de respostas
               </span>
-              <p className="text-2xl font-bold text-japhub-black tabular-nums mt-0.5">
+              <p className="text-2xl font-bold text-japhub-text tabular-nums mt-0.5">
                 {totalResponses}
               </p>
             </div>
           </div>
 
-          <h2 className="text-lg font-bold text-japhub-black mb-3">Por estado</h2>
+          <h2 className="text-lg font-bold text-japhub-text mb-3">Por estado</h2>
           {estadoList.length === 0 ? (
             <div className="col-span-full rounded-xl border border-gray-200 bg-white p-10 text-center">
               <p className="text-japhub-gray-medium">Nenhum formulário encontrado.</p>
               <Link
                 to="/forms"
-                className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-japhub-gray-dark hover:underline"
+                className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-japhub-text hover:underline"
               >
                 Ir para Formulários
                 <ChevronRight className="w-4 h-4" />
@@ -365,17 +369,17 @@ export const StatsFormsPage: React.FC = () => {
                   className="group flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
                 >
                   <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
-                    <MapPin className="w-6 h-6 text-japhub-gray-dark" strokeWidth={2} />
+                    <MapPin className="w-6 h-6 text-japhub-text" strokeWidth={2} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-lg font-bold text-japhub-black tracking-tight truncate">
+                    <h2 className="text-lg font-bold text-japhub-text tracking-tight truncate">
                       {item.name}
                     </h2>
-                    <p className="mt-1 text-sm font-semibold text-japhub-gray-dark">
+                    <p className="mt-1 text-sm font-semibold text-japhub-text">
                       {item.count} formulário{item.count !== 1 ? 's' : ''}
                     </p>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-japhub-gray-medium flex-shrink-0 group-hover:text-japhub-gray-dark transition-colors" />
+                  <ChevronRight className="w-5 h-5 text-japhub-gray-medium flex-shrink-0 group-hover:text-japhub-text transition-colors" />
                 </button>
               ))}
             </div>

@@ -13,6 +13,8 @@ interface StatsCardProps {
   trend?: 'up' | 'down' | null
   trendValue?: string
   index?: number
+  /** Reduz padding, ícone e tipografia para telas com muitos cards */
+  compact?: boolean
 }
 
 export const StatsCard: React.FC<StatsCardProps> = ({
@@ -24,20 +26,21 @@ export const StatsCard: React.FC<StatsCardProps> = ({
   trend,
   trendValue,
   index = 0,
+  compact = false,
 }) => {
   /* Design system Japurá: 95% grayscale, ícones sólidos sem gradiente */
   const variantConfig = {
     neutral: {
       iconBg: 'bg-japhub-gray-dark',
       iconColor: 'text-white',
-      accent: 'text-japhub-gray-dark',
-      cornerHex: '#3E3F40',
+      accent: 'text-japhub-text',
+      cornerHex: '#202121',
     },
     success: {
       iconBg: 'bg-japhub-gray-dark',
       iconColor: 'text-white',
-      accent: 'text-japhub-gray-dark',
-      cornerHex: '#3E3F40',
+      accent: 'text-japhub-text',
+      cornerHex: '#202121',
     },
     error: {
       iconBg: 'bg-accent-error',
@@ -48,8 +51,8 @@ export const StatsCard: React.FC<StatsCardProps> = ({
     info: {
       iconBg: 'bg-japhub-gray-dark',
       iconColor: 'text-white',
-      accent: 'text-japhub-gray-dark',
-      cornerHex: '#3E3F40',
+      accent: 'text-japhub-text',
+      cornerHex: '#202121',
     },
   }
 
@@ -66,23 +69,24 @@ export const StatsCard: React.FC<StatsCardProps> = ({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, delay: index * 0.05, ease: [0.4, 0, 0.2, 1] }}
-      whileHover={{ y: -2, transition: { duration: 0.2 } }}
+      whileHover={{ y: compact ? -1 : -2, transition: { duration: 0.2 } }}
     >
-      {/* Decorative corner — design system 95% grayscale, sutil */}
-      <div
-        className="absolute top-0 right-0 w-24 h-24 opacity-[0.04] blur-2xl z-0 rounded-full"
-        style={{ background: config.cornerHex }}
-      />
+      {!compact && (
+        <div
+          className="absolute top-0 right-0 w-24 h-24 opacity-[0.04] blur-2xl z-0 rounded-full"
+          style={{ background: config.cornerHex }}
+        />
+      )}
 
-      <div className="relative z-10 p-5">
-        <div className="flex items-start justify-between gap-3 mb-4">
+      <div className={`relative z-10 ${compact ? 'p-3' : 'p-5'}`}>
+        <div className={`flex items-start justify-between gap-2 ${compact ? 'mb-2' : 'mb-4'}`}>
           <div
-            className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${config.iconBg} ${config.iconColor}`}
+            className={`rounded-lg flex items-center justify-center flex-shrink-0 ${config.iconBg} ${config.iconColor} ${compact ? 'w-8 h-8' : 'w-10 h-10'}`}
           >
-            <Icon className="w-5 h-5" strokeWidth={2} stroke="currentColor" />
+            <Icon className={compact ? 'w-4 h-4' : 'w-5 h-5'} strokeWidth={2} stroke="currentColor" />
           </div>
 
-          {trend && trendValue && (
+          {trend && trendValue && !compact && (
             <motion.div
               className={`
                 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border
@@ -105,17 +109,17 @@ export const StatsCard: React.FC<StatsCardProps> = ({
           )}
         </div>
 
-        <div className="mb-2">
-          <p className="text-display-sm text-japhub-black font-bold tracking-tight tabular-nums leading-tight">
+        <div className={compact ? 'mb-1' : 'mb-2'}>
+          <p className={`text-japhub-text font-bold tracking-tight tabular-nums leading-tight ${compact ? 'text-xl' : 'text-display-sm'}`}>
             {typeof value === 'number' ? value.toLocaleString('pt-BR') : value}
           </p>
         </div>
         <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+          <p className={`font-semibold uppercase tracking-wide ${compact ? 'text-[10px] text-japhub-gray-dark' : 'text-xs text-japhub-gray-medium'}`}>
             {label}
           </p>
           <span className={config.accent}>
-            <ArrowUpRight className="w-4 h-4" strokeWidth={2} />
+            <ArrowUpRight className={compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} strokeWidth={2} />
           </span>
         </div>
       </div>

@@ -77,10 +77,10 @@ const ToggleSwitch: React.FC<{
     <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
       checked ? 'bg-blue-50' : 'bg-japhub-gray-light group-hover:bg-gray-200'
     }`}>
-      <Icon className={`h-4 w-4 transition-colors ${checked ? 'text-japhub-gray-dark' : iconColor}`} />
+      <Icon className={`h-4 w-4 transition-colors ${checked ? 'text-japhub-text' : iconColor}`} />
     </div>
     <div className="flex-1 min-w-0">
-      <span className="text-sm font-medium text-japhub-black block">{label}</span>
+      <span className="text-sm font-medium text-japhub-text block">{label}</span>
       <span className="text-xs text-japhub-gray-medium leading-tight">{description}</span>
     </div>
     <div className="relative flex-shrink-0">
@@ -212,12 +212,12 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
                 onClick={() => scrollToSection(section.id)}
                 className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-sm transition-all duration-150 ${
                   isActive
-                    ? 'bg-blue-50 text-japhub-gray-dark font-medium'
-                    : 'text-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-black'
+                    ? 'bg-blue-50 text-japhub-text font-medium'
+                    : 'text-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-text'
                 }`}
               >
                 <Icon className={`h-4 w-4 flex-shrink-0 ${
-                  isActive ? 'text-japhub-gray-dark' : 'text-gray-400'
+                  isActive ? 'text-japhub-text' : 'text-gray-400'
                 }`} />
                 <span className="truncate">{section.label}</span>
                 {isActive && (
@@ -264,7 +264,7 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <h3 className="text-sm font-semibold text-japhub-black">
+                          <h3 className="text-sm font-semibold text-japhub-text">
                             {settings.status === 'PUBLISHED' ? 'Publicado' : 'Rascunho'}
                           </h3>
                           <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide ${
@@ -288,7 +288,7 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
                       disabled={isSaving}
                       className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
                         settings.status === 'PUBLISHED'
-                          ? 'bg-white border border-gray-200 text-japhub-gray-dark hover:bg-japhub-gray-light hover:border-gray-200 shadow-sm'
+                          ? 'bg-white border border-gray-200 text-japhub-text hover:bg-japhub-gray-light hover:border-gray-200 shadow-sm'
                           : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm shadow-emerald-200'
                       }`}
                     >
@@ -378,9 +378,9 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
                               : settings.stateIds.filter((id) => id !== estado.id);
                             updateSetting('stateIds', next);
                           }}
-                          className="rounded border-gray-300 text-japhub-gray-dark focus:ring-japhub-gray-dark/20"
+                          className="rounded border-gray-300 text-japhub-text focus:ring-japhub-gray-dark/20"
                         />
-                        <span className="text-sm text-japhub-gray-dark">{estado.name}</span>
+                        <span className="text-sm text-japhub-text">{estado.name}</span>
                       </label>
                     );
                   })}
@@ -456,7 +456,7 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
               <div className="border-t border-gray-100">
                 <button
                   onClick={() => setShowSuccessPreview(!showSuccessPreview)}
-                  className="w-full flex items-center justify-between px-5 py-3 text-xs font-medium text-japhub-gray-medium hover:text-japhub-gray-dark hover:bg-japhub-gray-light transition-colors"
+                  className="w-full flex items-center justify-between px-5 py-3 text-xs font-medium text-japhub-gray-medium hover:text-japhub-text hover:bg-japhub-gray-light transition-colors"
                 >
                   <span className="flex items-center gap-1.5">
                     <Monitor className="h-3.5 w-3.5" />
@@ -471,7 +471,7 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
                       <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-emerald-100 flex items-center justify-center">
                         <CheckCircle2 className="h-7 w-7 text-emerald-600" />
                       </div>
-                      <h3 className="text-lg font-semibold text-japhub-black">
+                      <h3 className="text-lg font-semibold text-japhub-text">
                         {settings.successPageTitle || 'Formulário Enviado'}
                       </h3>
                       <p className="text-sm text-japhub-gray-medium mt-2 max-w-sm mx-auto">
@@ -573,7 +573,7 @@ const SectionHeader: React.FC<{
   color: string;
 }> = ({ icon: Icon, title, color }) => {
   const colorMap: Record<string, string> = {
-    blue: 'text-japhub-gray-dark',
+    blue: 'text-japhub-text',
     emerald: 'text-emerald-600',
     violet: 'text-violet-600',
     orange: 'text-orange-600',
@@ -583,7 +583,7 @@ const SectionHeader: React.FC<{
   return (
     <div className="flex items-center gap-2">
       <Icon className={`h-4 w-4 ${colorMap[color] || 'text-japhub-gray-medium'}`} />
-      <h3 className="text-sm font-semibold text-japhub-black">{title}</h3>
+      <h3 className="text-sm font-semibold text-japhub-text">{title}</h3>
     </div>
   );
 };

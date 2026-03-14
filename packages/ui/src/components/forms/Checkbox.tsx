@@ -38,7 +38,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
             <Check className="h-3 w-3 text-white" aria-hidden />
           </span>
         </div>
-        {label && <span className="text-sm font-medium text-japhub-black">{label}</span>}
+        {label && <span className="text-sm font-medium text-japhub-text">{label}</span>}
       </label>
     );
   }

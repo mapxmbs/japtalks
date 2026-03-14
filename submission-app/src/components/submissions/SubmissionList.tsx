@@ -9,7 +9,6 @@
 import React, { useState } from 'react'
 import { FormSubmission } from '../../types/form'
 import { SubmissionCardList } from './SubmissionCard'
-import { Card } from '../ui/Card'
 import { Button } from '../ui/Button'
 import { AnimatedWrapper } from '../ui/AnimatedWrapper'
 
@@ -26,24 +25,21 @@ interface SubmissionListProps {
   className?: string
 }
 
-// Skeleton para loading
+// Skeleton para loading — alinhado ao card compacto
 const SubmissionSkeleton: React.FC = () => (
-  <Card className="p-3 sm:p-4 animate-pulse">
-    <div className="flex justify-between items-start">
-      <div className="flex-1 min-w-0 pr-3">
-        <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
-        <div className="h-3 bg-gray-200 rounded w-1/2 mb-2"></div>
-        <div className="flex space-x-2 sm:space-x-4">
-          <div className="h-3 bg-gray-200 rounded w-20 sm:w-24"></div>
-          <div className="h-3 bg-gray-200 rounded w-16 sm:w-20"></div>
-        </div>
-      </div>
-      <div className="flex flex-col items-end space-y-2 flex-shrink-0">
-        <div className="h-6 bg-gray-200 rounded-full w-12 sm:w-16"></div>
-        <div className="h-8 bg-gray-200 rounded w-16 sm:w-20"></div>
+  <div className="flex rounded-xl border border-gray-200 bg-white p-3 animate-pulse">
+    <div className="w-1 bg-gray-200 rounded-full flex-shrink-0 mr-3" />
+    <div className="w-10 h-10 rounded-lg bg-gray-200 flex-shrink-0 mr-3" />
+    <div className="flex-1 min-w-0">
+      <div className="h-3.5 bg-gray-200 rounded w-2/3 mb-2" />
+      <div className="flex gap-2">
+        <div className="h-3 bg-gray-200 rounded w-16" />
+        <div className="h-3 bg-gray-200 rounded w-12" />
+        <div className="h-3 bg-gray-200 rounded w-20" />
       </div>
     </div>
-  </Card>
+    <div className="h-8 bg-gray-200 rounded w-20 flex-shrink-0 ml-2" />
+  </div>
 )
 
 // Tabela para desktop
@@ -103,7 +99,7 @@ const SubmissionTable: React.FC<{
                     </div>
                   </div>
                   <div className="ml-4">
-                    <div className="text-sm font-medium text-gray-900">
+                    <div className="text-sm font-medium text-japhub-text">
                       {submission.form?.title ?? `Formulário ${submission.formId}`}
                     </div>
                     {submission.form?.description && (
@@ -126,13 +122,13 @@ const SubmissionTable: React.FC<{
                   </span>
                 </div>
               </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-japhub-text">
                 <div>
                   <div>{formatDate(submission.createdAt)}</div>
                   <div className="text-gray-500">{formatTime(submission.createdAt)}</div>
                 </div>
               </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-japhub-text">
                 {submission.submitter?.name ?? '—'}
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -182,7 +178,7 @@ const EmptyState: React.FC<{
 }> = ({ isSearching = false, hasFilters = false, onClearFilters }) => (
   <div className="text-center py-12">
     <div className="text-6xl mb-4">📋</div>
-    <h3 className="text-xl font-medium text-gray-900 mb-2">
+    <h3 className="text-xl font-medium text-japhub-text mb-2">
       {isSearching ? 'Nenhuma submissão encontrada' : 'Nenhuma submissão'}
     </h3>
     <p className="text-gray-500 mb-6 max-w-md mx-auto">
@@ -254,7 +250,7 @@ export const SubmissionList: React.FC<SubmissionListProps> = ({
               className={`px-3 py-1 text-sm rounded-md transition-colors ${
                 viewMode === 'cards'
                   ? 'bg-blue-100 text-blue-700'
-                  : 'text-gray-600 hover:text-gray-900'
+                  : 'text-gray-600 hover:text-japhub-text'
               }`}
             >
               Cards
@@ -264,7 +260,7 @@ export const SubmissionList: React.FC<SubmissionListProps> = ({
               className={`px-3 py-1 text-sm rounded-md transition-colors ${
                 viewMode === 'table'
                   ? 'bg-blue-100 text-blue-700'
-                  : 'text-gray-600 hover:text-gray-900'
+                  : 'text-gray-600 hover:text-japhub-text'
               }`}
             >
               Tabela

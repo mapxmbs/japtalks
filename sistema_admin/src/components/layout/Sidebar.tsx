@@ -50,10 +50,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
       <div className="lg:hidden fixed top-4 left-4 z-50">
         <button
           onClick={() => onToggle(!isOpen)}
-          className="p-3 rounded-xl bg-white border border-gray-200 shadow-sm hover:bg-japhub-gray-light transition-colors"
+          className="p-3 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card hover:bg-japhub-gray-light transition-colors"
           aria-label="Abrir menu"
         >
-          <Menu className="w-5 h-5 text-japhub-gray-dark" />
+          <Menu className="w-5 h-5 text-japhub-text" />
         </button>
       </div>
 
@@ -66,7 +66,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
           lg:relative lg:translate-x-0 lg:z-0
         `}
       >
-        <div className="relative flex flex-col h-full min-h-0 bg-japhub-gray-dark border-r border-white/5 flex-shrink-0 shadow-xl overflow-hidden">
+        <div className="relative flex flex-col h-full min-h-0 bg-japhub-sidebar flex-shrink-0 shadow-xl overflow-hidden" style={{ borderRight: '1px solid rgba(255,255,255,0.12)' }}>
           {/* Textura Japurabilidade (design system) */}
           <div
             className="absolute inset-0 pointer-events-none"
@@ -74,11 +74,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
               backgroundImage: `url(${icons.circuloJapurabilidade})`,
               backgroundRepeat: 'repeat',
               backgroundSize: '420px',
-              opacity: 0.12,
+              opacity: 0.16,
             }}
           />
           <div className="relative z-10 flex flex-col h-full min-h-0">
-            <div className={`flex-shrink-0 border-b border-white/10 ${collapsed ? 'px-3 py-4' : 'p-5'}`}>
+            <div className={`flex-shrink-0 border-b border-white/10 ${collapsed ? 'px-3 py-4' : 'p-5'}`} style={{ height: 'var(--header-height, 120px)' }}>
               <div className={`flex items-center gap-3 ${collapsed ? 'justify-center' : ''}`}>
                 <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5">
                   {logoError ? (
@@ -105,7 +105,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
               </div>
               <button
                 onClick={handleReturnToApps}
-                className={`mt-4 w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 text-sm font-medium transition-colors border border-white/10 ${collapsed ? 'justify-center' : ''}`}
+                className={`mt-4 mb-4 w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 text-sm font-medium transition-colors border border-white/10 ${collapsed ? 'justify-center' : ''}`}
                 title="Ver todos os aplicativos"
               >
                 <LayoutGrid className="w-4 h-4 flex-shrink-0" />
@@ -181,7 +181,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
 
       {isOpen && (
         <div
-          className="fixed inset-0 z-30 bg-japhub-gray-dark/60 lg:hidden"
+          className="fixed inset-0 z-30 bg-japhub-sidebar/60 lg:hidden"
           onClick={() => onToggle(false)}
           aria-hidden="true"
         />

@@ -226,24 +226,24 @@ export const Users: React.FC = () => {
 
         {/* Cards de resumo — clicáveis como filtros */}
         <section className="mb-3">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium mb-2">Resumo</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-japhub-gray-dark mb-2">Resumo</h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <button
               type="button"
               onClick={() => setCardFilter('total')}
               className={`rounded-xl border p-4 shadow-sm transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 ${
                 cardFilter === 'total'
-                  ? 'border-japhub-gray-dark bg-japhub-gray-light/70 ring-1 ring-japhub-gray-dark/30'
+                  ? 'border-japhub-gray-dark bg-japhub-gray-dark ring-1 ring-japhub-gray-dark/40 text-white'
                   : 'border-gray-200 bg-white hover:shadow-md hover:border-japhub-gray-dark/30'
               }`}
             >
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
-                  <UsersIcon className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
+                <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${cardFilter === 'total' ? 'bg-white/20' : 'bg-japhub-gray-light'}`}>
+                  <UsersIcon className={`h-4 w-4 ${cardFilter === 'total' ? 'text-white' : 'text-japhub-gray-dark'}`} strokeWidth={2} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Total</p>
-                  <p className="text-xl font-bold text-japhub-black tabular-nums">{total}</p>
+                  <p className={`text-xs font-semibold uppercase tracking-wide truncate ${cardFilter === 'total' ? 'text-white/90' : 'text-japhub-gray-medium'}`}>Total</p>
+                  <p className={`text-xl font-bold tabular-nums ${cardFilter === 'total' ? 'text-white' : 'text-japhub-black'}`}>{total}</p>
                 </div>
               </div>
             </button>
@@ -271,17 +271,17 @@ export const Users: React.FC = () => {
               onClick={() => setCardFilter('admins')}
               className={`rounded-xl border p-4 shadow-sm transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 ${
                 cardFilter === 'admins'
-                  ? 'border-japhub-gray-dark bg-japhub-gray-light/70 ring-1 ring-japhub-gray-dark/30'
+                  ? 'border-japhub-gray-dark bg-japhub-gray-dark ring-1 ring-japhub-gray-dark/40 text-white'
                   : 'border-gray-200 bg-white hover:shadow-md hover:border-japhub-gray-dark/30'
               }`}
             >
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
-                  <Shield className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
+                <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${cardFilter === 'admins' ? 'bg-white/20' : 'bg-japhub-gray-dark'}`}>
+                  <Shield className="h-4 w-4 text-white" strokeWidth={2} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Admins</p>
-                  <p className="text-xl font-bold text-japhub-black tabular-nums">{admins}</p>
+                  <p className={`text-xs font-semibold uppercase tracking-wide truncate ${cardFilter === 'admins' ? 'text-white/90' : 'text-japhub-gray-medium'}`}>Admins</p>
+                  <p className={`text-xl font-bold tabular-nums ${cardFilter === 'admins' ? 'text-white' : 'text-japhub-black'}`}>{admins}</p>
                 </div>
               </div>
             </button>
@@ -351,27 +351,27 @@ export const Users: React.FC = () => {
         <section className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden min-w-0">
           <div className="overflow-hidden min-w-0 w-full">
             <table className="w-full table-fixed divide-y divide-gray-200">
-              <thead className="bg-japhub-gray-light">
+              <thead className="bg-japhub-gray-dark border-b-2 border-japhub-gray-dark">
                 <tr>
-                  <th scope="col" className="w-[22%] px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">
+                  <th scope="col" className="w-[22%] px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">
                     Usuário
                   </th>
-                  <th scope="col" className="w-[10%] px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">
+                  <th scope="col" className="w-[10%] px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">
                     Perfil
                   </th>
-                  <th scope="col" className="w-[14%] px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">
+                  <th scope="col" className="w-[14%] px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">
                     Depto
                   </th>
-                  <th scope="col" className="w-[10%] px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">
+                  <th scope="col" className="w-[10%] px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">
                     Status
                   </th>
-                  <th scope="col" className="w-[14%] px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium hidden xl:table-cell">
+                  <th scope="col" className="w-[14%] px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white hidden xl:table-cell">
                     Último login
                   </th>
-                  <th scope="col" className="w-[10%] px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium hidden lg:table-cell">
+                  <th scope="col" className="w-[10%] px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white hidden lg:table-cell">
                     Criado
                   </th>
-                  <th scope="col" className="w-[20%] px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">
+                  <th scope="col" className="w-[20%] px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-widest text-white">
                     Ações
                   </th>
                 </tr>
@@ -462,8 +462,8 @@ export const Users: React.FC = () => {
 
           {filteredUsers.length === 0 && (
             <div className="py-8 px-4 text-center">
-              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-japhub-gray-light mb-3">
-                <UsersIcon className="h-5 w-5 text-japhub-gray-medium" strokeWidth={2} />
+              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-japhub-gray-dark mb-3">
+                <UsersIcon className="h-5 w-5 text-white" strokeWidth={2} />
               </div>
               <h3 className="text-base font-semibold text-japhub-black mb-1">Nenhum usuário encontrado</h3>
               <p className="text-sm text-japhub-gray-medium mb-4 max-w-xs mx-auto">

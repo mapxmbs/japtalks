@@ -7,7 +7,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePermissions } from '../contexts/PermissionContext';
-import { ErrorToast, useErrorToast } from '@japhub/shared';
+import { ErrorToast, useErrorToast, redirectTo } from '@japhub/shared';
 import {
   PageTransition,
   StatsCardSkeletonGrid,
@@ -19,7 +19,7 @@ import {
   Badge,
 } from '../components/ui';
 import { DashboardLayout } from '../components/layout/DashboardLayout';
-import { DashboardPageHeader } from '../components/layout/DashboardPageHeader';
+import { PageHeader } from '../components/layout/PageHeader';
 import { SearchBar } from '../components/ui/SearchBar';
 import ApprovalConfigModal from '../components/ApprovalConfigModal';
 import { requiresApproval } from '../utils/approvalHelpers';
@@ -74,7 +74,7 @@ export const FormApprovals: React.FC = () => {
     if (isAuthenticated && !hasPermission('manage_approvals')) {
       window.location.href = '/';
     } else if (!isAuthenticated) {
-      window.location.href = '/login';
+      redirectTo.login();
     }
   }, [isAuthenticated, hasPermission]);
 
@@ -156,27 +156,31 @@ export const FormApprovals: React.FC = () => {
 
   return (
     <PageTransition>
-      <DashboardLayout user={user}>
-        <DashboardPageHeader
-          title="Sistemas de Aprovação"
-          description="Configure quais formulários precisam de aprovação e defina os aprovadores"
-        />
-
+      <DashboardLayout
+        user={user}
+        header={
+          <PageHeader
+            variant="screen"
+            title="Sistemas de Aprovação"
+            description="Configure quais formulários precisam de aprovação e defina os aprovadores"
+          />
+        }
+      >
           {/* Content */}
-          <div className="space-y-6">
+          <div className="space-y-4">
             {loading ? (
               <>
                 {/* Search and Filters Skeleton */}
-                <div className="mb-6 space-y-4">
-                  <div className="h-12 bg-gray-200 rounded-lg animate-pulse" />
-                  <div className="h-12 bg-gray-200 rounded-lg animate-pulse" />
+                <div className="mb-4 space-y-3">
+                  <div className="h-10 bg-gray-200 rounded-lg animate-pulse" />
+                  <div className="h-10 bg-gray-200 rounded-lg animate-pulse" />
                 </div>
 
                 {/* Stats Skeleton */}
                 <StatsCardSkeletonGrid count={3} />
 
                 {/* List Skeleton */}
-                <div className="mt-8">
+                <div className="mt-5">
                   <ListSkeleton items={5} />
                 </div>
               </>
@@ -194,7 +198,7 @@ export const FormApprovals: React.FC = () => {
               </div>
             ) : (
               <>
-                <div className="mb-6 space-y-4">
+                <div className="mb-4 space-y-3">
                   <SearchBar
                     value={searchTerm}
                     onChange={setSearchTerm}
@@ -223,13 +227,14 @@ export const FormApprovals: React.FC = () => {
                 </div>
 
                 {/* Stats */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
                   <StatsCard
                     icon={FileText}
                     label="Total de Formulários"
                     value={forms.length}
                     variant="neutral"
                     index={0}
+                    compact
                   />
                   <StatsCard
                     icon={CheckCircle}
@@ -237,6 +242,7 @@ export const FormApprovals: React.FC = () => {
                     value={forms.filter((f) => requiresApproval(f)).length}
                     variant="success"
                     index={1}
+                    compact
                   />
                   <StatsCard
                     icon={AlertCircle}
@@ -244,6 +250,7 @@ export const FormApprovals: React.FC = () => {
                     value={forms.filter((f) => !requiresApproval(f)).length}
                     variant="error"
                     index={2}
+                    compact
                   />
                 </div>
 
@@ -272,61 +279,43 @@ export const FormApprovals: React.FC = () => {
                     }
                   />
                 ) : (
-                  <div className="grid grid-cols-1 gap-4">
+                  <div className="grid grid-cols-1 gap-2">
                     {filteredForms.map((form) => (
                       <div
                         key={form.id}
-                        className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 transition-shadow duration-200 hover:shadow-md"
+                        className="bg-white rounded-lg border border-gray-200 shadow-sm px-4 py-3 transition-shadow duration-200 hover:shadow-md"
                       >
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-3 mb-3">
-                              <div className="flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center bg-japhub-gray-dark text-white">
-                                <FileText className="w-6 h-6" strokeWidth={2} />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <h3 className="text-base font-bold truncate text-japhub-black">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <div className="flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center bg-japhub-gray-dark text-white">
+                              <FileText className="w-5 h-5" strokeWidth={2} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <h3 className="text-sm font-semibold truncate text-japhub-text">
                                   {form.title}
                                 </h3>
-                                <div className="mt-1.5">
-                                  <Badge
-                                    variant={requiresApproval(form) ? 'success' : 'neutral'}
-                                    size="sm"
-                                    icon={requiresApproval(form) ? CheckCircle : undefined}
-                                  >
-                                    {requiresApproval(form) ? 'Requer Aprovação' : 'Sem Aprovação'}
-                                  </Badge>
-                                </div>
+                                <Badge
+                                  variant={requiresApproval(form) ? 'success' : 'neutral'}
+                                  size="sm"
+                                  icon={requiresApproval(form) ? CheckCircle : undefined}
+                                >
+                                  {requiresApproval(form) ? 'Requer Aprovação' : 'Sem Aprovação'}
+                                </Badge>
                               </div>
-                            </div>
-
-                            <p className="text-sm mb-3 line-clamp-2 text-japhub-gray-medium">
-                              {form.description || 'Sem descrição'}
-                            </p>
-
-                            {requiresApproval(form) ? (
-                              <div className="flex flex-wrap items-center gap-2 text-sm">
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-japhub-gray-light border border-gray-200 text-japhub-gray-medium font-medium">
-                                  {form.approvalWorkflow?.approvalType === 'single' && 'Simples'}
-                                  {form.approvalWorkflow?.approvalType === 'multiple' && 'Múltipla'}
-                                  {form.approvalWorkflow?.approvalType === 'sequential' && 'Sequencial'}
-                                </span>
-                                <span className="inline-flex items-center gap-1.5 text-japhub-gray-medium">
-                                  <Users className="w-4 h-4" />
-                                  {form.approvalWorkflow?.approvers?.length ?? 0} aprovador(es)
-                                </span>
-                              </div>
-                            ) : (
-                              <p className="text-sm italic text-japhub-gray-medium">
-                                Aprovação não configurada
+                              <p className="text-xs text-japhub-gray-medium mt-0.5 line-clamp-1">
+                                {form.description || 'Sem descrição'}
+                                {requiresApproval(form) && form.approvalWorkflow
+                                  ? ` · ${form.approvalWorkflow.approvalType === 'single' ? 'Simples' : form.approvalWorkflow.approvalType === 'multiple' ? 'Múltipla' : 'Sequencial'} · ${form.approvalWorkflow.approvers?.length ?? 0} aprov.`
+                                  : ' · Aprovação não configurada'}
                               </p>
-                            )}
+                            </div>
                           </div>
 
                           <div className="flex-shrink-0">
                             <Button
                               variant="outline"
-                              size="md"
+                              size="sm"
                               icon={Settings}
                               onClick={() => handleConfigureApproval(form)}
                             >

@@ -8,6 +8,7 @@ import { useFormValidation } from '../hooks/useFormValidation'
 import { useConditionalLogic } from '../hooks/useConditionalLogic'
 import { LoadingOverlay } from '../components/ui/EnhancedLoading'
 import { toast } from 'react-hot-toast'
+import { redirectTo } from '@japhub/shared'
 import { icons } from '../config/icons'
 import {
   CheckCircle,
@@ -104,7 +105,7 @@ export const FormFill: React.FC = () => {
         setForm(formDataRes)
         if (formDataRes.formSchema.settings.requireAuthentication && !isAuthenticated) {
           toast.error('Este formulário requer login')
-          navigate('/login')
+          redirectTo.login()
           return
         }
         // Não preencher campos com rascunho automaticamente: formulário deve abrir sempre vazio

@@ -174,7 +174,7 @@ export const ExpenseUnits: React.FC = () => {
     return (
       <div className="min-h-full bg-japhub-gray-light flex flex-col items-center justify-center py-24">
         <LoadingSpinner size="lg" color="gray" />
-        <p className="text-sm font-medium text-japhub-gray-dark mt-3">Carregando unidades de despesa...</p>
+        <p className="text-sm font-medium text-japhub-text mt-3">Carregando unidades de despesa...</p>
       </div>
     );
   }
@@ -189,8 +189,8 @@ export const ExpenseUnits: React.FC = () => {
                 <img src={icons.aro2} alt="" className="w-6 h-6 object-contain" aria-hidden />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-japhub-black">Unidades de Despesa</h1>
-                <p className="text-sm text-japhub-gray-medium mt-0.5">
+                <h1 className="text-xl font-bold text-japhub-text">Unidades de Despesa</h1>
+                <p className="text-sm text-japhub-gray-dark mt-0.5">
                   Gerencie as unidades Japurá para categorização de despesas
                 </p>
               </div>
@@ -200,7 +200,7 @@ export const ExpenseUnits: React.FC = () => {
                 type="button"
                 onClick={handleRefresh}
                 disabled={isRefreshing}
-                className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-japhub-gray-dark shadow-sm hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-3 py-2 text-sm font-medium text-white shadow-sm hover:opacity-90 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
               >
                 {isRefreshing ? <LoadingSpinner size="sm" color="gray" /> : <RefreshCw className="h-4 w-4" strokeWidth={2} />}
                 <span>Atualizar</span>
@@ -218,56 +218,58 @@ export const ExpenseUnits: React.FC = () => {
         </section>
 
         <section className="mb-3">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium mb-2">Resumo</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-japhub-gray-dark mb-2">Resumo</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => setCardFilter('total')}
-              className={`rounded-xl border p-4 shadow-sm transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 ${
-                cardFilter === 'total' ? 'border-japhub-gray-dark bg-japhub-gray-light/70 ring-1 ring-japhub-gray-dark/30' : 'border-gray-200 bg-white hover:shadow-md hover:border-japhub-gray-dark/30'
+              className={`rounded-xl border p-3 shadow-sm transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 ${
+                cardFilter === 'total'
+                  ? 'border-japhub-gray-dark bg-japhub-gray-dark ring-1 ring-japhub-gray-dark/30 text-white'
+                  : 'border-gray-200 bg-white hover:shadow-md hover:border-japhub-gray-dark/30'
               }`}
             >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
-                  <Building2 className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
+              <div className="flex items-center gap-2.5">
+                <div className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 ${cardFilter === 'total' ? 'bg-white/20' : 'bg-japhub-gray-dark'}`}>
+                  <Building2 className="h-3.5 w-3.5 text-white" strokeWidth={2} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Total</p>
-                  <p className="text-xl font-bold text-japhub-black tabular-nums">{units.length}</p>
+                  <p className={`text-[10px] font-semibold uppercase tracking-wide truncate ${cardFilter === 'total' ? 'text-white/90' : 'text-japhub-gray-medium'}`}>Total</p>
+                  <p className={`text-lg font-bold tabular-nums ${cardFilter === 'total' ? 'text-white' : 'text-japhub-text'}`}>{units.length}</p>
                 </div>
               </div>
             </button>
             <button
               type="button"
               onClick={() => setCardFilter('active')}
-              className={`rounded-xl border p-4 shadow-sm transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 ${
+              className={`rounded-xl border p-3 shadow-sm transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 ${
                 cardFilter === 'active' ? 'border-success-500 bg-success-50 ring-1 ring-success-500/40' : 'border-gray-200 bg-white hover:shadow-md hover:border-success-300'
               }`}
             >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-success-100 flex items-center justify-center flex-shrink-0">
-                  <CheckCircle className="h-4 w-4 text-success-600" strokeWidth={2} />
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-lg bg-success-100 flex items-center justify-center flex-shrink-0">
+                  <CheckCircle className="h-3.5 w-3.5 text-success-600" strokeWidth={2} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Ativas</p>
-                  <p className="text-xl font-bold text-japhub-black tabular-nums">{activeCount}</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Ativas</p>
+                  <p className="text-lg font-bold text-japhub-text tabular-nums">{activeCount}</p>
                 </div>
               </div>
             </button>
             <button
               type="button"
               onClick={() => setCardFilter('inactive')}
-              className={`rounded-xl border p-4 shadow-sm transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 ${
+              className={`rounded-xl border p-3 shadow-sm transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 ${
                 cardFilter === 'inactive' ? 'border-error-500 bg-error-50 ring-1 ring-error-500/40' : 'border-gray-200 bg-white hover:shadow-md hover:border-error-300'
               }`}
             >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-error-100 flex items-center justify-center flex-shrink-0">
-                  <XCircle className="h-4 w-4 text-error-600" strokeWidth={2} />
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-lg bg-error-100 flex items-center justify-center flex-shrink-0">
+                  <XCircle className="h-3.5 w-3.5 text-error-600" strokeWidth={2} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Inativas</p>
-                  <p className="text-xl font-bold text-japhub-black tabular-nums">{inactiveCount}</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Inativas</p>
+                  <p className="text-lg font-bold text-japhub-text tabular-nums">{inactiveCount}</p>
                 </div>
               </div>
             </button>
@@ -275,25 +277,25 @@ export const ExpenseUnits: React.FC = () => {
         </section>
 
         <section className="mb-3">
-          <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+          <div className="rounded-xl border border-gray-200 bg-white p-2.5 shadow-sm">
             <div className="flex flex-col lg:flex-row gap-2 lg:items-center">
               <div className="relative flex-1 min-w-0">
-                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-japhub-gray-medium">
-                  <Search className="h-4 w-4" strokeWidth={2} />
+                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-japhub-gray-dark">
+                  <Search className="h-3.5 w-3.5" strokeWidth={2} />
                 </span>
                 <input
                   type="text"
                   placeholder="Buscar por nome, código ou descrição..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="input-with-icon-left w-full rounded-xl border border-gray-200 bg-white py-2 pr-3 text-sm text-japhub-black placeholder:text-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
+                  className="input-with-icon-left w-full rounded-lg border border-gray-200 bg-white py-2 pr-3 text-sm text-japhub-text placeholder:text-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
                 />
               </div>
               <div className="flex flex-wrap gap-2 lg:flex-shrink-0">
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
+                  className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
                 >
                   <option value="all">Todas as unidades</option>
                   <option value="active">Ativas</option>
@@ -305,11 +307,11 @@ export const ExpenseUnits: React.FC = () => {
         </section>
 
         {filteredUnits.length === 0 ? (
-          <section className="rounded-xl border border-gray-200 bg-white shadow-sm p-12 text-center">
-            <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center mx-auto mb-4">
-              <Building2 className="h-6 w-6 text-japhub-gray-dark" strokeWidth={2} />
+          <section className="rounded-xl border border-gray-200 bg-white shadow-sm p-10 text-center">
+            <div className="w-10 h-10 rounded-xl bg-japhub-gray-dark flex items-center justify-center mx-auto mb-3">
+              <Building2 className="h-5 w-5 text-white" strokeWidth={2} />
             </div>
-            <h3 className="text-base font-semibold text-japhub-black mb-2">
+            <h3 className="text-base font-semibold text-japhub-text mb-2">
               {searchTerm || statusFilter !== 'all' || cardFilter !== 'total' ? 'Nenhuma unidade encontrada' : 'Nenhuma unidade cadastrada'}
             </h3>
             <p className="text-sm text-japhub-gray-medium mb-4">
@@ -330,30 +332,30 @@ export const ExpenseUnits: React.FC = () => {
           <section className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden min-w-0">
             <div className="overflow-hidden min-w-0 w-full">
               <table className="w-full table-fixed divide-y divide-gray-200">
-                <thead className="bg-japhub-gray-light">
+                <thead className="bg-japhub-gray-dark border-b-2 border-japhub-gray-dark">
                   <tr>
-                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Nome</th>
-                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Código</th>
-                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Descrição</th>
-                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Status</th>
-                    <th scope="col" className="px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Ações</th>
+                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">Nome</th>
+                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">Código</th>
+                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">Descrição</th>
+                    <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">Status</th>
+                    <th scope="col" className="px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-widest text-white">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
                   {filteredUnits.map((unit) => (
                     <tr key={unit.id} className="hover:bg-gray-50">
-                      <td className="px-3 py-2.5"><div className="text-sm font-medium text-japhub-black truncate">{unit.name}</div></td>
+                      <td className="px-3 py-2.5"><div className="text-sm font-medium text-japhub-text truncate">{unit.name}</div></td>
                       <td className="px-3 py-2.5">
                         {unit.code ? (
                           <div className="flex items-center gap-2 min-w-0">
                             <Hash className="h-4 w-4 text-japhub-gray-medium flex-shrink-0" strokeWidth={2} />
-                            <span className="text-sm text-japhub-black truncate">{unit.code}</span>
+                            <span className="text-sm text-japhub-text truncate">{unit.code}</span>
                           </div>
                         ) : (
                           <span className="text-sm text-japhub-gray-medium">-</span>
                         )}
                       </td>
-                      <td className="px-3 py-2.5"><div className="text-sm text-japhub-black truncate">{unit.description || '-'}</div></td>
+                      <td className="px-3 py-2.5"><div className="text-sm text-japhub-text truncate">{unit.description || '-'}</div></td>
                       <td className="px-3 py-2.5">
                         {unit.isActive ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-success-100 text-success-800">
@@ -367,7 +369,7 @@ export const ExpenseUnits: React.FC = () => {
                       </td>
                       <td className="px-3 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <button type="button" onClick={() => handleEdit(unit)} className="p-2 rounded-xl text-japhub-gray-dark hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-inset" title="Editar">
+                          <button type="button" onClick={() => handleEdit(unit)} className="p-2 rounded-xl text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-inset" title="Editar">
                             <Edit className="h-4 w-4" strokeWidth={2} />
                           </button>
                           <button type="button" onClick={() => handleDelete(unit)} className="p-2 rounded-xl text-error-600 hover:bg-error-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-error-500 focus-visible:ring-inset" title="Excluir">

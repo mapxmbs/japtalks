@@ -33,7 +33,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   return (
     <div className={`relative ${className}`}>
       <Search
-        className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-japhub-gray-medium pointer-events-none z-10"
+        className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-japhub-gray-dark pointer-events-none z-10"
         strokeWidth={2}
         aria-hidden
       />
@@ -48,7 +48,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         <button
           type="button"
           onClick={handleClear}
-          className="absolute inset-y-0 right-0 pr-3 flex items-center text-japhub-gray-medium hover:text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors z-10"
+          className="absolute inset-y-0 right-0 pr-3 flex items-center text-japhub-gray-medium hover:text-japhub-text hover:bg-japhub-gray-light rounded-lg transition-colors z-10"
           aria-label="Limpar busca"
         >
           <X className="h-5 w-5" />

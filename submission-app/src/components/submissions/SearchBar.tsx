@@ -315,7 +315,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-gray-900 truncate">
+                  <div className="text-sm font-medium text-japhub-text truncate">
                     {suggestion.label}
                   </div>
                   {suggestion.type === 'recent' && (

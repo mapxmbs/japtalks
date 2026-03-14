@@ -33,7 +33,7 @@ interface ShareModalProps {
 
 const ROLE_LABELS: Record<string, { label: string; icon: React.ReactNode; color: string; bg: string }> = {
   viewer: { label: 'Leitura', icon: <Eye className="w-3 h-3" />, color: 'text-japhub-gray-medium', bg: 'bg-japhub-gray-light' },
-  editor: { label: 'Edição', icon: <Edit2 className="w-3 h-3" />, color: 'text-japhub-gray-dark', bg: 'bg-blue-50' },
+  editor: { label: 'Edição', icon: <Edit2 className="w-3 h-3" />, color: 'text-japhub-text', bg: 'bg-blue-50' },
   admin: { label: 'Admin', icon: <Crown className="w-3 h-3" />, color: 'text-amber-700', bg: 'bg-amber-50' },
 }
 
@@ -194,7 +194,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
               <Shield className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-japhub-black">Compartilhar tabela</h2>
+              <h2 className="text-base font-semibold text-japhub-text">Compartilhar tabela</h2>
               <p className="text-[12px] text-gray-400">Gerencie links e permissões de acesso</p>
             </div>
           </div>
@@ -216,8 +216,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
               key={t.key}
               className={`flex items-center gap-2 px-4 pb-3 pt-2 text-sm font-medium border-b-2 transition-all duration-150 rounded-t-lg ${
                 tab === t.key
-                  ? 'border-blue-600 text-japhub-gray-dark bg-blue-50/50'
-                  : 'border-transparent text-japhub-gray-medium hover:text-japhub-gray-dark hover:bg-japhub-gray-light'
+                  ? 'border-blue-600 text-japhub-text bg-blue-50/50'
+                  : 'border-transparent text-japhub-gray-medium hover:text-japhub-text hover:bg-japhub-gray-light'
               }`}
               onClick={() => setTab(t.key)}
             >
@@ -444,7 +444,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
 
                         {/* User info */}
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-japhub-black truncate">{entry.userName}</p>
+                          <p className="text-sm font-medium text-japhub-text truncate">{entry.userName}</p>
                           <p className="text-[11px] text-gray-400 truncate">{entry.userEmail}</p>
                         </div>
 

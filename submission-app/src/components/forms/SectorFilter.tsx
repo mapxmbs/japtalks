@@ -41,7 +41,7 @@ export const SectorFilter: React.FC<SectorFilterProps> = ({
                 />
               </div>
               <div>
-                <h3 className="font-semibold text-gray-900">
+                <h3 className="font-semibold text-japhub-text">
                   {selectedSectorData.name}
                 </h3>
                 <p className="text-sm text-gray-600">
@@ -63,7 +63,7 @@ export const SectorFilter: React.FC<SectorFilterProps> = ({
       {/* Lista de Setores */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">
+          <h2 className="text-lg font-semibold text-japhub-text">
             {selectedSector ? 'Outros Setores' : 'Filtrar por Setor'}
           </h2>
           <span className="text-sm text-gray-500">
@@ -91,7 +91,7 @@ export const SectorFilter: React.FC<SectorFilterProps> = ({
               </div>
               <div>
                 <h3 className={`font-medium ${
-                  !selectedSector ? 'text-primary-900' : 'text-gray-900'
+                  !selectedSector ? 'text-primary-900' : 'text-japhub-text'
                 }`}>
                   Todos os Setores
                 </h3>
@@ -131,7 +131,7 @@ export const SectorFilter: React.FC<SectorFilterProps> = ({
                 </div>
                 <div>
                   <h3 className={`font-medium ${
-                    selectedSector === sector.id ? 'text-primary-900' : 'text-gray-900'
+                    selectedSector === sector.id ? 'text-primary-900' : 'text-japhub-text'
                   }`}>
                     {sector.name}
                   </h3>

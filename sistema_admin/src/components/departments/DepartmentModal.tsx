@@ -107,7 +107,7 @@ export const DepartmentModal: React.FC<DepartmentModalProps> = ({
                   <Building2 className="h-5 w-5 text-primary-600" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-medium text-gray-900">
+                  <h3 className="text-lg font-medium text-japhub-text">
                     {department ? 'Editar Departamento' : 'Novo Departamento'}
                   </h3>
                   <p className="text-sm text-gray-500">

@@ -78,7 +78,7 @@ export const OverlayModal = ({
       <div className={`relative w-full ${widthClass} overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg max-h-[90vh] flex flex-col`}>
         <div className="flex items-start justify-between border-b border-gray-200 px-6 py-5 flex-shrink-0">
           <div>
-            <h3 id="modal-title" className="font-sans text-2xl font-semibold text-japhub-black">{title}</h3>
+            <h3 id="modal-title" className="font-sans text-2xl font-semibold text-japhub-text">{title}</h3>
             {description && (
               <p id="modal-description" className="mt-1 text-sm text-japhub-gray-medium">{description}</p>
             )}
@@ -86,7 +86,7 @@ export const OverlayModal = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-gray-200 bg-white p-2 text-japhub-gray-dark transition-all duration-200 hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-black focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2"
+            className="rounded-full border border-gray-200 bg-white p-2 text-japhub-text transition-all duration-200 hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-text focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2"
             aria-label="Fechar modal"
           >
             <X className="h-4 w-4" />

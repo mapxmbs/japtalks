@@ -101,10 +101,10 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="p-2 bg-blue-100 rounded-lg">
-              <Filter className="h-5 w-5 text-japhub-gray-dark" />
+              <Filter className="h-5 w-5 text-japhub-text" />
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-japhub-black">Filtros Inteligentes</h3>
+              <h3 className="text-lg font-semibold text-japhub-text">Filtros Inteligentes</h3>
               <p className="text-sm text-japhub-gray-medium">
                 {hasActiveFilters 
                   ? `${filterStats.filtered} de ${filterStats.total} formulários encontrados`
@@ -149,18 +149,18 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
         <div className="p-6 space-y-6">
           {/* Busca Global - Destaque especial */}
           <div className="space-y-2">
-            <label className="text-sm font-medium text-japhub-gray-dark flex items-center space-x-2">
+            <label className="text-sm font-medium text-japhub-text flex items-center space-x-2">
               <Search className="h-4 w-4" />
               <span>Busca Inteligente</span>
             </label>
             <div className="relative">
-              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 text-japhub-gray-dark pointer-events-none" aria-hidden />
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 text-japhub-text pointer-events-none" aria-hidden />
               <input
                 type="text"
                 value={filters.search}
                 onChange={(e) => handleFilterChange('search', e.target.value)}
                 placeholder="Digite título, descrição ou campos do formulário..."
-                className="input-with-icon-left w-full pr-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-japhub-gray-dark transition-all duration-200 text-sm bg-white text-japhub-black placeholder:text-japhub-gray-medium"
+                className="input-with-icon-left w-full pr-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-japhub-gray-dark transition-all duration-200 text-sm bg-white text-japhub-text placeholder:text-japhub-gray-medium"
               />
               {filters.search && (
                 <button
@@ -177,7 +177,7 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {/* Status */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-japhub-gray-dark flex items-center space-x-2">
+              <label className="text-sm font-medium text-japhub-text flex items-center space-x-2">
                 <div className="w-2 h-2 bg-japhub-gray-dark rounded-full"></div>
                 <span>Status</span>
               </label>
@@ -194,7 +194,7 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
 
             {/* Criador */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-japhub-gray-dark flex items-center space-x-2">
+              <label className="text-sm font-medium text-japhub-text flex items-center space-x-2">
                 <User className="h-4 w-4" />
                 <span>Criado por</span>
               </label>
@@ -214,7 +214,7 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
 
             {/* Setor */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-japhub-gray-dark flex items-center space-x-2">
+              <label className="text-sm font-medium text-japhub-text flex items-center space-x-2">
                 <Building2 className="h-4 w-4" />
                 <span>Setor</span>
               </label>
@@ -234,7 +234,7 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
 
             {/* Ordenação */}
             <div className="space-y-2">
-              <label className="text-sm font-medium text-japhub-gray-dark flex items-center space-x-2">
+              <label className="text-sm font-medium text-japhub-text flex items-center space-x-2">
                 <ArrowUpDown className="h-4 w-4" />
                 <span>Ordenar por</span>
               </label>
@@ -264,7 +264,7 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
           <div className="border-t border-gray-200 pt-4">
             <button
               onClick={() => setShowAdvanced(!showAdvanced)}
-              className="flex items-center space-x-2 text-sm font-medium text-japhub-gray-dark hover:text-japhub-gray-dark transition-colors"
+              className="flex items-center space-x-2 text-sm font-medium text-japhub-text hover:text-japhub-text transition-colors"
             >
               {showAdvanced ? (
                 <ChevronUp className="h-4 w-4" />
@@ -281,7 +281,7 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
               <div className="mt-4 space-y-4 animate-fadeIn">
                 {/* Filtro por Data */}
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-japhub-gray-dark flex items-center space-x-2">
+                  <label className="text-sm font-medium text-japhub-text flex items-center space-x-2">
                     <Calendar className="h-4 w-4" />
                     <span>Período de criação</span>
                   </label>
@@ -324,7 +324,7 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
               {onSaveFilter && (
                 <button
                   onClick={onSaveFilter}
-                  className="flex items-center space-x-2 px-4 py-2 text-sm font-medium text-japhub-gray-dark bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
+                  className="flex items-center space-x-2 px-4 py-2 text-sm font-medium text-japhub-text bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
                 >
                   <Save className="h-4 w-4" />
                   <span>Salvar Filtros</span>

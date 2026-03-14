@@ -235,8 +235,8 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
       <div className="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
         <div className="flex items-center justify-between max-w-4xl mx-auto">
           <div>
-            <h2 className="text-lg font-semibold text-japhub-black flex items-center gap-2">
-              <GitBranch className="h-5 w-5 text-japhub-gray-dark" />
+            <h2 className="text-lg font-semibold text-japhub-text flex items-center gap-2">
+              <GitBranch className="h-5 w-5 text-japhub-text" />
               Lógica Condicional
             </h2>
             <p className="text-sm text-japhub-gray-medium mt-0.5">
@@ -266,7 +266,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
               <div className="w-16 h-16 bg-japhub-gray-light rounded-xl flex items-center justify-center mx-auto mb-4">
                 <Zap className="h-8 w-8 text-gray-400" />
               </div>
-              <h3 className="text-base font-semibold text-japhub-gray-dark mb-1">Nenhuma condição configurada</h3>
+              <h3 className="text-base font-semibold text-japhub-text mb-1">Nenhuma condição configurada</h3>
               <p className="text-sm text-gray-400 mb-6 max-w-sm mx-auto">
                 Crie regras para mostrar ou ocultar campos baseado nas respostas do usuário
               </p>
@@ -303,7 +303,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
                       <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold ${
                         hasIssues 
                           ? 'bg-amber-100 text-amber-700' 
-                          : 'bg-blue-50 text-japhub-gray-dark'
+                          : 'bg-blue-50 text-japhub-text'
                       }`}>
                         {index + 1}
                       </div>
@@ -331,7 +331,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
                                 }`}>
                                   {ruleIssues.length > 0 && <AlertTriangle className="h-3 w-3 text-amber-500" />}
                                   <span className="font-semibold">{getFieldLabel(rule.field)}</span>
-                                  <span className="text-japhub-gray-dark">{getOperatorLabel(rule.operator)}</span>
+                                  <span className="text-japhub-text">{getOperatorLabel(rule.operator)}</span>
                                   {needsValue && rule.value && (
                                     <span className="font-semibold">"{rule.value}"</span>
                                   )}
@@ -382,7 +382,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
                         </button>
                         <button
                           onClick={() => { setEditingCondition(condition); setShowAddModal(true); }}
-                          className="p-1.5 rounded-md text-gray-400 hover:text-japhub-gray-dark hover:bg-japhub-gray-light transition-colors"
+                          className="p-1.5 rounded-md text-gray-400 hover:text-japhub-text hover:bg-japhub-gray-light transition-colors"
                           title="Editar"
                         >
                           <Pencil className="h-3.5 w-3.5" />
@@ -420,11 +420,11 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
                           )}
                           <div className="text-xs text-japhub-gray-medium space-y-1">
                             <p>
-                              <span className="font-medium text-japhub-gray-dark">Lógica:</span>{' '}
+                              <span className="font-medium text-japhub-text">Lógica:</span>{' '}
                               {condition.logic === 'AND' ? 'Todas as condições verdadeiras' : 'Pelo menos uma verdadeira'}
                             </p>
                             <p>
-                              <span className="font-medium text-japhub-gray-dark">Campos afetados:</span>{' '}
+                              <span className="font-medium text-japhub-text">Campos afetados:</span>{' '}
                               {condition.targetFields?.map(id => getFieldLabel(id)).join(', ') || 'Nenhum'}
                             </p>
                           </div>

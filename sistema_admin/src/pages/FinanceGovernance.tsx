@@ -165,9 +165,9 @@ export const FinanceGovernance: React.FC = () => {
       case 'warning':
         return 'bg-warning-100 text-warning-800 border-warning-200';
       case 'info':
-        return 'bg-japhub-gray-light text-japhub-gray-dark border-japhub-gray-dark/20';
+        return 'bg-japhub-gray-light text-japhub-text border-japhub-gray-dark/20';
       default:
-        return 'bg-gray-100 text-japhub-gray-dark border-gray-200';
+        return 'bg-gray-100 text-japhub-text border-gray-200';
     }
   };
 
@@ -180,7 +180,7 @@ export const FinanceGovernance: React.FC = () => {
       case 'PENDING':
         return 'bg-warning-100 text-warning-800';
       default:
-        return 'bg-gray-100 text-japhub-gray-dark';
+        return 'bg-gray-100 text-japhub-text';
     }
   };
 
@@ -188,7 +188,7 @@ export const FinanceGovernance: React.FC = () => {
     return (
       <div className="min-h-full bg-japhub-gray-light flex flex-col items-center justify-center py-24">
         <LoadingSpinner size="lg" color="gray" />
-        <p className="text-sm font-medium text-japhub-gray-dark mt-3">Carregando governança financeira...</p>
+        <p className="text-sm font-medium text-japhub-text mt-3">Carregando governança financeira...</p>
       </div>
     );
   }
@@ -210,7 +210,7 @@ export const FinanceGovernance: React.FC = () => {
               <img src={icons.aro2} alt="" className="w-6 h-6 object-contain" aria-hidden />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-japhub-black">Governança Financeira</h1>
+              <h1 className="text-xl font-bold text-japhub-text">Governança Financeira</h1>
               <p className="text-sm text-japhub-gray-medium mt-0.5">Gerencie orçamentos, alertas, políticas e auditoria</p>
             </div>
           </div>
@@ -227,7 +227,7 @@ export const FinanceGovernance: React.FC = () => {
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex items-center gap-2 py-3 px-4 rounded-t-xl border-b-2 font-medium text-sm whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 ${
-                    isActive ? 'border-japhub-gray-dark text-japhub-black bg-white' : 'border-transparent text-japhub-gray-medium hover:text-japhub-black hover:bg-white/70'
+                    isActive ? 'border-japhub-gray-dark text-japhub-text bg-white' : 'border-transparent text-japhub-gray-medium hover:text-japhub-text hover:bg-white/70'
                   }`}
                 >
                   <Icon className="h-4 w-4" strokeWidth={2} />
@@ -248,18 +248,18 @@ export const FinanceGovernance: React.FC = () => {
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">Alertas Ativos</p>
-                  <p className="text-xl font-bold text-japhub-black tabular-nums">{alerts.filter((a) => !a.isResolved).length}</p>
+                  <p className="text-xl font-bold text-japhub-text tabular-nums">{alerts.filter((a) => !a.isResolved).length}</p>
                 </div>
               </div>
             </div>
             <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-4">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
-                  <Clock className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
+                <div className="w-9 h-9 rounded-lg bg-japhub-gray-dark flex items-center justify-center flex-shrink-0">
+                  <Clock className="h-4 w-4 text-white" strokeWidth={2} />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">Solicitações Pendentes</p>
-                  <p className="text-xl font-bold text-japhub-black tabular-nums">{requests.filter((r) => r.status === 'PENDING').length}</p>
+                  <p className="text-xl font-bold text-japhub-text tabular-nums">{requests.filter((r) => r.status === 'PENDING').length}</p>
                 </div>
               </div>
             </div>
@@ -270,7 +270,7 @@ export const FinanceGovernance: React.FC = () => {
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">Políticas Ativas</p>
-                  <p className="text-xl font-bold text-japhub-black tabular-nums">{policies.filter((p) => p.isActive).length}</p>
+                  <p className="text-xl font-bold text-japhub-text tabular-nums">{policies.filter((p) => p.isActive).length}</p>
                 </div>
               </div>
             </div>
@@ -280,7 +280,7 @@ export const FinanceGovernance: React.FC = () => {
         {activeTab === 'alerts' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <h2 className="text-base font-semibold text-japhub-black">Alertas de Orçamento</h2>
+              <h2 className="text-base font-semibold text-japhub-text">Alertas de Orçamento</h2>
               <button
                 type="button"
                 onClick={handleCheckAlerts}
@@ -312,7 +312,7 @@ export const FinanceGovernance: React.FC = () => {
                           <span className={`px-2 py-0.5 rounded-lg text-xs font-semibold ${getSeverityColor(alert.severity)}`}>{alert.severity.toUpperCase()}</span>
                           <span className="text-xs text-japhub-gray-medium">{alert.alertType.replace('_', ' ')}</span>
                         </div>
-                        <p className="text-sm font-medium text-japhub-black">{alert.message}</p>
+                        <p className="text-sm font-medium text-japhub-text">{alert.message}</p>
                         {(alert.costCenter || alert.department) && (
                           <p className="text-xs text-japhub-gray-medium mt-1">
                             {alert.costCenter && `Centro: ${alert.costCenter.code}`}
@@ -336,7 +336,7 @@ export const FinanceGovernance: React.FC = () => {
 
         {activeTab === 'audit' && (
           <div className="space-y-4">
-            <h2 className="text-base font-semibold text-japhub-black">Logs de Auditoria</h2>
+            <h2 className="text-base font-semibold text-japhub-text">Logs de Auditoria</h2>
             {isLoading ? (
               <div className="flex flex-col items-center justify-center py-12">
                 <LoadingSpinner size="lg" color="gray" />
@@ -344,29 +344,29 @@ export const FinanceGovernance: React.FC = () => {
               </div>
             ) : auditLogs.length === 0 ? (
               <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-8 text-center">
-                <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center mx-auto mb-4">
-                  <FileText className="h-6 w-6 text-japhub-gray-dark" strokeWidth={2} />
+                <div className="w-12 h-12 rounded-xl bg-japhub-gray-dark flex items-center justify-center mx-auto mb-4">
+                  <FileText className="h-6 w-6 text-white" strokeWidth={2} />
                 </div>
                 <p className="text-sm text-japhub-gray-medium">Nenhum log de auditoria encontrado</p>
               </div>
             ) : (
               <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden min-w-0">
                 <table className="w-full table-fixed divide-y divide-gray-200">
-                  <thead className="bg-japhub-gray-light">
+                  <thead className="bg-japhub-gray-dark border-b-2 border-japhub-gray-dark">
                     <tr>
-                      <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Data</th>
-                      <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Usuário</th>
-                      <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Ação</th>
-                      <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Recurso</th>
-                      <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Justificativa</th>
+                      <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">Data</th>
+                      <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">Usuário</th>
+                      <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">Ação</th>
+                      <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">Recurso</th>
+                      <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">Justificativa</th>
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
                     {auditLogs.map((log) => (
                       <tr key={log.id} className="hover:bg-gray-50">
                         <td className="px-3 py-2.5 text-sm text-japhub-gray-medium">{new Date(log.createdAt).toLocaleString('pt-BR')}</td>
-                        <td className="px-3 py-2.5 text-sm text-japhub-black truncate">{log.user.name}</td>
-                        <td className="px-3 py-2.5 text-sm text-japhub-black truncate">{log.action.replace(/_/g, ' ')}</td>
+                        <td className="px-3 py-2.5 text-sm text-japhub-text truncate">{log.user.name}</td>
+                        <td className="px-3 py-2.5 text-sm text-japhub-text truncate">{log.action.replace(/_/g, ' ')}</td>
                         <td className="px-3 py-2.5 text-sm text-japhub-gray-medium truncate">{log.resourceType}</td>
                         <td className="px-3 py-2.5 text-sm text-japhub-gray-medium truncate">{log.justification || '—'}</td>
                       </tr>
@@ -381,7 +381,7 @@ export const FinanceGovernance: React.FC = () => {
         {activeTab === 'policies' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <h2 className="text-base font-semibold text-japhub-black">Políticas de Liquidez</h2>
+              <h2 className="text-base font-semibold text-japhub-text">Políticas de Liquidez</h2>
               <button
                 type="button"
                 className="rounded-xl bg-japhub-gray-dark px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90 flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
@@ -398,8 +398,8 @@ export const FinanceGovernance: React.FC = () => {
               </div>
             ) : policies.length === 0 ? (
               <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-8 text-center">
-                <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center mx-auto mb-4">
-                  <Settings className="h-6 w-6 text-japhub-gray-dark" strokeWidth={2} />
+                <div className="w-12 h-12 rounded-xl bg-japhub-gray-dark flex items-center justify-center mx-auto mb-4">
+                  <Settings className="h-6 w-6 text-white" strokeWidth={2} />
                 </div>
                 <p className="text-sm text-japhub-gray-medium mb-4">Nenhuma política configurada</p>
                 <button type="button" className="rounded-xl bg-japhub-gray-dark px-4 py-2 text-sm font-semibold text-white hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2" onClick={() => { setSelectedPolicy(null); setIsPolicyModalOpen(true); }}>
@@ -413,21 +413,21 @@ export const FinanceGovernance: React.FC = () => {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-2 flex-wrap">
-                          <h3 className="text-base font-semibold text-japhub-black">{policy.name}</h3>
-                          <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${policy.isActive ? 'bg-success-100 text-success-800' : 'bg-gray-100 text-japhub-gray-dark'}`}>{policy.isActive ? 'Ativa' : 'Inativa'}</span>
+                          <h3 className="text-base font-semibold text-japhub-text">{policy.name}</h3>
+                          <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${policy.isActive ? 'bg-success-100 text-success-800' : 'bg-gray-100 text-japhub-text'}`}>{policy.isActive ? 'Ativa' : 'Inativa'}</span>
                         </div>
                         {policy.description && <p className="text-sm text-japhub-gray-medium mb-2">{policy.description}</p>}
                         <div className="grid grid-cols-2 gap-4 mt-3">
                           {policy.minCashReserve && (
                             <div>
                               <p className="text-xs text-japhub-gray-medium">Reserva Mínima</p>
-                              <p className="text-sm font-semibold text-japhub-black">R$ {Number(policy.minCashReserve).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                              <p className="text-sm font-semibold text-japhub-text">R$ {Number(policy.minCashReserve).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                             </div>
                           )}
                           {policy.maxPaymentDelay && (
                             <div>
                               <p className="text-xs text-japhub-gray-medium">Atraso Máximo</p>
-                              <p className="text-sm font-semibold text-japhub-black">{policy.maxPaymentDelay} dias</p>
+                              <p className="text-sm font-semibold text-japhub-text">{policy.maxPaymentDelay} dias</p>
                             </div>
                           )}
                         </div>
@@ -439,7 +439,7 @@ export const FinanceGovernance: React.FC = () => {
                           </p>
                         )}
                       </div>
-                      <button type="button" onClick={() => { setSelectedPolicy(policy); setIsPolicyModalOpen(true); }} className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 flex-shrink-0" title="Editar política">
+                      <button type="button" onClick={() => { setSelectedPolicy(policy); setIsPolicyModalOpen(true); }} className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-japhub-text hover:bg-japhub-gray-light flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 flex-shrink-0" title="Editar política">
                         <Edit className="h-4 w-4" strokeWidth={2} />
                         <span>Editar</span>
                       </button>
@@ -453,7 +453,7 @@ export const FinanceGovernance: React.FC = () => {
 
         {activeTab === 'requests' && (
           <div className="space-y-4">
-            <h2 className="text-base font-semibold text-japhub-black">Solicitações de Governança</h2>
+            <h2 className="text-base font-semibold text-japhub-text">Solicitações de Governança</h2>
             {isLoading ? (
               <div className="flex flex-col items-center justify-center py-12">
                 <LoadingSpinner size="lg" color="gray" />
@@ -461,8 +461,8 @@ export const FinanceGovernance: React.FC = () => {
               </div>
             ) : requests.length === 0 ? (
               <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-8 text-center">
-                <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center mx-auto mb-4">
-                  <Clock className="h-6 w-6 text-japhub-gray-dark" strokeWidth={2} />
+                <div className="w-12 h-12 rounded-xl bg-japhub-gray-dark flex items-center justify-center mx-auto mb-4">
+                  <Clock className="h-6 w-6 text-white" strokeWidth={2} />
                 </div>
                 <p className="text-sm text-japhub-gray-medium">Nenhuma solicitação pendente</p>
               </div>
@@ -476,7 +476,7 @@ export const FinanceGovernance: React.FC = () => {
                           <span className={`px-2 py-0.5 rounded-lg text-xs font-semibold ${getStatusColor(request.status)}`}>{request.status}</span>
                           <span className="text-sm text-japhub-gray-medium">{request.requestType.replace(/_/g, ' ')}</span>
                         </div>
-                        <p className="text-sm text-japhub-black mb-1">Solicitado por: {request.requester.name}</p>
+                        <p className="text-sm text-japhub-text mb-1">Solicitado por: {request.requester.name}</p>
                         {request.justification && <p className="text-sm text-japhub-gray-medium">{request.justification}</p>}
                         <p className="text-xs text-japhub-gray-medium mt-2">{new Date(request.createdAt).toLocaleString('pt-BR')}</p>
                       </div>

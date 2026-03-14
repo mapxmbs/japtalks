@@ -5,7 +5,7 @@ import { usePermissions } from '../contexts/PermissionContext'
 import { Sidebar } from '../components/dashboard/Sidebar'
 import { SubmissionCard } from '../components/approval/SubmissionCard'
 import { SubmissionFilters } from '../components/approval/SubmissionFilters'
-import { ErrorToast, useErrorToast } from '@japhub/shared'
+import { ErrorToast, useErrorToast, redirectTo } from '@japhub/shared'
 import { ListSkeleton } from '../components/ui'
 import { FormSubmission } from '../types/form'
 import { approvalApi } from '../services/approvalApi'
@@ -56,7 +56,7 @@ export const ApprovalDashboard: React.FC = () => {
 
   // Recarrega do zero quando filtros mudam
   useEffect(() => {
-    if (!isAuthenticated) { navigate('/login'); return }
+    if (!isAuthenticated) { redirectTo.login(); return }
     if (!hasPermission('approve_submissions')) { navigate('/'); return }
     loadPage(1)
   }, [isAuthenticated, hasPermission, filters, navigate, loadPage])

@@ -86,7 +86,7 @@ export const PaymentRequestCardFooter = ({
       {/* Progresso do fluxo - colapsável */}
       <button
         onClick={() => setShowProgress(!showProgress)}
-        className="flex items-center justify-between w-full text-left text-xs text-japhub-gray-medium hover:text-japhub-black transition-colors py-1"
+        className="flex items-center justify-between w-full text-left text-xs text-japhub-gray-medium hover:text-japhub-text transition-colors py-1"
         type="button"
       >
         <span>Progresso do fluxo</span>

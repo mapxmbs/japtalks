@@ -5,9 +5,12 @@ import { fileURLToPath } from 'url'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const require = createRequire(import.meta.url)
 
+// Preset do @japhub/ui: caminho do monorepo (funciona com workspace file:../packages/ui)
+const uiPresetPath = resolve(__dirname, '../packages/ui/tailwind.preset.js')
+
 /** @type {import('tailwindcss').Config} */
 export default {
-  presets: [require(resolve(__dirname, 'node_modules/@japhub/ui/tailwind.preset.js'))],
+  presets: [require(uiPresetPath)],
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -19,7 +22,7 @@ export default {
         // Japurá IDV 2025 - Manual Rápido (paleta oficial)
         japhub: {
           black: '#000000',        // Preto - texto principal, títulos
-          'gray-dark': '#3E3F40',  // Cinza escuro - elementos ativos, botões
+          'gray-dark': '#202121',  // Cinza escuro oficial - elementos ativos, botões, sidebar
           'gray-medium': '#827f7f', // Cinza médio - texto secundário, bordas
           'gray-light': '#F0EFEE',  // Cinza suave - background geral
           white: '#FFFFFF',         // Branco - cards, contraste
@@ -40,7 +43,7 @@ export default {
           500: '#827F7F',  // JapHub gray-medium
           600: '#676565',
           700: '#4D4C4C',
-          800: '#3E3F40',  // JapHub gray-dark
+          800: '#202121',  // JapHub gray-dark
           900: '#000000',  // JapHub black
         },
         success: {

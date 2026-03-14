@@ -29,7 +29,7 @@ export const SectorCard: React.FC<SectorCardProps> = ({
 }) => {
   return (
     <StaggeredWrapper index={animationIndex} className="w-full">
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden hover:shadow-md hover:-translate-y-1 transition-all duration-200 ease-out group">
+      <div className="bg-[#ffffff] rounded-lg border border-gray-200 shadow-card overflow-hidden hover:shadow-md hover:-translate-y-1 transition-all duration-200 ease-out group">
         {/* Header do Setor */}
         <button
           onClick={onToggle}
@@ -47,7 +47,7 @@ export const SectorCard: React.FC<SectorCardProps> = ({
               />
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className="text-lg sm:text-xl font-semibold text-gray-900 truncate">
+              <h3 className="text-lg sm:text-xl font-semibold text-japhub-text truncate">
                 {sector.name}
               </h3>
               <p className="text-sm text-gray-600 line-clamp-2 sm:line-clamp-1">
@@ -87,12 +87,12 @@ export const SectorCard: React.FC<SectorCardProps> = ({
                 <Link
                   key={form.id}
                   to={`/form/${form.id}`}
-                  className="group block p-3 sm:p-4 bg-white rounded-lg border border-gray-200 hover:border-primary-300 hover:shadow-sm transition-all duration-200 hover:scale-[1.01] sm:hover:scale-[1.02] hover:-translate-y-0.5"
+                  className="group block p-3 sm:p-4 bg-[#ffffff] rounded-lg border border-gray-200 shadow-card hover:border-primary-300 hover:shadow-md transition-all duration-200 hover:scale-[1.01] sm:hover:scale-[1.02] hover:-translate-y-0.5"
                   style={{ animationDelay: `${index * 50}ms` }}
                 >
                   <div className="flex items-start sm:items-center justify-between gap-3">
                     <div className="flex-1 min-w-0">
-                      <h4 className="font-medium text-gray-900 group-hover:text-primary-600 transition-colors text-sm sm:text-base line-clamp-2">
+                      <h4 className="font-medium text-japhub-text group-hover:text-primary-600 transition-colors text-sm sm:text-base line-clamp-2">
                         {form.title}
                       </h4>
                       {form.description && (

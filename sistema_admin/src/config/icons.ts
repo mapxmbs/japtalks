@@ -12,6 +12,8 @@ function iconPath(filename: string): string {
 
 export const icons = {
   logoJaphub: iconPath('LOGO JAPHUB SVG.svg'),
+  /** Logotipo Japurá branco horizontal — canto direito do header */
+  logoJapuraHorizontal: iconPath('LOGOTIPO JAPURÁ BRANCO HORIZONTAL SVG.svg'),
   /** ARO 1 — ícone alternativo (painel Usuários, etc.) */
   aro1: iconPath('ARO 1 - SVG.svg'),
   /** ARO 2 — ícone alternativo (título Permissões, etc.) */

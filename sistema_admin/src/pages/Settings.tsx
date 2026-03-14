@@ -256,7 +256,7 @@ export const Settings: React.FC = () => {
                     type="checkbox"
                     checked={settings.security.requireTwoFactor}
                     onChange={(e) => handleSettingChange('security', 'requireTwoFactor', e.target.checked)}
-                    className="h-4 w-4 rounded-lg border-gray-300 text-japhub-gray-dark accent-[#3E3F40] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
+                    className="h-4 w-4 rounded-lg border-gray-300 text-japhub-gray-dark accent-[#202121] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
                   />
                 </div>
                 
@@ -316,7 +316,7 @@ export const Settings: React.FC = () => {
                       type="checkbox"
                       checked={value as boolean}
                       onChange={(e) => handleSettingChange('notifications', key, e.target.checked)}
-                      className="h-4 w-4 rounded-lg border-gray-300 text-japhub-gray-dark accent-[#3E3F40] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
+                      className="h-4 w-4 rounded-lg border-gray-300 text-japhub-gray-dark accent-[#202121] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
                     />
                   </div>
                 ))}

@@ -515,8 +515,8 @@ export const Permissions: React.FC = () => {
               type="button"
               onClick={handleSave}
               disabled={!selectedUserId || !permissionDetails || isSaving}
-              className="inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3E3F40] focus-visible:ring-offset-2"
-              style={{ backgroundColor: '#3E3F40' }}
+              className="inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#202121] focus-visible:ring-offset-2"
+              style={{ backgroundColor: '#202121' }}
             >
               {isSaving ? (
                 <LoadingSpinner size="sm" color="gray" />
@@ -568,8 +568,8 @@ export const Permissions: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setSelectedUserId(user.id)}
-                          className={`w-full px-4 py-2.5 text-left text-sm transition-colors rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3E3F40] focus-visible:ring-inset ${isActive ? 'text-white' : 'hover:bg-gray-100'}`}
-                          style={isActive ? { backgroundColor: '#3E3F40' } : undefined}
+                          className={`w-full px-4 py-2.5 text-left text-sm transition-colors rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#202121] focus-visible:ring-inset ${isActive ? 'text-white' : 'hover:bg-gray-100'}`}
+                          style={isActive ? { backgroundColor: '#202121' } : undefined}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0 flex-1">
@@ -640,7 +640,7 @@ export const Permissions: React.FC = () => {
                         <p className="text-sm font-semibold text-japhub-black truncate">{selectedUser.name}</p>
                         <p className="text-xs text-japhub-gray-medium truncate">{selectedUser.email}</p>
                       </div>
-                      <span className={`flex-shrink-0 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${selectedUser.role === 'admin' ? 'text-white' : 'bg-success-100 text-success-800'}`} style={selectedUser.role === 'admin' ? { backgroundColor: '#3E3F40' } : undefined}>
+                      <span className={`flex-shrink-0 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${selectedUser.role === 'admin' ? 'text-white' : 'bg-success-100 text-success-800'}`} style={selectedUser.role === 'admin' ? { backgroundColor: '#202121' } : undefined}>
                         {selectedUser.role === 'admin' ? 'Administrador' : 'Usuário'}
                       </span>
                     </div>
@@ -660,7 +660,7 @@ export const Permissions: React.FC = () => {
                               <span
                                 key={appName}
                                 className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium text-white"
-                              style={{ backgroundColor: '#3E3F40' }}
+                              style={{ backgroundColor: '#202121' }}
                               >
                                 <Check className="h-3 w-3" strokeWidth={2} />
                                 {getAppName(appName)}
@@ -742,7 +742,7 @@ export const Permissions: React.FC = () => {
                           <label
                             key={appName}
                             className={`flex items-center justify-between rounded-xl border p-4 transition-colors ${hasAccess ? '' : 'border-gray-200 hover:border-gray-300'}`}
-                            style={hasAccess ? { borderColor: '#3E3F40', backgroundColor: 'rgba(62,63,64,0.05)' } : undefined}
+                            style={hasAccess ? { borderColor: '#202121', backgroundColor: 'rgba(32,33,33,0.05)' } : undefined}
                           >
                             <div>
                               <p className="text-sm font-medium text-japhub-black">
@@ -755,8 +755,8 @@ export const Permissions: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleToggleApp(appName as keyof AppAccess)}
-                              className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${hasAccess ? 'border-[#3E3F40] text-white' : 'border-gray-300 text-japhub-gray-medium hover:border-japhub-gray-dark/50'}`}
-                              style={hasAccess ? { backgroundColor: '#3E3F40' } : undefined}
+                              className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${hasAccess ? 'border-[#202121] text-white' : 'border-gray-300 text-japhub-gray-medium hover:border-japhub-gray-dark/50'}`}
+                              style={hasAccess ? { backgroundColor: '#202121' } : undefined}
                             >
                               {hasAccess ? <Check className="h-4 w-4" strokeWidth={2} /> : <X className="h-4 w-4" strokeWidth={2} />}
                             </button>
@@ -800,8 +800,8 @@ export const Permissions: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setSelectedModule('japfinance')}
-                            className={`flex items-center gap-3 rounded-xl border p-4 transition-colors ${selectedModule === 'japfinance' ? 'border-[#3E3F40] text-white' : 'border-gray-200 hover:border-japhub-gray-dark/30'}`}
-                            style={selectedModule === 'japfinance' ? { backgroundColor: '#3E3F40' } : undefined}
+                            className={`flex items-center gap-3 rounded-xl border p-4 transition-colors ${selectedModule === 'japfinance' ? 'border-[#202121] text-white' : 'border-gray-200 hover:border-japhub-gray-dark/30'}`}
+                            style={selectedModule === 'japfinance' ? { backgroundColor: '#202121' } : undefined}
                           >
                             <Building2 className="h-5 w-5" />
                             <div className="text-left">
@@ -812,8 +812,8 @@ export const Permissions: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setSelectedModule('jappay')}
-                            className={`flex items-center gap-3 rounded-xl border p-4 transition-colors ${selectedModule === 'jappay' ? 'border-[#3E3F40] text-white' : 'border-gray-200 hover:border-japhub-gray-dark/30'}`}
-                            style={selectedModule === 'jappay' ? { backgroundColor: '#3E3F40' } : undefined}
+                            className={`flex items-center gap-3 rounded-xl border p-4 transition-colors ${selectedModule === 'jappay' ? 'border-[#202121] text-white' : 'border-gray-200 hover:border-japhub-gray-dark/30'}`}
+                            style={selectedModule === 'jappay' ? { backgroundColor: '#202121' } : undefined}
                           >
                             <Wallet className="h-5 w-5" />
                             <div className="text-left">
@@ -874,7 +874,7 @@ export const Permissions: React.FC = () => {
                                 }
                                 className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
                                   modulePermissions[selectedModule]!.canAccess
-                                    ? 'border-[#3E3F40] text-white'
+                                    ? 'border-[#202121] text-white'
                                     : 'border-gray-300 text-japhub-gray-medium hover:border-japhub-gray-dark/50'
                                 }`}
                               >
@@ -953,8 +953,8 @@ export const Permissions: React.FC = () => {
                                         onClick={() =>
                                           handleToggleModulePermission(selectedModule, key as keyof ModulePermission)
                                         }
-                                        className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${isEnabled ? 'border-[#3E3F40] text-white' : 'border-gray-300 text-japhub-gray-medium hover:border-japhub-gray-dark/50'}`}
-                                        style={isEnabled ? { backgroundColor: '#3E3F40' } : undefined}
+                                        className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${isEnabled ? 'border-[#202121] text-white' : 'border-gray-300 text-japhub-gray-medium hover:border-japhub-gray-dark/50'}`}
+                                        style={isEnabled ? { backgroundColor: '#202121' } : undefined}
                                       >
                                         {isEnabled ? <Check className="h-4 w-4" strokeWidth={2} /> : <X className="h-4 w-4" strokeWidth={2} />}
                                       </button>
@@ -1001,7 +1001,7 @@ export const Permissions: React.FC = () => {
                                           type="checkbox"
                                           checked={isSelected}
                                           onChange={() => handleToggleDepartment(selectedModule, dept.id)}
-                                          className="rounded-lg border-gray-300 text-japhub-black accent-[#3E3F40] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
+                                          className="rounded-lg border-gray-300 text-japhub-black accent-[#202121] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
                                         />
                                         <div className="flex-1">
                                           <p className="text-sm font-medium text-japhub-black">{dept.name}</p>
@@ -1049,8 +1049,8 @@ export const Permissions: React.FC = () => {
                                     onClick={() =>
                                       handleToggleModulePermission(selectedModule, 'canViewAllRequests')
                                     }
-                                    className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${modulePermissions[selectedModule]!.canViewAllRequests ? 'border-[#3E3F40] text-white' : 'border-gray-300 text-japhub-gray-medium hover:border-japhub-gray-dark/50'}`}
-                                    style={modulePermissions[selectedModule]!.canViewAllRequests ? { backgroundColor: '#3E3F40' } : undefined}
+                                    className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${modulePermissions[selectedModule]!.canViewAllRequests ? 'border-[#202121] text-white' : 'border-gray-300 text-japhub-gray-medium hover:border-japhub-gray-dark/50'}`}
+                                    style={modulePermissions[selectedModule]!.canViewAllRequests ? { backgroundColor: '#202121' } : undefined}
                                   >
                                     {modulePermissions[selectedModule]!.canViewAllRequests ? (
                                       <Check className="h-4 w-4" />
@@ -1083,8 +1083,8 @@ export const Permissions: React.FC = () => {
                                     onClick={() =>
                                       handleToggleModulePermission(selectedModule, 'canViewAllCostCenters')
                                     }
-                                    className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${modulePermissions[selectedModule]!.canViewAllCostCenters ? 'border-[#3E3F40] text-white' : 'border-gray-300 text-japhub-gray-medium hover:border-japhub-gray-dark/50'}`}
-                                    style={modulePermissions[selectedModule]!.canViewAllCostCenters ? { backgroundColor: '#3E3F40' } : undefined}
+                                    className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${modulePermissions[selectedModule]!.canViewAllCostCenters ? 'border-[#202121] text-white' : 'border-gray-300 text-japhub-gray-medium hover:border-japhub-gray-dark/50'}`}
+                                    style={modulePermissions[selectedModule]!.canViewAllCostCenters ? { backgroundColor: '#202121' } : undefined}
                                   >
                                     {modulePermissions[selectedModule]!.canViewAllCostCenters ? (
                                       <Check className="h-4 w-4" />
@@ -1124,7 +1124,7 @@ export const Permissions: React.FC = () => {
                                                 type="checkbox"
                                                 checked={isSelected}
                                                 onChange={() => handleToggleDepartment(selectedModule, dept.id)}
-                                                className="rounded-lg border-gray-300 text-japhub-black accent-[#3E3F40] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
+                                                className="rounded-lg border-gray-300 text-japhub-black accent-[#202121] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
                                               />
                                               <div className="flex-1">
                                                 <p className="text-sm font-medium text-japhub-black">{dept.name}</p>
@@ -1169,7 +1169,7 @@ export const Permissions: React.FC = () => {
                                         type="checkbox"
                                         checked={isSelected || false}
                                         onChange={() => handleToggleSector('jappay', sector)}
-                                        className="rounded-lg border-gray-300 text-japhub-black accent-[#3E3F40] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
+                                        className="rounded-lg border-gray-300 text-japhub-black accent-[#202121] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
                                       />
                                       <div className="flex-1">
                                         <p className="text-sm font-medium text-japhub-black">{sector}</p>
@@ -1210,7 +1210,7 @@ export const Permissions: React.FC = () => {
                                       : null,
                                   })
                                 }
-                                className="rounded-lg border-gray-300 text-japhub-black accent-[#3E3F40] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
+                                className="rounded-lg border-gray-300 text-japhub-black accent-[#202121] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
                               />
                               <div>
                                 <p className="text-sm font-medium text-japhub-black">Pode ver todas as assinaturas</p>
@@ -1239,7 +1239,7 @@ export const Permissions: React.FC = () => {
                                             type="checkbox"
                                             checked={isSelected || false}
                                             onChange={() => handleToggleSubscriptionDepartment(dept.id)}
-                                            className="rounded-lg border-gray-300 text-japhub-black accent-[#3E3F40] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
+                                            className="rounded-lg border-gray-300 text-japhub-black accent-[#202121] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
                                           />
                                           <div className="flex-1">
                                             <p className="text-sm font-medium text-japhub-black">{dept.name}</p>

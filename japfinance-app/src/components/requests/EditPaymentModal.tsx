@@ -177,7 +177,7 @@ export const EditPaymentModal = ({
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* Informações da solicitação */}
         <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
-          <h3 className="text-sm font-semibold text-japhub-black mb-2">
+          <h3 className="text-sm font-semibold text-japhub-text mb-2">
             {request.expenseType || request.itemCategory || 'Solicitação de Pagamento'}
           </h3>
           <div className="text-xs text-japhub-gray-medium space-y-1">
@@ -194,7 +194,7 @@ export const EditPaymentModal = ({
         {/* Informações do pagamento sendo editado */}
         {(editingInstallment || editingSchedule) && (
           <div className="rounded-lg border border-info-200 bg-info-50 p-4">
-            <h4 className="text-sm font-semibold text-japhub-black mb-2">
+            <h4 className="text-sm font-semibold text-japhub-text mb-2">
               {editingInstallment 
                 ? `Parcela ${editingInstallment.isDownPayment ? 'Entrada' : `${editingInstallment.installmentNumber}ª`}`
                 : 'Pagamento Único'}
@@ -214,7 +214,7 @@ export const EditPaymentModal = ({
         <div className="space-y-4">
           {/* Data de pagamento */}
           <div>
-            <label className="flex items-center gap-2 text-sm font-medium text-japhub-black mb-2">
+            <label className="flex items-center gap-2 text-sm font-medium text-japhub-text mb-2">
               <Calendar className="h-4 w-4 text-info-600" />
               Data de Pagamento *
             </label>
@@ -223,7 +223,7 @@ export const EditPaymentModal = ({
               {...register('paidDate', { 
                 required: 'Data de pagamento é obrigatória',
               })}
-              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
             />
             {errors.paidDate && (
               <p className="mt-1 text-xs text-red-600">{errors.paidDate.message}</p>
@@ -232,7 +232,7 @@ export const EditPaymentModal = ({
 
           {/* Valor pago */}
           <div>
-            <label className="flex items-center gap-2 text-sm font-medium text-japhub-black mb-2">
+            <label className="flex items-center gap-2 text-sm font-medium text-japhub-text mb-2">
               <DollarSign className="h-4 w-4 text-info-600" />
               Valor Pago *
             </label>
@@ -254,7 +254,7 @@ export const EditPaymentModal = ({
                   shouldDirty: true 
                 });
               }}
-              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
               placeholder="0,00"
               required
               min={0.01}
@@ -268,12 +268,12 @@ export const EditPaymentModal = ({
           {isAdmin && (
             <>
               <div>
-                <label className="flex items-center gap-2 text-sm font-medium text-japhub-black mb-2">
+                <label className="flex items-center gap-2 text-sm font-medium text-japhub-text mb-2">
                   Método de Pagamento
                 </label>
                 <select
                   {...register('paymentMethod')}
-                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                 >
                   <option value="PIX">PIX</option>
                   <option value="BOLETO">BOLETO</option>
@@ -287,13 +287,13 @@ export const EditPaymentModal = ({
               </div>
 
               <div>
-                <label className="flex items-center gap-2 text-sm font-medium text-japhub-black mb-2">
+                <label className="flex items-center gap-2 text-sm font-medium text-japhub-text mb-2">
                   Observações
                 </label>
                 <textarea
                   {...register('notes')}
                   rows={3}
-                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   placeholder="Observações sobre a edição..."
                 />
               </div>

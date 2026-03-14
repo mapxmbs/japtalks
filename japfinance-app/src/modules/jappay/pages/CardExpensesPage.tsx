@@ -576,7 +576,7 @@ export const CardExpensesPage = () => {
       {/* Header Principal */}
       <div className="flex flex-col gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-japhub-black">Despesas de Cartão</h1>
+          <h1 className="text-3xl font-bold text-japhub-text">Despesas de Cartão</h1>
           <p className="text-sm text-japhub-gray-medium mt-1.5">
             Gerencie todas as compras registradas no cartão. Estas despesas não contabilizam em contas a pagar.
           </p>
@@ -674,7 +674,7 @@ export const CardExpensesPage = () => {
               <select
                 value={localSortBy}
                 onChange={(e) => setLocalSortBy(e.target.value as 'date' | 'value' | 'supplier')}
-                className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-japhub-black focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-japhub-text focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
               >
                 <option value="date">Data</option>
                 <option value="value">Valor</option>
@@ -736,7 +736,7 @@ export const CardExpensesPage = () => {
                 <div key={monthYear} className="space-y-5 mb-8">
                   {/* Header do Mês */}
                   <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm border-b-2 border-neutral-300 pt-4 pb-4 mb-5 px-4">
-                    <h2 className="text-xl font-bold text-japhub-black flex items-center gap-2.5 mb-2">
+                    <h2 className="text-xl font-bold text-japhub-text flex items-center gap-2.5 mb-2">
                       <Calendar className="h-5 w-5 text-info-600" />
                       {formattedMonth}
                     </h2>
@@ -816,7 +816,7 @@ export const CardExpensesPage = () => {
                                   {/* Informações da Fatura */}
                                   <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-3 mb-2 flex-wrap">
-                                      <h3 className="text-xl font-bold text-japhub-black">
+                                      <h3 className="text-xl font-bold text-japhub-text">
                                         {cardLastDigits && cardLastDigits !== 'Sem cartão' 
                                           ? `Cartão ****${cardLastDigits}` 
                                           : 'Cartão não identificado'}
@@ -837,11 +837,11 @@ export const CardExpensesPage = () => {
                                     <div className="flex items-center gap-4 flex-wrap">
                                       <div className="flex items-center gap-2">
                                         <span className="text-sm text-japhub-gray-medium">Vencimento:</span>
-                                        <span className="text-sm font-semibold text-japhub-black">{formattedDate}</span>
+                                        <span className="text-sm font-semibold text-japhub-text">{formattedDate}</span>
                                       </div>
                                       <div className="flex items-center gap-2">
                                         <span className="text-sm text-japhub-gray-medium">Despesas:</span>
-                                        <span className="text-sm font-semibold text-japhub-black">{expenses.length}</span>
+                                        <span className="text-sm font-semibold text-japhub-text">{expenses.length}</span>
                                       </div>
                                       {isInvoicePaid && mostRecentPaidDate && (
                                         <div className="flex items-center gap-2">
@@ -856,7 +856,7 @@ export const CardExpensesPage = () => {
                                   {/* Valor Total - Destaque */}
                                   <div className="text-right flex-shrink-0">
                                     <div className="text-xs text-japhub-gray-medium mb-1">Total da Fatura</div>
-                                    <div className="text-2xl font-bold text-japhub-black">
+                                    <div className="text-2xl font-bold text-japhub-text">
                                       {formatCurrencyBRL(groupTotal)}
                                     </div>
                                   </div>
@@ -934,7 +934,7 @@ export const CardExpensesPage = () => {
                                                   <StatusBadge value={getDisplayStatus(request)} />
                                                 </div>
                                                 <div className="flex-1 min-w-0">
-                                                  <h5 className="font-semibold text-japhub-black mb-1">
+                                                  <h5 className="font-semibold text-japhub-text mb-1">
                                                     {request.expenseType || request.itemCategory || request.item || 'Sem descrição'}
                                                   </h5>
                                                   {request.description && (
@@ -954,13 +954,13 @@ export const CardExpensesPage = () => {
                                                 {request.supplierName && (
                                                   <div className="flex items-center gap-1.5">
                                                     <span className="text-japhub-gray-medium">Fornecedor:</span>
-                                                    <span className="font-medium text-japhub-black">{request.supplierName}</span>
+                                                    <span className="font-medium text-japhub-text">{request.supplierName}</span>
                                                   </div>
                                                 )}
                                                 {request.costCenter && (
                                                   <div className="flex items-center gap-1.5">
                                                     <span className="text-japhub-gray-medium">Centro:</span>
-                                                    <span className="font-medium text-japhub-black">{request.costCenter}</span>
+                                                    <span className="font-medium text-japhub-text">{request.costCenter}</span>
                                                   </div>
                                                 )}
                                                 {installmentsForInvoice.length > 0 && (
@@ -978,7 +978,7 @@ export const CardExpensesPage = () => {
                                             <div className="flex items-start gap-4 flex-shrink-0">
                                               <div className="text-right">
                                                 <div className="text-xs text-japhub-gray-medium mb-1">Valor</div>
-                                                <div className="text-lg font-bold text-japhub-black">
+                                                <div className="text-lg font-bold text-japhub-text">
                                                   {formatCurrencyBRL(displayAmount)}
                                                 </div>
                                               </div>
@@ -998,7 +998,7 @@ export const CardExpensesPage = () => {
                                                     variant="ghost"
                                                     size="sm"
                                                     onClick={() => setSelectedRequestForHistory(request)}
-                                                    className="text-japhub-gray-medium hover:text-japhub-black hover:bg-neutral-100"
+                                                    className="text-japhub-gray-medium hover:text-japhub-text hover:bg-neutral-100"
                                                     aria-label="Ver histórico"
                                                     title="Ver histórico"
                                                   >
@@ -1095,7 +1095,7 @@ export const CardExpensesPage = () => {
         {invoiceToMarkAsPaid && (
           <div className="space-y-6">
             <div className="rounded-xl border border-info-200 bg-info-50 p-4">
-              <h4 className="font-semibold text-japhub-black mb-2">Informações da Fatura</h4>
+              <h4 className="font-semibold text-japhub-text mb-2">Informações da Fatura</h4>
               <div className="space-y-1 text-sm text-japhub-gray-medium">
                 <p>
                   <span className="font-medium">Data de vencimento:</span>{' '}
@@ -1107,7 +1107,7 @@ export const CardExpensesPage = () => {
                 </p>
                 <p>
                   <span className="font-medium">Valor total:</span>{' '}
-                  <span className="font-semibold text-japhub-black">
+                  <span className="font-semibold text-japhub-text">
                     {formatCurrencyBRL(
                       invoiceToMarkAsPaid.expenses
                         .filter(e => e.status !== 'PAID' && e.status !== 'CLOSED')
@@ -1119,7 +1119,7 @@ export const CardExpensesPage = () => {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="paymentDate" className="block text-sm font-medium text-japhub-black">
+              <label htmlFor="paymentDate" className="block text-sm font-medium text-japhub-text">
                 Data de Pagamento <span className="text-error-600">*</span>
               </label>
               <input
@@ -1127,7 +1127,7 @@ export const CardExpensesPage = () => {
                 type="date"
                 value={paymentDate}
                 onChange={(e) => setPaymentDate(e.target.value)}
-                className="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-black focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                className="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-text focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                 required
               />
               <p className="text-xs text-japhub-gray-medium">

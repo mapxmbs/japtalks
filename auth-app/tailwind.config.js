@@ -5,9 +5,11 @@ import { fileURLToPath } from 'url'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const require = createRequire(import.meta.url)
 
+const uiPresetPath = resolve(__dirname, '../packages/ui/tailwind.preset.js')
+
 /** @type {import('tailwindcss').Config} */
 export default {
-  presets: [require(resolve(__dirname, 'node_modules/@japhub/ui/tailwind.preset.js'))],
+  presets: [require(uiPresetPath)],
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -18,7 +20,7 @@ export default {
       colors: {
         japhub: {
           black: '#000000',
-          'gray-dark': '#3E3F40',
+          'gray-dark': '#202121',
           'gray-medium': '#827F7F',
           white: '#FFFFFF',
           'gray-light': '#F0EFEE',

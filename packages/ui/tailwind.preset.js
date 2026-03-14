@@ -13,10 +13,15 @@ module.exports = {
       colors: {
         japhub: {
           black: '#000000',
-          'gray-dark': '#3E3F40',
+          /** Cinza escuro oficial (sidebar, botões, texto primário) */
+          'gray-dark': '#202121',
+          /** Cinza escuro legado — evitar; preferir gray-dark */
+          'gray-dark-legacy': '#3E3F40',
           'gray-medium': '#827F7F',
           'gray-light': '#F0EFEE',
           white: '#FFFFFF',
+          /** Alias do gray-dark (sidebar e áreas escuras) */
+          sidebar: '#202121',
         },
         success: {
           50: '#F0FDF4',
@@ -128,6 +133,8 @@ module.exports = {
         '2xl': '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
         'soft-lg': '0 15px 40px rgba(0, 0, 0, 0.08)',
         'japhub-card': '0 8px 30px rgba(130, 127, 127, 0.18)',
+        /** Cards brancos: sombra mais marcada */
+        'card': '0 8px 24px rgba(0, 0, 0, 0.1), 0 4px 10px rgba(0, 0, 0, 0.06)',
       },
       transitionDuration: {
         'motion-fast': '120ms',

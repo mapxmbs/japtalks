@@ -198,7 +198,7 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <h4 className="font-medium text-japhub-black flex items-center space-x-2">
+            <h4 className="font-medium text-japhub-text flex items-center space-x-2">
               <span>Lógica Condicional</span>
               {rules.length > 1 && (
                 <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
@@ -244,7 +244,7 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
           {/* Lógica AND/OR - só mostra se tiver mais de 1 regra */}
           {rules.length > 1 && (
             <div className="bg-white border border-gray-200 rounded-lg p-4">
-              <label className="block text-sm font-medium text-japhub-gray-dark mb-3">
+              <label className="block text-sm font-medium text-japhub-text mb-3">
                 Como combinar as regras?
               </label>
               <div className="flex space-x-3">
@@ -287,7 +287,7 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
                       }`}>
                         {index + 1}
                       </div>
-                      <span className="text-sm font-medium text-japhub-gray-dark">
+                      <span className="text-sm font-medium text-japhub-text">
                         Regra {index + 1}
                       </span>
                     </div>

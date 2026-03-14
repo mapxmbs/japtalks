@@ -251,7 +251,7 @@ export const exportToPDF = async (
     body: tableData,
     startY: yPosition,
     styles: { fontSize: 8, cellPadding: 2 },
-    headStyles: { fillColor: [62, 63, 64], textColor: 255, fontStyle: 'bold' },
+    headStyles: { fillColor: [32, 33, 33], textColor: 255, fontStyle: 'bold' },
     alternateRowStyles: { fillColor: [245, 245, 245] },
     margin: { left: 14, right: 14 },
     tableWidth: 'auto',
@@ -277,7 +277,7 @@ export const exportToPDF = async (
     body: statusData,
     startY: yPosition,
     styles: { fontSize: 10 },
-    headStyles: { fillColor: [62, 63, 64], textColor: 255 },
+    headStyles: { fillColor: [32, 33, 33], textColor: 255 },
   });
   
   // Página 3: Por Centro de Custo
@@ -307,7 +307,7 @@ export const exportToPDF = async (
     body: costCenterData,
     startY: yPosition,
     styles: { fontSize: 10 },
-    headStyles: { fillColor: [62, 63, 64], textColor: 255 },
+    headStyles: { fillColor: [32, 33, 33], textColor: 255 },
   });
   
   // Página 4: Por Fornecedor
@@ -338,7 +338,7 @@ export const exportToPDF = async (
     body: supplierData,
     startY: yPosition,
     styles: { fontSize: 9 },
-    headStyles: { fillColor: [62, 63, 64], textColor: 255 },
+    headStyles: { fillColor: [32, 33, 33], textColor: 255 },
   });
   
   // Página 5: Fluxo de Caixa
@@ -362,7 +362,7 @@ export const exportToPDF = async (
     body: cashFlowData,
     startY: yPosition,
     styles: { fontSize: 10 },
-    headStyles: { fillColor: [62, 63, 64], textColor: 255 },
+    headStyles: { fillColor: [32, 33, 33], textColor: 255 },
   });
   
   // Salvar PDF

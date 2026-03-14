@@ -73,7 +73,7 @@ export function Drawer({
           aria-labelledby="drawer-title"
         >
           <div className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-4 py-3">
-            <h2 id="drawer-title" className="text-lg font-semibold text-japhub-gray-dark">
+            <h2 id="drawer-title" className="text-lg font-semibold text-japhub-text">
               {title}
             </h2>
             <Button variant="ghost" size="sm" onClick={onClose} className="p-1.5" aria-label="Fechar">

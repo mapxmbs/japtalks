@@ -289,7 +289,7 @@ export const ISSGuidesSection = memo(({ request, viewContext }: ISSGuidesSection
               <td colSpan={2} className="px-2 py-2 font-semibold text-neutral-700">
                 Total
               </td>
-              <td className="px-2 py-2 text-right font-bold text-neutral-900">
+              <td className="px-2 py-2 text-right font-bold text-japhub-text">
                 R$ {totalGuias.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </td>
               <td className="px-2 py-2">

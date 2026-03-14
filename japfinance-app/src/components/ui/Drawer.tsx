@@ -60,7 +60,7 @@ export const Drawer = ({
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-200">
-          <h2 id="drawer-title" className="text-lg font-semibold text-japhub-gray-dark">
+          <h2 id="drawer-title" className="text-lg font-semibold text-japhub-text">
             {title}
           </h2>
           <button

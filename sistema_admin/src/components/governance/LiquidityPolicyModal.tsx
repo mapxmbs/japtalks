@@ -155,7 +155,7 @@ export const LiquidityPolicyModal: React.FC<LiquidityPolicyModalProps> = ({
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <div className="flex items-center space-x-2">
             <Settings className="h-5 w-5 text-primary-600" />
-            <h3 className="text-lg font-semibold text-gray-900">
+            <h3 className="text-lg font-semibold text-japhub-text">
               {isEditMode ? 'Editar Política de Liquidez' : 'Nova Política de Liquidez'}
             </h3>
           </div>

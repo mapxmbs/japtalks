@@ -5,7 +5,7 @@ import { Sidebar } from '../components/dashboard/Sidebar'
 import { Charts } from '../components/reports/Charts'
 import { DataTable } from '../components/reports/DataTable'
 import { ExportButton } from '../components/reports/ExportButton'
-import { ErrorToast, useErrorToast } from '@japhub/shared'
+import { ErrorToast, useErrorToast, redirectTo } from '@japhub/shared'
 import { PageTransition, ChartSkeleton, TableSkeleton } from '../components/ui'
 import { FormSubmission } from '../types/form'
 import { reportsApi, ReportFilters } from '../services/reportsApi'
@@ -45,7 +45,7 @@ export const ReportsDashboard: React.FC = () => {
       
       loadReports()
     } else if (!isAuthenticated) {
-      window.location.href = '/login'
+      redirectTo.login()
     } else if (!hasPermission('view_reports')) {
       window.location.href = '/'
     }

@@ -76,7 +76,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
     if (!val) return '—'
     try {
       const d = new Date(val)
-      return !isNaN(d.getTime()) ? d.toLocaleString('pt-BR') : String(val)
+      return !isNaN(d.getTime()) ? d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }) : String(val)
     } catch {
       return String(val)
     }
@@ -123,7 +123,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
               <FileText className="w-5 h-5 text-japhub-gray-medium" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-semibold text-japhub-black">Detalhes da Submissão</h2>
+              <h2 className="text-base font-semibold text-japhub-text">Detalhes da Submissão</h2>
               <p className="text-[12px] text-gray-400 font-mono truncate">{row.id}</p>
             </div>
           </div>
@@ -143,7 +143,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
               <User className="w-4 h-4 text-gray-400 mt-0.5 flex-shrink-0" />
               <div className="min-w-0">
                 <p className="text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider mb-0.5">Enviado por</p>
-                <p className="text-sm font-medium text-japhub-black truncate">{submitter}</p>
+                <p className="text-sm font-medium text-japhub-text truncate">{submitter}</p>
                 {submitterEmail && (
                   <p className="text-[12px] text-gray-400 truncate">{submitterEmail}</p>
                 )}
@@ -155,7 +155,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
               <Calendar className="w-4 h-4 text-gray-400 mt-0.5 flex-shrink-0" />
               <div>
                 <p className="text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider mb-0.5">Data</p>
-                <p className="text-sm text-japhub-black">{formatDate(submittedAt)}</p>
+                <p className="text-sm text-japhub-text">{formatDate(submittedAt)}</p>
               </div>
             </div>
 
@@ -187,7 +187,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
                     <p className="text-[12px] font-semibold text-japhub-gray-medium">{col.label}</p>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-japhub-black break-words">{formatValue(value, col)}</p>
+                    <p className="text-sm text-japhub-text break-words">{formatValue(value, col)}</p>
                   </div>
                 </div>
               )

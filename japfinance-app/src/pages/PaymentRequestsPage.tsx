@@ -412,9 +412,9 @@ export const PaymentRequestsPage = () => {
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <label className="flex flex-col gap-2">
-                <span className="text-sm font-medium text-japhub-black">Tipo de pagamento</span>
+                <span className="text-sm font-medium text-japhub-text">Tipo de pagamento</span>
                 <select
-                  className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-black shadow-sm transition-colors focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                  className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-text shadow-sm transition-colors focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                   {...register('requestType')}
                   onChange={(event) => {
                     const newType = event.target.value as PaymentRequestType;
@@ -439,12 +439,12 @@ export const PaymentRequestsPage = () => {
               </label>
 
               <label className="flex flex-col gap-2">
-                <span className="text-sm font-medium text-japhub-black">
+                <span className="text-sm font-medium text-japhub-text">
                   Centro de custo <span className="text-error-600">*</span>
                 </span>
                 <input
                   type="text"
-                  className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-black shadow-sm transition-colors focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                  className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-text shadow-sm transition-colors focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                   placeholder="Ex.: TI-001"
                   {...register('costCenter', { required: true })}
                 />
@@ -472,9 +472,9 @@ export const PaymentRequestsPage = () => {
                         });
                       }
                     }}
-                    className="h-4 w-4 rounded border-gray-300 text-japhub-gray-dark focus:ring-2 focus:ring-japhub-gray-dark/20"
+                    className="h-4 w-4 rounded border-gray-300 text-japhub-text focus:ring-2 focus:ring-japhub-gray-dark/20"
                   />
-                  <label htmlFor="hasSupplier" className="text-sm font-medium text-japhub-black cursor-pointer">
+                  <label htmlFor="hasSupplier" className="text-sm font-medium text-japhub-text cursor-pointer">
                     Tem fornecedor
                   </label>
                 </div>
@@ -482,24 +482,24 @@ export const PaymentRequestsPage = () => {
               {hasSupplier && (
                 <div className="grid gap-4 md:grid-cols-2">
                   <label className="flex flex-col gap-2">
-                    <span className="text-sm font-medium text-japhub-black">
+                    <span className="text-sm font-medium text-japhub-text">
                       Fornecedor
                     </span>
                     <input
                       type="text"
-                      className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-black shadow-sm transition-colors focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                      className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-text shadow-sm transition-colors focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                       placeholder="Razão social do fornecedor"
                       {...register('supplierName')}
                     />
                   </label>
 
                   <label className="flex flex-col gap-2">
-                    <span className="text-sm font-medium text-japhub-black">
+                    <span className="text-sm font-medium text-japhub-text">
                       CNPJ
                     </span>
                     <input
                       type="text"
-                      className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-black shadow-sm transition-colors focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                      className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-text shadow-sm transition-colors focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                       placeholder="00.000.000/0000-00"
                       {...register('supplierCnpj')}
                     />
@@ -516,25 +516,25 @@ export const PaymentRequestsPage = () => {
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <label className="flex flex-col gap-2">
-                <span className="text-sm font-medium text-japhub-black">
+                <span className="text-sm font-medium text-japhub-text">
                   Valor (R$) <span className="text-error-600">*</span>
                 </span>
                 <input
                   type="number"
                   step="0.01"
                   min="0"
-                  className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-black shadow-sm transition-colors focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                  className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-text shadow-sm transition-colors focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                   placeholder="0,00"
                   {...register('amount', { required: true, valueAsNumber: true })}
                 />
               </label>
               <label className="flex flex-col gap-2">
-                <span className="text-sm font-medium text-japhub-black">
+                <span className="text-sm font-medium text-japhub-text">
                   Data limite <span className="text-error-600">*</span>
                 </span>
                 <input
                   type="date"
-                  className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-black shadow-sm transition-colors focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                  className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-text shadow-sm transition-colors focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                   {...register('dueDate', { required: true })}
                 />
               </label>
@@ -548,10 +548,10 @@ export const PaymentRequestsPage = () => {
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <label className="flex flex-col gap-2">
-                <span className="text-sm font-medium text-japhub-black">Número do documento</span>
+                <span className="text-sm font-medium text-japhub-text">Número do documento</span>
                 <input
                   type="text"
-                  className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-black shadow-sm transition-colors focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                  className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-text shadow-sm transition-colors focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                   placeholder="NF, contrato, recibo..."
                   {...register('documentNumber')}
                 />
@@ -559,10 +559,10 @@ export const PaymentRequestsPage = () => {
               <label className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-2.5 shadow-sm">
                 <input 
                   type="checkbox" 
-                  className="h-4 w-4 rounded border-gray-300 text-japhub-gray-dark focus:ring-2 focus:ring-japhub-gray-dark/20" 
+                  className="h-4 w-4 rounded border-gray-300 text-japhub-text focus:ring-2 focus:ring-japhub-gray-dark/20" 
                   {...register('budgetRequired')} 
                 />
-                <span className="text-sm font-medium text-japhub-black">Requer validação orçamentária</span>
+                <span className="text-sm font-medium text-japhub-text">Requer validação orçamentária</span>
               </label>
             </div>
           </section>
@@ -573,10 +573,10 @@ export const PaymentRequestsPage = () => {
               <h3 className="text-sm font-semibold uppercase tracking-wider text-japhub-gray-medium">Descrição Detalhada</h3>
             </div>
             <label className="flex flex-col gap-2">
-              <span className="text-sm font-medium text-japhub-black">Observações e detalhes</span>
+              <span className="text-sm font-medium text-japhub-text">Observações e detalhes</span>
               <textarea
                 rows={4}
-                className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-black shadow-sm transition-colors focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 resize-none"
+                className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-text shadow-sm transition-colors focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 resize-none"
                 placeholder="Detalhe itens, contratos associados ou observações importantes para o fluxo."
                 {...register('description')}
               />

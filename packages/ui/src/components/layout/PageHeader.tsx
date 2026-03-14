@@ -23,12 +23,12 @@ export function PageHeader({ title, description, icon, actions, className }: Pag
     >
       <div className="flex min-w-0 flex-1 items-center gap-4">
         {icon && (
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-japhub-lg bg-japhub-gray-light text-japhub-gray-dark sm:h-14 sm:w-14">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-japhub-lg bg-japhub-gray-light text-japhub-text sm:h-14 sm:w-14">
             {icon}
           </div>
         )}
         <div className="min-w-0">
-          <h1 className="font-sans text-2xl font-bold tracking-tight text-japhub-black sm:text-3xl">
+          <h1 className="font-sans text-2xl font-bold tracking-tight text-japhub-text sm:text-3xl">
             {title}
           </h1>
           {description && (

@@ -76,7 +76,7 @@ export function Sidebar({
           className="fixed top-4 left-4 z-50 flex h-10 w-10 items-center justify-center rounded-japhub-md border border-neutral-200 bg-white shadow-sm hover:bg-neutral-50 lg:hidden"
           aria-label={mobileOpen ? 'Fechar menu' : 'Abrir menu'}
         >
-          <Menu className="h-5 w-5 text-japhub-gray-dark" />
+          <Menu className="h-5 w-5 text-japhub-text" />
         </button>
       )}
 

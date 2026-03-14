@@ -42,8 +42,8 @@ export function SidebarItem({
         ? 'bg-white/20 text-white'
         : 'text-white/90 hover:bg-white/10 hover:text-white'
       : active
-        ? 'bg-japhub-gray-light text-japhub-gray-dark font-semibold'
-        : 'text-japhub-gray-dark hover:bg-japhub-gray-light/80';
+        ? 'bg-japhub-gray-light text-japhub-text font-semibold'
+        : 'text-japhub-text hover:bg-japhub-gray-light/80';
 
   const content = (
     <>

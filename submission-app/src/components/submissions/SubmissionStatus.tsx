@@ -26,9 +26,9 @@ const statusConfig = {
     color: 'gray',
     icon: Clock,
     bgColor: 'bg-japhub-gray-light',
-    textColor: 'text-japhub-gray-dark',
+    textColor: 'text-japhub-text',
     borderColor: 'border-gray-200',
-    iconColor: 'text-japhub-gray-dark'
+    iconColor: 'text-japhub-text'
   },
   approved: {
     label: 'Aprovado',

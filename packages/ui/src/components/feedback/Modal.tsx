@@ -85,7 +85,7 @@ export function Modal({
         >
           <div className="flex shrink-0 items-start justify-between border-b border-neutral-200 px-6 py-5">
             <div>
-              <h3 id="modal-title" className="font-sans text-2xl font-semibold text-japhub-black">
+              <h3 id="modal-title" className="font-sans text-2xl font-semibold text-japhub-text">
                 {title}
               </h3>
               {description && (

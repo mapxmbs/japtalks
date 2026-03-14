@@ -3,10 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { usePermissions } from '../../contexts/PermissionContext'
 import { DashboardLayout } from '../../components/layout/DashboardLayout'
-import { DashboardPageHeader } from '../../components/layout/DashboardPageHeader'
+import { PageHeader } from '../../components/layout/PageHeader'
 import { dashboardApi } from '../../services/dashboardApi'
 import { sectorService, Sector } from '../../services/sectorService'
-import { ErrorToast, useErrorToast } from '@japhub/shared'
+import { ErrorToast, useErrorToast, redirectTo } from '@japhub/shared'
 import { ESTADOS_BR, SEM_ESTADO_ID } from '../../constants/estados'
 import {
   BarChart3,
@@ -59,7 +59,7 @@ export const StatsResponsesPage: React.FC = () => {
 
   useEffect(() => {
     if (!isAuthenticated) {
-      navigate('/login')
+      redirectTo.login()
       return
     }
     if (!hasPermission('view_responses')) {
@@ -218,26 +218,30 @@ export const StatsResponsesPage: React.FC = () => {
   }
 
   return (
-    <DashboardLayout user={user}>
-      <DashboardPageHeader
-        title="Total de Respostas"
-        description={view === 'estados'
-          ? 'Clique em um estado para ver os setores e depois os formulários. Ao lado de cada estado está a quantidade de respostas.'
-          : view === 'sectors'
-            ? `Respostas do estado: ${selectedEstadoName}. Clique em um setor para ver os formulários.`
-            : `Respostas de ${selectedEstadoName} › ${selectedSectorName}. Clique em um formulário para ver a tabela.`}
-        action={
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center p-2.5 rounded-xl border border-gray-200 bg-white text-japhub-gray-dark shadow-sm transition-colors hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 w-fit"
-            title="Voltar"
-            aria-label="Voltar"
-          >
-            <ArrowLeft className="w-4 h-4" strokeWidth={2} />
-          </Link>
-        }
-      />
-
+    <DashboardLayout
+      user={user}
+      header={
+        <PageHeader
+          variant="screen"
+          title="Total de Respostas"
+          description={view === 'estados'
+            ? 'Clique em um estado para ver os setores e depois os formulários. Ao lado de cada estado está a quantidade de respostas.'
+            : view === 'sectors'
+              ? `Respostas do estado: ${selectedEstadoName}. Clique em um setor para ver os formulários.`
+              : `Respostas de ${selectedEstadoName} › ${selectedSectorName}. Clique em um formulário para ver a tabela.`}
+          action={
+            <Link
+              to="/"
+              className="inline-flex items-center justify-center p-2.5 rounded-xl border border-gray-200 bg-white text-japhub-text shadow-sm transition-colors hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 w-fit"
+              title="Voltar"
+              aria-label="Voltar"
+            >
+              <ArrowLeft className="w-4 h-4" strokeWidth={2} />
+            </Link>
+          }
+        />
+      }
+    >
       {isLoading ? (
         <div className="space-y-6">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
@@ -258,7 +262,7 @@ export const StatsResponsesPage: React.FC = () => {
             <button
               type="button"
               onClick={handleBackToSectors}
-              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-japhub-gray-dark hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
               title="Voltar aos setores"
               aria-label="Voltar aos setores"
             >
@@ -278,7 +282,7 @@ export const StatsResponsesPage: React.FC = () => {
             <p className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
               Total de respostas neste setor
             </p>
-            <p className="text-2xl font-bold text-japhub-black tabular-nums mt-0.5">
+            <p className="text-2xl font-bold text-japhub-text tabular-nums mt-0.5">
               {selectedEntry.totalResponses.toLocaleString('pt-BR')}
             </p>
           </div>
@@ -303,10 +307,10 @@ export const StatsResponsesPage: React.FC = () => {
                       className="group flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
                     >
                       <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
-                        <FileText className="w-5 h-5 text-japhub-gray-dark" strokeWidth={2} />
+                        <FileText className="w-5 h-5 text-japhub-text" strokeWidth={2} />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-japhub-black truncate">{form.title}</p>
+                        <p className="font-semibold text-japhub-text truncate">{form.title}</p>
                         <p className="text-sm text-japhub-gray-medium">
                           {count} resposta{count !== 1 ? 's' : ''}
                           {(form.stats?.pending ?? 0) > 0 && (
@@ -316,7 +320,7 @@ export const StatsResponsesPage: React.FC = () => {
                           )}
                         </p>
                       </div>
-                      <ChevronRight className="w-5 h-5 text-japhub-gray-medium flex-shrink-0 group-hover:text-japhub-gray-dark transition-colors" />
+                      <ChevronRight className="w-5 h-5 text-japhub-gray-medium flex-shrink-0 group-hover:text-japhub-text transition-colors" />
                     </Link>
                   )
                 })}
@@ -329,7 +333,7 @@ export const StatsResponsesPage: React.FC = () => {
             <button
               type="button"
               onClick={handleBackToEstados}
-              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-japhub-gray-dark hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
               title="Voltar aos estados"
               aria-label="Voltar aos estados"
             >
@@ -340,11 +344,11 @@ export const StatsResponsesPage: React.FC = () => {
             <p className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
               Respostas no estado: {selectedEstadoName}
             </p>
-            <p className="text-2xl font-bold text-japhub-black tabular-nums mt-0.5">
+            <p className="text-2xl font-bold text-japhub-text tabular-nums mt-0.5">
               {formsInSelectedEstado.reduce((acc, f) => acc + (f.stats?.total ?? f._count?.submissions ?? 0), 0).toLocaleString('pt-BR')}
             </p>
           </div>
-          <h2 className="text-lg font-bold text-japhub-black mb-3">Por setor</h2>
+          <h2 className="text-lg font-bold text-japhub-text mb-3">Por setor</h2>
           <p className="text-sm text-japhub-gray-medium mb-4">
             Clique em um setor para ver os formulários e acessar as tabelas de respostas.
           </p>
@@ -365,20 +369,20 @@ export const StatsResponsesPage: React.FC = () => {
                   className="group flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
                 >
                   <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
-                    <Building2 className="w-6 h-6 text-japhub-gray-dark" strokeWidth={2} />
+                    <Building2 className="w-6 h-6 text-japhub-text" strokeWidth={2} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-lg font-bold text-japhub-black tracking-tight truncate">
+                    <h3 className="text-lg font-bold text-japhub-text tracking-tight truncate">
                       {item.name}
                     </h3>
-                    <p className="mt-1 text-sm font-semibold text-japhub-gray-dark">
+                    <p className="mt-1 text-sm font-semibold text-japhub-text">
                       {item.responseCount} resposta{item.responseCount !== 1 ? 's' : ''}
                     </p>
                     <p className="text-xs text-japhub-gray-medium mt-0.5">
                       {item.formCount} formulário{item.formCount !== 1 ? 's' : ''}
                     </p>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-japhub-gray-medium flex-shrink-0 group-hover:text-japhub-gray-dark transition-colors" />
+                  <ChevronRight className="w-5 h-5 text-japhub-gray-medium flex-shrink-0 group-hover:text-japhub-text transition-colors" />
                 </button>
               ))}
             </div>
@@ -388,7 +392,7 @@ export const StatsResponsesPage: React.FC = () => {
         <>
           {/* Dashboard de respostas: cards de métricas */}
           <section className="mb-8" aria-label="Métricas de respostas">
-            <h2 className="text-lg font-bold text-japhub-black mb-4">Resumo de respostas</h2>
+            <h2 className="text-lg font-bold text-japhub-text mb-4">Resumo de respostas</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
               <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                 <div className="flex items-center gap-3">
@@ -399,7 +403,7 @@ export const StatsResponsesPage: React.FC = () => {
                     <p className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
                       Total
                     </p>
-                    <p className="text-xl font-bold text-japhub-black tabular-nums">
+                    <p className="text-xl font-bold text-japhub-text tabular-nums">
                       {dashboard.total.toLocaleString('pt-BR')}
                     </p>
                   </div>
@@ -414,7 +418,7 @@ export const StatsResponsesPage: React.FC = () => {
                     <p className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
                       Pendentes
                     </p>
-                    <p className="text-xl font-bold text-japhub-black tabular-nums">
+                    <p className="text-xl font-bold text-japhub-text tabular-nums">
                       {dashboard.pending.toLocaleString('pt-BR')}
                     </p>
                   </div>
@@ -429,7 +433,7 @@ export const StatsResponsesPage: React.FC = () => {
                     <p className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
                       Aprovadas
                     </p>
-                    <p className="text-xl font-bold text-japhub-black tabular-nums">
+                    <p className="text-xl font-bold text-japhub-text tabular-nums">
                       {dashboard.approved.toLocaleString('pt-BR')}
                     </p>
                   </div>
@@ -444,7 +448,7 @@ export const StatsResponsesPage: React.FC = () => {
                     <p className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
                       Rejeitadas
                     </p>
-                    <p className="text-xl font-bold text-japhub-black tabular-nums">
+                    <p className="text-xl font-bold text-japhub-text tabular-nums">
                       {dashboard.rejected.toLocaleString('pt-BR')}
                     </p>
                   </div>
@@ -453,13 +457,13 @@ export const StatsResponsesPage: React.FC = () => {
               <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm col-span-2 sm:col-span-1">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
-                    <TrendingUp className="w-5 h-5 text-japhub-gray-dark" strokeWidth={2} />
+                    <TrendingUp className="w-5 h-5 text-japhub-text" strokeWidth={2} />
                   </div>
                   <div>
                     <p className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
                       Hoje
                     </p>
-                    <p className="text-xl font-bold text-japhub-black tabular-nums">
+                    <p className="text-xl font-bold text-japhub-text tabular-nums">
                       {dashboard.today.toLocaleString('pt-BR')}
                     </p>
                   </div>
@@ -470,7 +474,7 @@ export const StatsResponsesPage: React.FC = () => {
 
           {/* Por estado: mesma organização da tela Total de formulários */}
           <section aria-label="Respostas por estado">
-            <h2 className="text-lg font-bold text-japhub-black mb-3">Por estado</h2>
+            <h2 className="text-lg font-bold text-japhub-text mb-3">Por estado</h2>
             <p className="text-sm text-japhub-gray-medium mb-4">
               Clique em um estado para ver os setores e depois os formulários.
             </p>
@@ -479,7 +483,7 @@ export const StatsResponsesPage: React.FC = () => {
                 <p className="text-japhub-gray-medium">Nenhum formulário com respostas.</p>
                 <Link
                   to="/forms"
-                  className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-japhub-gray-dark hover:underline"
+                  className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-japhub-text hover:underline"
                 >
                   Ver formulários
                   <ChevronRight className="w-4 h-4" />
@@ -498,20 +502,20 @@ export const StatsResponsesPage: React.FC = () => {
                     className="group flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
                   >
                     <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
-                      <MapPin className="w-6 h-6 text-japhub-gray-dark" strokeWidth={2} />
+                      <MapPin className="w-6 h-6 text-japhub-text" strokeWidth={2} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h3 className="text-lg font-bold text-japhub-black tracking-tight truncate">
+                      <h3 className="text-lg font-bold text-japhub-text tracking-tight truncate">
                         {item.name}
                       </h3>
-                      <p className="mt-1 text-sm font-semibold text-japhub-gray-dark">
+                      <p className="mt-1 text-sm font-semibold text-japhub-text">
                         {item.responseCount.toLocaleString('pt-BR')} resposta{item.responseCount !== 1 ? 's' : ''}
                       </p>
                       <p className="text-xs text-japhub-gray-medium mt-0.5">
                         {item.formCount} formulário{item.formCount !== 1 ? 's' : ''}
                       </p>
                     </div>
-                    <ChevronRight className="w-5 h-5 text-japhub-gray-medium flex-shrink-0 group-hover:text-japhub-gray-dark transition-colors" />
+                    <ChevronRight className="w-5 h-5 text-japhub-gray-medium flex-shrink-0 group-hover:text-japhub-text transition-colors" />
                   </button>
                 ))}
               </div>

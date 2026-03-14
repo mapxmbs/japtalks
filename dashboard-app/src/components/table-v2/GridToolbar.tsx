@@ -23,6 +23,8 @@ import {
   ArrowLeft,
   Inbox,
   ChevronDown,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react'
 import type { TableRole, TableView, TableColumn } from '@japhub/shared'
 import { hasMinRole } from '@japhub/shared'
@@ -57,6 +59,10 @@ interface GridToolbarProps {
   requiresApproval?: boolean
   roleBadge?: { label: string; cls: string }
   onNavigateInbox?: () => void
+  /** Quando true, toolbar fica dentro do container escuro (estilo Inbox), sem wrapper próprio, com botão tela cheia */
+  embedded?: boolean
+  isFullscreen?: boolean
+  onToggleFullscreen?: () => void
 }
 
 const GridToolbarInner: React.FC<GridToolbarProps> = ({
@@ -89,6 +95,9 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
   requiresApproval,
   roleBadge,
   onNavigateInbox,
+  embedded = false,
+  isFullscreen = false,
+  onToggleFullscreen,
 }) => {
   const [showViews, setShowViews] = useState(false)
   const [showColumns, setShowColumns] = useState(false)
@@ -119,54 +128,70 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
   const hiddenCount = columns?.filter((c) => !c.visible && (!c.isSystem || c.id === '_submitter' || c.id === '_submittedAt' || c.id === '_status')).length || 0
   const hasBulk = selectionCount > 0 && isEditor
 
+  const Wrapper = embedded ? 'div' : 'div'
+  const wrapperClassName = embedded
+    ? 'flex-shrink-0 flex flex-col min-h-0'
+    : 'flex-shrink-0 mx-2 sm:mx-3 mt-2 sm:mt-3 rounded-t-2xl overflow-hidden shadow-xl border border-gray-300/50'
+
   return (
-    <div className="flex-shrink-0 bg-white">
+    <Wrapper className={wrapperClassName}>
       {/* ═══════════════════════════════════════════════════════════════
-          ROW 1 — Header: navegação, título, stats, compartilhar
+          ROW 1 — Header cinza escuro Japurá: logo, navegação, título, ações
           ═══════════════════════════════════════════════════════════════ */}
-      <div className="flex items-center h-[52px] px-5 border-b border-gray-200/80">
-        {/* Left cluster: back + title + stats */}
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center h-14 px-4 sm:px-5 bg-japhub-gray-dark border-b border-white/20">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+        {/* Logo marca Japurá + back + title (sempre visível completo) + stats */}
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+          {/* Ícone da marca Japurá */}
+          <div className="flex-shrink-0 w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-white/10">
+            <img
+              src="/icons/LOGO JAPHUB SVG.svg"
+              alt="JAPHub"
+              className="w-5 h-5 sm:w-6 sm:h-6 object-contain"
+            />
+          </div>
           {onNavigateBack && (
             <button
               onClick={onNavigateBack}
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-japhub-black hover:bg-japhub-gray-light transition-all flex-shrink-0"
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition-all flex-shrink-0"
               title="Voltar"
             >
-              <ArrowLeft className="w-[18px] h-[18px]" />
+              <ArrowLeft className="w-5 h-5" strokeWidth={2} />
             </button>
           )}
 
-          <div className="flex items-center gap-3 min-w-0">
-            {title && (
-              <h1 className="text-base font-bold text-japhub-black truncate max-w-[200px] sm:max-w-[320px] leading-tight">
-                {title}
-              </h1>
-            )}
+          {/* Título sempre visível completo (até 2 linhas) */}
+          {title && (
+            <h1 className="flex-1 min-w-0 text-base sm:text-lg font-bold text-white leading-tight tracking-tight break-words line-clamp-2">
+              {title}
+            </h1>
+          )}
+
+          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
 
             {stats && stats.total > 0 && (
-              <div className="hidden md:flex items-center gap-1 px-2.5 py-1 rounded-full bg-japhub-gray-light border border-gray-100">
-                <span className="text-[11px] font-semibold text-japhub-gray-medium tabular-nums">
+              <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/15 border border-white/20">
+                <span className="text-xs font-semibold text-white tabular-nums">
                   {stats.total} registro{stats.total !== 1 ? 's' : ''}
                 </span>
                 {requiresApproval && (stats.pending > 0 || stats.approved > 0 || stats.rejected > 0) && (
                   <>
-                    <span className="text-gray-300 mx-0.5">·</span>
+                    <span className="text-white/40 mx-0.5">·</span>
                     <div className="flex items-center gap-1.5">
                       {stats.pending > 0 && (
-                        <span className="flex items-center gap-0.5 text-[11px] font-semibold text-amber-600">
+                        <span className="flex items-center gap-0.5 text-[11px] font-semibold text-amber-300">
                           <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                           {stats.pending}
                         </span>
                       )}
                       {stats.approved > 0 && (
-                        <span className="flex items-center gap-0.5 text-[11px] font-semibold text-emerald-600">
+                        <span className="flex items-center gap-0.5 text-[11px] font-semibold text-emerald-300">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                           {stats.approved}
                         </span>
                       )}
                       {stats.rejected > 0 && (
-                        <span className="flex items-center gap-0.5 text-[11px] font-semibold text-red-500">
+                        <span className="flex items-center gap-0.5 text-[11px] font-semibold text-red-300">
                           <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
                           {stats.rejected}
                         </span>
@@ -180,44 +205,60 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
             {requiresApproval && stats && stats.pending > 0 && onNavigateInbox && (
               <button
                 onClick={onNavigateInbox}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200/80 rounded-lg hover:bg-amber-100 hover:border-amber-300 transition-all"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold text-amber-200 bg-amber-500/30 border border-amber-400/40 rounded-xl hover:bg-amber-500/50 transition-all"
               >
                 <Inbox className="w-3.5 h-3.5" />
                 Inbox
-                <span className="bg-amber-500 text-white text-[10px] min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
+                <span className="bg-amber-400 text-japhub-gray-dark text-[10px] min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1 font-bold">
                   {stats.pending}
                 </span>
               </button>
             )}
           </div>
         </div>
+        </div>
 
-        <div className="flex-1" />
+        <div className="flex-shrink-0 w-2" />
 
-        {/* Right cluster: role + refresh + share */}
-        <div className="flex items-center gap-2.5 flex-shrink-0">
+        {/* Right cluster: role + refresh + share + fullscreen (when embedded) */}
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {embedded && onToggleFullscreen && (
+            <button
+              type="button"
+              onClick={onToggleFullscreen}
+              className="p-2 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+              title={isFullscreen ? 'Sair da tela cheia' : 'Ampliar (tela cheia)'}
+              aria-label={isFullscreen ? 'Sair da tela cheia' : 'Ampliar tela'}
+            >
+              {isFullscreen ? (
+                <Minimize2 className="w-4 h-4" strokeWidth={2} />
+              ) : (
+                <Maximize2 className="w-4 h-4" strokeWidth={2} />
+              )}
+            </button>
+          )}
           {roleBadge && (
-            <span className={`hidden sm:inline-flex text-[10px] font-semibold px-2.5 py-1 rounded-full border ${roleBadge.cls}`}>
+            <span className="hidden sm:inline-flex text-xs font-semibold px-2.5 py-1 rounded-xl bg-white/15 text-white border border-white/25">
               {roleBadge.label}
             </span>
           )}
 
           {onRefresh && (
             <button
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-japhub-gray-dark hover:bg-japhub-gray-light transition-all"
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition-all"
               onClick={onRefresh}
               title="Atualizar"
             >
-              <RefreshCw className="w-4 h-4" />
+              <RefreshCw className="w-4 h-4" strokeWidth={2} />
             </button>
           )}
 
           {isAdmin && (
             <button
-              className="inline-flex items-center gap-2 px-4 h-9 text-[13px] rounded-lg bg-gray-900 text-white hover:bg-black transition-all font-semibold shadow-sm whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 sm:px-5 h-9 text-sm rounded-xl bg-white text-japhub-gray-dark hover:bg-gray-100 transition-all font-semibold whitespace-nowrap shadow-lg"
               onClick={onOpenShare}
             >
-              <Share2 className="w-4 h-4" />
+              <Share2 className="w-4 h-4" strokeWidth={2} />
               <span className="hidden sm:inline">Compartilhar</span>
             </button>
           )}
@@ -225,24 +266,33 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
       </div>
 
       {/* ═══════════════════════════════════════════════════════════════
-          ROW 2 — Toolbar: pesquisa, filtros, ferramentas, exportar
+          ROW 2 — Toolbar: pesquisa, filtros, ferramentas (fundo cinza escuro suave)
           ═══════════════════════════════════════════════════════════════ */}
-      <div className="flex items-center h-11 px-5 border-b border-gray-200/80 bg-japhub-gray-light/50">
+      <div className={`flex items-center h-12 px-4 sm:px-5 border-t ${embedded ? 'bg-japhub-gray-dark border-white/20' : 'bg-[#4a4b4c] border-white/10'}`}>
+        {/* Ícone marca Japurabilidade (segunda linha) */}
+        <div className="flex-shrink-0 mr-2 hidden sm:flex items-center justify-center w-7 h-7 rounded-lg overflow-hidden bg-white/5">
+          <img
+            src="/icons/CIRCULO JAPURABILIDADE.svg"
+            alt=""
+            className="w-4 h-4 object-contain invert brightness-200"
+            aria-hidden
+          />
+        </div>
         {/* --- Left group: Search + Filters --- */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           {/* Search */}
-          <div className="relative w-40 sm:w-52">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-japhub-gray-dark pointer-events-none" aria-hidden />
+          <div className="relative w-44 sm:w-56">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/50 pointer-events-none" aria-hidden />
             <input
               type="text"
               placeholder="Pesquisar"
-              className="w-full h-8 text-[13px] bg-white border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark transition-all placeholder:text-japhub-gray-medium shadow-sm input-with-icon-left input-with-icon-right"
+              className="w-full h-9 text-sm bg-white/15 border border-white/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-white/40 focus:border-white/50 transition-all placeholder:text-white/70 text-white input-with-icon-left input-with-icon-right"
               value={searchText}
               onChange={(e) => onSearchChange(e.target.value)}
             />
             {searchText && (
               <button
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center hover:bg-japhub-gray-light text-gray-400 transition-colors"
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center hover:bg-white/20 text-white/70 transition-colors"
                 onClick={() => onSearchChange('')}
               >
                 <X className="w-3 h-3" />
@@ -251,60 +301,60 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
           </div>
 
           {/* Separator */}
-          <div className="w-px h-5 bg-gray-200/80 hidden sm:block" />
+          <div className="w-px h-6 bg-white/20 hidden sm:block" />
 
           {/* Filter */}
           <button
-            className={`inline-flex items-center gap-1.5 px-3 h-8 text-[13px] font-medium rounded-lg border transition-all whitespace-nowrap shadow-sm ${
+            className={`inline-flex items-center gap-1.5 px-3.5 h-9 text-sm font-semibold rounded-xl border transition-all whitespace-nowrap ${
               filterCount > 0
-                ? 'bg-blue-50 border-gray-200 text-japhub-gray-dark hover:bg-blue-100'
-                : 'bg-white border-gray-200 text-japhub-gray-medium hover:bg-japhub-gray-light hover:border-gray-200'
+                ? 'bg-blue-500/40 border-blue-400/60 text-white hover:bg-blue-500/50'
+                : 'bg-white/15 border-white/30 text-white hover:bg-white/25'
             }`}
             onClick={onToggleFilters}
           >
-            <Filter className="w-3.5 h-3.5" />
+            <Filter className="w-4 h-4" strokeWidth={2} />
             <span>Filtrar</span>
             {filterCount > 0 && (
-              <span className="bg-japhub-gray-dark text-white text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
+              <span className="bg-white text-japhub-gray-dark text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
                 {filterCount}
               </span>
             )}
-            <ChevronDown className="w-3 h-3 opacity-40 -ml-0.5" />
+            <ChevronDown className="w-3 h-3 opacity-50 -ml-0.5" />
           </button>
 
           {/* Sort */}
           {sortCount > 0 && onClearSorts && (
             <button
-              className="inline-flex items-center gap-1.5 px-3 h-8 text-[13px] font-medium rounded-lg border bg-violet-50 border-violet-200 text-violet-700 hover:bg-violet-100 transition-all whitespace-nowrap shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3.5 h-9 text-sm font-semibold rounded-xl border bg-violet-500/30 border-violet-400/40 text-white hover:bg-violet-500/40 transition-all whitespace-nowrap"
               onClick={onClearSorts}
             >
-              <ArrowUpDown className="w-3.5 h-3.5" />
+              <ArrowUpDown className="w-4 h-4" strokeWidth={2} />
               <span>Ordenado</span>
               {sortCount > 1 && (
-                <span className="bg-violet-600 text-white text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
+                <span className="bg-white text-violet-700 text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
                   {sortCount}
                 </span>
               )}
-              <X className="w-3 h-3 opacity-50 -ml-0.5" />
+              <X className="w-3 h-3 opacity-70 -ml-0.5" />
             </button>
           )}
 
           {/* Views */}
           <div className="relative hidden sm:block" ref={viewsRef}>
             <button
-              className={`inline-flex items-center gap-1.5 px-3 h-8 text-[13px] font-medium rounded-lg border transition-all whitespace-nowrap shadow-sm ${
+              className={`inline-flex items-center gap-1.5 px-3.5 h-9 text-sm font-semibold rounded-xl border transition-all whitespace-nowrap ${
                 activeViewId
-                  ? 'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100'
-                  : 'bg-white border-gray-200 text-japhub-gray-medium hover:bg-japhub-gray-light hover:border-gray-200'
+                  ? 'bg-indigo-500/40 border-indigo-400/60 text-white hover:bg-indigo-500/50'
+                  : 'bg-white/15 border-white/30 text-white hover:bg-white/25'
               }`}
               onClick={() => setShowViews(!showViews)}
             >
-              <Layers className="w-3.5 h-3.5" />
+              <Layers className="w-4 h-4" strokeWidth={2} />
               <span className="hidden md:inline">Views</span>
-              <ChevronDown className="w-3 h-3 opacity-40 -ml-0.5" />
+              <ChevronDown className="w-3.5 h-3.5 opacity-60 -ml-0.5" />
             </button>
             {showViews && (
-              <div className="absolute top-full left-0 mt-2 w-56 bg-white border border-gray-200 rounded-xl shadow-xl shadow-black/8 z-[10000] overflow-hidden">
+              <div className="absolute top-full left-0 mt-2 w-56 bg-white border-2 border-gray-300 rounded-xl shadow-xl shadow-black/15 z-[10000] overflow-hidden">
                 <div className="p-1.5 max-h-48 overflow-y-auto">
                   {views.length === 0 ? (
                     <p className="text-xs text-gray-400 px-3 py-3 text-center">Nenhuma view salva</p>
@@ -341,15 +391,15 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
           {onRowHeightChange && (
             <div className="relative hidden md:block" ref={rowHeightRef}>
               <button
-                className="inline-flex items-center gap-1.5 px-2.5 h-8 text-[13px] font-medium rounded-lg border border-gray-200 bg-white text-japhub-gray-medium hover:bg-japhub-gray-light hover:border-gray-200 transition-all shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3.5 h-9 text-sm font-semibold rounded-xl border border-white/30 bg-white/15 text-white hover:bg-white/25 transition-all"
                 onClick={() => setShowRowHeight(!showRowHeight)}
                 title="Altura das linhas"
               >
-                <AlignJustify className="w-3.5 h-3.5" />
-                <ChevronDown className="w-3 h-3 opacity-40" />
+                <AlignJustify className="w-4 h-4" strokeWidth={2} />
+                <ChevronDown className="w-3.5 h-3.5 opacity-60" />
               </button>
               {showRowHeight && (
-                <div className="absolute top-full left-0 mt-2 w-44 bg-white border border-gray-200 rounded-xl shadow-xl shadow-black/8 z-[10000] p-1.5">
+                <div className="absolute top-full left-0 mt-2 w-44 bg-white border-2 border-gray-300 rounded-xl shadow-xl shadow-black/15 z-[10000] p-1.5">
                   {ROW_HEIGHT_PRESETS.map((p) => (
                     <button
                       key={p.value}
@@ -375,11 +425,11 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
 
         {/* --- Right group: Bulk or Tools --- */}
         {hasBulk ? (
-          <div className="flex items-center gap-1.5 bg-white rounded-lg px-3 py-1 border border-gray-200 shadow-sm">
-            <span className="text-[12px] text-japhub-gray-dark font-semibold tabular-nums">
+          <div className="flex items-center gap-1.5 bg-white/15 rounded-xl px-4 py-2 border border-white/25">
+            <span className="text-sm text-white font-semibold tabular-nums">
               {selectionCount} selecionado{selectionCount !== 1 ? 's' : ''}
             </span>
-            <div className="w-px h-4 bg-gray-200 mx-1" />
+            <div className="w-px h-5 bg-white/30 mx-1" />
             {onBulkApprove && (
               <button
                 className="p-1.5 rounded-md hover:bg-emerald-50 text-emerald-600 transition-colors"
@@ -414,26 +464,26 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
             {columns && onToggleColumnVisibility && (
               <div className="relative" ref={columnsRef}>
                 <button
-                  className={`inline-flex items-center gap-1.5 px-3 h-8 text-[13px] font-medium rounded-lg border transition-all whitespace-nowrap shadow-sm ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 h-9 text-sm font-semibold rounded-xl border transition-all whitespace-nowrap ${
                     hiddenCount > 0
-                      ? 'bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100'
-                      : 'bg-white border-gray-200 text-japhub-gray-medium hover:bg-japhub-gray-light hover:border-gray-200'
+                      ? 'bg-amber-500/30 border-amber-400/50 text-amber-200 hover:bg-amber-500/40'
+                      : 'bg-white/10 border-white/20 text-white hover:bg-white/20'
                   }`}
                   onClick={() => setShowColumns(!showColumns)}
                 >
-                  <Eye className="w-3.5 h-3.5" />
+                  <Eye className="w-4 h-4" strokeWidth={2} />
                   <span>Colunas</span>
                   {hiddenCount > 0 && (
-                    <span className="bg-amber-500 text-white text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
+                    <span className="bg-white text-amber-700 text-xs font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
                       {hiddenCount}
                     </span>
                   )}
-                  <ChevronDown className="w-3 h-3 opacity-40 -ml-0.5" />
+                  <ChevronDown className="w-3.5 h-3.5 opacity-60 -ml-0.5" />
                 </button>
                 {showColumns && (
-                  <div className="absolute top-full right-0 mt-2 w-64 bg-white border border-gray-200 rounded-xl shadow-xl shadow-black/8 z-[10000] overflow-hidden">
-                    <div className="px-3 py-2.5 border-b border-gray-100">
-                      <p className="text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider">Visibilidade de colunas</p>
+                  <div className="absolute top-full right-0 mt-2 w-64 bg-white border-2 border-gray-300 rounded-xl shadow-xl shadow-black/15 z-[10000] overflow-hidden">
+                    <div className="px-3 py-2.5 border-b border-gray-200">
+                      <p className="text-xs font-semibold text-japhub-gray-dark uppercase tracking-wider">Visibilidade de colunas</p>
                     </div>
                     <div className="max-h-64 overflow-y-auto p-1.5">
                       {columns.filter((c) => !c.isSystem || c.id === '_submitter' || c.id === '_submittedAt' || c.id === '_status').map((col) => (
@@ -468,31 +518,31 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
             {/* Add column */}
             {isAdmin && onAddColumn && (
               <button
-                className="inline-flex items-center gap-1.5 px-3 h-8 text-[13px] font-medium rounded-lg border border-dashed border-gray-200 text-japhub-gray-medium bg-white hover:bg-japhub-gray-light hover:border-gray-400 hover:text-japhub-gray-dark transition-all whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 h-9 text-sm font-semibold rounded-xl border border-dashed border-white/40 text-white hover:bg-white/20 transition-all whitespace-nowrap"
                 onClick={onAddColumn}
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-4 h-4" strokeWidth={2} />
                 <span className="hidden sm:inline">Coluna</span>
               </button>
             )}
 
             {/* Separator */}
-            <div className="w-px h-5 bg-gray-200/80 hidden sm:block" />
+            <div className="w-px h-6 bg-white/20 hidden sm:block" />
 
             {/* Export CSV */}
             {onExportCSV && (
               <button
-                className="inline-flex items-center gap-2 px-4 h-8 text-[13px] rounded-lg bg-japhub-gray-dark text-white hover:bg-black active:bg-blue-800 transition-all font-semibold whitespace-nowrap shadow-sm shadow-blue-200 hover:shadow-md hover:shadow-blue-200"
+                className="inline-flex items-center gap-2 px-4 sm:px-5 h-9 text-sm rounded-xl bg-white text-japhub-gray-dark hover:bg-gray-100 transition-all font-semibold whitespace-nowrap shadow-lg"
                 onClick={onExportCSV}
               >
-                <Download className="w-4 h-4" />
+                <Download className="w-4 h-4" strokeWidth={2} />
                 <span>Baixar Tudo</span>
               </button>
             )}
           </div>
         )}
       </div>
-    </div>
+    </Wrapper>
   )
 }
 

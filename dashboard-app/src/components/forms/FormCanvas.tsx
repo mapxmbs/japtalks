@@ -223,82 +223,71 @@ export const FormCanvas: React.FC<FormCanvasProps> = ({
   return (
     <div className="h-full">
       <div className="max-w-2xl mx-auto flex flex-col w-full">
-        {/* Card Informações do Formulário */}
-        <div className="rounded-xl border-2 border-gray-300 bg-white shadow-md overflow-hidden mb-8">
-          <div className="p-6 relative z-10">
+        {/* Card Informações do Formulário (estilo Inbox: fundo claro, sombra) */}
+        <div className="rounded-xl border border-gray-200 bg-white overflow-hidden mb-8 shadow-md">
+          <div className="p-5 relative z-10">
             <div className="flex items-center gap-2.5 mb-4">
-              <div className="w-9 h-9 rounded-xl bg-japhub-gray-light border border-gray-300 flex items-center justify-center">
-                <FileText className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
+              <div className="w-9 h-9 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center">
+                <FileText className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
               </div>
               <span className="text-xs font-bold text-japhub-gray-dark uppercase tracking-widest">
                 Informações do Formulário
               </span>
             </div>
-            
             <input
               type="text"
               value={formTitle}
               onChange={(e) => onUpdateTitle?.(e.target.value)}
               placeholder="Título do formulário"
-              className="w-full text-xl font-bold text-japhub-black bg-transparent border-0 border-b-2 border-gray-300 pb-2 focus:border-japhub-gray-dark focus:outline-none focus:ring-0 placeholder:text-japhub-gray-medium transition-colors"
+              className="w-full text-lg font-bold text-japhub-text bg-transparent border-0 border-b border-gray-200 pb-2 focus:border-japhub-gray-dark focus:outline-none focus:ring-0 placeholder:text-japhub-gray-medium transition-colors"
             />
-            
             <textarea
               value={formDescription}
               onChange={(e) => onUpdateDescription?.(e.target.value)}
               placeholder="Adicione uma descrição (opcional)"
               rows={2}
-              className="w-full text-sm text-japhub-gray-dark bg-transparent border-0 border-b border-gray-300 py-2.5 mt-3 focus:border-japhub-gray-dark focus:outline-none focus:ring-0 resize-none placeholder:text-japhub-gray-medium transition-colors"
+              className="w-full text-sm text-japhub-text bg-transparent border-0 border-b border-gray-200 py-2.5 mt-3 focus:border-japhub-gray-dark focus:outline-none focus:ring-0 resize-none placeholder:text-japhub-gray-medium transition-colors"
             />
           </div>
-          
-          <div className="px-6 py-3 bg-japhub-gray-light border-t-2 border-gray-300">
-            <span className="text-xs font-semibold text-japhub-gray-dark">
+          <div className="px-5 py-2.5 border-t border-gray-100 bg-gray-50/80">
+            <span className="text-xs font-semibold text-japhub-gray-medium">
               {fields.length} campo{fields.length !== 1 ? 's' : ''} adicionado{fields.length !== 1 ? 's' : ''}
             </span>
           </div>
         </div>
 
-        {/* Fields Drop Zone */}
-        <div 
+        {/* Área de drop (estilo Inbox: fundo claro, borda tracejada, sombra) */}
+        <div
           ref={setNodeRef}
           id="form-canvas"
-          className={`relative flex-1 flex flex-col min-h-[400px] transition-all duration-200 rounded-xl ${
+          className={`relative flex-1 flex flex-col min-h-[380px] transition-all duration-200 rounded-xl ${
             isDraggingFromPalette
               ? isOverFormCanvas
-                ? 'bg-japhub-gray-light/80 ring-2 ring-japhub-gray-dark ring-offset-2'
-                : 'bg-japhub-gray-light/40 ring-2 ring-japhub-gray-medium ring-offset-2'
+                ? 'ring-2 ring-japhub-gray-dark/40 ring-offset-2 ring-offset-white'
+                : 'ring-2 ring-gray-300 ring-offset-2 ring-offset-white'
               : ''
           }`}
         >
           {fields.length === 0 ? (
-            <div className={`flex-1 flex flex-col items-center justify-center text-center min-h-[340px] border-2 border-dashed rounded-2xl p-12 transition-all duration-200 ${
-              isDraggingFromPalette 
-                ? isOver
-                  ? 'border-japhub-gray-dark bg-japhub-gray-light' 
-                  : 'border-gray-400 bg-japhub-gray-light'
-                : 'border-gray-300 bg-white'
+            <div className={`flex-1 flex flex-col items-center justify-center text-center min-h-[320px] border-2 border-dashed rounded-xl p-10 transition-all duration-200 bg-gray-50/80 border-gray-200 shadow-inner ${
+              isDraggingFromPalette && isOver
+                ? 'border-japhub-gray-dark bg-gray-100'
+                : ''
             }`}>
               {isDraggingFromPalette ? (
                 <>
-                  <div className="w-20 h-20 rounded-2xl bg-japhub-gray-dark flex items-center justify-center mb-5 shadow-lg animate-bounce">
-                    <Plus className="h-10 w-10 text-white" strokeWidth={2.5} />
+                  <div className="w-16 h-16 rounded-xl bg-white border border-gray-200 flex items-center justify-center mb-4 animate-bounce shadow-md">
+                    <Plus className="h-8 w-8 text-japhub-gray-dark" strokeWidth={2.5} />
                   </div>
-                  <h3 className="text-xl font-bold text-japhub-black mb-1.5">
-                    Solte aqui para adicionar
-                  </h3>
-                  <p className="text-sm text-japhub-gray-medium max-w-sm">
-                    O campo será adicionado ao formulário
-                  </p>
+                  <h3 className="text-lg font-bold text-japhub-text mb-1.5">Solte aqui para adicionar</h3>
+                  <p className="text-sm text-japhub-gray-medium max-w-sm">O campo será adicionado ao formulário</p>
                 </>
               ) : (
                 <>
-                  <div className="w-20 h-20 rounded-2xl bg-japhub-gray-light flex items-center justify-center mb-5 border-2 border-gray-200">
-                    <Plus className="h-10 w-10 text-japhub-gray-medium" strokeWidth={2} />
+                  <div className="w-16 h-16 rounded-xl bg-white border border-gray-200 flex items-center justify-center mb-4 shadow-sm">
+                    <Plus className="h-8 w-8 text-japhub-gray-medium" strokeWidth={2} />
                   </div>
-                  <h3 className="text-xl font-bold text-japhub-black mb-1.5">
-                    Nenhum campo adicionado
-                  </h3>
+                  <h3 className="text-lg font-bold text-japhub-text mb-1.5">Nenhum campo adicionado</h3>
                   <p className="text-sm text-japhub-gray-medium max-w-sm leading-relaxed">
                     Arraste campos da paleta à esquerda ou clique neles para adicionar ao formulário
                   </p>
@@ -340,14 +329,13 @@ export const FormCanvas: React.FC<FormCanvasProps> = ({
           )}
         </div>
 
-        {/* Form Footer preview */}
         {fields.length > 0 && (
-          <div className="rounded-xl border-2 border-gray-300 bg-white shadow-sm mt-6 p-4">
+          <div className="rounded-xl border border-gray-200 bg-white mt-6 p-4 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-japhub-gray-dark">
+              <span className="text-xs font-medium text-japhub-gray-medium">
                 {fields.filter(f => f.required).length} obrigatório{fields.filter(f => f.required).length !== 1 ? 's' : ''} de {fields.length}
               </span>
-              <span className="btn btn-primary btn-sm opacity-70 cursor-default pointer-events-none">
+              <span className="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-200 text-japhub-text text-sm font-semibold cursor-default pointer-events-none">
                 Enviar Formulário
               </span>
             </div>

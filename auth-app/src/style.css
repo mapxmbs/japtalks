@@ -111,12 +111,15 @@ body, #root {
 .high-contrast [class*="sidebar"],
 .high-contrast aside,
 .high-contrast nav.bg-japhub-gray-dark,
-.high-contrast .bg-japhub-gray-dark {
+.high-contrast nav.bg-japhub-sidebar,
+.high-contrast .bg-japhub-gray-dark,
+.high-contrast .bg-japhub-sidebar {
   background-color: #000000 !important;
   border-color: #333333 !important;
 }
 .high-contrast aside *,
 .high-contrast .bg-japhub-gray-dark *,
+.high-contrast .bg-japhub-sidebar *,
 .high-contrast [class*="sidebar"] * {
   color: #ffffff !important;
 }
@@ -136,7 +139,8 @@ body, #root {
 }
 .high-contrast .btn-primary,
 .high-contrast .btn-primary:hover,
-.high-contrast .bg-japhub-gray-dark.btn {
+.high-contrast .bg-japhub-gray-dark.btn,
+.high-contrast .bg-japhub-sidebar.btn {
   background-color: #000000 !important;
   color: #ffffff !important;
   border: 2px solid #000000 !important;

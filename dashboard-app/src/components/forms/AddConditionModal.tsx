@@ -221,10 +221,10 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 flex-shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="p-2 bg-blue-50 rounded-lg">
-              <GitBranch className="h-4 w-4 text-japhub-gray-dark" />
+              <GitBranch className="h-4 w-4 text-japhub-text" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-japhub-black">
+              <h2 className="text-base font-semibold text-japhub-text">
                 {editingCondition ? 'Editar Condição' : 'Nova Condição'}
               </h2>
               <p className="text-xs text-japhub-gray-medium">Configure regras e ações condicionais</p>
@@ -242,7 +242,7 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
             <div className="flex items-center justify-between px-4 py-3 bg-blue-50">
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 bg-japhub-gray-dark text-white text-[10px] font-bold rounded uppercase tracking-wider">Se</span>
-                <span className="text-xs text-japhub-gray-dark font-medium">Condições</span>
+                <span className="text-xs text-japhub-text font-medium">Condições</span>
               </div>
               <button onClick={handleAddRule}
                 className="flex items-center gap-1 px-2.5 py-1 bg-japhub-gray-dark text-white rounded-md text-xs font-medium hover:bg-black transition-colors">
@@ -263,7 +263,7 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
                     <div key={rule.id} className="bg-japhub-gray-light rounded-lg p-3">
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 bg-blue-100 text-japhub-gray-dark rounded flex items-center justify-center text-[10px] font-bold">
+                          <span className="w-5 h-5 bg-blue-100 text-japhub-text rounded flex items-center justify-center text-[10px] font-bold">
                             {index + 1}
                           </span>
                           {index > 0 && (
@@ -309,13 +309,13 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
                       <div className="flex bg-japhub-gray-light rounded-md p-0.5">
                         <button onClick={() => setLogic('AND')}
                           className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
-                            logic === 'AND' ? 'bg-white text-japhub-black shadow-sm' : 'text-japhub-gray-medium'
+                            logic === 'AND' ? 'bg-white text-japhub-text shadow-sm' : 'text-japhub-gray-medium'
                           }`}>
                           E (AND)
                         </button>
                         <button onClick={() => setLogic('OR')}
                           className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
-                            logic === 'OR' ? 'bg-white text-japhub-black shadow-sm' : 'text-japhub-gray-medium'
+                            logic === 'OR' ? 'bg-white text-japhub-text shadow-sm' : 'text-japhub-gray-medium'
                           }`}>
                           OU (OR)
                         </button>
@@ -397,15 +397,15 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
                 <GitBranch className="h-3 w-3" />
                 Preview
               </h4>
-              <div className="text-sm text-japhub-gray-dark">
-                <span className="font-semibold text-japhub-gray-dark">Se </span>
+              <div className="text-sm text-japhub-text">
+                <span className="font-semibold text-japhub-text">Se </span>
                 {rules.map((rule, i) => (
                   <span key={rule.id}>
                     {i > 0 && <span className="font-bold text-japhub-gray-medium"> {logic} </span>}
                     <span className="font-medium">{getFieldLabel(rule.field)}</span>{' '}
                     <span className="text-japhub-gray-medium">{getOperatorLabel(rule.operator)}</span>
                     {rule.value && rule.operator !== 'is_empty' && rule.operator !== 'is_not_empty' && (
-                      <span className="text-japhub-gray-dark"> "{rule.value}"</span>
+                      <span className="text-japhub-text"> "{rule.value}"</span>
                     )}
                   </span>
                 ))}
@@ -417,7 +417,7 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
                     <span className="font-medium">{actionTypes.find(t => t.value === action.type)?.label}</span>{' '}
                     <span className="text-emerald-600 font-medium">{getFieldLabel(action.targetField)}</span>
                     {action.type === 'set_value' && action.value && (
-                      <span className="text-japhub-gray-dark"> = "{action.value}"</span>
+                      <span className="text-japhub-text"> = "{action.value}"</span>
                     )}
                   </span>
                 ))}
@@ -437,7 +437,7 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
           </div>
           <div className="flex items-center gap-2">
             <button onClick={handleClose}
-              className="px-3 py-1.5 text-sm text-japhub-gray-dark bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors">
+              className="px-3 py-1.5 text-sm text-japhub-text bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors">
               Cancelar
             </button>
             <button onClick={handleSave} disabled={!isValid}

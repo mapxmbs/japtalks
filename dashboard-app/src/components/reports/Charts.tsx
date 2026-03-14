@@ -63,7 +63,7 @@ export const Charts: React.FC<ChartsProps> = ({ submissions }) => {
     if (active && payload && payload.length) {
       return (
         <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
-          <p className="font-medium text-japhub-black">{label}</p>
+          <p className="font-medium text-japhub-text">{label}</p>
           {payload.map((entry: any, index: number) => (
             <p key={index} className="text-sm" style={{ color: entry.color }}>
               {entry.name}: {entry.value}
@@ -94,7 +94,7 @@ export const Charts: React.FC<ChartsProps> = ({ submissions }) => {
     <div className="space-y-6">
       {/* Controles */}
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-medium text-japhub-black">
+        <h2 className="text-lg font-medium text-japhub-text">
           Análises e Gráficos
         </h2>
         <div className="flex items-center space-x-2">
@@ -123,7 +123,7 @@ export const Charts: React.FC<ChartsProps> = ({ submissions }) => {
         {/* Gráfico de Status */}
         {activeChart === 'status' && (
           <div className="card p-6">
-            <h3 className="text-lg font-medium text-japhub-black mb-4">
+            <h3 className="text-lg font-medium text-japhub-text mb-4">
               Submissões por Status
             </h3>
             <ResponsiveContainer width="100%" height={300}>
@@ -151,7 +151,7 @@ export const Charts: React.FC<ChartsProps> = ({ submissions }) => {
         {/* Gráfico de Setores */}
         {activeChart === 'department' && (
           <div className="card p-6">
-            <h3 className="text-lg font-medium text-japhub-black mb-4">
+            <h3 className="text-lg font-medium text-japhub-text mb-4">
               Submissões por Setor
             </h3>
             <ResponsiveContainer width="100%" height={300}>
@@ -169,7 +169,7 @@ export const Charts: React.FC<ChartsProps> = ({ submissions }) => {
         {/* Timeline */}
         {activeChart === 'timeline' && (
           <div className="card p-6 col-span-1 lg:col-span-2">
-            <h3 className="text-lg font-medium text-japhub-black mb-4">
+            <h3 className="text-lg font-medium text-japhub-text mb-4">
               Submissões ao Longo do Tempo
             </h3>
             <ResponsiveContainer width="100%" height={300}>
@@ -192,13 +192,13 @@ export const Charts: React.FC<ChartsProps> = ({ submissions }) => {
 
         {/* Resumo Estatístico */}
         <div className="card p-6">
-          <h3 className="text-lg font-medium text-japhub-black mb-4">
+          <h3 className="text-lg font-medium text-japhub-text mb-4">
             Resumo Estatístico
           </h3>
           <div className="space-y-4">
             <div className="flex justify-between items-center">
               <span className="text-sm text-japhub-gray-medium">Total de Submissões</span>
-              <span className="text-lg font-semibold text-japhub-black">
+              <span className="text-lg font-semibold text-japhub-text">
                 {submissions.length}
               </span>
             </div>

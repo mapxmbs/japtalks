@@ -46,7 +46,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
     } catch {}
   }, [collapsed])
 
-  // Atualiza variável CSS para o layout ajustar a margem do conteúdo (sidebar fixa)
+  // Variável CSS para referência (ex.: collapse); no desktop a sidebar está no fluxo (lg:relative), então o layout não depende dela
   useEffect(() => {
     const width = collapsed ? '4.5rem' : '18rem'
     document.documentElement.style.setProperty('--sidebar-width', width)
@@ -75,24 +75,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
       <div className="lg:hidden fixed top-4 left-4 z-50">
         <button
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="p-3 rounded-xl bg-white border border-gray-200 shadow-sm hover:bg-japhub-gray-light transition-colors"
+          className="p-3 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card hover:bg-japhub-gray-light transition-colors"
           aria-label="Abrir menu"
         >
-          <Menu className="w-5 h-5 text-japhub-gray-dark" />
+          <Menu className="w-5 h-5 text-japhub-text" />
         </button>
       </div>
 
-      {/* Sidebar fixa do topo ao fim da tela, com textura no fundo */}
+      {/* Sidebar: no mobile fixa e deslizante; no desktop no fluxo (como Sistema Admin) para o header alinhar */}
       <aside
         className={`
-          fixed top-0 left-0 bottom-0 z-40 flex flex-col w-full max-w-[18rem] transform transition-[transform,width] duration-200 ease-out
+          flex flex-col flex-shrink-0 h-full w-full max-w-[18rem] transform transition-[transform,width] duration-200 ease-out
+          fixed inset-y-0 left-0 z-40
           ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
-          lg:translate-x-0
+          lg:relative lg:translate-x-0 lg:z-0
           ${collapsed ? 'lg:w-[4.5rem]' : 'lg:w-72'}
         `}
-        style={{ height: '100vh' }}
       >
-        <div className="relative flex flex-col h-full min-h-0 w-full bg-japhub-gray-dark border-r border-white/5 flex-shrink-0 shadow-xl overflow-hidden">
+        <div className="relative flex flex-col h-full min-h-0 w-full bg-japhub-sidebar flex-shrink-0 shadow-xl overflow-hidden" style={{ borderRight: '1px solid rgba(255,255,255,0.12)' }}>
           {/* Textura de fundo — padrão JAPHub (igual sistema_admin e submission-app) */}
           <div
             className="absolute inset-0 pointer-events-none z-0"
@@ -101,12 +101,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
               backgroundImage: `url(${icons.circuloJapurabilidade})`,
               backgroundRepeat: 'repeat',
               backgroundSize: '420px',
-              opacity: 0.12,
+              opacity: 0.16,
             }}
           />
           <div className="relative z-10 flex flex-col h-full min-h-0">
-            {/* Logo / Título */}
-            <div className={`flex-shrink-0 border-b border-white/10 ${collapsed ? 'px-3 py-4' : 'p-5'}`}>
+            {/* Logo / Título — mesma altura do header da coluna principal (linha divisória alinhada) */}
+            <div className={`flex-shrink-0 border-b border-white/10 flex flex-col justify-center ${collapsed ? 'px-3 py-4' : 'p-5'}`} style={{ height: 'var(--header-height, 120px)' }}>
               <div className={`flex items-center gap-3 ${collapsed ? 'justify-center' : ''}`}>
                 <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5">
                   <img
@@ -207,7 +207,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
       {/* Mobile overlay - cinza escuro conforme IDV */}
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 z-30 bg-japhub-gray-dark/60 lg:hidden"
+          className="fixed inset-0 z-30 bg-japhub-sidebar/60 lg:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
           aria-hidden="true"
         />

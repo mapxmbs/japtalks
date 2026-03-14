@@ -75,10 +75,10 @@ const MobileTableRowComponent = ({
         
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            <span className="font-mono text-sm font-semibold text-japhub-black">#{shortId}</span>
+            <span className="font-mono text-sm font-semibold text-japhub-text">#{shortId}</span>
             <TableStatusBadge status={getDisplayStatus(request)} />
           </div>
-          <div className="text-lg font-semibold text-japhub-black">
+          <div className="text-lg font-semibold text-japhub-text">
             {formatCurrencyBRL(request.amount ?? request.grossAmount)}
           </div>
         </div>
@@ -130,7 +130,7 @@ const MobileTableRowComponent = ({
                       onRowClick(request);
                       setShowActionsMenu(false);
                     }}
-                    className="w-full flex items-center gap-2 px-4 py-3 text-sm text-japhub-black hover:bg-japhub-gray-light transition-colors first:rounded-t-lg touch-manipulation focus:outline-none focus:bg-japhub-gray-light"
+                    className="w-full flex items-center gap-2 px-4 py-3 text-sm text-japhub-text hover:bg-japhub-gray-light transition-colors first:rounded-t-lg touch-manipulation focus:outline-none focus:bg-japhub-gray-light"
                     role="menuitem"
                   >
                     <Eye className="h-4 w-4" />
@@ -142,7 +142,7 @@ const MobileTableRowComponent = ({
                       onEdit(request);
                       setShowActionsMenu(false);
                     }}
-                    className="w-full flex items-center gap-2 px-4 py-3 text-sm text-japhub-black hover:bg-japhub-gray-light transition-colors touch-manipulation focus:outline-none focus:bg-japhub-gray-light"
+                    className="w-full flex items-center gap-2 px-4 py-3 text-sm text-japhub-text hover:bg-japhub-gray-light transition-colors touch-manipulation focus:outline-none focus:bg-japhub-gray-light"
                     role="menuitem"
                   >
                     <Edit className="h-4 w-4" />
@@ -187,30 +187,30 @@ const MobileTableRowComponent = ({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <div className="text-xs text-japhub-gray-medium mb-1">Solicitante</div>
-              <div className="text-sm font-medium text-japhub-black">
+              <div className="text-sm font-medium text-japhub-text">
                 {request.requester?.name || 'N/A'}
               </div>
             </div>
             <div>
               <div className="text-xs text-japhub-gray-medium mb-1">Data</div>
-              <div className="text-sm text-japhub-black">{formatDate(request.createdAt)}</div>
+              <div className="text-sm text-japhub-text">{formatDate(request.createdAt)}</div>
             </div>
             <div>
               <div className="text-xs text-japhub-gray-medium mb-1">{getDueDateLabel(request.paymentMethod || null)}</div>
-              <div className="text-sm text-japhub-black">
+              <div className="text-sm text-japhub-text">
                 {new Date(request.dueDate).toLocaleDateString('pt-BR')}
               </div>
             </div>
             {request.supplierName && (
               <div>
                 <div className="text-xs text-japhub-gray-medium mb-1">Fornecedor</div>
-                <div className="text-sm text-japhub-black truncate">{request.supplierName}</div>
+                <div className="text-sm text-japhub-text truncate">{request.supplierName}</div>
               </div>
             )}
             {request.costCenter && (
               <div>
                 <div className="text-xs text-japhub-gray-medium mb-1">Centro de Custo</div>
-                <div className="text-sm text-japhub-black truncate">{request.costCenter}</div>
+                <div className="text-sm text-japhub-text truncate">{request.costCenter}</div>
               </div>
             )}
           </div>

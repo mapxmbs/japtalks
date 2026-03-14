@@ -233,7 +233,7 @@ export const Departments: React.FC = () => {
     return (
       <div className="min-h-full bg-japhub-gray-light flex flex-col items-center justify-center py-24">
         <LoadingSpinner size="lg" color="gray" />
-        <p className="text-sm font-medium text-japhub-gray-dark mt-3">Carregando departamentos...</p>
+        <p className="text-sm font-medium text-japhub-text mt-3">Carregando departamentos...</p>
       </div>
     );
   }
@@ -249,7 +249,7 @@ export const Departments: React.FC = () => {
                 <img src={icons.aro1} alt="" className="w-6 h-6 object-contain" aria-hidden />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-japhub-black">Departamentos</h1>
+                <h1 className="text-xl font-bold text-japhub-text">Departamentos</h1>
                 <p className="text-sm text-japhub-gray-medium mt-0.5">
                   Gerencie os departamentos e setores da organização
                 </p>
@@ -260,7 +260,7 @@ export const Departments: React.FC = () => {
                 type="button"
                 onClick={handleRefresh}
                 disabled={isRefreshing}
-                className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-japhub-gray-dark shadow-sm transition-colors hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-japhub-text shadow-sm transition-colors hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
               >
                 {isRefreshing ? (
                   <LoadingSpinner size="sm" color="gray" />
@@ -283,24 +283,24 @@ export const Departments: React.FC = () => {
 
         {/* Cards de resumo — clicáveis como filtros (Total, Ativos, Inativos) + Centros de Custo */}
         <section className="mb-3">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium mb-2">Resumo</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-japhub-gray-dark mb-2">Resumo</h2>
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
             <button
               type="button"
               onClick={() => setCardFilter('total')}
               className={`rounded-xl border p-4 shadow-sm transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 ${
                 cardFilter === 'total'
-                  ? 'border-japhub-gray-dark bg-japhub-gray-light/70 ring-1 ring-japhub-gray-dark/30'
+                  ? 'border-japhub-gray-dark bg-japhub-gray-dark ring-1 ring-japhub-gray-dark/30'
                   : 'border-gray-200 bg-white hover:shadow-md hover:border-japhub-gray-dark/30'
               }`}
             >
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
-                  <Building2 className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
+                <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${cardFilter === 'total' ? 'bg-white/20' : 'bg-japhub-gray-dark'}`}>
+                  <Building2 className="h-4 w-4 text-white" strokeWidth={2} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Total</p>
-                  <p className="text-xl font-bold text-japhub-black tabular-nums">{departments.length}</p>
+                  <p className={`text-xs font-semibold uppercase tracking-wide truncate ${cardFilter === 'total' ? 'text-white/90' : 'text-japhub-gray-medium'}`}>Total</p>
+                  <p className={`text-xl font-bold tabular-nums ${cardFilter === 'total' ? 'text-white' : 'text-japhub-text'}`}>{departments.length}</p>
                 </div>
               </div>
             </button>
@@ -319,7 +319,7 @@ export const Departments: React.FC = () => {
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Ativos</p>
-                  <p className="text-xl font-bold text-japhub-black tabular-nums">{activeCount}</p>
+                  <p className="text-xl font-bold text-japhub-text tabular-nums">{activeCount}</p>
                 </div>
               </div>
             </button>
@@ -338,29 +338,29 @@ export const Departments: React.FC = () => {
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Inativos</p>
-                  <p className="text-xl font-bold text-japhub-black tabular-nums">{inactiveCount}</p>
+                  <p className="text-xl font-bold text-japhub-text tabular-nums">{inactiveCount}</p>
                 </div>
               </div>
             </button>
             <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
-                  <DollarSign className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
+                <div className="w-9 h-9 rounded-lg bg-japhub-gray-dark flex items-center justify-center flex-shrink-0">
+                  <DollarSign className="h-4 w-4 text-white" strokeWidth={2} />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Centros de Custo</p>
-                  <p className="text-xl font-bold text-japhub-black tabular-nums">{totalCentros}</p>
+                  <p className="text-xl font-bold text-japhub-text tabular-nums">{totalCentros}</p>
                 </div>
               </div>
             </div>
             <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-lg bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
-                  <Users className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
+                  <Users className="h-4 w-4 text-japhub-text" strokeWidth={2} />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Usuários</p>
-                  <p className="text-xl font-bold text-japhub-black tabular-nums">{totalUsers}</p>
+                  <p className="text-xl font-bold text-japhub-text tabular-nums">{totalUsers}</p>
                 </div>
               </div>
             </div>
@@ -380,14 +380,14 @@ export const Departments: React.FC = () => {
                   placeholder="Buscar por nome, descrição ou gestor..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="input-with-icon-left w-full rounded-xl border border-gray-200 bg-white py-2 pr-3 text-sm text-japhub-black placeholder:text-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
+                  className="input-with-icon-left w-full rounded-xl border border-gray-200 bg-white py-2 pr-3 text-sm text-japhub-text placeholder:text-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
                 />
               </div>
               <div className="flex flex-wrap gap-2 lg:flex-shrink-0">
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
+                  className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
                 >
                   <option value="all">Todos os status</option>
                   <option value="active">Ativos</option>
@@ -401,10 +401,10 @@ export const Departments: React.FC = () => {
         {/* Lista de Departamentos */}
         {filteredDepartments.length === 0 ? (
           <section className="rounded-xl border border-gray-200 bg-white shadow-sm p-12 text-center">
-            <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center mx-auto mb-4">
-              <Building2 className="h-6 w-6 text-japhub-gray-dark" strokeWidth={2} />
+            <div className="w-12 h-12 rounded-xl bg-japhub-gray-dark flex items-center justify-center mx-auto mb-4">
+              <Building2 className="h-6 w-6 text-white" strokeWidth={2} />
             </div>
-            <h3 className="text-base font-semibold text-japhub-black mb-2">
+            <h3 className="text-base font-semibold text-japhub-text mb-2">
               {searchTerm || statusFilter !== 'all' || cardFilter !== 'total'
                 ? 'Nenhum departamento encontrado'
                 : 'Nenhum departamento cadastrado'}
@@ -429,27 +429,27 @@ export const Departments: React.FC = () => {
           <section className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden min-w-0">
             <div className="overflow-hidden min-w-0 w-full">
               <table className="w-full table-fixed divide-y divide-gray-200">
-                <thead className="bg-japhub-gray-light">
+                <thead className="bg-japhub-gray-dark border-b-2 border-japhub-gray-dark">
                 <tr>
-                  <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">
+                  <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">
                     Departamento
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">
+                  <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">
                     Gestor
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">
+                  <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">
                     Centros de Custo
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">
+                  <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">
                     Centro (ano {currentYear})
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">
+                  <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">
                     Usuários
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">
+                  <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">
                     Status
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">
+                  <th scope="col" className="px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-widest text-white">
                     Ações
                   </th>
                 </tr>
@@ -459,7 +459,7 @@ export const Departments: React.FC = () => {
                   <tr key={department.id} className="hover:bg-gray-50">
                     <td className="px-3 py-2.5">
                       <div className="min-w-0">
-                        <div className="text-sm font-medium text-japhub-black truncate">{department.name}</div>
+                        <div className="text-sm font-medium text-japhub-text truncate">{department.name}</div>
                         {department.description && (
                           <div className="text-xs text-japhub-gray-medium truncate">{department.description}</div>
                         )}
@@ -470,7 +470,7 @@ export const Departments: React.FC = () => {
                         <div className="flex items-center gap-2 min-w-0">
                           <User className="h-4 w-4 text-japhub-gray-medium flex-shrink-0" strokeWidth={2} />
                           <div className="min-w-0">
-                            <div className="text-sm font-medium text-japhub-black truncate">
+                            <div className="text-sm font-medium text-japhub-text truncate">
                               {department.manager.name}
                             </div>
                             <div className="text-xs text-japhub-gray-medium truncate">{department.manager.email}</div>
@@ -483,7 +483,7 @@ export const Departments: React.FC = () => {
                     <td className="px-3 py-2.5">
                       <div className="flex items-center gap-2">
                         <DollarSign className="h-4 w-4 text-japhub-gray-medium flex-shrink-0" strokeWidth={2} />
-                        <span className="text-sm text-japhub-black tabular-nums">
+                        <span className="text-sm text-japhub-text tabular-nums">
                           {department._count?.costCenters || 0}
                         </span>
                       </div>
@@ -516,7 +516,7 @@ export const Departments: React.FC = () => {
                           (selected.metadata && selected.metadata.lastUpload) ||
                           selected.updatedAt;
                         return (
-                          <div className="text-sm text-japhub-black min-w-0">
+                          <div className="text-sm text-japhub-text min-w-0">
                             <div className="font-medium truncate">{selected.code}</div>
                             <div className="text-japhub-gray-medium text-xs truncate">
                               Ano {selected.budgetYear}
@@ -531,7 +531,7 @@ export const Departments: React.FC = () => {
                     <td className="px-3 py-2.5">
                       <div className="flex items-center gap-2">
                         <Users className="h-4 w-4 text-japhub-gray-medium flex-shrink-0" strokeWidth={2} />
-                        <span className="text-sm text-japhub-black tabular-nums">
+                        <span className="text-sm text-japhub-text tabular-nums">
                           {department._count?.users || 0}
                         </span>
                       </div>
@@ -554,7 +554,7 @@ export const Departments: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setSelectedDepartmentForDetail(department)}
-                          className="p-2 rounded-xl text-japhub-gray-dark hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-inset"
+                          className="p-2 rounded-xl text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-inset"
                           title="Gerenciar Centros de Custo"
                         >
                           <Eye className="h-4 w-4" strokeWidth={2} />
@@ -562,7 +562,7 @@ export const Departments: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleEdit(department)}
-                          className="p-2 rounded-xl text-japhub-gray-dark hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-inset"
+                          className="p-2 rounded-xl text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-inset"
                           title="Editar"
                         >
                           <Edit className="h-4 w-4" strokeWidth={2} />

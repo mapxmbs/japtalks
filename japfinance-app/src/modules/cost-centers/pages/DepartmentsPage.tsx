@@ -96,7 +96,7 @@ export const DepartmentsPage = () => {
       <section className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
         <div className="flex items-center justify-between">
           <div className="flex-1 min-w-0">
-            <h2 className="font-sans text-2xl font-semibold text-japhub-black">JAPBudget</h2>
+            <h2 className="font-sans text-2xl font-semibold text-japhub-text">JAPBudget</h2>
             <p className="mt-1 text-sm text-japhub-gray-medium">
               Visão gerencial por departamento: saldos, orçamentos e acompanhamento de gastos.
             </p>
@@ -139,7 +139,7 @@ export const DepartmentsPage = () => {
       ) : (
         <section>
           <div className="mb-4">
-            <h3 className="font-sans text-lg font-semibold text-japhub-black">Seus Departamentos</h3>
+            <h3 className="font-sans text-lg font-semibold text-japhub-text">Seus Departamentos</h3>
             <p className="text-sm text-japhub-gray-medium">Clique em um departamento para ver os detalhes</p>
           </div>
           
@@ -174,7 +174,7 @@ export const DepartmentsPage = () => {
                         <Building2 className="h-6 w-6" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-sans text-lg font-semibold text-japhub-black truncate" title={department.name}>
+                        <h3 className="font-sans text-lg font-semibold text-japhub-text truncate" title={department.name}>
                           {department.name}
                         </h3>
                         {department.description && (
@@ -202,11 +202,11 @@ export const DepartmentsPage = () => {
                     <div className="space-y-3 mb-4 flex-1">
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-japhub-gray-medium">Orçamento</span>
-                        <span className="font-semibold text-japhub-black">{formatCurrencyBRL(totalBudget)}</span>
+                        <span className="font-semibold text-japhub-text">{formatCurrencyBRL(totalBudget)}</span>
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-japhub-gray-medium">Gasto</span>
-                        <span className="font-semibold text-japhub-black">{formatCurrencyBRL(totalSpent)}</span>
+                        <span className="font-semibold text-japhub-text">{formatCurrencyBRL(totalSpent)}</span>
                       </div>
                       <div className="flex items-center justify-between pt-2 border-t border-gray-200">
                         <span className="text-sm font-medium text-japhub-gray-medium">Disponível</span>
@@ -224,7 +224,7 @@ export const DepartmentsPage = () => {
                         <div className="pt-2">
                           <div className="mb-1 flex items-center justify-between text-xs">
                             <span className="text-japhub-gray-medium">Uso do orçamento</span>
-                            <span className="font-semibold text-japhub-black">{usagePercent.toFixed(1)}%</span>
+                            <span className="font-semibold text-japhub-text">{usagePercent.toFixed(1)}%</span>
                           </div>
                           <div className="h-2 overflow-hidden rounded-full bg-gray-200">
                             <div

@@ -47,7 +47,7 @@ export const EnhancedToast: React.FC<EnhancedToastProps> = ({
         return <AlertCircle className="w-5 h-5 text-yellow-600" />
       case 'info':
       default:
-        return <Info className="w-5 h-5 text-japhub-gray-dark" />
+        return <Info className="w-5 h-5 text-japhub-text" />
     }
   }
 
@@ -78,7 +78,7 @@ export const EnhancedToast: React.FC<EnhancedToastProps> = ({
             {getIcon()}
           </div>
           <div className="flex-1 min-w-0">
-            <h4 className="text-sm font-medium text-japhub-black">
+            <h4 className="text-sm font-medium text-japhub-text">
               {toast.title}
             </h4>
             {toast.message && (

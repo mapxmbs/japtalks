@@ -26,6 +26,7 @@ import type {
   ColumnFilter,
   TableRole,
 } from '@japhub/shared'
+import { redirectTo } from '@japhub/shared'
 import { tableV2Api, type ShareResolveResult } from '../services/tableV2Api'
 import { DataGridV2 } from '../components/table-v2/DataGridV2'
 import { GridToolbar } from '../components/table-v2/GridToolbar'
@@ -160,7 +161,7 @@ export const SharedFormTableV2Page: React.FC = () => {
             Para acessar esta tabela, faça login com sua conta Google <span className="font-medium text-japhub-gray-dark">@japura.com.br</span>
           </p>
           <button
-            onClick={() => navigate('/login')}
+            onClick={() => redirectTo.login()}
             className="inline-flex items-center gap-2.5 px-7 py-3 bg-japhub-gray-dark text-white rounded-xl hover:bg-black active:bg-blue-800 transition-all font-semibold text-sm shadow-lg shadow-blue-200 hover:shadow-xl hover:shadow-blue-200 w-full justify-center"
           >
             <LogIn className="w-4.5 h-4.5" />

@@ -9,7 +9,7 @@ const SLOGAN_TEXT = 'Tradição que guia, inovação que acelera'
 const SloganFooter: React.FC = () => {
   const [imgError, setImgError] = useState(false)
   return (
-    <footer className="flex-shrink-0 border-t border-gray-200/60 bg-japhub-gray-light px-6 lg:px-8 xl:px-10 py-6">
+    <footer className="flex-shrink-0 border-t bg-japhub-gray-light px-6 lg:px-8 xl:px-10 py-3 shadow-[0_-2px_8px_rgba(0,0,0,0.04)]" style={{ borderTopWidth: '1px', borderTopColor: 'rgba(32, 33, 33, 0.2)' }}>
       <div className="max-w-screen-2xl mx-auto flex justify-center">
         {imgError ? (
           <p className="text-sm font-medium text-japhub-gray-medium tracking-wide">{SLOGAN_TEXT}</p>
@@ -17,7 +17,7 @@ const SloganFooter: React.FC = () => {
           <img
             src={icons.sloganHorizontal}
             alt={SLOGAN_TEXT}
-            className="h-12 w-auto max-w-[320px] object-contain object-center opacity-90"
+            className="h-11 w-auto max-w-[300px] object-contain object-center opacity-90"
             loading="lazy"
             onError={() => setImgError(true)}
           />
@@ -30,37 +30,50 @@ const SloganFooter: React.FC = () => {
 export interface DashboardLayoutProps {
   user: User | null
   children: React.ReactNode
+  /** Header opcional: renderizado fora da área rolável, com linha e sombra em largura total (como Admin do Sistema). */
+  header?: React.ReactNode
   /** Layout ocupa altura total da viewport (ex.: home do dashboard). */
   fullHeight?: boolean
   /** Conteúdo pode usar largura total, sem max-width (ex.: Inbox, tabelas, builder). */
   fullWidthContent?: boolean
 }
 
+/**
+ * Estrutura igual ao JAPForm (AppLayout): Sidebar + coluna (main rolável + footer fixo).
+ * Header rola com o conteúdo; footer fica sempre no rodapé da viewport.
+ */
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   user,
   children,
+  header,
   fullHeight = false,
   fullWidthContent = false,
 }) => {
   return (
     <div
-      className={`flex min-w-0 flex-col min-h-screen h-screen bg-japhub-gray-light overflow-hidden`}
+      className="flex min-h-screen h-screen overflow-hidden bg-japhub-gray-light lg:[--header-height:140px]"
+      style={{ ['--header-height' as string]: '128px' }}
     >
-      <div className="flex flex-1 min-w-0 min-h-0">
-        <Sidebar user={user} />
-        {/* Conteúdo com margem à esquerda para a sidebar fixa (--sidebar-width definida pela Sidebar) */}
-        <main
-          className={`
-            flex-1 min-w-0 flex flex-col min-h-0
-            ml-0 lg:ml-[var(--sidebar-width,18rem)]
-            ${fullWidthContent ? 'max-w-none' : 'max-w-[1440px] mx-auto'}
-          `}
-        >
-          <div className={`flex-1 min-h-0 overflow-auto px-6 lg:px-8 xl:px-10 py-6 lg:py-8 main-scroll-clean`}>
-            {children}
+      <Sidebar user={user} />
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+        <main className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto bg-japhub-gray-light main-scroll-clean">
+          {header != null && (
+            <div
+              className="flex-shrink-0 w-full min-w-0 flex items-center border-b bg-japhub-gray-light shadow-[0_2px_8px_rgba(0,0,0,0.04)] [&_header]:mb-0"
+              style={{ borderBottomColor: 'rgba(32, 33, 33, 0.2)', height: 'var(--header-height, 120px)' }}
+            >
+              <div className={`w-full flex items-center px-6 lg:px-8 xl:px-10 ${fullWidthContent ? '' : 'max-w-[1440px] mx-auto'}`}>
+                {header}
+              </div>
+            </div>
+          )}
+          <div className="px-6 lg:px-8 xl:px-10 pt-3 pb-6 lg:pt-4 lg:pb-8">
+            <div className={fullWidthContent ? 'w-full' : 'max-w-[1440px] mx-auto'}>
+              {children}
+            </div>
           </div>
-          <SloganFooter />
         </main>
+        <SloganFooter />
       </div>
     </div>
   )

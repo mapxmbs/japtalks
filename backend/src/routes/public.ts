@@ -185,11 +185,11 @@ router.post('/submissions', async (req, res) => {
       }
     }
 
-    // Criar submissão no banco (submittedBy nullable para suporte a envios anônimos)
+    // Criar submissão no banco (submittedBy omitido quando null = envio anônimo; Prisma espera string quando presente)
     const submission = await prisma.formSubmission.create({
       data: {
         formId,
-        submittedBy: resolvedSubmittedBy,
+        ...(resolvedSubmittedBy != null ? { submittedBy: resolvedSubmittedBy } : {}),
         submissionData,
         status: 'pending',
         isApproved: false

@@ -46,7 +46,7 @@ const MODULE_DESCRIPTIONS: Record<string, string> = {
   'cost-centers': 'Visão do gestor por departamento, saldos e orçamentos.',
 };
 
-const CHART_COLORS = ['#3E3F40', '#059669', '#2563EB', '#D97706', '#DC2626'];
+const CHART_COLORS = ['#202121', '#059669', '#2563EB', '#D97706', '#DC2626'];
 
 function getMonthRange() {
   const now = new Date();
@@ -213,7 +213,7 @@ export const HomeDashboardPage: React.FC = () => {
         <div className="w-14 h-14 rounded-xl bg-japhub-gray-light border border-gray-200 flex items-center justify-center mx-auto mb-4">
           <Wallet className="w-7 h-7 text-japhub-gray-medium" />
         </div>
-        <h2 className="text-xl font-bold text-japhub-black mb-2">Sem acesso aos módulos</h2>
+        <h2 className="text-xl font-bold text-japhub-text mb-2">Sem acesso aos módulos</h2>
         <p className="text-sm text-japhub-gray-medium max-w-md mx-auto">
           Entre em contato com o administrador do sistema.
         </p>
@@ -226,7 +226,7 @@ export const HomeDashboardPage: React.FC = () => {
       {/* SECTION 1 — Module cards */}
       <section className="w-full min-w-0">
         <div className="mb-4">
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-japhub-black">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-japhub-text">
             Selecione um módulo
           </h2>
           <p className="text-sm text-japhub-gray-medium mt-0.5">
@@ -247,7 +247,7 @@ export const HomeDashboardPage: React.FC = () => {
                 <div className="w-12 h-12 rounded-xl bg-japhub-gray-dark flex items-center justify-center mb-4 shadow-sm">
                   <Icon className="w-6 h-6 text-white" strokeWidth={2} />
                 </div>
-                <h3 className="text-lg font-semibold text-japhub-black mb-1">{module.label}</h3>
+                <h3 className="text-lg font-semibold text-japhub-text mb-1">{module.label}</h3>
                 <p className="text-sm text-japhub-gray-medium leading-relaxed">{description}</p>
               </button>
             );
@@ -258,7 +258,7 @@ export const HomeDashboardPage: React.FC = () => {
       {/* SECTION 2 — KPI cards: uma linha por módulo, grid 4 colunas em telas grandes */}
       {(hasJappayAccess || hasJAPBudgetAccess) && (
         <section className="w-full min-w-0 space-y-6">
-          <h2 className="text-lg font-semibold text-japhub-black">Indicadores</h2>
+          <h2 className="text-lg font-semibold text-japhub-text">Indicadores</h2>
 
           {hasJappayAccess && (
             <div className="w-full min-w-0">
@@ -349,7 +349,7 @@ export const HomeDashboardPage: React.FC = () => {
       {/* SECTION 3 — Charts: distribuição em grid, gráfico único ocupa largura total */}
       {(hasJappayAccess || hasJAPBudgetAccess) && (
         <section className="w-full min-w-0 space-y-6">
-          <h2 className="text-lg font-semibold text-japhub-black">Visão geral</h2>
+          <h2 className="text-lg font-semibold text-japhub-text">Visão geral</h2>
           <div className="grid w-full grid-cols-1 lg:grid-cols-2 gap-6">
             {hasJappayAccess && (
               <>
@@ -363,7 +363,7 @@ export const HomeDashboardPage: React.FC = () => {
                       statusChartData.length === 0 ? 'lg:col-span-2' : ''
                     }`}
                   >
-                    <h3 className="text-base font-medium text-japhub-black mb-4 flex items-center gap-2">
+                    <h3 className="text-base font-medium text-japhub-text mb-4 flex items-center gap-2">
                       <BarChart3 className="h-5 w-5 text-japhub-gray-medium" />
                       Pagamentos no mês
                     </h3>
@@ -372,7 +372,7 @@ export const HomeDashboardPage: React.FC = () => {
                 )}
                 {statusChartData.length > 0 && (
                   <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5 shadow-sm min-w-0">
-                    <h3 className="text-base font-medium text-japhub-black mb-4 flex items-center gap-2">
+                    <h3 className="text-base font-medium text-japhub-text mb-4 flex items-center gap-2">
                       <PieChart className="h-5 w-5 text-japhub-gray-medium" />
                       Status das solicitações
                     </h3>
@@ -405,7 +405,7 @@ export const HomeDashboardPage: React.FC = () => {
       {/* SECTION 4 — Recent activity */}
       {hasJappayAccess && (
         <section className="w-full min-w-0">
-          <h2 className="text-lg font-semibold text-japhub-black mb-4 flex items-center gap-2">
+          <h2 className="text-lg font-semibold text-japhub-text mb-4 flex items-center gap-2">
             <Activity className="h-5 w-5 text-japhub-gray-medium" />
             Atividade recente
           </h2>
@@ -430,10 +430,10 @@ export const HomeDashboardPage: React.FC = () => {
                   return (
                     <li key={req.id} className="flex items-center gap-3 px-4 py-3 hover:bg-japhub-gray-light/50">
                       <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-japhub-gray-light flex items-center justify-center">
-                        <Icon className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
+                        <Icon className="h-4 w-4 text-japhub-text" strokeWidth={2} />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-japhub-black truncate">
+                        <p className="text-sm font-medium text-japhub-text truncate">
                           {statusInfo.label} — {req.supplierName || req.documentNumber || 'Solicitação'} —{' '}
                           {formatCurrencyBRL(req.amount)}
                         </p>
@@ -453,7 +453,7 @@ export const HomeDashboardPage: React.FC = () => {
       {/* SECTION 5 — Alerts */}
       {alerts.length > 0 && (
         <section className="w-full min-w-0">
-          <h2 className="text-lg font-semibold text-japhub-black mb-4 flex items-center gap-2">
+          <h2 className="text-lg font-semibold text-japhub-text mb-4 flex items-center gap-2">
             <AlertCircle className="h-5 w-5 text-warning-600" />
             Alertas
           </h2>

@@ -106,7 +106,7 @@ export const Home: React.FC = () => {
   // ── Tela de carregamento (cubo JAPHub girando) quando há estado selecionado e ainda carregando formulários/setores ──
   if (showFullPageSkeleton) {
     return (
-      <AppLayout user={user}>
+      <AppLayout user={user} headerTitle="Formulários" headerSubtitle="Formulários disponíveis">
         <div className="flex-1 flex items-center justify-center bg-japhub-gray-light min-h-full">
           <div className="text-center">
             <img
@@ -124,57 +124,16 @@ export const Home: React.FC = () => {
 
   // ── Page ───────────────────────────────────────────────────────────────────
   const totalFormsCount = filteredForms.length
-  const userName = user?.name?.split(' ')[0] || 'Usuário'
   // Sem estado selecionado: mostrar seletor de estado na hora (tela inicial). Com estado: mostrar setores/formulários.
   const showStateSelector = selectedState === null
   const showSectors = selectedState !== null
 
   return (
-    <AppLayout user={user}>
+    <AppLayout user={user} headerTitle="Formulários" headerSubtitle="Formulários disponíveis">
       <div className="flex-1 overflow-auto">
-        <div className="relative min-h-full bg-japhub-gray-light">
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background: `
-                linear-gradient(135deg, rgba(62,63,64,0.04) 0%, transparent 45%),
-                linear-gradient(225deg, rgba(240,239,238,0.9) 0%, transparent 40%),
-                radial-gradient(ellipse 80% 50% at 20% 0%, rgba(62,63,64,0.06) 0%, transparent 50%)
-              `,
-            }}
-          />
-          <div
-            className="absolute inset-0 pointer-events-none opacity-[0.02]"
-            style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0L30 60M0 30L60 30' stroke='%233E3F40' stroke-width='0.5' fill='none'/%3E%3C/svg%3E")`,
-            }}
-          />
-
-          <div className="relative p-6 lg:p-8 xl:p-10">
-            {/* Hero */}
-            <div className="flex flex-wrap items-center gap-5 mb-8">
-              <div className="flex items-center gap-4">
-                <img
-                  src={icons.circuloJapurabilidade}
-                  alt="Japurá"
-                  className="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 object-contain"
-                />
-                <div>
-                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-japhub-black">
-                    Olá, {userName.split(' ')[0]}
-                  </h1>
-                  <p className="text-base text-japhub-gray-medium mt-0.5">
-                    {showStateSelector
-                      ? 'Selecione seu estado para ver os formulários disponíveis.'
-                      : selectedSectorId
-                        ? 'Formulários do setor selecionado. Escolha um para preencher.'
-                        : 'Escolha um setor na barra lateral e depois o formulário para preencher e enviar.'}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Seletor de Estado (só em modo mock, antes de escolher) */}
+        <div className="min-h-full bg-japhub-gray-light">
+          <div className="pt-0 px-6 pb-6 lg:px-8 lg:pb-8 xl:px-10">
+            {/* Seletor de Estado (só em modo mock, antes de escolher) — "Olá" fica só no header */}
             {showStateSelector && (
               <section className="mb-10 animate-fade-in">
                 <h2 className="text-lg font-bold text-japhub-black mb-1">Selecione o Estado</h2>
@@ -186,10 +145,10 @@ export const Home: React.FC = () => {
                       type="button"
                       onClick={() => setSelectedState(state.id)}
                       title={`${state.name} (${state.id})`}
-                      className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 py-4 px-3 shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 ${
+                      className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 py-4 px-3 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 ${
                         selectedState === state.id
-                          ? 'border-japhub-gray-dark bg-japhub-gray-light/70 ring-2 ring-japhub-gray-dark/20'
-                          : 'border-gray-200 bg-white hover:border-japhub-gray-dark hover:bg-japhub-gray-light/50 hover:shadow-md'
+                          ? 'border-japhub-gray-dark bg-japhub-gray-light/70 ring-2 ring-japhub-gray-dark/20 shadow-sm'
+                          : 'border-gray-200 bg-[#ffffff] shadow-card hover:border-japhub-gray-dark hover:bg-japhub-gray-light/50 hover:shadow-md'
                       }`}
                     >
                       <span className="text-2xl font-extrabold text-japhub-black tracking-tight leading-none">{state.id}</span>
@@ -212,7 +171,7 @@ export const Home: React.FC = () => {
             {selectedState && (
               <div className="flex flex-wrap items-center gap-3 mb-6">
                 <span className="text-sm text-japhub-gray-medium">Estado:</span>
-                <span className="inline-flex items-center gap-2 rounded-xl bg-white border border-gray-200 px-4 py-2 text-sm font-semibold text-japhub-black shadow-sm">
+                <span className="inline-flex items-center gap-2 rounded-xl bg-[#ffffff] border border-gray-200 px-4 py-2 text-sm font-semibold text-japhub-black shadow-card">
                   {MOCK_STATES.find((s) => s.id === selectedState)?.name} ({selectedState})
                 </span>
                 <button
@@ -259,7 +218,7 @@ export const Home: React.FC = () => {
             {showSectors && (
               <main className="space-y-4 pb-24">
                 {displayedSectors.length === 0 && (
-                  <div className="flex flex-col items-center justify-center py-16 sm:py-24 rounded-2xl bg-white/90 border border-gray-200 shadow-sm backdrop-blur-sm animate-fade-in">
+                  <div className="flex flex-col items-center justify-center py-16 sm:py-24 rounded-2xl bg-[#ffffff] border border-gray-200 shadow-card backdrop-blur-sm animate-fade-in">
                     <div className="w-16 h-16 bg-japhub-gray-light rounded-2xl flex items-center justify-center mb-5 border border-gray-200">
                       <Inbox className="w-8 h-8 text-japhub-gray-medium" />
                     </div>
@@ -274,7 +233,7 @@ export const Home: React.FC = () => {
                     {searchTerm && (
                       <button
                         onClick={() => setSearchTerm('')}
-                        className="px-5 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-japhub-gray-dark hover:bg-japhub-gray-light transition-colors shadow-sm"
+                        className="px-5 py-2.5 rounded-xl border border-gray-200 bg-[#ffffff] text-sm font-semibold text-japhub-gray-dark hover:bg-japhub-gray-light transition-colors shadow-card"
                       >
                         Limpar busca
                       </button>
@@ -290,7 +249,7 @@ export const Home: React.FC = () => {
                     return (
                       <section
                         key={sector.id}
-                        className="animate-fade-in rounded-2xl bg-white/90 border border-gray-200 shadow-sm overflow-hidden backdrop-blur-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
+                        className="animate-fade-in rounded-2xl bg-[#ffffff] border border-gray-200 shadow-card overflow-hidden backdrop-blur-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
                         style={{ animationDelay: `${sectorIndex * 50}ms` }}
                       >
                         {!selectedSectorId ? (

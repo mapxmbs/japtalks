@@ -37,13 +37,13 @@ export function NavigationCard({
       <div
         className={cn(
           'flex h-10 w-10 shrink-0 items-center justify-center rounded-japhub-md',
-          active ? 'bg-japhub-gray-dark/20 text-japhub-gray-dark' : 'bg-japhub-gray-light text-japhub-gray-dark'
+          active ? 'bg-japhub-gray-dark/20 text-japhub-text' : 'bg-japhub-gray-light text-japhub-text'
         )}
       >
         <Icon className="h-5 w-5" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="font-semibold text-sm text-japhub-black">{label}</p>
+        <p className="font-semibold text-sm text-japhub-text">{label}</p>
         {description && <p className="text-xs text-japhub-gray-medium mt-0.5">{description}</p>}
       </div>
       <ChevronRight className="h-4 w-4 shrink-0 text-japhub-gray-medium" />
@@ -54,7 +54,7 @@ export function NavigationCard({
     'flex w-full items-center gap-3 rounded-japhub-lg border-2 p-4 text-left transition-all duration-motion-base focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2',
     active
       ? 'border-japhub-gray-dark bg-japhub-gray-dark text-japhub-white'
-      : 'border-neutral-200 bg-japhub-white text-japhub-black hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:shadow-md'
+      : 'border-neutral-200 bg-japhub-white text-japhub-text hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:shadow-md'
   );
 
   if (Comp === 'a') {
