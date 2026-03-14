@@ -286,6 +286,7 @@ export class FileService {
     const isSupabaseStorage = !f.path.includes(path.sep) && !f.path.includes('/') && !f.path.includes('\\');
     if (!isSupabaseStorage) return null;
 
+    const supabase = getSupabase();
     const { data, error } = await supabase.storage
       .from(FILES_BUCKET)
       .createSignedUrl(f.path, expiresInSeconds);

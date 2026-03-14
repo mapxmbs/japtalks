@@ -153,22 +153,6 @@ router.get('/', validateQuery(QuerySchema), authenticateToken, async (req: Reque
 
     const viewedIds = new Set(viewedSubmissions.map(view => view.resourceId));
     
-<<<<<<< HEAD
-    // Debug: Verificar se formSchema está sendo retornado
-    if (submissions.length > 0 && submissions[0]) {
-      const firstSub = submissions[0] as typeof submissions[0] & { form?: { formSchema?: unknown } | null };
-      logger.info('🔍 [DEBUG] Primeira submissão:', {
-        id: firstSub.id,
-        formId: firstSub.formId,
-        hasForm: !!firstSub.form,
-        hasFormSchema: !!firstSub.form?.formSchema,
-        formSchemaType: typeof firstSub.form?.formSchema,
-        formSchemaKeys: firstSub.form?.formSchema && typeof firstSub.form.formSchema === 'object' ? Object.keys(firstSub.form.formSchema as object) : []
-      });
-    }
-    
-=======
->>>>>>> origin/alteracoes-mai
     logger.info('Submissões listadas', {
       total,
       page: Number(page),
@@ -987,24 +971,6 @@ router.post('/:id/reject', validateParams(ParamsSchema), authenticateToken, vali
         select: { status: true, approvalHistory: true, submittedBy: true },
       });
 
-<<<<<<< HEAD
-    if (result.finalStatus === 'rejected') {
-      updateData.status = 'rejected';
-      updateData.isApproved = false;
-      updateData.rejectedBy = userId;
-      updateData.rejectedAt = new Date();
-    }
-
-    const updatedSubmission = await prisma.formSubmission.update({
-      where: { id },
-      data: updateData,
-      include: {
-        form: { select: { id: true, title: true, description: true } },
-        submitter: { select: { id: true, name: true, email: true } },
-        rejector: { select: { id: true, name: true, email: true } }
-      } as any
-    });
-=======
       if (!freshSubmission || freshSubmission.status !== 'pending') {
         throw new Error('Submissão já foi processada por outro aprovador');
       }
@@ -1035,7 +1001,6 @@ router.post('/:id/reject', validateParams(ParamsSchema), authenticateToken, vali
 
       return { result: txResult, updatedSubmission: txUpdated };
     }, { isolationLevel: 'Serializable' });
->>>>>>> origin/alteracoes-mai
     
     logger.info('Ação de rejeição registrada', {
       submissionId: id,

@@ -227,6 +227,8 @@ export class VehiclePermissionService {
       canViewAudit: record.canViewAudit,
       canViewRoutes: record.canViewRoutes,
       canManageRoutes: record.canManageRoutes,
+      canPerformChecklist: record.canPerformChecklist,
+      canViewChecklistHistory: record.canViewChecklistHistory,
     };
   }
 
