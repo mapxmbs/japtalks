@@ -14,7 +14,7 @@ const isMapPage = (pathname: string) =>
   pathname === '/japfleet/map' || pathname.startsWith('/japfleet/map/');
 
 const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
-  '/modules': { title: 'JAPLog', subtitle: 'Escolha o módulo que deseja acessar' },
+  '/modules': { title: 'Logística', subtitle: 'Escolha o módulo que deseja acessar' },
   '/japfleet/fleet': { title: 'Frota', subtitle: 'Gestão de Veículos' },
   '/japfleet/maintenance': { title: 'Manutenções', subtitle: 'Gestão da Frota' },
   '/japfleet/preventive': { title: 'Preventivas', subtitle: 'Planos Preventivos' },
