@@ -1,7 +1,7 @@
 import React, { useMemo, useEffect, useRef, useState, useCallback } from 'react';
 import Map, { Marker, Popup, Source, Layer } from 'react-map-gl/mapbox';
 import type { MapRef } from 'react-map-gl/mapbox';
-import type { LineLayer } from 'react-map-gl/mapbox';
+import type { LineLayerSpecification } from 'mapbox-gl';
 import { Vehicle } from '@/types/vehicle';
 import { LocationItem } from './MapVehicleCard';
 import { Truck, Maximize2, Minimize2, Navigation } from 'lucide-react';
@@ -14,7 +14,7 @@ const SOUTH_AMERICA_BOUNDS: [[number, number], [number, number]] = [
   [-35, 12],  // [neLng, neLat]
 ];
 
-const trafficLayerStyle: LineLayer = {
+const trafficLayerStyle: Omit<LineLayerSpecification, 'source'> = {
   id: 'traffic-layer',
   type: 'line',
   'source-layer': 'traffic',

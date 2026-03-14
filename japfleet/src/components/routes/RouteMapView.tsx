@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Map, { Marker, Popup, Source, Layer } from 'react-map-gl/mapbox';
-import type { MapRef, LineLayer } from 'react-map-gl/mapbox';
+import type { MapRef } from 'react-map-gl/mapbox';
+import type { LineLayerSpecification } from 'mapbox-gl';
 import type { Route, RouteStop, RouteVehiclePosition } from '@/types/vehicle';
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN as string;
@@ -92,7 +93,7 @@ export function RouteMapView({ route, vehiclePosition, onStopClick, height = '38
             coordinates: leg.map(([lat, lng]) => [lng, lat]), // Swap lat,lng to lng,lat
           },
         };
-        const layerStyle: LineLayer = {
+        const layerStyle: Omit<LineLayerSpecification, 'source'> = {
           id: `route-leg-layer-${i}`,
           type: 'line',
           paint: {
@@ -119,7 +120,7 @@ export function RouteMapView({ route, vehiclePosition, onStopClick, height = '38
           coordinates: geometry.map(([lat, lng]) => [lng, lat]),
         },
       };
-      const layerStyle: LineLayer = {
+      const layerStyle: Omit<LineLayerSpecification, 'source'> = {
         id: 'route-single-layer',
         type: 'line',
         paint: {
@@ -146,7 +147,7 @@ export function RouteMapView({ route, vehiclePosition, onStopClick, height = '38
           coordinates: coords,
         },
       };
-      const layerStyle: LineLayer = {
+      const layerStyle: Omit<LineLayerSpecification, 'source'> = {
         id: 'route-fallback-layer',
         type: 'line',
         paint: {
