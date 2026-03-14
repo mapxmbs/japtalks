@@ -88,15 +88,57 @@ interface OsrmTripResponse {
 
 // ─── Google Directions ───────────────────────────────────────────────────────
 
+interface GoogleDirectionsLeg {
+  distance: { value: number };
+  duration: { value: number };
+  duration_in_traffic?: { value: number };
+}
+
 interface GoogleDirectionsResponse {
   status: string;
   routes: Array<{
-    legs: Array<{
-      distance: { value: number };
-      duration: { value: number };
-    }>;
+    legs: GoogleDirectionsLeg[];
     waypoint_order: number[];
   }>;
+}
+
+// ─── Mapbox (driving-traffic) ───────────────────────────────────────────────
+
+interface MapboxOptimizationResponse {
+  code: string;
+  trips: Array<{
+    legs: Array<{
+      distance: number; // meters
+      duration: number; // seconds
+      steps?: Array<{ geometry?: string }>;
+    }>;
+    geometry: string; // encoded polyline (precision 5 with geometries=polyline)
+    distance: number;
+    duration: number;
+  }>;
+  waypoints: Array<{
+    waypoint_index: number;
+    trips_index: number;
+  }>;
+}
+
+interface MapboxDirectionsResponse {
+  code: string;
+  routes: Array<{
+    legs: Array<{
+      distance: number;
+      duration: number;
+      steps?: Array<{ geometry?: string }>;
+    }>;
+    geometry: string;
+    distance: number;
+    duration: number;
+  }>;
+}
+
+/** Get Mapbox access token from environment (backend or frontend convention). */
+function getMapboxToken(): string | undefined {
+  return process.env['MAPBOX_ACCESS_TOKEN'] ?? process.env['VITE_MAPBOX_ACCESS_TOKEN'];
 }
 
 /** Decode Google Encoded Polyline format to [lat, lng] pairs. */
@@ -221,23 +263,111 @@ async function getOsrmRoute(stops: Array<{ lat: number; lng: number }>): Promise
   }
 }
 
+/**
+ * Get route geometry and leg times using Mapbox Directions API with driving-traffic profile.
+ * Provides traffic-aware durations. Falls back to getOsrmRoute() on failure.
+ */
+async function getMapboxRoute(stops: Array<{ lat: number; lng: number }>, token: string): Promise<{ legs: OptimizeLeg[]; geometry: [number, number][]; legGeometries: [number, number][][] }> {
+  if (stops.length <= 1) return { legs: [], geometry: [], legGeometries: [] };
+
+  const coords = stops.map((s) => `${s.lng},${s.lat}`).join(';');
+  const url = `https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${coords}?geometries=polyline&overview=full&steps=true&access_token=${token}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
+  if (!res.ok) throw new Error(`Mapbox Directions HTTP ${res.status}`);
+  const data = await res.json() as MapboxDirectionsResponse;
+  if (data.code !== 'Ok' || !data.routes?.[0]) throw new Error('Mapbox Directions invalid response');
+
+  const route = data.routes[0]!;
+  const legs: OptimizeLeg[] = route.legs.map((leg) => ({
+    distanceKm: Math.round((leg.distance / 1000) * 100) / 100,
+    durationMin: Math.round(leg.duration / 60),
+  }));
+  const geometry: [number, number][] = route.geometry ? decodePolyline(route.geometry) : [];
+  const legGeometries: [number, number][][] = route.legs.map((leg) => {
+    const points: [number, number][] = [];
+    for (const step of leg.steps ?? []) {
+      if (step.geometry) points.push(...decodePolyline(step.geometry));
+    }
+    return points;
+  });
+  return { legs, geometry, legGeometries };
+}
+
+/**
+ * Traffic-aware route helper: tries Mapbox driving-traffic first, falls back to OSRM.
+ * Drop-in replacement for getOsrmRoute() with traffic awareness.
+ */
+async function getTrafficAwareRoute(stops: Array<{ lat: number; lng: number }>): Promise<{ legs: OptimizeLeg[]; geometry: [number, number][]; legGeometries: [number, number][][] }> {
+  const token = getMapboxToken();
+  if (token) {
+    try {
+      console.log(`[RouteService] getTrafficAwareRoute: using Mapbox driving-traffic (${stops.length} waypoints)`);
+      return await getMapboxRoute(stops, token);
+    } catch (err) {
+      console.warn('[RouteService] Mapbox Directions failed, falling back to OSRM:', err);
+    }
+  }
+  console.log(`[RouteService] getTrafficAwareRoute: using OSRM fallback (${stops.length} waypoints)`);
+  return getOsrmRoute(stops);
+}
+
 export class RouteService {
   /**
-   * Optimize stop order using OSRM (free, no key needed).
-   * Falls back to Google Directions API if GOOGLE_MAPS_API_KEY is set.
-   * Returns orderedIds and per-leg distance/duration.
+   * Optimize stop order with traffic-aware routing.
+   * Fallback chain: Mapbox driving-traffic → Google Directions (traffic) → OSRM → original order.
    */
   static async optimizeStops(stops: StopCoords[]): Promise<OptimizeResult> {
     if (stops.length <= 1) {
       return { orderedIds: stops.map((s) => s.id), legs: [], geometry: [] };
     }
 
-    const googleKey = process.env['GOOGLE_MAPS_API_KEY'];
+    // Mapbox Optimization API supports up to 12 coordinates on free tier
+    const mapboxToken = getMapboxToken();
+    if (mapboxToken && stops.length <= 12) {
+      try {
+        console.log(`[RouteService] optimizeStops: using Mapbox driving-traffic (${stops.length} stops)`);
+        return await RouteService.optimizeWithMapbox(stops, mapboxToken);
+      } catch (err) {
+        console.warn('[RouteService] Mapbox optimization failed, trying next provider:', err);
+      }
+    }
 
+    const googleKey = process.env['GOOGLE_MAPS_API_KEY'];
     if (googleKey) {
+      console.log(`[RouteService] optimizeStops: using Google Directions with traffic (${stops.length} stops)`);
       return RouteService.optimizeWithGoogle(stops, googleKey);
     }
+
+    console.log(`[RouteService] optimizeStops: using OSRM (${stops.length} stops, no traffic)`);
     return RouteService.optimizeWithOsrm(stops);
+  }
+
+  private static async optimizeWithMapbox(stops: StopCoords[], token: string): Promise<OptimizeResult> {
+    const coords = stops.map((s) => `${s.lng},${s.lat}`).join(';');
+    const url = `https://api.mapbox.com/optimized-trips/v1/mapbox/driving-traffic/${coords}?roundtrip=false&source=first&destination=last&geometries=polyline&overview=full&steps=true&access_token=${token}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
+    if (!res.ok) throw new Error(`Mapbox Optimization HTTP ${res.status}`);
+    const data = await res.json() as MapboxOptimizationResponse;
+    if (data.code !== 'Ok' || !data.trips?.[0] || !data.waypoints) throw new Error('Mapbox Optimization invalid response');
+
+    // Build ordered IDs from waypoint_index (same pattern as OSRM)
+    const waypointOrder = data.waypoints
+      .map((wp, inputIdx) => ({ inputIdx, tripPos: wp.waypoint_index }))
+      .sort((a, b) => a.tripPos - b.tripPos)
+      .map(({ inputIdx }) => stops[inputIdx]?.id)
+      .filter((id): id is string => id !== undefined);
+
+    const trip = data.trips[0]!;
+    const legs: OptimizeLeg[] = trip.legs.map((leg) => ({
+      distanceKm: Math.round((leg.distance / 1000) * 100) / 100,
+      durationMin: Math.round(leg.duration / 60),
+    }));
+
+    const geometry: [number, number][] = trip.geometry
+      ? decodePolyline(trip.geometry)
+      : [];
+
+    return { orderedIds: waypointOrder, legs, geometry };
   }
 
   protected static async optimizeWithOsrm(stops: StopCoords[]): Promise<OptimizeResult> {
@@ -286,7 +416,7 @@ export class RouteService {
         .map((s) => `${s.lat},${s.lng}`)
         .join('|');
 
-      const url = `https://maps.googleapis.com/maps/api/directions/json?origin=${origin}&destination=${destination}${waypoints ? `&waypoints=optimize:true|${waypoints}` : ''}&key=${apiKey}`;
+      const url = `https://maps.googleapis.com/maps/api/directions/json?origin=${origin}&destination=${destination}${waypoints ? `&waypoints=optimize:true|${waypoints}` : ''}&departure_time=now&traffic_model=best_guess&key=${apiKey}`;
       const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
       if (!res.ok) throw new Error('Google Directions error');
       const data = await res.json() as GoogleDirectionsResponse;
@@ -299,9 +429,10 @@ export class RouteService {
       const orderedMiddle = waypointOrder.map((i) => stops[i + 1]!.id);
       const orderedIds = [stops[0]!.id, ...orderedMiddle, stops[stops.length - 1]!.id];
 
+      // Prefer duration_in_traffic when available (traffic-aware)
       const legs: OptimizeLeg[] = route.legs.map((leg) => ({
         distanceKm: Math.round((leg.distance.value / 1000) * 100) / 100,
-        durationMin: Math.round(leg.duration.value / 60),
+        durationMin: Math.round((leg.duration_in_traffic?.value ?? leg.duration.value) / 60),
       }));
 
       return { orderedIds, legs, geometry: [] };
@@ -342,7 +473,7 @@ export class RouteService {
   }
 
   /**
-   * Compute OSRM geometry for a saved route's stops.
+   * Compute route geometry for a saved route's stops (traffic-aware when Mapbox token available).
    * Used by the GET /routes/:id/geometry endpoint to render colored leg polylines in the detail map.
    */
   static async getRouteGeometry(routeId: string): Promise<{ geometry: [number, number][]; legGeometries: [number, number][][] }> {
@@ -358,7 +489,7 @@ export class RouteService {
     });
     if (!route || route.stops.length < 2) return { geometry: [], legGeometries: [] };
     const stops = route.stops.map((s) => ({ lat: Number(s.lat), lng: Number(s.lng) }));
-    const result = await getOsrmRoute(stops);
+    const result = await getTrafficAwareRoute(stops);
     return { geometry: result.geometry, legGeometries: result.legGeometries };
   }
 
@@ -560,15 +691,15 @@ export class RouteService {
       }
     }
 
-    // ── Step 3b: Get route legs + geometry via OSRM /route for the final order ─
+    // ── Step 3b: Get route legs + geometry (traffic-aware when Mapbox available) ─
     // Include origin as the first waypoint when available
-    const osrmWaypoints = originCoords
+    const routeWaypoints = originCoords
       ? [originCoords, ...orderedStops.map((s) => ({ lat: s.lat, lng: s.lng }))]
       : orderedStops.map((s) => ({ lat: s.lat, lng: s.lng }));
-    const osrmResult = await getOsrmRoute(osrmWaypoints);
-    legs = osrmResult.legs;
-    routeGeometry = osrmResult.geometry;
-    legGeometries = osrmResult.legGeometries;
+    const routeResult = await getTrafficAwareRoute(routeWaypoints);
+    legs = routeResult.legs;
+    routeGeometry = routeResult.geometry;
+    legGeometries = routeResult.legGeometries;
 
     // ── Step 4: Calculate chained ETAs ────────────────────────────────────────
     const startTime = new Date(request.plannedDate);
