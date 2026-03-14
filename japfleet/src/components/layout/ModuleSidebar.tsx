@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
-import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import clsx from 'clsx';
 import { useModuleSidebar } from '../../hooks/useModuleSidebar';
 import { ModuleSidebarContent } from './ModuleSidebarContent';
+import { icons } from '../../config/icons';
+
+const SIDEBAR_COLLAPSED_KEY = 'japhub-japlog-sidebar-collapsed';
 
 interface ModuleSidebarProps {
   user: { id: string; name?: string; email?: string; picture?: string } | null;
@@ -12,15 +14,26 @@ interface ModuleSidebarProps {
 
 export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [isCollapsed, setIsCollapsed] = useState(() => {
+  const [collapsed, setCollapsed] = useState(() => {
     try {
-      return localStorage.getItem('japfleet_sidebar_collapsed') === 'true';
+      return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
     } catch {
       return false;
     }
   });
   const sidebarData = useModuleSidebar({ userId: user?.id, userRole: (user as any)?.role });
   const location = useLocation();
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(collapsed));
+    } catch {}
+  }, [collapsed]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--sidebar-width', collapsed ? '4.5rem' : '18rem');
+    return () => document.documentElement.style.removeProperty('--sidebar-width');
+  }, [collapsed]);
 
   useEffect(() => {
     if (isMobileOpen) {
@@ -38,101 +51,76 @@ export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
   }, [isMobileOpen]);
 
   useEffect(() => {
-    if (window.innerWidth < 1280) setIsMobileOpen(false);
-  }, [location.pathname]);
+    if (isMobileOpen && window.innerWidth < 1024) setIsMobileOpen(false);
+  }, [location.pathname, isMobileOpen]);
 
   const handleCloseSidebar = useCallback(() => {
-    if (window.innerWidth < 1280) setIsMobileOpen(false);
+    if (window.innerWidth < 1024) setIsMobileOpen(false);
   }, []);
 
-  const handleToggleCollapse = useCallback(() => {
-    setIsCollapsed((prev) => {
-      const next = !prev;
-      try { localStorage.setItem('japfleet_sidebar_collapsed', String(next)); } catch {}
-      return next;
-    });
-  }, []);
-
-  const mobileMenuLayer =
-    typeof document !== 'undefined' && document.body
-      ? createPortal(
-          <>
-            <button
-              type="button"
-              onClick={() => setIsMobileOpen(!isMobileOpen)}
-              className="xl:hidden fixed z-[100] min-h-[44px] min-w-[44px] p-2.5 rounded-lg bg-white border border-neutral-200 shadow-lg hover:shadow-xl active:scale-95 transition-transform touch-manipulation cursor-pointer"
-              style={{
-                top: 'max(1rem, env(safe-area-inset-top, 1rem))',
-                right: 'max(1rem, env(safe-area-inset-right, 1rem))',
-              }}
-              aria-label={isMobileOpen ? 'Fechar menu' : 'Abrir menu'}
-              aria-expanded={isMobileOpen}
-            >
-              {isMobileOpen ? <X className="h-5 w-5 text-japhub-black" /> : <Menu className="h-5 w-5 text-japhub-black" />}
-            </button>
-            {isMobileOpen && (
-              <div
-                className="xl:hidden fixed inset-0 bg-black/50 z-[90]"
-                onClick={() => setIsMobileOpen(false)}
-                aria-hidden="true"
-              />
-            )}
-            {isMobileOpen && (
-              <aside
-                className={clsx(
-                  'xl:hidden fixed inset-y-0 left-0 z-[95] w-64 sm:w-72 max-w-[85vw]',
-                  'bg-japhub-gray-dark border-r border-white/10 shadow-xl',
-                  'transform transition-transform duration-300 ease-in-out translate-x-0',
-                )}
-                aria-label="Navegação principal"
-              >
-                <ModuleSidebarContent
-                  activeModule={sidebarData.activeModule}
-                  currentModule={sidebarData.currentModule}
-                  filteredModules={sidebarData.filteredModules}
-                  filteredRoutes={sidebarData.filteredRoutes}
-                  getFirstAvailableRoute={sidebarData.getFirstAvailableRoute}
-                  getModuleRoutes={sidebarData.getModuleRoutes}
-                  onNavigate={handleCloseSidebar}
-                  isCollapsed={false}
-                  onToggleCollapse={handleToggleCollapse}
-                  user={user}
-                />
-              </aside>
-            )}
-          </>,
-          document.body,
-        )
-      : null;
+  const toggleCollapsed = () => setCollapsed((c) => !c);
 
   return (
     <>
-      {mobileMenuLayer}
-      {/* Desktop: sidebar sempre visível no layout */}
+      <div className="lg:hidden fixed top-4 left-4 z-50">
+        <button
+          onClick={() => setIsMobileOpen(!isMobileOpen)}
+          className="p-3 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card hover:bg-japhub-gray-light transition-colors"
+          aria-label={isMobileOpen ? 'Fechar menu' : 'Abrir menu'}
+        >
+          <Menu className="w-5 h-5 text-japhub-text" />
+        </button>
+      </div>
+
       <aside
         className={clsx(
-          'relative z-20 shrink-0 border-r border-white/10 bg-japhub-gray-dark hidden xl:block',
-          'inset-y-0 left-0',
-          'transition-[width] duration-300 ease-in-out',
-          'shadow-none',
-          'w-64 sm:w-72',
-          isCollapsed ? 'xl:w-14' : 'xl:w-56',
+          'fixed top-0 left-0 bottom-0 z-40 flex flex-col transform transition-[transform,width] duration-200 ease-out h-screen',
+          'lg:static lg:h-full',
+          isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+          collapsed ? 'lg:w-[4.5rem]' : 'lg:w-72',
+          'w-full max-w-[18rem]'
         )}
         aria-label="Navegação principal"
       >
-        <ModuleSidebarContent
-          activeModule={sidebarData.activeModule}
-          currentModule={sidebarData.currentModule}
-          filteredModules={sidebarData.filteredModules}
-          filteredRoutes={sidebarData.filteredRoutes}
-          getFirstAvailableRoute={sidebarData.getFirstAvailableRoute}
-          getModuleRoutes={sidebarData.getModuleRoutes}
-          onNavigate={handleCloseSidebar}
-          isCollapsed={isCollapsed}
-          onToggleCollapse={handleToggleCollapse}
-          user={user}
-        />
+        <div
+          className="relative flex flex-col h-full min-h-0 w-full flex-shrink-0 shadow-xl overflow-hidden"
+          style={{ borderRight: '1px solid rgba(255,255,255,0.12)', backgroundColor: '#202121' }}
+        >
+          {/* Textura de fundo — padrão JAPHub */}
+          <div
+            className="absolute inset-0 pointer-events-none z-0"
+            aria-hidden
+            style={{
+              backgroundImage: `url(${icons.circuloJapurabilidade})`,
+              backgroundRepeat: 'repeat',
+              backgroundSize: '420px',
+              opacity: 0.16,
+            }}
+          />
+          <div className="relative z-10 flex flex-col h-full min-h-0">
+            <ModuleSidebarContent
+              activeModule={sidebarData.activeModule}
+              currentModule={sidebarData.currentModule}
+              filteredModules={sidebarData.filteredModules}
+              filteredRoutes={sidebarData.filteredRoutes}
+              getFirstAvailableRoute={sidebarData.getFirstAvailableRoute}
+              getModuleRoutes={sidebarData.getModuleRoutes}
+              onNavigate={handleCloseSidebar}
+              isCollapsed={collapsed}
+              onToggleCollapse={toggleCollapsed}
+              user={user}
+            />
+          </div>
+        </div>
       </aside>
+
+      {isMobileOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/60 lg:hidden"
+          onClick={() => setIsMobileOpen(false)}
+          aria-hidden="true"
+        />
+      )}
     </>
   );
 };

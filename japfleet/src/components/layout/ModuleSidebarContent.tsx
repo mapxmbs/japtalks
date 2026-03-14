@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Car, Package, Ship, Truck, LayoutGrid, ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, LogOut } from 'lucide-react';
+import { Car, Package, Ship, Truck, LayoutGrid, LogOut, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import clsx from 'clsx';
-import toast from 'react-hot-toast';
 import { clearAuth, redirectTo } from '@japhub/shared';
+import toast from 'react-hot-toast';
 import type { Module } from '../../hooks/useModuleSidebar';
 import { SingleModuleView } from './SingleModuleView';
-import { UserMenuPopover } from './UserMenuPopover';
-import { useNotifications } from '../../hooks/useNotifications';
+import { icons } from '../../config/icons';
 
 const MODULE_SIDEBAR_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   japfleet: Car,
@@ -29,13 +28,6 @@ interface ModuleSidebarContentProps {
   user: { id: string; name?: string; email?: string; picture?: string } | null;
 }
 
-const getInitials = (name?: string) => {
-  if (!name) return 'JL';
-  const parts = name.trim().split(' ');
-  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  return name.slice(0, 2).toUpperCase();
-};
-
 export const ModuleSidebarContent = ({
   currentModule,
   filteredModules,
@@ -46,11 +38,10 @@ export const ModuleSidebarContent = ({
   user,
 }: ModuleSidebarContentProps) => {
   const navigate = useNavigate();
-  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [logoError, setLogoError] = useState(false);
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>(() => ({
     ...(currentModule?.id ? { [currentModule.id]: true } : {}),
   }));
-  const userMenuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (currentModule?.id) {
@@ -61,87 +52,64 @@ export const ModuleSidebarContent = ({
   const toggleModule = useCallback((moduleId: string) => {
     setExpandedModules((prev) => ({ ...prev, [moduleId]: !prev[moduleId] }));
   }, []);
-  const { notifications, unreadCount, loading, fetchNotifications, markRead, markAllRead } =
-    useNotifications();
 
   const handleReturnToApps = () => {
     redirectTo.apps('vehicle');
   };
 
-  const handleReturnToModuleSelector = () => {
-    navigate('/modules');
-    onNavigate?.();
-  };
-
-  const handleLogout = async () => {
-    localStorage.removeItem('japhub_token');
-    localStorage.removeItem('japhub_user');
-    localStorage.removeItem('japhub_refresh_token');
+  const handleLogout = () => {
+    clearAuth();
     toast.success('Sessão encerrada');
-    redirectTo.login();
-  };
-
-  const handleOpenUserMenu = () => {
-    if (!isUserMenuOpen) fetchNotifications();
-    setIsUserMenuOpen((prev) => !prev);
+    redirectTo.apps('vehicle');
   };
 
   const handleNavClick = useCallback(() => {
-    if (window.innerWidth < 1280) onNavigate?.();
+    if (window.innerWidth < 1024) onNavigate?.();
   }, [onNavigate]);
 
-  const ToggleIcon = isCollapsed ? ChevronRight : ChevronLeft;
-
   return (
-    <div className="flex h-full flex-col overflow-x-hidden">
-      {/* Toggle button — desktop only */}
-      <button
-        onClick={onToggleCollapse}
-        className="hidden xl:flex absolute -right-3 top-5 z-10 h-6 w-6 items-center justify-center rounded-full bg-japhub-gray-dark text-white border-2 border-white hover:bg-black transition-colors shadow-sm"
-        title={isCollapsed ? 'Expandir menu' : 'Recolher menu'}
-        aria-label={isCollapsed ? 'Expandir menu' : 'Recolher menu'}
-      >
-        <ToggleIcon className="h-3 w-3" />
-      </button>
-
-      {/* Header — brand + módulo atual */}
+    <div className="flex flex-col h-full min-h-0 overflow-y-auto overflow-x-hidden sidebar-nav-scroll">
+      {/* Logo + JAPLog — mesma altura do Topbar */}
       <div
-        className={clsx(
-          'flex-shrink-0 border-b border-white/10',
-          isCollapsed ? 'flex justify-center px-2 py-3' : 'px-5 py-4',
-        )}
+        className={`flex-shrink-0 border-b border-white/10 flex flex-col justify-center ${isCollapsed ? 'px-3 py-4' : 'p-5'}`}
+        style={{ height: 'var(--header-height, 120px)' }}
       >
-        <button
-          onClick={() => { navigate('/modules'); handleNavClick(); }}
-          className="block group text-left"
-          aria-label="Módulos JapLog"
-          title="JapLog"
-        >
-          <div className={clsx('flex items-center gap-3', isCollapsed && 'justify-center')}>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white flex-shrink-0 group-hover:bg-white/25 transition-colors">
-              <Car className="h-4 w-4" />
-            </div>
-            {!isCollapsed && (
-              <div>
-                <p className="text-sm font-bold text-white leading-tight">JAPLOG</p>
-                <p className="text-xs text-gray-400">
-                  {currentModule ? currentModule.label : 'Selecione um módulo'}
-                </p>
-              </div>
+        <div className={`flex items-center gap-3 ${isCollapsed ? 'justify-center' : ''}`}>
+          <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5">
+            {logoError ? (
+              <span className="text-white font-bold text-lg leading-none">J</span>
+            ) : (
+              <img
+                src={icons.circuloJapurabilidade}
+                alt="JAPLog"
+                className="w-full h-full object-contain object-center"
+                onError={() => setLogoError(true)}
+              />
             )}
           </div>
+          {!isCollapsed && (
+            <div className="min-w-0 flex-1">
+              <h1 className="font-display text-xl font-extrabold text-white tracking-tight leading-none">
+                JAPLog
+              </h1>
+              <p className="text-[10px] font-semibold text-white/70 uppercase tracking-widest mt-0.5">
+                Logística
+              </p>
+            </div>
+          )}
+        </div>
+        <button
+          onClick={handleReturnToApps}
+          className={`mt-3 w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 text-sm font-medium transition-colors border border-white/10 ${isCollapsed ? 'justify-center' : ''}`}
+          title="Voltar aos aplicativos"
+        >
+          <LayoutGrid className="w-4 h-4 flex-shrink-0" />
+          {!isCollapsed && <span className="truncate">Todos os Apps</span>}
         </button>
       </div>
 
-      {/* Nav area — lista de módulos expansível (padrão JAPFinance) */}
-      <nav
-        className={clsx(
-          'py-3 px-2 space-y-0.5',
-          isCollapsed
-            ? 'flex-shrink-0 overflow-x-hidden'
-            : 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain sidebar-nav-scroll',
-        )}
-      >
+      {/* Nav area — lista de módulos expansível */}
+      <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3 px-2 space-y-0.5 sidebar-nav-scroll">
         {!isCollapsed && (
           <p className="px-3 py-1.5 text-[10px] font-semibold text-white/50 uppercase tracking-widest">
             JAPLOG
@@ -204,96 +172,56 @@ export const ModuleSidebarContent = ({
         })}
       </nav>
 
-      {/* Spacer — empurra rodapé para baixo somente no modo recolhido */}
-      {isCollapsed && <div className="flex-1" />}
-
-      {/* Bottom controls — nav actions */}
-      <div
-        className={clsx(
-          'flex-shrink-0 border-t border-white/10',
-          isCollapsed ? 'px-2 py-1.5 flex flex-col items-center gap-0.5' : 'p-2 space-y-0.5',
-        )}
-      >
-        <button
-          onClick={handleReturnToModuleSelector}
-          className={clsx(
-            'rounded-lg text-gray-300 transition-colors hover:bg-white/10 hover:text-white',
-            isCollapsed ? 'p-2 flex items-center justify-center' : 'w-full flex items-center gap-3 px-3 py-2.5',
-          )}
-          title="Selecionar módulo"
-          aria-label="Selecionar módulo"
-        >
-          <ArrowLeft className="h-4 w-4 flex-shrink-0" />
-          {!isCollapsed && <span className="text-sm">Selecionar Módulo</span>}
-        </button>
-        <button
-          onClick={handleReturnToApps}
-          className={clsx(
-            'rounded-lg text-gray-300 transition-colors hover:bg-white/10 hover:text-white',
-            isCollapsed ? 'p-2 flex items-center justify-center' : 'w-full flex items-center gap-3 px-3 py-2.5',
-          )}
-          title="Todos os aplicativos"
-          aria-label="Ir para todos os aplicativos"
-        >
-          <LayoutGrid className="h-4 w-4 flex-shrink-0" />
-          {!isCollapsed && <span className="text-sm">Todos os Apps</span>}
-        </button>
-      </div>
-
-      {/* User section */}
-      <div className="flex-shrink-0 border-t border-white/10 bg-white/5 relative">
-        {isUserMenuOpen && (
-          <UserMenuPopover
-            anchorRef={userMenuButtonRef}
-            user={user}
-            notifications={notifications}
-            unreadCount={unreadCount}
-            loading={loading}
-            onMarkRead={markRead}
-            onMarkAllRead={markAllRead}
-            onClose={() => setIsUserMenuOpen(false)}
-            onLogout={handleLogout}
-            onNavigate={(path) => { navigate(path); onNavigate?.(); }}
-          />
-        )}
-        <button
-          ref={userMenuButtonRef}
-          type="button"
-          onClick={handleOpenUserMenu}
-          title="Menu do usuário"
-          aria-label="Menu do usuário"
-          className={clsx(
-            'w-full hover:bg-white/10 transition-colors',
-            isCollapsed ? 'flex items-center justify-center px-2 py-2' : 'flex items-center gap-2.5 px-3 py-3',
-          )}
-        >
-          {/* Avatar with badge */}
-          <div className="relative flex-shrink-0">
-            <div
-              className={clsx(
-                'rounded-full bg-white/15 text-white font-semibold flex items-center justify-center overflow-hidden',
-                isCollapsed ? 'h-7 w-7 text-xs' : 'h-8 w-8 text-xs',
-              )}
-            >
-              {user?.picture ? (
+      {/* User + Sair + Recolher */}
+      <div className="flex-shrink-0 border-t border-white/10 py-3 px-2 space-y-0.5">
+        {user && (
+          <div
+            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/90 ${isCollapsed ? 'justify-center' : ''}`}
+          >
+            <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0 text-white text-xs font-semibold overflow-hidden">
+              {user.picture ? (
                 <img src={user.picture} alt={user.name ?? 'Usuário'} className="h-full w-full object-cover" referrerPolicy="no-referrer" />
               ) : (
-                <span>{getInitials(user?.name)}</span>
+                <span>{user.name?.charAt(0)?.toUpperCase() ?? '?'}</span>
               )}
             </div>
-            {unreadCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-red-500 px-0.5 text-[9px] font-bold text-white leading-none">
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
+            {!isCollapsed && (
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium truncate">{user.name ?? 'Usuário'}</p>
+                <p className="text-[11px] text-white/50 truncate">{user.email ?? ''}</p>
+              </div>
             )}
           </div>
-          {!isCollapsed && (
-            <div className="flex-1 min-w-0 text-left">
-              <p className="text-xs font-semibold text-white truncate">{user?.name ?? 'Usuário'}</p>
-              <p className="text-xs text-gray-400 truncate">{user?.email ?? ''}</p>
-            </div>
+        )}
+        <button
+          type="button"
+          onClick={handleLogout}
+          className={clsx(
+            'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/85 hover:bg-white/10 hover:text-white transition-colors',
+            isCollapsed && 'justify-center',
           )}
+          title={isCollapsed ? 'Sair' : undefined}
+        >
+          <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
+            <LogOut className="w-4 h-4" strokeWidth={2} />
+          </div>
+          {!isCollapsed && <span className="truncate">Sair</span>}
         </button>
+        {onToggleCollapse && (
+          <button
+            onClick={onToggleCollapse}
+            aria-label={isCollapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'}
+            className={clsx(
+              'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white transition-colors',
+              isCollapsed && 'justify-center',
+            )}
+          >
+            <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
+              {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            </div>
+            {!isCollapsed && <span>Recolher</span>}
+          </button>
+        )}
       </div>
     </div>
   );
