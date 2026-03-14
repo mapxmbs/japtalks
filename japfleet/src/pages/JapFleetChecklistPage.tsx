@@ -157,7 +157,7 @@ export const JapFleetChecklistPage: React.FC = () => {
             </p>
           </div>
           {canPerform && (
-            <Button variant="success" icon={Plus} onClick={handleStartInspection}>
+            <Button variant="primary" icon={Plus} onClick={handleStartInspection}>
               Iniciar nova inspeção
             </Button>
           )}
