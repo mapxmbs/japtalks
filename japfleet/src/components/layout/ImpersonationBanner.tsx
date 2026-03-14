@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Eye, X, ShieldAlert } from 'lucide-react';
 import { clearPermissionCache } from '../../hooks/useVehiclePermissions';
 
@@ -9,6 +9,55 @@ const IMPERSONATION_TARGET_NAME_KEY = 'japhub_impersonation_target_name';
 /** Verifica se está em modo impersonation */
 export function isImpersonating(): boolean {
   return sessionStorage.getItem(IMPERSONATION_ORIGINAL_TOKEN_KEY) !== null;
+}
+
+/** Limpa dados de impersonação do sessionStorage sem restaurar token */
+export function clearImpersonationData(): void {
+  sessionStorage.removeItem(IMPERSONATION_ORIGINAL_TOKEN_KEY);
+  sessionStorage.removeItem(IMPERSONATION_ORIGINAL_USER_KEY);
+  sessionStorage.removeItem(IMPERSONATION_TARGET_NAME_KEY);
+}
+
+/** Verifica se o token atual no localStorage é de impersonação (tem flag no JWT payload) */
+export function isCurrentTokenImpersonation(): boolean {
+  try {
+    const token = localStorage.getItem('japhub_token');
+    if (!token) return false;
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    return Boolean(payload.isImpersonation);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Verifica consistência da impersonação na inicialização do app.
+ * Cenários corrigidos:
+ * - sessionStorage tem impersonação mas token no localStorage não é de impersonação → limpa sessionStorage
+ * - sessionStorage tem impersonação mas token expirou → restaura admin original
+ */
+export function validateImpersonationState(): void {
+  if (!isImpersonating()) return;
+
+  // Se o token atual NÃO é de impersonação, sessionStorage está órfão → limpar
+  if (!isCurrentTokenImpersonation()) {
+    clearImpersonationData();
+    return;
+  }
+
+  // Se o token de impersonação expirou, restaurar admin
+  try {
+    const token = localStorage.getItem('japhub_token');
+    if (token) {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      if (payload.exp && payload.exp * 1000 < Date.now()) {
+        endImpersonation();
+      }
+    }
+  } catch {
+    // Token inválido → encerrar
+    endImpersonation();
+  }
 }
 
 /** Retorna o nome do usuário sendo impersonado */
@@ -52,7 +101,23 @@ export function endImpersonation(): void {
 }
 
 export const ImpersonationBanner: React.FC = () => {
-  if (!isImpersonating()) return null;
+  const impersonating = isImpersonating();
+
+  // Quando o user tenta navegar para fora (fechar aba, mudar URL), restaurar token original
+  useEffect(() => {
+    if (!impersonating) return;
+    const handleBeforeUnload = () => {
+      const originalToken = sessionStorage.getItem(IMPERSONATION_ORIGINAL_TOKEN_KEY);
+      const originalUser = sessionStorage.getItem(IMPERSONATION_ORIGINAL_USER_KEY);
+      if (originalToken) localStorage.setItem('japhub_token', originalToken);
+      if (originalUser) localStorage.setItem('japhub_user', originalUser);
+      clearImpersonationData();
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [impersonating]);
+
+  if (!impersonating) return null;
 
   const targetName = getImpersonatedUserName() ?? 'Usuário';
 

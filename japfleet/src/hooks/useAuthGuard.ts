@@ -9,6 +9,7 @@ import {
   isTokenExpired,
   redirectTo,
 } from '@japhub/shared';
+import { isImpersonating, clearImpersonationData, validateImpersonationState } from '../components/layout/ImpersonationBanner';
 
 interface AuthGuardState {
   isReady: boolean;
@@ -49,11 +50,18 @@ export const useAuthGuard = (): AuthGuardState => {
       console.log('🔐 [useAuthGuard] initialize() iniciado', { timestamp: new Date().toISOString() });
 
       try {
+        // Verificar consistência da impersonação (token expirado, sessionStorage órfão, etc.)
+        validateImpersonationState();
+
         // Processar parâmetros de autenticação da URL (vindos do auth-app)
         const urlParams = new URLSearchParams(window.location.search);
         const authParam = urlParams.get('auth');
 
         if (authParam) {
+          // Novo login do auth-app → limpar qualquer impersonação existente
+          if (isImpersonating()) {
+            clearImpersonationData();
+          }
           console.log('🔐 [useAuthGuard] Processando authParam da URL');
           let urlToken: string | null = null;
           let urlUser: string | null = null;
