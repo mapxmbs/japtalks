@@ -345,17 +345,12 @@ export const AppSelector: React.FC = () => {
               {!access?.submission && (
                 <LockedModuleCard title="JAPForm" />
               )}
-              {access?.vehicle && (
-                <AppCard
-                  iconSrc={icons.aro2}
-                  title="JAPLog"
-                  description="Gestão de frota, manutenções e abastecimentos"
-                  onClick={(e) => handleAppClick('vehicle', e)}
-                />
-              )}
-              {!access?.vehicle && (
-                <LockedModuleCard title="JAPLog" />
-              )}
+              <AppCard
+                iconSrc={icons.aro2}
+                title="JAPLog"
+                description="Gestão de frota, manutenções e abastecimentos"
+                onClick={(e) => handleAppClick('vehicle', e)}
+              />
               {[
                 { title: 'JAPBid', description: 'Licitação' },
                 { title: 'JAPAccounting', description: 'Contabilidade' },
