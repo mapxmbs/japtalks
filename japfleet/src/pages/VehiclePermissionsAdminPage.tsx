@@ -108,8 +108,18 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
         const json = await res.json() as { success: boolean; data: VehiclePermissionData & { effectiveByKey?: Record<string, boolean> } };
         if (!cancelled && json.data) {
           setEditUserPerms(json.data);
-          if ((json.data as any).effectiveByKey && (editUser.vehiclePermission?.vehicleProfile === 'personalizado')) {
-            setOverridesByKey((json.data as any).effectiveByKey ?? {});
+          const isPersonalizado = editUser.vehiclePermission?.vehicleProfile === 'personalizado';
+          if (isPersonalizado) {
+            if (json.data.effectiveByKey) {
+              setOverridesByKey(json.data.effectiveByKey);
+            } else {
+              // Fallback: derivar effectiveByKey das flags usando PERMISSION_KEY_TO_FLAG
+              const derived: Record<string, boolean> = {};
+              for (const [key, flag] of Object.entries(PERMISSION_KEY_TO_FLAG)) {
+                derived[key] = Boolean(json.data[flag]);
+              }
+              setOverridesByKey(derived);
+            }
           }
         }
       } catch {

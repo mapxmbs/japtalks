@@ -74,6 +74,41 @@ router.get('/', requirePermission('vehicle.settings.manage'), async (req: AuthRe
   }
 });
 
+/** Mapeamento inverso: flag → lista de permission keys que o controlam */
+const FLAG_TO_KEYS: Record<string, string[]> = {
+  canViewFleet: ['vehicle.fleet.view'],
+  canEditFleet: ['vehicle.fleet.create', 'vehicle.fleet.edit', 'vehicle.fleet.delete'],
+  canViewMaintenance: ['vehicle.maintenance.view'],
+  canManageMaintenance: ['vehicle.maintenance.create', 'vehicle.maintenance.edit', 'vehicle.maintenance.delete'],
+  canViewFuel: ['vehicle.fuel.view'],
+  canManageFuel: ['vehicle.fuel.create', 'vehicle.fuel.edit', 'vehicle.fuel.delete'],
+  canViewReports: ['vehicle.reports.view'],
+  canAccessChecklist: ['vehicle.checklist.view'],
+  canViewAllChecklists: ['vehicle.checklist.view_all'],
+  canManageChecklist: ['vehicle.checklist.create', 'vehicle.checklist.edit', 'vehicle.checklist.delete'],
+  canAccessMap: ['vehicle.map.view'],
+  canManageSettings: ['vehicle.settings.manage'],
+  canViewRoutes: ['vehicle.routes.view'],
+  canManageRoutes: ['vehicle.routes.create', 'vehicle.routes.edit', 'vehicle.routes.delete'],
+  canViewTyres: ['vehicle.tyres.view'],
+  canManageTyres: ['vehicle.tyres.manage'],
+  canViewDashboard: ['vehicle.dashboard.view'],
+  canViewAlerts: ['vehicle.alerts.view'],
+  canManageAlerts: ['vehicle.alerts.manage'],
+  canViewAudit: ['vehicle.audit.view'],
+};
+
+function buildEffectiveByKey(perms: Record<string, unknown>): Record<string, boolean> {
+  const result: Record<string, boolean> = {};
+  for (const [flag, keys] of Object.entries(FLAG_TO_KEYS)) {
+    const value = Boolean(perms[flag]);
+    for (const key of keys) {
+      result[key] = value;
+    }
+  }
+  return result;
+}
+
 // ── GET /api/vehicle-permissions/:userId ─────────────────────────────────────
 router.get('/:userId', requirePermission('vehicle.settings.manage'), async (req: AuthRequest, res: Response) => {
   const requesterId = req.user?.id;
@@ -84,7 +119,12 @@ router.get('/:userId', requirePermission('vehicle.settings.manage'), async (req:
   }
   try {
     const perms = await VehiclePermissionService.getPermissions(targetId, requesterRole === 'admin' ? 'user' : requesterRole);
-    return res.json({ success: true, data: perms });
+    const data: Record<string, unknown> = { ...perms };
+    // Sempre retornar effectiveByKey para que o frontend saiba o estado atual
+    if (perms.vehicleProfile === 'personalizado') {
+      data['effectiveByKey'] = buildEffectiveByKey(perms as unknown as Record<string, unknown>);
+    }
+    return res.json({ success: true, data });
   } catch (err: any) {
     return res.status(500).json({ success: false, message: err.message });
   }
