@@ -16,7 +16,7 @@ export interface Module {
 }
 
 /** Map each JapFleet route to the permission flag that controls access */
-const ROUTE_PERMISSION_MAP: Record<string, keyof VehiclePermissionData | null> = {
+export const ROUTE_PERMISSION_MAP: Record<string, keyof VehiclePermissionData | null> = {
   '/japfleet': 'canViewDashboard',
   '/japfleet/fleet': 'canViewFleet',
   '/japfleet/maintenance': 'canViewMaintenance',
@@ -31,7 +31,7 @@ const ROUTE_PERMISSION_MAP: Record<string, keyof VehiclePermissionData | null> =
   '/japfleet/permissions': 'canManageSettings',
 };
 
-const BASE_JAPFLEET_ROUTES: Module['routes'] = [
+export const BASE_JAPFLEET_ROUTES: Module['routes'] = [
   { to: '/japfleet', label: 'Resumo', description: 'Visão geral da frota e manutenções' },
   { to: '/japfleet/fleet', label: 'Frota de Veículos', description: 'Gerenciar caminhões e status' },
   { to: '/japfleet/maintenance', label: 'Manutenções', description: 'Controle e histórico de manutenção' },

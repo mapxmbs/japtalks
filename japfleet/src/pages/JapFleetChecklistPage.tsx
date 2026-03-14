@@ -9,9 +9,12 @@ import { ChecklistAnalyticsTab } from '../components/checklist/ChecklistAnalytic
 import { ChecklistWizard } from '../components/checklist/ChecklistWizard';
 import { ChecklistConfig } from '../components/checklist/ChecklistConfig';
 import { vehicleApi } from '../services/vehicleApi';
+import { useCan } from '../context/PermissionContext';
 import type { ChecklistSection, ChecklistTemplate, ChecklistExecution, Vehicle, Driver, ReviewStatus } from '../types/vehicle';
 
 export const JapFleetChecklistPage: React.FC = () => {
+  const { can: canViewAll } = useCan('vehicle.checklist.view_all');
+  const { can: canManage } = useCan('vehicle.checklist.create');
   const [tab, setTab] = useState<'historico' | 'analises' | 'configuracoes'>('historico');
   const [filterReviewStatus, setFilterReviewStatus] = useState<ReviewStatus | ''>('');
   const [filterVehicleId, setFilterVehicleId] = useState('');
@@ -144,9 +147,11 @@ export const JapFleetChecklistPage: React.FC = () => {
               Realize e acompanhe inspeções dos veículos da frota
             </p>
           </div>
-          <Button variant="success" icon={Plus} onClick={handleStartInspection}>
-            Iniciar nova inspeção
-          </Button>
+          {canManage && (
+            <Button variant="success" icon={Plus} onClick={handleStartInspection}>
+              Iniciar nova inspeção
+            </Button>
+          )}
         </div>
 
         {/* Tabs */}
@@ -164,30 +169,34 @@ export const JapFleetChecklistPage: React.FC = () => {
               <ClipboardList className="w-4 h-4" />
               Histórico
             </button>
-            <button
-              type="button"
-              onClick={() => setTab('analises')}
-              className={`flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 transition-colors ${
-                tab === 'analises'
-                  ? 'border-gray-900 text-gray-900'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              <BarChart2 className="w-4 h-4" />
-              Análises
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('configuracoes')}
-              className={`flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 transition-colors ${
-                tab === 'configuracoes'
-                  ? 'border-gray-900 text-gray-900'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              <Settings className="w-4 h-4" />
-              Configurações
-            </button>
+            {canViewAll && (
+              <button
+                type="button"
+                onClick={() => setTab('analises')}
+                className={`flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 transition-colors ${
+                  tab === 'analises'
+                    ? 'border-gray-900 text-gray-900'
+                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                <BarChart2 className="w-4 h-4" />
+                Análises
+              </button>
+            )}
+            {canManage && (
+              <button
+                type="button"
+                onClick={() => setTab('configuracoes')}
+                className={`flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 transition-colors ${
+                  tab === 'configuracoes'
+                    ? 'border-gray-900 text-gray-900'
+                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                <Settings className="w-4 h-4" />
+                Configurações
+              </button>
+            )}
           </div>
         </div>
 
@@ -239,8 +248,8 @@ export const JapFleetChecklistPage: React.FC = () => {
             <ChecklistHistoryTable executions={filteredExecutions} loading={loading} />
           </div>
         )}
-        {tab === 'analises' && <ChecklistAnalyticsTab vehicles={vehicles} />}
-        {tab === 'configuracoes' && <ChecklistConfig />}
+        {tab === 'analises' && canViewAll && <ChecklistAnalyticsTab vehicles={vehicles} />}
+        {tab === 'configuracoes' && canManage && <ChecklistConfig />}
       </div>
 
       {/* Vehicle + checklist picker modal */}

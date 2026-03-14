@@ -1,7 +1,7 @@
-import { useEffect, lazy, Suspense } from 'react';
+import React, { useEffect, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { JapLogLayout } from './components/layout/JapLogLayout';
-import { PermissionProvider } from './context/PermissionContext';
+import { PermissionProvider, usePermissionContext } from './context/PermissionContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { ModuleSelectorPage } from './pages/ModuleSelectorPage';
 import { DocumentViewerPage } from './pages/DocumentViewerPage';
@@ -10,6 +10,7 @@ import { ComingSoonPage } from './pages/ComingSoonPage';
 import { useAuthGuard } from './hooks/useAuthGuard';
 import { LoadingView } from './components/ui/LoadingView';
 import { AccessDenied } from './components/ui/AccessDenied';
+import { ROUTE_PERMISSION_MAP, BASE_JAPFLEET_ROUTES } from './hooks/useModuleSidebar';
 
 const JapFleetResumoPage = lazy(() => import('./pages/JapFleetResumoPage').then((m) => ({ default: m.JapFleetResumoPage })));
 const JapFleetFrotaPage = lazy(() => import('./pages/JapFleetFrotaPage').then((m) => ({ default: m.JapFleetFrotaPage })));
@@ -25,6 +26,35 @@ const JapFleetPneusPage = lazy(() => import('./pages/JapFleetPneusPage').then((m
 const JapFleetFuelAuditPage = lazy(() => import('./pages/JapFleetFuelAuditPage').then((m) => ({ default: m.JapFleetFuelAuditPage })));
 const JapFleetRotasPublicPage = lazy(() => import('./pages/JapFleetRotasPublicPage').then((m) => ({ default: m.JapFleetRotasPublicPage })));
 const VehiclePermissionsAdminPage = lazy(() => import('./pages/VehiclePermissionsAdminPage').then((m) => ({ default: m.VehiclePermissionsAdminPage })));
+
+/** Redireciona para a primeira rota acessível ou mostra o Resumo */
+const JapFleetEntryRedirect: React.FC<{ user: any }> = ({ user }) => {
+  const { permissions, loading } = usePermissionContext();
+  if (loading) return null;
+
+  // Se tem acesso ao dashboard, renderiza o Resumo
+  if (permissions?.canViewDashboard) {
+    const ResumoPage = lazy(() => import('./pages/JapFleetResumoPage').then((m) => ({ default: m.JapFleetResumoPage })));
+    return (
+      <Suspense fallback={<LoadingView message="Carregando..." />}>
+        <ResumoPage user={user} />
+      </Suspense>
+    );
+  }
+
+  // Procura a primeira rota acessível (pula /japfleet que é o próprio Resumo)
+  if (permissions) {
+    for (const route of BASE_JAPFLEET_ROUTES) {
+      if (route.to === '/japfleet') continue;
+      const flagKey = ROUTE_PERMISSION_MAP[route.to];
+      if (flagKey && permissions[flagKey]) {
+        return <Navigate to={route.to} replace />;
+      }
+    }
+  }
+
+  return <AccessDenied message="Você não tem permissão para acessar nenhuma seção." />;
+};
 
 const ScrollToTop = () => {
   const { pathname } = useLocation();
@@ -87,7 +117,7 @@ const App = () => {
               <Suspense fallback={<LoadingView message="Carregando..." />}>
                 <Routes>
                   <Route path="/" element={<Navigate to="/modules" replace />} />
-                  <Route path="/japfleet" element={<ProtectedRoute permission="vehicle.dashboard.view" fallbackTo="deny"><JapFleetResumoPage user={user} /></ProtectedRoute>} />
+                  <Route path="/japfleet" element={<JapFleetEntryRedirect user={user} />} />
                   <Route path="/japfleet/fleet" element={<ProtectedRoute permission="vehicle.fleet.view" fallbackTo="deny"><JapFleetFrotaPage user={user} /></ProtectedRoute>} />
                   <Route path="/japfleet/maintenance" element={<ProtectedRoute permission="vehicle.maintenance.view" fallbackTo="deny"><VehicleMaintenance user={user} /></ProtectedRoute>} />
                   <Route path="/japfleet/preventive" element={<ProtectedRoute permission="vehicle.alerts.view" fallbackTo="deny"><JapFleetPreventivePage /></ProtectedRoute>} />
