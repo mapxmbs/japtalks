@@ -125,8 +125,7 @@ router.post('/:userId/profile', requirePermission('vehicle.settings.manage'), as
       const flagData: Record<string, boolean> = {};
       if (overridesByKey) {
         // Importar o mapeamento key→flag
-        const { VEHICLE_PERMISSION_DEFINITIONS } = await import('../services/authorization/seedDefinitions');
-        // Mapeamento manual de permission key para flag do model
+        // Mapeamento de permission key para flag do model
         const keyToFlag: Record<string, string> = {
           'vehicle.fleet.view': 'canViewFleet',
           'vehicle.fleet.create': 'canEditFleet',
