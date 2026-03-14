@@ -108,12 +108,7 @@ export const useModuleSidebar = (opts: UseModuleSidebarOptions = {}) => {
 
   const activeModule = getActiveModule();
 
-  const isAdmin = opts.userRole === 'admin';
-  const filteredModules = useMemo(() => {
-    // Usuários comuns não veem módulos em desenvolvimento
-    if (!isAdmin) return MODULES.filter((m) => m.enabled);
-    return MODULES;
-  }, [isAdmin]);
+  const filteredModules = useMemo(() => MODULES, []);
 
   const currentModule = activeModule ? MODULES.find((m) => m.id === activeModule) ?? null : null;
 
