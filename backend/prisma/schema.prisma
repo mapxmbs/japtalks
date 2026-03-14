@@ -1556,15 +1556,19 @@ model VehicleDriver {
 }
 
 model ChecklistAssignment {
-  id           String                 @id @default(uuid())
-  templateId   String                 @map("template_id")
-  assignedToId String?                @map("assigned_to_id")
-  groupId      String?                @map("group_id")
-  dueDate      DateTime?              @map("due_date")
-  status       ChecklistAssignmentStatus @default(PENDING)
-  createdById  String?                @map("created_by_id")
-  createdAt    DateTime               @default(now()) @map("created_at")
-  updatedAt    DateTime               @updatedAt @map("updated_at")
+  id              String                 @id @default(uuid())
+  templateId      String                 @map("template_id")
+  assignedToId    String?                @map("assigned_to_id")
+  groupId         String?                @map("group_id")
+  dueDate         DateTime?              @map("due_date")
+  status          ChecklistAssignmentStatus @default(PENDING)
+  recurrenceType  String                 @default("once") @map("recurrence_type") // "once" | "recurring"
+  recurrenceDays  Int?                   @map("recurrence_days") // intervalo em dias
+  nextDueDate     DateTime?              @map("next_due_date")
+  isActive        Boolean                @default(true) @map("is_active")
+  createdById     String?                @map("created_by_id")
+  createdAt       DateTime               @default(now()) @map("created_at")
+  updatedAt       DateTime               @updatedAt @map("updated_at")
 
   template   ChecklistTemplate  @relation(fields: [templateId], references: [id], onDelete: Cascade)
   assignedTo User?              @relation("ChecklistAssignmentAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)

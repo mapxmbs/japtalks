@@ -68,10 +68,7 @@ export const JapFleetMapPage: React.FC = () => {
   }
 
   return (
-    <div
-      className="-mx-4 sm:-mx-6 md:-mx-8 lg:-mx-10 -mt-8 -mb-8 md:-mb-16 flex"
-      style={{ height: '100vh' }}
-    >
+    <div className="flex h-full w-full">
       <MapSidebar
         vehicles={vehicles}
         locations={locations}
