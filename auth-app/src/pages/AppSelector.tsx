@@ -374,12 +374,12 @@ export const AppSelector: React.FC = () => {
                 <AppCard
                   iconSrc={icons.aro2}
                   title="JAPLog"
-                  description="Gestão de frota, manutenções e abastecimentos"
+                  description="Logística, gestão de frotas, docas e distribuição"
                   onClick={(e) => handleAppClick('vehicle', e)}
                 />
               )}
               {!access?.vehicle && (
-                <NoAccessCard title="JAPLog" description="Gestão de frota, manutenções e abastecimentos" />
+                <NoAccessCard title="JAPLog" description="Logística, gestão de frotas, docas e distribuição" />
               )}
               {[
                 { title: 'JAPBid', description: 'Licitação' },
