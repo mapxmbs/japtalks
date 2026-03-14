@@ -13,7 +13,7 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
   },
   server: {
-    port: 5177,
+    port: 5178,
     host: true,
     proxy: {
       '/api': {
