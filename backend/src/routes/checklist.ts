@@ -201,7 +201,7 @@ router.get('/executions/:id', requirePermission('vehicle.checklist.view'), async
 });
 
 // POST /api/checklist/executions (create completed in one shot, as frontend does today)
-router.post('/executions', requirePermission('vehicle.checklist.create'), async (req: AuthRequest, res: Response) => {
+router.post('/executions', requirePermission('vehicle.checklist.perform'), async (req: AuthRequest, res: Response) => {
   try {
     const userId = getUserId(req);
     const vehicleId = req.body?.vehicleId;
@@ -234,7 +234,7 @@ router.post('/executions', requirePermission('vehicle.checklist.create'), async 
 });
 
 // POST /api/checklist/executions/draft (create draft)
-router.post('/executions/draft', requirePermission('vehicle.checklist.create'), async (req: AuthRequest, res: Response) => {
+router.post('/executions/draft', requirePermission('vehicle.checklist.perform'), async (req: AuthRequest, res: Response) => {
   try {
     const userId = getUserId(req);
     const vehicleId = req.body?.vehicleId;

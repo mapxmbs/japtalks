@@ -16,6 +16,8 @@ export const PERMISSION_KEY_TO_FLAG: Record<string, keyof VehiclePermissionData>
   'vehicle.fuel.delete': 'canManageFuel',
   'vehicle.reports.view': 'canViewReports',
   'vehicle.checklist.view': 'canAccessChecklist',
+  'vehicle.checklist.perform': 'canPerformChecklist',
+  'vehicle.checklist.view_history': 'canViewChecklistHistory',
   'vehicle.checklist.view_all': 'canViewAllChecklists',
   'vehicle.checklist.create': 'canManageChecklist',
   'vehicle.checklist.edit': 'canManageChecklist',

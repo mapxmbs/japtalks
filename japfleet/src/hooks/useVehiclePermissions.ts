@@ -12,6 +12,8 @@ export interface VehiclePermissionData {
   canManageFuel: boolean;
   canViewReports: boolean;
   canAccessChecklist: boolean;
+  canPerformChecklist: boolean;
+  canViewChecklistHistory: boolean;
   canViewAllChecklists: boolean;
   canManageChecklist: boolean;
   canAccessMap: boolean;
@@ -35,6 +37,8 @@ const FULL_ACCESS: Omit<VehiclePermissionData, 'userId' | 'vehicleProfile'> = {
   canManageFuel: true,
   canViewReports: true,
   canAccessChecklist: true,
+  canPerformChecklist: true,
+  canViewChecklistHistory: true,
   canViewAllChecklists: true,
   canManageChecklist: true,
   canAccessMap: true,
@@ -59,6 +63,8 @@ const NO_ACCESS: Omit<VehiclePermissionData, 'userId' | 'vehicleProfile'> = {
   canManageFuel: false,
   canViewReports: false,
   canAccessChecklist: false,
+  canPerformChecklist: false,
+  canViewChecklistHistory: false,
   canViewAllChecklists: false,
   canManageChecklist: false,
   canAccessMap: false,

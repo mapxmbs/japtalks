@@ -133,15 +133,20 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
     const base: Record<string, boolean> = {
       canViewFleet: false, canEditFleet: false, canViewMaintenance: false, canManageMaintenance: false,
       canViewFuel: false, canManageFuel: false, canViewReports: false, canAccessChecklist: true,
+      canPerformChecklist: false, canViewChecklistHistory: false,
       canViewAllChecklists: false, canManageChecklist: false, canAccessMap: false, canManageSettings: false,
       canViewDashboard: true, canViewAlerts: false, canManageAlerts: false, canViewAudit: false,
       canViewRoutes: false, canManageRoutes: false,
     };
     if (profile === 'motorista') {
       base['canAccessMap'] = true;
+      base['canPerformChecklist'] = true;
+      base['canViewChecklistHistory'] = true;
     } else if (profile === 'mecanico') {
       base['canViewFleet'] = true; base['canViewMaintenance'] = true; base['canManageMaintenance'] = true;
       base['canViewAlerts'] = true;
+      base['canPerformChecklist'] = true;
+      base['canViewChecklistHistory'] = true;
     } else if (profile === 'gestor') {
       Object.keys(base).forEach((k) => {
         base[k] = k !== 'canManageSettings' && k !== 'canViewAudit';

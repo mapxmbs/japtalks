@@ -14,6 +14,8 @@ export interface VehiclePermissionData {
   canManageFuel: boolean;
   canViewReports: boolean;
   canAccessChecklist: boolean;
+  canPerformChecklist: boolean;
+  canViewChecklistHistory: boolean;
   canViewAllChecklists: boolean;
   canManageChecklist: boolean;
   canAccessMap: boolean;
@@ -37,6 +39,8 @@ const PROFILE_FLAGS: Record<VehicleProfile, Omit<VehiclePermissionData, 'userId'
     canManageFuel: false,
     canViewReports: false,
     canAccessChecklist: true,
+    canPerformChecklist: true,
+    canViewChecklistHistory: true,
     canViewAllChecklists: false,
     canManageChecklist: false,
     canAccessMap: true,
@@ -57,6 +61,8 @@ const PROFILE_FLAGS: Record<VehicleProfile, Omit<VehiclePermissionData, 'userId'
     canManageFuel: false,
     canViewReports: false,
     canAccessChecklist: true,
+    canPerformChecklist: true,
+    canViewChecklistHistory: true,
     canViewAllChecklists: false,
     canManageChecklist: false,
     canAccessMap: false,
@@ -77,6 +83,8 @@ const PROFILE_FLAGS: Record<VehicleProfile, Omit<VehiclePermissionData, 'userId'
     canManageFuel: true,
     canViewReports: true,
     canAccessChecklist: true,
+    canPerformChecklist: true,
+    canViewChecklistHistory: true,
     canViewAllChecklists: true,
     canManageChecklist: true,
     canAccessMap: true,
@@ -97,6 +105,8 @@ const PROFILE_FLAGS: Record<VehicleProfile, Omit<VehiclePermissionData, 'userId'
     canManageFuel: true,
     canViewReports: true,
     canAccessChecklist: true,
+    canPerformChecklist: true,
+    canViewChecklistHistory: true,
     canViewAllChecklists: true,
     canManageChecklist: true,
     canAccessMap: true,
@@ -158,6 +168,8 @@ export class VehiclePermissionService {
         canManageFuel: record.canManageFuel,
         canViewReports: record.canViewReports,
         canAccessChecklist: record.canAccessChecklist,
+        canPerformChecklist: record.canPerformChecklist,
+        canViewChecklistHistory: record.canViewChecklistHistory,
         canViewAllChecklists: record.canViewAllChecklists,
         canManageChecklist: record.canManageChecklist,
         canAccessMap: record.canAccessMap,

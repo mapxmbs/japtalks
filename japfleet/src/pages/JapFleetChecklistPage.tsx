@@ -13,9 +13,12 @@ import { useCan } from '../context/PermissionContext';
 import type { ChecklistSection, ChecklistTemplate, ChecklistExecution, Vehicle, Driver, ReviewStatus } from '../types/vehicle';
 
 export const JapFleetChecklistPage: React.FC = () => {
+  const { can: canPerform } = useCan('vehicle.checklist.perform');
+  const { can: canViewHistory } = useCan('vehicle.checklist.view_history');
   const { can: canViewAll } = useCan('vehicle.checklist.view_all');
   const { can: canManage } = useCan('vehicle.checklist.create');
-  const [tab, setTab] = useState<'historico' | 'analises' | 'configuracoes'>('historico');
+  const canSeeHistory = canViewHistory || canViewAll;
+  const [tab, setTab] = useState<'historico' | 'analises' | 'configuracoes'>(canSeeHistory ? 'historico' : 'historico');
   const [filterReviewStatus, setFilterReviewStatus] = useState<ReviewStatus | ''>('');
   const [filterVehicleId, setFilterVehicleId] = useState('');
   const [filterTemplateId, setFilterTemplateId] = useState('');
@@ -147,28 +150,31 @@ export const JapFleetChecklistPage: React.FC = () => {
               Realize e acompanhe inspeções dos veículos da frota
             </p>
           </div>
-          {canManage && (
+          {canPerform && (
             <Button variant="success" icon={Plus} onClick={handleStartInspection}>
               Iniciar nova inspeção
             </Button>
           )}
         </div>
 
-        {/* Tabs */}
+        {/* Tabs — só mostra se tem pelo menos uma tab além do botão de realizar */}
+        {(canSeeHistory || canViewAll || canManage) && (
         <div className="border-b border-gray-200">
           <div className="flex">
-            <button
-              type="button"
-              onClick={() => setTab('historico')}
-              className={`flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 transition-colors ${
-                tab === 'historico'
-                  ? 'border-gray-900 text-gray-900'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              <ClipboardList className="w-4 h-4" />
-              Histórico
-            </button>
+            {canSeeHistory && (
+              <button
+                type="button"
+                onClick={() => setTab('historico')}
+                className={`flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 transition-colors ${
+                  tab === 'historico'
+                    ? 'border-gray-900 text-gray-900'
+                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                <ClipboardList className="w-4 h-4" />
+                Histórico
+              </button>
+            )}
             {canViewAll && (
               <button
                 type="button"
@@ -199,9 +205,10 @@ export const JapFleetChecklistPage: React.FC = () => {
             )}
           </div>
         </div>
+        )}
 
         {/* Tab content */}
-        {tab === 'historico' && (
+        {tab === 'historico' && canSeeHistory && (
           <div className="space-y-4">
             <FilterBar
               period={{ from: filterFrom, to: filterTo }}
