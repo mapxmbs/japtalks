@@ -38,6 +38,7 @@ interface AppAccess {
   dashboard: boolean
   submission: boolean
   japfinance: boolean
+  vehicle: boolean
 }
 
 // Mapeamento de nomes de apps
@@ -45,7 +46,8 @@ const APP_NAMES: Record<string, string> = {
   frontend: 'Admin do Sistema',
   dashboard: 'JAPForm Admin',
   submission: 'JAPForm',
-  japfinance: 'JAPFinance'
+  japfinance: 'JAPFinance',
+  vehicle: 'JAPLog'
 }
 
 /** Card de módulo ativo — tamanho padronizado e compacto (tela inicial) */
@@ -140,6 +142,7 @@ export const AppSelector: React.FC = () => {
             dashboard: !!data.dashboard,
             submission: !!data.submission,
             japfinance: !!data.japfinance,
+            vehicle: !!data.vehicle,
           })
         }
       } catch (error) {
@@ -153,7 +156,7 @@ export const AppSelector: React.FC = () => {
     loadUserAndAccess()
   }, [navigate])
 
-  const handleAppClick = (app: 'frontend' | 'dashboard' | 'submission' | 'japfinance', _event: React.MouseEvent<HTMLButtonElement>) => {
+  const handleAppClick = (app: 'frontend' | 'dashboard' | 'submission' | 'japfinance' | 'vehicle', _event: React.MouseEvent<HTMLButtonElement>) => {
     pushRecentActivity(APP_NAMES[app] || app)
     // Passar token, refresh token e user via URL (payload em base64 evita quebra com & no JSON do user)
     const token = localStorage.getItem('japhub_token')
@@ -186,12 +189,14 @@ export const AppSelector: React.FC = () => {
           dashboard: '/dashboard/',
           submission: '/submission/',
           japfinance: '/japfinance/',
+          vehicle: '/japfleet/',
         }
       : {
           frontend: (isLocal ? `${base}:3000` : APP_CONFIG.FRONTEND_URL) || 'http://localhost:3000',
           dashboard: (isLocal ? `${base}:5173/dashboard` : APP_CONFIG.DASHBOARD_URL) || 'http://localhost:5173/dashboard',
           submission: (isLocal ? `${base}:5174/submission` : APP_CONFIG.SUBMISSION_URL) || 'http://localhost:5174/submission',
           japfinance: (isLocal ? `${base}:5176/japfinance` : APP_CONFIG.JAPFINANCE_URL) || 'http://localhost:5176/japfinance',
+          vehicle: (isLocal ? `${base}:5178` : APP_CONFIG.VEHICLE_URL) || 'http://localhost:5178',
         }
 
     const finalUrl = isUnified
@@ -239,7 +244,8 @@ export const AppSelector: React.FC = () => {
     access.frontend ||
     access.dashboard ||
     access.submission ||
-    access.japfinance
+    access.japfinance ||
+    access.vehicle
   )
 
   return (
@@ -339,8 +345,18 @@ export const AppSelector: React.FC = () => {
               {!access?.submission && (
                 <LockedModuleCard title="JAPForm" />
               )}
+              {access?.vehicle && (
+                <AppCard
+                  iconSrc={icons.aro2}
+                  title="JAPLog"
+                  description="Gestão de frota, manutenções e abastecimentos"
+                  onClick={(e) => handleAppClick('vehicle', e)}
+                />
+              )}
+              {!access?.vehicle && (
+                <LockedModuleCard title="JAPLog" />
+              )}
               {[
-                { title: 'JAPLog', description: 'Log' },
                 { title: 'JAPBid', description: 'Licitação' },
                 { title: 'JAPAccounting', description: 'Contabilidade' },
                 { title: 'JAPTax', description: 'Fiscal' },

@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../ui/Button';
 import { NotificationPanel } from './NotificationPanel';
+import { icons } from '../../config/icons';
 
 interface TopbarProps {
   user?: {
@@ -38,18 +39,30 @@ export const Topbar = ({ user, title, subtitle }: TopbarProps) => {
   };
 
   return (
-    <header className="sticky top-0 z-[1100] border-b border-neutral-200 bg-white/95 backdrop-blur-md shadow-sm">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 px-4 sm:px-6 md:px-8 lg:px-10 py-3 sm:py-4">
-        <div className="space-y-1 min-w-0 flex-1">
-          <h2 className="font-sans text-xl sm:text-2xl md:text-3xl font-semibold text-japhub-black truncate">
-            {title}
-          </h2>
-          {subtitle && (
-            <p className="text-xs sm:text-sm text-japhub-gray-medium line-clamp-2 max-w-2xl">
-              {subtitle}
-            </p>
-          )}
+    <header
+      className="flex-shrink-0 flex items-center border-b bg-japhub-gray-light z-30 shadow-[0_2px_8px_rgba(0,0,0,0.04)]"
+      style={{ borderBottomColor: 'rgba(32, 33, 33, 0.2)', height: 'var(--header-height, 120px)' }}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-4 w-full px-6 lg:px-8 xl:px-10">
+        <div className="flex items-center gap-4 min-w-0 flex-1">
+          <img
+            src={icons.circuloJapurabilidade}
+            alt=""
+            className="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 object-contain"
+            aria-hidden
+          />
+          <div className="min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-japhub-black truncate">
+              {title}
+            </h1>
+            {subtitle && (
+              <p className="text-base text-japhub-gray-medium mt-0.5 line-clamp-2 max-w-2xl">
+                {subtitle}
+              </p>
+            )}
+          </div>
         </div>
+
         <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
           <NotificationPanel onNavigate={(path) => navigate(path)} />
           <div className="flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3 py-1.5 shadow-sm">

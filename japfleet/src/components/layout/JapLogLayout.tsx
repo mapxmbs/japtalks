@@ -1,6 +1,8 @@
-import { ReactNode, useRef, useEffect } from 'react';
+import { ReactNode, useRef, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ModuleSidebar } from './ModuleSidebar';
+import { Topbar } from './Topbar';
+import { SloganFooter } from './SloganFooter';
 import { ImpersonationBanner } from './ImpersonationBanner';
 
 interface JapLogLayoutProps {
@@ -11,6 +13,22 @@ interface JapLogLayoutProps {
 const isMapPage = (pathname: string) =>
   pathname === '/japfleet/map' || pathname.startsWith('/japfleet/map/');
 
+const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
+  '/japfleet/fleet': { title: 'Frota', subtitle: 'Gestão de Veículos' },
+  '/japfleet/maintenance': { title: 'Manutenções', subtitle: 'Gestão da Frota' },
+  '/japfleet/preventive': { title: 'Preventivas', subtitle: 'Planos Preventivos' },
+  '/japfleet/fuel': { title: 'Abastecimentos', subtitle: 'Gestão da Frota' },
+  '/japfleet/fuel-audit': { title: 'Auditoria de Combustível', subtitle: 'Gestão da Frota' },
+  '/japfleet/map': { title: 'Mapa', subtitle: 'Localização em Tempo Real' },
+  '/japfleet/checklist': { title: 'Checklist', subtitle: 'Inspeções Veiculares' },
+  '/japfleet/reports': { title: 'Relatórios', subtitle: 'Gestão da Frota' },
+  '/japfleet/routes': { title: 'Rotas', subtitle: 'Gestão de Entregas' },
+  '/japfleet/tyres': { title: 'Pneus', subtitle: 'Controle de Pneus' },
+  '/japfleet/permissions': { title: 'Permissões', subtitle: 'Configurações' },
+};
+
+const DEFAULT_META = { title: 'JAPLog', subtitle: 'Gestão de Frota' };
+
 export const JapLogLayout = ({ children, user }: JapLogLayoutProps) => {
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);
@@ -20,27 +38,40 @@ export const JapLogLayout = ({ children, user }: JapLogLayoutProps) => {
     mainRef.current?.scrollTo({ top: 0, behavior: 'instant' });
   }, [location.pathname]);
 
+  const current = useMemo(() => {
+    const match = Object.entries(PAGE_METADATA).find(([path]) =>
+      location.pathname.startsWith(path),
+    );
+    return match?.[1] ?? DEFAULT_META;
+  }, [location.pathname]);
+
   return (
-    <div className="japfleet-layout-root min-h-screen max-h-screen bg-japhub-gray-light text-japhub-black overflow-hidden w-full min-w-0 max-w-full flex flex-col">
+    <div className="flex min-w-0 flex-col h-full min-h-screen max-h-screen bg-japhub-gray-light text-japhub-black overflow-hidden lg:[--header-height:140px]" style={{ ['--header-height' as string]: '128px' }}>
       <ImpersonationBanner />
-      <div className="flex flex-col xl:flex-row flex-1 min-h-0">
-      <ModuleSidebar user={user} />
-      <main
-        ref={mainRef}
-        className={`japfleet-layout-main main-content-scroll w-full min-w-0 max-w-full flex-1 min-h-0 xl:flex-1 px-4 sm:px-6 md:px-8 lg:px-10 pb-20 sm:pb-24 md:pb-16 pt-6 sm:pt-8 ${
-          onMapPage ? 'overflow-x-visible overflow-y-hidden relative z-10' : 'overflow-x-hidden overflow-y-auto'
-        }`}
-      >
-        {onMapPage ? (
-          children
-        ) : (
-          <div className="w-full max-w-full min-w-0 flex flex-col items-center">
-            <div className="mx-auto w-full max-w-full sm:max-w-2xl md:max-w-4xl lg:max-w-5xl xl:max-w-7xl min-w-0 space-y-5 sm:space-y-6 md:space-y-8 px-0">
-              {children}
-            </div>
-          </div>
-        )}
-      </main>
+      <div className="flex flex-1 min-w-0 min-h-0 overflow-hidden">
+        <ModuleSidebar user={user} />
+        <div className="flex-1 min-w-0 flex flex-col min-h-0 overflow-hidden">
+          <main
+            ref={mainRef}
+            className={`flex-1 min-h-0 bg-japhub-gray-light ${
+              onMapPage
+                ? 'overflow-x-visible overflow-y-hidden relative z-10'
+                : 'overflow-x-hidden overflow-y-auto main-scroll-clean'
+            }`}
+          >
+            {!onMapPage && <Topbar title={current.title} subtitle={current.subtitle} user={user} />}
+            {onMapPage ? (
+              children
+            ) : (
+              <div className="main-container pt-3 pb-6 lg:pt-4 lg:pb-8 px-6 lg:px-8 xl:px-10">
+                <div className="mx-auto w-full max-w-7xl space-y-6 md:space-y-8">
+                  {children}
+                </div>
+              </div>
+            )}
+          </main>
+          {!onMapPage && <SloganFooter />}
+        </div>
       </div>
     </div>
   );
