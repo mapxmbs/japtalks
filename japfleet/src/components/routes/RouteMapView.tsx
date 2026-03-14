@@ -1,102 +1,17 @@
-import React, { useEffect, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import React, { useEffect, useRef, useState } from 'react';
+import Map, { Marker, Popup, Source, Layer } from 'react-map-gl/mapbox';
+import type { MapRef, LineLayer } from 'react-map-gl/mapbox';
 import type { Route, RouteStop, RouteVehiclePosition } from '@/types/vehicle';
 
-// Fix default icons
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-});
+const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN as string;
 
-const BRAZIL_CENTER: [number, number] = [-15.0, -53.0];
+const BRAZIL_CENTER = { longitude: -53.0, latitude: -15.0 };
 
 const stopStatusColor = (status: RouteStop['status']): string => {
   if (status === 'completed') return '#16a34a';
   if (status === 'skipped') return '#dc2626';
   return '#6b7280';
 };
-
-const createStopIcon = (sequence: number, status: RouteStop['status']) => {
-  const color = stopStatusColor(status);
-  return L.divIcon({
-    className: '',
-    html: `<div style="
-      width:28px;height:28px;
-      background:${color};
-      border:2px solid white;
-      border-radius:50%;
-      display:flex;align-items:center;justify-content:center;
-      box-shadow:0 2px 6px rgba(0,0,0,0.35);
-      color:white;font-size:11px;font-weight:700;font-family:sans-serif;
-    ">${sequence}</div>`,
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
-    popupAnchor: [0, -14],
-  });
-};
-
-const createVehicleIcon = () =>
-  L.divIcon({
-    className: '',
-    html: `<div style="
-      width:32px;height:32px;
-      background:#1d4ed8;
-      border:2px solid white;
-      border-radius:50%;
-      display:flex;align-items:center;justify-content:center;
-      box-shadow:0 2px 8px rgba(0,0,0,0.4);
-    ">
-      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="1" y="3" width="15" height="13"/>
-        <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
-        <circle cx="5.5" cy="18.5" r="2.5"/>
-        <circle cx="18.5" cy="18.5" r="2.5"/>
-      </svg>
-    </div>`,
-    iconSize: [32, 32],
-    iconAnchor: [16, 16],
-    popupAnchor: [0, -16],
-  });
-
-// Fit map to bounds when stops change
-function FitBounds({ positions }: { positions: [number, number][] }) {
-  const map = useMap();
-  const fittedRef = useRef(false);
-
-  useEffect(() => {
-    if (positions.length > 0 && !fittedRef.current) {
-      fittedRef.current = true;
-      if (positions.length === 1) {
-        map.setView(positions[0]!, 13);
-      } else {
-        map.fitBounds(positions, { padding: [40, 40] });
-      }
-    }
-  }, [positions, map]);
-
-  return null;
-}
-
-const createOriginIcon = () =>
-  L.divIcon({
-    className: '',
-    html: `<div style="
-      width:28px;height:28px;
-      background:#16a34a;
-      border:2px solid white;
-      border-radius:50%;
-      display:flex;align-items:center;justify-content:center;
-      box-shadow:0 2px 6px rgba(0,0,0,0.35);
-      color:white;font-size:10px;font-weight:700;font-family:sans-serif;
-    ">P</div>`,
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
-    popupAnchor: [0, -14],
-  });
 
 const LEG_COLORS = ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316'];
 
@@ -111,6 +26,12 @@ interface RouteMapViewProps {
 }
 
 export function RouteMapView({ route, vehiclePosition, onStopClick, height = '380px', geometry, legGeometries, origin }: RouteMapViewProps) {
+  const mapRef = useRef<MapRef>(null);
+  const fittedRef = useRef(false);
+  const [selectedStop, setSelectedStop] = useState<RouteStop | null>(null);
+  const [showOriginPopup, setShowOriginPopup] = useState(false);
+  const [showVehiclePopup, setShowVehiclePopup] = useState(false);
+
   const stopsWithCoords = route.stops.filter(
     (s) => s.lat !== null && s.lat !== undefined && s.lng !== null && s.lng !== undefined
   );
@@ -119,152 +40,362 @@ export function RouteMapView({ route, vehiclePosition, onStopClick, height = '38
     ? `https://www.google.com/maps/dir/${stopsWithCoords.map(s => `${s.lat},${s.lng}`).join('/')}`
     : null;
 
-  const positions: [number, number][] = stopsWithCoords.map((s) => [s.lat as number, s.lng as number]);
-
+  // Collect all positions for fitBounds (in [lng, lat] for Mapbox)
+  const allPositions: [number, number][] = [];
   if (origin) {
-    positions.unshift([origin.lat, origin.lng]);
+    allPositions.push([origin.lng, origin.lat]);
   }
-
+  for (const s of stopsWithCoords) {
+    allPositions.push([s.lng as number, s.lat as number]);
+  }
   if (vehiclePosition) {
-    positions.push([vehiclePosition.lat, vehiclePosition.lng]);
+    allPositions.push([vehiclePosition.lng, vehiclePosition.lat]);
   }
 
   const hasCoords = stopsWithCoords.length > 0;
-  const center: [number, number] = hasCoords ? positions[0]! : BRAZIL_CENTER;
+
+  // FitBounds on first render
+  useEffect(() => {
+    if (allPositions.length > 0 && !fittedRef.current && mapRef.current) {
+      fittedRef.current = true;
+      if (allPositions.length === 1) {
+        mapRef.current.flyTo({
+          center: allPositions[0],
+          zoom: 13,
+          duration: 500,
+        });
+      } else {
+        const lngs = allPositions.map((p) => p[0]);
+        const lats = allPositions.map((p) => p[1]);
+        mapRef.current.fitBounds(
+          [
+            [Math.min(...lngs), Math.min(...lats)],
+            [Math.max(...lngs), Math.max(...lats)],
+          ],
+          { padding: 40, duration: 500 }
+        );
+      }
+    }
+  }, [allPositions]);
+
+  // Build GeoJSON for polylines
+  const renderPolylines = () => {
+    // Multi-leg routes with distinct colors
+    if (legGeometries && legGeometries.length > 1) {
+      return legGeometries.map((leg, i) => {
+        if (leg.length <= 1) return null;
+        const geojsonData: GeoJSON.Feature = {
+          type: 'Feature',
+          properties: {},
+          geometry: {
+            type: 'LineString',
+            coordinates: leg.map(([lat, lng]) => [lng, lat]), // Swap lat,lng to lng,lat
+          },
+        };
+        const layerStyle: LineLayer = {
+          id: `route-leg-layer-${i}`,
+          type: 'line',
+          paint: {
+            'line-color': LEG_COLORS[i % LEG_COLORS.length],
+            'line-width': 4,
+            'line-opacity': 0.9,
+          },
+        };
+        return (
+          <Source key={`leg-${i}`} id={`route-leg-${i}`} type="geojson" data={geojsonData}>
+            <Layer {...layerStyle} />
+          </Source>
+        );
+      });
+    }
+
+    // Single geometry (solid line)
+    if (hasCoords && allPositions.length > 1 && geometry && geometry.length > 1) {
+      const geojsonData: GeoJSON.Feature = {
+        type: 'Feature',
+        properties: {},
+        geometry: {
+          type: 'LineString',
+          coordinates: geometry.map(([lat, lng]) => [lng, lat]),
+        },
+      };
+      const layerStyle: LineLayer = {
+        id: 'route-single-layer',
+        type: 'line',
+        paint: {
+          'line-color': '#3b82f6',
+          'line-width': 4,
+          'line-opacity': 0.85,
+        },
+      };
+      return (
+        <Source id="route-single" type="geojson" data={geojsonData}>
+          <Layer {...layerStyle} />
+        </Source>
+      );
+    }
+
+    // Dashed fallback (straight lines between stops)
+    if (hasCoords && stopsWithCoords.length > 1) {
+      const coords = stopsWithCoords.map((s) => [s.lng as number, s.lat as number]);
+      const geojsonData: GeoJSON.Feature = {
+        type: 'Feature',
+        properties: {},
+        geometry: {
+          type: 'LineString',
+          coordinates: coords,
+        },
+      };
+      const layerStyle: LineLayer = {
+        id: 'route-fallback-layer',
+        type: 'line',
+        paint: {
+          'line-color': '#3b82f6',
+          'line-width': 3,
+          'line-opacity': 0.8,
+          'line-dasharray': [8, 6],
+        },
+      };
+      return (
+        <Source id="route-fallback" type="geojson" data={geojsonData}>
+          <Layer {...layerStyle} />
+        </Source>
+      );
+    }
+
+    return null;
+  };
+
+  const initialCenter = hasCoords
+    ? { longitude: stopsWithCoords[0].lng as number, latitude: stopsWithCoords[0].lat as number }
+    : BRAZIL_CENTER;
 
   return (
     <div style={{ height, width: '100%', borderRadius: 8, overflow: 'hidden' }}>
-      <MapContainer
-        center={center}
-        zoom={hasCoords ? 12 : 5}
+      <Map
+        ref={mapRef}
+        mapboxAccessToken={MAPBOX_TOKEN}
+        initialViewState={{
+          longitude: initialCenter.longitude,
+          latitude: initialCenter.latitude,
+          zoom: hasCoords ? 12 : 5,
+        }}
         style={{ height: '100%', width: '100%' }}
-        scrollWheelZoom={false}
+        mapStyle="mapbox://styles/mapbox/streets-v12"
+        scrollZoom={false}
+        onClick={() => {
+          setSelectedStop(null);
+          setShowOriginPopup(false);
+          setShowVehiclePopup(false);
+        }}
       >
-        <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        />
+        {renderPolylines()}
 
-        {legGeometries && legGeometries.length > 1
-          ? legGeometries.map((leg, i) =>
-              leg.length > 1 ? (
-                <Polyline
-                  key={i}
-                  positions={leg}
-                  color={LEG_COLORS[i % LEG_COLORS.length]}
-                  weight={4}
-                  opacity={0.9}
-                />
-              ) : null
-            )
-          : hasCoords && positions.length > 1 && geometry && geometry.length > 1
-          ? (
-            <Polyline
-              positions={geometry}
-              color="#3b82f6"
-              weight={4}
-              opacity={0.85}
-            />
-          ) : hasCoords && positions.length > 1
-          ? (
-            <Polyline
-              positions={stopsWithCoords.map((s) => [s.lat as number, s.lng as number])}
-              color="#3b82f6"
-              weight={3}
-              dashArray="8, 6"
-              opacity={0.8}
-            />
-          ) : null}
-
-        {stopsWithCoords.map((stop) => (
-          <Marker
-            key={stop.id}
-            position={[stop.lat as number, stop.lng as number]}
-            icon={createStopIcon(stop.sequence, stop.status)}
-            eventHandlers={onStopClick ? { click: () => onStopClick(stop) } : {}}
-          >
-            <Popup>
-              <div style={{ minWidth: 160 }}>
-                <div style={{ fontWeight: 600, marginBottom: 4 }}>
-                  {stop.sequence}. {stop.clientName}
-                </div>
-                <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 8 }}>{stop.address}</div>
-                {stop.wazeUrl && (
-                  <a
-                    href={stop.wazeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      display: 'inline-block',
-                      padding: '4px 10px',
-                      background: '#06c167',
-                      color: 'white',
-                      borderRadius: 4,
-                      fontSize: 12,
-                      textDecoration: 'none',
-                      marginRight: 4,
-                    }}
-                  >
-                    Waze
-                  </a>
-                )}
-                {fullGoogleMapsUrl && (
-                  <a
-                    href={fullGoogleMapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      display: 'inline-block',
-                      padding: '4px 10px',
-                      background: '#4285f4',
-                      color: 'white',
-                      borderRadius: 4,
-                      fontSize: 12,
-                      textDecoration: 'none',
-                    }}
-                  >
-                    Maps
-                  </a>
-                )}
+        {/* Stop markers */}
+        {stopsWithCoords.map((stop) => {
+          const color = stopStatusColor(stop.status);
+          return (
+            <Marker
+              key={stop.id}
+              longitude={stop.lng as number}
+              latitude={stop.lat as number}
+              anchor="center"
+            >
+              <div
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedStop(stop);
+                  if (onStopClick) onStopClick(stop);
+                }}
+                style={{
+                  width: 28,
+                  height: 28,
+                  background: color,
+                  border: '2px solid white',
+                  borderRadius: '50%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.35)',
+                  color: 'white',
+                  fontSize: 11,
+                  fontWeight: 700,
+                  fontFamily: 'sans-serif',
+                  cursor: 'pointer',
+                }}
+              >
+                {stop.sequence}
               </div>
-            </Popup>
-          </Marker>
-        ))}
+            </Marker>
+          );
+        })}
 
+        {/* Stop popup */}
+        {selectedStop && selectedStop.lat != null && selectedStop.lng != null && (
+          <Popup
+            longitude={selectedStop.lng as number}
+            latitude={selectedStop.lat as number}
+            anchor="bottom"
+            offset={16}
+            closeButton={true}
+            closeOnClick={false}
+            onClose={() => setSelectedStop(null)}
+          >
+            <div style={{ minWidth: 160 }}>
+              <div style={{ fontWeight: 600, marginBottom: 4 }}>
+                {selectedStop.sequence}. {selectedStop.clientName}
+              </div>
+              <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 8 }}>{selectedStop.address}</div>
+              {selectedStop.wazeUrl && (
+                <a
+                  href={selectedStop.wazeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: 'inline-block',
+                    padding: '4px 10px',
+                    background: '#06c167',
+                    color: 'white',
+                    borderRadius: 4,
+                    fontSize: 12,
+                    textDecoration: 'none',
+                    marginRight: 4,
+                  }}
+                >
+                  Waze
+                </a>
+              )}
+              {fullGoogleMapsUrl && (
+                <a
+                  href={fullGoogleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: 'inline-block',
+                    padding: '4px 10px',
+                    background: '#4285f4',
+                    color: 'white',
+                    borderRadius: 4,
+                    fontSize: 12,
+                    textDecoration: 'none',
+                  }}
+                >
+                  Maps
+                </a>
+              )}
+            </div>
+          </Popup>
+        )}
+
+        {/* Origin marker */}
         {origin && (
           <Marker
-            position={[origin.lat, origin.lng]}
-            icon={createOriginIcon()}
+            longitude={origin.lng}
+            latitude={origin.lat}
+            anchor="center"
           >
-            <Popup>
-              <div style={{ fontSize: 12 }}>
-                <div style={{ fontWeight: 600 }}>Ponto de partida</div>
-                {origin.address && (
-                  <div style={{ color: '#6b7280', marginTop: 2 }}>{origin.address}</div>
-                )}
-              </div>
-            </Popup>
+            <div
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowOriginPopup(true);
+              }}
+              style={{
+                width: 28,
+                height: 28,
+                background: '#16a34a',
+                border: '2px solid white',
+                borderRadius: '50%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 2px 6px rgba(0,0,0,0.35)',
+                color: 'white',
+                fontSize: 10,
+                fontWeight: 700,
+                fontFamily: 'sans-serif',
+                cursor: 'pointer',
+              }}
+            >
+              P
+            </div>
           </Marker>
         )}
 
+        {/* Origin popup */}
+        {origin && showOriginPopup && (
+          <Popup
+            longitude={origin.lng}
+            latitude={origin.lat}
+            anchor="bottom"
+            offset={16}
+            closeButton={true}
+            closeOnClick={false}
+            onClose={() => setShowOriginPopup(false)}
+          >
+            <div style={{ fontSize: 12 }}>
+              <div style={{ fontWeight: 600 }}>Ponto de partida</div>
+              {origin.address && (
+                <div style={{ color: '#6b7280', marginTop: 2 }}>{origin.address}</div>
+              )}
+            </div>
+          </Popup>
+        )}
+
+        {/* Vehicle position marker */}
         {vehiclePosition && (
           <Marker
-            position={[vehiclePosition.lat, vehiclePosition.lng]}
-            icon={createVehicleIcon()}
+            longitude={vehiclePosition.lng}
+            latitude={vehiclePosition.lat}
+            anchor="center"
           >
-            <Popup>
-              <div style={{ fontSize: 12 }}>
-                <div style={{ fontWeight: 600 }}>Veículo em rota</div>
-                <div style={{ color: '#6b7280' }}>
-                  {new Date(vehiclePosition.timestamp).toLocaleTimeString('pt-BR')}
-                </div>
-              </div>
-            </Popup>
+            <div
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowVehiclePopup(true);
+              }}
+              style={{
+                width: 32,
+                height: 32,
+                background: '#1d4ed8',
+                border: '2px solid white',
+                borderRadius: '50%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.4)',
+                cursor: 'pointer',
+              }}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="1" y="3" width="15" height="13" />
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                <circle cx="5.5" cy="18.5" r="2.5" />
+                <circle cx="18.5" cy="18.5" r="2.5" />
+              </svg>
+            </div>
           </Marker>
         )}
 
-        <FitBounds positions={positions} />
-      </MapContainer>
+        {/* Vehicle popup */}
+        {vehiclePosition && showVehiclePopup && (
+          <Popup
+            longitude={vehiclePosition.lng}
+            latitude={vehiclePosition.lat}
+            anchor="bottom"
+            offset={18}
+            closeButton={true}
+            closeOnClick={false}
+            onClose={() => setShowVehiclePopup(false)}
+          >
+            <div style={{ fontSize: 12 }}>
+              <div style={{ fontWeight: 600 }}>Veículo em rota</div>
+              <div style={{ color: '#6b7280' }}>
+                {new Date(vehiclePosition.timestamp).toLocaleTimeString('pt-BR')}
+              </div>
+            </div>
+          </Popup>
+        )}
+      </Map>
     </div>
   );
 }
