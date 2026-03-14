@@ -1,10 +1,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { ShieldCheck, User, Check, X, Loader2 } from 'lucide-react';
+import { ShieldCheck, User, Check, X, Loader2, Eye } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiUrl, getToken } from '@japhub/shared';
 import type { VehiclePermissionData } from '../hooks/useVehiclePermissions';
 import { PERMISSION_KEY_TO_FLAG } from '../utils/permissionKeysToFlags';
+import { startImpersonation, isImpersonating } from '../components/layout/ImpersonationBanner';
 
 type VehicleProfile = 'motorista' | 'mecanico' | 'gestor' | 'admin' | 'personalizado';
 
@@ -123,13 +124,20 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
       canViewFleet: false, canEditFleet: false, canViewMaintenance: false, canManageMaintenance: false,
       canViewFuel: false, canManageFuel: false, canViewReports: false, canAccessChecklist: true,
       canViewAllChecklists: false, canManageChecklist: false, canAccessMap: false, canManageSettings: false,
+      canViewDashboard: true, canViewAlerts: false, canManageAlerts: false, canViewAudit: false,
+      canViewRoutes: false, canManageRoutes: false,
     };
-    if (profile === 'motorista') base['canAccessMap'] = true;
-    else if (profile === 'mecanico') {
+    if (profile === 'motorista') {
+      base['canAccessMap'] = true;
+    } else if (profile === 'mecanico') {
       base['canViewFleet'] = true; base['canViewMaintenance'] = true; base['canManageMaintenance'] = true;
+      base['canViewAlerts'] = true;
     } else if (profile === 'gestor') {
-      Object.keys(base).forEach((k) => { base[k] = k !== 'canManageSettings'; });
+      Object.keys(base).forEach((k) => {
+        base[k] = k !== 'canManageSettings' && k !== 'canViewAudit';
+      });
       base['canManageSettings'] = false;
+      base['canViewAudit'] = false;
     } else if (profile === 'admin') {
       Object.keys(base).forEach((k) => { base[k] = true; });
     }
@@ -200,16 +208,40 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
     }
   };
 
+  const handleImpersonate = async (user: UserWithPerms) => {
+    if (isImpersonating()) {
+      toast.error('Já está em modo impersonation. Encerre antes de visualizar como outro usuário.');
+      return;
+    }
+    try {
+      const res = await fetch(apiUrl.build(`/api/vehicle-permissions/impersonate/${user.id}`), {
+        method: 'POST',
+        headers: authHeaders(),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({ message: 'Erro ao impersonar' }));
+        throw new Error(json.message || 'Erro ao impersonar');
+      }
+      const json = await res.json() as { success: boolean; data: { token: string; user: { id: string; name: string; email: string; role: string } } };
+      startImpersonation(json.data.token, json.data.user);
+    } catch (e: unknown) {
+      toast.error((e as Error).message ?? 'Erro ao impersonar usuário');
+    }
+  };
+
   const sectionsMap = groupDefinitionsBySection(definitions);
   const sectionLabels: Record<string, string> = {
+    dashboard: 'Resumo',
     fleet: 'Frota',
     maintenance: 'Manutenções',
+    alerts: 'Alertas',
     fuel: 'Combustível',
+    audit: 'Auditoria',
     checklist: 'Checklist',
     reports: 'Relatórios',
     map: 'Mapa',
-    settings: 'Permissões',
     routes: 'Rotas',
+    settings: 'Permissões',
   };
 
   return (
@@ -259,12 +291,22 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={() => openEdit(u)}
-                        className="text-xs font-medium text-japhub-gray-dark hover:underline"
-                      >
-                        Editar
-                      </button>
+                      <div className="flex items-center justify-end gap-3">
+                        <button
+                          onClick={() => handleImpersonate(u)}
+                          className="text-xs font-medium text-amber-600 hover:underline inline-flex items-center gap-1"
+                          title="Visualizar a plataforma como este usuário"
+                        >
+                          <Eye className="h-3 w-3" />
+                          Visualizar como
+                        </button>
+                        <button
+                          onClick={() => openEdit(u)}
+                          className="text-xs font-medium text-japhub-gray-dark hover:underline"
+                        >
+                          Editar
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );

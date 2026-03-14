@@ -1,6 +1,7 @@
 import { ReactNode, useRef, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ModuleSidebar } from './ModuleSidebar';
+import { ImpersonationBanner } from './ImpersonationBanner';
 
 interface JapLogLayoutProps {
   children: ReactNode;
@@ -20,7 +21,9 @@ export const JapLogLayout = ({ children, user }: JapLogLayoutProps) => {
   }, [location.pathname]);
 
   return (
-    <div className="japfleet-layout-root min-h-screen max-h-screen bg-japhub-gray-light text-japhub-black overflow-hidden w-full min-w-0 max-w-full flex flex-col xl:flex-row">
+    <div className="japfleet-layout-root min-h-screen max-h-screen bg-japhub-gray-light text-japhub-black overflow-hidden w-full min-w-0 max-w-full flex flex-col">
+      <ImpersonationBanner />
+      <div className="flex flex-col xl:flex-row flex-1 min-h-0">
       <ModuleSidebar user={user} />
       <main
         ref={mainRef}
@@ -38,6 +41,7 @@ export const JapLogLayout = ({ children, user }: JapLogLayoutProps) => {
           </div>
         )}
       </main>
+      </div>
     </div>
   );
 };

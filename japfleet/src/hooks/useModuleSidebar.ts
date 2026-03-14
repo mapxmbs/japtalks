@@ -17,17 +17,17 @@ export interface Module {
 
 /** Map each JapFleet route to the permission flag that controls access */
 const ROUTE_PERMISSION_MAP: Record<string, keyof VehiclePermissionData | null> = {
-  '/japfleet': null,                   // always visible
+  '/japfleet': 'canViewDashboard',
   '/japfleet/fleet': 'canViewFleet',
   '/japfleet/maintenance': 'canViewMaintenance',
-  '/japfleet/preventive': 'canViewMaintenance',
+  '/japfleet/preventive': 'canViewAlerts',
   '/japfleet/fuel': 'canViewFuel',
   '/japfleet/map': 'canAccessMap',
   '/japfleet/checklist': 'canAccessChecklist',
   '/japfleet/reports': 'canViewReports',
-  '/japfleet/routes': 'canViewFleet',
+  '/japfleet/routes': 'canViewRoutes',
   '/japfleet/tyres': 'canViewTyres',
-  '/japfleet/fuel-audit': 'canViewFuel',
+  '/japfleet/fuel-audit': 'canViewAudit',
   '/japfleet/permissions': 'canManageSettings',
 };
 

@@ -18,6 +18,12 @@ export interface VehiclePermissionData {
   canManageSettings: boolean;
   canViewTyres: boolean;
   canManageTyres: boolean;
+  canViewDashboard: boolean;
+  canViewAlerts: boolean;
+  canManageAlerts: boolean;
+  canViewAudit: boolean;
+  canViewRoutes: boolean;
+  canManageRoutes: boolean;
 }
 
 const FULL_ACCESS: Omit<VehiclePermissionData, 'userId' | 'vehicleProfile'> = {
@@ -35,6 +41,12 @@ const FULL_ACCESS: Omit<VehiclePermissionData, 'userId' | 'vehicleProfile'> = {
   canManageSettings: true,
   canViewTyres: true,
   canManageTyres: true,
+  canViewDashboard: true,
+  canViewAlerts: true,
+  canManageAlerts: true,
+  canViewAudit: true,
+  canViewRoutes: true,
+  canManageRoutes: true,
 };
 
 /** Fail-closed: sem permissões quando API falha (exceto superadmin). */
@@ -53,6 +65,12 @@ const NO_ACCESS: Omit<VehiclePermissionData, 'userId' | 'vehicleProfile'> = {
   canManageSettings: false,
   canViewTyres: false,
   canManageTyres: false,
+  canViewDashboard: false,
+  canViewAlerts: false,
+  canManageAlerts: false,
+  canViewAudit: false,
+  canViewRoutes: false,
+  canManageRoutes: false,
 };
 
 let cachedPerms: VehiclePermissionData | null = null;
