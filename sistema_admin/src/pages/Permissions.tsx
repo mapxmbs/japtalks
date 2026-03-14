@@ -653,7 +653,7 @@ export const Permissions: React.FC = () => {
                     <div className="relative z-10 space-y-3 mt-3">
                       <div>
                         <p className="text-xs font-semibold text-japhub-gray-dark uppercase tracking-wide mb-2">
-                          Aplicativos com Acesso ({summary.appsCount}/4)
+                          Aplicativos com Acesso ({summary.appsCount}/{Object.keys(permissionDetails?.apps || {}).length})
                         </p>
                         <div className="flex flex-wrap gap-2">
                           {Object.entries(permissionDetails.apps).map(([appName, hasAccess]) => (
